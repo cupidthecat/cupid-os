@@ -289,3 +289,7 @@ on two lines. For example, these pairs save an ISO and a Freedoom WAD.
 Choose an image size with room for those files. CupidBuild publishes the
 image when every file has been staged. If a stage fails, the previous
 image stays in place.
+
+Boot the finished disk and run doom -timedemo demo1 in Terminal.
+With the bundled Freedoom 1 WAD, the demo reports 7,117 game ticks
+and returns to the shell.

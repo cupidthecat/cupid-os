@@ -1,5 +1,29 @@
 # Freedoom runtime handoff
 
+## Freedoom 1 timedemo, 2026-11-25
+
+The streaming-kernel 64 MiB disk finished all 7,117 game ticks on native
+Windows and WSL, then returned to the shell. Windows reported 48,970 real
+ticks, and WSL reported 41,596. Both used image SHA-256
+`59e89ef8d10565f5e2dccfe6a76d5c892f68c753a3dcbe32ea9b833d6c5e8193`.
+
+The first WSL replay reported an undefined variable after the command
+with the full WAD path. The retry ran `doom -timedemo demo1` and found
+`/disk/wads/freedo~1.wad`.
+The release checker now uses that shorter command and checks the exact
+WAD path, game tick count, and shell return. Ninety host fixture tests
+pass on Windows and WSL, including rejection of a wrong WAD, partial
+demo, and missing shell return.
+
+## Streaming-kernel release
+
+A later 200 MiB release used disk SHA-256
+`3225e46719d673c691039764d3e41cad3510a7ffea943f37f0ca12e52c87f824`.
+Its WSL run opened the staged WAD and finished 7,117 game ticks in 24,473
+real ticks at 10.18 frames per second. Doom returned to the shell, and
+the source image kept its original digest. The private shell, ISO, and
+Notepad checks passed on Windows and WSL with the same disk.
+
 ## Complete 200 MiB image, 2026-11-24
 
 The 200 MiB image with the checked ISO and Freedoom 1 WAD matched the

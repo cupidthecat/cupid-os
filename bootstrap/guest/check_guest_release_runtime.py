@@ -59,9 +59,10 @@ def check_notepad(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
 def check_doom(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
     run(*smoke, "--image", str(image), "--private-image", "--log", str(logs / "release-doom.log"),
         "--setup-command", "ls", "--setup-success-pattern", LS,
-        "--command", "doom -iwad /disk/wads/freedo~1.wad -timedemo demo1",
-        "--failure-pattern", r"IWAD file '[^']+' not found!",
-        "--success-pattern", r"timed [0-9]+ gametics in [0-9]+ realtics.*?\[doom\] returned to shell")
+        "--command", "doom -timedemo demo1",
+        "--failure-pattern", r"doom: no WAD found|IWAD file '[^']+' not found!",
+        "--success-pattern", r"doom: using IWAD /disk/wads/freedo~1[.]wad\r?\n"
+                             r".*?timed 7117 gametics in [0-9]+ realtics.*?\[doom\] returned to shell")
 
 
 def main() -> None:

@@ -2,6 +2,7 @@
 #  @brief Check the source-only guest plan and its output inventory.
 
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,28 @@ GUEST_TOOLS = Path(__file__).resolve().parents[1] / "bootstrap" / "guest"
 with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
     import check_guest_disk_runtime as disk_runtime
     import check_guest_kernel_plan as kernel_plan
+    import check_guest_release_runtime as release_runtime
     import check_guest_source_plan as guest_plan
+
+
+class GuestReleaseRuntimeTests(unittest.TestCase):
+    def test_doom_requires_the_checked_wad_and_a_complete_timedemo(self):
+        with patch.object(release_runtime, "run") as run:
+            release_runtime.check_doom(Path("release.img"), ("smoke",), Path("logs"))
+
+        arguments = run.call_args.args
+        self.assertEqual(arguments[arguments.index("--command") + 1], "doom -timedemo demo1")
+        success = re.compile(arguments[arguments.index("--success-pattern") + 1], re.DOTALL)
+        failure = re.compile(arguments[arguments.index("--failure-pattern") + 1])
+        trace = ("doom: using IWAD /disk/wads/freedo~1.wad\n"
+                 "timed 7117 gametics in 48970 realtics\n[doom] returned to shell\n")
+        self.assertRegex(trace, success)
+        self.assertNotRegex(trace.replace("freedo~1", "other"), success)
+        self.assertNotRegex(trace.replace(".wad", ".wad.bak"), success)
+        self.assertNotRegex(trace.replace("7117", "711"), success)
+        self.assertNotRegex(trace.split("[doom]")[0], success)
+        self.assertRegex("doom: no WAD found in /disk/wads/ or /home/doom/.", failure)
+        self.assertRegex("IWAD file '/disk/wads/freedo~1.wad' not found!", failure)
 
 
 class GuestSourcePlanTests(unittest.TestCase):

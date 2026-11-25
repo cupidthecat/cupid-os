@@ -862,9 +862,15 @@ The replay saves the read-back image after the hosted byte comparison and
 four-CPU boot pass. It writes the file beside the previous image before
 replacing it. The runtime check boots private copies to run `ls`, mount
 the ISO, copy and read its text fixture, edit a HomeFS file in Notepad,
-and run the Freedoom timedemo. To run one check, use `--programs-only`,
+and run the Freedoom timedemo. The Doom check uses the default WAD search
+and requires the staged Freedoom path, all 7,117 game ticks in `demo1`,
+and a return to the shell. To run one check, use `--programs-only`,
 `--notepad-only`, or `--doom-only`. `--logs` selects a serial transcript directory.
 `--key-pause` adjusts the time between emulated USB key reports.
+The 200 MiB release built with the streaming HomeFS writer completed
+all 7,117 game ticks and returned to the shell on WSL. The
+[Freedoom runtime record](FREEDOOM-RUNTIME.md#streaming-kernel-release)
+has the image identity and command results.
 
 The export tests preserve an existing image when boot or file writeback
 fails. A successful export keeps the compared bytes. A 200 MiB link-only
