@@ -1,5 +1,22 @@
 # Bootstrapping log
 
+## 2026-11-25 — Rebuild the complete release from the installed tree
+
+HomeFS now backs large files with 64 KiB blocks. The previous source
+replay rebuilt the kernel but could not find one contiguous 64 MiB
+allocation while staging Freedoom. The new storage restores large files
+from FAT16 in blocks and keeps the existing dense and sparse formats.
+The tests cover a write across a block boundary, failed growth, and a
+late read error during restore.
+
+The `project-kernel` replay rebuilt all 431 pass-one objects from 804
+checkout files without using prebuilt OS objects. All eleven products
+matched the hosted build, including the 200 MiB disk with the checked ISO
+and WAD. The exact disk booted on four CPUs and passed the WSL shell, ISO,
+and Notepad checks. The normal Windows build with the refreshed seed
+passed all sixteen artifact sizes and matched the WSL disk before boot.
+[Build and readback record](FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
+
 ## 2026-11-25 — Qualify the seeds after the source split
 
 The public Windows and WSL bootstraps rebuilt the current sources and

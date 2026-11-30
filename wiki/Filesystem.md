@@ -2,8 +2,9 @@
 
 Cupid OS uses a Linux-style **Virtual File System (VFS)** to expose one file API across several filesystem types. The directory tree contains RamFS boot files, DevFS devices, raw FAT16 at `/disk`, and HomeFS at `/home`. HomeFS stores its logical tree in `/disk/HOMEFS.SYS`; direct FAT16 at `/home` is a fallback used only when the HomeFS mount fails.
 
-HomeFS reads each saved file directly into its working buffer at mount
-time. The mounted tree and its file contents remain in memory. If the
+HomeFS reads each saved file directly into working storage at mount
+time. Large file data uses 64 KiB blocks. The mounted tree and its file
+contents remain in memory. If the
 container is invalid, Cupid OS reports the failure and keeps the container
 on disk for recovery.
 

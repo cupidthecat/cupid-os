@@ -55669,7 +55669,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2248
+      "occurrences": 2247
     },
     {
       "category": "control",
@@ -56497,7 +56497,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5813
+      "occurrences": 5815
     },
     {
       "category": "control",
@@ -56825,7 +56825,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 4969
+      "occurrences": 4973
     },
     {
       "category": "control",
@@ -56896,7 +56896,7 @@
         "toolchain/user_syscall_abi.cc"
       ],
       "id": "c.control.goto",
-      "occurrences": 3518
+      "occurrences": 3517
     },
     {
       "category": "control",
@@ -57355,7 +57355,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45576
+      "occurrences": 45581
     },
     {
       "category": "control",
@@ -57785,7 +57785,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28123
+      "occurrences": 28132
     },
     {
       "category": "control",
@@ -58222,7 +58222,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3177
+      "occurrences": 3180
     },
     {
       "category": "declaration",
@@ -58587,17 +58587,17 @@
       "category": "expression",
       "examples": [
         {
-          "line": 329,
+          "line": 406,
           "path": "kernel/fs/homefs.cc",
           "text": "snapshot->entries[index] = (homefs_snapshot_entry_t){node, parent_index};"
         },
         {
-          "line": 375,
+          "line": 452,
           "path": "kernel/fs/homefs.cc",
           "text": "snapshot->header = (homefs_disk_header_t){HOMEFS_MAGIC,"
         },
         {
-          "line": 389,
+          "line": 466,
           "path": "kernel/fs/homefs.cc",
           "text": "snapshot->record.metadata = (homefs_disk_node_t){entry->parent_index, node->type,"
         }
@@ -58857,7 +58857,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6690
+      "occurrences": 6692
     },
     {
       "category": "extension",
@@ -59969,7 +59969,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3521
+      "occurrences": 3522
     },
     {
       "category": "preprocessor",
@@ -62352,7 +62352,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 18796
+      "occurrences": 18799
     },
     {
       "category": "qualifier",
@@ -62952,7 +62952,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10615
+      "occurrences": 10619
     },
     {
       "category": "type",
@@ -64335,7 +64335,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26376
+      "occurrences": 26379
     },
     {
       "category": "type",
@@ -66164,7 +66164,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15827
+      "occurrences": 15828
     },
     {
       "category": "declaration",
@@ -67101,7 +67101,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "69c27c4b60bfd3af65ae6be2fbbb5381df570f343ba257c322a37f59d8d346b4",
+    "active_source_digest": "391ec1a42da4fceacff3b7fca3cdde8a3745157ef264bfb992bf5cc51524a4c3",
     "control_files": [
       {
         "path": "Makefile",
@@ -84863,12 +84863,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 1386,
+      "lines": 1434,
       "origin": "tracked",
       "path": "kernel/fs/homefs.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "cbdded3193c9003d51cd26f50ad457521150e615a9a6dd03179017deff8da577"
+      "sha256": "925058ed0c47dd50c75cd667e2cd2163d07c2bf48fa9a319e6ddb853c42a187b"
     },
     {
       "build_owners": [

@@ -35,9 +35,11 @@ Cupid OS remains unfinished.
   requests in CupidBuild. The checked layout lists 431 objects in link
   order and carries the compiler profiles and installation inputs.
   A four-CPU guest verified the path with a kernel fixture and staged
-  32 MiB image. A full checkout replay matched ten build products,
-  including both kernel links, before the disk worker returned a staging
-  error. The [guest build record](FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
+  32 MiB image. The full replay with block-backed HomeFS then rebuilt all
+  431 objects from 804 checkout files and published a 200 MiB release with
+  both assets. All eleven products matched the hosted build. The exact disk
+  booted on four CPUs and passed the shell, ISO, and Notepad checks on WSL.
+  The [guest build record](FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
   gives the setup and replay command.
 - A separate guest plan built `cat`, `hello` and `ls` in one command. Each
   program ran from HomeFS. Linux or WSL still prepares the plans and

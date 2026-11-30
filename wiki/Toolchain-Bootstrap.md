@@ -37,10 +37,11 @@ installation inputs, asset roles, and pass-one link order.
 [CupidBuild](CupidBuild#build-a-kernel-from-an-installed-checkout) shows
 the job files and the terminal command.
 
-An installed-tree replay using an explicit job list rebuilt 431 pass-one
-objects and published a 200 MiB disk with `hello.iso`. The saved kernel, image, and
-other checked products matched the host build. The guest booted the
-saved disk and ran `ls`.
+The installed-tree replay used `project-kernel` to rebuild 431 pass-one
+objects from 804 checkout files. All eleven products matched the host
+build, including the 200 MiB disk with `hello.iso` and Freedoom. That
+disk booted on four CPUs and passed the shell, ISO, and Notepad checks
+on WSL. [Replay and results](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
 
 ## Freestanding compiler engine
 

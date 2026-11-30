@@ -22,14 +22,18 @@
 #define HOMEFS_SPARSE_VERSION 2u
 #define HOMEFS_CONTAINER_NAME "HOMEFS.SYS"
 #define HOMEFS_MAX_DEPTH 32u
+#define HOMEFS_BLOCK_BYTES (64u * 1024u)
 
 typedef struct homefs_node {
     char name[VFS_MAX_NAME];
     uint8_t type;
     uint8_t *data;
+    uint8_t **blocks;
     uint32_t size;
     uint32_t stored_size;
     uint32_t capacity;
+    uint32_t block_count;
+    uint32_t block_slots;
     uint32_t open_count;
     uint32_t depth;
 
@@ -84,6 +88,7 @@ typedef struct {
     homefs_snapshot_record_t record;
     uint32_t node_index;
     uint32_t part;
+    uint32_t data_offset;
     const uint8_t *bytes;
     uint32_t left;
 } homefs_snapshot_t;
@@ -145,6 +150,23 @@ static homefs_node_t *homefs_alloc_node(const char *name, uint8_t type) {
     return n;
 }
 
+static void homefs_release_data(homefs_node_t *node) {
+    if (node->blocks) {
+        for (uint32_t i = 0u; i < node->block_count; i++)
+            kfree(node->blocks[i]);
+        kfree(node->blocks);
+    }
+    if (node->data)
+        kfree(node->data);
+    node->blocks = NULL;
+    node->data = NULL;
+    node->block_count = 0u;
+    node->block_slots = 0u;
+    node->capacity = 0u;
+    node->size = 0u;
+    node->stored_size = 0u;
+}
+
 static void homefs_free_node(homefs_node_t *node) {
     while (node) {
         homefs_node_t *next = node->next;
@@ -152,10 +174,7 @@ static void homefs_free_node(homefs_node_t *node) {
             homefs_free_node(node->children);
             node->children = NULL;
         }
-        if (node->data) {
-            kfree(node->data);
-            node->data = NULL;
-        }
+        homefs_release_data(node);
         kfree(node);
         node = next;
     }
@@ -263,20 +282,78 @@ static homefs_node_t *homefs_mkdirs(homefs_node_t *root, const char *path, const
     return cur;
 }
 
+static int homefs_reserve_blocks(homefs_node_t *node, uint32_t need) {
+    uint32_t count = 1u + (need - 1u) / HOMEFS_BLOCK_BYTES;
+    if (count <= node->block_count)
+        return VFS_OK;
+
+    uint8_t **blocks = node->blocks;
+    uint32_t slots = node->block_slots;
+    if (count > slots) {
+        slots = slots ? slots : 4u;
+        while (slots < count)
+            slots *= 2u;
+        blocks = kmalloc(slots * (uint32_t)sizeof(*blocks));
+        if (!blocks)
+            return VFS_ENOSPC;
+        if (node->block_count)
+            memcpy(blocks, node->blocks, node->block_count * sizeof(*blocks));
+    }
+
+    /* Keep the old storage until every requested block is available. */
+    uint32_t allocated = node->block_count;
+    while (allocated < count) {
+        uint8_t *block = kmalloc(HOMEFS_BLOCK_BYTES);
+        if (!block) {
+            while (allocated > node->block_count)
+                kfree(blocks[--allocated]);
+            if (blocks != node->blocks)
+                kfree(blocks);
+            return VFS_ENOSPC;
+        }
+        memset(block, 0, HOMEFS_BLOCK_BYTES);
+        blocks[allocated++] = block;
+    }
+    if (node->data) {
+        memcpy(blocks[0], node->data, node->stored_size);
+        kfree(node->data);
+        node->data = NULL;
+        node->capacity = 0u;
+    }
+    if (node->blocks && blocks != node->blocks)
+        kfree(node->blocks);
+    node->blocks = blocks;
+    node->block_count = count;
+    node->block_slots = slots;
+    return VFS_OK;
+}
+
+static uint8_t *homefs_data_at(const homefs_node_t *node, uint32_t offset) {
+    if (!node->blocks)
+        return node->data + offset;
+    return node->blocks[offset / HOMEFS_BLOCK_BYTES] + offset % HOMEFS_BLOCK_BYTES;
+}
+
+static uint32_t homefs_data_span(const homefs_node_t *node, uint32_t offset, uint32_t count) {
+    if (!node->blocks)
+        return count;
+    uint32_t left = HOMEFS_BLOCK_BYTES - offset % HOMEFS_BLOCK_BYTES;
+    return count < left ? count : left;
+}
+
 static int homefs_node_ensure_capacity(homefs_node_t *node, uint32_t need) {
     if (!node || node->type != VFS_TYPE_FILE)
         return VFS_EINVAL;
     if (need <= node->capacity)
         return VFS_OK;
+    if (node->blocks || need > HOMEFS_BLOCK_BYTES)
+        return homefs_reserve_blocks(node, need);
 
     uint32_t new_cap = node->capacity ? node->capacity : 256u;
-    while (new_cap < need) {
-        if (new_cap > 0xffffffffu / 2u) {
-            new_cap = need;
-            break;
-        }
+    while (new_cap < need)
         new_cap *= 2u;
-    }
+    if (new_cap > HOMEFS_BLOCK_BYTES)
+        new_cap = HOMEFS_BLOCK_BYTES;
 
     uint8_t *new_data = kmalloc(new_cap);
     if (!new_data)
@@ -361,7 +438,7 @@ static int homefs_prepare_snapshot(homefs_t *fs, homefs_snapshot_t *snapshot, ui
         if ((node->type != VFS_TYPE_DIR && node->type != VFS_TYPE_FILE) ||
             name_length >= VFS_MAX_NAME ||
             (node->parent && !homefs_valid_name_bytes(node->name, name_length)) ||
-            stored_size > node->size || (stored_size > 0u && !node->data) ||
+            stored_size > node->size || (stored_size > 0u && !node->data && !node->blocks) ||
             !homefs_checked_add_u32(total, (uint32_t)sizeof(homefs_disk_node_t), &total) ||
             !homefs_checked_add_u32(total, name_length, &total) ||
             !homefs_checked_add_u32(total, stored_size, &total))
@@ -397,11 +474,15 @@ static bool homefs_next_snapshot_part(homefs_snapshot_t *snapshot) {
         snapshot->bytes = (const uint8_t *)node->name;
         snapshot->left = snapshot->record.metadata.name_len;
         snapshot->part = 2u;
+    } else if (snapshot->data_offset < node->stored_size) {
+        uint32_t offset = snapshot->data_offset;
+        snapshot->bytes = homefs_data_at(node, offset);
+        snapshot->left = homefs_data_span(node, offset, node->stored_size - offset);
+        snapshot->data_offset += snapshot->left;
     } else {
-        snapshot->bytes = node->data;
-        snapshot->left = node->stored_size;
         snapshot->node_index++;
         snapshot->part = 0u;
+        snapshot->data_offset = 0u;
     }
     return true;
 }
@@ -439,6 +520,30 @@ static void homefs_clear_fs(homefs_t *fs) {
 static bool homefs_read_exact(fat16_file_t *file, void *buffer, uint32_t size) {
     int count = fat16_read(file, buffer, size);
     return count >= 0 && (uint32_t)count == size;
+}
+
+static int homefs_load_data(homefs_node_t *node, fat16_file_t *file, uint32_t size) {
+    if (size == 0u)
+        return VFS_OK;
+    if (size <= HOMEFS_BLOCK_BYTES) {
+        node->data = kmalloc(size);
+        if (!node->data)
+            return VFS_ENOSPC;
+        node->capacity = size;
+    } else {
+        int rc = homefs_reserve_blocks(node, size);
+        if (rc < 0)
+            return rc;
+    }
+    for (uint32_t offset = 0u; offset < size;) {
+        uint32_t span = homefs_data_span(node, offset, size - offset);
+        if (!homefs_read_exact(file, homefs_data_at(node, offset), span))
+            return VFS_EIO;
+        offset += span;
+    }
+    node->size = size;
+    node->stored_size = size;
+    return VFS_OK;
 }
 
 static int homefs_deserialize(homefs_t *fs, fat16_file_t *file) {
@@ -507,25 +612,15 @@ static int homefs_deserialize(homefs_t *fs, fat16_file_t *file) {
             goto fail;
         }
 
-        if (stored_size > 0u) {
-            node->data = kmalloc(stored_size);
-            if (!node->data) {
-                kfree(node);
-                failure = VFS_ENOSPC;
-                goto fail;
-            }
-            if (!homefs_read_exact(file, node->data, stored_size)) {
-                kfree(node->data);
-                kfree(node);
-                goto fail;
-            }
-            pos += stored_size;
-        }
-        node->size = rec.size;
-        node->stored_size = stored_size;
-        node->capacity = stored_size;
-
         nodes[i] = node;
+        int rc = homefs_load_data(node, file, stored_size);
+        if (rc < 0) {
+            failure = rc;
+            goto fail;
+        }
+        pos += stored_size;
+        node->size = rec.size;
+
         if (rec.parent_index == 0xFFFFFFFFu) {
             if (i != 0) {
                 goto fail;
@@ -556,12 +651,7 @@ static int homefs_deserialize(homefs_t *fs, fat16_file_t *file) {
 fail:
     for (uint32_t i = 0; i < hdr.node_count; i++) {
         if (nodes[i]) {
-            nodes[i]->next = NULL;
-            nodes[i]->children = NULL;
-            if (nodes[i]->data) {
-                kfree(nodes[i]->data);
-                nodes[i]->data = NULL;
-            }
+            homefs_release_data(nodes[i]);
             kfree(nodes[i]);
         }
     }
@@ -631,33 +721,6 @@ static int homefs_restore(homefs_t *fs) {
     return rc;
 }
 
-static int homefs_read_fat_file(const char *path, uint8_t **out_data, uint32_t *out_size) {
-    fat16_file_t *file;
-    int rc = homefs_open_fat_file(path, &file);
-    if (rc < 0)
-        return rc;
-
-    uint32_t size = file->file_size;
-    uint8_t *buf = NULL;
-    if (size > 0) {
-        buf = kmalloc(size);
-        if (!buf) {
-            fat16_close(file);
-            return VFS_ENOSPC;
-        }
-        if (!homefs_read_exact(file, buf, size)) {
-            kfree(buf);
-            fat16_close(file);
-            return VFS_EIO;
-        }
-    }
-
-    fat16_close(file);
-    *out_data = buf;
-    *out_size = size;
-    return VFS_OK;
-}
-
 static int homefs_strieq(const char *a, const char *b) {
     if (!a || !b)
         return 0;
@@ -676,9 +739,7 @@ static int homefs_strieq(const char *a, const char *b) {
     return *a == '\0' && *b == '\0';
 }
 
-/* Take ownership of the read buffer on success. */
-static int homefs_add_imported_file(homefs_node_t *parent, const char *name, uint8_t *data,
-                                    uint32_t size) {
+static int homefs_add_imported_file(homefs_node_t *parent, const char *name, const char *path) {
     size_t nlen = strlen(name);
     if (!homefs_valid_name_bytes(name, (uint32_t)nlen) || parent->depth >= HOMEFS_MAX_DEPTH)
         return VFS_EINVAL;
@@ -689,10 +750,17 @@ static int homefs_add_imported_file(homefs_node_t *parent, const char *name, uin
     if (!node)
         return VFS_ENOSPC;
 
-    node->data = data;
-    node->size = size;
-    node->stored_size = size;
-    node->capacity = size;
+    fat16_file_t *file;
+    int rc = homefs_open_fat_file(path, &file);
+    if (rc == VFS_OK) {
+        rc = homefs_load_data(node, file, file->file_size);
+        fat16_close(file);
+    }
+    if (rc < 0) {
+        homefs_release_data(node);
+        kfree(node);
+        return rc;
+    }
 
     node->parent = parent;
     node->depth = parent->depth + 1u;
@@ -723,18 +791,9 @@ static int homefs_import_subdir_entry(const char *name, uint32_t size, uint8_t a
     }
     fat_path[p] = '\0';
 
-    uint8_t *data = NULL;
-    uint32_t file_size = 0;
-    int status = homefs_read_fat_file(fat_path, &data, &file_size);
-    if (status < 0) {
-        ictx->status = status;
-        return 1;
-    }
     (void)size;
-    status = homefs_add_imported_file(ictx->dir, name, data, file_size);
+    int status = homefs_add_imported_file(ictx->dir, name, fat_path);
     if (status < 0) {
-        if (data)
-            kfree(data);
         ictx->status = status;
         return 1;
     }
@@ -780,24 +839,12 @@ static int homefs_import_root_entry(const char *name, uint32_t size, uint8_t att
         return 0;
     }
 
-    {
-        uint8_t *data = NULL;
-        uint32_t file_size = 0;
-        int status = homefs_read_fat_file(name, &data, &file_size);
-        if (status < 0) {
-            ictx->status = status;
-            return 1;
-        }
-        (void)size;
-        status = homefs_add_imported_file(ictx->fs->root, name, data, file_size);
-        if (status < 0) {
-            if (data)
-                kfree(data);
-            ictx->status = status;
-            return 1;
-        }
+    (void)size;
+    int status = homefs_add_imported_file(ictx->fs->root, name, name);
+    if (status < 0) {
+        ictx->status = status;
+        return 1;
     }
-
     return 0;
 }
 
@@ -931,13 +978,7 @@ static int homefs_open_locked(void *fs_private, const char *path, uint32_t flags
             kfree(h);
             return VFS_EBUSY;
         }
-        if (node->data) {
-            kfree(node->data);
-            node->data = NULL;
-        }
-        node->size = 0;
-        node->stored_size = 0;
-        node->capacity = 0;
+        homefs_release_data(node);
         homefs_mark_dirty(fs);
     }
 
@@ -981,8 +1022,12 @@ static int homefs_read(void *file_handle, void *buffer, uint32_t count) {
     }
     uint32_t available = h->position < h->node->stored_size ? h->node->stored_size - h->position : 0u;
     uint32_t stored = count < available ? count : available;
-    if (stored > 0u)
-        memcpy(buffer, h->node->data + h->position, stored);
+    for (uint32_t copied = 0u; copied < stored;) {
+        uint32_t offset = h->position + copied;
+        uint32_t span = homefs_data_span(h->node, offset, stored - copied);
+        memcpy((uint8_t *)buffer + copied, homefs_data_at(h->node, offset), span);
+        copied += span;
+    }
     if (count > stored)
         memset((uint8_t *)buffer + stored, 0, count - stored);
     h->position += count;
@@ -1013,7 +1058,12 @@ static int homefs_write_locked(void *file_handle, const void *buffer, uint32_t c
         int rc = homefs_node_ensure_capacity(h->node, stored_end);
         if (rc < 0)
             return rc;
-        memcpy(h->node->data + h->position, buffer, stored);
+        for (uint32_t copied = 0u; copied < stored;) {
+            uint32_t offset = h->position + copied;
+            uint32_t span = homefs_data_span(h->node, offset, stored - copied);
+            memcpy(homefs_data_at(h->node, offset), (const uint8_t *)buffer + copied, span);
+            copied += span;
+        }
         if (stored_end > h->node->stored_size)
             h->node->stored_size = stored_end;
     }
@@ -1146,8 +1196,7 @@ static int homefs_unlink_op_locked(void *fs_private, const char *path) {
         fs->dirty = true;
         return rc;
     }
-    if (node->data)
-        kfree(node->data);
+    homefs_release_data(node);
     kfree(node);
     return VFS_OK;
 }
@@ -1265,8 +1314,7 @@ static int homefs_rename_op_locked(void *fs_private, const char *old_path, const
         return rc;
     }
     if (destination) {
-        if (destination->data)
-            kfree(destination->data);
+        homefs_release_data(destination);
         kfree(destination);
     }
     return VFS_OK;

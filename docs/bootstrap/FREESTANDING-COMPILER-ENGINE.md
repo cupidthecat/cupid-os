@@ -986,6 +986,58 @@ booted the exact 209,715,200-byte image on four CPUs and ran `ls` before
 the check exported it. Image SHA-256
 `3225e46719d673c691039764d3e41cad3510a7ffea943f37f0ca12e52c87f824`.
 
+## Store large HomeFS files in blocks
+
+The replay with the streaming kernel rebuilt all 431 objects from 804
+inputs. The saved HomeFS tree held all ten non-disk products, each matching
+the host reference. The disk worker reached WAD staging and logged
+`kmalloc(67108864) failed` while growing its 32 MiB buffer. It removed
+its pending file and saved the 44,287,403-byte checkout and build tree.
+
+HomeFS now grows large file data in 64 KiB blocks. The same block walker
+serves normal reads, FAT imports, restores, and snapshot publication.
+The native fixture writes across block boundaries, restores the exact
+sparse records, and rejects allocation and FAT read failures while
+preserving the previous file or tree. The fixture caps data allocations
+at 64 KiB and snapshot allocations at 256 bytes.
+
+Windows and WSL compiled the same 42,884-byte HomeFS object. CupidC,
+CupidLD, and CupidObj rebuilt the kernel. The raw kernel measures
+9,517,472 bytes with SHA-256
+`5ad0ef71d384d5a74f3fc980b792e668e5fe994b178ae3e80113c266f9796cb5`.
+
+The corrected kernel reran the disk job with the saved checkout, kernel
+products, and FAT16 assets. HomeFS saved 83,848,874 bytes. The new disk
+matched all 209,715,200 bytes of the earlier link-only reference with
+the ISO and WAD. The worker test used a job staged before boot after the
+terminal missed the setup copy. Its direct `exec` lacked the JIT marker
+required by the smoke wrapper. A separate four-CPU boot of the extracted
+image completed `ls` through CupidC and passed the strict runtime check.
+
+The normal Windows and WSL builds passed all sixteen artifact size checks
+and produced the same 200 MiB disk, SHA-256
+`4bab8f6a5b394239b35a38abb06388756d185ca59dc010cb5bc6642c6767683a`.
+Both booted on four CPUs and ran `ls`. A second WSL boot passed
+`dglibc_test`, including the RamFS limit, busy FAT16 replacement, and the
+HomeFS mount, depth, and batch boundaries. The checked source ISO matched
+all 67 files and seven directories. The project layout matched Make.
+
+## Full installed-tree release
+
+A fresh `project-kernel` run with block-backed HomeFS rebuilt all 431
+pass-one objects from 804 checkout files and saved an 83,862,292-byte
+HomeFS container. The shell ran CupidBuild from the installed tree and
+reported completion. Independent readback matched all eleven products,
+including both kernel links and the 209,715,200-byte release with the
+checked ISO and Freedoom WAD. Release SHA-256
+`bb64c4c072be3c7887b24b43c8bc97f89452de27f3fdaa64d924839ef66708e2`.
+
+The replay booted the exact image on four CPUs and ran `ls` before
+exporting it. Two more private four-CPU boots on WSL ran the shell and
+ISO checks and saved a Notepad edit. HomeFS readback matched the 22-byte
+ISO fixture and the 13-byte edit. The exported disk kept the digest
+above.
+
 ## Retained proof
 
 The module SHA-256 is

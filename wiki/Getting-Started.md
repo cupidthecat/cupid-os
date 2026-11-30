@@ -61,12 +61,10 @@ the Linux manifest as provenance, but its checker builds and runs as a native PE
 The user ABI gate also builds and runs a checked PE directly. The current
 `bootstrap-windows` command pairs the PE execution seed with the verified
 Linux plan. The Windows seed supplies every stage-two producer, and native
-stages three and four then converge without WSL. A source-current proof passed
-with WSL unavailable: 23 C objects, three assembly objects, and all six tool
-images matched between the final two stages, with all 37 behavior cases
-passing. The final production build and a four-CPU GUI-terminal boot smoke also
-passed with the checked Windows seed. Run `make verify-windows-bootstrap-seed`,
-then
+stages three and four then converge without WSL. The current installed
+Windows seed reproduced all six tools and passed 121 behavior cases. The
+normal OS build passed the exact artifact checks and a four-CPU boot. Run
+`make verify-windows-bootstrap-seed`, then
 `make bootstrap-windows-from-seed`; a successful proof publishes under
 `build/bootstrap/checked-windows-seed`. Python still coordinates this path,
 and the remaining Linux-seed contract work on Windows still uses WSL.
