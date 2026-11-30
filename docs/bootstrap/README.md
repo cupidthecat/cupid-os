@@ -44,7 +44,9 @@ Cupid OS remains unfinished.
   booted on four CPUs and passed the shell, ISO, and Notepad checks on
   Windows and WSL.
   The [guest build record](FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
-  gives the setup and replay command.
+  gives the setup and replay command. `--prepare-work-disk` saves a
+  bootable 384 MiB working disk with the editable checkout and CupidBuild.
+  The same disk can be used for later edits and builds from the terminal.
 - A separate guest plan built `cat`, `hello` and `ls` in one command. Each
   program ran from HomeFS. Linux or WSL still prepares the plans and
   media for these checks. The [guest build record](FREESTANDING-COMPILER-ENGINE.md)

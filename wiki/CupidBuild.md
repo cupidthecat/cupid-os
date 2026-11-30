@@ -117,6 +117,13 @@ working FAT16 volume and name them under `/disk` to leave HomeFS memory
 available for the checkout and its builds.
 [Guest disk job and boot checks](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#save-a-complete-disk-image)
 
+## Prepare a source work disk
+
+The source work disk keeps an editable checkout and CupidBuild together.
+Prepare it once on Linux or WSL, then boot it to edit and build in Cupid OS.
+The build writes a separate release image under `/home/project/build`.
+[Prepare and boot the work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
+
 ## Verify a saved release disk
 
 An image with the checked `hello.iso` and Freedoom WAD can be tested

@@ -225,6 +225,35 @@ class GuestSourcePlanTests(unittest.TestCase):
         self.assertNotIn(b"iso payload", dict(entries).values())
         self.assertEqual(calls["create_disk"].call_args.args[-1], f"{iso}:/release/a0")
 
+    def test_saved_work_disk_checks_the_checkout_before_replacing_an_existing_disk(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            destination = folder / "checkout.img"
+            destination.write_bytes(b"previous image")
+            asset = guest_plan.StageFile(folder / "hello.iso", "/hello.iso")
+
+            def prepare(scratch, root, image, temporary_objects, **options):
+                self.assertEqual(scratch.parent, folder)
+                self.assertEqual(root, self.root)
+                self.assertTrue(temporary_objects)
+                self.assertEqual(options, {"image_mib": 200, "image_assets": (asset,),
+                                           "native_project": True, "disk_mib": 384})
+                self.assertEqual(destination.read_bytes(), b"previous image")
+                (scratch / "homefs.sys").write_bytes(b"checkout")
+                image.write_bytes(b"bootable disk")
+
+            with patch.object(guest_plan, "prepare_installed_tree", side_effect=prepare):
+                with patch.object(guest_plan, "read_homefs", return_value=b"damaged"):
+                    with self.assertRaisesRegex(ValueError, "does not contain the checked-out sources"):
+                        guest_plan.save_work_disk(destination, self.root, True, image_mib=200, image_assets=(asset,))
+                self.assertEqual(destination.read_bytes(), b"previous image")
+                self.assertEqual(list(folder.iterdir()), [destination])
+
+                with patch.object(guest_plan, "read_homefs", return_value=b"checkout"):
+                    guest_plan.save_work_disk(destination, self.root, True, image_mib=200, image_assets=(asset,))
+                self.assertEqual(destination.read_bytes(), b"bootable disk")
+                self.assertEqual(list(folder.iterdir()), [destination])
+
     def test_installed_tree_counts_directory_creation_toward_plan_limit(self):
         steps = tuple(("compile", f"source{i}.job".encode("ascii"), b"") for i in range(512))
         with patch.multiple(guest_plan, write_homefs=DEFAULT, create_disk=DEFAULT) as calls:

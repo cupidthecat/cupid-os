@@ -92,6 +92,10 @@ a reboot.
 
 >h2 Build the kernel from a checkout
 
+A prepared work disk already has the checkout in /home/project and
+CupidBuild at /disk/b. Keep that disk to edit and build again. The new
+release image stays in /home/project/build/cupidos.img.
+
 Install the source tree in HomeFS with bootstrap/guest/kernel.layout.
 Put these lines in its cupidbuild.job:
 

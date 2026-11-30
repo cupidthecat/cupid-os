@@ -18,7 +18,7 @@ from check_guest_kernel_link import production_objects
 from check_guest_kernel_plan import execute_kernel_plan
 from check_guest_profile_runtime import SOURCE_PROFILES, profile_options
 from check_guest_raw_assembly_runtime import RAW_PRODUCTS, TRAMPOLINE_OBJECT
-from check_guest_runtime import BUILD, ROOT, SEED_MANIFEST, build_plan_manifest, create_disk, write_homefs
+from check_guest_runtime import BUILD, ROOT, SEED_MANIFEST, build_plan_manifest, create_disk, read_homefs, write_homefs
 from source_iso import publish_source_iso
 from tools.cupidc_kernel_compile import _kernel_input_paths
 from tools.hostbuild_disk import StageFile
@@ -34,6 +34,7 @@ MEDIA_BUILD = "cupidbuild-media.elf"
 INSTALLED_ROOT = "/home/project"
 INSTALLED_BUILD_NAME = "build"
 INSTALLED_BUILD = f"{INSTALLED_ROOT}/{INSTALLED_BUILD_NAME}"
+WORK_DISK_MIB = 384
 PROJECT_LAYOUT = Path("bootstrap/guest/kernel.layout")
 BUILD_STEP_LIMIT = 512
 OBJECT_LIST_LIMIT = 256
@@ -248,7 +249,7 @@ def native_plan_files(root: Path, *, temporary_objects: bool, image_mib: int | N
 def stage_installed_tree(scratch: Path, root: Path, image: Path,
                          steps: tuple[tuple[str, bytes, bytes], ...],
                          sources: Collection[Path], *staged: str, image_assets: tuple[StageFile, ...] = (),
-                         native_plan: dict[Path, bytes] | None = None) -> None:
+                         native_plan: dict[Path, bytes] | None = None, disk_mib: int = 200) -> None:
     if native_plan is None:
         if len(steps) >= BUILD_STEP_LIMIT:
             raise ValueError(f"{len(steps) + 1} steps exceed the guest plan limit")
@@ -274,7 +275,7 @@ def stage_installed_tree(scratch: Path, root: Path, image: Path,
     homefs = scratch / "homefs.sys"
     write_homefs(homefs, tuple(files))
     create_disk(image, f"{homefs}:/homefs.sys", f"{BUILD / 'cupidbuild-guest.elf'}:/b",
-                *staged, *asset_media, production_root=root)
+                *staged, *asset_media, production_root=root, disk_mib=disk_mib)
 
 
 def replay(scratch: Path, root: Path, qemu: str, timeout: float,
@@ -307,20 +308,41 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, temporary_object
            asset_input=assets)
 
 
-def check_installed(scratch: Path, root: Path, qemu: str, timeout: float, temporary_objects: bool,
-                    *, image_mib: int | None = None, image_assets: tuple[StageFile, ...] = (),
-                    native_project: bool = False, release_output: Path | None = None) -> None:
+def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_objects: bool,
+                           *, image_mib: int | None, image_assets: tuple[StageFile, ...],
+                           native_project: bool, disk_mib: int = 200) -> dict[str, Path]:
     steps, inputs, references = source_plan(root, temporary_objects, installed_tree=True, image_mib=image_mib,
                                             stage_assets=bool(image_assets))
     sources = {(base / member).relative_to(root) for base, members in inputs for member in members
                if not (base / member).is_dir()}
-    image = scratch / "build.img"
     native_plan = native_plan_files(root, temporary_objects=temporary_objects, image_mib=image_mib,
                                     stage_assets=bool(image_assets)) if native_project else None
     if native_plan is not None:
         print(f"Staging the checked kernel layout from {PROJECT_LAYOUT}; CupidBuild will prepare the requests.")
     stage_installed_tree(scratch, root, image, steps, sources, image_assets=image_assets,
-                         native_plan=native_plan)
+                         native_plan=native_plan, disk_mib=disk_mib)
+    return references
+
+
+def save_work_disk(destination: Path, root: Path, temporary_objects: bool, *,
+                   image_mib: int, image_assets: tuple[StageFile, ...]) -> None:
+    with tempfile.TemporaryDirectory(prefix=".cupid-work-disk-", dir=destination.parent) as temporary:
+        scratch = Path(temporary)
+        image = scratch / "work.img"
+        prepare_installed_tree(scratch, root, image, temporary_objects, image_mib=image_mib,
+                               image_assets=image_assets, native_project=True, disk_mib=WORK_DISK_MIB)
+        if read_homefs(image) != (scratch / "homefs.sys").read_bytes():
+            raise ValueError("working disk does not contain the checked-out sources")
+        image.replace(destination)
+    print(f"Saved the Cupid OS source work disk to {destination}")
+
+
+def check_installed(scratch: Path, root: Path, qemu: str, timeout: float, temporary_objects: bool,
+                    *, image_mib: int | None = None, image_assets: tuple[StageFile, ...] = (),
+                    native_project: bool = False, release_output: Path | None = None) -> None:
+    image = scratch / "build.img"
+    references = prepare_installed_tree(scratch, root, image, temporary_objects, image_mib=image_mib,
+                                        image_assets=image_assets, native_project=native_project)
     execute_kernel_plan(scratch, root, image, qemu, timeout, references,
                         project_directory=INSTALLED_ROOT, output_directory=INSTALLED_BUILD,
                         image_mib=image_mib, image_assets=image_assets, release_output=release_output)
@@ -387,9 +409,18 @@ if __name__ == "__main__":
     parser.add_argument("--stage-iso", action="store_true", help="stage the checked hello.iso")
     parser.add_argument("--stage-wad", type=Path, help="stage a Freedoom WAD at /wads/freedoom1.wad")
     parser.add_argument("--release-output", type=Path, help="save the complete guest image after comparison and boot")
+    parser.add_argument("--prepare-work-disk", type=Path,
+                        help="save the bootable working disk with its source checkout and CupidBuild")
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=14400)
     args = parser.parse_args()
+    if args.prepare_work_disk:
+        if args.link_only or args.check_project_layout or args.write_project_layout or args.release_output:
+            parser.error("--prepare-work-disk creates the native source disk and cannot run another mode")
+        args.native_project = True
+        args.installed_tree = True
+        if args.image_mib is None:
+            args.image_mib = 200
     if args.native_project and (not args.installed_tree or args.link_only):
         parser.error("--native-project requires an installed source rebuild")
     if args.image_mib is not None and not args.installed_tree:
@@ -406,10 +437,14 @@ if __name__ == "__main__":
             parser.error(f"{PROJECT_LAYOUT} differs from production. Run --write-project-layout and review the changes.")
         print(f"{PROJECT_LAYOUT} matches the production recipes.")
         raise SystemExit(0)
+    image_assets = (StageFile(root / "test_iso/hello.iso", "/hello.iso"),) if args.stage_iso else ()
+    if args.stage_wad:
+        image_assets += (StageFile(args.stage_wad.resolve(strict=True), "/wads/freedoom1.wad"),)
+    if args.prepare_work_disk:
+        save_work_disk(args.prepare_work_disk, root, args.temporary_objects,
+                       image_mib=args.image_mib, image_assets=image_assets)
+        raise SystemExit(0)
     with tempfile.TemporaryDirectory(prefix="cupid-kernel-source-plan-") as temporary:
-        image_assets = (StageFile(root / "test_iso/hello.iso", "/hello.iso"),) if args.stage_iso else ()
-        if args.stage_wad:
-            image_assets += (StageFile(args.stage_wad.resolve(strict=True), "/wads/freedoom1.wad"),)
         if args.link_only:
             check_kernel_job(Path(temporary), root, args.qemu, args.timeout,
                              installed_tree=args.installed_tree, image_mib=args.image_mib, image_assets=image_assets,

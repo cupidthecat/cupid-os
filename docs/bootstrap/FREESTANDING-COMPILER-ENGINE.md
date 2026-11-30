@@ -938,6 +938,55 @@ preparing the complete image. In that replay, the ISO and WAD still lived
 in HomeFS and the saved container held 73,137,519 bytes. The failure
 happened after both links and left no release image.
 
+## Keep a bootable source work disk
+
+Run this once from the checkout on Linux or WSL. It installs the editable
+source tree and build plan in HomeFS and puts CupidBuild on the bootable
+work disk. The release assets stay on FAT16.
+
+```sh
+make -j4 all
+make -j4 -C bootstrap/guest guest-build
+python3 bootstrap/guest/check_guest_source_plan.py --temporary-objects \
+  --stage-iso --stage-wad third_party/freedoom/0.13.0/freedoom1.wad \
+  --prepare-work-disk build/guest-engine/checkout.img
+```
+
+The work disk is 384 MiB so FAT16 has room for both HomeFS snapshots
+while it saves a new build. The release defaults to 200 MiB. Set
+`--image-mib` to change the size of the release written by CupidBuild.
+The preparation command checks the staged HomeFS bytes before replacing
+an existing work disk.
+
+Boot the work disk directly in QEMU.
+
+```sh
+qemu-system-i386 -m 512M -boot c \
+  -drive file=build/guest-engine/checkout.img,format=raw,if=ide \
+  -device piix3-usb-uhci -device usb-ehci -device usb-kbd -device usb-mouse \
+  -serial stdio
+```
+
+In the Cupid OS terminal, run these commands.
+
+```text
+cd /home/project
+exec /disk/b
+```
+
+Keep booting the same work disk to edit the checkout and build again.
+The produced release is `/home/project/build/cupidos.img` inside it.
+Wait for CupidBuild and HomeFS to finish saving before closing QEMU.
+The release checker can still verify a fresh checkout against the host
+build and export the exact release separately.
+
+An independent readback matched 808 files in the prepared disk, including
+all 804 checkout inputs and the layout and job files. The 13,534,446-byte
+HomeFS snapshot loaded in a four-CPU WSL boot, which entered the checkout
+and ran `ls`. The pristine work disk SHA-256 is
+`bf2a2ebde12a26ef17fdbb2194e347022c7704efa4ba18d4fc76df465a96aa4a`.
+All 98 focused tests passed on Windows and WSL.
+
 ## Stream HomeFS saves to the working disk
 
 The FAT16 input move reduced the failing 200 MiB release save from a

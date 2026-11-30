@@ -162,13 +162,13 @@ def build_plan_manifest(steps: tuple[tuple[str, bytes, bytes], ...], *,
 
 
 def create_disk(disk: Path, *staged: str, production_root: Path = ROOT,
-                kernel_image: Path | None = None) -> None:
+                kernel_image: Path | None = None, disk_mib: int = 200) -> None:
     stage_args = [argument for item in staged for argument in ("--stage", item)]
     if kernel_image is None:
         kernel_image = production_root / "kernel/kernel.bin"
     run("tools/hostbuild.py", "image", "--seed-manifest", SEED_MANIFEST,
         "--image", str(disk), "--bootloader", str(production_root / "boot/boot.bin"),
-        "--kernel", str(kernel_image), "--hdd-mb", "200",
+        "--kernel", str(kernel_image), "--hdd-mb", str(disk_mib),
         "--fat-start-lba", str(FAT_START_LBA), *stage_args)
 
 
