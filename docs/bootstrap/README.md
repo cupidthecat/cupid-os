@@ -13,6 +13,9 @@ Cupid OS remains unfinished.
   verify the hosted SDK contracts through Python.
 - Both installed seeds come from the same 141-file source snapshot. Cold
   builds on Windows and WSL produced matching disk images and user programs.
+  Ubuntu 24.04 outside WSL matched the disk, rebuilt the hosted toolchain,
+  and passed the four-CPU shell and ISO checks.
+  [Ubuntu run](https://github.com/cupidthecat/cupid-os/actions/runs/46343812978)
   A fresh WSL checkout built all 16 checked artifacts with failing
   stand-ins for GCC, NASM, Clang, GNU assembler and linker tools. The build
   called none of them. Its 200 MiB image booted on four CPUs and ran `ls`.

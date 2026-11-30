@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from check_guest_runtime import BUILD, ROOT, compare_homefs_files, read_homefs, run
+from check_guest_runtime import BUILD, FAT_START_LBA, ROOT, compare_homefs_files, read_homefs, run
 from tools.gui_terminal_smoke import key_name
 
 
@@ -43,12 +43,25 @@ def check_notepad(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
         copy = scratch / "notepad.img"
         shutil.copyfile(image, copy)
         output = f"/home/{NOTEPAD_OUTPUT}"
+        fixture = ROOT / "test_iso/fixtures/readme.txt"
+        launcher = scratch / "np.cc"
+        launcher.write_text(
+            "void main() {\n"
+            f'    if (vfs_copy_file("/disk/np.txt", "{output}") != {fixture.stat().st_size}) {{\n'
+            '        serial_printf("[release-notepad] fixture copy failed\\n");\n'
+            "        return;\n"
+            "    }\n"
+            f'    notepad_open_file("{output}");\n'
+            "}\n",
+            encoding="ascii", newline="\n",
+        )
+        run("tools/hostbuild.py", "stage", "--image", str(copy), "--fat-start-lba", str(FAT_START_LBA),
+            f"{fixture}:/np.txt", f"{launcher}:/np.cc")
         keys = ("ctrl-a", *(key_name(ch) for ch in NOTEPAD_EDIT), "ctrl-s")
         arguments = tuple(argument for key in keys for argument in ("--followup-key", key))
         run(*smoke, "--image", str(copy), "--log", str(logs / "release-notepad.log"),
-            *MOUNT_ISO, "--setup-command", f"cp /iso/readme.txt {output}",
-            "--setup-success-pattern", r"\[homefs\] flushed [0-9]+ bytes",
-            "--command", f'notepad_open_file("{output}");',
+            "--command", "cc /disk/np.cc",
+            "--failure-pattern", r"\[release-notepad\] fixture copy failed",
             "--interaction-pattern", r"\[notepad.cc\] window created: [0-9]+", *arguments,
             "--success-pattern", r"\[notepad.cc\] window created: [0-9]+.*?\[homefs\] flushed [0-9]+ bytes")
         expected = scratch / NOTEPAD_OUTPUT

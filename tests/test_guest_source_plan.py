@@ -19,6 +19,43 @@ with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
 
 
 class GuestReleaseRuntimeTests(unittest.TestCase):
+    def test_notepad_stages_the_launcher_and_reads_the_saved_edit_from_a_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "release.img"
+            image.write_bytes(b"checked release")
+
+            def run_check(program, *arguments):
+                private_image = Path(arguments[arguments.index("--image") + 1])
+                self.assertNotEqual(private_image, image)
+                self.assertEqual(private_image.read_bytes(), b"checked release")
+                if program == "tools/hostbuild.py":
+                    self.assertEqual(arguments[0], "stage")
+                    fixture = Path(arguments[-2].removesuffix(":/np.txt"))
+                    self.assertEqual(fixture, release_runtime.ROOT / "test_iso/fixtures/readme.txt")
+                    launch_path = Path(arguments[-1].removesuffix(":/np.cc"))
+                    launcher = launch_path.read_text(encoding="ascii")
+                    self.assertIn('vfs_copy_file("/disk/np.txt", "/home/npcheck.txt") != 22', launcher)
+                    self.assertIn('notepad_open_file("/home/npcheck.txt");', launcher)
+                else:
+                    self.assertEqual(arguments[arguments.index("--command") + 1], "cc /disk/np.cc")
+                    self.assertIn("ctrl-s", arguments)
+                    failure = arguments[arguments.index("--failure-pattern") + 1]
+                    self.assertRegex("[release-notepad] fixture copy failed", failure)
+
+            def compare_saved(payload, references):
+                self.assertEqual(payload, b"snapshot")
+                self.assertEqual(references["npcheck.txt"].read_bytes(), b"edit saved 42")
+
+            with (
+                patch.object(release_runtime, "run", side_effect=run_check) as run,
+                patch.object(release_runtime, "read_homefs", return_value=b"snapshot"),
+                patch.object(release_runtime, "compare_homefs_files", side_effect=compare_saved) as compare,
+            ):
+                release_runtime.check_notepad(image, ("smoke",), Path("logs"))
+            self.assertEqual([call.args[0] for call in run.call_args_list], ["tools/hostbuild.py", "smoke"])
+            compare.assert_called_once()
+            self.assertEqual(image.read_bytes(), b"checked release")
+
     def test_doom_requires_the_checked_wad_and_a_complete_timedemo(self):
         with patch.object(release_runtime, "run") as run:
             release_runtime.check_doom(Path("release.img"), ("smoke",), Path("logs"))
