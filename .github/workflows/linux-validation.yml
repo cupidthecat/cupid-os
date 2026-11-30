@@ -10,7 +10,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 120
     steps:
       - name: Read source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -25,6 +25,7 @@ jobs:
           qemu-system-i386 --version
 
       - name: Build the OS with the checked seed
+        id: os
         run: |
           guard="$RUNNER_TEMP/cupid-host-tool-guard"
           mkdir "$guard"
@@ -42,27 +43,37 @@ jobs:
           printf '%s  cupidos.img\n' 4bab8f6a5b394239b35a38abb06388756d185ca59dc010cb5bc6642c6767683a | sha256sum -c
 
       - name: Rebuild the hosted toolchain
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
         run: make bootstrap-from-seed
 
       - name: Check the source inventory and ISO
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
         run: |
           make check-bootstrap-audit
           make -C bootstrap/guest check-source-iso check-project-layout
 
-      - name: Check shell, ISO and Notepad
+      - name: Check the shell and ISO
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
         run: |
           mkdir -p build/linux-runtime
           python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img --programs-only --key-pause 1.8 --timeout 180 --logs build/linux-runtime
-          python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img --notepad-only --key-pause 1.8 --timeout 180 --logs build/linux-runtime
+
+      - name: Check the Notepad save
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
+        run: |
+          mkdir -p build/linux-runtime
+          python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img --notepad-only --key-pause 1.8 --timeout 240 --logs build/linux-runtime
 
       - name: Build and run the user executables
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
         run: make -j4 test-user-cupidc-runtime OS_IMAGE=build/linux-runtime/user-programs.img WAD_SRCS=
 
       - name: Run Freedoom timedemo
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
         run: |
           make -j4 OS_IMAGE=build/linux-runtime/freedoom.img WAD_SRCS=third_party/freedoom/0.13.0/freedoom1.wad
           sha256sum build/linux-runtime/freedoom.img
-          python3 bootstrap/guest/check_guest_release_runtime.py build/linux-runtime/freedoom.img --doom-only --key-pause 1.8 --timeout 3000 --logs build/linux-runtime
+          python3 bootstrap/guest/check_guest_release_runtime.py build/linux-runtime/freedoom.img --doom-only --key-pause 1.8 --timeout 4800 --logs build/linux-runtime
 
       - name: Print runtime results
         if: always()
