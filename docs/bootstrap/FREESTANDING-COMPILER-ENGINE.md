@@ -1039,10 +1039,12 @@ checked ISO and Freedoom WAD. Release SHA-256
 `bb64c4c072be3c7887b24b43c8bc97f89452de27f3fdaa64d924839ef66708e2`.
 
 The replay booted the exact image on four CPUs and ran `ls` before
-exporting it. Two more private four-CPU boots on WSL ran the shell and
-ISO checks and saved a Notepad edit. HomeFS readback matched the 22-byte
-ISO fixture and the 13-byte edit. The exported disk kept the digest
-above.
+exporting it. Private four-CPU boots on Windows and WSL passed the shell,
+ISO, and Notepad checks. HomeFS readback matched the 22-byte ISO fixture
+and the 13-byte edit on both hosts. A Windows run at 1.8 seconds between
+keys saved a file with an unexpected length. The first retry missed the
+editor launch. The same command at 2.4 seconds saved the exact edit. The
+exported disk kept the digest above.
 
 ## Retained proof
 

@@ -130,9 +130,10 @@ python3 bootstrap/guest/check_guest_release_runtime.py build/guest-engine/checke
 ```
 
 Use `--programs-only`, `--notepad-only`, or `--doom-only` to run one check.
-If QEMU misses keystrokes, increase `--key-pause`. The installed-tree
-replay accepts `--release-output` to save the image after comparing every
-byte with the hosted build and booting that image. The runtime check can
+If QEMU misses keystrokes, increase `--key-pause`. The Windows Notepad
+check passed with `--key-pause 2.4` while other guests were running. The
+installed-tree replay accepts `--release-output` to save the image after
+comparing every byte with the hosted build and booting it. The runtime check can
 then use the saved image on another host.
 [Replay and export commands](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
 

@@ -20,9 +20,11 @@ demo, and missing shell return.
 A later 200 MiB release used disk SHA-256
 `3225e46719d673c691039764d3e41cad3510a7ffea943f37f0ca12e52c87f824`.
 Its WSL run opened the staged WAD and finished 7,117 game ticks in 24,473
-real ticks at 10.18 frames per second. Doom returned to the shell, and
-the source image kept its original digest. The private shell, ISO, and
-Notepad checks passed on Windows and WSL with the same disk.
+real ticks at 10.18 frames per second. The Windows serial trace records
+the same game tick count in 199,855 real ticks at 1.25 frames per second.
+Doom returned to the shell on both hosts. The source image kept its
+original digest. The private shell, ISO, and Notepad checks passed on
+Windows and WSL with the same disk.
 
 ## Complete 200 MiB image, 2026-11-24
 

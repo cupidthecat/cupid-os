@@ -38,7 +38,8 @@ Cupid OS remains unfinished.
   32 MiB image. The full replay with block-backed HomeFS then rebuilt all
   431 objects from 804 checkout files and published a 200 MiB release with
   both assets. All eleven products matched the hosted build. The exact disk
-  booted on four CPUs and passed the shell, ISO, and Notepad checks on WSL.
+  booted on four CPUs and passed the shell, ISO, and Notepad checks on
+  Windows and WSL.
   The [guest build record](FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
   gives the setup and replay command.
 - A separate guest plan built `cat`, `hello` and `ls` in one command. Each
