@@ -1046,6 +1046,19 @@ keys saved a file with an unexpected length. The first retry missed the
 editor launch. The same command at 2.4 seconds saved the exact edit. The
 exported disk kept the digest above.
 
+## Notepad release check
+
+Ubuntu 24.04 and QEMU 8.2.2 booted the matching normal build on four CPUs.
+The shell and ISO checks passed. The first Notepad run mounted the ISO,
+then timed out waiting for the setup copy to finish. The check now stages
+its text fixture and a CupidC launcher on a private FAT16 copy. The
+launcher checks the number of bytes copied into HomeFS, then opens the
+file in Notepad. The checker still types the edit and reads the saved
+bytes independently. The shell check still mounts and reads the ISO.
+With 1.8 seconds between keys, both Windows and WSL passed this launcher
+check on the guest-built 200 MiB release and read back all 13 expected
+bytes. The 97 focused tests passed on each host.
+
 ## Retained proof
 
 The module SHA-256 is

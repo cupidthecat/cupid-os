@@ -122,8 +122,9 @@ available for the checkout and its builds.
 An image with the checked `hello.iso` and Freedoom WAD can be tested
 on the host with QEMU. The check boots private copies on four CPUs,
 runs the shell tools, reads the staged ISO, checks a Notepad edit and save,
-and runs the Freedoom `demo1` timedemo. The Doom check looks for the
-staged WAD, all 7,117 game ticks, and a return to the shell.
+and runs the Freedoom `demo1` timedemo. The Notepad check puts a small
+CupidC launcher and the text fixture on a private copy. Doom must open
+the staged WAD, complete all 7,117 game ticks, and return to the shell.
 
 ```sh
 python3 bootstrap/guest/check_guest_release_runtime.py build/guest-engine/checked-release.img
