@@ -41,7 +41,7 @@ The installed-tree replay used `project-kernel` to rebuild 431 pass-one
 objects from 804 checkout files. All eleven products matched the host
 build, including the 200 MiB disk with `hello.iso` and Freedoom. That
 disk booted on four CPUs and passed the shell, ISO, and Notepad checks
-on WSL. [Replay and results](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
+on Windows and WSL. [Replay and results](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
 
 ## Freestanding compiler engine
 
