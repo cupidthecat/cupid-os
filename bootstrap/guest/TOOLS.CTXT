@@ -209,6 +209,25 @@ Use the same compiler job format with /toolchain/cupidasm.cc,
 /toolchain/cupiddis.cc or /toolchain/cupidobj.cc. The ISO includes their
 headers. Keep the resulting objects under /home.
 
+>h2 Make another editable work disk
+
+First build the tools and kernel on this work disk. Save your edits.
+The file list under bootstrap/guest/workdisk names what to carry from
+/home/project. Add new source paths to files.lst, one per line.
+
+  cd /home/project/bootstrap/guest/workdisk
+  exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+  exec build/checkout.elf
+
+After checkout.elf reports that it wrote /home/project/build/checkout.sys,
+run the publication plan.
+
+  cd publish
+  exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+
+The new disk is /home/project/build/work.img. It boots the rebuilt kernel
+and carries the rebuilt CupidBuild at /disk/b.
+
 >h2 Build the user programs
 
 Run these commands in the work disk's terminal.

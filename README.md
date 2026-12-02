@@ -8,10 +8,9 @@ The normal build uses checked CupidC, CupidASM, CupidLD, CupidObj, CupidDis,
 and CupidBuild seeds. GCC and NASM are optional comparison tools. The
 toolchain can rebuild itself on Linux and Windows. An installed Cupid OS
 checkout rebuilt a complete bootable 200 MiB disk with CupidBuild. The
-source work disk also carries the sources and build plans for the guest
-toolchain and the user programs.
-The host prepares the initial media and checks the results. See the
-[bootstrap records](docs/bootstrap/README.md) for the commands and results.
+source work disk can rebuild the guest tools and user programs, then
+carry your edited checkout onto a new work disk.
+[Build inside Cupid OS](docs/bootstrap/README.md#build-inside-cupid-os)
 
 ## Build and run
 

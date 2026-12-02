@@ -1,0 +1,5 @@
+/home/project/build/boot.bin
+/home/project/build/kernel.bin
+/home/project/build/work.img
+image 384
+stage assets.lst

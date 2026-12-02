@@ -94,6 +94,16 @@ guest-assembler: $(GUEST_ASSEMBLER)
 guest-raw: $(GUEST_RAW)
 guest-linker: $(GUEST_LINKER)
 guest-build: $(GUEST_BUILD)
+
+.PHONY: guest-checkout
+guest-checkout: $(BUILD)/checkout.elf
+
+$(BUILD)/checkout.o: workdisk/checkout.cc ../../user/cupid.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I / -c /bootstrap/guest/workdisk/checkout.cc -o $(PUBLISH)/checkout.o
+
+$(BUILD)/checkout.elf: $(BUILD)/checkout.o Makefile $(SEED_INPUTS)
+	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01c00000 --entry checkout_archive_run \
+		-o "$(abspath $@)" "$(abspath $<)"
 guest-media-build: $(GUEST_MEDIA_BUILD)
 
 $(addprefix $(BUILD)/,cupidbuild_guest.o cupidbuild_kernel.o cupidbuild_project.o): $(BUILD)/%.o: %.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
@@ -250,6 +260,20 @@ check-project-layout:
 
 check-guest-build: $(GUEST_BUILD) $(GUEST_MEDIA_BUILD) $(GUEST_BUILD_CONTRACT)
 	$(PYTHON) check_guest_build.py
+
+$(BUILD)/checkout_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h \
+	$(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=checkout_archive_run \
+		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/checkout_linux_contract.o
+
+$(BUILD)/checkout-linux-contract.elf: $(addprefix $(BUILD)/,start.o linux_runtime.o ctool_host.o ctool.o \
+	guest_job.o checkout_linux_contract.o checkout.o) Makefile $(SEED_INPUTS)
+	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
+		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
+
+.PHONY: check-guest-checkout
+check-guest-checkout: guest-checkout $(BUILD)/checkout-linux-contract.elf
+	$(PYTHON) check_guest_checkout.py --native
 
 $(GUEST_BUILD_CONTRACT): $(GUEST_BUILD_CONTRACT_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \

@@ -50958,13 +50958,13 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 17,
         "runtime_delivery_sources": 132,
-        "sha256": "d43b92659a28850619dd780bdcd6b9c3d7b14ebd9d34b12ce1600d7e60d8551c",
-        "unreachable_cupid_c_sources": 78
+        "sha256": "d60ee2a3048d98369fdd8485479c3b5412152d68508a0755158097786d0b0617",
+        "unreachable_cupid_c_sources": 79
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 434,
       "status": "pass",
       "tracked_c_sources": 17,
-      "tracked_cupid_c_sources": 512,
+      "tracked_cupid_c_sources": 513,
       "unreachable": [
         {
           "classification": "historical_copy",
@@ -51129,6 +51129,11 @@
         {
           "classification": "not_reached",
           "path": "bootstrap/guest/guest_raw_assembly.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "bootstrap/guest/workdisk/checkout.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -51428,7 +51433,7 @@
         }
       ],
       "unreachable_tracked_c_sources": 17,
-      "unreachable_tracked_cupid_c_sources": 78
+      "unreachable_tracked_cupid_c_sources": 79
     },
     "cupid_toolchain_fixed_point": {
       "checked_seed_publication": "complete-bundle",
@@ -67117,7 +67122,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "d43b92659a28850619dd780bdcd6b9c3d7b14ebd9d34b12ce1600d7e60d8551c"
+        "sha256": "d60ee2a3048d98369fdd8485479c3b5412152d68508a0755158097786d0b0617"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -98200,7 +98205,7 @@
     "active_sources": 835,
     "features": 257,
     "transforms": 455,
-    "unreachable_sources": 108
+    "unreachable_sources": 109
   },
   "supplemental_builds": [
     {
@@ -99300,6 +99305,16 @@
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "5a9e461bf1f2bdc25dcf8b4e2c4c94fd0e0185cd38c6b493bbe1252a056432e2"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 230,
+      "path": "bootstrap/guest/workdisk/checkout.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "4547bb03e1a7da143e1ebfdeb292375ea7abb8fbb8ebea6082906627e4d0f0f2"
     },
     {
       "classification": "superseded",

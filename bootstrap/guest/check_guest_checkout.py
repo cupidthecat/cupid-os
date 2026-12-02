@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Check the guest source archive and boot an editable disk published by CupidBuild."""
+
+import argparse
+import hashlib
+from pathlib import Path
+import subprocess
+import tempfile
+
+from check_guest_runtime import (
+    BUILD, BUILD_FAILURE_PATTERN, ROOT, compare_homefs_files, create_disk, homefs_files,
+    read_disk_file, read_homefs, run, write_homefs,
+)
+from check_guest_source_plan import WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PROJECT, work_disk_inventory
+from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES
+
+
+def check_native(scratch: Path) -> None:
+    program = BUILD / "checkout-linux-contract.elf"
+    project = scratch / "home/project"
+    inventory = project / WORK_DISK_PROJECT / "files.lst"
+    inventory.parent.mkdir(parents=True)
+    output = project / "build/checkout.sys"
+    output.parent.mkdir()
+    files = {
+        "alpha/data": bytes(range(256)) * 521,
+        "beta/data": b"second directory",
+        "alpha/empty": b"",
+    }
+    for name, value in files.items():
+        path = project / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(value)
+    names = (*files, inventory.relative_to(project).as_posix())
+    listed = ("\n".join(names) + "\n").encode("ascii")
+    inventory.write_bytes(listed)
+    expected = scratch / "expected.sys"
+    write_homefs(expected, tuple((f"project/{name}".encode(), (project / name).read_bytes()) for name in names))
+    result = subprocess.run([program, scratch], capture_output=True, check=True, timeout=60)
+    if b"[checkout] wrote " not in result.stdout or output.read_bytes() != expected.read_bytes():
+        raise ValueError(f"checkout differs from the HomeFS reference: {result.stdout!r}")
+    for requested, options in (
+        (listed, ["--fail-write"]), (b"alpha/\0data\n", []), (listed + b"missing\n", []),
+        (listed + b"alpha/data\n", []), (listed + b"alpha/data/child\n", []),
+        (b"../private\n", []), (b"build/checkout.sys\n", []), (b"alpha/data", []),
+    ):
+        inventory.write_bytes(requested)
+        result = subprocess.run([program, scratch, *options], capture_output=True, check=True, timeout=60)
+        if b"[checkout] could not publish " not in result.stdout or output.read_bytes() != expected.read_bytes():
+            raise ValueError(f"rejected checkout changed the prior snapshot: {result.stdout!r}")
+        if (output.parent / ".checkout-pending.sys").exists():
+            raise ValueError("rejected checkout left a partial snapshot")
+    print("The native worker reproduced the source archive and preserved it across eight rejected requests.")
+
+
+def prepared_inputs(image: Path, scratch: Path) -> tuple[list[tuple[bytes, bytes]], list[str]]:
+    payload = read_homefs(image)
+    directory = f"project/{WORK_DISK_PROJECT.as_posix()}"
+    inventory = f"{directory}/files.lst"
+    prefix, size = homefs_files(payload, {inventory})[inventory]
+    names = [f"project/{line}" for line in prefix.tobytes().ljust(size, b"\0").decode("ascii").splitlines()]
+    selected = homefs_files(payload, set(names))
+    files = []
+    for name in names:
+        prefix, size = selected[name]
+        files.append((name.encode("ascii"), prefix.tobytes().ljust(size, b"\0")))
+    prefix, size = selected[f"{directory}/publish/assets.lst"]
+    staging = prefix.tobytes().ljust(size, b"\0").decode("ascii").splitlines()
+    if staging[:4] != ["/home/project/build/checkout.sys", "/homefs.sys",
+                       "/home/project/bootstrap/guest/selfhost/build/cupidbuild.elf", "/b"]:
+        raise ValueError("work disk must stage the new checkout and the rebuilt worker")
+    pairs = staging[4:]
+    assets = []
+    for index in range(0, len(pairs), 2):
+        path = f"/release/a{index // 2}"
+        if pairs[index:index + 2] != [f"/disk{path}", path]:
+            raise ValueError("unexpected work disk release asset list")
+        captured = scratch / f"asset-{index // 2}"
+        captured.write_bytes(read_disk_file(image, path))
+        assets.append(f"{captured}:{path}")
+    return files, assets
+
+
+def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_disk: Path | None = None) -> None:
+    worker = root / "build/guest-engine/cupidbuild-guest.elf"
+    boot = root / "boot/boot.bin"
+    kernel = root / "kernel/kernel.bin"
+    asset = root / "test_iso/hello.iso"
+    if source_disk:
+        files, assets = prepared_inputs(source_disk, scratch)
+    else:
+        source_names = (*WORK_DISK_FILES, *map(Path, USER_PROJECT_FILES))
+        files = [(f"project/{p.as_posix()}".encode(), (ROOT / p).read_bytes()) for p in source_names]
+        files.extend(work_disk_inventory(files, 1))
+        assets = [f"{asset}:/release/a0"]
+    rebuilt = b"project/bootstrap/guest/selfhost/build/cupidbuild.elf"
+    edit_target = b"project/user/examples/hello.cc"
+    edited = dict(files)[edit_target] + b"\n/* Saved on the source work disk. */\n"
+    homefs = scratch / "start.sys"
+    write_homefs(homefs, (*files, (b"private", b"keep on the original work disk"), (b"edit.txt", edited),
+                          (b"project/build/boot.bin", boot.read_bytes()),
+                          (b"project/build/kernel.bin", kernel.read_bytes()), (rebuilt, worker.read_bytes())))
+    initial = scratch / "start.img"
+    create_disk(initial, f"{homefs}:/homefs.sys", f"{worker}:/b", *assets,
+                production_root=root, disk_mib=WORK_DISK_MIB)
+    smoke = ("tools/gui_terminal_smoke.py", "--qemu", qemu, "--cpu", "max", "--nic", "e1000",
+             "--require-command-completion", "--timeout", str(timeout),
+             "--setup-timeout", str(timeout), "--key-pause", "0.75")
+    completed = r"\[terminal\] command complete"
+    built = r"\[cupidbuild-guest\] build complete.*?released compiler image lease"
+    run(*smoke, "--smp", "1", "--image", str(initial), "--log", str(scratch / "publish.log"),
+        "--failure-pattern", BUILD_FAILURE_PATTERN + r"|\[checkout\] could not publish",
+        "--setup-command", "cd /home/project/bootstrap/guest/workdisk", "--setup-success-pattern", completed,
+        "--setup-command", "exec /disk/b", "--setup-success-pattern", built,
+        "--setup-command", "cp /home/edit.txt /home/project/user/examples/hello.cc", "--setup-success-pattern", completed,
+        "--setup-command", "exec build/checkout.elf", "--setup-success-pattern",
+        r"\[checkout\] wrote /home/project/build/checkout[.]sys.*?released external image lease",
+        "--setup-command", "cd publish", "--setup-success-pattern", completed,
+        "--command", "exec /disk/b", "--success-pattern", r"\[cupiddisk-guest\] wrote /home/project/build/work[.]img.*?" + built)
+    expected_home = scratch / "expected.sys"
+    files = [(name, edited if name == edit_target else data) for name, data in files]
+    write_homefs(expected_home, tuple(files))
+    expected = scratch / "expected.img"
+    create_disk(expected, f"{expected_home}:/homefs.sys", f"{worker}:/b", *assets,
+                production_root=root, disk_mib=WORK_DISK_MIB)
+    products = compare_homefs_files(read_homefs(initial), {
+        "project/build/checkout.sys": expected_home, "project/build/work.img": expected,
+        "project/bootstrap/guest/workdisk/build/checkout.o": BUILD / "checkout.o",
+        "project/bootstrap/guest/workdisk/build/checkout.elf": BUILD / "checkout.elf",
+    })
+    next_disk = scratch / "next.img"
+    contents = products["project/build/work.img"]
+    next_disk.write_bytes(contents)
+    print(f"Guest work disk SHA-256 {hashlib.sha256(contents).hexdigest()}", flush=True)
+    del products, contents
+    run(*smoke, "--smp", "4", "--verify-smp-runtime", "--image", str(next_disk),
+        "--private-image", "--log", str(scratch / "next-boot.log"),
+        "--setup-command", "cd /home/project/user", "--setup-success-pattern", completed,
+        "--setup-command", "exec /disk/b", "--setup-success-pattern", built,
+        "--command", "exec build/hello.elf", "--success-pattern",
+        r"\[elf\] Loaded /home/project/user/build/hello[.]elf as PID (?P<pid>[1-9][0-9]*) .*?"
+        rf"\[elf-syscall\] pid=(?P=pid) op={USER_OUTPUT['hello']}[\r\n]+.*?"
+        r"\[elf-syscall\] pid=(?P=pid) op=exit[\r\n]+.*?"
+        r"\[PROCESS\] PID (?P=pid) released external image lease [0-9]+")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native", action="store_true")
+    parser.add_argument("--production-root", type=Path, default=ROOT)
+    parser.add_argument("--source-disk", type=Path, help="test every listed file and release asset from a prepared work disk")
+    parser.add_argument("--qemu", default="qemu-system-i386")
+    parser.add_argument("--timeout", type=float, default=3600)
+    parser.add_argument("--work-directory", type=Path, help="create and keep a new directory for the disks and serial logs")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="cupid-checkout-") as temporary:
+        scratch = args.work_directory or Path(temporary)
+        if args.work_directory:
+            scratch.mkdir()
+        if args.native:
+            check_native(scratch)
+        else:
+            check_guest(scratch, args.production_root.resolve(), args.qemu, args.timeout, args.source_disk)

@@ -1069,6 +1069,54 @@ work disk without changing it, checks the HomeFS records and restores
 the zero-filled tail of a sparse file. It replaces the destination
 after the new file has been written and synced.
 
+## Publish the next source work disk inside Cupid OS
+
+Build the five tools in `/home/project/bootstrap/guest/selfhost` and the
+kernel in `/home/project` first. Save your edits. Then run these commands
+in Terminal.
+
+```text
+cd /home/project/bootstrap/guest/workdisk
+exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+exec build/checkout.elf
+```
+
+When the archiver reports `[checkout] wrote /home/project/build/checkout.sys`,
+publish the disk.
+
+```text
+cd publish
+exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+```
+
+The result is `/home/project/build/work.img`. Its bootloader and kernel
+come from the guest kernel build. Its `/disk/b` is the rebuilt CupidBuild.
+It carries the listed sources, their build plans and the same release
+assets as the running work disk.
+
+The archiver reads `bootstrap/guest/workdisk/files.lst`. Each line names
+one file relative to `/home/project`. Edits to listed files go into the
+next checkout. Add a line for a new source or header you want to carry.
+Keep each path unique and terminate the last line with LF. A missing
+source or failed write preserves the previous archive.
+
+Shut down the VM, then export the new work disk on the host.
+
+```sh
+python3 bootstrap/guest/export_guest_file.py build/guest-engine/checkout.img \
+  /home/project/build/work.img build/guest-engine/next.img
+```
+
+To repeat the publication check, build the reference archiver and pass
+the prepared source disk to the checker. It stages known bootloader,
+kernel and worker products, edits a source file in the guest and checks
+the new archive and disk before booting a private copy.
+
+```sh
+make -C bootstrap/guest guest-checkout
+python3 bootstrap/guest/check_guest_checkout.py --source-disk build/guest-engine/checkout.img
+```
+
 ## Stream HomeFS saves to the working disk
 
 The FAT16 input move reduced the failing 200 MiB release save from a

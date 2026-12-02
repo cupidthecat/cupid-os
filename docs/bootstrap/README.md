@@ -30,6 +30,10 @@ In Terminal, change to one of these directories and run
 | `/home/project/user` | `cat.elf`, `hello.elf` and `ls.elf` |
 | `/home/project/bootstrap/guest/selfhost` | CupidC, CupidASM with CupidDis, CupidLD, CupidObj and CupidBuild |
 
+After building the tools and kernel, save your edits and use the work
+disk project to publish the next editable disk.
+[Guest publication and host export](FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
+
 The installed kernel project rebuilt 431 pass-one objects from 804
 checkout files, including Doom. It generated the symbol object between
 two kernel links and published the 200 MiB disk with the ISO and Freedoom

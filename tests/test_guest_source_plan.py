@@ -12,6 +12,7 @@ from unittest.mock import DEFAULT, patch
 
 GUEST_TOOLS = Path(__file__).resolve().parents[1] / "bootstrap" / "guest"
 with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
+    import check_guest_checkout as checkout
     import check_guest_disk_runtime as disk_runtime
     import check_guest_kernel_plan as kernel_plan
     import check_guest_profile_runtime as profiles
@@ -263,7 +264,36 @@ class GuestSourcePlanTests(unittest.TestCase):
                                               image_mib=200, image_assets=(), native_project=True)
         project_files.assert_called_once_with(self.root)
         self.assertEqual(stage.call_args.args[4], tools | set(map(Path, guest_plan.USER_PROJECT_FILES))
-                         | {Path("bootstrap/guest/TOOLS.CTXT")})
+                         | {Path("bootstrap/guest/TOOLS.CTXT"), *guest_plan.WORK_DISK_FILES})
+
+    def test_next_work_disk_lists_its_own_sources_and_every_release_asset(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "edited.cc").write_bytes(b"checkout bytes")
+            stages = (guest_plan.StageFile(root / "iso", "/hello.iso"), guest_plan.StageFile(root / "wad", "/wads/d.wad"))
+            with patch.multiple(guest_plan, write_homefs=DEFAULT, create_disk=DEFAULT) as calls:
+                guest_plan.stage_installed_tree(root, root, root / "disk", (), (Path("edited.cc"),),
+                                                native_plan={Path("cupidbuild.job"): b"plan"}, image_assets=stages)
+            entries = dict(calls["write_homefs"].call_args.args[1])
+            directory = b"project/bootstrap/guest/workdisk/"
+            members = entries[directory + b"files.lst"].splitlines()
+            self.assertEqual([b"project/" + path for path in members], list(entries))
+            self.assertEqual(entries[directory + b"publish/assets.lst"].splitlines(), [
+                b"/home/project/build/checkout.sys", b"/homefs.sys",
+                b"/home/project/bootstrap/guest/selfhost/build/cupidbuild.elf", b"/b",
+                b"/disk/release/a0", b"/release/a0", b"/disk/release/a1", b"/release/a1",
+            ])
+
+    def test_work_disk_checker_rejects_a_plan_that_reuses_the_seed_worker(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            scratch = Path(temporary)
+            archive = scratch / "homefs.sys"
+            assets, inventory = guest_plan.work_disk_inventory([], 0)
+            original = b"/home/project/bootstrap/guest/selfhost/build/cupidbuild.elf"
+            checkout.write_homefs(archive, ((assets[0], assets[1].replace(original, b"/disk/b")), inventory))
+            with patch.object(checkout, "read_homefs", return_value=archive.read_bytes()):
+                with self.assertRaisesRegex(ValueError, "rebuilt worker"):
+                    checkout.prepared_inputs(scratch / "disk.img", scratch)
 
     def test_installed_tree_stages_disk_manifest_and_payload(self):
         with tempfile.TemporaryDirectory() as temporary:

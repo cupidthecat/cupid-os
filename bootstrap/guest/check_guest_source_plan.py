@@ -21,7 +21,7 @@ from check_guest_runtime import BUILD, ROOT, build_plan_manifest, create_disk, r
 from check_guest_toolchain_project import toolchain_project_files
 from check_guest_user_runtime import USER_PROJECT_FILES
 from source_iso import iso_members, ordered_sources, publish_source_iso
-from guest_toolchain_sources import job_contents
+from guest_toolchain_sources import PROJECT_DIRECTORY, job_contents
 from tools.hostbuild_disk import StageFile
 
 
@@ -36,6 +36,10 @@ INSTALLED_ROOT = "/home/project"
 INSTALLED_BUILD_NAME = "build"
 INSTALLED_BUILD = f"{INSTALLED_ROOT}/{INSTALLED_BUILD_NAME}"
 WORK_DISK_MIB = 384
+WORK_DISK_PROJECT = Path("bootstrap/guest/workdisk")
+WORK_DISK_FILES = tuple(WORK_DISK_PROJECT / name for name in (
+    "checkout.cc", "cupidbuild.job", "source.job", "link.job", "publish/cupidbuild.job", "publish/work.job",
+))
 PROJECT_LAYOUT = Path("bootstrap/guest/kernel.layout")
 BUILD_STEP_LIMIT = 512
 OBJECT_LIST_LIMIT = 256
@@ -233,6 +237,21 @@ def native_plan_files(root: Path, *, temporary_objects: bool, image_mib: int | N
     }
 
 
+def work_disk_inventory(files: list[tuple[bytes, bytes]], asset_count: int) -> tuple[tuple[bytes, bytes], ...]:
+    project = INSTALLED_ROOT.removeprefix("/home/")
+    directory = f"{project}/{WORK_DISK_PROJECT.as_posix()}"
+    assets = [f"{INSTALLED_BUILD}/checkout.sys", "/homefs.sys",
+              f"{INSTALLED_ROOT}/{PROJECT_DIRECTORY.as_posix()}/build/cupidbuild.elf", "/b"]
+    for index in range(asset_count):
+        assets.extend((f"/disk/release/a{index}", f"/release/a{index}"))
+    staging = f"{directory}/publish/assets.lst".encode("ascii")
+    inventory = f"{directory}/files.lst".encode("ascii")
+    names = [name for name, _ in files] + [staging, inventory]
+    prefix = f"{project}/".encode("ascii")
+    members = b"".join(name.removeprefix(prefix) + b"\n" for name in names)
+    return ((staging, job_contents(*assets)), (inventory, members))
+
+
 def stage_installed_tree(scratch: Path, root: Path, image: Path,
                          steps: tuple[tuple[str, bytes, bytes], ...],
                          sources: Collection[Path], *staged: str, image_assets: tuple[StageFile, ...] = (),
@@ -259,6 +278,8 @@ def stage_installed_tree(scratch: Path, root: Path, image: Path,
             asset_media.append(f"{asset.source}:{drive_path}")
             pairs.extend((f"/disk{drive_path}", asset.dest))
         files.append((f"{project}/disk-assets".encode("ascii"), job_contents(*pairs)))
+    if native_plan is not None:
+        files.extend(work_disk_inventory(files, len(image_assets)))
     homefs = scratch / "homefs.sys"
     write_homefs(homefs, tuple(files))
     create_disk(image, f"{homefs}:/homefs.sys", f"{BUILD / 'cupidbuild-guest.elf'}:/b",
@@ -306,6 +327,7 @@ def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_obj
                                     stage_assets=bool(image_assets)) if native_project else None
     if native_plan is not None:
         sources.update(map(Path, USER_PROJECT_FILES))
+        sources.update(WORK_DISK_FILES)
         sources.update(toolchain_project_files(root))
         sources.add(Path("bootstrap/guest/TOOLS.CTXT"))
         print(f"Staging the checked kernel layout from {PROJECT_LAYOUT}; CupidBuild will prepare the requests.")

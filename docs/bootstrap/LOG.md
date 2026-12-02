@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-02 — Publish the next editable work disk inside Cupid OS
+
+The source project now includes a small archiver and a CupidBuild disk
+plan. The archiver saves the files named in `files.lst`, including the
+list itself. It reads the sources before opening its pending output.
+The first design interleaved reads and writes, so closing a source could
+flush the whole dirty HomeFS tree. Writing the pending file in 64 KiB
+blocks and publishing it by rename keeps the prior archive on failure.
+The Linux worker contract matched the host archive and preserved it
+through eight failed requests.
+
+A QEMU guest edited `user/examples/hello.cc`, compiled the archiver and
+published all 865 listed files, the ISO and the Freedoom WAD. This test
+staged reference copies of the bootloader, kernel and rebuilt worker.
+The archiver object, executable, 16,653,877-byte checkout and complete
+384 MiB disk matched independent host outputs. The disk SHA-256 was
+`17e8a72e0bac3762eaee20790ee27e5d5bb67d085c0b6d0251214686de1776df`.
+A private four-CPU boot rebuilt all three user programs and ran
+`hello.elf` through its output, exit and image release.
+
 ## 2026-12-02 — Ship the editable project commands in both installed guides
 
 The CupidC and ELF manuals now cover the installed toolchain and user
