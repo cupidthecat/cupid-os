@@ -1,0 +1,63 @@
+name: Validate Freedoom on native Linux
+
+on:
+  push:
+    branches: [bootstrap/linux-doom-20261202-arena]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Read source and release assets
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          lfs: true
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+          uname -r
+          qemu-system-i386 --version
+      - name: Build the pinned Freedoom release
+        run: |
+          guard="$RUNNER_TEMP/cupid-host-tool-guard"
+          mkdir "$guard"
+          cat > "$guard/blocked" <<'SH'
+          #!/bin/sh
+          printf 'Unexpected host tool %s\n' "$0" >&2
+          exit 86
+          SH
+          chmod +x "$guard/blocked"
+          for tool in cc gcc clang nasm as ld ar objcopy objdump; do
+            ln -s blocked "$guard/$tool"
+          done
+          wad=third_party/freedoom/0.13.0/freedoom1.wad
+          printf '%s  %s\n' 7323bcc168c5a45ff10749b339960e98314740a734c30d4b9f3337001f9e703d "$wad" | sha256sum -c
+          PATH="$guard:$PATH" make -j4 OS_IMAGE=build/linux-freedoom.img WAD_SRCS="$wad" all
+          printf '%s  %s\n' a0fc89698af3ee06423aae21db360c20238ab0ac431f1c68c0e7cca35a312995 build/linux-freedoom.img | sha256sum -c
+      - name: Finish the Freedoom timedemo
+        run: |
+          python3 bootstrap/guest/check_guest_release_runtime.py build/linux-freedoom.img \
+            --doom-only --key-pause 1.8 --timeout 4800 --logs build/linux-doom
+      - name: Record the standalone AC97 tone
+        if: '!cancelled()'
+        run: |
+          python3 tools/gui_terminal_smoke.py --image build/linux-freedoom.img --private-image \
+            --cpu max --smp 4 --nic e1000 --timeout 420 --key-pause 1.8 \
+            --command 'audiotest sine' --success-pattern '\[PASS\] audiotest sine' \
+            --require-command-completion --log build/linux-audio.log \
+            --capture-ac97 build/linux-audio.wav
+      - name: Show guest results
+        if: always()
+        run: |
+          for log in build/linux-doom/release-doom.log build/linux-audio.log; do
+            if test -f "$log"; then
+              grep -Ei 'using IWAD|gametics|returned to shell|\[PASS\] audiotest|PANIC' "$log" || true
+              tail -n 24 "$log"
+            fi
+          done
