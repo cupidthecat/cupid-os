@@ -1062,7 +1062,8 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                     (True, desktop), (False, f"{desktop}\n{keyboard}"),
                 ]) as wait,
                 mock.patch.object(gui_terminal_smoke, "connect_monitor") as monitor,
-                mock.patch.object(gui_terminal_smoke, "time") as clock,
+                mock.patch.object(gui_terminal_smoke.time, "sleep") as sleep,
+                mock.patch.object(gui_terminal_smoke, "send_key") as send,
                 mock.patch.object(gui_terminal_smoke, "stop_qemu"),
                 mock.patch("sys.stderr") as errors,
             ):
@@ -1072,7 +1073,8 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                 )
             self.assertEqual(status, 1)
             monitor.assert_not_called()
-            clock.sleep.assert_not_called()
+            sleep.assert_not_called()
+            send.assert_not_called()
             readiness = wait.call_args.args[2]
             mouse = "[INFO]  usb_hid: mouse attached addr=3"
             self.assertIsNone(re.search(readiness, keyboard, re.S))
