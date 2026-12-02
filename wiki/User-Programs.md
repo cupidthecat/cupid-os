@@ -988,7 +988,7 @@ See also: [Ed Editor](Ed-Editor)
 
 ## Tips
 
-- **Respect source limits.** Notepad has a 32 KB buffer, and the CupidC compiler accepts source files up to 256 KB.
+- **Edit the checkout in Notepad.** Open a source file under `/home/project` and press Ctrl+S to save it. Notepad preserves long lines and mixed line endings. The shell JIT accepts source files up to 256 KiB. Use the project's CupidBuild job for the compiler frontend.
 - **Keep useful comments.** If a real program reaches a tool limit, improve the toolchain or split the source at a natural module boundary rather than deleting documentation to save bytes.
 - **Test with `cupidc`.** Run `cupidc /bin/yourprog.cc` to JIT-compile and test before deploying.
 - **Use `println` for errors.** CupidC programs do not have a separate standard-error stream.

@@ -1249,6 +1249,18 @@ Byte-identical reconstructions finished all 7,117 ticks of Freedoom's
 
 ## Notepad release check
 
+This command exercises the installed editor on the compiler source.
+
+```sh
+python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img \
+  --notepad-source toolchain/cupidc_frontend.cc --key-pause 2.4
+```
+
+The check opens a private copy, replaces its contents, undoes the edit,
+types `x` and saves. It compares every saved byte against `x` followed
+by the source. It also checks a rejected save, a binary file, the
+clipboard limit, and edits across CRLF and LF lines.
+
 Ubuntu 24.04 and QEMU 8.2.2 booted the matching normal build on four CPUs.
 The shell and ISO checks passed. The first Notepad run mounted the ISO,
 then timed out waiting for the setup copy to finish. The check now stages

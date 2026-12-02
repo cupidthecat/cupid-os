@@ -55674,7 +55674,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2247
+      "occurrences": 2245
     },
     {
       "category": "control",
@@ -56502,7 +56502,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5815
+      "occurrences": 5817
     },
     {
       "category": "control",
@@ -57360,7 +57360,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45581
+      "occurrences": 45575
     },
     {
       "category": "control",
@@ -57790,7 +57790,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28132
+      "occurrences": 28143
     },
     {
       "category": "control",
@@ -58227,7 +58227,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3180
+      "occurrences": 3157
     },
     {
       "category": "declaration",
@@ -63481,7 +63481,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12523
+      "occurrences": 12520
     },
     {
       "category": "type",
@@ -64340,7 +64340,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26379
+      "occurrences": 26383
     },
     {
       "category": "type",
@@ -66169,7 +66169,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15828
+      "occurrences": 15825
     },
     {
       "category": "declaration",
@@ -67106,7 +67106,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "391ec1a42da4fceacff3b7fca3cdde8a3745157ef264bfb992bf5cc51524a4c3",
+    "active_source_digest": "7b8f8a1af97089dec4d9fd7025ac94058b0095e8846121788eb773396ab85fb0",
     "control_files": [
       {
         "path": "Makefile",
@@ -70893,12 +70893,12 @@
         "bin/ctxt.cc"
       ],
       "language": "cupid_c",
-      "lines": 2896,
+      "lines": 2736,
       "origin": "tracked",
       "path": "bin/notepad.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "073149aef84af156f8b261021e809605f998656fc50cc47d6d010c409bc8d97f"
+      "sha256": "5457c125b4bf231483ccb9cea5b98d3ad4120c07be51842ea73c421d5866293a"
     },
     {
       "build_owners": [

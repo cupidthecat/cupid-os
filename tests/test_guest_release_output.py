@@ -154,6 +154,13 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
                 keys = [command[index + 1] for index, option in enumerate(command) if option == "--followup-key"]
                 self.assertEqual(keys[0], "ctrl-a")
                 self.assertEqual(keys[-1], "ctrl-s")
+                saved = re.compile(command[command.index("--success-pattern") + 1], re.S)
+                window = "[notepad.cc] window created: 2\n"
+                flush = "[homefs] flushed 345 bytes\n"
+                self.assertRegex(window + flush, saved)
+                pending = window + "[notepad.cc] opened 28 bytes\n" + flush
+                self.assertNotRegex(pending, saved)
+                self.assertRegex(pending + "[notepad.cc] saved 13 bytes", saved)
                 replay.write_homefs(homefs, ((b"npcheck.txt", b"edit saved 42"),))
                 target.write_bytes(homefs.read_bytes())
 
@@ -169,6 +176,26 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
             with patch.object(runtime, "run"), patch.object(runtime, "read_homefs", Path.read_bytes):
                 with self.assertRaisesRegex(ValueError, "differs from the checked file"):
                     runtime.check_notepad(image, ("smoke",), scratch)
+
+    def test_notepad_source_preserves_long_lines_line_endings_and_the_last_byte(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            source = scratch / "sample.cc"
+            source.write_bytes(b"p" * 701 + b"\r\n" + b"line\n" * 7000 + b"\xc3\xa9")
+            edited = b"x" + source.read_bytes()
+            for saved in (edited, edited[:32766], edited[:-1] + b"z"):
+                with self.subTest(length=len(saved), last=saved[-1:]):
+                    image = scratch / "original.img"
+                    replay.write_homefs(image, ((b"npcheck.txt", saved),))
+                    with patch.object(runtime, "run") as run, patch.object(runtime, "read_homefs", Path.read_bytes):
+                        if saved == edited:
+                            runtime.check_notepad(image, ("smoke",), scratch, source)
+                            command = run.call_args.args
+                            keys = [command[i + 1] for i, option in enumerate(command) if option == "--followup-key"]
+                            self.assertEqual(keys, ["ctrl-a", "z", "ctrl-z", "x", "ctrl-s"])
+                        else:
+                            with self.assertRaisesRegex(ValueError, "differs from the checked file"):
+                                runtime.check_notepad(image, ("smoke",), scratch, source)
 
     def test_doom_reports_missing_wad_as_failure(self):
         with patch.object(runtime, "run") as run:

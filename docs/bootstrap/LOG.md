@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-02 — Edit the compiler frontend inside Cupid OS
+
+The old Notepad saved 32,766 bytes from a 32,772-byte file and 254 bytes
+from a 791-byte file with a long line. Opening the 1,230,821-byte
+compiler frontend failed silently. Typing one character and saving left
+a one-byte file.
+
+Notepad now keeps the complete text and an index of line starts. A
+replacement edit keeps the previous buffer for undo. HomeFS saves write
+a temporary file and rename it after the write succeeds. A failed open
+leaves the current document in place.
+
+In a four-CPU Windows guest, replacing the frontend, undoing, typing
+`x` and saving produced the original file plus that one byte. The same
+sequence under WSL preserved mixed CRLF and LF endings, UTF-8, a long
+line and more than 4,000 short lines. Guest checks also held the
+destination open, tried a binary file and exceeded the clipboard limit.
+The previous file and the unsaved edit survived the failed save.
+
 ## 2026-12-02 — Finish the Freedoom check on the guest release
 
 Windows QEMU booted a private copy of the 200 MiB installed-tree release,

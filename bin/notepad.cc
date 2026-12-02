@@ -9,9 +9,13 @@
 
 int win;
 
-int lines[4096];
-int line_lens[4096];
+char empty_text[1];
+int first_line[1];
+char *file_buf;
+int file_size;
+int *line_starts;
 int line_count;
+int longest_line;
 
 int cursor_line;
 int cursor_col;
@@ -25,12 +29,13 @@ int sel_sc;
 int sel_el;
 int sel_ec;
 
-int undo_lines[4096];
-int undo_lens[4096];
+char *undo_text;
+int *undo_starts;
+int undo_size;
 int undo_count;
+int undo_longest;
 int undo_cl;
 int undo_cc;
-int undo_avail;
 
 int active_menu;
 int cursor_on;
@@ -38,7 +43,6 @@ int blink_ms;
 int modified;
 
 char filename[256];
-char save_path_alt[256];
 
 int is_ctxt;
 int render_mode;
@@ -63,13 +67,6 @@ int hb_dragging;
 int hb_drag_off;
 
 int NOTEPAD_CONSOLE_H;
-
-/* Heap-allocated so notepad can open files up to FILE_BUF_SIZE bytes
- * without bloating the JIT data section (e.g. /god/Psalms.DD ≈ 322 KB).
- * file_buf is kmalloc'd at startup, freed on exit.*/
-char *file_buf = 0;
-int FILE_BUF_SIZE = 524288; /* 512 KB cap */
-char clip_buf[4096];
 
 char gs_vocab[65536];
 int gs_vocab_len;
@@ -166,32 +163,17 @@ int np_gs_pick_word(char *out, int out_max) {
 
 void np_gs_insert_word() {
     char word[128];
-    int i;
-    char *prefix = "Cupid says: ";
-
+    char phrase[160];
     np_gs_seed_once();
     if (!np_gs_pick_word(word, 128))
         return;
-
-    save_undo();
-    if (sel_active)
-        delete_selection();
-
-    if (!gs_phrase_active) {
-        i = 0;
-        while (prefix[i]) {
-            insert_char(prefix[i]);
-            i = i + 1;
-        }
-    }
-
-    i = 0;
-    while (word[i]) {
-        insert_char(word[i]);
-        i = i + 1;
-    }
-    insert_char(' ');
-    gs_phrase_active = 1;
+    phrase[0] = 0;
+    if (!gs_phrase_active)
+        np_strcpy(phrase, "Cupid says: ", 160);
+    np_strcat(phrase, word, 160);
+    np_strcat(phrase, " ", 160);
+    if (np_insert(phrase, strlen(phrase)))
+        gs_phrase_active = 1;
 }
 
 void np_gs_reset_phrase() {
@@ -392,10 +374,6 @@ void np_basename(char *path, char *out, int max) {
 }
 
 void current_dialog_dir(char *out, int max) {
-    if (save_path_alt[0]) {
-        np_dirname(save_path_alt, out, max);
-        return;
-    }
     if (filename[0]) {
         np_dirname(filename, out, max);
         return;
@@ -404,39 +382,12 @@ void current_dialog_dir(char *out, int max) {
 }
 
 void current_dialog_name(char *out, int max) {
-    if (save_path_alt[0]) {
-        np_basename(save_path_alt, out, max);
-        if (out[0])
-            return;
-    }
     if (filename[0]) {
         np_basename(filename, out, max);
         if (out[0])
             return;
     }
     np_strcpy(out, "untitled.txt", max);
-}
-
-int build_buffer_text() {
-    int ci = 0;
-    int li = 0;
-    while (li < line_count && ci < 32766) {
-        char *lp = lines[li];
-        int ll = line_lens[li];
-        int j = 0;
-        while (j < ll && ci < 32766) {
-            file_buf[ci] = lp[j];
-            ci = ci + 1;
-            j = j + 1;
-        }
-        if (li + 1 < line_count && ci < 32766) {
-            file_buf[ci] = 10;
-            ci = ci + 1;
-        }
-        li = li + 1;
-    }
-    file_buf[ci] = 0;
-    return ci;
 }
 
 int np_try_open_candidate(char *candidate) {
@@ -451,16 +402,14 @@ int np_try_open_candidate(char *candidate) {
     serial_printf("[notepad.cc] link try: %s\n", candidate);
     if (np_readable_file(candidate)) {
         serial_printf("[notepad.cc] link open: %s\n", candidate);
-        load_file(candidate);
-        return 1;
+        return load_file(candidate);
     }
     np_ext_to_lower(candidate, alt2, 256);
     if (alt2[0] && np_strcmp(alt2, candidate) != 0) {
         serial_printf("[notepad.cc] link try ext lowercase: %s\n", alt2);
         if (np_readable_file(alt2)) {
             serial_printf("[notepad.cc] link open ext lowercase: %s\n", alt2);
-            load_file(alt2);
-            return 1;
+            return load_file(alt2);
         }
     }
     np_to_lower_str(candidate, low, 256);
@@ -468,24 +417,21 @@ int np_try_open_candidate(char *candidate) {
         serial_printf("[notepad.cc] link try lowercase: %s\n", low);
         if (np_readable_file(low)) {
             serial_printf("[notepad.cc] link open lowercase: %s\n", low);
-            load_file(low);
-            return 1;
+            return load_file(low);
         }
     }
     if (np_swap_txt_to_ctxt(candidate, alt, 256)) {
         serial_printf("[notepad.cc] link try fallback: %s\n", alt);
         if (np_readable_file(alt)) {
             serial_printf("[notepad.cc] link open fallback: %s\n", alt);
-            load_file(alt);
-            return 1;
+            return load_file(alt);
         }
         np_to_lower_str(alt, low2, 256);
         if (low2[0]) {
             serial_printf("[notepad.cc] link try fallback: %s\n", low2);
             if (np_readable_file(low2)) {
                 serial_printf("[notepad.cc] link open fallback: %s\n", low2);
-                load_file(low2);
-                return 1;
+                return load_file(low2);
             }
         }
         np_ext_to_lower(alt, alt2, 256);
@@ -493,8 +439,7 @@ int np_try_open_candidate(char *candidate) {
             serial_printf("[notepad.cc] link try fallback: %s\n", alt2);
             if (np_readable_file(alt2)) {
                 serial_printf("[notepad.cc] link open fallback: %s\n", alt2);
-                load_file(alt2);
-                return 1;
+                return load_file(alt2);
             }
         }
     }
@@ -952,15 +897,13 @@ int get_rows(int content_h) {
     return usable / (8 * font_scale);
 }
 
-int max_line_len() {
-    int mx = 0;
-    int i = 0;
-    while (i < line_count) {
-        if (line_lens[i] > mx)
-            mx = line_lens[i];
-        i = i + 1;
-    }
-    return mx;
+int np_line_len(int row) {
+    if (row + 1 == line_count)
+        return file_size - line_starts[row];
+    int stop = line_starts[row + 1] - 1;
+    if (stop > line_starts[row] && file_buf[stop - 1] == 13)
+        stop = stop - 1;
+    return stop - line_starts[row];
 }
 
 void clamp_scroll_state(int ch_h, int cw) {
@@ -997,7 +940,7 @@ void clamp_scroll_state(int ch_h, int cw) {
     }
 
     {
-        int max_x = max_line_len() - cols;
+        int max_x = longest_line - cols;
         if (max_x < 0)
             max_x = 0;
         if (scroll_x < 0)
@@ -1131,7 +1074,7 @@ void hscrollbar_metrics(int ch_h, int cw, int *out_hx, int *out_hy, int *out_hw,
         content = (ctxt_content_w() + 7) / 8;
         left = ctxt_sx / 8;
     } else {
-        content = max_line_len();
+        content = longest_line;
         left = scroll_x;
     }
 
@@ -1181,7 +1124,7 @@ void set_scroll_left(int left_cols, int ch_h, int cw) {
     if (render_mode && is_ctxt)
         content = (ctxt_content_w() + 7) / 8;
     else
-        content = max_line_len();
+        content = longest_line;
     if (content < 1)
         content = 1;
 
@@ -1217,205 +1160,187 @@ void ensure_cursor_visible(int rows, int cols) {
         scroll_x = 0;
 }
 
-void free_buffer() {
-    int i = 0;
-    while (i < line_count) {
-        if (lines[i] != 0) {
-            kfree(lines[i]);
-            lines[i] = 0;
-        }
-        i = i + 1;
-    }
-    line_count = 0;
+void np_release(char *text, int *starts) {
+    if (text && text != empty_text)
+        kfree(text);
+    if (starts && starts != first_line)
+        kfree(starts);
+}
+
+void free_undo() {
+    np_release(undo_text, undo_starts);
+    undo_text = 0;
+    undo_starts = 0;
 }
 
 void init_buffer() {
-    int i = 0;
-    while (i < 4096) {
-        lines[i] = 0;
-        line_lens[i] = 0;
-        i = i + 1;
-    }
-    lines[0] = kmalloc(256);
-    if (lines[0] != 0) {
-        char *l0 = lines[0];
-        l0[0] = 0;
-    }
-    line_lens[0] = 0;
+    file_buf = empty_text;
+    line_starts = first_line;
+    file_size = 0;
     line_count = 1;
+    longest_line = 0;
     cursor_line = 0;
     cursor_col = 0;
     scroll_y = 0;
     scroll_x = 0;
     modified = 0;
     filename[0] = 0;
-    save_path_alt[0] = 0;
-    undo_count = 0;
-    undo_avail = 0;
-    i = 0;
-    while (i < 4096) {
-        undo_lines[i] = 0;
-        undo_lens[i] = 0;
-        i = i + 1;
-    }
     clear_sel();
 }
 
-void free_undo() {
-    int i = 0;
-    while (i < undo_count) {
-        if (undo_lines[i] != 0) {
-            kfree(undo_lines[i]);
-            undo_lines[i] = 0;
-        }
-        i = i + 1;
+/* Offsets point into the original bytes, including each LF or CRLF. */
+int *np_index(char *text, int size, int *rows, int *width) {
+    int count = 1;
+    char *next = strchr(text, 10);
+    while (next) {
+        count = count + 1;
+        next = strchr(next + 1, 10);
     }
-    undo_count = 0;
-    undo_avail = 0;
-    undo_cl = 0;
-    undo_cc = 0;
-}
-
-void save_undo() {
-    free_undo();
-    int i = 0;
-    while (i < line_count && i < 4096) {
-        undo_lines[i] = kmalloc(256);
-        if (undo_lines[i] != 0) {
-            np_strcpy(undo_lines[i], lines[i], 256);
-            undo_lens[i] = line_lens[i];
+    if (count > 536870911)
+        return 0;
+    int *starts = (int *)kmalloc(count * 4);
+    if (!starts)
+        return 0;
+    int row = 0;
+    int start = 0;
+    int widest = 0;
+    while (row < count) {
+        starts[row] = start;
+        int end = size;
+        if (row + 1 < count) {
+            next = strchr(text + start, 10);
+            end = next - text;
         }
-        i = i + 1;
+        int len = end - start;
+        if (end < size && len > 0 && text[end - 1] == 13)
+            len = len - 1;
+        if (len > widest)
+            widest = len;
+        row = row + 1;
+        start = end + 1;
     }
-    undo_count = line_count;
-    undo_cl = cursor_line;
-    undo_cc = cursor_col;
-    undo_avail = 1;
+    *width = widest;
+    *rows = count;
+    return starts;
 }
 
 void do_undo() {
-    if (!undo_avail)
+    if (!undo_text)
         return;
-    free_buffer();
-    int i = 0;
-    while (i < undo_count) {
-        lines[i] = kmalloc(256);
-        if (lines[i] != 0) {
-            np_strcpy(lines[i], undo_lines[i], 256);
-            line_lens[i] = undo_lens[i];
-        }
-        i = i + 1;
-    }
+    np_release(file_buf, line_starts);
+    file_buf = undo_text;
+    line_starts = undo_starts;
     line_count = undo_count;
+    longest_line = undo_longest;
+    file_size = undo_size;
     cursor_line = undo_cl;
     cursor_col = undo_cc;
+    undo_text = 0;
+    undo_starts = 0;
+    clear_sel();
     modified = 1;
-    undo_avail = 0;
 }
 
-void insert_char(char ch) {
-    if (cursor_line < 0 || cursor_line >= line_count)
-        return;
-    char *line = lines[cursor_line];
-    int len = line_lens[cursor_line];
-    if (len >= 254 || cursor_col > len)
-        return;
-    int i = len;
-    while (i > cursor_col) {
-        line[i] = line[i - 1];
-        i = i - 1;
+int np_replace(int begin, int end, char *insert, int n) {
+    int keep = file_size - (end - begin);
+    if (begin == end && n == 0)
+        return 0;
+    if (n > 2147483646 - keep) {
+        message_dialog("This edit exceeds available address space.");
+        return 0;
     }
-    line[cursor_col] = ch;
-    line[len + 1] = 0;
-    line_lens[cursor_line] = len + 1;
-    cursor_col = cursor_col + 1;
+    int size = keep + n;
+    char *text = (char *)kmalloc(size + 1);
+    if (!text) {
+        message_dialog("Out of memory. The document is still open.");
+        return 0;
+    }
+    memcpy(text, file_buf, begin);
+    if (n)
+        memcpy(text + begin, insert, n);
+    memcpy(text + begin + n, file_buf + end, file_size - end + 1);
+    int count;
+    int width;
+    int *starts = np_index(text, size, &count, &width);
+    if (!starts) {
+        kfree(text);
+        message_dialog("Out of memory. The document is still open.");
+        return 0;
+    }
+    free_undo();
+    undo_text = file_buf;
+    undo_size = file_size;
+    undo_starts = line_starts;
+    undo_count = line_count;
+    undo_longest = longest_line;
+    undo_cl = cursor_line;
+    undo_cc = cursor_col;
+    file_buf = text;
+    file_size = size;
+    line_starts = starts;
+    line_count = count;
+    longest_line = width;
+    int pos = begin + n;
+    int lo = 0;
+    int hi = count;
+    while (lo + 1 < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (starts[mid] <= pos)
+            lo = mid;
+        else
+            hi = mid;
+    }
+    cursor_line = lo;
+    cursor_col = np_clamp(pos - starts[lo], 0, np_line_len(lo));
     modified = 1;
+    clear_sel();
+    return 1;
+}
+
+void np_selection(int *begin, int *end) {
+    int sl;
+    int sc;
+    int el;
+    int ec;
+    normalize_sel(&sl, &sc, &el, &ec);
+    *begin = line_starts[sl] + sc;
+    *end = line_starts[el] + ec;
+}
+
+int np_insert(char *data, int length) {
+    int begin = line_starts[cursor_line] + cursor_col;
+    int end = begin;
+    if (sel_active)
+        np_selection(&begin, &end);
+    return np_replace(begin, end, data, length);
 }
 
 void delete_char_at_cursor() {
-    if (cursor_line < 0 || cursor_line >= line_count)
-        return;
-    char *line = lines[cursor_line];
-    int len = line_lens[cursor_line];
-
-    if (cursor_col < len) {
-        int i = cursor_col;
-        while (i < len - 1) {
-            line[i] = line[i + 1];
-            i = i + 1;
-        }
-        line[len - 1] = 0;
-        line_lens[cursor_line] = len - 1;
-        modified = 1;
-        return;
-    }
-
-    if (cursor_line + 1 < line_count) {
-        char *next = lines[cursor_line + 1];
-        int next_len = line_lens[cursor_line + 1];
-        int i = 0;
-        while (i < next_len && len + i < 254) {
-            line[len + i] = next[i];
-            i = i + 1;
-        }
-        line[len + i] = 0;
-        line_lens[cursor_line] = len + i;
-        kfree(lines[cursor_line + 1]);
-
-        i = cursor_line + 1;
-        while (i < line_count - 1) {
-            lines[i] = lines[i + 1];
-            line_lens[i] = line_lens[i + 1];
-            i = i + 1;
-        }
-        line_count = line_count - 1;
-        modified = 1;
-    }
+    int pos = line_starts[cursor_line] + cursor_col;
+    if (cursor_col < np_line_len(cursor_line))
+        np_replace(pos, pos + 1, "", 0);
+    else if (cursor_line + 1 < line_count)
+        np_replace(pos, line_starts[cursor_line + 1], "", 0);
 }
 
 void do_backspace() {
-    if (cursor_col > 0) {
-        cursor_col = cursor_col - 1;
-        delete_char_at_cursor();
-    } else if (cursor_line > 0) {
-        cursor_line = cursor_line - 1;
-        cursor_col = line_lens[cursor_line];
-        delete_char_at_cursor();
-    }
+    int pos = line_starts[cursor_line] + cursor_col;
+    if (cursor_col > 0)
+        np_replace(pos - 1, pos, "", 0);
+    else if (cursor_line > 0)
+        np_replace(line_starts[cursor_line - 1] + np_line_len(cursor_line - 1), pos, "", 0);
 }
 
 void insert_newline() {
-    if (line_count >= 4095 || cursor_line < 0 || cursor_line >= line_count)
-        return;
-    int i = line_count;
-    while (i > cursor_line + 1) {
-        lines[i] = lines[i - 1];
-        line_lens[i] = line_lens[i - 1];
-        i = i - 1;
-    }
-
-    lines[cursor_line + 1] = kmalloc(256);
-    if (lines[cursor_line + 1] == 0)
-        return;
-
-    char *old_line = lines[cursor_line];
-    char *new_line = lines[cursor_line + 1];
-    int old_len = line_lens[cursor_line];
-    int ni = 0;
-    int oi = cursor_col;
-    while (oi < old_len) {
-        new_line[ni] = old_line[oi];
-        ni = ni + 1;
-        oi = oi + 1;
-    }
-    new_line[ni] = 0;
-    line_lens[cursor_line + 1] = ni;
-    old_line[cursor_col] = 0;
-    line_lens[cursor_line] = cursor_col;
-    line_count = line_count + 1;
-    cursor_line = cursor_line + 1;
-    cursor_col = 0;
-    modified = 1;
+    int row = cursor_line;
+    if (sel_active)
+        row = sel_sl < sel_el ? sel_sl : sel_el;
+    if (row + 1 == line_count && row > 0)
+        row = row - 1;
+    if (row + 1 < line_count && line_starts[row + 1] - line_starts[row] - np_line_len(row) == 2)
+        np_insert("\r\n", 2);
+    else
+        np_insert("\n", 1);
 }
 
 void select_all() {
@@ -1423,7 +1348,7 @@ void select_all() {
     sel_sl = 0;
     sel_sc = 0;
     sel_el = line_count - 1;
-    sel_ec = line_lens[line_count - 1];
+    sel_ec = np_line_len(line_count - 1);
 }
 
 void normalize_sel(int *sl, int *sc, int *el, int *ec) {
@@ -1442,100 +1367,36 @@ void normalize_sel(int *sl, int *sc, int *el, int *ec) {
     }
 }
 
-void copy_selection() {
+int copy_selection() {
     if (!sel_active)
-        return;
-    int sl;
-    int sc2;
-    int el;
-    int ec;
-    normalize_sel(&sl, &sc2, &el, &ec);
-    int ci = 0;
-    int li = sl;
-    while (li <= el && ci < 4094) {
-        char *line = lines[li];
-        int len = line_lens[li];
-        int from = 0;
-        int to = len;
-        if (li == sl)
-            from = sc2;
-        if (li == el)
-            to = ec;
-        int i = from;
-        while (i < to && ci < 4094) {
-            clip_buf[ci] = line[i];
-            ci = ci + 1;
-            i = i + 1;
-        }
-        if (li < el && ci < 4094) {
-            clip_buf[ci] = 10;
-            ci = ci + 1;
-        }
-        li = li + 1;
+        return 0;
+    int begin;
+    int end;
+    np_selection(&begin, &end);
+    if (end == begin)
+        return 0;
+    if (end - begin > 8191) {
+        message_dialog("The clipboard holds up to 8191 bytes.");
+        return 0;
     }
-    clip_buf[ci] = 0;
-    clipboard_set(clip_buf, ci);
+    clipboard_set(file_buf + begin, end - begin);
+    return 1;
 }
 
 void delete_selection() {
-    if (!sel_active)
-        return;
-    int sl;
-    int sc2;
-    int el;
-    int ec;
-    normalize_sel(&sl, &sc2, &el, &ec);
-
-    char *start_line = lines[sl];
-    char *end_line = lines[el];
-    int end_len = line_lens[el];
-    int ni = sc2;
-    int ei = ec;
-    while (ei <= end_len && ni < 255) {
-        start_line[ni] = end_line[ei];
-        ni = ni + 1;
-        ei = ei + 1;
-    }
-    start_line[ni] = 0;
-    line_lens[sl] = ni;
-
-    int i = sl + 1;
-    while (i <= el) {
-        if (lines[i] != 0)
-            kfree(lines[i]);
-        i = i + 1;
-    }
-
-    i = sl + 1;
-    while (i + (el - sl) < line_count) {
-        lines[i] = lines[i + (el - sl)];
-        line_lens[i] = line_lens[i + (el - sl)];
-        i = i + 1;
-    }
-    line_count = line_count - (el - sl);
-    cursor_line = sl;
-    cursor_col = sc2;
-    clear_sel();
-    modified = 1;
+    if (sel_active)
+        np_insert("", 0);
 }
 
 void paste_clipboard() {
-    if (sel_active)
-        delete_selection();
-    int p = clipboard_get();
+    char *data = (char *)clipboard_get();
     int n = clipboard_len();
-    if (p == 0 || n <= 0)
-        return;
-    char *cb = p;
-    int i = 0;
-    while (i < n) {
-        char c = cb[i];
-        if (c == 10) {
-            insert_newline();
-        } else if (c >= 32) {
-            insert_char(c);
+    if (data && n > 0) {
+        if (strlen(data) != n) {
+            message_dialog("The clipboard contains binary data.");
+            return;
         }
-        i = i + 1;
+        np_insert(data, n);
     }
 }
 
@@ -1548,7 +1409,8 @@ int ends_with_ctxt(char *path) {
 }
 
 void do_new() {
-    free_buffer();
+    np_release(file_buf, line_starts);
+    free_undo();
     init_buffer();
     filename[0] = 0;
     modified = 0;
@@ -1566,65 +1428,48 @@ void do_new() {
 void parse_ctxt_if_needed() {
     if (!is_ctxt)
         return;
-    int n = build_buffer_text();
-    ctxt_parse(file_buf, n);
+    ctxt_parse(file_buf, file_size);
 }
 
-void load_file(char *path) {
-    if (file_buf == 0) {
-        file_buf = (char *)kmalloc(FILE_BUF_SIZE);
-        if (file_buf == 0)
-            return;
+int load_file(char *path) {
+    int st[2];
+    st[1] = 0;
+    if (vfs_stat(path, st) < 0 || st[1] != 0 || st[0] < 0 || st[0] > 2147483646) {
+        message_dialog("Could not open this file.");
+        return 0;
     }
-    int n = vfs_read_text(path, file_buf, FILE_BUF_SIZE - 1);
-    if (n < 0)
-        return;
-    file_buf[n] = 0;
-
-    free_buffer();
-    line_count = 0;
-    int i = 0;
-    int li = 0;
-    while (i <= n && li < 4096) {
-        int ls = i;
-        while (i < n && file_buf[i] != 10)
-            i = i + 1;
-        int le = i;
-        if (i < n)
-            i = i + 1;
-
-        lines[li] = kmalloc(256);
-        if (lines[li] == 0)
-            break;
-        char *dst = lines[li];
-        int ll = le - ls;
-        if (ll > 254)
-            ll = 254;
-        int j = 0;
-        while (j < ll) {
-            dst[j] = file_buf[ls + j];
-            j = j + 1;
-        }
-        while (ll > 0 && dst[ll - 1] == 13)
-            ll = ll - 1;
-        dst[ll] = 0;
-        line_lens[li] = ll;
-        li = li + 1;
-        if (i >= n)
-            break;
+    int size = st[0];
+    char *text = (char *)kmalloc(size + 1);
+    if (!text) {
+        message_dialog("Out of memory opening this file.");
+        return 0;
     }
-
-    if (li == 0) {
-        lines[0] = kmalloc(256);
-        if (lines[0] != 0) {
-            char *p0 = (char *)lines[0];
-            *p0 = 0;
-        }
-        line_lens[0] = 0;
-        li = 1;
+    if (vfs_read_all(path, text, size) != size) {
+        kfree(text);
+        message_dialog("Could not read the complete file.");
+        return 0;
     }
-
-    line_count = li;
+    text[size] = 0;
+    if (strlen(text) != size) {
+        kfree(text);
+        message_dialog("This file contains binary data.");
+        return 0;
+    }
+    int count;
+    int width;
+    int *starts = np_index(text, size, &count, &width);
+    if (!starts) {
+        kfree(text);
+        message_dialog("Out of memory opening this file.");
+        return 0;
+    }
+    np_release(file_buf, line_starts);
+    free_undo();
+    file_buf = text;
+    file_size = size;
+    line_starts = starts;
+    line_count = count;
+    longest_line = width;
     cursor_line = 0;
     cursor_col = 0;
     scroll_y = 0;
@@ -1632,7 +1477,6 @@ void load_file(char *path) {
     modified = 0;
     clear_sel();
     np_strcpy(filename, path, 256);
-    save_path_alt[0] = 0;
     is_ctxt = ends_with_ctxt(path);
     render_mode = is_ctxt;
     console_focus = 0;
@@ -1643,17 +1487,48 @@ void load_file(char *path) {
     ctxt_status_until = 0;
     np_console_clear_input();
     parse_ctxt_if_needed();
+    serial_printf("[notepad.cc] opened %d bytes\n", file_size);
+    return 1;
+}
+
+/* HomeFS rename publishes the new file only after the full write succeeds. */
+int np_write_home(char *path) {
+    char temp[96];
+    char number[16];
+    int st[2];
+    int attempt = 0;
+    while (attempt < 100) {
+        np_strcpy(temp, "/home/.notepad-", 96);
+        np_int_to_str(win, number, 16);
+        np_strcat(temp, number, 96);
+        np_strcat(temp, "-", 96);
+        np_int_to_str(attempt, number, 16);
+        np_strcat(temp, number, 96);
+        if (np_strcmp(temp, path) != 0 && vfs_stat(temp, st) == -2) {
+            if (vfs_write_all(temp, file_buf, file_size) == file_size && vfs_rename(temp, path) == 0)
+                return 1;
+            vfs_unlink(temp);
+            return 0;
+        }
+        attempt = attempt + 1;
+    }
+    return 0;
 }
 
 void save_file(char *path) {
-    int ci = build_buffer_text();
-    vfs_write_text(path, file_buf);
-    np_strcpy(filename, path, 256);
-    if (save_path_alt[0] && np_strcmp(save_path_alt, path) == 0) {
-        save_path_alt[0] = 0;
+    int ok;
+    if (strncmp(path, "/home/", 6) == 0)
+        ok = np_write_home(path);
+    else
+        ok = vfs_write_all(path, file_buf, file_size) == file_size;
+    if (!ok) {
+        message_dialog("Save failed. The document is still open.");
+        return;
     }
+    np_strcpy(filename, path, 256);
     modified = 0;
     parse_ctxt_if_needed();
+    serial_printf("[notepad.cc] saved %d bytes\n", file_size);
 }
 
 void do_open() {
@@ -1664,7 +1539,6 @@ void do_open() {
     int ok = file_dialog_open(start, out, "");
     if (ok && out[0]) {
         load_file(out);
-        save_path_alt[0] = 0;
     }
 }
 
@@ -1679,12 +1553,10 @@ void do_save() {
         int ok = file_dialog_save(start, suggest, out, "");
         if (!ok || !out[0])
             return;
-        np_strcpy(filename, out, 256);
+        save_file(out);
+        return;
     }
-    if (save_path_alt[0])
-        save_file(save_path_alt);
-    else
-        save_file(filename);
+    save_file(filename);
 }
 
 void do_save_as() {
@@ -1697,9 +1569,7 @@ void do_save_as() {
     int ok = file_dialog_save(start, suggest, out, "");
     if (!ok || !out[0])
         return;
-    save_path_alt[0] = 0;
-    np_strcpy(filename, out, 256);
-    save_file(filename);
+    save_file(out);
 }
 
 void draw_menu(int cx, int cy, int cw) {
@@ -1924,8 +1794,8 @@ void draw_text_area(int cx, int cy, int cw, int ch_h) {
         int li = scroll_y + r;
         if (li >= line_count)
             break;
-        char *lp = lines[li];
-        int len = line_lens[li];
+        char *lp = file_buf + line_starts[li];
+        int len = np_line_len(li);
         int py = area_y + r * cell;
 
         {
@@ -2213,9 +2083,8 @@ void handle_key(int sc, int ch) {
             return;
         }
         if (k_x) {
-            save_undo();
-            copy_selection();
-            delete_selection();
+            if (copy_selection())
+                delete_selection();
             return;
         }
         if (k_c) {
@@ -2223,7 +2092,6 @@ void handle_key(int sc, int ch) {
             return;
         }
         if (k_v) {
-            save_undo();
             paste_clipboard();
             return;
         }
@@ -2272,16 +2140,16 @@ void handle_key(int sc, int ch) {
     if (sc == 72) {
         if (cursor_line > 0)
             cursor_line = cursor_line - 1;
-        if (cursor_col > line_lens[cursor_line])
-            cursor_col = line_lens[cursor_line];
+        if (cursor_col > np_line_len(cursor_line))
+            cursor_col = np_line_len(cursor_line);
         clear_sel();
         return;
     }
     if (sc == 80) {
         if (cursor_line < line_count - 1)
             cursor_line = cursor_line + 1;
-        if (cursor_col > line_lens[cursor_line])
-            cursor_col = line_lens[cursor_line];
+        if (cursor_col > np_line_len(cursor_line))
+            cursor_col = np_line_len(cursor_line);
         clear_sel();
         return;
     }
@@ -2290,13 +2158,13 @@ void handle_key(int sc, int ch) {
             cursor_col = cursor_col - 1;
         else if (cursor_line > 0) {
             cursor_line = cursor_line - 1;
-            cursor_col = line_lens[cursor_line];
+            cursor_col = np_line_len(cursor_line);
         }
         clear_sel();
         return;
     }
     if (sc == 77) {
-        if (cursor_col < line_lens[cursor_line])
+        if (cursor_col < np_line_len(cursor_line))
             cursor_col = cursor_col + 1;
         else if (cursor_line < line_count - 1) {
             cursor_line = cursor_line + 1;
@@ -2311,7 +2179,7 @@ void handle_key(int sc, int ch) {
         return;
     }
     if (sc == 79) {
-        cursor_col = line_lens[cursor_line];
+        cursor_col = np_line_len(cursor_line);
         clear_sel();
         return;
     }
@@ -2319,6 +2187,7 @@ void handle_key(int sc, int ch) {
         cursor_line = cursor_line - 20;
         if (cursor_line < 0)
             cursor_line = 0;
+        cursor_col = np_clamp(cursor_col, 0, np_line_len(cursor_line));
         clear_sel();
         return;
     }
@@ -2326,12 +2195,12 @@ void handle_key(int sc, int ch) {
         cursor_line = cursor_line + 20;
         if (cursor_line >= line_count)
             cursor_line = line_count - 1;
+        cursor_col = np_clamp(cursor_col, 0, np_line_len(cursor_line));
         clear_sel();
         return;
     }
 
     if (sc == 14) {
-        save_undo();
         if (sel_active)
             delete_selection();
         else
@@ -2339,7 +2208,6 @@ void handle_key(int sc, int ch) {
         return;
     }
     if (sc == 83) {
-        save_undo();
         if (sel_active)
             delete_selection();
         else
@@ -2347,28 +2215,18 @@ void handle_key(int sc, int ch) {
         return;
     }
     if (sc == 28) {
-        save_undo();
-        if (sel_active)
-            delete_selection();
         insert_newline();
         return;
     }
     if (sc == 15) {
-        save_undo();
-        if (sel_active)
-            delete_selection();
-        insert_char(32);
-        insert_char(32);
-        insert_char(32);
-        insert_char(32);
+        np_insert("    ", 4);
         return;
     }
 
     if (ch >= 32 && ch < 127) {
-        save_undo();
-        if (sel_active)
-            delete_selection();
-        insert_char(ch);
+        char typed[1];
+        typed[0] = ch;
+        np_insert(typed, 1);
     }
 }
 
@@ -2533,13 +2391,11 @@ void handle_mouse(int mx, int my, int buttons, int cx, int cy, int cw, int ch_h)
                 if (my < dy + 12)
                     do_undo();
                 else if (my < dy + 24) {
-                    save_undo();
-                    copy_selection();
-                    delete_selection();
+                    if (copy_selection())
+                        delete_selection();
                 } else if (my < dy + 36)
                     copy_selection();
                 else if (my < dy + 48) {
-                    save_undo();
                     paste_clipboard();
                 } else if (my < dy + 60)
                     select_all();
@@ -2641,8 +2497,8 @@ void handle_mouse(int mx, int my, int buttons, int cx, int cy, int cw, int ch_h)
         row = line_count - 1;
     if (col < 0)
         col = 0;
-    if (col > line_lens[row])
-        col = line_lens[row];
+    if (col > np_line_len(row))
+        col = np_line_len(row);
 
     if (left_clicked && in_area) {
         cursor_line = row;
@@ -2681,17 +2537,6 @@ void main() {
     init_colors();
     ctxt_reset();
 
-    /* Heap-alloc file_buf so we can load files up to FILE_BUF_SIZE bytes
-     * (e.g. /god/Psalms.DD ≈ 322 KB).*/
-    if (file_buf == 0) {
-        file_buf = (char *)kmalloc(FILE_BUF_SIZE);
-        if (file_buf == 0) {
-            serial_printf("[notepad.cc] kmalloc file_buf failed\n");
-            message_dialog("Notepad: out of memory");
-            return;
-        }
-    }
-
     win = gui_win_create("Notepad", 100, 50, 540, 350);
     if (win == -1) {
         serial_printf("[notepad.cc] gui_win_create failed\n");
@@ -2726,7 +2571,6 @@ void main() {
     hb_drag_off = 0;
     should_close = 0;
 
-    save_path_alt[0] = 0;
     {
         char open_path[256];
         char save_path[256];
@@ -2734,15 +2578,15 @@ void main() {
         save_path[0] = 0;
         notepad_get_open_path(open_path, save_path);
 
+        int loaded = 0;
         if (save_path[0] && np_readable_file(save_path)) {
-            load_file(save_path);
+            loaded = load_file(save_path);
         } else if (open_path[0]) {
-            load_file(open_path);
+            loaded = load_file(open_path);
         }
 
-        if (save_path[0]) {
+        if (loaded && save_path[0]) {
             np_strcpy(filename, save_path, 256);
-            save_path_alt[0] = 0;
             is_ctxt = ends_with_ctxt(filename);
             if (render_mode && is_ctxt)
                 parse_ctxt_if_needed();
@@ -2885,12 +2729,8 @@ void main() {
         yield();
     }
 
-    free_buffer();
+    np_release(file_buf, line_starts);
     free_undo();
-    if (file_buf != 0) {
-        kfree(file_buf);
-        file_buf = 0;
-    }
     if (win != -1)
         gui_win_close(win);
 }

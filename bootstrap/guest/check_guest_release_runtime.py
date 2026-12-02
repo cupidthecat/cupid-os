@@ -37,13 +37,28 @@ def check_programs(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
         compare_homefs_files(read_homefs(copy), {ISO_OUTPUT: expected})
 
 
-def check_notepad(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
+def check_notepad(image: Path, smoke: tuple[str, ...], logs: Path, source: Path | None = None) -> None:
     with tempfile.TemporaryDirectory(prefix="cupid-release-notepad-") as directory:
         scratch = Path(directory)
         copy = scratch / "notepad.img"
         shutil.copyfile(image, copy)
         output = f"/home/{NOTEPAD_OUTPUT}"
-        fixture = ROOT / "test_iso/fixtures/readme.txt"
+        fixture = source or ROOT / "test_iso/fixtures/readme.txt"
+        original = fixture.read_bytes()
+        expected = scratch / NOTEPAD_OUTPUT
+        if source:
+            keys = ("ctrl-a", "z", "ctrl-z", "x", "ctrl-s")
+            expected.write_bytes(b"x" + original)
+            ready = rf"\[notepad[.]cc\] opened {len(original)} bytes"
+            saved = rf"\[notepad[.]cc\] saved {len(original) + 1} bytes"
+        else:
+            keys = ("ctrl-a", *(key_name(ch) for ch in NOTEPAD_EDIT), "ctrl-s")
+            expected.write_bytes(NOTEPAD_EDIT.encode("ascii"))
+            ready = r"\[notepad[.]cc\] window created: [0-9]+"
+            # Older releases only report the HomeFS flush. Newer ones also
+            # flush their temporary file before replacing the destination.
+            saved = (rf"\[notepad[.]cc\] saved {len(NOTEPAD_EDIT)} bytes|"
+                     rf"{ready}(?:(?!\[notepad[.]cc\] opened).)*?\[homefs\] flushed [0-9]+ bytes")
         launcher = scratch / "np.cc"
         launcher.write_text(
             "void main() {\n"
@@ -55,17 +70,20 @@ def check_notepad(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
             "}\n",
             encoding="ascii", newline="\n",
         )
+        extra_files = ()
+        setup = ()
+        if source:
+            extra_files = (f"{ROOT / 'tests/fixtures/notepad/document.cc'}:/e.cc",)
+            setup = ("--setup-command", "cc /disk/e.cc",
+                     "--setup-success-pattern", r"\[release-notepad\] document check passed")
         run("tools/hostbuild.py", "stage", "--image", str(copy), "--fat-start-lba", str(FAT_START_LBA),
-            f"{fixture}:/np.txt", f"{launcher}:/np.cc")
-        keys = ("ctrl-a", *(key_name(ch) for ch in NOTEPAD_EDIT), "ctrl-s")
+            f"{fixture}:/np.txt", f"{launcher}:/np.cc", *extra_files)
         arguments = tuple(argument for key in keys for argument in ("--followup-key", key))
         run(*smoke, "--image", str(copy), "--log", str(logs / "release-notepad.log"),
-            "--command", "cc /disk/np.cc",
-            "--failure-pattern", r"\[release-notepad\] fixture copy failed",
-            "--interaction-pattern", r"\[notepad.cc\] window created: [0-9]+", *arguments,
-            "--success-pattern", r"\[notepad.cc\] window created: [0-9]+.*?\[homefs\] flushed [0-9]+ bytes")
-        expected = scratch / NOTEPAD_OUTPUT
-        expected.write_bytes(NOTEPAD_EDIT.encode("ascii"))
+            *setup, "--command", "cc /disk/np.cc",
+            "--failure-pattern", r"\[release-notepad\] (?:fixture copy failed|document check failed)",
+            "--interaction-pattern", ready, *arguments,
+            "--success-pattern", saved)
         compare_homefs_files(read_homefs(copy), {NOTEPAD_OUTPUT: expected})
 
 
@@ -88,19 +106,22 @@ def main() -> None:
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--programs-only", action="store_true", help="check only ls and the ISO file readback")
     scope.add_argument("--notepad-only", action="store_true", help="check only the Notepad edit and save")
+    scope.add_argument("--notepad-source", type=Path, metavar="FILE",
+                       help="edit a copy of FILE in Notepad, undo, save and compare every byte")
     scope.add_argument("--doom-only", action="store_true", help="run only the Freedoom timedemo")
     args = parser.parse_args()
 
     image = args.image.resolve(strict=True)
     logs = args.logs.resolve()
+    setup_timeout = args.timeout if args.notepad_source else 180
     smoke = ("tools/gui_terminal_smoke.py", "--qemu", args.qemu, "--cpu", "max", "--smp", "4",
-             "--nic", "e1000", "--timeout", str(args.timeout), "--setup-timeout", "180",
+             "--nic", "e1000", "--timeout", str(args.timeout), "--setup-timeout", str(setup_timeout),
              "--key-pause", str(args.key_pause), "--require-command-completion", "--verify-smp-runtime")
-    if not (args.notepad_only or args.doom_only):
+    if not (args.notepad_only or args.notepad_source or args.doom_only):
         check_programs(image, smoke, logs)
     if not (args.programs_only or args.doom_only):
-        check_notepad(image, smoke, logs)
-    if not (args.programs_only or args.notepad_only):
+        check_notepad(image, smoke, logs, args.notepad_source)
+    if not (args.programs_only or args.notepad_only or args.notepad_source):
         check_doom(image, smoke, logs)
 
 

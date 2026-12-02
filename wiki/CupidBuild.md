@@ -150,6 +150,10 @@ four CPUs under Windows and WSL. [Release results](https://github.com/cupidtheca
 python3 bootstrap/guest/check_guest_release_runtime.py build/guest-engine/checked-release.img
 ```
 
+Use `--notepad-source toolchain/cupidc_frontend.cc` to check a full
+source file. The guest edits and saves a private copy, then the host
+compares each byte with the expected edit.
+
 Use `--programs-only`, `--notepad-only`, or `--doom-only` to run one check.
 If QEMU misses keystrokes, increase `--key-pause`. The Windows Notepad
 check passed with `--key-pause 2.4` while other guests were running. The

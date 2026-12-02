@@ -33,6 +33,10 @@ To build the release, run the same worker in /home/project. The kernel
 plan writes /home/project/build/cupidos.img. The checkout and your edits
 stay on the work disk for the next boot.
 
+Open a file under /home/project in Notepad to edit the checkout.
+Ctrl+S saves it to HomeFS. Notepad keeps long lines, CRLF or LF line
+endings, and the final newline as written. Ctrl+Z undoes the last edit.
+
 >h2 Standalone compiler worker
 A CupidC worker ELF can compile a file from the compiler source ISO mounted
 at /src. Put the source path relative to the ISO root on the first line of
