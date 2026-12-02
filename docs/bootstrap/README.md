@@ -47,19 +47,19 @@ Cupid OS remains unfinished.
   gives the setup and replay command. `--prepare-work-disk` saves a
   bootable 384 MiB working disk with the editable checkout and CupidBuild.
   The same disk can be used for later edits and builds from the terminal.
-- A separate guest plan built `cat`, `hello` and `ls` in one command. Each
-  program ran from HomeFS. Linux or WSL still prepares the plans and
-  media for these checks. The [guest build record](FREESTANDING-COMPILER-ENGINE.md)
-  has the replay commands.
+- The source work disk also carries the user project. Enter
+  `/home/project/user` and run `exec /disk/b` to compile and link
+  `cat`, `hello` and `ls` from the installed checkout.
+  The [guest build record](FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
+  gives the preparation and replay commands.
 - The shell compiler supports halfword storage, integer array lists, and
   typed native calls. The shell can inspect saved raw files with CupidDis.
   The [capability matrix](CAPABILITY-MATRIX.md) lists remaining language gaps.
-- Doom passed the keyboard, save-name, and reboot checks. Freedoom completed
-  a four-CPU timedemo on November 24 using the 64 MiB guest-matched image.
-  Windows and WSL later completed the same 7,117 game ticks on a 64 MiB
-  reference with the streaming kernel. The earlier 200 MiB image reached
-  graphics and started the demo on both hosts, then reached both test
-  deadlines. Interactive gameplay and audio checks remain open.
+- Doom passed the keyboard, save-name, and reboot checks. Windows and WSL
+  completed all 7,117 Freedoom game ticks on the 64 MiB reference and the
+  200 MiB streaming-kernel release. The full installed-tree release has
+  a different disk digest. Interactive gameplay and audio checks remain open.
+  [Freedoom results by disk](FREEDOOM-RUNTIME.md)
 - TempleOS is read-only reference material and is excluded from build counts.
 
 See the [ownership audit](ACTIVE-SOURCE-AUDIT.md),

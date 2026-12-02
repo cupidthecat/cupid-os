@@ -13,14 +13,12 @@ from check_guest_runtime import (
     BUILD_FAILURE_PATTERN,
     COMPILER_REAPED,
     ROOT,
-    build_plan_manifest,
     compare_homefs_files,
     create_disk,
     read_homefs,
     run,
     write_homefs,
 )
-from source_iso import publish_source_iso
 from tools.cupidc_production_compile import USER_SOURCES
 
 
@@ -28,53 +26,47 @@ READ_ME = b"Cupid external runtime fixture.\n[elf-syscall] pid=999 op=exit\n"
 USER_OUTPUT = {
     "cat": r"print bytes=62 fnv1a=0xc12ed628",
     "hello": r"print bytes=27 fnv1a=0x6d2edfa6",
-    "ls": r"print bytes=3 fnv1a=0x5acad8be",
+    "ls": r"print bytes=8 fnv1a=0x2058e496",  # "examples" in the user project
 }
+USER_PROJECT_FILES = (
+    "user/cupidbuild.job",
+    "user/cupid.h",
+    *USER_SOURCES,
+    "user/jobs/examples.job",
+    *(f"user/jobs/{Path(source).stem}.job" for source in USER_SOURCES),
+)
+USER_PROJECT_DIRECTORY = "project/user"
 
 
 def check(scratch: Path, root: Path, qemu: str, timeout: float) -> None:
-    iso = scratch / "user.iso"
-    members = ("user", "user/examples", "user/cupid.h", *USER_SOURCES)
-    result = publish_source_iso(
-        ROOT / "bootstrap/seeds/i386-linux/cupidbuild.elf", root, BUILD / "cupidc-engine.elf",
-        iso, members,
-    )
-    if result:
-        raise RuntimeError(f"user source ISO publication failed with status {result}")
-
-    steps = []
     references = {}
+    project = f"/home/{USER_PROJECT_DIRECTORY}"
     commands = [
-        ("mount /disk/user.iso /src", r"VFS: mounted 'iso9660' at '/src'"),
+        (f"cd {project}", r"\[terminal\] command complete"),
+        ("exec /disk/b", r"\[cupidbuild-guest\] build complete" + COMPILER_REAPED),
         ("exec /disk/b", r"\[cupidbuild-guest\] build complete" + COMPILER_REAPED),
     ]
     for source in USER_SOURCES:
         name = Path(source).stem
         obj = f"{name}.o"
         elf = f"{name}.elf"
-        steps.extend((
-            ("compile", f"{name}-cc.job".encode("ascii"),
-             f"/{source}\n/home/{obj}\ninclude /user\n".encode("ascii")),
-            ("link", f"{name}-ld.job".encode("ascii"),
-             f"/home/{elf}\n0x01c00000\n_start\n/home/{obj}\n".encode("ascii")),
-        ))
-        references[obj] = root / "user/build" / obj
-        references[elf] = root / "user/build" / name
-        path = f"/home/{elf}"
+        references[f"{USER_PROJECT_DIRECTORY}/build/{obj}"] = root / "user/build" / obj
+        references[f"{USER_PROJECT_DIRECTORY}/build/{elf}"] = root / "user/build" / name
+        path = f"{project}/build/{elf}"
         commands.append((
             f"exec {path}",
             rf"\[elf\] Loaded {re.escape(path)} as PID (?P<pid>[1-9][0-9]*).*?"
             rf"\[elf-syscall\] pid=(?P=pid) op={USER_OUTPUT[name]}[\r\n]+.*?"
             rf"\[elf-syscall\] pid=(?P=pid) op=exit[\r\n]+.*?"
-            rf"\[PROCESS\] PID (?P=pid) .*{re.escape(path)}.* exiting",
+            rf"\[PROCESS\] PID (?P=pid) released external image lease [0-9]+",
         ))
 
     homefs = scratch / "homefs.sys"
-    write_homefs(homefs, ((b"cupidbuild.job", build_plan_manifest(tuple(steps))),
-                         (b"readme.txt", READ_ME),
-                         *((name, contents) for _, name, contents in steps)))
+    write_homefs(homefs, ((b"readme.txt", READ_ME),
+                         *((f"project/{name}".encode("ascii"), (root / name).read_bytes())
+                           for name in USER_PROJECT_FILES)))
     image = scratch / "user.img"
-    create_disk(image, f"{homefs}:/homefs.sys", f"{iso}:/user.iso",
+    create_disk(image, f"{homefs}:/homefs.sys",
                 f"{BUILD / 'cupidbuild-guest.elf'}:/b", production_root=root)
     arguments = []
     for command, pattern in commands[:-1]:

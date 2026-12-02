@@ -210,6 +210,14 @@ class GuestSourcePlanTests(unittest.TestCase):
             self.assertEqual(calls["create_disk"].call_args.args[-1],
                              f"{guest_plan.BUILD / 'cupidbuild-guest.elf'}:/b")
 
+    def test_native_checkout_includes_the_shipped_user_project(self):
+        with (patch.object(guest_plan, "source_plan", return_value=((), (), {})),
+              patch.object(guest_plan, "native_plan_files", return_value={}),
+              patch.object(guest_plan, "stage_installed_tree") as stage):
+            guest_plan.prepare_installed_tree(Path("scratch"), self.root, Path("disk.img"), True,
+                                              image_mib=200, image_assets=(), native_project=True)
+        self.assertEqual(stage.call_args.args[4], set(map(Path, guest_plan.USER_PROJECT_FILES)))
+
     def test_installed_tree_stages_disk_manifest_and_payload(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -228,12 +236,17 @@ class GuestSourcePlanTests(unittest.TestCase):
     def test_saved_work_disk_checks_the_checkout_before_replacing_an_existing_disk(self):
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
-            destination = folder / "checkout.img"
+            output = folder / "output"
+            output.mkdir()
+            destination = output / "checkout.img"
             destination.write_bytes(b"previous image")
             asset = guest_plan.StageFile(folder / "hello.iso", "/hello.iso")
+            asset.source.write_bytes(b"release ISO")
+            (folder / "cupidbuild-guest.elf").write_bytes(b"guest worker")
+            staged = {"/homefs.sys": b"checkout", "/b": b"guest worker", "/release/a0": b"release ISO"}
 
             def prepare(scratch, root, image, temporary_objects, **options):
-                self.assertEqual(scratch.parent, folder)
+                self.assertEqual(scratch.parent, output)
                 self.assertEqual(root, self.root)
                 self.assertTrue(temporary_objects)
                 self.assertEqual(options, {"image_mib": 200, "image_assets": (asset,),
@@ -242,17 +255,21 @@ class GuestSourcePlanTests(unittest.TestCase):
                 (scratch / "homefs.sys").write_bytes(b"checkout")
                 image.write_bytes(b"bootable disk")
 
-            with patch.object(guest_plan, "prepare_installed_tree", side_effect=prepare):
-                with patch.object(guest_plan, "read_homefs", return_value=b"damaged"):
-                    with self.assertRaisesRegex(ValueError, "does not contain the checked-out sources"):
+            with (patch.object(guest_plan, "BUILD", folder),
+                  patch.object(guest_plan, "prepare_installed_tree", side_effect=prepare)):
+                for path in staged:
+                    damaged = {**staged, path: b"damaged"}
+                    with self.subTest(path=path), patch.object(
+                        guest_plan, "read_disk_file", side_effect=lambda image, name: damaged[name],
+                    ), self.assertRaisesRegex(ValueError, re.escape(path)):
                         guest_plan.save_work_disk(destination, self.root, True, image_mib=200, image_assets=(asset,))
-                self.assertEqual(destination.read_bytes(), b"previous image")
-                self.assertEqual(list(folder.iterdir()), [destination])
+                    self.assertEqual(destination.read_bytes(), b"previous image")
+                    self.assertEqual(list(output.iterdir()), [destination])
 
-                with patch.object(guest_plan, "read_homefs", return_value=b"checkout"):
+                with patch.object(guest_plan, "read_disk_file", side_effect=lambda image, name: staged[name]):
                     guest_plan.save_work_disk(destination, self.root, True, image_mib=200, image_assets=(asset,))
                 self.assertEqual(destination.read_bytes(), b"bootable disk")
-                self.assertEqual(list(folder.iterdir()), [destination])
+                self.assertEqual(list(output.iterdir()), [destination])
 
     def test_installed_tree_counts_directory_creation_toward_plan_limit(self):
         steps = tuple(("compile", f"source{i}.job".encode("ascii"), b"") for i in range(512))
@@ -401,12 +418,13 @@ class GuestSourcePlanTests(unittest.TestCase):
 
         with patch.object(Path, "is_file", return_value=True), \
                 patch.object(Path, "read_bytes", read_binary), \
-                patch.object(guest_plan.subprocess, "run") as link, \
+                patch.object(guest_plan, "run_host_tool") as link, \
                 patch.object(guest_plan, "replay") as replay:
             with self.assertRaisesRegex(ValueError, "staged objects differ from the checked pass-one link"):
                 guest_plan.check_kernel_job(Path("scratch"), self.root, "qemu", 10)
         expected_objects = [self.root / name for name in self.objects[:-1]]
-        self.assertEqual(link.call_args.args[0][-len(expected_objects):], expected_objects)
+        self.assertEqual(link.call_args.args[0], "cupidld")
+        self.assertEqual(link.call_args.args[-len(expected_objects):], tuple(expected_objects))
         replay.assert_not_called()
 
 

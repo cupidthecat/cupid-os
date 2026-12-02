@@ -11,6 +11,7 @@ import tempfile
 
 from check_guest_disk_runtime import write_reference_disk
 from check_guest_runtime import BUILD, FAT_START_LBA, ROOT, SEED_MANIFEST
+from check_guest_user_runtime import USER_PROJECT_FILES, USER_SOURCES
 from tools.hostbuild_disk import StageFile, stage_files
 
 PLAN = b"compile\n/home/hello.cj\nlink\n/home/hello.lj\n"
@@ -217,6 +218,87 @@ def check_project_kernel(scratch, invoke):
     assert all((build / name).read_bytes() == expected[name] for name in files[3:])
     assert published.read_bytes() == image
     print("CupidBuild planned the same kernel from HomeFS and RAMFS objects and staged a checked disk.")
+
+
+def check_user_project(scratch, command, invoke):
+    project = scratch / "home/project"
+    for name in USER_PROJECT_FILES:
+        destination = project / Path(name).relative_to("user")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, destination)
+
+    expected = {}
+    for source in USER_SOURCES:
+        name = Path(source).stem
+        reference_object = scratch / f"{name}-reference.o"
+        reference_image = scratch / f"{name}-reference.elf"
+        subprocess.run([*command, "cupidc", "--", "--root", ROOT, "--freestanding",
+                        "-I", "/user", "-c", "/" + source,
+                        "-o", "/" + reference_object.relative_to(ROOT).as_posix()],
+                       check=True, timeout=120)
+        subprocess.run([*command, "cupidld", "--", "-m", "elf_i386", "--text-address",
+                        "0x01c00000", "--entry", "_start", "-o", reference_image, reference_object],
+                       check=True, timeout=120)
+        expected[project / f"build/{name}.o"] = reference_object.read_bytes()
+        expected[project / f"build/{name}.elf"] = reference_image.read_bytes()
+
+    source_job = project / "jobs/examples.job"
+    sources = source_job.read_bytes()
+    first = project / "build/cat.o"
+    sentinel = b"preceding project object"
+    for invalid in (
+        sources.replace(b"build/hello.o", b"build/../hello.o"),
+        sources.replace(b"build/hello.o", b"/home/../hello.o"),
+        sources.replace(b"build/hello.o", b"/home/project/build/cat.o"),
+        sources.replace(b"build/hello.o", b"a" * 512),
+    ):
+        first.write_bytes(sentinel)
+        source_job.write_bytes(invalid)
+        invoke(b"[cupidc-guest] invalid compile list")
+        assert first.read_bytes() == sentinel
+
+    source_job.write_bytes(sources)
+    plan = project / "cupidbuild.job"
+    original_plan = plan.read_bytes()
+    link_job = project / "jobs/cat.job"
+    link = link_job.read_bytes()
+    executable = project / "build/cat.elf"
+    for invalid in (
+        link.replace(b"build/cat.elf", b"build/../cat.elf"),
+        link.replace(b"build/cat.elf", b"/disk/cat.elf"),
+        link.replace(b"build/cat.o", b"build/../cat.o"),
+        link.replace(b"build/cat.o", b"a" * 512),
+    ):
+        executable.write_bytes(sentinel)
+        link_job.write_bytes(invalid)
+        plan.write_bytes(b"link\njobs/cat.job\n")
+        invoke(b"[cupidld-guest] invalid request")
+        assert executable.read_bytes() == sentinel
+
+    link_job.write_bytes(link)
+    plan.write_bytes(original_plan)
+    for _ in range(2):
+        invoke(b"[cupidbuild-guest] build complete")
+        assert all(path.read_bytes() == contents for path, contents in expected.items())
+
+    script = project / "user.ld"
+    script.write_bytes(b"ENTRY(_start)\nSECTIONS { . = 0x01c00000; .text : { *(.text) } "
+                       b".rodata : { *(.rodata) } .data : { *(.data) } .bss : { *(.bss) } }\n")
+    script_reference = scratch / "user-script-reference.elf"
+    subprocess.run([*command, "cupidld", "--", "-m", "elf_i386", "-T", script,
+                    "-o", script_reference, first], check=True, timeout=120)
+    script_job = b"build/cat.elf\nscript\nuser.ld\nbuild/cat.o\n"
+    plan.write_bytes(b"link\njobs/cat.job\n")
+    link_job.write_bytes(script_job.replace(b"user.ld", b"../user.ld"))
+    invoke(b"[cupidld-guest] invalid request")
+    assert executable.read_bytes() == expected[executable]
+    link_job.write_bytes(script_job)
+    invoke(b"[cupidbuild-guest] build complete")
+    assert executable.read_bytes() == script_reference.read_bytes()
+    link_job.write_bytes(link)
+    plan.write_bytes(original_plan)
+    print("The shipped user project rebuilt six matching outputs twice, matched a relative linker script, "
+          "and rejected nine malformed jobs.")
 
 
 def check(scratch: Path) -> None:
@@ -467,6 +549,7 @@ def check(scratch: Path) -> None:
         assert local_object.read_bytes() == reference_assembly.read_bytes()
     assert (home / "assembled.o").read_bytes() == b"previous HomeFS output"
     print("Guest builds matched checked outputs from HomeFS and source-media plans.")
+    check_user_project(scratch, command, invoke)
     check_project_kernel(scratch, invoke)
 
 

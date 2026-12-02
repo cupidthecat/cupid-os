@@ -305,7 +305,7 @@ static ctool_u32 read_asset_list(cupid_syscall_table_t *sys, const cupid_guest_r
         return 0u;
     ctool_u32 prefix_size = path.text.size == 1u ? 0u : path.text.size;
     *root = prefix_size ? directory : "";
-    ctool_u32 count = cupid_guest_read_object_list(sys, cursor, end, NULL, items);
+    ctool_u32 count = cupid_guest_read_object_list(sys, cursor, end, NULL, NULL, NULL, items);
     for (ctool_u32 i = 0; i < count; i++) {
         if (items[i].input_path.size + prefix_size >= VFS_MAX_PATH)
             return 0u;

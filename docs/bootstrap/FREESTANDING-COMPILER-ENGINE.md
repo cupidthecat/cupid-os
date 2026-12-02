@@ -396,8 +396,8 @@ build. It compares all seven outputs, extends the saved prefix to a
 
 ## Rebuild and run the user examples
 
-On Linux or WSL, build the checked host references and the guest CupidBuild worker.
-Use a completed OS build for the replay.
+Start with a completed OS build. Build the reference user programs and the
+guest worker on the same host. On Windows, use `python` for the last command.
 
 ```sh
 make -C user all
@@ -405,10 +405,10 @@ make -C bootstrap/guest guest-build
 python3 bootstrap/guest/check_guest_user_runtime.py
 ```
 
-The replay mounts the example sources. One CupidBuild command compiles and
-links `cat`, `hello` and `ls`. Each ELF then runs from HomeFS. The checker
-matches output and exit against the loaded PID and compares all six build
-products with the hosted copies.
+The replay installs the user sources and their checked-in jobs in HomeFS.
+It builds twice from that directory and runs all three executables. The
+checker matches output, exit and image release to the PID assigned at
+load, then compares the three objects and three executables with the host build.
 Use `--production-root` to select a separate checked OS and user build.
 
 ## Relink the production kernel
@@ -940,9 +940,9 @@ happened after both links and left no release image.
 
 ## Keep a bootable source work disk
 
-Run this once from the checkout on Linux or WSL. It installs the editable
-source tree and build plan in HomeFS and puts CupidBuild on the bootable
-work disk. The release assets stay on FAT16.
+Prepare the work disk from a checkout on Windows, Linux or WSL. The
+command installs the editable sources and build plans in HomeFS and
+puts CupidBuild and the release assets on FAT16.
 
 ```sh
 make -j4 all
@@ -952,11 +952,14 @@ python3 bootstrap/guest/check_guest_source_plan.py --temporary-objects \
   --prepare-work-disk build/guest-engine/checkout.img
 ```
 
+In PowerShell, use `python` and enter the preparation command on one
+line. The disk writer uses the checked Windows seed on that host.
+
 The work disk is 384 MiB so FAT16 has room for both HomeFS snapshots
 while it saves a new build. The release defaults to 200 MiB. Set
 `--image-mib` to change the size of the release written by CupidBuild.
-The preparation command checks the staged HomeFS bytes before replacing
-an existing work disk.
+Before replacing an existing disk, the preparation command reads back
+HomeFS, the worker at `/b` and every requested release asset.
 
 Boot the work disk directly in QEMU.
 
@@ -976,11 +979,22 @@ exec /disk/b
 
 Keep booting the same work disk to edit the checkout and build again.
 The produced release is `/home/project/build/cupidos.img` inside it.
+To build the user programs, run the following in the guest terminal.
+
+```text
+cd /home/project/user
+exec /disk/b
+exec /home/project/user/build/hello.elf
+```
+
+The user plan compiles the three files under `examples` and links
+`cat.elf`, `hello.elf` and `ls.elf` under `user/build`. The compiler
+reads the local `cupid.h`. Edit any example and run the plan again.
 Wait for CupidBuild and HomeFS to finish saving before closing QEMU.
 The release checker can still verify a fresh checkout against the host
 build and export the exact release separately.
 
-An independent readback matched 808 files in the prepared disk, including
+An independent readback of the original kernel work disk matched 808 files, including
 all 804 checkout inputs and the layout and job files. The 13,534,446-byte
 HomeFS snapshot loaded in a four-CPU WSL boot, which entered the checkout
 and ran `ls`. The pristine work disk SHA-256 is

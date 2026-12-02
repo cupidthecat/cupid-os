@@ -93,11 +93,15 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
             homefs = scratch / "homefs.sys"
             image.write_bytes(b"original disk")
 
-            def run_smoke(*command):
+            def run_smoke(program, *command):
                 target = Path(command[command.index("--image") + 1])
                 self.assertNotEqual(target, image)
                 self.assertEqual(target.read_bytes(), image.read_bytes())
-                self.assertIn('notepad_open_file("/home/npcheck.txt");', command)
+                if program == "tools/hostbuild.py":
+                    self.assertEqual(command[0], "stage")
+                    return
+                self.assertEqual(program, "smoke")
+                self.assertEqual(command[command.index("--command") + 1], "cc /disk/np.cc")
                 keys = [command[index + 1] for index, option in enumerate(command) if option == "--followup-key"]
                 self.assertEqual(keys[0], "ctrl-a")
                 self.assertEqual(keys[-1], "ctrl-s")
@@ -124,7 +128,8 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
         failure = command[command.index("--failure-pattern") + 1]
         success = command[command.index("--success-pattern") + 1]
         opened_wrong_path = "IWAD file '/disk/was/freedo~1.wad' not found!\n[doom] returned to shell"
-        completed = "timed 7117 gametics in 19179 realtics (12.987904 fps)\n[doom] returned to shell"
+        completed = ("doom: using IWAD /disk/wads/freedo~1.wad\n"
+                     "timed 7117 gametics in 19179 realtics (12.987904 fps)\n[doom] returned to shell")
         self.assertRegex(opened_wrong_path, failure)
         self.assertNotRegex(opened_wrong_path, re.compile(success, re.S))
         self.assertRegex(completed, re.compile(success, re.S))

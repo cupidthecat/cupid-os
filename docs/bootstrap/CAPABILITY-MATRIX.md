@@ -1,5 +1,12 @@
 # Cupid Toolchain capability matrix
 
+## Guest user projects
+
+CupidBuild can compile a list of sources and link their objects under the
+current project directory. The installed user project uses this to build
+the standalone `cat`, `hello` and `ls` executables with one command.
+[Guest project paths](../adr/0512-build-user-executables-from-a-guest-project.md)
+
 ## Source-owner producer integration, 2026-11-08
 
 Current plans include the source-owner modules and exact Windows worker

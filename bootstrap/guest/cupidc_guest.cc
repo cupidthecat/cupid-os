@@ -196,7 +196,7 @@ ctool_status_t cupid_guest_compile_job(cupid_syscall_table_t *sys, const cupid_g
 
 ctool_status_t cupid_guest_compile_list(cupid_syscall_table_t *sys, const cupid_guest_request_t *job) {
     cupid_init(sys);
-    char *file = sys->malloc(COMPILE_LIST_BYTES);
+    char *file = sys->malloc(COMPILE_LIST_BYTES + CUPID_GUEST_OBJECT_LIST_LIMIT * VFS_MAX_PATH);
     if (!file)
         return CTOOL_ERR_NO_MEMORY;
     int size = cupid_guest_read_request(sys, job, file, COMPILE_LIST_BYTES);
@@ -211,7 +211,8 @@ ctool_status_t cupid_guest_compile_list(cupid_syscall_table_t *sys, const cupid_
         char *end = file + size;
         if (cupid_guest_read_root(sys, &cursor, end, NULL, job->project_directory, root_path, &root) &&
             read_profile(&cursor, end, "sources", &request, &options))
-            count = cupid_guest_read_object_list(sys, cursor, end, PENDING_LEAF, items);
+            count = cupid_guest_read_object_list(sys, cursor, end, PENDING_LEAF,
+                                                 job->project_directory, file + COMPILE_LIST_BYTES, items);
     }
     if (root) {
         size_t root_size = strlen(root);

@@ -1,6 +1,7 @@
 >h1 Cupid toolchain workers
 
-Mount the compiler source ISO at /src. Run the staged worker ELF with exec.
+For jobs on the source ISO, mount it at /src. A source work disk keeps
+the editable checkout at /home/project. Run the worker ELF with exec.
 
 >h2 Compile a source
 
@@ -191,7 +192,17 @@ Use the same compiler job format with /toolchain/cupidasm.cc,
 /toolchain/cupiddis.cc or /toolchain/cupidobj.cc. The ISO includes their
 headers. Keep the resulting objects under /home.
 
->h2 Build an example user program
+>h2 Build the user programs
+
+Run these commands in the work disk's terminal.
+
+  cd /home/project/user
+  exec /disk/b
+  exec /home/project/user/build/hello.elf
+
+The plan builds cat.elf, hello.elf and ls.elf. Edit the sources under
+examples and run the same plan again. The object files and executables
+stay in the project's build directory after reboot.
 
 When the source ISO includes /user/examples and /user/cupid.h, compile
 /user/examples/hello.cc to /home/hello.o with include /user. Link it at

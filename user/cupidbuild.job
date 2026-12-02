@@ -1,0 +1,10 @@
+mkdir
+build
+compile-list
+jobs/examples.job
+link
+jobs/cat.job
+link
+jobs/hello.job
+link
+jobs/ls.job

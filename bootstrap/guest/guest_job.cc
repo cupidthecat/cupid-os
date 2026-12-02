@@ -125,11 +125,22 @@ int cupid_guest_read_path_job(cupid_syscall_table_t *sys, const cupid_guest_requ
 }
 
 ctool_u32 cupid_guest_read_object_list(cupid_syscall_table_t *sys, char *cursor, char *end,
-                                        const char *reserved_leaf, ctool_invocation_request_t *items) {
+                                        const char *reserved_leaf, const char *project_directory,
+                                        char *output_paths, ctool_invocation_request_t *items) {
     ctool_u32 count = 0u;
     while (cursor < end && count < CUPID_GUEST_OBJECT_LIST_LIMIT) {
-        ctool_path_t paths[2];
-        if (!cupid_guest_read_path_lines(sys, &cursor, end, paths, 2u) || paths[0].text.size <= 1u)
+        char *source = cupid_guest_next_job_line(&cursor, end);
+        char *destination = cupid_guest_next_job_line(&cursor, end);
+        if (!source || !destination)
+            return 0u;
+        const char *resolved = cupid_guest_project_path(
+            sys, project_directory, destination, output_paths ? output_paths + count * VFS_MAX_PATH : NULL);
+        if (!resolved)
+            return 0u;
+        ctool_path_t paths[2] = {{ctool_string(source)}, {ctool_string(resolved)}};
+        if (paths[0].text.size <= 1u || paths[0].text.size >= VFS_MAX_PATH ||
+            paths[1].text.size >= VFS_MAX_PATH || !ctool_path_is_canonical(&paths[0]) ||
+            !ctool_path_is_canonical(&paths[1]) || !cupid_guest_output_prefix(sys, paths[1].text))
             return 0u;
         ctool_string_t output = paths[1].text;
         if (sys->strcmp(output.data + output.size - 2u, ".o") != 0 ||

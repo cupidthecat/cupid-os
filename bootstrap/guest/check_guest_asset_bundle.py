@@ -25,8 +25,7 @@ from source_iso import publish_command, stage_seed_pair, write_manifest
 
 
 def production_assets(root: Path) -> dict[str, tuple[str, str]]:
-    seed = str(Path(SEED_MANIFEST).with_name("cupidobj.elf"))
-    recipe = subprocess.run(["make", "--no-print-directory", "-n", "-W", seed, "kernel/kernel.elf"],
+    recipe = subprocess.run(["make", "--no-print-directory", "-n", "-W", "Makefile", "kernel/kernel.elf"],
                             cwd=root, check=True, capture_output=True, text=True, timeout=180)
     assets = {}
     for line in recipe.stdout.replace("\\\n", "").splitlines():

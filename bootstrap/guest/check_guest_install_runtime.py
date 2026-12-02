@@ -14,7 +14,6 @@ from check_guest_runtime import (
     BUILD,
     COMPILER_REAPED,
     ROOT,
-    SEED_MANIFEST,
     compare_homefs_files,
     create_disk,
     read_homefs,
@@ -31,8 +30,7 @@ INSTALL_HEADERS = (
 
 
 def installation_jobs(root: Path) -> dict[str, bytes]:
-    source_seed = str(Path(SEED_MANIFEST).with_name("cupidobj.elf"))
-    recipe = subprocess.run(["make", "--no-print-directory", "-n", "-W", source_seed,
+    recipe = subprocess.run(["make", "--no-print-directory", "-n", "-W", "Makefile",
                              *INSTALL_SOURCES], cwd=root, check=True, capture_output=True,
                             text=True, timeout=180)
     jobs = {}
@@ -63,7 +61,7 @@ def rebuild_installation_objects(scratch: Path, root: Path, qemu: str,
              "--require-command-completion")
     objects = {}
     for source in INSTALL_SOURCES:
-        obj = str(Path(source).with_suffix(".o"))
+        obj = Path(source).with_suffix(".o").as_posix()
         compile_job = (f"/home/{source}\n/home/{obj}\ninclude /home/kernel\n"
                        "include /home/kernel/core\ninclude /home/kernel/fs\n").encode("ascii")
         write_homefs(homefs, (*headers, (source.encode("ascii"), b"preceding source\n"),

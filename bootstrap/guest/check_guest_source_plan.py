@@ -8,7 +8,6 @@ from collections.abc import Callable, Collection, Iterable
 from itertools import groupby, islice
 from pathlib import Path
 import re
-import subprocess
 import tempfile
 
 from check_guest_assembly_runtime import ASSEMBLY_SOURCES
@@ -18,7 +17,8 @@ from check_guest_kernel_link import production_objects
 from check_guest_kernel_plan import execute_kernel_plan
 from check_guest_profile_runtime import SOURCE_PROFILES, profile_options
 from check_guest_raw_assembly_runtime import RAW_PRODUCTS, TRAMPOLINE_OBJECT
-from check_guest_runtime import BUILD, ROOT, SEED_MANIFEST, build_plan_manifest, create_disk, read_homefs, write_homefs
+from check_guest_runtime import BUILD, ROOT, build_plan_manifest, create_disk, read_disk_file, run_host_tool, write_homefs
+from check_guest_user_runtime import USER_PROJECT_FILES
 from source_iso import publish_source_iso
 from tools.cupidc_kernel_compile import _kernel_input_paths
 from tools.hostbuild_disk import StageFile
@@ -318,6 +318,7 @@ def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_obj
     native_plan = native_plan_files(root, temporary_objects=temporary_objects, image_mib=image_mib,
                                     stage_assets=bool(image_assets)) if native_project else None
     if native_plan is not None:
+        sources.update(map(Path, USER_PROJECT_FILES))
         print(f"Staging the checked kernel layout from {PROJECT_LAYOUT}; CupidBuild will prepare the requests.")
     stage_installed_tree(scratch, root, image, steps, sources, image_assets=image_assets,
                          native_plan=native_plan, disk_mib=disk_mib)
@@ -331,8 +332,11 @@ def save_work_disk(destination: Path, root: Path, temporary_objects: bool, *,
         image = scratch / "work.img"
         prepare_installed_tree(scratch, root, image, temporary_objects, image_mib=image_mib,
                                image_assets=image_assets, native_project=True, disk_mib=WORK_DISK_MIB)
-        if read_homefs(image) != (scratch / "homefs.sys").read_bytes():
-            raise ValueError("working disk does not contain the checked-out sources")
+        files = {"/homefs.sys": scratch / "homefs.sys", "/b": BUILD / "cupidbuild-guest.elf"}
+        files.update((f"/release/a{index}", asset.source) for index, asset in enumerate(image_assets))
+        for path, source in files.items():
+            if read_disk_file(image, path) != source.read_bytes():
+                raise ValueError(f"working disk {path} differs from {source}")
         image.replace(destination)
     print(f"Saved the Cupid OS source work disk to {destination}")
 
@@ -351,13 +355,8 @@ def check_installed(scratch: Path, root: Path, qemu: str, timeout: float, tempor
 def verify_pass_one(scratch: Path, root: Path, objects: list[str]) -> None:
     checked = root / "kernel/kernel.elf.pass1"
     replayed = scratch / "checked-pass-one.elf"
-    subprocess.run([
-        ROOT / "bootstrap/seeds/i386-linux/cupidbuild.elf", "run", "--root", ROOT,
-        "--seed-manifest", ROOT / SEED_MANIFEST,
-        "--seed-release", ROOT / "bootstrap/seeds/release.json",
-        "--tool", "cupidld", "--", "-m", "elf_i386", "-T", root / "link.ld",
-        "-o", replayed, *(root / path for path in objects),
-    ], check=True, timeout=180)
+    run_host_tool("cupidld", "-m", "elf_i386", "-T", root / "link.ld",
+                  "-o", replayed, *(root / path for path in objects))
     if replayed.read_bytes() != checked.read_bytes():
         raise ValueError("staged objects differ from the checked pass-one link. Rebuild the reference kernel.")
 

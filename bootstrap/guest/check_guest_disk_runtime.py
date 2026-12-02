@@ -5,7 +5,6 @@
 
 import argparse
 from pathlib import Path
-import subprocess
 import tempfile
 
 from check_guest_runtime import (
@@ -13,25 +12,20 @@ from check_guest_runtime import (
     COMPILER_REAPED,
     FAT_START_LBA,
     ROOT,
-    SEED_MANIFEST,
     compare_homefs_files,
     create_disk,
     read_homefs,
     run,
+    run_host_tool,
     write_homefs,
 )
 from tools.hostbuild_disk import StageFile, stage_files
 
 
 def write_reference_disk(reference: Path, boot: Path, kernel: Path, image_mib: int | None) -> None:
-    subprocess.run([
-        ROOT / "bootstrap/seeds/i386-linux/cupidbuild.elf", "run", "--root", ROOT,
-        "--seed-manifest", ROOT / SEED_MANIFEST,
-        "--seed-release", ROOT / "bootstrap/seeds/release.json",
-        "--tool", "cupidobj", "--", "disk-template", boot, "--kernel", kernel,
-        "--image-sectors", str((image_mib or 200) * 2048),
-        "--fat-start-lba", str(FAT_START_LBA), "-o", reference,
-    ], check=True, timeout=180)
+    run_host_tool("cupidobj", "disk-template", boot, "--kernel", kernel,
+                  "--image-sectors", str((image_mib or 200) * 2048),
+                  "--fat-start-lba", str(FAT_START_LBA), "-o", reference)
     if image_mib is not None:
         with reference.open("r+b") as disk:
             disk.truncate(image_mib * 1024 * 1024)

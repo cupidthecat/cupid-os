@@ -8,7 +8,8 @@ The normal build uses checked CupidC, CupidASM, CupidLD, CupidObj, CupidDis,
 and CupidBuild seeds. GCC and NASM are optional comparison tools. The
 toolchain can rebuild itself on Linux and Windows. An installed Cupid OS
 checkout rebuilt a complete bootable 200 MiB disk with CupidBuild. The
-replay uses the host to prepare media and compare the results. See the
+source work disk also carries editable user programs and their build plan.
+The host prepares the initial media and checks the results. See the
 [bootstrap records](docs/bootstrap/README.md) for the commands and results.
 
 ## Build and run

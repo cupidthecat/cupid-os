@@ -1,5 +1,34 @@
 # Bootstrapping log
 
+## 2026-12-01 — Build the user examples from their installed project
+
+The work disk carries the three examples, their header and the five job
+files under `user/`. Running CupidBuild there creates the object files
+and ELF programs under `user/build`. The path rules are recorded in
+[ADR 0512](../adr/0512-build-user-executables-from-a-guest-project.md).
+
+Windows now selects its native checked seed for guest disk preparation
+and reference links. Forcing a Linux seed path could hide the installation
+and asset recipes on a warm Windows build. The check now inspects those
+recipes on either host. Preparing a
+work disk reads back the worker and requested assets as well as HomeFS
+before replacing an existing image.
+
+The Linux worker contract rebuilt all six user products twice, checked
+a project-relative linker script and rejected nine malformed requests.
+The first Windows guest replay missed the exit of a correctly running
+`cat` because its process name was shortened in the log. A second replay
+reached `ls`, which listed `examples` in the project directory. The old
+check expected `bin` from the filesystem root. Independent HomeFS readback
+matched all six files in the second run. The runtime check now follows
+the PID through image release and checks the project listing.
+
+The corrected four-CPU Windows replay built the project twice, ran all
+three programs and matched every byte of the six saved objects and
+executables. The clean Windows build passed all sixteen size checks.
+Its 200 MiB normal disk had SHA-256
+`4bab8f6a5b394239b35a38abb06388756d185ca59dc010cb5bc6642c6767683a`.
+
 ## 2026-11-25 — Rebuild the complete release from the installed tree
 
 HomeFS now backs large files with 64 KiB blocks. The previous source

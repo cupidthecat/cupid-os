@@ -120,8 +120,10 @@ available for the checkout and its builds.
 ## Prepare a source work disk
 
 The source work disk keeps an editable checkout and CupidBuild together.
-Prepare it once on Linux or WSL, then boot it to edit and build in Cupid OS.
-The build writes a separate release image under `/home/project/build`.
+Prepare it on Windows, Linux or WSL, then boot it to edit and build in Cupid OS.
+Run `exec /disk/b` in `/home/project` to build the release disk. Run it in
+`/home/project/user` to build the three user programs. Each plan writes
+to its own `build` directory.
 [Prepare and boot the work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
 
 ## Verify a saved release disk

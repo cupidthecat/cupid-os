@@ -99155,11 +99155,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 243,
+      "lines": 244,
       "path": "bootstrap/guest/cupidc_guest.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "5dd7b5bc32cb212b02c202b2af5b029794147fa4ddfcfedeee7b8413a53bc74f"
+      "sha256": "152ece4f48d8bd60063ca7194746be765fd085bb72be0c035ae78a6e48382a62"
     },
     {
       "classification": "host_fixture",
@@ -99205,11 +99205,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 155,
+      "lines": 174,
       "path": "bootstrap/guest/cupidld_guest.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "7568e2d97e16fbe56968b53c49f4f5e34f80399e0174b525d919c20aa2b7a81a"
+      "sha256": "074862d3cc71cc15c0e5153754e5903c776a62fd3690467e5b1f89c998e70846"
     },
     {
       "classification": "not_reached",
@@ -99219,7 +99219,7 @@
       "path": "bootstrap/guest/cupidobj_guest.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "858d512c1d0933c903f11bd25ab2fe0bd9d52b713c7da74419ed5053349d9cd4"
+      "sha256": "6d5067a5fbc922e6d5c31542f4ed6624756ff475239e52a209444dce0797e79b"
     },
     {
       "classification": "host_fixture",
@@ -99265,21 +99265,21 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 352,
+      "lines": 363,
       "path": "bootstrap/guest/guest_job.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "531bf08f3feee6d38f8cd7e7c9df84b1faa9bb582d644bbaa12f66f2e9ccfed6"
+      "sha256": "73853c0c0c36e2f0cf4970cd1605ba9fa054de688a34bcdfd57b4ecfadd8605f"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "c_header",
-      "lines": 76,
+      "lines": 78,
       "path": "bootstrap/guest/guest_job.h",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "2b8ac81fea2dc5efb0f7b6f225876e4217c88a55f6521d2af8cc7d7931f9ed03"
+      "sha256": "e6f267725124062fc427e98329b690796dce7e6bd9c4fd43707c778748d32fa2"
     },
     {
       "classification": "not_reached",

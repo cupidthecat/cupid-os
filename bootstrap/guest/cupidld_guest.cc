@@ -9,6 +9,7 @@
 #define LINK_JOB "/home/cupidld.job"
 #define LINK_PENDING "/home/.cupidld-pending.elf"
 #define LINK_JOB_BYTES ((CUPID_GUEST_LINK_INPUT_LIMIT + 3u) * VFS_MAX_PATH)
+#define LINK_RESOLVED_BYTES ((CUPID_GUEST_LINK_INPUT_LIMIT + 2u) * VFS_MAX_PATH)
 #define LINK_EXTERNAL_BASE 0x01c00000u
 #define LINK_WORKER_BASE 0x01e00000u
 #define LINK_SCRIPT_SPAN (16u * 1024u * 1024u)
@@ -30,12 +31,17 @@ static int read_link_job(const cupid_guest_request_t *request, char *file, guest
 
     char *cursor = file;
     char *end = file + bytes;
-    char *output = cupid_guest_next_job_line(&cursor, end);
+    char *output_line = cupid_guest_next_job_line(&cursor, end);
     char *layout = cupid_guest_next_job_line(&cursor, end);
     char *argument = cupid_guest_next_job_line(&cursor, end);
-    if (!output || !layout || !argument)
+    if (!output_line || !layout || !argument)
         return 0;
 
+    char *resolved = file + LINK_JOB_BYTES;
+    const char *output = cupid_guest_project_path(
+        __sys, request->project_directory, output_line, resolved);
+    if (!output)
+        return 0;
     job->output.text = ctool_string(output);
     ctool_u32 prefix = cupid_guest_output_prefix(__sys, job->output.text);
     if (!ctool_path_is_canonical(&job->output) || prefix == 0u ||
@@ -45,7 +51,11 @@ static int read_link_job(const cupid_guest_request_t *request, char *file, guest
         return 0;
 
     if (strcmp(layout, "script") == 0) {
-        job->script.text = ctool_string(argument);
+        const char *script = cupid_guest_project_path(
+            __sys, request->project_directory, argument, resolved + VFS_MAX_PATH);
+        if (!script)
+            return 0;
+        job->script.text = ctool_string(script);
         if (!ctool_path_is_canonical(&job->script) || job->script.text.size >= VFS_MAX_PATH)
             return 0;
         job->maximum_span = LINK_SCRIPT_SPAN;
@@ -69,7 +79,12 @@ static int read_link_job(const cupid_guest_request_t *request, char *file, guest
         char *path = cupid_guest_next_job_line(&cursor, end);
         if (!path || job->count >= CUPID_GUEST_LINK_INPUT_LIMIT)
             return 0;
-        ctool_path_t item = {ctool_string(path)};
+        const char *input = cupid_guest_project_path(
+            __sys, request->project_directory, path,
+            resolved + (job->count + 2u) * VFS_MAX_PATH);
+        if (!input)
+            return 0;
+        ctool_path_t item = {ctool_string(input)};
         if (!ctool_path_is_canonical(&item) || item.text.size >= VFS_MAX_PATH)
             return 0;
         job->inputs[job->count++] = item;
@@ -131,10 +146,13 @@ ctool_status_t cupid_guest_link_job(cupid_syscall_table_t *sys, const cupid_gues
     if (!sys || sys->version != CUPID_SYSCALL_VERSION || sys->table_size < sizeof(*sys))
         return CTOOL_ERR_INVALID_ARGUMENT;
     cupid_init(sys);
-    char file[LINK_JOB_BYTES];
+    char *file = sys->malloc(LINK_JOB_BYTES + LINK_RESOLVED_BYTES);
+    if (!file)
+        return CTOOL_ERR_NO_MEMORY;
     guest_link_job_t link = {0};
     if (!read_link_job(job, file, &link)) {
         sys->serial_write_string("[cupidld-guest] invalid request\n");
+        sys->free(file);
         return CTOOL_ERR_INPUT;
     }
     ctool_status_t status = link_image(sys, &link);
@@ -147,6 +165,7 @@ ctool_status_t cupid_guest_link_job(cupid_syscall_table_t *sys, const cupid_gues
         sys->serial_write_string(ctool_status_name(status));
         sys->serial_write_string("\n");
     }
+    sys->free(file);
     return status;
 }
 

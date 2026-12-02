@@ -66,9 +66,11 @@ int cupid_guest_read_root(cupid_syscall_table_t *sys, char **cursor, char *end,
                           const char *fallback, const char *project_directory,
                           char absolute[VFS_MAX_PATH], const char **root);
 
-/* Read all source and object pairs before any output can be published. */
+/* Read every pair before publishing. Relative outputs use the project directory.
+ * output_paths holds CUPID_GUEST_OBJECT_LIST_LIMIT * VFS_MAX_PATH bytes when set. */
 ctool_u32 cupid_guest_read_object_list(cupid_syscall_table_t *sys, char *cursor, char *end,
-                                        const char *reserved_leaf, ctool_invocation_request_t *items);
+                                        const char *reserved_leaf, const char *project_directory,
+                                        char *output_paths, ctool_invocation_request_t *items);
 
 /* Return cached, released blocks. Live allocations still belong to the job. */
 void cupid_guest_job_drain_cache(cupid_guest_io_t *io);

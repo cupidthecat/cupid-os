@@ -5,6 +5,7 @@
 
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -19,6 +20,7 @@ from tools.hostbuild import Fat16Image
 BUILD = ROOT / "build" / "guest-engine"
 FAT_START_LBA = 20480
 SEED_MANIFEST = "bootstrap/seeds/i386-linux/manifest.json"
+HOST_SEED = Path("bootstrap/seeds") / ("i386-windows" if os.name == "nt" else "i386-linux")
 HOMEFS_MAGIC = 0x31465348
 COMPILER_REAPED = r".*?released compiler image lease"
 BUILD_FAILURE_PATTERN = r"\[cupidbuild-guest\] (?:stopped at |invalid request file|could not allocate)"
@@ -31,29 +33,51 @@ def run(*arguments: str) -> None:
     subprocess.run([sys.executable, *arguments], cwd=ROOT, check=True)
 
 
-def read_homefs(image: Path) -> bytes:
+def run_host_tool(name: str, *arguments: str | Path) -> None:
+    driver = "cupidbuild.exe" if os.name == "nt" else "cupidbuild.elf"
+    subprocess.run([
+        ROOT / HOST_SEED / driver, "run", "--root", ROOT,
+        "--seed-manifest", HOST_SEED / "manifest.json", "--seed-release", "bootstrap/seeds/release.json",
+        "--tool", name, "--", *arguments,
+    ], cwd=ROOT, check=True, timeout=180)
+
+
+def read_disk_file(image: Path, path: str) -> bytes:
     with Fat16Image(image, FAT_START_LBA) as disk:
-        entry = disk._find_entry(None, b"HOMEFS  SYS")
-        if entry is None:
-            raise ValueError("missing HOMEFS.SYS")
-        offset, directory, _ = entry
-        cluster = struct.unpack_from("<H", directory, offset + 26)[0]
+        parent = None
+        parts = path.strip("/").split("/")
+        for index, component in enumerate(parts):
+            entry = disk._find_entry(parent, disk._short_name(component))
+            if entry is None:
+                raise ValueError(f"missing FAT16 file {path}")
+            offset, directory, _ = entry
+            cluster = struct.unpack_from("<H", directory, offset + 26)[0]
+            is_directory = bool(directory[offset + 11] & 0x10)
+            if is_directory != (index < len(parts) - 1):
+                raise ValueError(f"wrong FAT16 entry type for {path}")
+            if is_directory and not 2 <= cluster <= disk.cluster_count + 1:
+                raise ValueError(f"invalid FAT16 directory cluster for {path}")
+            parent = cluster
         remaining = struct.unpack_from("<I", directory, offset + 28)[0]
         locations = set()
         payload = bytearray()
         while remaining:
             if cluster in locations or not 2 <= cluster <= disk.cluster_count + 1:
-                raise ValueError("invalid HOMEFS.SYS cluster chain")
+                raise ValueError(f"invalid FAT16 cluster chain for {path}")
             locations.add(cluster)
             count = min(remaining, disk.sectors_per_cluster * disk.bytes_per_sector)
             disk.f.seek(disk._cluster_offset(cluster))
             block = disk.f.read(count)
             if len(block) != count:
-                raise ValueError("truncated HOMEFS.SYS cluster")
+                raise ValueError(f"truncated FAT16 cluster for {path}")
             payload.extend(block)
             remaining -= count
             cluster = disk._read_fat(cluster)
         return bytes(payload)
+
+
+def read_homefs(image: Path) -> bytes:
+    return read_disk_file(image, "/homefs.sys")
 
 
 def compare_homefs_files(payload: bytes, references: dict[str, Path]) -> dict[str, bytes]:
@@ -166,7 +190,7 @@ def create_disk(disk: Path, *staged: str, production_root: Path = ROOT,
     stage_args = [argument for item in staged for argument in ("--stage", item)]
     if kernel_image is None:
         kernel_image = production_root / "kernel/kernel.bin"
-    run("tools/hostbuild.py", "image", "--seed-manifest", SEED_MANIFEST,
+    run("tools/hostbuild.py", "image", "--seed-manifest", str(HOST_SEED / "manifest.json"),
         "--image", str(disk), "--bootloader", str(production_root / "boot/boot.bin"),
         "--kernel", str(kernel_image), "--hdd-mb", str(disk_mib),
         "--fat-start-lba", str(FAT_START_LBA), *stage_args)
