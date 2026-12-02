@@ -25,7 +25,17 @@ class WorkDiskFilesTests(unittest.TestCase):
             source.write_bytes(payload)
             image = root / "work.img"
             create_disk(image, f"{source}:/release/a0", production_root=root, disk_mib=32)
-            self.assertEqual(read_disk_file(image, "/release/a0"), payload)
-            for path in ("/release/a1", "/release", "/release/a0/other"):
-                with self.subTest(path=path), self.assertRaisesRegex(ValueError, "FAT16"):
-                    read_disk_file(image, path)
+            # Verification must work on a read-only release, including under a
+            # privileged test account that can bypass filesystem permissions.
+            open_path = Path.open
+
+            def open_read_only(path, mode="r", *args, **kwargs):
+                if path == image and mode != "rb":
+                    raise PermissionError("read-only disk image")
+                return open_path(path, mode, *args, **kwargs)
+
+            with patch.object(Path, "open", open_read_only):
+                self.assertEqual(read_disk_file(image, "/release/a0"), payload)
+                for path in ("/release/a1", "/release", "/release/a0/other"):
+                    with self.subTest(path=path), self.assertRaisesRegex(ValueError, "FAT16"):
+                        read_disk_file(image, path)

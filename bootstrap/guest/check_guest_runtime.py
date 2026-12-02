@@ -43,7 +43,7 @@ def run_host_tool(name: str, *arguments: str | Path) -> None:
 
 
 def read_disk_file(image: Path, path: str) -> bytes:
-    with Fat16Image(image, FAT_START_LBA) as disk:
+    with Fat16Image(image, FAT_START_LBA, read_only=True) as disk:
         parent = None
         parts = path.strip("/").split("/")
         for index, component in enumerate(parts):

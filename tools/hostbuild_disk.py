@@ -243,11 +243,15 @@ def _write_fat16_filesystem(f, fat_start_lba: int, layout: FatLayout) -> None:
 
 
 class Fat16Image:
-    def __init__(self, image: Path, fat_start_lba: int):
+    def __init__(self, image: Path, fat_start_lba: int, *, read_only: bool = False):
         self.image = image
         self.fat_start_lba = fat_start_lba
-        self.f = image.open("r+b")
-        self._read_bpb()
+        self.f = image.open("rb" if read_only else "r+b")
+        try:
+            self._read_bpb()
+        except Exception:
+            self.f.close()
+            raise
         self._next_free_cluster = 2
 
     def close(self) -> None:

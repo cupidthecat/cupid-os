@@ -1,5 +1,13 @@
 # Bootstrapping log
 
+## 2026-12-01 — Verify read-only work disks
+
+The FAT16 reader requested write access to check files. Windows refused
+the request while the boot checker was copying the work disk. Readback
+now opens the image read-only. The FAT16 and guest disk checks passed
+all 30 tests on Windows and WSL, including reads with write access
+denied, missing files and mismatched directory entries.
+
 ## 2026-12-01 — Build the user examples from their installed project
 
 The work disk carries the three examples, their header and the five job
