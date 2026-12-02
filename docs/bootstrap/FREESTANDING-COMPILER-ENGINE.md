@@ -1123,6 +1123,18 @@ make -C bootstrap/guest guest-checkout
 python3 bootstrap/guest/check_guest_checkout.py --source-disk build/guest-engine/checkout.img
 ```
 
+To test a full rebuild, start from a freshly prepared work disk. This
+check copies it, builds the five tools with the seed and runs the new
+CupidBuild for the kernel, release, archiver and next work disk. Each
+phase boots the same working copy. The check exports the published work
+disk, compares every byte with the starting disk, then boots it and runs
+the user build and `hello.elf`. Allow several hours for emulation.
+
+```sh
+python3 bootstrap/guest/check_guest_checkout.py --fixed-point build/guest-engine/checkout.img \
+  --work-directory build/guest-engine/work-disk-check --timeout 43200
+```
+
 ## Stream HomeFS saves to the working disk
 
 The FAT16 input move reduced the failing 200 MiB release save from a

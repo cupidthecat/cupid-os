@@ -1,5 +1,17 @@
 # Host dependency inventory
 
+## Current build
+
+GNU Make schedules the hosted build on Windows and Linux. Checked Cupid
+tools compile, assemble, link and publish the OS disk. Python still
+coordinates publication and verification of the hosted SDK. GCC, Clang,
+NASM and GNU binutils serve as optional comparison tools.
+
+Inside Cupid OS, the editable projects build the guest tools, user
+programs, kernel and disks. The host prepares the first work disk.
+QEMU and the host readback scripts exercise and compare the results.
+[Build commands and current evidence](README.md)
+
 ## Native Windows private compiler oracle, 2026-10-12
 
 The private compiler's Windows execution oracle uses Clang, LLVM `ld.lld`

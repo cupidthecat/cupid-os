@@ -1,9 +1,10 @@
 # Cupid Toolchain bootstrap
 
 Cupid OS builds with checked CupidC, CupidASM, CupidLD, CupidObj, CupidDis,
-and CupidBuild tools. Hosted toolchain fixed points have been verified on
-Linux and Windows. Building and maintaining the complete system inside
-Cupid OS remains unfinished.
+and CupidBuild tools. Linux and Windows have verified hosted toolchain
+fixed points. Cupid OS has rebuilt its guest tools and published both a
+release disk and an editable work disk. A clean run is testing whether
+the guest can reproduce the entire starting work disk from source.
 
 ## Build on a host
 

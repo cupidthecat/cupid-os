@@ -2,8 +2,10 @@
 """Check the guest source archive and boot an editable disk published by CupidBuild."""
 
 import argparse
+import filecmp
 import hashlib
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
@@ -13,6 +15,8 @@ from check_guest_runtime import (
 )
 from check_guest_source_plan import WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PROJECT, work_disk_inventory
 from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES
+from check_guest_kernel_plan import worker_publication
+from export_guest_file import export_file
 
 
 def check_native(scratch: Path) -> None:
@@ -133,10 +137,15 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
     next_disk.write_bytes(contents)
     print(f"Guest work disk SHA-256 {hashlib.sha256(contents).hexdigest()}", flush=True)
     del products, contents
-    run(*smoke, "--smp", "4", "--verify-smp-runtime", "--image", str(next_disk),
+    boot_user_project(scratch, next_disk, smoke)
+
+
+def boot_user_project(scratch: Path, disk: Path, smoke: tuple[str, ...]) -> None:
+    run(*smoke, "--smp", "4", "--verify-smp-runtime", "--image", str(disk),
         "--private-image", "--log", str(scratch / "next-boot.log"),
-        "--setup-command", "cd /home/project/user", "--setup-success-pattern", completed,
-        "--setup-command", "exec /disk/b", "--setup-success-pattern", built,
+        "--setup-command", "cd /home/project/user", "--setup-success-pattern", r"\[terminal\] command complete",
+        "--setup-command", "exec /disk/b", "--setup-success-pattern",
+        worker_publication("/disk/b", "cupidld", "/home/project/user/build/ls.elf"),
         "--command", "exec build/hello.elf", "--success-pattern",
         r"\[elf\] Loaded /home/project/user/build/hello[.]elf as PID (?P<pid>[1-9][0-9]*) .*?"
         rf"\[elf-syscall\] pid=(?P=pid) op={USER_OUTPUT['hello']}[\r\n]+.*?"
@@ -144,11 +153,50 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
         r"\[PROCESS\] PID (?P=pid) released external image lease [0-9]+")
 
 
+def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: float) -> None:
+    running = scratch / "build.img"
+    shutil.copyfile(source_disk, running)
+    tools = "/home/project/bootstrap/guest/selfhost"
+    worker = f"{tools}/build/cupidbuild.elf"
+    project = "/home/project/bootstrap/guest/workdisk"
+    output = "/home/project/build/work.img"
+    completed = r"\[terminal\] command complete"
+    smoke = ("tools/gui_terminal_smoke.py", "--qemu", qemu, "--cpu", "max", "--nic", "e1000",
+             "--timeout", str(timeout), "--setup-timeout", str(timeout), "--key-pause", "1.2",
+             "--require-command-completion")
+    phases = (
+        ("tools", (("cd " + tools, completed),),
+         "exec /disk/b", worker_publication("/disk/b", "cupidld", worker)),
+        ("release", (("cd /home/project", completed),),
+         "exec " + worker, worker_publication(worker, "cupiddisk", "/home/project/build/cupidos.img")),
+        ("publish", (("cd " + project, completed),
+                     ("exec " + worker, worker_publication(worker, "cupidld", project + "/build/checkout.elf")),
+                     ("exec build/checkout.elf", r"\[checkout\] wrote /home/project/build/checkout[.]sys.*?released external image lease"),
+                     ("cd publish", completed)),
+         "exec " + worker, worker_publication(worker, "cupiddisk", output)),
+    )
+    for name, setup, command, success in phases:
+        arguments = [arg for line, marker in setup
+                     for arg in ("--setup-command", line, "--setup-success-pattern", marker)]
+        run(*smoke, "--smp", "1", "--image", str(running), "--log", str(scratch / f"{name}.log"),
+            "--failure-pattern", BUILD_FAILURE_PATTERN + r"|\[checkout\] could not publish|\[exec\] Cannot open|\[cupidc\] error",
+            *arguments, "--command", command, "--success-pattern", success)
+    produced = scratch / "next.img"
+    export_file(running, output, produced)
+    if not filecmp.cmp(source_disk, produced, shallow=False):
+        raise ValueError("the rebuilt work disk differs from the starting disk")
+    boot_user_project(scratch, produced, smoke)
+    print("Cupid OS reproduced the entire editable work disk and booted the copy.", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--native", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--native", action="store_true")
     parser.add_argument("--production-root", type=Path, default=ROOT)
-    parser.add_argument("--source-disk", type=Path, help="test every listed file and release asset from a prepared work disk")
+    mode.add_argument("--source-disk", type=Path, help="test every listed file and release asset from a prepared work disk")
+    mode.add_argument("--fixed-point", type=Path, metavar="DISK",
+                      help="build the tools, release and next work disk entirely from a copy of the prepared disk")
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=3600)
     parser.add_argument("--work-directory", type=Path, help="create and keep a new directory for the disks and serial logs")
@@ -159,5 +207,7 @@ if __name__ == "__main__":
             scratch.mkdir()
         if args.native:
             check_native(scratch)
+        elif args.fixed_point:
+            check_fixed_point(scratch, args.fixed_point, args.qemu, args.timeout)
         else:
             check_guest(scratch, args.production_root.resolve(), args.qemu, args.timeout, args.source_disk)

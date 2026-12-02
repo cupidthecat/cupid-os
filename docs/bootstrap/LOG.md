@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-02 — Exercise a complete editable work disk rebuild
+
+The work disk checker can now boot a fresh copy three times. The seed
+builds the toolchain on the first boot. The new CupidBuild builds the
+release on the second and publishes the next editable disk on the third.
+It then exports that disk, compares it with the original and boots the
+copy to run the user build and `hello.elf`.
+
+Windows and WSL independently prepared the 384 MiB starting disk with
+the updated manuals and 865 listed project files. Both produced SHA-256
+`ebc664ae2f68bc9de3391d87a0c4a300b6c9ea519c79271a9ccecc535a5532ad`.
+The four-CPU Windows boot rebuilt the user programs and ran `hello.elf`.
+The original digest stayed the same. All 31 focused host tests passed
+on both hosts, including rejection of a single changed disk byte. The
+clean three-boot rebuild was running at this checkpoint.
+
 ## 2026-12-02 — Check the handoff between guest tool generations
 
 A shell copy returned to the prompt without saving the first CupidBuild.

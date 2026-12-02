@@ -295,6 +295,30 @@ class GuestSourcePlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "rebuilt worker"):
                     checkout.prepared_inputs(scratch / "disk.img", scratch)
 
+    def test_work_disk_fixed_point_runs_the_rebuilt_worker_and_checks_all_disk_bytes(self):
+        for rebuilt in (b"checked disk", b"changed disk"):
+            with self.subTest(rebuilt=rebuilt), tempfile.TemporaryDirectory() as directory:
+                scratch = Path(directory)
+                source = scratch / "source.img"
+                source.write_bytes(b"checked disk")
+                with (patch.object(checkout, "run") as run,
+                      patch.object(checkout, "export_file", side_effect=lambda disk, name, out: out.write_bytes(rebuilt)),
+                      patch.object(checkout, "boot_user_project") as boot):
+                    if rebuilt == source.read_bytes():
+                        checkout.check_fixed_point(scratch, source, "qemu", 75)
+                        boot.assert_called_once()
+                    else:
+                        with self.assertRaisesRegex(ValueError, "differs from the starting disk"):
+                            checkout.check_fixed_point(scratch, source, "qemu", 75)
+                        boot.assert_not_called()
+                worker = "exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf"
+                commands = [args[args.index("--command") + 1] for args, _ in run.call_args_list]
+                self.assertEqual(commands, ["exec /disk/b", worker, worker])
+                for call in run.call_args_list:
+                    args = call.args
+                    self.assertEqual(args[args.index("--image") + 1], str(scratch / "build.img"))
+                self.assertEqual(source.read_bytes(), b"checked disk")
+
     def test_installed_tree_stages_disk_manifest_and_payload(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
