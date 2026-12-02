@@ -3,7 +3,8 @@ import copy
 import json
 import unittest
 
-from tests import test_toolchain_manifest_contract as fixture
+from tests import test_toolchain_manifest_contract as manifest_tests
+from tests import toolchain_manifest_fixtures as fixture
 from tools import bootstrap_toolchain as bootstrap
 
 
@@ -36,12 +37,12 @@ def owner_seed_request(mode, *, profile=None, context_options=None, raw_drift=Fa
 
 
 class ToolchainOwnerSeedContextTests(unittest.TestCase):
-    setUpClass = fixture.ToolchainManifestContractTests.__dict__["setUpClass"]
-    tearDownClass = fixture.ToolchainManifestContractTests.__dict__["tearDownClass"]
-    setUp = fixture.ToolchainManifestContractTests.setUp
-    tearDown = fixture.ToolchainManifestContractTests.tearDown
-    run_request = fixture.ToolchainManifestContractTests.run_request
-    run_author_request = fixture.ToolchainManifestContractTests.run_author_request
+    setUpClass = manifest_tests.ToolchainManifestContractTests.__dict__["setUpClass"]
+    tearDownClass = manifest_tests.ToolchainManifestContractTests.__dict__["tearDownClass"]
+    setUp = manifest_tests.ToolchainManifestContractTests.setUp
+    tearDown = manifest_tests.ToolchainManifestContractTests.tearDown
+    run_request = manifest_tests.ToolchainManifestContractTests.run_request
+    run_author_request = manifest_tests.ToolchainManifestContractTests.run_author_request
 
     def invoke(self, mode, payload):
         return self.run_author_request(payload) if mode == "author" else self.run_request(payload)

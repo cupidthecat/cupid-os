@@ -91,6 +91,7 @@ BUILD_INPUTS = (
     "toolchain/contract_parse_internal.cc",
     "toolchain/contract_parse_internal.h",
     "toolchain/hosted/i386-linux/include/cupid_host_abi.h",
+    "toolchain/hosted/i386-linux/include/cupid_runtime.h",
     "toolchain/hosted/i386-linux/include/direct.h",
     "toolchain/hosted/i386-linux/include/errno.h",
     "toolchain/hosted/i386-linux/include/stddef.h",

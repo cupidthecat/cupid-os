@@ -35,6 +35,7 @@ REAL_VERIFY_PUBLICATION_INPUTS = (
 EXPECTED_BUILD_INPUTS = (
     "toolchain/Makefile",
     "toolchain/hosted/i386-linux/include/cupid_host_abi.h",
+    "toolchain/hosted/i386-linux/include/cupid_runtime.h",
     "toolchain/hosted/i386-linux/include/direct.h",
     "toolchain/hosted/i386-linux/include/errno.h",
     "toolchain/hosted/i386-linux/include/stddef.h",
@@ -713,7 +714,7 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
                             )
                         )
         expected = _expected_report()
-        expected["bootstrap_source_input_count"] = 117 + int(aliases) + int(long_paths)
+        expected["bootstrap_source_input_count"] = 139 + int(aliases) + int(long_paths)
         expected["input_count"] = 125
         self.assertEqual(report, expected)
 
@@ -1122,7 +1123,7 @@ class ToolchainManifestLiveCandidateTests(unittest.TestCase):
                     reader, REPO_ROOT, manifest
                 )
                 self.assertEqual({row[0] for row in bootstrap}, set(expected))
-                self.assertEqual(len(bootstrap), 113)
+                self.assertEqual(len(bootstrap), 139)
                 REAL_REQUIRE_LIVE_MEMBERSHIP(reader, inputs, bootstrap, seed_bytes)
                 for omitted in (
                     "toolchain/cupidbuild_artifacts.cc",
@@ -1134,6 +1135,8 @@ class ToolchainManifestLiveCandidateTests(unittest.TestCase):
                     "toolchain/disk_image.cc",
                     "toolchain/fat16_name_profiles.inc",
                     "toolchain/cupidbuild_jpeg.h",
+                    "toolchain/cupidobj_iso.inc",
+                    "toolchain/hosted/i386-linux/include/cupid_runtime.h",
                 ):
                     with self.subTest(omitted=omitted):
                         with self.assertRaisesRegex(

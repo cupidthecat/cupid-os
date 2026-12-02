@@ -80,6 +80,7 @@ DEFAULT_TIMEOUT = 900
 BUILD_INPUTS = (
     "toolchain/Makefile",
     "toolchain/hosted/i386-linux/include/cupid_host_abi.h",
+    "toolchain/hosted/i386-linux/include/cupid_runtime.h",
     "toolchain/hosted/i386-linux/include/direct.h",
     "toolchain/hosted/i386-linux/include/errno.h",
     "toolchain/hosted/i386-linux/include/stddef.h",

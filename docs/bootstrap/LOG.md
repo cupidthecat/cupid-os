@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-02 — Build the hosted checks from complete inputs
+
+The hosted size and SDK manifest checks copied the runtime source into a
+private tree but left out `cupid_runtime.h`. Both now capture the header
+and check its bytes again before accepting the result. The checked ISO
+publication test also copies CupidObj's included implementation files.
+
+The owner-seed tests now load their data from the shared fixture module.
+All 55 contract checks passed on WSL. Windows passed 48 and skipped
+seven platform-specific checks. Both hosts passed 31 ISO publication and
+Freedoom fixture tests, including successful and rejected publications.
+
 ## 2026-12-02 — Compile indexed pointer fields in the shell
 
 Ed stores each editable line behind a pointer. The shell compiler now
@@ -15,8 +27,8 @@ All 388 private compiler tests passed on Windows and WSL. On four CPUs,
 the shell ran the source directly and ran the 800-byte ELF from a
 separate shell command. The executable printed its result and exited.
 The host builds agreed on the pass-one ELF, final ELF and 9,519,104-byte
-raw kernel. The WSL release passed all 16 exact sizes and produced the
-200 MiB disk with SHA-256
+raw kernel. Windows and WSL each passed all 16 size checks and produced
+the same 200 MiB disk with SHA-256
 `80f36443d8238e5d26fdf3b5f04de4b437958eaca3a9e9536372a11a60cae19f`.
 
 A different run exposed an arena conflict when a live JIT program

@@ -38,7 +38,7 @@ def build_checked(directory, name, role, ordinary, main_path, main_text=None):
     """Build actual i386 callers/authors from the installed checked tools."""
     from tools import artifact_size_contract as contract
     source = directory / (name + "-source")
-    paths = [p for p in (ROOT / "toolchain").iterdir() if p.suffix in (".cc", ".h")]
+    paths = [p for p in (ROOT / "toolchain").iterdir() if p.suffix in (".cc", ".h", ".inc")]
     paths.extend(p for p in (ROOT / "toolchain/hosted").rglob("*") if p.is_file())
     paths.append(ROOT / main_path)
     for path in paths:
