@@ -5,6 +5,7 @@
 // icon_type: app
 // icon_color: 0xFFFFAA
 
+#include "/bin/textfile.h"
 #include "ctxt.cc"
 
 int win;
@@ -1491,37 +1492,8 @@ int load_file(char *path) {
     return 1;
 }
 
-/* HomeFS rename publishes the new file only after the full write succeeds. */
-int np_write_home(char *path) {
-    char temp[96];
-    char number[16];
-    int st[2];
-    int attempt = 0;
-    while (attempt < 100) {
-        np_strcpy(temp, "/home/.notepad-", 96);
-        np_int_to_str(win, number, 16);
-        np_strcat(temp, number, 96);
-        np_strcat(temp, "-", 96);
-        np_int_to_str(attempt, number, 16);
-        np_strcat(temp, number, 96);
-        if (np_strcmp(temp, path) != 0 && vfs_stat(temp, st) == -2) {
-            if (vfs_write_all(temp, file_buf, file_size) == file_size && vfs_rename(temp, path) == 0)
-                return 1;
-            vfs_unlink(temp);
-            return 0;
-        }
-        attempt = attempt + 1;
-    }
-    return 0;
-}
-
 void save_file(char *path) {
-    int ok;
-    if (strncmp(path, "/home/", 6) == 0)
-        ok = np_write_home(path);
-    else
-        ok = vfs_write_all(path, file_buf, file_size) == file_size;
-    if (!ok) {
+    if (text_write_file(path, file_buf, file_size) != file_size) {
         message_dialog("Save failed. The document is still open.");
         return;
     }

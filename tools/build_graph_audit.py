@@ -1340,6 +1340,7 @@ _C_PP_NON_ROOT_HEADERS = (
     "/bin/fat16.h",
     "/bin/shell.h",
     "/bin/ssh_channel.h",
+    "/bin/textfile.h",
 )
 _C_PP_DEFERRED_HOSTED_CASES: tuple[str, ...] = ()
 _C_PP_HOSTED_BRIDGE_CASES = frozenset(
@@ -15442,7 +15443,7 @@ def _validate_cupidobj_install_source_delivery(
             for path in content_set
             if path.startswith("bin/browser/") and path.endswith(".cc")
         }
-        expected_headers = {"bin/fat16.h", "bin/shell.h", "bin/ssh_channel.h"}
+        expected_headers = {path.lstrip("/") for path in _C_PP_NON_ROOT_HEADERS}
         content_valid = (
             len(programs) == 108
             and headers == expected_headers

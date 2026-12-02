@@ -4,34 +4,36 @@
 // help: Commands: a i c d p n l = q Q w r e f s m t j k u g v H h
 // help: Enter '.' on a line by itself to end input mode.
 
+#include "/bin/textfile.h"
+
 // Constants
 enum {
-    MAX_LINES = 1024,
-    MAX_LINE_LEN = 256,
     CMD_BUF = 512,
-    FNAME_LEN = 64,
-    VFS_RDONLY = 0,
-    VFS_WRONLY = 1,
-    VFS_CREAT = 256,
-    VFS_TRUNC = 512
+    FNAME_LEN = 256
 };
 
 // Global state
-int ed_lines[1024];
+int *ed_lines;
+int ed_capacity;
 int ed_nlines;
 int ed_cur;
 int ed_dirty;
 int ed_quit;
 int ed_show_errs;
-char ed_fname[64];
+char ed_fname[256];
 char ed_lerr[128];
 char ed_lpat[256];
 char ed_lrep[256];
-int ed_undo_lines[1024];
+int *ed_undo_lines;
+int ed_undo_capacity;
 int ed_undo_nlines;
 int ed_undo_cur;
 int ed_undo_valid;
 int ed_marks[26];
+int ed_undo_marks[26];
+int ed_undo_dirty;
+int ed_discard_warning;
+int ed_global_active;
 
 // Utility
 int ed_isdigit(int c) {
@@ -40,67 +42,61 @@ int ed_isdigit(int c) {
     return 0;
 }
 
-int ed_parse_int_at(char *s, int *pos) {
-    int val = 0;
-    while (ed_isdigit(s[*pos])) {
-        val = val * 10 + (s[*pos] - '0');
-        *pos = *pos + 1;
-    }
-    return val;
+/* Each line has a pointer to its allocation's reference count and its
+ * original ending immediately before the text. A loaded file shares one
+ * allocation across its lines. Undo shares immutable lines with the buffer. */
+struct EdLine {
+    int *owner;
+    int ending;
+};
+
+int ed_store_line(struct EdLine *header, int *owner, char *text, int len, int ending) {
+    header->owner = owner;
+    header->ending = ending;
+    char *data = (char *)(header + 1);
+    memcpy(data, text, len);
+    data[len] = 0;
+    return (int)data;
 }
 
-void ed_int_to_str(int val, char *buf) {
-    if (val == 0) {
-        buf[0] = '0';
-        buf[1] = 0;
-        return;
-    }
-    int neg = 0;
-    if (val < 0) {
-        neg = 1;
-        val = 0 - val;
-    }
-    char tmp[16];
-    int ti = 0;
-    while (val > 0) {
-        tmp[ti] = (char)('0' + val % 10);
-        ti = ti + 1;
-        val = val / 10;
-    }
-    int bi = 0;
-    if (neg) {
-        buf[bi] = '-';
-        bi = bi + 1;
-    }
-    while (ti > 0) {
-        ti = ti - 1;
-        buf[bi] = tmp[ti];
-        bi = bi + 1;
-    }
-    buf[bi] = 0;
-}
-
-int ed_strdup(char *s) {
-    int len = strlen(s);
-    char *d = (char *)kmalloc(len + 1);
-    if (d == 0)
+int ed_new_line(char *text, int ending) {
+    int len = strlen(text);
+    int overhead = sizeof(int) + sizeof(struct EdLine) + 1;
+    if (len > 2147483647 - overhead)
         return 0;
-    strcpy(d, s);
-    return (int)d;
+    int *owner = (int *)kmalloc(len + overhead);
+    if (!owner)
+        return 0;
+    *owner = 1;
+    return ed_store_line((struct EdLine *)(owner + 1), owner, text, len, ending);
 }
 
-void ed_strcopy(char *dst, char *src) {
+int ed_ending(int line) {
+    struct EdLine *header = ((struct EdLine *)line) - 1;
+    return header->ending;
+}
+
+void ed_ref(int line, int change) {
+    struct EdLine *header = ((struct EdLine *)line) - 1;
+    int *owner = header->owner;
+    *owner = *owner + change;
+    if (*owner == 0)
+        kfree(owner);
+}
+
+void ed_release_lines(int *lines, int count) {
     int i = 0;
-    while (src[i] != 0) {
-        dst[i] = src[i];
+    while (i < count) {
+        ed_ref(lines[i], -1);
         i = i + 1;
     }
-    dst[i] = 0;
+    if (lines)
+        kfree(lines);
 }
 
 // Error handling
 void ed_error(char *msg) {
-    ed_strcopy(ed_lerr, msg);
+    strcpy(ed_lerr, msg);
     print("?\n");
     if (ed_show_errs) {
         print(msg);
@@ -108,53 +104,100 @@ void ed_error(char *msg) {
     }
 }
 
-// Buffer manipulation
-int ed_insert_line(int after, char *text) {
-    if (ed_nlines >= MAX_LINES) {
-        ed_error("buffer full");
-        return 0;
+int ed_parse_int_at(char *s, int *pos) {
+    int val = 0;
+    while (ed_isdigit(s[*pos])) {
+        int digit = s[*pos] - '0';
+        if (val > (2147483647 - digit) / 10) {
+            ed_error("number too large");
+            return -2;
+        }
+        val = val * 10 + digit;
+        *pos = *pos + 1;
     }
-    int dup = ed_strdup(text);
-    if (dup == 0) {
-        ed_error("out of memory");
+    return val;
+}
+
+// Buffer manipulation
+int ed_reserve(int need) {
+    if (need <= ed_capacity)
+        return 1;
+    if (need > 536870911)
+        return 0;
+    int capacity = need;
+    if (ed_capacity < 268435456 && ed_capacity * 2 > capacity)
+        capacity = ed_capacity * 2;
+    if (capacity < 16)
+        capacity = 16;
+    int *rows = (int *)kmalloc(capacity * 4);
+    if (!rows)
+        return 0;
+    if (ed_lines) {
+        memcpy(rows, ed_lines, ed_nlines * 4);
+        kfree(ed_lines);
+    }
+    ed_lines = rows;
+    ed_capacity = capacity;
+    return 1;
+}
+
+int ed_insert_rows(int after, int *rows, int count) {
+    if (!count)
+        return 1;
+    if (after < 0 || after > ed_nlines || count > 536870911 - ed_nlines ||
+        !ed_reserve(ed_nlines + count)) {
+        ed_error("cannot insert lines");
         return 0;
     }
     int i = ed_nlines;
     while (i > after) {
-        ed_lines[i] = ed_lines[i - 1];
         i = i - 1;
+        ed_lines[i + count] = ed_lines[i];
     }
-    ed_lines[after] = dup;
-    ed_nlines = ed_nlines + 1;
-    int m = 0;
-    while (m < 26) {
-        if (ed_marks[m] > after)
-            ed_marks[m] = ed_marks[m] + 1;
-        m = m + 1;
+    memcpy(ed_lines + after, rows, count * 4);
+    ed_nlines = ed_nlines + count;
+    i = 0;
+    while (i < 26) {
+        if (ed_marks[i] > after)
+            ed_marks[i] = ed_marks[i] + count;
+        i = i + 1;
     }
     return 1;
 }
 
-void ed_delete_line(int pos) {
-    if (pos < 1 || pos > ed_nlines)
-        return;
-    int idx = pos - 1;
-    if (ed_lines[idx] != 0)
-        kfree((void *)ed_lines[idx]);
-    int i = idx;
-    while (i < ed_nlines - 1) {
-        ed_lines[i] = ed_lines[i + 1];
+int ed_insert_line(int after, char *text) {
+    int line = ed_new_line(text, 10);
+    if (!line) {
+        ed_error("out of memory");
+        return 0;
+    }
+    if (!ed_insert_rows(after, &line, 1)) {
+        ed_ref(line, -1);
+        return 0;
+    }
+    return 1;
+}
+
+void ed_delete_rows(int first, int last) {
+    int count = last - first + 1;
+    int i = first - 1;
+    while (i < last) {
+        ed_ref(ed_lines[i], -1);
         i = i + 1;
     }
-    ed_lines[ed_nlines - 1] = 0;
-    ed_nlines = ed_nlines - 1;
-    int m = 0;
-    while (m < 26) {
-        if (ed_marks[m] == pos)
-            ed_marks[m] = 0;
-        else if (ed_marks[m] > pos)
-            ed_marks[m] = ed_marks[m] - 1;
-        m = m + 1;
+    i = last;
+    while (i < ed_nlines) {
+        ed_lines[i - count] = ed_lines[i];
+        i = i + 1;
+    }
+    ed_nlines = ed_nlines - count;
+    i = 0;
+    while (i < 26) {
+        if (ed_marks[i] >= first && ed_marks[i] <= last)
+            ed_marks[i] = 0;
+        else if (ed_marks[i] > last)
+            ed_marks[i] = ed_marks[i] - count;
+        i = i + 1;
     }
 }
 
@@ -162,329 +205,471 @@ int ed_replace_line(int pos, char *text) {
     if (pos < 1 || pos > ed_nlines)
         return 0;
     int idx = pos - 1;
-    int dup = ed_strdup(text);
+    int dup = ed_new_line(text, ed_ending(ed_lines[idx]));
     if (dup == 0) {
         ed_error("out of memory");
         return 0;
     }
-    if (ed_lines[idx] != 0)
-        kfree((void *)ed_lines[idx]);
+    ed_ref(ed_lines[idx], -1);
     ed_lines[idx] = dup;
     return 1;
 }
 
 // Undo
-void ed_save_undo() {
-    int i = 0;
-    while (i < ed_undo_nlines) {
-        if (ed_undo_lines[i] != 0)
-            kfree((void *)ed_undo_lines[i]);
-        ed_undo_lines[i] = 0;
-        i = i + 1;
-    }
-    i = 0;
-    while (i < ed_nlines) {
-        char *src = (char *)ed_lines[i];
-        if (src != 0) {
-            ed_undo_lines[i] = ed_strdup(src);
-        } else {
-            ed_undo_lines[i] = 0;
+int ed_save_undo() {
+    if (ed_global_active == 2)
+        return 1;
+    int *rows = 0;
+    if (ed_nlines) {
+        rows = (int *)kmalloc(ed_nlines * 4);
+        if (!rows) {
+            ed_error("out of memory saving undo");
+            return 0;
         }
-        i = i + 1;
+        memcpy(rows, ed_lines, ed_nlines * 4);
+        int i = 0;
+        while (i < ed_nlines) {
+            ed_ref(rows[i], 1);
+            i = i + 1;
+        }
     }
+    ed_release_lines(ed_undo_lines, ed_undo_nlines);
+    ed_undo_lines = rows;
+    ed_undo_capacity = ed_nlines;
     ed_undo_nlines = ed_nlines;
     ed_undo_cur = ed_cur;
     ed_undo_valid = 1;
+    ed_undo_dirty = ed_dirty;
+    memcpy(ed_undo_marks, ed_marks, sizeof(ed_marks));
+    if (ed_global_active)
+        ed_global_active = 2;
+    return 1;
 }
 
 void ed_restore_undo() {
-    if (ed_undo_valid == 0) {
+    if (!ed_undo_valid) {
         ed_error("nothing to undo");
         return;
     }
-    // Swap current and undo buffers
-    int tmp_n = ed_nlines;
-    int tmp_c = ed_cur;
-    int i = 0;
-    int max = ed_nlines;
-    if (ed_undo_nlines > max)
-        max = ed_undo_nlines;
-    if (MAX_LINES > max)
-        max = MAX_LINES;
-    // We need temp storage for swap
-    int tmp_lines[1024];
-    i = 0;
-    while (i < MAX_LINES) {
-        tmp_lines[i] = ed_lines[i];
-        ed_lines[i] = ed_undo_lines[i];
-        ed_undo_lines[i] = tmp_lines[i];
-        i = i + 1;
-    }
+    int *rows = ed_lines;
+    int count = ed_nlines;
+    int capacity = ed_capacity;
+    int current = ed_cur;
+    ed_lines = ed_undo_lines;
     ed_nlines = ed_undo_nlines;
+    ed_capacity = ed_undo_capacity;
     ed_cur = ed_undo_cur;
-    ed_undo_nlines = tmp_n;
-    ed_undo_cur = tmp_c;
+    ed_undo_lines = rows;
+    ed_undo_nlines = count;
+    ed_undo_capacity = capacity;
+    ed_undo_cur = current;
+    int dirty = ed_dirty;
+    ed_dirty = ed_undo_dirty;
+    ed_undo_dirty = dirty;
+    int marks[26];
+    memcpy(marks, ed_marks, sizeof(marks));
+    memcpy(ed_marks, ed_undo_marks, sizeof(marks));
+    memcpy(ed_undo_marks, marks, sizeof(marks));
 }
 
-// Regex engine
-// Merged match_here and match_star to avoid mutual recursion
-int ed_match_here(char *pat, char *text) {
-    while (1) {
-        if (pat[0] == 0)
-            return 1;
-        if (pat[1] == '*') {
-            int c = pat[0];
-            char *rest = pat + 2;
-            char *t = text;
+// Return the length of the longest match starting here, or -1.
+int ed_match_length(char *pattern, char *text) {
+    char *start = text;
+    while (*pattern) {
+        char ch = *pattern;
+        if (ch == '$' && !pattern[1])
+            return *text ? -1 : (int)(text - start);
+        int any = ch == '.';
+        if (ch == '\\' && pattern[1]) {
+            pattern = pattern + 1;
+            ch = *pattern;
+        }
+        pattern = pattern + 1;
+        if (*pattern == '*') {
+            char *end = text;
+            while (*end && (any || *end == ch))
+                end = end + 1;
             while (1) {
-                if (ed_match_here(rest, t))
-                    return 1;
-                if (*t == 0)
+                int rest = ed_match_length(pattern + 1, end);
+                if (rest >= 0)
+                    return (int)(end - start) + rest;
+                if (end == text)
                     break;
-                if (c != '.' && *t != (char)c)
-                    break;
-                t = t + 1;
+                end = end - 1;
             }
-            return 0;
+            return -1;
         }
-        if (pat[0] == '$' && pat[1] == 0) {
-            if (*text == 0)
-                return 1;
-            return 0;
-        }
-        if (*text != 0 && (pat[0] == '.' || pat[0] == *text)) {
-            pat = pat + 1;
-            text = text + 1;
-            continue;
-        }
-        return 0;
+        if (!*text || (!any && *text != ch))
+            return -1;
+        text = text + 1;
     }
+    return (int)(text - start);
 }
 
-// Search for pattern in text. Returns index of match start, or -1.
-int ed_regex_search(char *pat, char *text) {
-    if (pat[0] == '^') {
-        if (ed_match_here(pat + 1, text))
-            return 0;
-        return -1;
+int ed_find_match(char *pattern, char *line, int offset, int *length) {
+    int anchored = pattern[0] == '^';
+    if (anchored) {
+        if (offset)
+            return -1;
+        pattern = pattern + 1;
     }
-    int i = 0;
     while (1) {
-        if (ed_match_here(pat, text + i))
-            return i;
-        if (text[i] == 0)
-            break;
-        i = i + 1;
+        *length = ed_match_length(pattern, line + offset);
+        if (*length >= 0)
+            return offset;
+        if (anchored || !line[offset])
+            return -1;
+        offset = offset + 1;
     }
-    return -1;
 }
 
-// Find end of match for pattern at text position
-int ed_match_end(char *pat, char *text) {
-    if (pat[0] == '^')
-        pat = pat + 1;
-    char *t = text;
-    while (*pat != 0) {
-        if (pat[1] == '*') {
-            int c = pat[0];
-            char *start = t;
-            while (*t != 0 && (c == '.' || *t == (char)c))
-                t = t + 1;
-            // Greedy: try from rightmost
-            while (t >= start) {
-                if (ed_match_here(pat + 2, t)) {
-                    return (int)(t - text);
-                }
-                t = t - 1;
-            }
-            return -1;
-        }
-        if (pat[0] == '$' && pat[1] == 0)
-            return (int)(t - text);
-        if (*t == 0)
-            return -1;
-        if (pat[0] != '.' && pat[0] != *t)
-            return -1;
-        pat = pat + 1;
-        t = t + 1;
-    }
-    return (int)(t - text);
+int ed_regex_search(char *pattern, char *line) {
+    int length = 0;
+    return ed_find_match(pattern, line, 0, &length);
 }
 
 // Console I/O
-void ed_readline(char *buf, int maxlen) {
+int ed_readline(char *buf, int maxlen) {
     putchar(':');
-    int i = 0;
-    while (1) {
-        char c = getchar();
-        if (c == '\n' || c == '\r') {
-            putchar('\n');
-            break;
-        }
-        if (c == 8 || c == 127) {
-            if (i > 0) {
-                i = i - 1;
-                print("\b \b");
-            }
-            continue;
-        }
-        if (i < maxlen - 1) {
-            buf[i] = c;
-            i = i + 1;
-            putchar(c);
-        }
-    }
-    buf[i] = 0;
-}
-
-int ed_read_input_line(char *buf, int maxlen) {
-    int i = 0;
-    while (1) {
-        char c = getchar();
-        if (c == '\n' || c == '\r') {
-            putchar('\n');
-            break;
-        }
-        if (c == 8 || c == 127) {
-            if (i > 0) {
-                i = i - 1;
-                print("\b \b");
-            }
-            continue;
-        }
-        if (i < maxlen - 1) {
-            buf[i] = c;
-            i = i + 1;
-            putchar(c);
-        }
-    }
-    buf[i] = 0;
-    return i;
-}
-
-// Input mode (for a, i, c commands)
-int ed_input_mode(int after) {
-    char buf[256];
     int count = 0;
     while (1) {
-        ed_read_input_line(buf, MAX_LINE_LEN);
-        if (buf[0] == '.' && buf[1] == 0)
+        char c = getchar();
+        if (c == '\n' || c == '\r') {
+            putchar('\n');
             break;
-        if (ed_insert_line(after + count, buf) == 0)
-            break;
-        count = count + 1;
-        ed_cur = after + count;
+        }
+        if (c == 8 || c == 127) {
+            if (count > 0) {
+                count = count - 1;
+                print("\b \b");
+            }
+        } else {
+            if (count < maxlen - 1)
+                buf[count] = c;
+            count = count + 1;
+            putchar(c);
+        }
     }
-    if (count > 0)
+    if (count >= maxlen) {
+        ed_error("command too long");
+        return 0;
+    }
+    buf[count] = 0;
+    return 1;
+}
+
+struct EdText {
+    char *data;
+    int length;
+    int capacity;
+};
+
+int ed_append(struct EdText *text, char *data, int len) {
+    if (len > 2147483646 - text->length)
+        return 0;
+    int need = text->length + len + 1;
+    if (need > text->capacity) {
+        int cap = need;
+        if (text->capacity < 1073741824 && text->capacity * 2 > cap)
+            cap = text->capacity * 2;
+        if (cap < 64)
+            cap = 64;
+        char *grown = (char *)kmalloc(cap);
+        if (!grown)
+            return 0;
+        if (text->data) {
+            memcpy(grown, text->data, text->length);
+            kfree(text->data);
+        }
+        text->data = grown;
+        text->capacity = cap;
+    }
+    memcpy(text->data + text->length, data, len);
+    text->length = text->length + len;
+    text->data[text->length] = 0;
+    return 1;
+}
+
+int ed_input_mode(int after) {
+    struct EdText input;
+    input.data = 0;
+    input.capacity = 0;
+    input.length = 0;
+    int count = 0;
+    while (1) {
+        char ch = getchar();
+        if (ch == '\n' || ch == '\r') {
+            putchar('\n');
+            char *line = input.length ? input.data : "";
+            if (!strcmp(line, ".") || !ed_insert_line(after + count, line))
+                break;
+            count = count + 1;
+            ed_cur = after + count;
+            input.length = 0;
+        } else if (ch == 8 || ch == 127) {
+            if (input.length) {
+                input.length = input.length - 1;
+                input.data[input.length] = 0;
+                print("\b \b");
+            }
+        } else {
+            if (!ed_append(&input, &ch, 1)) {
+                ed_error("out of memory");
+                break;
+            }
+            putchar(ch);
+        }
+    }
+    if (input.data)
+        kfree(input.data);
+    if (count)
         ed_dirty = 1;
     return after + count;
 }
 
-// Text loading
-int ed_load_text(char *data, int size, int after) {
-    int bytes = 0;
-    char line[256];
-    int lp = 0;
-    int count = 0;
-    int i = 0;
-    while (i < size) {
-        if (data[i] == '\n' || data[i] == '\r') {
-            line[lp] = 0;
-            if (ed_insert_line(after + count, line) == 0)
-                break;
-            count = count + 1;
-            bytes = bytes + lp + 1;
-            lp = 0;
-            if (data[i] == '\r' && i + 1 < size && data[i + 1] == '\n') {
-                i = i + 1;
-            }
-        } else {
-            if (lp < MAX_LINE_LEN - 1) {
-                line[lp] = data[i];
-                lp = lp + 1;
-            }
-        }
-        i = i + 1;
-    }
-    if (lp > 0) {
-        line[lp] = 0;
-        if (ed_insert_line(after + count, line) != 0) {
-            count = count + 1;
-            bytes = bytes + lp;
-        }
-    }
-    if (count > 0)
-        ed_cur = after + count;
-    return bytes;
-}
-
 // File I/O
-int ed_read_file(char *fname) {
+int ed_read_at(char *fname, int after, int replace) {
     char path[256];
     resolve_path(fname, path);
-    int fd = vfs_open(path, VFS_RDONLY);
-    if (fd < 0)
+    int st[2];
+    st[1] = 0;
+    int rc = vfs_stat(path, st);
+    if (rc < 0)
+        return rc;
+    int size = st[0];
+    if (st[1] || size < 0 || size > 2147483646) {
+        ed_error("cannot read this file");
         return -1;
-    char bigbuf[4096];
-    int total = 0;
-    char rbuf[256];
-    int r = vfs_read(fd, rbuf, 255);
-    while (r > 0) {
-        int j = 0;
-        while (j < r && total < 4095) {
-            bigbuf[total] = rbuf[j];
-            total = total + 1;
-            j = j + 1;
-        }
-        r = vfs_read(fd, rbuf, 255);
     }
-    vfs_close(fd);
-    bigbuf[total] = 0;
-    int bytes = ed_load_text(bigbuf, total, ed_nlines);
-    return bytes;
-}
-
-int ed_write_file(char *fname, int from, int to) {
-    char path[256];
-    resolve_path(fname, path);
-    // Calculate total size
-    int total = 0;
-    int i = from;
-    while (i <= to) {
-        char *line = (char *)ed_lines[i - 1];
-        if (line != 0)
-            total = total + strlen(line);
-        total = total + 1; // newline
-        i = i + 1;
-    }
-    char *buf = (char *)kmalloc(total + 1);
-    if (buf == 0) {
+    char *data = (char *)kmalloc(size + 1);
+    if (!data) {
         ed_error("out of memory");
         return -1;
     }
-    int pos = 0;
+    if (vfs_read_all(path, data, size) != size) {
+        kfree(data);
+        ed_error("could not read complete file");
+        return -1;
+    }
+    data[size] = 0;
+    if (strlen(data) != size) {
+        kfree(data);
+        ed_error("binary data in text file");
+        return -1;
+    }
+
+    int *rows = 0;
+    int *owner = 0;
+    struct EdLine *header = 0;
+    int count = 0;
+    int space = sizeof(int);
+    int overhead = sizeof(struct EdLine) + 1 + 3;
+    int pass = 0;
+    while (pass < 2) {
+        int pos = 0;
+        int row = 0;
+        while (pos < size) {
+            int start = pos;
+            while (pos < size && data[pos] != 10 && data[pos] != 13)
+                pos = pos + 1;
+            int length = pos - start;
+            int ending = 0;
+            if (pos < size) {
+                ending = data[pos];
+                pos = pos + 1;
+                if (ending == 13 && pos < size && data[pos] == 10) {
+                    ending = 2;
+                    pos = pos + 1;
+                }
+            }
+            if (pass == 0 && (length > 2147483647 - overhead || space > 2147483647 - ((length + overhead) & ~3))) {
+                kfree(data);
+                ed_error("file too large");
+                return -1;
+            }
+            int span = (length + overhead) & ~3;
+            if (pass == 0) {
+                space = space + span;
+            } else {
+                rows[row] = ed_store_line(header, owner, data + start, length, ending);
+                header = (struct EdLine *)((char *)header + span);
+            }
+            row = row + 1;
+        }
+        if (pass == 0 && row) {
+            rows = (int *)kmalloc(row * 4);
+            owner = (int *)kmalloc(space);
+            if (!rows || !owner) {
+                if (rows)
+                    kfree(rows);
+                if (owner)
+                    kfree(owner);
+                kfree(data);
+                ed_error("out of memory");
+                return -1;
+            }
+            *owner = row;
+            header = (struct EdLine *)(owner + 1);
+        }
+        count = row;
+        pass = pass + 1;
+    }
+    kfree(data);
+    if (replace) {
+        ed_release_lines(ed_lines, ed_nlines);
+        ed_release_lines(ed_undo_lines, ed_undo_nlines);
+        ed_undo_lines = 0;
+        ed_undo_nlines = 0;
+        ed_undo_valid = 0;
+        ed_lines = rows;
+        ed_nlines = count;
+        ed_capacity = count;
+        ed_cur = count;
+        ed_dirty = 0;
+        memset(ed_marks, 0, 104);
+    } else {
+        if (!ed_insert_rows(after, rows, count)) {
+            ed_release_lines(rows, count);
+            return -1;
+        }
+        if (rows)
+            kfree(rows);
+        if (count)
+            ed_cur = after + count;
+    }
+    return size;
+}
+
+int ed_read_file(char *fname) {
+    return ed_read_at(fname, ed_nlines, 0);
+}
+
+int ed_output_ending(int row) {
+    int ending = ed_ending(ed_lines[row - 1]);
+    if (ending == 0 && row < ed_nlines)
+        return 10;
+    return ending;
+}
+
+int ed_write_range(char *fname, int from, int to, int append) {
+    char path[256];
+    resolve_path(fname, path);
+    if (from < 1 || to > ed_nlines || from > to + 1) {
+        ed_error("invalid address");
+        return -1;
+    }
+    int total = 0;
+    int i = from;
+    while (i <= to) {
+        int length = strlen((char *)ed_lines[i - 1]);
+        int ending = ed_output_ending(i);
+        if (length > 2147483644 - total) {
+            ed_error("file too large");
+            return -1;
+        }
+        total = total + length;
+        if (ending)
+            total = total + (ending == 2 ? 2 : 1);
+        i = i + 1;
+    }
+    int old = 0;
+    if (append) {
+        int st[2];
+        st[1] = 0;
+        int rc = vfs_stat(path, st);
+        if (rc == 0)
+            old = st[0];
+        if ((rc < 0 && rc != -2) || (rc == 0 && st[1]) || old < 0 || old > 2147483646 - total) {
+            ed_error("cannot append to file");
+            return -1;
+        }
+    }
+    char *buf = (char *)kmalloc(old + total + 1);
+    if (!buf) {
+        ed_error("out of memory");
+        return -1;
+    }
+    if (old && vfs_read_all(path, buf, old) != old) {
+        kfree(buf);
+        ed_error("could not read file for append");
+        return -1;
+    }
+    int pos = old;
     i = from;
     while (i <= to) {
         char *line = (char *)ed_lines[i - 1];
-        if (line != 0) {
-            int len = strlen(line);
-            memcpy(buf + pos, line, len);
-            pos = pos + len;
+        int length = strlen(line);
+        memcpy(buf + pos, line, length);
+        pos = pos + length;
+        int ending = ed_output_ending(i);
+        if (ending == 2) {
+            buf[pos] = 13;
+            pos = pos + 1;
+            ending = 10;
         }
-        buf[pos] = '\n';
-        pos = pos + 1;
+        if (ending) {
+            buf[pos] = ending;
+            pos = pos + 1;
+        }
         i = i + 1;
     }
-    int fd = vfs_open(path, VFS_WRONLY + VFS_CREAT + VFS_TRUNC);
-    if (fd < 0) {
-        kfree(buf);
-        ed_error("cannot open file for writing");
+    int written = text_write_file(path, buf, pos);
+    kfree(buf);
+    if (written != pos) {
+        ed_error("write failed");
         return -1;
     }
-    vfs_write(fd, buf, total);
-    vfs_close(fd);
-    kfree(buf);
     return total;
+}
+
+int ed_write_file(char *fname, int from, int to) {
+    return ed_write_range(fname, from, to, 0);
+}
+
+int ed_filename(char *cmdline, int pos, char *out) {
+    while (cmdline[pos] == ' ' || cmdline[pos] == '\t')
+        pos = pos + 1;
+    if (!cmdline[pos]) {
+        strcpy(out, ed_fname);
+    } else {
+        int len = strlen(cmdline + pos);
+        while (len && (cmdline[pos + len - 1] == ' ' || cmdline[pos + len - 1] == '\t'))
+            len = len - 1;
+        if (len >= FNAME_LEN) {
+            ed_error("filename too long");
+            return 0;
+        }
+        memcpy(out, cmdline + pos, len);
+        out[len] = 0;
+    }
+    if (!out[0]) {
+        ed_error("no filename");
+        return 0;
+    }
+    return 1;
+}
+
+// Copy a delimited expression, including escaped delimiters, or reject it
+// before an editing command can act on a partial pattern or replacement.
+int ed_expression(char *cmd, int *pos, int delim, char *out, int capacity) {
+    int size = 0;
+    while (cmd[*pos] && cmd[*pos] != delim) {
+        int chars = cmd[*pos] == '\\' && cmd[*pos + 1] ? 2 : 1;
+        if (size + chars >= capacity) {
+            ed_error("expression too long");
+            return -1;
+        }
+        while (chars) {
+            out[size] = cmd[*pos];
+            size = size + 1;
+            *pos = *pos + 1;
+            chars = chars - 1;
+        }
+    }
+    out[size] = 0;
+    if (cmd[*pos] == delim)
+        *pos = *pos + 1;
+    return size;
 }
 
 // Address parsing
@@ -496,6 +681,8 @@ int ed_parse_addr(char *cmd, int *pos) {
 
     if (ed_isdigit(cmd[*pos])) {
         addr = ed_parse_int_at(cmd, pos);
+        if (addr < 0)
+            return -2;
     } else if (cmd[*pos] == '.') {
         addr = ed_cur;
         *pos = *pos + 1;
@@ -521,15 +708,9 @@ int ed_parse_addr(char *cmd, int *pos) {
         int delim = cmd[*pos];
         *pos = *pos + 1;
         char pattern[256];
-        int pi = 0;
-        while (cmd[*pos] != 0 && cmd[*pos] != (char)delim && pi < 255) {
-            pattern[pi] = cmd[*pos];
-            pi = pi + 1;
-            *pos = *pos + 1;
-        }
-        pattern[pi] = 0;
-        if (cmd[*pos] == (char)delim)
-            *pos = *pos + 1;
+        int pi = ed_expression(cmd, pos, delim, pattern, sizeof(pattern));
+        if (pi < 0)
+            return -2;
 
         // Use last pattern if empty
         if (pi == 0) {
@@ -537,9 +718,9 @@ int ed_parse_addr(char *cmd, int *pos) {
                 ed_error("no previous pattern");
                 return -2;
             }
-            ed_strcopy(pattern, ed_lpat);
+            strcpy(pattern, ed_lpat);
         } else {
-            ed_strcopy(ed_lpat, pattern);
+            strcpy(ed_lpat, pattern);
         }
 
         // Search
@@ -590,135 +771,96 @@ int ed_parse_addr(char *cmd, int *pos) {
         if (ed_isdigit(cmd[*pos])) {
             offset = ed_parse_int_at(cmd, pos);
         }
+        if (offset < 0 || (op == '+' && addr > 2147483647 - offset) || (op == '-' && addr < offset)) {
+            ed_error("invalid address");
+            return -2;
+        }
         if (op == '+')
             addr = addr + offset;
         else
             addr = addr - offset;
     }
 
+    if (addr < 0) {
+        ed_error("invalid address");
+        return -2;
+    }
     return addr;
 }
 
 // Substitution on a single line
 int ed_sub_line(int linenum, char *pattern, char *repl, int gflag, int count_tgt) {
     char *line = (char *)ed_lines[linenum - 1];
-    if (line == 0)
-        return 0;
-    char result[256];
-    int rp = 0;
+    int copied = 0;
+    int offset = 0;
+    int previous_end = -1;
+    struct EdText result;
+    result.data = 0;
+    result.length = 0;
+    result.capacity = 0;
+    int matches = 0;
     int subs = 0;
-    int match_num = 0;
-    int p = 0; // index into line
-
-    while (line[p] != 0 && rp < MAX_LINE_LEN - 1) {
-        int mpos = ed_regex_search(pattern, line + p);
-        if (mpos < 0) {
-            // No match, copy rest
-            while (line[p] != 0 && rp < MAX_LINE_LEN - 1) {
-                result[rp] = line[p];
-                rp = rp + 1;
-                p = p + 1;
-            }
+    int ok = 1;
+    while (ok) {
+        int length = 0;
+        int at = ed_find_match(pattern, line, offset, &length);
+        if (at < 0)
             break;
-        }
-        if (mpos > 0) {
-            // Copy chars before match
-            int ci = 0;
-            while (ci < mpos && rp < MAX_LINE_LEN - 1) {
-                result[rp] = line[p];
-                rp = rp + 1;
-                p = p + 1;
-                ci = ci + 1;
-            }
-        }
-        match_num = match_num + 1;
-
-        // Find match end
-        int mend = ed_match_end(pattern, line + p);
-        if (mend < 0 || mend == 0) {
-            // Zero-length match, copy one char
-            if (line[p] != 0) {
-                result[rp] = line[p];
-                rp = rp + 1;
-                p = p + 1;
-            }
+        if (!length && at == previous_end) {
+            if (!line[at])
+                break;
+            offset = at + 1;
             continue;
         }
-
-        // Should we replace this occurrence?
-        int do_rep = 0;
-        if (gflag) {
-            do_rep = 1;
-        } else if (count_tgt > 0) {
-            if (match_num == count_tgt)
-                do_rep = 1;
-        } else {
-            if (match_num == 1)
-                do_rep = 1;
-        }
-
-        if (do_rep) {
-            // Copy replacement, handle & and backslash escapes
-            int ri = 0;
-            while (repl[ri] != 0 && rp < MAX_LINE_LEN - 1) {
-                if (repl[ri] == '&') {
-                    // Copy matched text
-                    int mi = 0;
-                    while (mi < mend && rp < MAX_LINE_LEN - 1) {
-                        result[rp] = line[p + mi];
-                        rp = rp + 1;
-                        mi = mi + 1;
-                    }
-                } else if (repl[ri] == '\\' && repl[ri + 1] != 0) {
-                    ri = ri + 1;
-                    if (repl[ri] == 'n') {
-                        result[rp] = '\n';
-                        rp = rp + 1;
-                    } else if (repl[ri] == 't') {
-                        result[rp] = '\t';
-                        rp = rp + 1;
-                    } else {
-                        result[rp] = repl[ri];
-                        rp = rp + 1;
-                    }
+        matches = matches + 1;
+        if (gflag || matches == (count_tgt ? count_tgt : 1)) {
+            ok = ed_append(&result, line + copied, at - copied);
+            int i = 0;
+            while (ok && repl[i]) {
+                char ch = repl[i];
+                if (ch == '&') {
+                    ok = ed_append(&result, line + at, length);
                 } else {
-                    result[rp] = repl[ri];
-                    rp = rp + 1;
+                    if (ch == '\\' && repl[i + 1]) {
+                        i = i + 1;
+                        ch = repl[i];
+                        if (ch == 'n')
+                            ch = '\n';
+                        else if (ch == 't')
+                            ch = '\t';
+                    }
+                    ok = ed_append(&result, &ch, 1);
                 }
-                ri = ri + 1;
+                i = i + 1;
             }
-            p = p + mend;
             subs = subs + 1;
-            if (gflag == 0 && count_tgt <= 0) {
-                // Only first match for non-global
-                while (line[p] != 0 && rp < MAX_LINE_LEN - 1) {
-                    result[rp] = line[p];
-                    rp = rp + 1;
-                    p = p + 1;
-                }
+            copied = at + length;
+            if (!gflag)
                 break;
-            }
-        } else {
-            // Copy matched text literally
-            int mi = 0;
-            while (mi < mend && rp < MAX_LINE_LEN - 1) {
-                result[rp] = line[p + mi];
-                rp = rp + 1;
-                mi = mi + 1;
-            }
-            p = p + mend;
+        }
+        previous_end = at + length;
+        offset = previous_end;
+        if (!length) {
+            if (!line[at])
+                break;
+            offset = at + 1;
         }
     }
-    result[rp] = 0;
-
-    if (subs > 0) {
-        ed_replace_line(linenum, result);
-    }
-    return subs;
+    if (ok && subs)
+        ok = ed_append(&result, line + copied, strlen(line + copied));
+    if (!ok)
+        ed_error("out of memory");
+    else if (subs)
+        ok = ed_replace_line(linenum, result.data);
+    if (result.data)
+        kfree(result.data);
+    return ok ? subs : -1;
 }
 
 // Command execution
 void ed_exec_cmd(char *cmdline) {
+    int previous_warning = ed_discard_warning;
+    ed_discard_warning = 0;
     int pos = 0;
     int addr1;
     int addr2;
@@ -816,6 +958,12 @@ void ed_exec_cmd(char *cmdline) {
         pos = pos + 1;
     int cmd = cmdline[pos];
 
+    if (has_range && (addr1 < 0 || addr2 < addr1 || addr2 > ed_nlines ||
+                      (addr1 == 0 && cmd != 'a' && cmd != 'r' && cmd != '='))) {
+        ed_error("invalid address");
+        return;
+    }
+
     // Handle line-number-only input (bare address)
     if (cmd == 0 && has_range) {
         if (addr2 >= 1 && addr2 <= ed_nlines) {
@@ -840,7 +988,8 @@ void ed_exec_cmd(char *cmdline) {
             return;
         }
         pos = pos + 1;
-        ed_save_undo();
+        if (!ed_save_undo())
+            return;
         ed_input_mode(addr1);
     } else if (cmd == 'i') {
         // Insert
@@ -855,7 +1004,8 @@ void ed_exec_cmd(char *cmdline) {
             return;
         }
         pos = pos + 1;
-        ed_save_undo();
+        if (!ed_save_undo())
+            return;
         if (addr1 > 0) {
             ed_input_mode(addr1 - 1);
         } else {
@@ -865,7 +1015,8 @@ void ed_exec_cmd(char *cmdline) {
         // Change
         if (ed_nlines == 0) {
             pos = pos + 1;
-            ed_save_undo();
+            if (!ed_save_undo())
+                return;
             ed_input_mode(0);
             return;
         }
@@ -874,13 +1025,11 @@ void ed_exec_cmd(char *cmdline) {
             return;
         }
         pos = pos + 1;
-        ed_save_undo();
+        if (!ed_save_undo())
+            return;
         int insert_at = addr1 - 1;
-        i = addr2;
-        while (i >= addr1) {
-            ed_delete_line(i);
-            i = i - 1;
-        }
+        ed_delete_rows(addr1, addr2);
+        ed_dirty = 1;
         ed_input_mode(insert_at);
     } else if (cmd == 'd') {
         // Delete
@@ -888,12 +1037,9 @@ void ed_exec_cmd(char *cmdline) {
             ed_error("invalid address");
             return;
         }
-        ed_save_undo();
-        i = addr2;
-        while (i >= addr1) {
-            ed_delete_line(i);
-            i = i - 1;
-        }
+        if (!ed_save_undo())
+            return;
+        ed_delete_rows(addr1, addr2);
         if (ed_nlines == 0) {
             ed_cur = 0;
         } else if (addr1 <= ed_nlines) {
@@ -980,273 +1126,78 @@ void ed_exec_cmd(char *cmdline) {
         print("\n");
     } else if (cmd == 'q') {
         // Quit
-        if (ed_dirty) {
+        if (ed_dirty && previous_warning != cmd) {
             ed_error("warning: buffer modified");
-            ed_dirty = 0; // allow second q to quit
+            ed_discard_warning = cmd;
             return;
         }
         ed_quit = 1;
     } else if (cmd == 'Q') {
         // Quit unconditionally
         ed_quit = 1;
-    } else if (cmd == 'w') {
-        // Write
+    } else if (cmd == 'w' || cmd == 'W') {
         pos = pos + 1;
-        // Check for wq
-        int do_quit = 0;
-        if (cmdline[pos] == 'q') {
-            do_quit = 1;
+        int do_quit = cmd == 'w' && cmdline[pos] == 'q';
+        if (do_quit)
             pos = pos + 1;
-        }
-        while (cmdline[pos] == ' ')
-            pos = pos + 1;
-        if (cmdline[pos] != 0) {
-            // New filename
-            int fi = 0;
-            while (cmdline[pos] != 0 && cmdline[pos] != ' ' && fi < FNAME_LEN - 1) {
-                ed_fname[fi] = cmdline[pos];
-                fi = fi + 1;
-                pos = pos + 1;
-            }
-            ed_fname[fi] = 0;
-        }
-        if (ed_fname[0] == 0) {
-            ed_error("no filename");
+        char target[256];
+        if (!ed_filename(cmdline, pos, target))
             return;
-        }
-        if (has_range == 0) {
+        if (!has_range) {
             addr1 = 1;
             addr2 = ed_nlines;
         }
-        if (ed_nlines == 0) {
-            // Write empty file
-            char path[256];
-            resolve_path(ed_fname, path);
-            int fd = vfs_open(path, VFS_WRONLY + VFS_CREAT + VFS_TRUNC);
-            if (fd >= 0) {
-                vfs_close(fd);
-                print_int(0);
-                print("\n");
-                ed_dirty = 0;
-            } else {
-                ed_error("write failed");
-            }
-        } else {
-            int bytes = ed_write_file(ed_fname, addr1, addr2);
-            if (bytes >= 0) {
-                print_int(bytes);
-                print("\n");
-                ed_dirty = 0;
-            }
+        int bytes = ed_write_range(target, addr1, addr2, cmd == 'W');
+        if (bytes < 0)
+            return;
+        strcpy(ed_fname, target);
+        print_int(bytes);
+        print("\n");
+        if (cmd == 'w' && addr1 == 1 && addr2 == ed_nlines) {
+            ed_dirty = 0;
+            ed_undo_dirty = 1;
         }
         if (do_quit)
             ed_quit = 1;
-    } else if (cmd == 'W') {
-        // Write append
-        pos = pos + 1;
-        while (cmdline[pos] == ' ')
-            pos = pos + 1;
-        if (cmdline[pos] != 0) {
-            int fi = 0;
-            while (cmdline[pos] != 0 && cmdline[pos] != ' ' && fi < FNAME_LEN - 1) {
-                ed_fname[fi] = cmdline[pos];
-                fi = fi + 1;
-                pos = pos + 1;
-            }
-            ed_fname[fi] = 0;
-        }
-        if (ed_fname[0] == 0) {
-            ed_error("no filename");
+    } else if (cmd == 'r' || cmd == 'e' || cmd == 'E') {
+        if (cmd == 'e' && ed_dirty && previous_warning != cmd) {
+            ed_error("warning: buffer modified");
+            ed_discard_warning = cmd;
             return;
         }
-        if (has_range == 0) {
-            addr1 = 1;
-            addr2 = ed_nlines;
-        }
-        // Read existing file, append new lines, rewrite
-        char path[256];
-        resolve_path(ed_fname, path);
-        int existing_size = 0;
-        int existing_ptr = 0;
-        int efd = vfs_open(path, VFS_RDONLY);
-        if (efd >= 0) {
-            // Read entire existing file
-            char *ebuf = (char *)kmalloc(8192);
-            if (ebuf != 0) {
-                char rtmp[256];
-                int er = vfs_read(efd, rtmp, 255);
-                while (er > 0 && existing_size < 8000) {
-                    int ei = 0;
-                    while (ei < er && existing_size < 8000) {
-                        ebuf[existing_size] = rtmp[ei];
-                        existing_size = existing_size + 1;
-                        ei = ei + 1;
-                    }
-                    er = vfs_read(efd, rtmp, 255);
-                }
-                existing_ptr = (int)ebuf;
-            }
-            vfs_close(efd);
-        }
-        // Calculate new data
-        int new_bytes = 0;
-        i = addr1;
-        while (i <= addr2) {
-            char *line = (char *)ed_lines[i - 1];
-            if (line != 0)
-                new_bytes = new_bytes + strlen(line);
-            new_bytes = new_bytes + 1;
-            i = i + 1;
-        }
-        int total = existing_size + new_bytes;
-        char *combined = (char *)kmalloc(total + 1);
-        if (combined == 0) {
-            if (existing_ptr != 0)
-                kfree((void *)existing_ptr);
-            ed_error("out of memory");
+        char target[256];
+        if (!ed_filename(cmdline, pos + 1, target))
+            return;
+        int after = has_range ? addr2 : ed_nlines;
+        if (cmd == 'r' && !ed_save_undo())
+            return;
+        int bytes = ed_read_at(target, after, cmd != 'r');
+        if (bytes < 0) {
+            if (bytes == -2)
+                ed_error("no such file");
             return;
         }
-        if (existing_ptr != 0 && existing_size > 0) {
-            memcpy(combined, (void *)existing_ptr, existing_size);
-            kfree((void *)existing_ptr);
-        }
-        int wpos = existing_size;
-        i = addr1;
-        while (i <= addr2) {
-            char *line = (char *)ed_lines[i - 1];
-            if (line != 0) {
-                int len = strlen(line);
-                memcpy(combined + wpos, line, len);
-                wpos = wpos + len;
-            }
-            combined[wpos] = '\n';
-            wpos = wpos + 1;
-            i = i + 1;
-        }
-        int wfd = vfs_open(path, VFS_WRONLY + VFS_CREAT + VFS_TRUNC);
-        if (wfd >= 0) {
-            vfs_write(wfd, combined, total);
-            vfs_close(wfd);
-            print_int(new_bytes);
-            print("\n");
-            ed_dirty = 0;
+        if (cmd == 'r') {
+            if (bytes)
+                ed_dirty = 1;
         } else {
-            ed_error("write failed");
+            strcpy(ed_fname, target);
         }
-        kfree(combined);
-    } else if (cmd == 'r') {
-        // Read file into buffer
-        pos = pos + 1;
-        while (cmdline[pos] == ' ')
-            pos = pos + 1;
-        char rfname[64];
-        int fi = 0;
-        if (cmdline[pos] != 0) {
-            while (cmdline[pos] != 0 && cmdline[pos] != ' ' && fi < FNAME_LEN - 1) {
-                rfname[fi] = cmdline[pos];
-                fi = fi + 1;
-                pos = pos + 1;
-            }
-            rfname[fi] = 0;
-        } else {
-            ed_strcopy(rfname, ed_fname);
-        }
-        if (rfname[0] == 0) {
-            ed_error("no filename");
-            return;
-        }
-        char rpath[256];
-        resolve_path(rfname, rpath);
-        int rfd = vfs_open(rpath, VFS_RDONLY);
-        if (rfd < 0) {
-            ed_error("cannot open file");
-            return;
-        }
-        char bigbuf[4096];
-        int rtotal = 0;
-        char rtmp[256];
-        int rr = vfs_read(rfd, rtmp, 255);
-        while (rr > 0 && rtotal < 4095) {
-            int ri = 0;
-            while (ri < rr && rtotal < 4095) {
-                bigbuf[rtotal] = rtmp[ri];
-                rtotal = rtotal + 1;
-                ri = ri + 1;
-            }
-            rr = vfs_read(rfd, rtmp, 255);
-        }
-        vfs_close(rfd);
-        bigbuf[rtotal] = 0;
-        int insert_after = addr2;
-        if (has_range == 0)
-            insert_after = ed_nlines;
-        int bytes = ed_load_text(bigbuf, rtotal, insert_after);
         print_int(bytes);
         print("\n");
-        ed_dirty = 1;
-    } else if (cmd == 'e' || cmd == 'E') {
-        // Edit (load new file)
-        if (cmd == 'e' && ed_dirty) {
-            ed_error("warning: buffer modified");
-            ed_dirty = 0;
-            return;
-        }
-        // Clear buffer
-        i = 0;
-        while (i < ed_nlines) {
-            if (ed_lines[i] != 0)
-                kfree((void *)ed_lines[i]);
-            ed_lines[i] = 0;
-            i = i + 1;
-        }
-        ed_nlines = 0;
-        ed_cur = 0;
-        ed_dirty = 0;
-        pos = pos + 1;
-        while (cmdline[pos] == ' ')
-            pos = pos + 1;
-        if (cmdline[pos] != 0) {
-            int fi = 0;
-            while (cmdline[pos] != 0 && cmdline[pos] != ' ' && fi < FNAME_LEN - 1) {
-                ed_fname[fi] = cmdline[pos];
-                fi = fi + 1;
-                pos = pos + 1;
-            }
-            ed_fname[fi] = 0;
-        }
-        if (ed_fname[0] == 0) {
-            ed_error("no filename");
-            return;
-        }
-        int bytes = ed_read_file(ed_fname);
-        if (bytes >= 0) {
-            print_int(bytes);
-            print("\n");
-        } else {
-            print(ed_fname);
-            print(": No such file\n");
-        }
     } else if (cmd == 'f') {
         // Filename
-        pos = pos + 1;
-        while (cmdline[pos] == ' ')
-            pos = pos + 1;
-        if (cmdline[pos] != 0) {
-            int fi = 0;
-            while (cmdline[pos] != 0 && cmdline[pos] != ' ' && fi < FNAME_LEN - 1) {
-                ed_fname[fi] = cmdline[pos];
-                fi = fi + 1;
-                pos = pos + 1;
-            }
-            ed_fname[fi] = 0;
-        }
-        if (ed_fname[0] != 0) {
+        char name[256];
+        if (ed_filename(cmdline, pos + 1, name)) {
+            strcpy(ed_fname, name);
             print(ed_fname);
             print("\n");
-        } else {
-            ed_error("no filename");
         }
     } else if (cmd == 's') {
+        if (addr1 < 1 || addr2 > ed_nlines) {
+            ed_error("invalid address");
+            return;
+        }
         // Substitute
         pos = pos + 1;
         int delim = cmdline[pos];
@@ -1256,11 +1207,17 @@ void ed_exec_cmd(char *cmdline) {
                 ed_error("no previous substitution");
                 return;
             }
-            ed_save_undo();
+            if (!ed_save_undo())
+                return;
             int total = 0;
             i = addr1;
             while (i <= addr2) {
-                total = total + ed_sub_line(i, ed_lpat, ed_lrep, 0, 0);
+                n = ed_sub_line(i, ed_lpat, ed_lrep, 0, 0);
+                if (n < 0) {
+                    ed_restore_undo();
+                    return;
+                }
+                total = total + n;
                 i = i + 1;
             }
             if (total == 0)
@@ -1272,44 +1229,10 @@ void ed_exec_cmd(char *cmdline) {
         pos = pos + 1;
         // Parse pattern
         char pattern[256];
-        int pi = 0;
-        while (cmdline[pos] != 0 && cmdline[pos] != (char)delim && pi < 255) {
-            if (cmdline[pos] == '\\' && cmdline[pos + 1] != 0) {
-                pattern[pi] = cmdline[pos];
-                pi = pi + 1;
-                pos = pos + 1;
-                pattern[pi] = cmdline[pos];
-                pi = pi + 1;
-                pos = pos + 1;
-            } else {
-                pattern[pi] = cmdline[pos];
-                pi = pi + 1;
-                pos = pos + 1;
-            }
-        }
-        pattern[pi] = 0;
-        if (cmdline[pos] == (char)delim)
-            pos = pos + 1;
-        // Parse replacement
+        int pi = ed_expression(cmdline, &pos, delim, pattern, sizeof(pattern));
         char repl[256];
-        int ri = 0;
-        while (cmdline[pos] != 0 && cmdline[pos] != (char)delim && ri < 255) {
-            if (cmdline[pos] == '\\' && cmdline[pos + 1] != 0) {
-                repl[ri] = cmdline[pos];
-                ri = ri + 1;
-                pos = pos + 1;
-                repl[ri] = cmdline[pos];
-                ri = ri + 1;
-                pos = pos + 1;
-            } else {
-                repl[ri] = cmdline[pos];
-                ri = ri + 1;
-                pos = pos + 1;
-            }
-        }
-        repl[ri] = 0;
-        if (cmdline[pos] == (char)delim)
-            pos = pos + 1;
+        if (pi < 0 || ed_expression(cmdline, &pos, delim, repl, sizeof(repl)) < 0)
+            return;
         // Parse flags
         int gflag = 0;
         int pflag = 0;
@@ -1323,7 +1246,10 @@ void ed_exec_cmd(char *cmdline) {
             else if (cmdline[pos] == 'n')
                 nflag = 1;
             else if (ed_isdigit(cmdline[pos])) {
-                count_tgt = count_tgt * 10 + cmdline[pos] - '0';
+                count_tgt = ed_parse_int_at(cmdline, &pos);
+                if (count_tgt < 0)
+                    return;
+                continue;
             }
             pos = pos + 1;
         }
@@ -1333,17 +1259,22 @@ void ed_exec_cmd(char *cmdline) {
                 ed_error("no previous pattern");
                 return;
             }
-            ed_strcopy(pattern, ed_lpat);
+            strcpy(pattern, ed_lpat);
         } else {
-            ed_strcopy(ed_lpat, pattern);
+            strcpy(ed_lpat, pattern);
         }
-        ed_strcopy(ed_lrep, repl);
+        strcpy(ed_lrep, repl);
 
-        ed_save_undo();
+        if (!ed_save_undo())
+            return;
         int total_subs = 0;
         i = addr1;
         while (i <= addr2) {
             n = ed_sub_line(i, pattern, repl, gflag, count_tgt);
+            if (n < 0) {
+                ed_restore_undo();
+                return;
+            }
             if (n > 0) {
                 total_subs = total_subs + n;
                 ed_cur = i;
@@ -1373,13 +1304,16 @@ void ed_exec_cmd(char *cmdline) {
         }
         pos = pos + 1;
         int dest = ed_parse_addr(cmdline, &pos);
-        if (dest < 0)
+        if (dest == -2)
+            return;
+        if (dest == -1)
             dest = ed_cur;
-        if (dest >= addr1 && dest <= addr2) {
+        if (dest < 0 || dest > ed_nlines || (dest >= addr1 && dest <= addr2)) {
             ed_error("invalid destination");
             return;
         }
-        ed_save_undo();
+        if (!ed_save_undo())
+            return;
         // Collect lines to move
         int count = addr2 - addr1 + 1;
         int *tmp = (int *)kmalloc(count * 4);
@@ -1402,6 +1336,20 @@ void ed_exec_cmd(char *cmdline) {
         // Adjust destination
         if (dest > addr2)
             dest = dest - count;
+        int mark = 0;
+        while (mark < 26) {
+            int at = ed_marks[mark];
+            if (at >= addr1 && at <= addr2) {
+                ed_marks[mark] = dest + 1 + at - addr1;
+            } else if (at) {
+                if (at > addr2)
+                    at = at - count;
+                if (at > dest)
+                    at = at + count;
+                ed_marks[mark] = at;
+            }
+            mark = mark + 1;
+        }
         // Insert at destination
         i = ed_nlines - 1;
         while (i >= dest) {
@@ -1425,22 +1373,44 @@ void ed_exec_cmd(char *cmdline) {
         }
         pos = pos + 1;
         int dest = ed_parse_addr(cmdline, &pos);
-        if (dest < 0)
+        if (dest == -2)
+            return;
+        if (dest == -1)
             dest = ed_cur;
-        if (dest > ed_nlines)
-            dest = ed_nlines;
-        ed_save_undo();
+        if (dest < 0 || dest > ed_nlines) {
+            ed_error("invalid destination");
+            return;
+        }
+        if (!ed_save_undo())
+            return;
         int count = addr2 - addr1 + 1;
+        if (count <= 0) {
+            ed_error("invalid address");
+            return;
+        }
+        int *copies = (int *)kmalloc(count * 4);
+        if (!copies) {
+            ed_error("out of memory");
+            return;
+        }
         i = 0;
         while (i < count) {
-            char *src = (char *)ed_lines[addr1 - 1 + i];
-            if (src != 0) {
-                ed_insert_line(dest + i, src);
+            int line = ed_lines[addr1 - 1 + i];
+            copies[i] = ed_new_line((char *)line, ed_ending(line));
+            if (!copies[i]) {
+                ed_release_lines(copies, i);
+                ed_error("out of memory");
+                return;
             }
             i = i + 1;
         }
+        if (!ed_insert_rows(dest, copies, count)) {
+            ed_release_lines(copies, count);
+            return;
+        }
         ed_cur = dest + count;
         ed_dirty = 1;
+        kfree(copies);
     } else if (cmd == 'j') {
         // Join lines
         if (has_range == 0) {
@@ -1453,48 +1423,34 @@ void ed_exec_cmd(char *cmdline) {
             ed_error("invalid address");
             return;
         }
-        ed_save_undo();
-        // Calculate total length
-        int total_len = 0;
-        i = addr1;
-        while (i <= addr2) {
-            char *line = (char *)ed_lines[i - 1];
-            if (line != 0)
-                total_len = total_len + strlen(line);
-            i = i + 1;
-        }
-        if (total_len >= MAX_LINE_LEN - 1)
-            total_len = MAX_LINE_LEN - 2;
-        char *joined = (char *)kmalloc(total_len + 1);
-        if (joined == 0) {
-            ed_error("out of memory");
+        if (!ed_save_undo())
             return;
-        }
-        int jp = 0;
+        struct EdText joined;
+        joined.data = 0;
+        joined.length = 0;
+        joined.capacity = 0;
         i = addr1;
         while (i <= addr2) {
-            char *line = (char *)ed_lines[i - 1];
-            if (line != 0) {
-                j = 0;
-                while (line[j] != 0 && jp < total_len) {
-                    joined[jp] = line[j];
-                    jp = jp + 1;
-                    j = j + 1;
-                }
+            char *part = (char *)ed_lines[i - 1];
+            if (!ed_append(&joined, part, strlen(part))) {
+                if (joined.data)
+                    kfree(joined.data);
+                ed_error("out of memory");
+                return;
             }
             i = i + 1;
         }
-        joined[jp] = 0;
-        // Replace first line, delete rest
-        ed_replace_line(addr1, joined);
-        i = addr2;
-        while (i > addr1) {
-            ed_delete_line(i);
-            i = i - 1;
+        int combined = ed_new_line(joined.data, ed_ending(ed_lines[addr2 - 1]));
+        kfree(joined.data);
+        if (!combined) {
+            ed_error("out of memory");
+            return;
         }
+        ed_ref(ed_lines[addr1 - 1], -1);
+        ed_lines[addr1 - 1] = combined;
+        ed_delete_rows(addr1 + 1, addr2);
         ed_cur = addr1;
         ed_dirty = 1;
-        kfree(joined);
     } else if (cmd == 'k') {
         // Mark
         pos = pos + 1;
@@ -1511,169 +1467,77 @@ void ed_exec_cmd(char *cmdline) {
         }
         ed_marks[mark_ch - 'a'] = addr2;
     } else if (cmd == 'u') {
-        // Undo
+        if (ed_global_active) {
+            ed_error("cannot undo during global command");
+            return;
+        }
         ed_restore_undo();
-    } else if (cmd == 'g') {
-        // Global
-        if (ed_nlines == 0) {
-            ed_error("invalid address");
+    } else if (cmd == 'g' || cmd == 'v') {
+        if (!ed_nlines || ed_global_active) {
+            ed_error("invalid global command");
             return;
         }
-        if (has_range == 0) {
+        if (!has_range) {
             addr1 = 1;
             addr2 = ed_nlines;
         }
         pos = pos + 1;
-        if (cmdline[pos] == 0) {
-            ed_error("invalid command suffix");
+        char delim = cmdline[pos];
+        if (!delim) {
+            ed_error("missing pattern");
             return;
         }
-        int gdelim = cmdline[pos];
         pos = pos + 1;
-        char gpat[256];
-        int gpi = 0;
-        while (cmdline[pos] != 0 && cmdline[pos] != (char)gdelim && gpi < 255) {
-            gpat[gpi] = cmdline[pos];
-            gpi = gpi + 1;
-            pos = pos + 1;
+        char pattern[256];
+        int length = ed_expression(cmdline, &pos, delim, pattern, sizeof(pattern));
+        if (length < 0)
+            return;
+        if (length) {
+            strcpy(ed_lpat, pattern);
+        } else if (!ed_lpat[0]) {
+            ed_error("no previous pattern");
+            return;
         }
-        gpat[gpi] = 0;
-        if (cmdline[pos] == (char)gdelim)
-            pos = pos + 1;
-        if (gpi == 0) {
-            if (ed_lpat[0] == 0) {
-                ed_error("no previous pattern");
-                return;
-            }
-            ed_strcopy(gpat, ed_lpat);
-        } else {
-            ed_strcopy(ed_lpat, gpat);
-        }
-        // Get command to execute
-        char *gcmd = cmdline + pos;
-        if (*gcmd == 0)
-            gcmd = "p";
-        // Mark matching lines
-        char *marked = (char *)kmalloc(MAX_LINES);
-        if (marked == 0) {
+        char *command = cmdline[pos] ? cmdline + pos : "p";
+        int *marked = (int *)kmalloc((addr2 - addr1 + 1) * 4);
+        if (!marked) {
             ed_error("out of memory");
             return;
         }
-        memset(marked, 0, MAX_LINES);
+        int count = 0;
         i = addr1;
         while (i <= addr2) {
-            char *line = (char *)ed_lines[i - 1];
-            if (line != 0 && ed_regex_search(gpat, line) >= 0) {
-                marked[i - 1] = 1;
+            int line = ed_lines[i - 1];
+            int match = ed_regex_search(ed_lpat, (char *)line) >= 0;
+            if ((cmd == 'g' && match) || (cmd == 'v' && !match)) {
+                marked[count] = line;
+                ed_ref(line, 1);
+                count = count + 1;
             }
             i = i + 1;
         }
-        // Execute command on marked lines
+        // Commands can move or delete later matches. Follow the original
+        // lines even if their addresses change. Copies have their own identity.
+        ed_global_active = 1;
+        int cursor = addr1 - 1;
         i = 0;
-        while (i < ed_nlines) {
-            if (marked[i] == 1) {
-                ed_cur = i + 1;
-                char gcmd_buf[512];
-                char numstr[16];
-                ed_int_to_str(ed_cur, numstr);
-                int gi = 0;
-                j = 0;
-                while (numstr[j] != 0 && gi < 500) {
-                    gcmd_buf[gi] = numstr[j];
-                    gi = gi + 1;
-                    j = j + 1;
+        while (i < count && !ed_quit) {
+            int seen = 0;
+            while (seen < ed_nlines) {
+                if (cursor >= ed_nlines)
+                    cursor = 0;
+                if (ed_lines[cursor] == marked[i]) {
+                    ed_cur = cursor + 1;
+                    ed_exec_cmd(command);
+                    break;
                 }
-                j = 0;
-                while (gcmd[j] != 0 && gi < 500) {
-                    gcmd_buf[gi] = gcmd[j];
-                    gi = gi + 1;
-                    j = j + 1;
-                }
-                gcmd_buf[gi] = 0;
-                ed_exec_cmd(gcmd_buf);
+                cursor = cursor + 1;
+                seen = seen + 1;
             }
             i = i + 1;
         }
-        kfree(marked);
-    } else if (cmd == 'v') {
-        // Inverse global
-        if (ed_nlines == 0) {
-            ed_error("invalid address");
-            return;
-        }
-        if (has_range == 0) {
-            addr1 = 1;
-            addr2 = ed_nlines;
-        }
-        pos = pos + 1;
-        if (cmdline[pos] == 0) {
-            ed_error("invalid command suffix");
-            return;
-        }
-        int vdelim = cmdline[pos];
-        pos = pos + 1;
-        char vpat[256];
-        int vpi = 0;
-        while (cmdline[pos] != 0 && cmdline[pos] != (char)vdelim && vpi < 255) {
-            vpat[vpi] = cmdline[pos];
-            vpi = vpi + 1;
-            pos = pos + 1;
-        }
-        vpat[vpi] = 0;
-        if (cmdline[pos] == (char)vdelim)
-            pos = pos + 1;
-        if (vpi == 0) {
-            if (ed_lpat[0] == 0) {
-                ed_error("no previous pattern");
-                return;
-            }
-            ed_strcopy(vpat, ed_lpat);
-        } else {
-            ed_strcopy(ed_lpat, vpat);
-        }
-        char *vcmd = cmdline + pos;
-        if (*vcmd == 0)
-            vcmd = "p";
-        char *vmarked = (char *)kmalloc(MAX_LINES);
-        if (vmarked == 0) {
-            ed_error("out of memory");
-            return;
-        }
-        memset(vmarked, 0, MAX_LINES);
-        i = addr1;
-        while (i <= addr2) {
-            char *line = (char *)ed_lines[i - 1];
-            if (line == 0 || ed_regex_search(vpat, line) < 0) {
-                vmarked[i - 1] = 1;
-            }
-            i = i + 1;
-        }
-        i = 0;
-        while (i < ed_nlines) {
-            if (vmarked[i] == 1) {
-                ed_cur = i + 1;
-                char vcmd_buf[512];
-                char numstr[16];
-                ed_int_to_str(ed_cur, numstr);
-                int vi = 0;
-                j = 0;
-                while (numstr[j] != 0 && vi < 500) {
-                    vcmd_buf[vi] = numstr[j];
-                    vi = vi + 1;
-                    j = j + 1;
-                }
-                j = 0;
-                while (vcmd[j] != 0 && vi < 500) {
-                    vcmd_buf[vi] = vcmd[j];
-                    vi = vi + 1;
-                    j = j + 1;
-                }
-                vcmd_buf[vi] = 0;
-                ed_exec_cmd(vcmd_buf);
-            }
-            i = i + 1;
-        }
-        kfree(vmarked);
+        ed_global_active = 0;
+        ed_release_lines(marked, count);
     } else if (cmd == 'H') {
         // Toggle error messages
         if (ed_show_errs == 0)
@@ -1698,6 +1562,10 @@ void ed_exec_cmd(char *cmdline) {
         int offset = 1;
         if (ed_isdigit(cmdline[pos]))
             offset = ed_parse_int_at(cmdline, &pos);
+        if (offset < 0 || offset > ed_nlines - ed_cur) {
+            ed_error("invalid address");
+            return;
+        }
         int target = ed_cur + offset;
         if (target < 1 || target > ed_nlines) {
             ed_error("invalid address");
@@ -1712,6 +1580,10 @@ void ed_exec_cmd(char *cmdline) {
         int offset = 1;
         if (ed_isdigit(cmdline[pos]))
             offset = ed_parse_int_at(cmdline, &pos);
+        if (offset < 0 || offset >= ed_cur) {
+            ed_error("invalid address");
+            return;
+        }
         int target = ed_cur - offset;
         if (target < 1 || target > ed_nlines) {
             ed_error("invalid address");
@@ -1740,47 +1612,34 @@ void main() {
     ed_undo_valid = 0;
     ed_fname[0] = 0;
     memset(ed_marks, 0, 104);
-    memset(ed_lines, 0, 4096);
-    memset(ed_undo_lines, 0, 4096);
+    ed_lines = 0;
+    ed_capacity = 0;
+    ed_undo_lines = 0;
+    ed_undo_capacity = 0;
 
     // Get filename from args
     char *args = (char *)get_args();
-    if (args != 0 && strlen(args) > 0) {
-        int fi = 0;
-        while (args[fi] != 0 && args[fi] != ' ' && fi < FNAME_LEN - 1) {
-            ed_fname[fi] = args[fi];
-            fi = fi + 1;
-        }
-        ed_fname[fi] = 0;
-
+    if (args && *args && ed_filename(args, 0, ed_fname)) {
         int bytes = ed_read_file(ed_fname);
         if (bytes >= 0) {
             print_int(bytes);
             print("\n");
-        } else {
+        } else if (bytes == -2) {
             print(ed_fname);
             print(": No such file\n");
+        } else {
+            ed_fname[0] = 0;
         }
     }
 
     // Main command loop
     char cmd[512];
     while (ed_quit == 0) {
-        ed_readline(cmd, CMD_BUF);
-        ed_exec_cmd(cmd);
+        if (ed_readline(cmd, CMD_BUF))
+            ed_exec_cmd(cmd);
     }
 
     // Clean up
-    int i = 0;
-    while (i < ed_nlines) {
-        if (ed_lines[i] != 0)
-            kfree((void *)ed_lines[i]);
-        i = i + 1;
-    }
-    i = 0;
-    while (i < ed_undo_nlines) {
-        if (ed_undo_lines[i] != 0)
-            kfree((void *)ed_undo_lines[i]);
-        i = i + 1;
-    }
+    ed_release_lines(ed_lines, ed_nlines);
+    ed_release_lines(ed_undo_lines, ed_undo_nlines);
 }

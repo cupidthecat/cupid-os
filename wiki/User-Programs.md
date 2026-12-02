@@ -960,29 +960,10 @@ Triggers various crash scenarios for testing the kernel's error handling.
 
 ### `ed` - Line Editor
 
-**Location:** `/bin/ed.cc`
+Open a source file with `ed /home/project/user/hello.cc`. Enter `1,$n` to print it with line numbers. Use `wq` to save and quit. A failed write keeps the buffer open.
 
-A POSIX-like `ed(1)` line editor written in CupidC. It supports more than 23 commands, including address parsing, regular-expression search, substitution with backreferences, global commands, undo, marks, and VFS file I/O.
+The editor preserves long lines, mixed line endings and an unterminated final line. It supports ranges, marks, search, substitution, global commands and one level of undo. [Ed commands and examples](Ed-Editor)
 
-```
-> ed myfile.txt
-> ed
-```
-
-| Feature | Details |
-|---------|---------|
-| Commands | a, i, c, d, p, n, l, =, q, Q, w, wq, W, r, e, E, f, s, m, t, j, k, u, g, v, H, h, P, +, - |
-| Regex | `.` `*` `^` `$` and literals |
-| Addresses | numbers, `.`, `$`, `'x` marks, `/RE/`, `?RE?`, `+/-` offsets, `%`, ranges |
-| Substitution | `s/pat/repl/flags` with g, p, n, count, `&` backreference |
-| Undo | Single-level (full buffer snapshot) |
-| Marks | 26 (a-z) |
-| Max lines | 1024 |
-| Max line length | 256 chars |
-
-**Bindings used:** `get_args`, `print`, `println`, `putchar`, `print_int`, `print_hex_byte`, `getchar`, `kmalloc`, `kfree`, `memset`, `memcpy`, `strlen`, `strcmp`, `strcpy`, `resolve_path`, `vfs_open`, `vfs_read`, `vfs_write`, `vfs_close`
-
-See also: [Ed Editor](Ed-Editor)
 
 ---
 

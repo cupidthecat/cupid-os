@@ -14,7 +14,7 @@ make
 make -C user
 ```
 
-GNU Make schedules the build graph. CupidBuild owns 453 of its 455 transforms,
+GNU Make schedules the build graph. CupidBuild owns 454 of its 456 transforms,
 including the final disk image. Python coordinates SDK contract publication.
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 

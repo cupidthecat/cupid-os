@@ -1,240 +1,46 @@
-# Ed Editor
+# Ed line editor
 
-cupid-os includes an implementation of the Unix `ed(1)` line editor written in CupidC. Ed keeps its editing buffer in memory and reads or writes files through the VFS, including ramfs and FAT16.
+Open a source file from Terminal with `ed /home/project/user/hello.cc`. Ed prints the number of bytes read. Type `1,$n` to see the file with line numbers, `/main/p` to find the entry point, and `s/hello/world/` to change the first match on that line. Type `u` to undo the change or `wq` to save and quit.
 
-## Implementation
+To create a file, start `ed` with no arguments. The following commands write a one-line file in HomeFS. The dot on its own line ends text entry.
 
-The source is `bin/ed.cc`. The build embeds it as `/bin/ed.cc` in the in-memory filesystem. When `ed` is entered at the shell prompt, command discovery finds that file and JIT-compiles it.
-
-Source: `bin/ed.cc` (~900 lines of CupidC)
-
----
-
-## Starting Ed
-
-```bash
-> ed                    # Start with empty buffer
-> ed LICENSE.txt        # Open file from in-memory filesystem
-> ed README.TXT         # Open file from FAT16 disk
+```text
+a
+Hello, Cupid OS!
+.
+wq /home/hello.txt
 ```
 
----
+## Addresses
 
-## Quick Start
+A number selects a line. `.` selects the current line and `$` selects the last. Use `+` or `-` to move one line, or supply a distance such as `+3`. A range such as `2,5` includes both ends. `%` selects the whole file. Use `kx` to mark a line and `'x` to return to it.
 
-### Create a File
-
-```
-> ed
-a                       # Enter append mode
-Hello, CupidOS!
-This is my first file.
-Line three.
-.                       # End input mode (dot on its own line)
-w myfile.txt            # Write to disk (prints byte count)
-48
-q                       # Quit
-```
-
-### Edit an Existing File
-
-```
-> ed myfile.txt
-3                       # Print line count (shows "3")
-1,3p                    # Print lines 1-3
-Hello, CupidOS!
-This is my first file.
-Line three.
-2s/first/second/        # Substitute on line 2
-2p                      # Verify
-This is my second file.
-w                       # Save
-q                       # Quit
-```
-
----
-
-## Modes
-
-Ed has two modes:
-
-1. **Command mode** (default) - Enter commands to navigate, edit, display, and save
-2. **Input mode** - Enter text line by line; exit by typing `.` alone on a line
-
-Commands that enter input mode: `a` (append), `i` (insert), `c` (change).
-
----
-
-## Address Forms
-
-Most commands accept an address or address range to specify which lines to operate on.
-
-| Address | Meaning |
-|---------|---------|
-| `3` | Line 3 |
-| `.` | Current line |
-| `$` | Last line |
-| `+` / `-` | Relative to current line |
-| `+3` / `-2` | Offset from current line |
-| `/pattern/` | Next line matching pattern (forward search) |
-| `?pattern?` | Previous line matching pattern (backward search) |
-| `'x` | Line marked with `kx` |
-| `%` | All lines (shorthand for `1,$`) |
-| `1,5` | Lines 1 through 5 |
-| `3,` | Line 3 through current |
-| `,7` | Current through line 7 |
-
----
+Search forward with `/pattern/` or backward with `?pattern?`. Patterns support literal characters, the anchors `^` and `$`, the wildcard `.`, and repetition with `*`.
 
 ## Commands
 
-### Display
+| Command | Action |
+| --- | --- |
+| `p`, `n`, `l` | Print the selected lines, add line numbers or show escape characters. |
+| `=` | Print the last line number. Give an address to print that number instead. |
+| `a`, `i`, `c` | Append after a line, insert before it or replace the selected lines. End input with a single dot. |
+| `d`, `j` | Delete the selected lines or join them. |
+| `m addr`, `t addr` | Move or copy the selected lines after the destination. |
+| `s/old/new/` | Replace the first match on each selected line. Add `g` for every match and `p` to print the result. |
+| `g/pattern/cmd`, `v/pattern/cmd` | Run a command on matching or nonmatching lines. For example, `g/TODO/p` prints outstanding items. |
+| `u` | Undo the last change. |
+| `f [file]` | Show or set the current filename. |
+| `r file` | Read a file after the last line, or after the given address. |
+| `e file`, `E file` | Open another file. Uppercase `E` discards unsaved edits immediately. |
+| `w [file]`, `W [file]` | Write or append the selected lines. The default range is the whole file. |
+| `wq [file]` | Write and quit. A failed write leaves the editor open. |
+| `q`, `Q` | Quit. Uppercase `Q` discards unsaved edits immediately. |
+| `h`, `H` | Show the last error or toggle verbose errors. |
 
-| Command | Description |
-|---------|-------------|
-| `p` | Print current line (or addressed lines) |
-| `n` | Print with line numbers |
-| `l` | Print with escape characters visible |
-| `=` | Print number of lines in buffer |
+## Saving source
 
-### Input Mode
+Ed preserves CRLF and LF line endings and a missing final newline. On HomeFS it writes a temporary file, then renames it over the destination. If the destination is busy or the disk fills during that write, the previous file remains available.
 
-| Command | Description |
-|---------|-------------|
-| `a` | Append text after addressed line |
-| `i` | Insert text before addressed line |
-| `c` | Change (replace) addressed lines |
+The document and its lines grow with available memory. Ed keeps one undo step and 26 marks. Commands allow 511 bytes. Search patterns, replacements and filenames allow 255 bytes each. Lines entered in append mode may be longer.
 
-End input mode by typing `.` on a line by itself.
-
-### Editing
-
-| Command | Description |
-|---------|-------------|
-| `d` | Delete addressed lines |
-| `j` | Join addressed lines into one |
-| `m <addr>` | Move lines to after address |
-| `t <addr>` | Copy lines to after address |
-| `s/pat/repl/` | Substitute first match on addressed lines |
-| `s/pat/repl/g` | Substitute all matches |
-| `s/pat/repl/gp` | Substitute all and print |
-| `u` | Undo last change (single level) |
-
-### File Operations
-
-| Command | Description |
-|---------|-------------|
-| `e <file>` | Edit file (replaces buffer, warns if unsaved) |
-| `E <file>` | Edit file (no warning) |
-| `r <file>` | Read file and append to buffer |
-| `w [file]` | Write buffer to file (prints byte count) |
-| `wq` | Write and quit |
-| `W [file]` | Append buffer to file |
-| `f [name]` | Get or set current filename |
-
-Files are read and written through the VFS layer, supporting both the in-memory filesystem (ramfs) and FAT16 disk.
-
-### Search
-
-| Command | Description |
-|---------|-------------|
-| `/pattern/` | Search forward for pattern |
-| `?pattern?` | Search backward for pattern |
-
-### Global Commands
-
-| Command | Description |
-|---------|-------------|
-| `g/RE/cmd` | Execute command on all lines matching regex |
-| `v/RE/cmd` | Execute command on all lines NOT matching regex |
-
-### Other
-
-| Command | Description |
-|---------|-------------|
-| `k<x>` | Mark current line with letter x (a-z) |
-| `H` | Toggle verbose error messages |
-| `h` | Show last error message |
-| `q` | Quit (warns if unsaved) |
-| `Q` | Quit (no warning) |
-
----
-
-## Regex
-
-Ed supports basic regular expressions:
-
-| Pattern | Meaning |
-|---------|---------|
-| `.` | Any single character |
-| `*` | Zero or more of the preceding character |
-| `^` | Anchor to start of line |
-| `$` | Anchor to end of line |
-| literal | Matches itself |
-
-### Examples
-
-```
-/hello/           # Find next line containing "hello"
-?error?           # Find previous line containing "error"
-s/^/    /         # Indent current line (add 4 spaces)
-s/world/CupidOS/  # Replace "world" with "CupidOS"
-g/TODO/p          # Print all lines containing "TODO"
-v/^#/d            # Delete all lines NOT starting with #
-```
-
----
-
-## Example Session: Creating a CupidScript
-
-```
-> ed
-a
-#!/bin/cupid
-# A simple counter script
-COUNT=0
-while [ $COUNT -lt 5 ]; do
-    echo "Count: $COUNT"
-    COUNT=$((COUNT + 1))
-done
-echo "Done!"
-.
-1,9n
-1	#!/bin/cupid
-2	# A simple counter script
-3	COUNT=0
-4	while [ $COUNT -lt 5 ]; do
-5	    echo "Count: $COUNT"
-6	    COUNT=$((COUNT + 1))
-7	done
-8	echo "Done!"
-w counter.cup
-98
-q
-> cupid counter.cup
-Count: 0
-Count: 1
-Count: 2
-Count: 3
-Count: 4
-Done!
-```
-
----
-
-## Limits
-
-| Limit | Value |
-|-------|-------|
-| Maximum lines | 1024 |
-| Maximum line length | 256 characters |
-| Undo levels | 1 (single undo) |
-| Marks | 26 (a-z) |
-
----
-
-## See Also
-
-- [CupidScript](CupidScript) - Write scripts to run with `cupid`
-- [Shell Commands](Shell-Commands) - All shell commands including `ed`
-- [Filesystem](Filesystem) - File I/O and FAT16 details
+See the [shell command reference](Shell-Commands) and [filesystem guide](Filesystem).

@@ -113,6 +113,7 @@ bin
 /bin/fat16.h
 /bin/shell.h
 /bin/ssh_channel.h
+/bin/textfile.h
 --browser
 /bin/browser/css.cc
 /bin/browser/dom.cc
@@ -554,6 +555,7 @@ wrap-text /bin/yield.cc
 wrap-text /bin/fat16.h
 wrap-text /bin/shell.h
 wrap-text /bin/ssh_channel.h
+wrap-text /bin/textfile.h
 wrap-text /bin/browser/css.cc
 wrap-text /bin/browser/dom.cc
 wrap-text /bin/browser/font_face.cc

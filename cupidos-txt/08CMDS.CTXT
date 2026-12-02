@@ -121,6 +121,11 @@ Source-backed command set from shipped /bin/*.cc:
 - grep <pattern> <path> [path] ...
 - mount
 - ed [file]
+  Start ed /home/project/user/hello.cc to edit the source in the terminal.
+  Use 1,$p to print the buffer, u to undo and wq to save and quit. A failed
+  save keeps the editor open. W appends the addressed lines to a file.
+  Opening and saving preserve long lines, mixed line endings and a final
+  line without a newline.
 
 >button ls /docs | shell:ls /docs
 >button pwd | shell:pwd

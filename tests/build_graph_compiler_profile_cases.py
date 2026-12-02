@@ -581,7 +581,7 @@ class CompilerProfileCases:
         )
         self.assertEqual(
             [path for path, _ in non_roots],
-            ["/bin/fat16.h", "/bin/shell.h", "/bin/ssh_channel.h"],
+            ["/bin/fat16.h", "/bin/shell.h", "/bin/ssh_channel.h", "/bin/textfile.h"],
         )
         self.assertEqual(deferred, [])
         self.assertTrue(all(reason for _, reason in [*non_roots, *deferred]))
@@ -748,7 +748,7 @@ class CompilerProfileCases:
                     "generated_translation_units": 4,
                     "total_translation_units": 432,
                     "include_only_fragments": 24,
-                    "delivered_non_root_headers": 3,
+                    "delivered_non_root_headers": 4,
                     "deferred_hosted_translation_units": 0,
                     "deferred_external_header_units": 0,
                     "deferred_hermetic_units": 0,
@@ -835,10 +835,10 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 835,
+                    "active_sources": 836,
                     "features": 257,
-                    "transforms": 455,
-                    "unreachable_sources": 110,
+                    "transforms": 456,
+                    "unreachable_sources": 111,
                 },
             )
             features = {
@@ -849,6 +849,7 @@ class CompilerProfileCases:
                 for entry in audit_payload["unreachable_sources"]
             }
             for fixture in (
+                "tests/fixtures/ed/commands.cc",
                 "tests/fixtures/notepad/document.cc",
                 "toolchain/tests/artifact_size_policy_contract.cc",
                 "toolchain/tests/cupidbuild_artifact_allocation_contract.cc",
@@ -868,7 +869,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (33, 8),
-                "c.expression.sizeof": (6692, 223),
+                "c.expression.sizeof": (6704, 224),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1443,8 +1444,8 @@ class CompilerProfileCases:
                 {
                     "cupid_c_compiler": 248,
                     "cupid_assembler": 7,
-                    "cupid_builder": 453,
-                    "cupid_object": 195,
+                    "cupid_builder": 454,
+                    "cupid_object": 196,
                     "cupid_linker": 7,
                     "cupid_disassembler": 10,
                     "cupid_c_contract": 2,

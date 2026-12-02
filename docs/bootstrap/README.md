@@ -8,8 +8,8 @@ the guest can reproduce the entire starting work disk from source.
 
 ## Build on a host
 
-GNU Make schedules the normal OS and user builds. CupidBuild owns 453 of
-455 supported build steps, including disk publication. Python publishes
+GNU Make schedules the normal OS and user builds. CupidBuild owns 454 of
+456 supported build steps, including disk publication. Python publishes
 and verifies the two hosted SDK contracts. The Linux and Windows seeds
 come from the same 141-file source snapshot. Cold builds on both hosts
 matched the kernel and user programs. Ubuntu 24.04 also reproduced the
@@ -42,9 +42,9 @@ WAD. All eleven products matched the hosted build. The release passed
 shell, ISO and Notepad checks on Windows and WSL. [Release build and readback](FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
 
 The editable user project rebuilt twice in Cupid OS. All three programs
-ran and their six objects and executables matched the host. The guest
-toolchain project compiled 28 shared objects and linked five tools inside
-Cupid OS. All 33 saved files matched the host build. [Rebuild the guest tools](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+ran and their six objects and executables matched the host. Both guest tool generations matched the host build across 28 objects and five
+executables. The rebuilt CupidBuild also built the user programs and published
+a byte-identical OS release. [Rebuild the guest tools](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
 
 ## Remaining checks
 

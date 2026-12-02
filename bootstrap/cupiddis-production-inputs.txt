@@ -270,6 +270,7 @@ bin/yield.o
 bin/fat16.h.o
 bin/shell.h.o
 bin/ssh_channel.h.o
+bin/textfile.h.o
 bin/browser/css.o
 bin/browser/dom.o
 bin/browser/font_face.o

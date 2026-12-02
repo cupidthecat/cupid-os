@@ -3035,6 +3035,29 @@
       },
       {
         "inputs": [
+          "bin/textfile.h",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "bin/textfile.h.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
           "bin/time.cc",
           "Makefile",
           "bootstrap/seeds/i386-windows/manifest.json",
@@ -41761,6 +41784,7 @@
           "bin/fat16.h.o",
           "bin/shell.h.o",
           "bin/ssh_channel.h.o",
+          "bin/textfile.h.o",
           "bin/browser/css.o",
           "bin/browser/dom.o",
           "bin/browser/font_face.o",
@@ -42225,6 +42249,7 @@
           "bin/fat16.h.o",
           "bin/shell.h.o",
           "bin/ssh_channel.h.o",
+          "bin/textfile.h.o",
           "bin/browser/css.o",
           "bin/browser/dom.o",
           "bin/browser/font_face.o",
@@ -42683,6 +42708,7 @@
           "bin/fat16.h.o",
           "bin/shell.h.o",
           "bin/ssh_channel.h.o",
+          "bin/textfile.h.o",
           "bin/browser/css.o",
           "bin/browser/dom.o",
           "bin/browser/font_face.o",
@@ -45384,6 +45410,7 @@
           "bin/fat16.h",
           "bin/shell.h",
           "bin/ssh_channel.h",
+          "bin/textfile.h",
           "bin/browser/css.cc",
           "bin/browser/dom.cc",
           "bin/browser/font_face.cc",
@@ -46133,8 +46160,8 @@
       "toolchain_startup_sources": 11
     },
     "bootstrap_artifact_coverage": {
-      "declared_artifacts": 439,
-      "linked_objects": 432,
+      "declared_artifacts": 440,
+      "linked_objects": 433,
       "missing_link_inputs": [],
       "status": "pass"
     },
@@ -50089,12 +50116,12 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 348,
-      "direct_quoted_occurrences": 2354,
-      "include_occurrences": 2702,
+      "direct_quoted_occurrences": 2356,
+      "include_occurrences": 2704,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2702,
+      "ordinary_marker_occurrences": 2704,
       "pp_token_operand_occurrences": 0,
-      "source_files": 793,
+      "source_files": 794,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -50107,7 +50134,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 793,
+      "source_files": 794,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -50120,13 +50147,19 @@
               "line": 1,
               "path": "bin/ctxt.cc",
               "text": "#pragma once"
+            },
+            {
+              "line": 1,
+              "path": "bin/textfile.h",
+              "text": "#pragma once"
             }
           ],
           "files": [
-            "bin/ctxt.cc"
+            "bin/ctxt.cc",
+            "bin/textfile.h"
           ],
           "form": "once",
-          "occurrences": 1
+          "occurrences": 2
         },
         {
           "action": "pack_pop",
@@ -50174,13 +50207,13 @@
         }
       ],
       "max_pack_depth": 1,
-      "once_occurrences": 1,
+      "once_occurrences": 2,
       "pack_balanced": true,
       "pack_occurrences": 4,
       "pack_pop_occurrences": 2,
       "pack_push_occurrences": 2,
       "pack_underflow_occurrences": 0,
-      "pragma_occurrences": 5,
+      "pragma_occurrences": 6,
       "status": "pass",
       "unmatched_pack_pushes": 0
     },
@@ -50188,7 +50221,7 @@
       "deferred_external_header_units": 0,
       "deferred_hermetic_units": 0,
       "deferred_hosted_translation_units": 0,
-      "delivered_non_root_headers": 3,
+      "delivered_non_root_headers": 4,
       "generated_translation_units": 4,
       "include_only_fragments": 24,
       "profiles": [
@@ -50958,13 +50991,13 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 17,
         "runtime_delivery_sources": 132,
-        "sha256": "1356bc366e295455a4908aaabdf3e27e38d40fa0544f97817b3ec6ee37fda6e6",
-        "unreachable_cupid_c_sources": 80
+        "sha256": "c7b6ad8f69c3e316b29b2aad1dda0e57e42f7d877e3d93ea10afa00b95dd2b36",
+        "unreachable_cupid_c_sources": 81
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 434,
       "status": "pass",
       "tracked_c_sources": 17,
-      "tracked_cupid_c_sources": 514,
+      "tracked_cupid_c_sources": 515,
       "unreachable": [
         {
           "classification": "historical_copy",
@@ -51139,6 +51172,11 @@
         {
           "classification": "superseded",
           "path": "demos/paint.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "tests/fixtures/ed/commands.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -51438,7 +51476,7 @@
         }
       ],
       "unreachable_tracked_c_sources": 17,
-      "unreachable_tracked_cupid_c_sources": 80
+      "unreachable_tracked_cupid_c_sources": 81
     },
     "cupid_toolchain_fixed_point": {
       "checked_seed_publication": "complete-bundle",
@@ -55679,7 +55717,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2246
+      "occurrences": 2245
     },
     {
       "category": "control",
@@ -55980,7 +56018,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1350
+      "occurrences": 1348
     },
     {
       "category": "control",
@@ -56507,7 +56545,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5820
+      "occurrences": 5810
     },
     {
       "category": "control",
@@ -57034,6 +57072,7 @@
         "bin/telnet.cc",
         "bin/terminal.cc",
         "bin/test_fpaug.cc",
+        "bin/textfile.h",
         "bin/touch.cc",
         "bin/volume.cc",
         "bin/wc.cc",
@@ -57365,7 +57404,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45585
+      "occurrences": 45609
     },
     {
       "category": "control",
@@ -57477,6 +57516,7 @@
         "bin/telnet.cc",
         "bin/terminal.cc",
         "bin/test_fpaug.cc",
+        "bin/textfile.h",
         "bin/touch.cc",
         "bin/volume.cc",
         "bin/wc.cc",
@@ -57795,7 +57835,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28147
+      "occurrences": 28202
     },
     {
       "category": "control",
@@ -57990,6 +58030,7 @@
         "bin/tail.cc",
         "bin/telnet.cc",
         "bin/terminal.cc",
+        "bin/textfile.h",
         "bin/touch.cc",
         "bin/volume.cc",
         "bin/wc.cc",
@@ -58232,7 +58273,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3163
+      "occurrences": 3123
     },
     {
       "category": "declaration",
@@ -58644,6 +58685,7 @@
       "files": [
         "bin/cupidc_test2.cc",
         "bin/cupidc_test4.cc",
+        "bin/ed.cc",
         "bin/feature13_double.cc",
         "bin/feature14_simd.cc",
         "bin/feature23_full_access.cc",
@@ -58867,7 +58909,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6692
+      "occurrences": 6704
     },
     {
       "category": "extension",
@@ -61140,6 +61182,7 @@
         "bin/browser.cc",
         "bin/cupidc_test1.cc",
         "bin/cupidc_test2.cc",
+        "bin/ed.cc",
         "bin/fat16.h",
         "bin/notepad.cc",
         "bin/shell.h",
@@ -61711,7 +61754,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2702
+      "occurrences": 2704
     },
     {
       "category": "preprocessor",
@@ -61735,10 +61778,11 @@
       "files": [
         "bin/ctxt.cc",
         "bin/fat16.h",
+        "bin/textfile.h",
         "kernel/fs/fat16.h"
       ],
       "id": "c.preprocessor.pragma",
-      "occurrences": 5
+      "occurrences": 6
     },
     {
       "category": "preprocessor",
@@ -61747,13 +61791,19 @@
           "line": 1,
           "path": "bin/ctxt.cc",
           "text": "#pragma once"
+        },
+        {
+          "line": 1,
+          "path": "bin/textfile.h",
+          "text": "#pragma once"
         }
       ],
       "files": [
-        "bin/ctxt.cc"
+        "bin/ctxt.cc",
+        "bin/textfile.h"
       ],
       "id": "c.preprocessor.pragma.once",
-      "occurrences": 1
+      "occurrences": 2
     },
     {
       "category": "preprocessor",
@@ -63093,6 +63143,7 @@
         "bin/ssh_channel.h",
         "bin/tail.cc",
         "bin/telnet.cc",
+        "bin/textfile.h",
         "bin/time.cc",
         "bin/touch.cc",
         "bin/volume.cc",
@@ -63486,7 +63537,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12529
+      "occurrences": 12489
     },
     {
       "category": "type",
@@ -63846,6 +63897,7 @@
         "bin/telnet.cc",
         "bin/terminal.cc",
         "bin/test_fpaug.cc",
+        "bin/textfile.h",
         "bin/time.cc",
         "bin/touch.cc",
         "bin/volume.cc",
@@ -64345,7 +64397,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26382
+      "occurrences": 26437
     },
     {
       "category": "type",
@@ -64613,6 +64665,7 @@
         "bin/cupidc_test3.cc",
         "bin/cupidc_test4.cc",
         "bin/cupidc_test5.cc",
+        "bin/ed.cc",
         "bin/fat16.h",
         "bin/feature13_derived_aot.cc",
         "bin/feature13_double.cc",
@@ -64910,7 +64963,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1176
+      "occurrences": 1193
     },
     {
       "category": "type",
@@ -65311,6 +65364,7 @@
         "bin/cupidc_test3.cc",
         "bin/feature23_full_access.cc",
         "bin/feature24_widetypes.cc",
+        "bin/textfile.h",
         "drivers/mouse.cc",
         "drivers/rtc.cc",
         "kernel/audio/ac97.cc",
@@ -65503,7 +65557,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4790
+      "occurrences": 4792
     },
     {
       "category": "type",
@@ -66174,7 +66228,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15827
+      "occurrences": 15816
     },
     {
       "category": "declaration",
@@ -66225,10 +66279,11 @@
       "files": [
         "bin/fat16.h",
         "bin/shell.h",
-        "bin/ssh_channel.h"
+        "bin/ssh_channel.h",
+        "bin/textfile.h"
       ],
       "id": "cupid_c.delivery.embedded_header",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "category": "delivery",
@@ -67111,7 +67166,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "a71771d8f4eba61dea8d3643a6025e7c85ae572213b381bd44e43329503a57e9",
+    "active_source_digest": "655f3ffcc0f3226367dd542acd16f10bb0139c1406165d3378e73b8ab91f0373",
     "control_files": [
       {
         "path": "Makefile",
@@ -67127,7 +67182,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "1356bc366e295455a4908aaabdf3e27e38d40fa0544f97817b3ec6ee37fda6e6"
+        "sha256": "c7b6ad8f69c3e316b29b2aad1dda0e57e42f7d877e3d93ea10afa00b95dd2b36"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -67172,7 +67227,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "2b5cec1646cc8270b07606940711797c2e4e5c238e201cb8a2fd4c75bc8a1fa9"
+      "sha256": "bde5db40a2b27fab4d9a36ed055d4369d6d8fc5076cd83b6987c0e7112de0420"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -67563,13 +67618,13 @@
           "bin/cupidc_test1.cc",
           "bin/cupidc_test2.cc",
           "bin/cupidc_test5.cc",
+          "bin/ed.cc",
           "bin/fat16.h",
           "bin/feature6_exe.cc",
           "bin/godsong.cc",
-          "bin/godspeak.cc",
-          "bin/notepad.cc"
+          "bin/godspeak.cc"
         ],
-        "source_count": 642,
+        "source_count": 644,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -67615,7 +67670,7 @@
           "bin/browser/input.cc",
           "bin/browser/js_dom.cc"
         ],
-        "source_count": 755,
+        "source_count": 756,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -67726,7 +67781,7 @@
           "bin/browser/input.cc",
           "bin/browser/js_dom.cc"
         ],
-        "source_count": 385,
+        "source_count": 386,
         "title": "Scale Cupid mode across embedded programs and browser fragments"
       }
     ],
@@ -67877,7 +67932,7 @@
           "bin/browser/input.cc",
           "bin/browser/js_dom.cc"
         ],
-        "source_count": 157
+        "source_count": 158
       }
     ]
   },
@@ -69329,20 +69384,23 @@
         "c.control.if",
         "c.control.return",
         "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
         "c.type.char",
         "c.type.enum",
         "c.type.int",
+        "c.type.struct",
         "c.type.void",
         "cupid_c.delivery.embedded_source"
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 1786,
+      "lines": 1645,
       "origin": "tracked",
       "path": "bin/ed.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "af6c97ec8352d48beab8475d23b3da5c912bdd1391b6c106bd4da0c3dddd36e5"
+      "sha256": "86a244aa04afc3b65370b450aa89b4227540c8af60436b520d7ffd02ba05ec08"
     },
     {
       "build_owners": [
@@ -70898,12 +70956,12 @@
         "bin/ctxt.cc"
       ],
       "language": "cupid_c",
-      "lines": 2736,
+      "lines": 2708,
       "origin": "tracked",
       "path": "bin/notepad.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "5457c125b4bf231483ccb9cea5b98d3ad4120c07be51842ea73c421d5866293a"
+      "sha256": "47452f52b74d480b1928904947d5162f9bd175268304cc0f93dc021476fc7c06"
     },
     {
       "build_owners": [
@@ -71576,6 +71634,35 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "0f8e09c93b777dbeb550fdcd4d2263fde02b70bb82d0fd3a8f65ac154a018347"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "cupid_c_runtime_header",
+      "features": [
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.preprocessor.pragma",
+        "c.preprocessor.pragma.once",
+        "c.type.char",
+        "c.type.int",
+        "c.type.unsigned",
+        "cupid_c.delivery.embedded_header"
+      ],
+      "includes": [],
+      "language": "c_header",
+      "lines": 37,
+      "origin": "tracked",
+      "path": "bin/textfile.h",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "80867d1225d4531f7774ad3d7446af6fe5d54e5ff280ccf4330136168c0009d6"
     },
     {
       "build_owners": [
@@ -98207,10 +98294,10 @@
     }
   ],
   "summary": {
-    "active_sources": 835,
+    "active_sources": 836,
     "features": 257,
-    "transforms": 455,
-    "unreachable_sources": 110
+    "transforms": 456,
+    "unreachable_sources": 111
   },
   "supplemental_builds": [
     {
@@ -99394,6 +99481,16 @@
       "reason": "unlinked runtime draft outside the supported build roots",
       "relations": [],
       "sha256": "a587c07880a778cc6534c0d1251b3d1f2d81f3c911bd7250cd09078691619bfe"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 68,
+      "path": "tests/fixtures/ed/commands.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "ce601676730c94eb6df856e9813f4945418dcd8aef94e9f69edcead840a6fcc9"
     },
     {
       "classification": "not_reached",

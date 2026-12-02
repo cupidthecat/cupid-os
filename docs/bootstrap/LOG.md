@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-02 — Edit a full compiler source file with Ed
+
+Ed grew past its fixed line table and text buffers. It keeps the original
+line endings, including a missing final newline. Undo keeps the old rows
+until the next edit. Both editors write a HomeFS temporary file before
+renaming it over the destination. A failed save leaves the editor open
+and preserves the previous file.
+
+The old Ed truncated a 16,207-byte source file to 3,751 bytes. The
+installed Ed saved all 1,230,821 bytes of `toolchain/cupidc_frontend.cc`
+from the Terminal, and its append check matched all 2,461,642 bytes.
+The fixture also checks mixed line endings, undo, ranges and a failed save.
+
+The audit includes the installed `bin/textfile.h` header and the Ed
+fixture. The guest kernel plan now links 432 pass-one objects. The
+Windows and WSL build products matched at the pass-one link, final
+link and flat kernel. WSL published the 200 MiB disk with SHA-256
+`6e288d2ebdb58cf0a570617abee40a781667d0e9d221424df59c9438fa7df4fd`.
+
 ## 2026-12-02 — Rebuild the guest tools twice and boot their release
 
 The two-generation guest check matched all 28 objects, five executable

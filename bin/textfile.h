@@ -1,0 +1,37 @@
+#pragma once
+
+/* HomeFS rename commits the completed edit. Each live caller has its own
+ * stack frame, including two editors saving from different processes. */
+int text_write_file(char *path, char *data, int size) {
+    if (strncmp(path, "/home/", 6) != 0)
+        return vfs_write_all(path, data, size);
+
+    char temp[32];
+    strcpy(temp, "/home/.edit-00000000-00");
+    char *digits = "0123456789abcdef";
+    unsigned int token = (unsigned int)temp;
+    int i = 19;
+    while (i >= 12) {
+        temp[i] = digits[token & 15];
+        token = token >> 4;
+        i = i - 1;
+    }
+    int attempt = 0;
+    int st[2];
+    while (attempt < 256) {
+        temp[21] = digits[attempt >> 4];
+        temp[22] = digits[attempt & 15];
+        if (strcmp(path, temp) != 0 && vfs_stat(temp, st) == -2) {
+            int result = vfs_write_all(temp, data, size);
+            if (result == size) {
+                result = vfs_rename(temp, path);
+                if (result == 0)
+                    return size;
+            }
+            vfs_unlink(temp);
+            return result < 0 ? result : -1;
+        }
+        attempt = attempt + 1;
+    }
+    return -1;
+}

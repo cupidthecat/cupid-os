@@ -197,6 +197,33 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
                             with self.assertRaisesRegex(ValueError, "differs from the checked file"):
                                 runtime.check_notepad(image, ("smoke",), scratch, source)
 
+    def test_ed_checks_interactive_write_and_append_without_changing_the_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            source = scratch / "long.cc"
+            original = b"a" * 610 + b"\r\n" + b"source line\n" * 1300 + b"last"
+            source.write_bytes(original)
+            release = scratch / "release.img"
+            release.write_bytes(b"unchanged release")
+            for written, appended in ((original, original * 2), (original[:3751], original * 2),
+                                      (original, original * 2 + b"\x00")):
+                with self.subTest(written=len(written), appended=len(appended)):
+                    def exercise(tool, *command):
+                        disk = Path(command[command.index("--image") + 1])
+                        self.assertNotEqual(disk, release)
+                        if tool == "smoke":
+                            self.assertIn("ed /disk/s.txt", command)
+                            keys = [command[i + 1] for i, opt in enumerate(command) if opt == "--followup-key"]
+                            self.assertEqual(keys, [*map(runtime.key_name, "wq /home/esave.txt"), "ret"])
+                            replay.write_homefs(disk, ((b"esave.txt", written), (b"edout.txt", appended)))
+                    with patch.object(runtime, "run", side_effect=exercise), patch.object(runtime, "read_homefs", Path.read_bytes):
+                        if written == original and appended == original * 2:
+                            runtime.check_ed(release, ("smoke",), scratch, source)
+                        else:
+                            with self.assertRaisesRegex(ValueError, "differs from the checked file"):
+                                runtime.check_ed(release, ("smoke",), scratch, source)
+                    self.assertEqual(release.read_bytes(), b"unchanged release")
+
     def test_doom_reports_missing_wad_as_failure(self):
         with patch.object(runtime, "run") as run:
             runtime.check_doom(Path("cupidos.img"), ("smoke",), Path("build"))
