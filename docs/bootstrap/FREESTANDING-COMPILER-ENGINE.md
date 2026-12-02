@@ -966,6 +966,12 @@ make -C bootstrap/guest guest-compiler guest-assembler guest-linker guest-object
 python3 bootstrap/guest/check_guest_toolchain_project.py
 ```
 
+If a run stops after building the first generation, export `/homefs.sys`
+from the stopped disk's FAT16 volume. Pass that snapshot to the checker
+with `--first-generation-snapshot`. It compares the project sources and
+all 33 first-generation products before it boots. A short CupidC probe
+then moves each executable to its `previous-` name and checks the result.
+
 On Linux or WSL, `make -C bootstrap/guest check-guest-build` also builds
 the native worker contract. Pass `--native` to the project check to
 compare its objects and tools and test malformed requests.

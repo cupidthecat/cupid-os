@@ -184,43 +184,64 @@ def check_native_rejections(scratch: Path, root: Path) -> None:
     print("The Linux worker preserved all five tool images across two malformed self-host requests.")
 
 
-def check(scratch: Path, root: Path, qemu: str, timeout: float) -> None:
+def write_file_probe(path: Path, operations: list[tuple[str, int, str]]) -> None:
+    lines = ["void main() {"]
+    for call, expected, label in operations:
+        lines.extend((f"    if ({call} != {expected}) {{",
+                      f'        serial_printf("[toolchain-check] failed {label}\\n");',
+                      "        return;", "    }"))
+    lines.extend((f'    serial_printf("[toolchain-check] ready {path.stem}\\n");', "}"))
+    path.write_text("\n".join(lines) + "\n", encoding="ascii", newline="\n")
+
+
+def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation: Path | None = None) -> None:
     files = toolchain_project_files(root) | set(map(Path, USER_PROJECT_FILES))
     homefs = scratch / "homefs.sys"
-    write_homefs(homefs, tuple(
-        (f"project/{source.as_posix()}".encode("ascii"), (root / source).read_bytes())
-        for source in ordered_sources(files)
-    ))
+    inputs = {f"project/{source.as_posix()}": root / source for source in ordered_sources(files)}
+    home_output = f"project/{PROJECT_OUTPUT.as_posix()}"
+    if first_generation:
+        shutil.copyfile(first_generation, homefs)
+        compare_homefs_files(homefs.read_bytes(), inputs | product_references(root, home_output))
+    else:
+        write_homefs(homefs, tuple((name.encode("ascii"), path.read_bytes()) for name, path in inputs.items()))
     image = scratch / "toolchain.img"
     build = root / "build/guest-engine"
-    create_disk(image, f"{homefs}:/homefs.sys", f"{build / 'cupidbuild-guest.elf'}:/b",
-                production_root=root)
-
     directory = f"{PROJECT_SOURCE_ROOT}/{PROJECT_DIRECTORY.as_posix()}"
     output = f"{directory}/build"
+    moves = [(f'vfs_rename("{output}/{name}.elf", "{output}/previous-{name}.elf")', 0, name)
+             for name in tool_sources()]
+    valid_jobs = (("compiler", "cupidc"), ("cupidasm", "cupidasm"), ("cupidld", "cupidld"), ("cupidobj", "cupidobj"))
+
+    def copy_job(job: str, tool: str) -> tuple[str, int, str]:
+        name = f"check-{job}.job"
+        return (f'vfs_copy_file("{directory}/{name}", "/home/{tool}.job")',
+                (root / PROJECT_DIRECTORY / name).stat().st_size, name)
+
+    save = scratch / "save.cc"
+    bad = scratch / "bad.cc"
+    write_file_probe(save, moves + [copy_job(job, tool) for job, tool in valid_jobs])
+    write_file_probe(bad, [copy_job("bad-asm", "cupidasm")])
+    create_disk(image, f"{homefs}:/homefs.sys", f"{build / 'cupidbuild-guest.elf'}:/b",
+                f"{save}:/save.cc", f"{bad}:/bad.cc", production_root=root)
+
     completed = r"\[terminal\] command complete"
     built = r"\[cupidbuild-guest\] build complete" + COMPILER_REAPED
     commands = [
         (f"cd {directory}", completed),
-        ("exec /disk/b", built),
-        *((f"cp build/{name}.elf build/previous-{name}.elf", completed) for name in tool_sources()),
-        *((f"rm build/{name}.elf", completed) for name in tool_sources()),
+        *([] if first_generation else [("exec /disk/b", built)]),
+        ("cc /disk/save.cc", r"\[toolchain-check\] ready save"),
         ("exec build/previous-cupidbuild.elf",
          rf"\[elf\] Loaded {re.escape(output)}/previous-cupidbuild[.]elf as PID [1-9][0-9]*.*?"
          + "".join(rf"\[cupidld-guest\] wrote {re.escape(output)}/{name}[.]elf.*?" for name in tool_sources())
          + built),
-        ("cp check-compiler.job /home/cupidc.job", completed),
         ("exec build/cupidc.elf", rf"\[cupidc-guest\] wrote {re.escape(output)}/ctool-check[.]o" + COMPILER_REAPED),
         (f"cd {PROJECT_SOURCE_ROOT}/user", completed),
         (f"exec {output}/cupidbuild.elf", built),
         (f"cd {directory}", completed),
-        ("cp check-cupidasm.job /home/cupidasm.job", completed),
         ("exec build/cupidasm.elf", rf"\[cupidasm-guest\] wrote {re.escape(output)}/asm-check[.]o" + COMPILER_REAPED),
-        ("cp check-bad-asm.job /home/cupidasm.job", completed),
+        ("cc /disk/bad.cc", r"\[toolchain-check\] ready bad"),
         ("exec build/cupidasm.elf", r"\[cupidasm-guest\] object code check failed.*?assembly failed: input" + COMPILER_REAPED),
-        ("cp check-cupidld.job /home/cupidld.job", completed),
         ("exec build/cupidld.elf", rf"\[cupidld-guest\] wrote {re.escape(output)}/hello-check[.]elf" + COMPILER_REAPED),
-        ("cp check-cupidobj.job /home/cupidobj.job", completed),
         ("exec build/cupidobj.elf", rf"\[cupidobj-guest\] wrote {re.escape(output)}/jpeg-check[.]o" + COMPILER_REAPED),
     ]
     arguments = []
@@ -228,16 +249,16 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float) -> None:
         arguments.extend(("--setup-command", command, "--setup-success-pattern", pattern))
     hello = f"{PROJECT_SOURCE_ROOT}/user/build/hello.elf"
     run("tools/gui_terminal_smoke.py", "--qemu", qemu, "--smp", "4", "--cpu", "max",
-        "--nic", "e1000", "--timeout", str(timeout), "--key-pause", "0.75",
+        "--nic", "e1000", "--timeout", str(timeout), "--key-pause", "1.2",
         "--image", str(image), "--log", str(build / "toolchain-project-runtime.log"),
-        "--require-command-completion", "--failure-pattern", BUILD_FAILURE_PATTERN,
+        "--require-command-completion", "--failure-pattern",
+        BUILD_FAILURE_PATTERN + r"|\[toolchain-check\] failed|\[exec\] Cannot open|\[cupidc\] error",
         *arguments, "--command", f"exec {hello}", "--success-pattern",
         rf"\[elf\] Loaded {re.escape(hello)} as PID (?P<pid>[1-9][0-9]*).*?"
         rf"\[elf-syscall\] pid=(?P=pid) op={USER_OUTPUT['hello']}[\r\n]+.*?"
         r"\[elf-syscall\] pid=(?P=pid) op=exit[\r\n]+.*?"
         r"\[PROCESS\] PID (?P=pid) released external image lease [0-9]+")
 
-    home_output = f"project/{PROJECT_OUTPUT.as_posix()}"
     references = product_references(root, home_output)
     references.update((f"{home_output}/previous-{name}.elf", build / f"{name}-guest.elf")
                       for name in tool_sources())
@@ -258,6 +279,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--production-root", type=Path, default=ROOT)
     parser.add_argument("--native", action="store_true", help="run the Linux worker contract")
+    parser.add_argument("--first-generation-snapshot", type=Path,
+                        help="resume QEMU from a saved HomeFS after checking its sources and all 33 products")
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=7200)
     args = parser.parse_args()
@@ -268,4 +291,4 @@ if __name__ == "__main__":
             check_native(scratch, root)
             check_native_rejections(scratch / "rejected", root)
         else:
-            check(Path(temporary), root, args.qemu, args.timeout)
+            check(Path(temporary), root, args.qemu, args.timeout, args.first_generation_snapshot)

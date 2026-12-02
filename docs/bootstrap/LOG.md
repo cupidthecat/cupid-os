@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-02 — Check the handoff between guest tool generations
+
+A shell copy returned to the prompt without saving the first CupidBuild.
+The next launch failed to open `previous-cupidbuild.elf`. The checker now
+runs a short guest probe that renames the five executables and checks
+the byte count for each standalone tool request. A failed rename, copy
+or executable load ends the check immediately.
+
+The recovery boot first matched 77 source and project files and all 33
+first-generation products in the saved HomeFS. The probe moved all five
+tools and the guest loaded the saved CupidBuild for the second build.
+A separate boot with the tools absent reported the first failed rename.
+The 32 related host tests passed on Windows and WSL.
+
 ## 2026-12-02 — Publish the next editable work disk inside Cupid OS
 
 The source project now includes a small archiver and a CupidBuild disk

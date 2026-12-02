@@ -85,8 +85,10 @@ class GuestToolchainProjectTests(unittest.TestCase):
             arguments = run.call_args.args
             commands = [arguments[index + 1] for index, value in enumerate(arguments)
                         if value in ("--setup-command", "--command")]
+            save = (scratch / "save.cc").read_text(encoding="ascii")
             for name in toolchain_project.TOOL_PLANS:
-                self.assertLess(commands.index(f"rm build/{name}.elf"), commands.index("exec build/previous-cupidbuild.elf"))
+                self.assertIn(f'/{name}.elf", "/home/project/bootstrap/guest/selfhost/build/previous-{name}.elf") != 0', save)
+            self.assertLess(commands.index("cc /disk/save.cc"), commands.index("exec build/previous-cupidbuild.elf"))
             self.assertLess(commands.index("exec build/previous-cupidbuild.elf"), commands.index("exec build/cupidc.elf"))
             shell = (ROOT / "kernel/lang/shell.cc").read_text(encoding="utf-8")
             limit = int(re.search(r"#define MAX_INPUT_LEN ([0-9]+)", shell).group(1))
@@ -96,9 +98,22 @@ class GuestToolchainProjectTests(unittest.TestCase):
             for name in toolchain_project.TOOL_PLANS:
                 self.assertEqual(references[f"{output}/previous-{name}.elf"], references[f"{output}/{name}.elf"])
             self.assertEqual(commands.count("exec build/cupidasm.elf"), 2)
-            self.assertLess(commands.index("cp check-bad-asm.job /home/cupidasm.job"),
+            self.assertLess(commands.index("cc /disk/bad.cc"),
                             commands.index("exec build/cupidld.elf"))
+            failure = arguments[arguments.index("--failure-pattern") + 1]
+            self.assertRegex("[toolchain-check] failed cupidbuild", failure)
+            self.assertRegex("[exec] Cannot open /home/missing.elf", failure)
             self.assertEqual(len(references), 48)
+
+    def test_resume_rejects_an_incomplete_first_generation_before_boot(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            scratch = Path(temporary)
+            snapshot = scratch / "saved.sys"
+            toolchain_project.write_homefs(snapshot, ((b"project/readme", b"incomplete"),))
+            with patch.object(toolchain_project, "create_disk") as disk:
+                with self.assertRaisesRegex(ValueError, "missing guest files"):
+                    toolchain_project.check(scratch, ROOT, "qemu", 75, snapshot)
+            disk.assert_not_called()
 
 
 if __name__ == "__main__":
