@@ -541,8 +541,14 @@ validates each i386 ELF32 object, and only then replaces the production
 output. A forced build with an invalid host compiler proves that none of
 these recipes falls back to Clang or GCC.
 
-The active Linux and Windows seeds use v2 and contain six tool images,
-including CupidBuild. Both bind revision
+CupidBuild owns 453 of the supported graph's 455 transforms. Python
+coordinates the two hosted SDK contract transforms. See
+[Toolchain Bootstrap](Toolchain-Bootstrap) for current seeds and build commands.
+
+### Earlier seed and smoke checkpoints
+
+The Linux and Windows seeds at this checkpoint used v2 and contained six tool
+images, including CupidBuild. Both bound revision
 `0232cb57aad5d6bdfd7bd77499762514b2f0ebfd`, the exact 59-input snapshot
 `0b591a0bef928186641b3aa1fb98c1e145e6c4905c8b6cb87c34a1ace4bc87d2`,
 and their platform build plan. The Linux plan has SHA-256

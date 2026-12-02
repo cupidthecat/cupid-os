@@ -1,5 +1,8 @@
 # CupidC Compiler
 
+For current build ownership, checked seeds and guest rebuild commands, see
+[Toolchain Bootstrap](Toolchain-Bootstrap).
+
 ## Hosted flexible-array members
 
 Hosted CupidC can address and decay a final flexible-array member such as
@@ -47,13 +50,13 @@ engineering acceptance in the [final five-test proof](https://github.com/cupidth
 and aggregate initialization, nested lists, inferred bounds, pointer difference
 and indirect integer updates require their separate qualification.
 
-## Current working-tree qualification
+## October 13 qualification checkpoint
 
-The separately qualified seventeen-file seed transition is applied in the
-engineering working tree, and both installed root verifiers pass. Its actual
-Make, public-method, normal/guest and four SDK consumer records remain separate
-from final acceptance of the engineering checkout. Each SDK profile retains
-104 source inputs, 77 complete stage pairs and 22 published ELF programs.
+At this checkpoint, the engineering working tree had the qualified
+seventeen-file seed transition, and both installed root verifiers passed.
+Its Make, public-method, normal/guest and four SDK consumer records were
+separate from final acceptance. Each SDK profile retained 104 source inputs,
+77 complete stage pairs and 22 published ELF programs.
 [The seed record](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/QUALIFIED-CURRENT-POLICY-SEEDS.md) and
 [protected baseline record](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/PROTECTED-BASELINE-SEED-TRANSITION.md)
 retain the consumer evidence and failed baseline.
@@ -63,7 +66,7 @@ and both complete original frontier modules. The 32-member module archive and ex
 Windows combines eight retained build/guest commands with one fresh
 complete suite; Linux freshly rebuilds normal products and checks guest
 runtime, without a complete Linux suite. Full self-hosting and
-source-ownership transfer remain unfinished.
+source-ownership transfer were unfinished at this checkpoint.
 
 ## Earlier hosted-runtime qualification checkpoint
 
@@ -120,10 +123,9 @@ records the preceding pair, ADR 0368 records the JPEG handoff, ADR 0370 records
 the kernel-symbol pair, ADR 0371 records its handoff, and ADR 0374 records the
 active pair.
 
-Both active CupidBuild images now also carry `flatten-kernel`. The command
-validates the complete manifest-driven kernel cohort and requires CupidObj
-output to match an independent ELF renderer. The Make recipe remains on
-Hostbuild until its separate production handoff.
+The normal kernel build invokes the checked CupidBuild `flatten-kernel`
+command. It validates the kernel inputs and checks CupidObj output against
+an independent ELF renderer before publication.
 
 CupidC now compiles the promoted `generate-ksyms` transaction as part of
 CupidBuild. The operation combines private CupidDis capture, CupidObj source
@@ -1884,20 +1886,17 @@ Cupid's x86 model while preserving EBX. The combined four-vCPU GUI gate reaches
 SMP, all 62 crypto checks, e1000 traffic, the desktop, terminal, and CupidC
 execution at `0x01100000`. A separate gate loads and reaps the same
 external program twice at `0x01C00000`. ADR 0124 records the exact build and
-runtime evidence. No supported transform invokes a host C compiler. The stable
-audit counts cover 748 active language inputs, 452 transforms, 255 features,
-and 28 unreachable inputs. Python participates in 257 transforms.
-CupidC participates in 250, CupidObj in 192, CupidASM in nine, CupidLD in nine,
-CupidDis in nine, and CupidBuild in 195. Four transforms use Cupid-built
-semantic contracts, and no transform is Python-only. Root `all` has 443
-transforms, and every one has a Cupid participant. The size verifier emits no OS artifact; it runs a private
-CupidC contract with CupidASM startup and a CupidLD link. The normal graph runs
-CupidC, CupidASM, CupidObj, CupidLD, and CupidDis from the manifest-checked
-seed; `toolchain:all` uses the rebuilt static tools for its published contract
-cohort and a host-selected checked seed for the manifest verifier.
-The first attempt at the audit stopped after 65.183 seconds because the test
-still locked the old artifact-size recipe. The audit and its test now require
-one `$(ARTIFACT_SIZE_CONTRACT)` command that captures both seed roles. Its
+runtime evidence. No supported transform invokes a host C compiler. The current
+audit records 455 reachable output transforms. CupidBuild owns 453, and
+Python coordinates the two hosted SDK contract transforms. See the
+[current ownership audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/ACTIVE-SOURCE-AUDIT.md).
+The normal build checks artifact sizes with CupidBuild's
+`verify-artifact-sizes` command. The `toolchain:all` target uses the
+rebuilt static tools for the SDK contracts.
+
+At the earlier contract handoff, the first audit stopped after
+65.183 seconds because the test still required the old size recipe.
+That checkpoint used one `$(ARTIFACT_SIZE_CONTRACT)` command. Its
 `CUPSIZE2` request lets the CupidC-built contract validate the Windows target,
 provenance, Linux parent link, exact six-tool inventory, and observed sizes
 and digests. The focused semantic-contract, checked-runner, and
@@ -3342,7 +3341,7 @@ reset
 
 This clears persistent REPL variables, functions, structs, typedefs, and `ans`.
 
-## Current checked-seed proof
+## Earlier checked-seed proof
 
 The earlier 2026-08-14 integration kept the full OS build green after adding integer
 and long-double usual conversions and wide integer conversion to `float` and

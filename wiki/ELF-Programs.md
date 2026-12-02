@@ -10,12 +10,10 @@ CupidLD output to match the checked seed. Programs run as ring-0 kernel threads
 and receive a **syscall table**, a struct of function pointers passed to
 `_start()`.
 
-The same promoted six-tool cohort runs CupidBuild directly for two guarded
-assembly objects, two guarded raw images, the typed JPEG publication, the
-generated kernel-symbol source, final kernel flattening, 186 ordinary CupidObj
-recipes, and both normal kernel links. This does not change the user-program
-ABI or ELF layout. Across the supported graph, CupidBuild participates in 195
-transforms and Python in 257.
+The checked six-tool cohort builds the normal OS and user programs.
+CupidBuild owns 453 of the supported graph's 455 transforms. Python coordinates
+the two hosted SDK contract transforms. See [CupidBuild](CupidBuild) for the
+build commands.
 
 Source head also has a typed JPEG-to-`ET_REL` transaction. It requires a
 data-only relocatable with the exact asset bytes and start, end, and size
@@ -32,10 +30,9 @@ guarded destination checks are required before publication. The normal edge
 invokes the platform CupidBuild seed directly with the complete six-image
 closure. Hostbuild remains an optional parity oracle.
 
-Both promoted CupidBuild images now carry `flatten-kernel`. It validates the
-431-input code cohort, both linked kernels, and independent flat-image parity.
-The normal flatten recipe remains on Hostbuild until its separate handoff.
-ADR 0374 records paired seed carriage.
+The normal kernel build invokes the checked CupidBuild `flatten-kernel`
+command. It validates the kernel inputs and checks CupidObj output against
+an independent ELF renderer before publication.
 
 ---
 
@@ -926,8 +923,11 @@ pixels; both audio captures were non-silent. Its 147,526-byte log has SHA-256
 `252d3ef3796233cd752754c19aaa85a7311010bd75d0d5d57264fd6919584b56`
 and no rejected runtime marker.
 
-The active Linux and Windows seeds use v2 and carry six tool images, including
-CupidBuild with a non-producing fixed-point plan role. Both bind revision
+#### Earlier hosted seed checks
+
+The Linux and Windows seeds at this checkpoint used v2 and carried six tool
+images, including CupidBuild with a non-producing fixed-point plan role.
+Both bound revision
 `0232cb57aad5d6bdfd7bd77499762514b2f0ebfd`, 59 source inputs, and snapshot
 `0b591a0bef928186641b3aa1fb98c1e145e6c4905c8b6cb87c34a1ace4bc87d2`.
 The Linux plan has SHA-256
