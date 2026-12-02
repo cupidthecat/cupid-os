@@ -12,12 +12,25 @@ replacement edit keeps the previous buffer for undo. HomeFS saves write
 a temporary file and rename it after the write succeeds. A failed open
 leaves the current document in place.
 
-In a four-CPU Windows guest, replacing the frontend, undoing, typing
-`x` and saving produced the original file plus that one byte. The same
-sequence under WSL preserved mixed CRLF and LF endings, UTF-8, a long
-line and more than 4,000 short lines. Guest checks also held the
-destination open, tried a binary file and exceeded the clipboard limit.
-The previous file and the unsaved edit survived the failed save.
+On the published four-CPU Windows disk, replacing the frontend, undoing,
+typing `x` and saving produced all 1,230,822 expected bytes. The same
+edit under WSL preserved all 67,913 expected bytes from a file with
+5,603 newlines, mixed CRLF and LF endings, UTF-8 and a 700-byte line.
+Both guests also checked a busy destination, a binary file and an
+oversized cut. The file and unsaved edit survived the busy save.
+
+Windows and Linux produced the same 200 MiB disk, SHA-256
+`e839ccb4bfb47d66ec02d5f5b06332e1d18774fc740c18503da12b9d7e4e3a48`.
+All sixteen artifact checks passed. Linux ran all 122 focused tests.
+Windows passed the same suite with four platform skips. Readback of the
+384 MiB work disk matched all 865 listed files, the kernel, the seed
+worker, the ISO and Freedoom. Its SHA-256 is
+`bc0d9dca2b871b04ce34341e3299de2a68dbc2913046c4993f0a236e8d615697`.
+
+An earlier test launcher stayed active after opening Notepad. That
+four-CPU run panicked when the shell switched JIT programs. The release
+check uses the normal launcher, which returns after starting Notepad.
+It waits for the editor's save result and checks the bytes on disk.
 
 ## 2026-12-02 — Finish the Freedoom check on the guest release
 
