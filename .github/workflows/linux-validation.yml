@@ -1,0 +1,82 @@
+name: Validate the editor release on Linux
+
+on:
+  push:
+    branches: [bootstrap/linux-validation-20261202-editors]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Read source and release assets
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          lfs: true
+
+      - name: Install the boot test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso
+          uname -r
+          qemu-system-i386 --version
+          make --version | head -1
+
+      - name: Build with the checked Cupid tools
+        id: os
+        run: |
+          guard="$RUNNER_TEMP/cupid-host-tool-guard"
+          mkdir "$guard"
+          cat > "$guard/blocked" <<'SH'
+          #!/bin/sh
+          printf 'Unexpected host tool: %s\n' "$0" >&2
+          exit 86
+          SH
+          chmod +x "$guard/blocked"
+          for tool in cc gcc clang nasm as ld ar objcopy objdump; do
+            ln -s blocked "$guard/$tool"
+          done
+          PATH="$guard:$PATH" make -j4 all WAD_SRCS=
+          sha256sum cupidos.img kernel/kernel.bin
+          printf '%s  cupidos.img\n' 6e288d2ebdb58cf0a570617abee40a781667d0e9d221424df59c9438fa7df4fd | sha256sum -c
+
+      - name: Rebuild the hosted toolchain and verify the audit
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
+        run: |
+          make bootstrap-from-seed
+          make check-bootstrap-audit
+          make -C bootstrap/guest check-source-iso check-project-layout
+
+      - name: Check Terminal, the ISO and the editors
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
+        run: |
+          python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img --programs-only --key-pause 1.8 --timeout 300 --logs build/linux-programs
+          python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img --notepad-source toolchain/cupidc_frontend.cc --key-pause 1.8 --timeout 1800 --logs build/linux-notepad
+          python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img --ed-source toolchain/cupidc_frontend.cc --key-pause 1.8 --timeout 1800 --logs build/linux-ed
+
+      - name: Run the user executables
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
+        run: make -j4 test-user-cupidc-runtime OS_IMAGE=build/linux-user.img WAD_SRCS=
+
+      - name: Run Freedoom timedemo
+        if: ${{ !cancelled() && steps.os.conclusion == 'success' }}
+        run: |
+          wad=third_party/freedoom/0.13.0/freedoom1.wad
+          git lfs pointer --file "$wad" | sed -n 's/^oid sha256://p'
+          test "$(wc -c < "$wad")" -eq 28795076
+          make -j4 OS_IMAGE=build/linux-freedoom.img WAD_SRCS="$wad"
+          sha256sum build/linux-freedoom.img
+          python3 bootstrap/guest/check_guest_release_runtime.py build/linux-freedoom.img --doom-only --key-pause 1.8 --timeout 4800 --logs build/linux-doom
+
+      - name: Print the runtime results
+        if: always()
+        run: |
+          shopt -s nullglob
+          for log in build/linux-*/*.log tests/user-cupidc-runtime*.log; do
+            echo "$log"
+            tail -60 "$log"
+          done
