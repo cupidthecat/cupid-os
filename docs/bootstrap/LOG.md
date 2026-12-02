@@ -1,5 +1,12 @@
 # Bootstrapping log
 
+## 2026-12-02 — Refresh the audited compiler fixture digest
+
+The frontend checkpoint changed the contract source bytes when it
+corrected two diagnostic paths and a layout line. The regenerated audit
+records the current digest. Windows passed both audit generation and the
+independent drift check.
+
 ## 2026-12-02 — Save and check AC97 audio from a guest smoke
 
 The release checker can capture AC97 in a private WAV file. It waits for

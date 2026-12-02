@@ -42,8 +42,8 @@ WAD. All eleven products matched the hosted build. The release passed
 shell, ISO and Notepad checks on Windows and WSL. [Release build and readback](FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
 
 The editable user project rebuilt twice in Cupid OS. All three programs
-ran and their six objects and executables matched the host. Both guest tool generations matched the host build across 28 objects and five
-executables. The rebuilt CupidBuild also built the user programs and published
+ran and their six objects and executables matched the host. Both guest tool
+generations matched the host build across 28 objects and five executables. The rebuilt CupidBuild also built the user programs and published
 a byte-identical OS release. [Rebuild the guest tools](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
 
 ## Remaining checks
