@@ -38,6 +38,10 @@ PANIC_REASON_RE = re.compile(r"(?m)^\[PANIC\][^\r\n]*")
 PANIC_REASON_GRACE_SECONDS = 1.0
 DEFAULT_SUCCESS_PATTERN = r"JIT execution complete"
 TERMINAL_COMPLETION_PATTERN = r"^\[terminal\] command complete\r?$"
+FRONTIER_HID_READY_PATTERN = (
+    r"\A(?=.*usb_hid: keyboard attached addr=[1-9][0-9]*)"
+    r"(?=.*usb_hid: mouse attached addr=[1-9][0-9]*)"
+)
 KEY_HOLD_MILLISECONDS = 300
 KEY_PAUSE_SECONDS = 0.35
 COMMAND_SETTLE_SECONDS = 1.0
@@ -1529,6 +1533,10 @@ def _frontier_session(
                 "GUI desktop did not boot before timeout"
                 + (f"; {detail}" if detail else "")
             )
+
+        ok, last_data = wait_log(proc, args.log, FRONTIER_HID_READY_PATTERN, args.timeout)
+        if not ok:
+            raise FrontierRuntimeContractError("USB keyboard and mouse were not ready")
 
         mon = connect_monitor(monitor_port, 10.0)
         time.sleep(1.0)

@@ -1043,6 +1043,43 @@ class FrontierRuntimeContractTests(unittest.TestCase):
         self.assertEqual(status, 2)
         launch.assert_not_called()
 
+    def test_frontier_waits_for_both_usb_input_devices_before_typing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            args = gui_terminal_smoke.parse_args([
+                "--image", str(root / "system.img"),
+                "--usb-image", str(root / "usb.img"),
+                "--log", str(root / "serial.log"),
+                "--verify-frontier-runtime",
+            ])
+            process = mock.Mock()
+            process.poll.return_value = None
+            desktop = "Entering desktop environment"
+            keyboard = "[INFO]  usb_hid: keyboard attached addr=2"
+            with (
+                mock.patch.object(gui_terminal_smoke.subprocess, "Popen", return_value=process),
+                mock.patch.object(gui_terminal_smoke, "wait_log", side_effect=[
+                    (True, desktop), (False, f"{desktop}\n{keyboard}"),
+                ]) as wait,
+                mock.patch.object(gui_terminal_smoke, "connect_monitor") as monitor,
+                mock.patch.object(gui_terminal_smoke, "time") as clock,
+                mock.patch.object(gui_terminal_smoke, "stop_qemu"),
+                mock.patch("sys.stderr") as errors,
+            ):
+                status = gui_terminal_smoke._frontier_session(
+                    args, root / "before.ppm", root / "after.ppm",
+                    root / "ac97.wav", root / "speaker.wav",
+                )
+            self.assertEqual(status, 1)
+            monitor.assert_not_called()
+            clock.sleep.assert_not_called()
+            readiness = wait.call_args.args[2]
+            mouse = "[INFO]  usb_hid: mouse attached addr=3"
+            self.assertIsNone(re.search(readiness, keyboard, re.S))
+            self.assertIsNone(re.search(readiness, mouse, re.S))
+            self.assertIsNotNone(re.search(readiness, f"{mouse}\n{keyboard}", re.S))
+            self.assertIn("USB keyboard and mouse were not ready", str(errors.write.call_args_list))
+
     def test_frontier_mode_runs_on_private_disk_copies_and_all_validators(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -1148,6 +1185,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                     "tools.gui_terminal_smoke.wait_log",
                     side_effect=[
                         (True, "Entering desktop environment"),
+                        (True, _frontier_runtime_log()),
                         (True, "Terminal launched"),
                         (False, _frontier_runtime_log()),
                     ],

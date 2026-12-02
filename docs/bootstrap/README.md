@@ -90,8 +90,9 @@ The last two reconstruct the hosted tools from checked seeds. Their reports
 record stage comparisons and behavior checks; they do not prove that the
 complete OS can rebuild itself from inside the guest.
 
-The full QEMU runtime smoke checks each command's expected output and
-waits for Terminal to finish before it types the next command.
+The full QEMU runtime smoke waits for the USB keyboard and mouse before
+opening Terminal. It checks each command's output and waits for Terminal
+to finish before typing the next command.
 
 ## Records
 
