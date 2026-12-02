@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-02 — Retry a busy checked tool launch
+
+A native WSL stage-three launch returned ETXTBSY before CupidC started.
+The runner now retries that error up to three times on the same
+private executable. It counts those waits against the original
+timeout and reports a persistent launch error.
+
+The focused checks cover a successful retry, an exhausted timeout,
+a file that stays busy and an unrelated launch error. They also
+check that the runner removes its private copy. WSL passed all 30 tests in the
+runner and release selection. Windows passed the applicable tests
+with two POSIX skips.
+
 ## 2026-12-02 — Compare the editor release across hosts
 
 The Windows and WSL 200 MiB images match byte for byte at SHA-256

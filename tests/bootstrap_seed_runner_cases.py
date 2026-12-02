@@ -1,6 +1,7 @@
 ## @file
 #  @brief Check WSL invocation, process outcomes, and input drift.
 import contextlib
+import errno
 import io
 import os
 import shutil
@@ -76,6 +77,49 @@ class BootstrapSeedRunnerCases:
 
         self.assertEqual(result.returncode, 0)
         self.assertEqual(reads, [4, 4])
+
+    def test_native_runner_retries_a_busy_executable(self):
+        signature = b"MZ\0\0" if os.name == "nt" else b"\x7fELF"
+        attempts = []
+
+        def launch(command, **kwargs):
+            path = Path(command[0])
+            self.assertEqual(path.read_bytes(), signature + b"payload")
+            attempts.append((path, kwargs["timeout"]))
+            if len(attempts) == 1:
+                raise OSError(errno.ETXTBSY, "text file busy", path)
+            return subprocess.CompletedProcess(command, 0, "ok", "")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            tool = root / "checked-tool"
+            tool.write_bytes(signature + b"payload")
+            with mock.patch("tools.bootstrap_toolchain.subprocess.run", side_effect=launch):
+                result = ToolRunner(root).run(tool, ["--version"], timeout=2)
+
+        self.assertEqual(result.stdout, "ok")
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(attempts[0][0], attempts[1][0])
+        self.assertGreater(attempts[0][1], attempts[1][1])
+        self.assertFalse(attempts[1][0].exists())
+
+    def test_native_runner_limits_busy_retries_and_reports_other_errors(self):
+        signature = b"MZ\0\0" if os.name == "nt" else b"\x7fELF"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            tool = root / "checked-tool"
+            tool.write_bytes(signature)
+            for error, count, timeout in ((errno.ETXTBSY, 4, 2), (errno.EACCES, 1, 2),
+                                          (errno.ETXTBSY, 1, 0)):
+                with self.subTest(error=error, timeout=timeout), mock.patch(
+                    "tools.bootstrap_toolchain.subprocess.run", side_effect=OSError(error, "launch")
+                ) as launch:
+                    with self.assertRaises(OSError) as raised:
+                        ToolRunner(root).run(tool, [], timeout=timeout)
+                    self.assertEqual(raised.exception.errno, error)
+                    self.assertEqual(launch.call_count, count)
+                    staged = Path(launch.call_args.args[0][0])
+                    self.assertFalse(staged.exists())
 
     @unittest.skipUnless(os.name == "nt", "Windows WSL resolution")
     def test_wsl_runner_uses_the_system_copy_with_a_poisoned_path(self):

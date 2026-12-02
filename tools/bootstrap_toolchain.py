@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -707,23 +708,36 @@ class ToolRunner:
             staged_executable = temporary / executable.name
             shutil.copyfile(executable, staged_executable)
             staged_executable.chmod(0o700)
-            try:
-                result = subprocess.run(
-                    [
-                        str(staged_executable),
-                        *[str(argument) for argument in arguments],
-                    ],
-                    cwd=self.working_directory,
-                    text=True,
-                    capture_output=True,
-                    timeout=timeout,
-                )
-            except subprocess.TimeoutExpired:
-                native_image_ran = True
-                raise
-            else:
-                native_image_ran = True
-                return result
+            command = [str(staged_executable), *map(str, arguments)]
+            deadline = time.monotonic() + timeout
+            remaining = timeout
+            busy_delays = iter((0.01, 0.03, 0.06))
+            while True:
+                try:
+                    result = subprocess.run(
+                        command,
+                        cwd=self.working_directory,
+                        text=True,
+                        capture_output=True,
+                        timeout=remaining,
+                    )
+                except subprocess.TimeoutExpired:
+                    native_image_ran = True
+                    raise
+                except OSError as error:
+                    # An executable reported as busy has not started. Retry
+                    # the same private copy within the original launch budget.
+                    delay = next(busy_delays, None)
+                    if (error.errno != errno.ETXTBSY or delay is None or
+                            time.monotonic() + delay >= deadline):
+                        raise
+                    time.sleep(delay)
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0.0:
+                        raise
+                else:
+                    native_image_ran = True
+                    return result
         except BaseException as error:
             operation_error = error
             raise
