@@ -25,6 +25,8 @@ from tools.cupidc_kernel_compile import (
     COMPILER_PROFILE_ARGUMENTS,
     COMPILER_PROFILE_SOURCES,
     _kernel_input_paths,
+    _profile_header_paths,
+    _source_path,
 )
 from tools.gui_terminal_smoke import PANIC_RE
 
@@ -57,12 +59,24 @@ def profile_options(profile: str) -> list[str]:
     return lines
 
 
+def project_input_paths(root: Path, sources: dict[str, str]) -> set[Path]:
+    paths = set()
+    scanned = set()
+    for source, profile in sources.items():
+        if profile == "kernel":
+            paths.update(_kernel_input_paths(root, source, profile))
+            continue
+        # Each Doom profile shares its include roots across translation units.
+        if profile not in scanned:
+            paths.update(_profile_header_paths(root, profile))
+            scanned.add(profile)
+        resolved, _ = _source_path(root, Path(source), profile)
+        paths.add(resolved)
+    return paths
+
+
 def publish_profile_iso(iso: Path, root: Path, sources: list[str], profile: str) -> None:
-    files = {
-        path.relative_to(root)
-        for source in sources
-        for path in _kernel_input_paths(root, source, profile)
-    }
+    files = {path.relative_to(root) for path in project_input_paths(root, dict.fromkeys(sources, profile))}
     dirs = {parent for path in files for parent in path.parents if parent != Path(".")}
     members = sorted(dirs, key=lambda path: (len(path.parts), path.as_posix())) + sorted(files)
     result = publish_source_iso(

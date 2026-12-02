@@ -15,14 +15,13 @@ from check_guest_asset_bundle import production_assets
 from check_guest_install_runtime import INSTALL_HEADERS, installation_jobs
 from check_guest_kernel_link import production_objects
 from check_guest_kernel_plan import execute_kernel_plan
-from check_guest_profile_runtime import SOURCE_PROFILES, profile_options
+from check_guest_profile_runtime import SOURCE_PROFILES, profile_options, project_input_paths
 from check_guest_raw_assembly_runtime import RAW_PRODUCTS, TRAMPOLINE_OBJECT
 from check_guest_runtime import BUILD, ROOT, build_plan_manifest, create_disk, read_disk_file, run_host_tool, write_homefs
 from check_guest_toolchain_project import toolchain_project_files
 from check_guest_user_runtime import USER_PROJECT_FILES
 from source_iso import publish_source_iso
 from guest_toolchain_sources import job_contents
-from tools.cupidc_kernel_compile import _kernel_input_paths
 from tools.hostbuild_disk import StageFile
 
 
@@ -176,13 +175,9 @@ def source_plan(root: Path, temporary_objects: bool, *, installed_tree: bool = F
     add_lists("asset-list", "asset", asset_objects,
               lambda mode: (mode, source_root if installed_tree else ASSET_ROOT))
 
-    compiled_objects = []
-    for source, profile in SOURCE_PROFILES.items():
-        obj = object_name(source)
-        if obj not in aliases:
-            continue
-        files.update(path.relative_to(root) for path in _kernel_input_paths(root, source, profile))
-        compiled_objects.append((profile, f"/{source}", output(obj)))
+    selected = {source: profile for source, profile in SOURCE_PROFILES.items() if object_name(source) in aliases}
+    files.update(path.relative_to(root) for path in project_input_paths(root, selected))
+    compiled_objects = [(profile, f"/{source}", output(object_name(source))) for source, profile in selected.items()]
     add_lists("compile-list", "source", compiled_objects,
               lambda profile: (*source_option, *profile_options(profile), "sources"))
 

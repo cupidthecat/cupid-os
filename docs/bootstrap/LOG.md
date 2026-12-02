@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-02 — Collect shared Doom headers once per guest source plan
+
+Preparing a guest source disk scanned the same Doom include directories
+for each translation unit. The preparer now scans each of the two Doom
+profiles once per plan and checks every selected source. Kernel files
+still use their individual frozen include lists.
+
+On Windows, collecting the inputs for all 240 translation units took
+2.215 seconds, down from 60.284. Both methods returned the same 614
+files. The complete 384 MiB disk matched the earlier work disk byte for
+byte. The regression test also checks a newly added header and a missing
+source on a later preparation.
+
 ## 2026-12-01 — Install the guest toolchain project on the work disk
 
 The toolchain project under `bootstrap/guest/selfhost` compiles 28

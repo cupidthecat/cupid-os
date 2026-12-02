@@ -14,8 +14,34 @@ GUEST_TOOLS = Path(__file__).resolve().parents[1] / "bootstrap" / "guest"
 with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
     import check_guest_disk_runtime as disk_runtime
     import check_guest_kernel_plan as kernel_plan
+    import check_guest_profile_runtime as profiles
     import check_guest_release_runtime as release_runtime
     import check_guest_source_plan as guest_plan
+    from tools.cupidc_kernel_compile import KernelCompileError
+
+
+class GuestProfileInputTests(unittest.TestCase):
+    def test_profile_reads_shared_headers_once_and_checks_each_selected_source(self):
+        sources = {"a.cc": "fixture", "b.cc": "fixture"}
+        with (tempfile.TemporaryDirectory() as directory,
+              patch.dict(profiles.COMPILER_PROFILE_ARGUMENTS, fixture=("-I", "/include")),
+              patch.dict(profiles.COMPILER_PROFILE_SOURCES, fixture=tuple(sources))):
+            root = Path(directory).resolve()
+            headers = root / "include"
+            headers.mkdir()
+            header = headers / "shared.h"
+            header.write_bytes(b"")
+            for name in sources:
+                (root / name).write_bytes(b"")
+            with patch.object(profiles, "_profile_header_paths", wraps=profiles._profile_header_paths) as scan:
+                self.assertEqual(profiles.project_input_paths(root, sources), {header, root / "a.cc", root / "b.cc"})
+                scan.assert_called_once_with(root, "fixture")
+            added = headers / "extra.inc"
+            added.write_bytes(b"")
+            self.assertIn(added, profiles.project_input_paths(root, sources))
+            (root / "b.cc").unlink()
+            with self.assertRaisesRegex(KernelCompileError, "b.cc"):
+                profiles.project_input_paths(root, sources)
 
 
 class GuestReleaseRuntimeTests(unittest.TestCase):
@@ -98,9 +124,9 @@ class GuestSourcePlanTests(unittest.TestCase):
             production_objects=lambda root: self.objects,
             production_assets=lambda root: {"bin/readme.o": ("bin/readme.txt", "wrap")},
             installation_jobs=lambda root: {self.install: f"/home/{self.install}\nbin\n".encode("ascii")},
-            _kernel_input_paths=lambda root, source, profile: [
-                root / source, root / Path(source).with_suffix(".h")
-            ],
+            project_input_paths=lambda root, sources: {
+                path for source in sources for path in (root / source, root / Path(source).with_suffix(".h"))
+            },
             profile_options=lambda profile: (f"define {profile}",),
         )
         mocks.start()
