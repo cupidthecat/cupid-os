@@ -802,8 +802,10 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
         jit_end = _function_source(shell, "shell_jit_program_end")
         self.assertLess(
             jit_end.index("gfx2d_icons_release_process_callbacks"),
-            jit_end.index("memcpy((void *)jit_stack[d].code_address"),
+            jit_end.index("shell_jit_restore_previous()"),
         )
+        restore = _function_source(shell, "shell_jit_restore_previous")
+        self.assertLess(restore.index("memcpy("), restore.index("process_unblock("))
         jit_start = _function_source(shell, "shell_jit_program_start_regions")
         self.assertIn("gfx2d_icons_process_owns_callbacks", jit_start)
         cleanup = _function_source(process, "process_cleanup_resources_locked")

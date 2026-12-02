@@ -22,11 +22,23 @@
 #define ELF_LOAD_ADDR CC_AOT_CODE_BASE
 #define ELF_DATA_ADDR CC_AOT_DATA_BASE
 
-/* Page alignment */
-#define ELF_PAGE_ALIGN 0x1000u
+/* Keep writing while a filesystem accepts only part of a chunk. */
+static int write_elf_bytes(int fd, const void *data, uint32_t size) {
+    const uint8_t *bytes = (const uint8_t *)data;
+    while (size != 0u) {
+        int written = vfs_write(fd, bytes, size);
+        if (written < 0)
+            return written;
+        if (written == 0 || (uint32_t)written > size)
+            return VFS_EIO;
+        bytes += written;
+        size -= (uint32_t)written;
+    }
+    return 0;
+}
 
 int cc_write_elf(cc_state_t *cc, const char *path) {
-    if (!path || cc->code_pos == 0)
+    if (!cc || !path || cc->code_pos == 0)
         return -1;
 
     /*
@@ -45,7 +57,6 @@ int cc_write_elf(cc_state_t *cc, const char *path) {
     /* Align data offset to 4 bytes */
     data_offset = (data_offset + 3) & ~3u;
     uint32_t data_size = cc->data_pos;
-    uint32_t headers_size = 52 + 32 * (data_size > 0 ? 2 : 1);
     uint32_t total_file_size = data_offset + data_size;
 
     /* Virtual addresses */
@@ -104,40 +115,23 @@ int cc_write_elf(cc_state_t *cc, const char *path) {
         return fd;
     }
 
-    /* Write ELF header */
-    vfs_write(fd, &ehdr, sizeof(ehdr));
+    uint8_t header[0x80] = {0};
+    memcpy(header, &ehdr, sizeof(ehdr));
+    memcpy(header + sizeof(ehdr), &phdr_code, sizeof(phdr_code));
+    if (data_size > 0)
+        memcpy(header + sizeof(ehdr) + sizeof(phdr_code), &phdr_data, sizeof(phdr_data));
 
-    /* Write program headers */
-    vfs_write(fd, &phdr_code, sizeof(phdr_code));
-    if (data_size > 0) {
-        vfs_write(fd, &phdr_data, sizeof(phdr_data));
-    }
-
-    /* Pad to code_offset */
-    uint32_t current = headers_size;
-    while (current < code_offset) {
-        uint8_t zero = 0;
-        vfs_write(fd, &zero, 1);
-        current++;
-    }
-
-    /* Write code section */
-    vfs_write(fd, cc->code, code_size);
-    current += code_size;
-
-    /* Pad to data_offset */
-    while (current < data_offset) {
-        uint8_t zero = 0;
-        vfs_write(fd, &zero, 1);
-        current++;
-    }
-
-    /* Write data section */
-    if (data_size > 0) {
-        vfs_write(fd, cc->data, data_size);
-    }
-
-    vfs_close(fd);
+    const uint8_t padding[3] = {0};
+    int result = write_elf_bytes(fd, header, code_offset);
+    if (result == 0)
+        result = write_elf_bytes(fd, cc->code, code_size);
+    if (result == 0)
+        result = write_elf_bytes(fd, padding, data_offset - code_offset - code_size);
+    if (result == 0 && data_size > 0)
+        result = write_elf_bytes(fd, cc->data, data_size);
+    int close_result = vfs_close(fd);
+    if (result < 0 || close_result < 0)
+        return result < 0 ? result : close_result;
 
     serial_printf("[cupidc] Wrote ELF: %s (%u bytes code, %u bytes data, "
                   "entry=0x%x, total=%u bytes)\n",

@@ -120,6 +120,10 @@ static struct {
 
 static int jit_stack_depth = 0;
 static uint32_t jit_owner_pid = 0;
+/* While the old owner's CPU switches out, the requester temporarily drops
+ * the BKL. Both slots are cleared on exit or reap before either PID is reused. */
+static uint32_t jit_requester_pid = 0;
+static uint32_t jit_parking_pid = 0;
 static uint32_t jit_code_address = 0;
 static uint32_t jit_code_bytes = 0;
 static uint32_t jit_data_address = 0;
@@ -4183,6 +4187,70 @@ char shell_jit_program_pollchar(void) {
     return c;
 }
 
+static bool jit_region_overlaps(uint32_t address, uint32_t size, uint32_t start, uint32_t end) {
+    return size != 0u && address < end && start < address + size;
+}
+
+bool shell_jit_uses_region(uint32_t start, uint32_t end) {
+    if (jit_regions_active &&
+        (jit_region_overlaps(jit_code_address, jit_code_bytes, start, end) ||
+         jit_region_overlaps(jit_data_address, jit_data_bytes, start, end)))
+        return true;
+    for (int i = 0; i < jit_stack_depth; i++) {
+        if (jit_region_overlaps(jit_stack[i].code_address, jit_stack[i].code_bytes, start, end) ||
+            jit_region_overlaps(jit_stack[i].data_address, jit_stack[i].data_bytes, start, end))
+            return true;
+    }
+    return false;
+}
+
+static void shell_jit_cancel_park(void) {
+    if (jit_parking_pid != 0)
+        process_unblock(jit_parking_pid);
+    jit_parking_pid = 0;
+    jit_requester_pid = 0;
+}
+
+/* Enter and return with the BKL held. Only a detached owner can be copied.
+ * It cannot install new callbacks while we check its existing graphics state. */
+static bool shell_jit_park_owner(uint32_t requester) {
+    uint32_t owner = jit_owner_pid;
+    if (requester == 0 || owner == 0 || this_cpu()->bkl_depth != 1u ||
+        percpu_in_interrupt(this_cpu()))
+        return false;
+    jit_requester_pid = requester;
+    jit_parking_pid = owner;
+    process_park_result_t state = process_park_jit_owner(owner);
+    uint32_t start_ms = timer_get_uptime_ms();
+    while (state == PROCESS_PARK_PENDING && timer_get_uptime_ms() - start_ms < 1000u) {
+        bkl_unlock();
+        process_yield();
+        bkl_lock();
+        if (jit_requester_pid != requester || jit_parking_pid != owner)
+            return false;
+        state = process_park_jit_owner(owner);
+    }
+    while (state == PROCESS_PARK_DETACHED) {
+        /* The parked task could hold the graphics writer gate. It cannot
+         * release the gate while we wait, so all queries must be nonblocking. */
+        int graphics = gfx2d_try_process_owns_render_state(owner);
+        if (graphics == 0)
+            graphics = gfx2d_icons_try_process_owns_callbacks(owner);
+        if (graphics == 0)
+            return true;
+        if (graphics > 0 || timer_get_uptime_ms() - start_ms >= 1000u)
+            break;
+        bkl_unlock();
+        process_yield();
+        bkl_lock();
+        if (jit_requester_pid != requester || jit_parking_pid != owner)
+            return false;
+        state = process_park_jit_owner(owner);
+    }
+    shell_jit_cancel_park();
+    return false;
+}
+
 int shell_jit_program_start_regions(const char *name, uint32_t code_address, uint32_t code_bytes,
                                     uint32_t data_address, uint32_t data_bytes) {
     uint32_t code_end;
@@ -4199,19 +4267,45 @@ int shell_jit_program_start_regions(const char *name, uint32_t code_address, uin
         serial_printf("[shell] JIT start rejected overlapping memory regions\n");
         return 0;
     }
-    if (jit_regions_active && jit_owner_pid == current_pid &&
-        (gfx2d_process_owns_render_state(current_pid) ||
-         gfx2d_icons_process_owns_callbacks(current_pid))) {
-        serial_printf("[shell] JIT start rejected nested graphics owner\n");
+    bkl_lock();
+    if (jit_regions_active && jit_owner_pid == current_pid && jit_requester_pid == 0) {
+        /* These queries may wait for a callback. Drop the scheduler lock. */
+        bkl_unlock();
+        bool owns_graphics = gfx2d_process_owns_render_state(current_pid) ||
+                             gfx2d_icons_process_owns_callbacks(current_pid);
+        bkl_lock();
+        if (jit_regions_active && jit_owner_pid == current_pid && owns_graphics) {
+            bkl_unlock();
+            serial_printf("[shell] JIT start rejected nested graphics owner\n");
+            return 0;
+        }
+    }
+    if (jit_requester_pid != 0) {
+        bkl_unlock();
         return 0;
     }
 
     /* If a JIT program is already loaded, push its state onto the stack */
     if (jit_regions_active) {
         if (jit_stack_depth >= JIT_STACK_MAX) {
+            bkl_unlock();
             serial_printf("[shell] JIT stack push failed: maximum depth reached\n");
             return 0;
         }
+        if (jit_owner_pid != current_pid && !shell_jit_park_owner(current_pid)) {
+            bkl_unlock();
+            serial_printf("[shell] JIT owner is unavailable for a snapshot\n");
+            return 0;
+        }
+    }
+    if (process_runtime_image_busy(code_address, code_end) ||
+        process_runtime_image_busy(data_address, data_end)) {
+        shell_jit_cancel_park();
+        bkl_unlock();
+        serial_printf("[shell] JIT start rejected busy executable arena\n");
+        return 0;
+    }
+    if (jit_regions_active) {
         int d = jit_stack_depth;
         int j = 0;
         while (jit_program_name[j]) {
@@ -4238,6 +4332,8 @@ int shell_jit_program_start_regions(const char *name, uint32_t code_address, uin
                 kfree(jit_stack[d].saved_data);
                 jit_stack[d].saved_data = NULL;
             }
+            shell_jit_cancel_park();
+            bkl_unlock();
             serial_printf("[shell] JIT stack push failed: insufficient memory to snapshot %s\n",
                           jit_program_name);
             return 0;
@@ -4245,14 +4341,10 @@ int shell_jit_program_start_regions(const char *name, uint32_t code_address, uin
         memcpy(jit_stack[d].saved_code, (void *)jit_code_address, jit_code_bytes);
         memcpy(jit_stack[d].saved_data, (void *)jit_data_address, jit_data_bytes);
 
-        /* Block the process that owns the JIT region so the scheduler
-         * won't dispatch it while a different program's code is loaded
-         * there.  It will be unblocked when the pop restores its code.*/
         jit_stack[d].owner_pid = jit_owner_pid;
-        if (jit_owner_pid != 0) {
-            process_block(jit_owner_pid);
-        }
-
+        /* The saved frame now owns the pause until it is restored or reaped. */
+        jit_requester_pid = 0;
+        jit_parking_pid = 0;
         jit_stack_depth++;
         serial_printf("[shell] JIT stack push depth=%d saved %s (blocked PID %u)\n",
                       jit_stack_depth, jit_stack[d].name, jit_owner_pid);
@@ -4290,6 +4382,7 @@ int shell_jit_program_start_regions(const char *name, uint32_t code_address, uin
         }
     }
     jit_program_name[i] = '\0';
+    bkl_unlock();
     return 1;
 }
 
@@ -4298,11 +4391,7 @@ int shell_jit_program_start(const char *name) {
                                            CC_MAX_DATA);
 }
 
-void shell_jit_program_end(void) {
-    /* Callback pointers can refer into the JIT arena. Make them unreachable
-     * before a nested pop restores different code into that arena. */
-    gfx2d_icons_release_process_callbacks(process_get_current_pid());
-
+static void shell_jit_restore_previous(void) {
     /* Pop previous JIT state if we nested */
     if (jit_stack_depth > 0) {
         jit_stack_depth--;
@@ -4355,6 +4444,19 @@ void shell_jit_program_end(void) {
         jit_program_killed = 0;
         jit_program_name[0] = '\0';
     }
+}
+
+void shell_jit_program_end(void) {
+    /* Callback pointers can refer into the JIT arena. Make them unreachable
+     * before a nested pop restores different code into that arena. */
+    gfx2d_icons_release_process_callbacks(process_get_current_pid());
+
+    bkl_lock();
+    if (jit_parking_pid != 0 && jit_owner_pid == jit_parking_pid)
+        shell_jit_cancel_park();
+    shell_jit_restore_previous();
+
+    bkl_unlock();
 
     /* A JIT can bypass both paint and fullscreen teardown on return. */
     gui_release_process_paint(process_get_current_pid());
@@ -4394,6 +4496,7 @@ void shell_jit_program_kill(void) {
 }
 
 void shell_jit_program_kill_at(int index) {
+    bkl_lock();
     if (index >= 0 && index < jit_stack_depth) {
         uint32_t owner_pid = jit_stack[index].owner_pid;
 
@@ -4419,6 +4522,7 @@ void shell_jit_program_kill_at(int index) {
         jit_program_killed = 1;
         jit_program_interrupted = 1;
     }
+    bkl_unlock();
 }
 
 int shell_jit_program_was_killed(void) {
@@ -4439,6 +4543,8 @@ void shell_jit_discard_by_owner(uint32_t pid) {
     if (pid == 0)
         return;
 
+    if (pid == jit_requester_pid || pid == jit_parking_pid)
+        shell_jit_cancel_park();
     for (int i = 0; i < jit_stack_depth;) {
         if (jit_stack[i].owner_pid == pid) {
             if (jit_stack[i].saved_code) {
@@ -4459,14 +4565,8 @@ void shell_jit_discard_by_owner(uint32_t pid) {
         i++;
     }
 
-    if (jit_owner_pid == pid) {
-        jit_owner_pid = 0;
-        shell_jit_clear_active_regions();
-        jit_program_running = 0;
-        jit_program_killed = 1;
-        jit_program_interrupted = 1;
-        jit_program_name[0] = '\0';
-    }
+    if (jit_owner_pid == pid)
+        shell_jit_restore_previous();
 }
 
 void shell_gui_handle_key(uint8_t scancode, char character) {

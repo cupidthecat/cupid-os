@@ -207,6 +207,8 @@ uint32_t gfx2d_fullscreen_release_all(void);
 void gfx2d_release_process_ownership(uint32_t pid);
 /* Bounded teardown for a quiescent, unreused dead PID; zero defers reaping. */
 int gfx2d_try_release_process_ownership(uint32_t pid);
+/* Returns -1 while the graphics handoff state is busy. */
+int gfx2d_try_process_owns_render_state(uint32_t pid);
 int gfx2d_process_owns_render_state(uint32_t pid);
 int gfx2d_fullscreen_active(void); /* returns 1 if fullscreen mode is active */
 int gfx2d_should_quit(void);        /* returns 1 if program was killed via ps/kill */

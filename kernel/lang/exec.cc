@@ -413,10 +413,13 @@ int elf_exec(const char *path, const char *proc_name) {
             return VFS_ENOSPC;
         }
     } else {
-        image.base = plan.page_base;
-        image.size = plan.page_size;
-        image.ownership = PROCESS_IMAGE_PERMANENT;
-        image.lease_generation = 0u;
+        process_image_ownership_t ownership = plan.region->kind == ELF_IMAGE_CUPIDC
+            ? PROCESS_IMAGE_CUPIDC_LEASE : PROCESS_IMAGE_CUPIDASM_LEASE;
+        if (!process_image_claim(&image, ownership)) {
+            kfree(staging);
+            serial_printf("[elf] %s executable arena is busy for %s\n", plan.region->name, path);
+            return VFS_ENOSPC;
+        }
     }
 
     memcpy((void *)plan.page_base, staging, plan.page_size);

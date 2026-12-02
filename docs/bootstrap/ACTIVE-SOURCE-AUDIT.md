@@ -34,7 +34,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupid_c_program` | 108 | 22357 |
 | `cupid_c_runtime_header` | 4 | 731 |
 | `cupidasm` | 7 | 10320 |
-| `cupidc` | 8 | 20059 |
+| `cupidc` | 8 | 20053 |
 | `cupiddis` | 5 | 5949 |
 | `doom_port` | 7 | 3450 |
 | `driver` | 22 | 4173 |
@@ -42,13 +42,13 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `generated_symbol_table` | 1 | 0 |
 | `kernel_assembly` | 3 | 536 |
 | `kernel_audio` | 14 | 4164 |
-| `kernel_core` | 17 | 4352 |
+| `kernel_core` | 17 | 4346 |
 | `kernel_cpu` | 19 | 3230 |
 | `kernel_crypto` | 40 | 5431 |
 | `kernel_fs` | 27 | 7998 |
-| `kernel_gfx` | 29 | 14208 |
+| `kernel_gfx` | 29 | 14225 |
 | `kernel_gui` | 28 | 12525 |
-| `kernel_lang` | 20 | 11055 |
+| `kernel_lang` | 20 | 11160 |
 | `kernel_mm` | 7 | 1338 |
 | `kernel_network` | 20 | 4057 |
 | `kernel_smp` | 14 | 1287 |
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1533 |
 | `asm.relocation` | 1 | 95 |
-| `c.control` | 12 | 97174 |
+| `c.control` | 12 | 97225 |
 | `c.declaration` | 1 | 34 |
-| `c.declarator` | 4 | 3876 |
-| `c.expression` | 2 | 6738 |
+| `c.declarator` | 4 | 3877 |
+| `c.expression` | 2 | 6747 |
 | `c.extension` | 20 | 428 |
-| `c.initializer` | 1 | 654 |
-| `c.preprocessor` | 18 | 8851 |
-| `c.qualifier` | 2 | 19079 |
-| `c.storage` | 4 | 11460 |
-| `c.type` | 15 | 64810 |
+| `c.initializer` | 1 | 664 |
+| `c.preprocessor` | 18 | 8850 |
+| `c.qualifier` | 2 | 19083 |
+| `c.storage` | 4 | 11465 |
+| `c.type` | 15 | 64830 |
 | `cupid_c.declaration` | 1 | 3 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -225,8 +225,8 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `tests/fixtures/ed/commands.cc` | `cupid_c` | `not_reached` | 68 | not reachable from the supported Make target or include closure |
 | `tests/fixtures/notepad/document.cc` | `cupid_c` | `not_reached` | 85 | not reachable from the supported Make target or include closure |
 | `tests/kernel_contract_support/percpu.h` | `c_header` | `not_reached` | 43 | not reachable from the supported Make target or include closure |
-| `tests/kernel_exec_contract.c` | `c` | `host_fixture` | 663 | native kernel behavior fixture compiled by the host test harness |
-| `tests/kernel_process_contract.c` | `c` | `host_fixture` | 1091 | native kernel behavior fixture compiled by the host test harness |
+| `tests/kernel_exec_contract.c` | `c` | `host_fixture` | 681 | native kernel behavior fixture compiled by the host test harness |
+| `tests/kernel_process_contract.c` | `c` | `host_fixture` | 1148 | native kernel behavior fixture compiled by the host test harness |
 | `tests/support/windows_i386_oracle.cc` | `cupid_c` | `not_reached` | 181 | not reachable from the supported Make target or include closure |
 | `tests/support/windows_i386_stack.S` | `assembly` | `not_reached` | 19 | not reachable from the supported Make target or include closure |
 | `tests/usb_ehci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 212 | native EHCI shutdown fixture compiled by the host test harness |

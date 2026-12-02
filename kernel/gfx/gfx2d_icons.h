@@ -125,6 +125,8 @@ uint32_t gfx2d_icons_generation(void);
  * restoring or reclaiming the owning process image. The try variant is for
  * the quiescent process reaper and returns zero when another writer owns the
  * graphics registry. */
+/* Returns -1 while the graphics writer gate is busy. */
+int  gfx2d_icons_try_process_owns_callbacks(uint32_t pid);
 int  gfx2d_icons_process_owns_callbacks(uint32_t pid);
 void gfx2d_icons_release_process_callbacks(uint32_t pid);
 int  gfx2d_icons_try_release_process_callbacks(uint32_t pid);

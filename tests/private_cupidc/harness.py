@@ -306,6 +306,7 @@ class PrivateCupidCHarness(unittest.TestCase):
                 #define O_WRONLY 0x0001
                 #define O_CREAT 0x0100
                 #define O_TRUNC 0x0200
+                #define VFS_EIO (-5)
                 int vfs_open(const char *path, uint32_t flags);
                 int vfs_close(int fd);
                 int vfs_write(int fd, const void *buffer, uint32_t count);
@@ -364,19 +365,35 @@ class PrivateCupidCHarness(unittest.TestCase):
                 }
 
                 int vfs_write(int fd, const void *buffer, uint32_t count) {
+                  const char *mode = getenv("CUPID_TEST_AOT_WRITE");
                   size_t written;
                   if (fd != 3 || aot_output == NULL)
                     return -1;
+                  if (mode != NULL) {
+                    if (strcmp(mode, "partial") == 0 && count > 5u)
+                      count = 5u;
+                    if (ftell(aot_output) >= 128L) {
+                      if (strcmp(mode, "stalled") == 0)
+                        return 0;
+                      if (strcmp(mode, "overreported") == 0)
+                        return (int)count + 1;
+                      if (strcmp(mode, "write-error") == 0)
+                        return -1;
+                    }
+                  }
                   written = fwrite(buffer, 1u, (size_t)count, aot_output);
                   return written == (size_t)count ? (int)written : -1;
                 }
 
                 int vfs_close(int fd) {
+                  const char *mode = getenv("CUPID_TEST_AOT_WRITE");
                   int result;
                   if (fd != 3 || aot_output == NULL)
                     return -1;
                   result = fclose(aot_output);
                   aot_output = NULL;
+                  if (mode != NULL && strcmp(mode, "close-error") == 0)
+                    return -1;
                   return result == 0 ? 0 : -1;
                 }
 
@@ -1055,7 +1072,7 @@ class PrivateCupidCHarness(unittest.TestCase):
             raise AssertionError(result.stdout + result.stderr)
         return executable
 
-    def _compile(self, root, source, *, repl=False, aot=False):
+    def _compile(self, root, source, *, repl=False, aot=False, aot_write=None):
         source_path = root / "fixture.cc"
         code_path = root / ("program.elf" if aot else "code.bin")
         data_path = root / "data.bin"
@@ -1070,9 +1087,14 @@ class PrivateCupidCHarness(unittest.TestCase):
             command.append("--aot")
         elif repl:
             command.append("--repl")
+        env = os.environ.copy()
+        env.pop("CUPID_TEST_AOT_WRITE", None)
+        if aot_write is not None:
+            env["CUPID_TEST_AOT_WRITE"] = aot_write
         result = subprocess.run(
             command,
             cwd=REPO_ROOT,
+            env=env,
             text=True,
             capture_output=True,
             check=False,

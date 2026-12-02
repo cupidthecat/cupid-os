@@ -1236,6 +1236,15 @@ uint32_t gfx2d_icons_generation(void) {
     return result;
 }
 
+int gfx2d_icons_try_process_owns_callbacks(uint32_t pid) {
+    int lease = gfx2d_shared_writer_try_begin();
+    if (lease == 0)
+        return -1;
+    int result = gfx2d_icons_process_owns_callbacks_locked(pid);
+    gfx2d_shared_writer_end(lease);
+    return result;
+}
+
 int gfx2d_icons_process_owns_callbacks(uint32_t pid) {
     int writer_lease = gfx2d_shared_writer_begin();
     int result = gfx2d_icons_process_owns_callbacks_locked(pid);

@@ -3,6 +3,9 @@
 
 """Private compiler execution contracts, grouped by language feature."""
 
+import tempfile
+from pathlib import Path
+
 from tests.private_cupidc.harness import PrivateCupidCHarness
 from tests.private_cupidc.integers_1 import Integers1Cases
 from tests.private_cupidc.storage_1 import Storage1Cases
@@ -34,4 +37,22 @@ class PrivateCupidCCallAbiTests(
     Repl1Cases,
     PrivateCupidCHarness,
 ):
-    pass
+    def test_aot_writer_retries_short_writes_and_preserves_the_elf_bytes(self):
+        source = "int main() { return 42; }"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            reference, output, _ = self._compile(root, source, aot=True)
+            self.assertEqual(reference.returncode, 0, reference.stderr)
+            expected = output.read_bytes()
+            result, output, _ = self._compile(root, source, aot=True, aot_write="partial")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(output.read_bytes(), expected)
+
+    def test_aot_writer_reports_failed_stalled_and_unclosed_output(self):
+        source = "int main() { return 42; }"
+        for mode in ("write-error", "stalled", "overreported", "close-error"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                result, _, _ = self._compile(
+                    Path(temporary), source, aot=True, aot_write=mode,
+                )
+                self.assertEqual(result.returncode, 67, result.stderr)

@@ -2809,15 +2809,19 @@ int gfx2d_try_release_process_ownership(uint32_t pid) {
     return gfx2d_release_process_ownership_with_budget(pid, &budget);
 }
 
-int gfx2d_process_owns_render_state(uint32_t pid) {
-    int owns_state;
-    uint32_t eflags;
+int gfx2d_try_process_owns_render_state(uint32_t pid) {
     if (pid == 0u || pid == 0xFFFFFFFFu)
         return 0;
+    uint32_t eflags = g2d_handoff_save_and_cli();
+    int owns_state = gfx2d_handoff_owner_has_state(&g2d_handoff, pid + 1u);
+    g2d_handoff_restore_if(eflags);
+    return owns_state;
+}
+
+int gfx2d_process_owns_render_state(uint32_t pid) {
+    int owns_state;
     do {
-        eflags = g2d_handoff_save_and_cli();
-        owns_state = gfx2d_handoff_owner_has_state(&g2d_handoff, pid + 1u);
-        g2d_handoff_restore_if(eflags);
+        owns_state = gfx2d_try_process_owns_render_state(pid);
         if (owns_state < 0)
             __asm__ volatile("pause");
     } while (owns_state < 0);

@@ -106,6 +106,8 @@ char shell_jit_program_pollchar(void);
  * @return 1 on success, 0 on failure (e.g., unable to snapshot nested JIT state).
 */
 int shell_jit_program_start(const char *name);
+/* Called under the BKL before an ELF loader writes to a reserved region. */
+bool shell_jit_uses_region(uint32_t start, uint32_t end);
 
 /**
  * Mark that a JIT program with explicitly placed code/data regions is about

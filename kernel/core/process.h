@@ -39,9 +39,10 @@ typedef enum {
 
 typedef enum {
     PROCESS_IMAGE_NONE = 0,
-    PROCESS_IMAGE_PERMANENT,
+    PROCESS_IMAGE_CUPIDC_LEASE,
     PROCESS_IMAGE_EXTERNAL_LEASE,
-    PROCESS_IMAGE_COMPILER_LEASE
+    PROCESS_IMAGE_COMPILER_LEASE,
+    PROCESS_IMAGE_CUPIDASM_LEASE
 } process_image_ownership_t;
 
 /* A process image descriptor is consumed only after successful process
@@ -155,6 +156,9 @@ uint32_t process_create_with_arg_image_ex(void (*entry_point)(void),
  * On success, initializes image with the permanent arena and an exclusive
  * lease.  The descriptor must be consumed by process creation or discarded.
  */
+bool process_image_claim(process_image_t *image, process_image_ownership_t ownership);
+/* The JIT checks both ranges while holding the BKL before publishing its frame. */
+bool process_runtime_image_busy(uint32_t start, uint32_t end);
 bool process_external_image_claim(process_image_t *image);
 bool process_compiler_image_claim(process_image_t *image);
 
@@ -286,26 +290,16 @@ void process_start_scheduler(void);
 */
 uint32_t process_register_current(const char *name);
 
-/**
- * process_block - Suspend a READY process so the scheduler skips it
- *
- * Sets the process state to PROCESS_BLOCKED.  The process will not be
- * scheduled until process_unblock() is called.  Safe to call on a
- * process that is already blocked or terminated (no-op in those cases).
- *
- * @pid: PID of the process to block (must not be 0 or 1/idle)
-*/
-void process_block(uint32_t pid);
+/* Called with the scheduler lock held. A remote owner becomes safe to copy
+ * only after its CPU has switched to another stack. */
+typedef enum {
+    PROCESS_PARK_REJECTED,
+    PROCESS_PARK_PENDING,
+    PROCESS_PARK_DETACHED
+} process_park_result_t;
+process_park_result_t process_park_jit_owner(uint32_t pid);
 
-/**
- * process_unblock - Return a blocked process to the READY state
- *
- * Transitions the process from PROCESS_BLOCKED back to PROCESS_READY
- * so the scheduler will dispatch it again.  No-op if the process is
- * not currently blocked (e.g. already terminated or running).
- *
- * @pid: PID of the process to unblock
-*/
+/* Resume a parked owner, including cancellation before its CPU detaches. */
 void process_unblock(uint32_t pid);
 
 const char *process_domain_name(process_domain_t domain);

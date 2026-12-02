@@ -79,11 +79,15 @@ typedef struct {
     uint32_t next_generation;
 } process_image_lease_t;
 
-static process_image_lease_t external_image_lease = {
-    .base = EXTERNAL_EXEC_ARENA_START, .end = EXTERNAL_EXEC_ARENA_END, .name = "external"
-};
-static process_image_lease_t compiler_image_lease = {
-    .base = COMPILER_EXEC_ARENA_START, .end = COMPILER_EXEC_ARENA_END, .name = "compiler"
+static process_image_lease_t image_leases[] = {
+    [PROCESS_IMAGE_CUPIDC_LEASE] = {
+        .base = CUPIDC_EXEC_ARENA_START, .end = CUPIDC_EXEC_ARENA_END, .name = "CupidC"},
+    [PROCESS_IMAGE_EXTERNAL_LEASE] = {
+        .base = EXTERNAL_EXEC_ARENA_START, .end = EXTERNAL_EXEC_ARENA_END, .name = "external"},
+    [PROCESS_IMAGE_COMPILER_LEASE] = {
+        .base = COMPILER_EXEC_ARENA_START, .end = COMPILER_EXEC_ARENA_END, .name = "compiler"},
+    [PROCESS_IMAGE_CUPIDASM_LEASE] = {
+        .base = CUPIDASM_EXEC_ARENA_START, .end = CUPIDASM_EXEC_ARENA_END, .name = "CupidASM"}
 };
 
 typedef struct compiler_allocation {
@@ -201,16 +205,14 @@ static uint32_t find_free_slot(void) {
 }
 
 static process_image_lease_t *process_image_lease(process_image_ownership_t ownership) {
-    if (ownership == PROCESS_IMAGE_EXTERNAL_LEASE)
-        return &external_image_lease;
-    if (ownership == PROCESS_IMAGE_COMPILER_LEASE)
-        return &compiler_image_lease;
-    return NULL;
+    if ((uint32_t)ownership == 0u || (uint32_t)ownership >= sizeof(image_leases) / sizeof(image_leases[0]))
+        return NULL;
+    return &image_leases[ownership];
 }
 
 static bool compiler_worker_is_current(void) {
     uint32_t pid = this_cpu()->current_pid;
-    if (pid == 0 || pid != compiler_image_lease.owner_pid)
+    if (pid == 0 || pid != image_leases[PROCESS_IMAGE_COMPILER_LEASE].owner_pid)
         return false;
     const process_t *owner = &process_table[pid - 1u];
     return owner->state == PROCESS_RUNNING && owner->on_cpu == this_cpu()->cpu_id;
@@ -274,7 +276,7 @@ static void process_release_image_locked(process_t *process) {
                       lease->name, generation);
         return;
     }
-    if (lease == &compiler_image_lease) {
+    if (lease == &image_leases[PROCESS_IMAGE_COMPILER_LEASE]) {
         while (compiler_allocations) {
             compiler_allocation_t *allocation = compiler_allocations;
             compiler_allocations = allocation->next;
@@ -361,12 +363,11 @@ void process_init(void) {
     next_schedule_index = 0;
     process_count = 0;
     scheduler_active = false;
-    external_image_lease.generation = 0;
-    external_image_lease.owner_pid = 0;
-    external_image_lease.next_generation = 0;
-    compiler_image_lease.generation = 0;
-    compiler_image_lease.owner_pid = 0;
-    compiler_image_lease.next_generation = 0;
+    for (uint32_t i = 1u; i < sizeof(image_leases) / sizeof(image_leases[0]); i++) {
+        image_leases[i].generation = 0;
+        image_leases[i].owner_pid = 0;
+        image_leases[i].next_generation = 0;
+    }
     compiler_allocations = NULL;
     next_process_lifetime_generation = 0;
 
@@ -400,20 +401,11 @@ static uint32_t process_create_common_locked(void (*entry_point)(void), const ch
                           image->lease_generation != 0 &&
                           image->lease_generation == lease->generation &&
                           lease->owner_pid == 0 && domain == PROCESS_DOMAIN_EXTERNAL;
-            if (lease == &compiler_image_lease)
-                range_valid = range_valid && stack_size == COMPILER_EXEC_STACK_SIZE &&
-                              (uint32_t)entry_point >= lease->base &&
+            if (image->ownership != PROCESS_IMAGE_EXTERNAL_LEASE)
+                range_valid = range_valid && (uint32_t)entry_point >= lease->base &&
                               (uint32_t)entry_point < lease->end;
-        } else if (image->ownership == PROCESS_IMAGE_PERMANENT) {
-            uint32_t image_end = range_valid ? image->base + image->size : 0u;
-            bool in_cupidc =
-                image->base >= CUPIDC_EXEC_ARENA_START && image_end <= CUPIDC_EXEC_ARENA_END;
-            bool in_cupidasm =
-                image->base >= CUPIDASM_EXEC_ARENA_START && image_end <= CUPIDASM_EXEC_ARENA_END;
-            range_valid = range_valid && image->lease_generation == 0u &&
-                          domain == PROCESS_DOMAIN_EXTERNAL &&
-                          (image->base & (PAGE_SIZE - 1u)) == 0u &&
-                          (image->size & (PAGE_SIZE - 1u)) == 0u && (in_cupidc || in_cupidasm);
+            if (image->ownership == PROCESS_IMAGE_COMPILER_LEASE)
+                range_valid = range_valid && stack_size == COMPILER_EXEC_STACK_SIZE;
         } else {
             range_valid = false;
         }
@@ -567,7 +559,17 @@ uint32_t process_create_with_arg_image_ex(void (*entry_point)(void), const char 
     return process_create_common(entry_point, name, stack_size, true, arg, domain, image);
 }
 
-static bool process_claim_image(process_image_t *image, process_image_ownership_t ownership) {
+bool process_runtime_image_busy(uint32_t start, uint32_t end) {
+    /* A claim covers the copy and process creation, as well as the running image. */
+    for (uint32_t i = 1u; i < sizeof(image_leases) / sizeof(image_leases[0]); i++) {
+        process_image_lease_t *lease = &image_leases[i];
+        if (lease->generation && start < lease->end && lease->base < end)
+            return true;
+    }
+    return false;
+}
+
+bool process_image_claim(process_image_t *image, process_image_ownership_t ownership) {
     process_image_lease_t *lease = process_image_lease(ownership);
     if (!lease || !image || image->base != 0 || image->size != 0 || image->ownership != PROCESS_IMAGE_NONE ||
         image->lease_generation != 0) {
@@ -576,7 +578,7 @@ static bool process_claim_image(process_image_t *image, process_image_ownership_
 
     bkl_lock();
     process_reap_terminated_impl();
-    if (lease->generation != 0) {
+    if (lease->generation != 0 || shell_jit_uses_region(lease->base, lease->end)) {
         bkl_unlock();
         return false;
     }
@@ -597,11 +599,11 @@ static bool process_claim_image(process_image_t *image, process_image_ownership_
 }
 
 bool process_external_image_claim(process_image_t *image) {
-    return process_claim_image(image, PROCESS_IMAGE_EXTERNAL_LEASE);
+    return process_image_claim(image, PROCESS_IMAGE_EXTERNAL_LEASE);
 }
 
 bool process_compiler_image_claim(process_image_t *image) {
-    return process_claim_image(image, PROCESS_IMAGE_COMPILER_LEASE);
+    return process_image_claim(image, PROCESS_IMAGE_COMPILER_LEASE);
 }
 
 void process_image_discard(process_image_t *image) {
@@ -1212,21 +1214,19 @@ const char *process_domain_name(process_domain_t domain) {
     return domain_names[domain];
 }
 
-/*  *  process_block / process_unblock - Suspend/resume a READY process
- *
- *  Used by the JIT region manager in kernel/lang/shell.cc to prevent a
- *  process from being scheduled while the shared JIT code region contains
- *  code that belongs to a different process.
- **/
-void process_block(uint32_t pid) {
-    if (pid == 0 || pid == 1 || pid > MAX_PROCESSES)
-        return;
-    bkl_lock();
-    process_t *p = &process_table[pid - 1];
-    if (p->pid == pid && p->state == PROCESS_READY) {
+process_park_result_t process_park_jit_owner(uint32_t pid) {
+    if (!bkl_held_by_this_cpu() || !scheduler_active || pid <= 1u || pid > MAX_PROCESSES ||
+        pid == this_cpu()->current_pid)
+        return PROCESS_PARK_REJECTED;
+    process_t *p = &process_table[pid - 1u];
+    if (p->pid != pid || p->state == PROCESS_TERMINATED)
+        return PROCESS_PARK_REJECTED;
+    if (p->state != PROCESS_BLOCKED) {
         p->state = PROCESS_BLOCKED;
+        if (p->on_cpu != 0xFFu)
+            smp_reschedule((int)p->on_cpu);
     }
-    bkl_unlock();
+    return p->on_cpu == 0xFFu ? PROCESS_PARK_DETACHED : PROCESS_PARK_PENDING;
 }
 
 void process_unblock(uint32_t pid) {
@@ -1235,7 +1235,7 @@ void process_unblock(uint32_t pid) {
     bkl_lock();
     process_t *p = &process_table[pid - 1];
     if (p->pid == pid && p->state == PROCESS_BLOCKED) {
-        p->state = PROCESS_READY;
+        p->state = p->on_cpu == 0xFFu ? PROCESS_READY : PROCESS_RUNNING;
     }
     bkl_unlock();
 }

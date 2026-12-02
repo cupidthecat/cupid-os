@@ -1,5 +1,26 @@
 # Bootstrapping log
 
+## 2026-12-02 — Reserve executable memory while CupidC programs run
+
+The loader now reserves a fixed CupidC or CupidASM image until its owner
+exits. It checks the reservation before writing to the image. Shell
+compilation also checks the CupidC region before starting a JIT program
+or saving another process's JIT state. Graphics cleanup can retry when
+another CPU still owns the relevant state.
+
+The CupidC ELF writer now completes short writes and reports stalled
+writes, invalid counts and close failures. Tests compare the short-write
+result with the ordinary ELF byte for byte. An I/O failure can leave a
+partial destination file.
+
+The focused compiler, process and graphics tests passed on Windows
+and WSL. Both hosts produced the same 156 kernel objects and both
+kernel links. Four-CPU smoke tests on both hosts refused a second
+launch and a JIT compilation while a CupidC executable was running.
+The next executable ran after the original owner exited. With the
+EHCI and arena fixes together, a four-CPU WSL guest also completed
+the 240-frame graphics test and returned to Terminal.
+
 ## 2026-12-02 — Keep late EHCI transfers in controller-owned memory
 
 The Windows Freedoom audio run returned to Terminal, then halted when

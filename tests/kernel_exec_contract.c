@@ -281,6 +281,15 @@ static bool claim_image(process_image_t *image, uint32_t base, uint32_t end,
     return true;
 }
 
+bool process_image_claim(process_image_t *image, process_image_ownership_t ownership) {
+    test_claim_calls++;
+    if (ownership == PROCESS_IMAGE_CUPIDC_LEASE)
+        return claim_image(image, CUPIDC_EXEC_ARENA_START, CUPIDC_EXEC_ARENA_END, ownership);
+    if (ownership == PROCESS_IMAGE_CUPIDASM_LEASE)
+        return claim_image(image, CUPIDASM_EXEC_ARENA_START, CUPIDASM_EXEC_ARENA_END, ownership);
+    return false;
+}
+
 bool process_external_image_claim(process_image_t *image) {
     test_claim_calls++;
     return claim_image(image, EXTERNAL_EXEC_ARENA_START, EXTERNAL_EXEC_ARENA_END,
@@ -419,32 +428,35 @@ static int run_busy_compiler(void) {
     return 0;
 }
 
-static int run_valid_legacy_at(uint32_t address) {
+static int run_valid_legacy_at(uint32_t address, uint32_t end,
+                               process_image_ownership_t ownership) {
     initialize_valid_elf(address);
     int status = prepare_arena(address);
     if (status != 0) return status;
 
     int result = elf_exec("/legacy", "legacy");
-    if (result != 77 || test_claim_calls != 0u || test_create_calls != 1u ||
+    if (result != 77 || test_claim_calls != 1u || test_create_calls != 1u ||
         test_fixed_copy_calls != 1u || test_yield_calls != 1u ||
         test_created_image.base != address ||
-        test_created_image.size != PAGE_SIZE ||
-        test_created_image.ownership != PROCESS_IMAGE_PERMANENT ||
-        test_created_image.lease_generation != 0u) {
+        test_created_image.size != end - address ||
+        test_created_image.ownership != ownership ||
+        test_created_image.lease_generation != 7u) {
         return 1;
     }
     return 0;
 }
 
 static int run_valid_legacy(void) {
-    int status = run_valid_legacy_at(CUPIDC_EXEC_ARENA_START);
+    int status = run_valid_legacy_at(CUPIDC_EXEC_ARENA_START, CUPIDC_EXEC_ARENA_END,
+                                     PROCESS_IMAGE_CUPIDC_LEASE);
     if (status != 0) return status;
-    return run_valid_legacy_at(CUPIDASM_EXEC_ARENA_START);
+    return run_valid_legacy_at(CUPIDASM_EXEC_ARENA_START, CUPIDASM_EXEC_ARENA_END,
+                               PROCESS_IMAGE_CUPIDASM_LEASE);
 }
 
-static int run_busy_external(void) {
-    initialize_valid_elf(EXTERNAL_EXEC_ARENA_START);
-    int status = prepare_arena(EXTERNAL_EXEC_ARENA_START);
+static int run_busy_at(uint32_t address) {
+    initialize_valid_elf(address);
+    int status = prepare_arena(address);
     if (status != 0) return status;
     test_claim_allowed = false;
 
@@ -452,10 +464,15 @@ static int run_busy_external(void) {
     if (result != VFS_ENOSPC || test_claim_calls != 1u ||
         test_create_calls != 0u || test_fixed_copy_calls != 0u ||
         test_heap_allocations != 1u || test_heap_frees != 1u ||
-        !arena_unchanged(EXTERNAL_EXEC_ARENA_START)) {
+        !arena_unchanged(address)) {
         return 1;
     }
     return 0;
+}
+
+static int run_busy_legacy(void) {
+    int status = run_busy_at(CUPIDC_EXEC_ARENA_START);
+    return status == 0 ? run_busy_at(CUPIDASM_EXEC_ARENA_START) : status;
 }
 
 static int run_truncated_table(void) {
@@ -611,7 +628,8 @@ static int __attribute__((used)) contract_main(int argc, char **argv) {
     if (strings_equal(argv[1], "valid-compiler")) return run_valid_compiler();
     if (strings_equal(argv[1], "busy-compiler")) return run_busy_compiler();
     if (strings_equal(argv[1], "valid-legacy")) return run_valid_legacy();
-    if (strings_equal(argv[1], "busy-external")) return run_busy_external();
+    if (strings_equal(argv[1], "busy-external")) return run_busy_at(EXTERNAL_EXEC_ARENA_START);
+    if (strings_equal(argv[1], "busy-legacy")) return run_busy_legacy();
     if (strings_equal(argv[1], "truncated-table")) return run_truncated_table();
     if (strings_equal(argv[1], "truncated-segment")) return run_truncated_segment();
     if (strings_equal(argv[1], "crossing-arena")) return run_crossing_arena();

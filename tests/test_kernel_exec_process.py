@@ -139,6 +139,9 @@ class KernelElfLoaderContractTests(KernelContractCase):
     def test_cupidc_and_cupidasm_legacy_arenas_remain_loadable(self):
         self.run_contract("valid-legacy")
 
+    def test_busy_private_arenas_reject_load_before_copy(self):
+        self.run_contract("busy-legacy")
+
     def test_busy_external_lease_leaves_fixed_memory_unchanged(self):
         self.run_contract("busy-external")
 
@@ -247,16 +250,19 @@ class KernelProcessImageContractTests(KernelContractCase):
     def test_stack_canary_termination_detaches_reaps_and_releases_lease(self):
         self.run_contract("stack-canary-reap")
 
-    def test_valid_cupid_permanent_images_are_consumed_in_external_domain(self):
-        self.run_contract("permanent-consume")
+    def test_remote_jit_owner_can_be_parked_and_resumed(self):
+        self.run_contract("park-remote-owner")
 
-    def test_permanent_image_is_rejected_outside_external_domain(self):
-        self.run_contract("permanent-wrong-domain")
+    def test_private_arenas_hold_independent_leases(self):
+        self.run_contract("private-claims")
 
-    def test_permanent_image_rejects_reserved_unaligned_and_crossing_ranges(self):
-        self.run_contract("invalid-permanent-ranges")
+    def test_private_image_is_rejected_outside_external_domain(self):
+        self.run_contract("private-wrong-domain")
 
-    def test_permanent_image_discard_never_releases_physical_pages(self):
+    def test_private_image_rejects_reserved_unaligned_and_crossing_ranges(self):
+        self.run_contract("invalid-private-ranges")
+
+    def test_private_image_discard_never_releases_physical_pages(self):
         self.run_contract("descriptor-cleanup")
 
 

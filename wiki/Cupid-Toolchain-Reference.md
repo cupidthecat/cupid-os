@@ -32,7 +32,10 @@ mkdir -p "$out"
 
 The shell's `cc /bin/ls.cc` compiles and runs an installed program.
 Try `ccc /bin/pwd.cc -o /home/pwd.elf` to save a shell-compiled
-executable. [CupidC commands and language](CupidC-Compiler)
+executable, then run it with `exec /home/pwd.elf`. While that program
+runs, it reserves the same memory used by the shell's JIT. Wait for it
+to exit if another CupidC launch reports that the region is busy.
+[CupidC commands and language](CupidC-Compiler)
 
 ## CupidASM
 

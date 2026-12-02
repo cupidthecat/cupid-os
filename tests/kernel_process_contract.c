@@ -236,6 +236,13 @@ void kernel_check_reschedule(void) {
 void kernel_clear_reschedule(void) {
 }
 
+static uint32_t test_jit_start;
+static uint32_t test_jit_end;
+
+bool shell_jit_uses_region(uint32_t start, uint32_t end) {
+    return test_jit_start != 0u && start < test_jit_end && test_jit_start < end;
+}
+
 void shell_jit_discard_by_owner(uint32_t pid) {
     (void)pid;
 }
@@ -903,93 +910,140 @@ static bool descriptor_equal(const process_image_t *left,
            left->lease_generation == right->lease_generation;
 }
 
-static int run_permanent_consume(void) {
-    process_image_t cupidc = {
-        CUPIDC_EXEC_ARENA_START, PAGE_SIZE, PROCESS_IMAGE_PERMANENT, 0u};
-    process_image_t cupidasm = {
-        CUPIDASM_EXEC_ARENA_START, PAGE_SIZE, PROCESS_IMAGE_PERMANENT, 0u};
-
+static int run_private_claims(void) {
+    process_image_t cupidc = {0}, cupidasm = {0}, next = {0};
     if (create_idle_slot() != 0) return 1;
+
+    /* An active JIT reserves its space but leaves the adjacent arena usable. */
+    test_jit_start = CUPIDC_EXEC_ARENA_START;
+    test_jit_end = CUPIDC_EXEC_ARENA_END;
+    if (process_image_claim(&cupidc, PROCESS_IMAGE_CUPIDC_LEASE) ||
+        !descriptor_is_empty(&cupidc) ||
+        !process_image_claim(&cupidasm, PROCESS_IMAGE_CUPIDASM_LEASE)) return 2;
+    test_jit_start = 0u;
+    if (!process_image_claim(&cupidc, PROCESS_IMAGE_CUPIDC_LEASE)) return 3;
+
+    bkl_lock();
+    bool busy = process_runtime_image_busy(CUPIDC_EXEC_ARENA_START, CUPIDC_EXEC_ARENA_END);
+    bool external_busy = process_runtime_image_busy(EXTERNAL_EXEC_ARENA_START, EXTERNAL_EXEC_ARENA_END);
+    bkl_unlock();
+    if (!busy || external_busy) return 4;
+
+    uint32_t generation = cupidc.lease_generation;
     uint32_t pid = process_create_with_arg_image_ex(
-        dummy_entry, "CupidC", DEFAULT_STACK_SIZE, 0u,
+        (void (*)(void))CUPIDC_EXEC_ARENA_START, "CupidC", DEFAULT_STACK_SIZE, 0u,
         PROCESS_DOMAIN_EXTERNAL, &cupidc);
     if (pid != 2u || !descriptor_is_empty(&cupidc) ||
-        test_stack_allocations != 2u) {
-        return 2;
-    }
+        process_image_claim(&next, PROCESS_IMAGE_CUPIDC_LEASE)) return 5;
     process_kill(pid);
-    if (process_get_count() != 1u || test_stack_frees != 1u) return 3;
+    if (process_get_count() != 1u || test_stack_frees != 1u ||
+        !process_image_claim(&next, PROCESS_IMAGE_CUPIDC_LEASE) ||
+        next.lease_generation == generation) return 6;
+    process_image_discard(&next);
 
     pid = process_create_with_arg_image_ex(
-        dummy_entry, "CupidASM", DEFAULT_STACK_SIZE, 0u,
+        (void (*)(void))CUPIDASM_EXEC_ARENA_START, "CupidASM", DEFAULT_STACK_SIZE, 0u,
         PROCESS_DOMAIN_EXTERNAL, &cupidasm);
-    if (pid != 2u || !descriptor_is_empty(&cupidasm) ||
-        test_stack_allocations != 3u) {
-        return 4;
-    }
+    if (pid != 2u || !descriptor_is_empty(&cupidasm)) return 7;
     process_kill(pid);
     if (process_get_count() != 1u || test_stack_frees != 2u ||
-        test_pmm_releases != 0u) {
-        return 5;
-    }
+        test_pmm_releases != 0u) return 8;
     return 0;
 }
 
-static int run_permanent_wrong_domain(void) {
-    process_image_t image = {
-        CUPIDC_EXEC_ARENA_START, PAGE_SIZE, PROCESS_IMAGE_PERMANENT, 0u};
+static int run_private_wrong_domain(void) {
+    process_image_t image = {0};
+    if (create_idle_slot() != 0 ||
+        !process_image_claim(&image, PROCESS_IMAGE_CUPIDC_LEASE)) return 1;
     process_image_t original = image;
-    if (create_idle_slot() != 0) return 1;
     uint32_t pid = process_create_with_arg_image_ex(
-        dummy_entry, "wrong-domain", DEFAULT_STACK_SIZE, 0u,
+        (void (*)(void))CUPIDC_EXEC_ARENA_START, "wrong-domain", DEFAULT_STACK_SIZE, 0u,
         PROCESS_DOMAIN_KERNEL, &image);
     if (pid != 0u || !descriptor_equal(&image, &original) ||
-        test_stack_allocations != 1u || process_get_count() != 1u) {
-        return 2;
-    }
+        test_stack_allocations != 1u || process_get_count() != 1u) return 2;
     process_image_discard(&image);
     return descriptor_is_empty(&image) ? 0 : 3;
 }
 
-static int run_invalid_permanent_ranges(void) {
+static int run_invalid_private_ranges(void) {
+    process_image_t claim = {0};
+    if (create_idle_slot() != 0 ||
+        !process_image_claim(&claim, PROCESS_IMAGE_CUPIDC_LEASE)) return 1;
+    uint32_t size = claim.size;
+    uint32_t generation = claim.lease_generation;
     process_image_t invalid[] = {
-        {EXTERNAL_EXEC_ARENA_START, PAGE_SIZE, PROCESS_IMAGE_PERMANENT, 0u},
-        {STACK_BOTTOM, PAGE_SIZE, PROCESS_IMAGE_PERMANENT, 0u},
-        {0x02000000u, PAGE_SIZE, PROCESS_IMAGE_PERMANENT, 0u},
-        {CUPIDC_EXEC_ARENA_START + 1u, PAGE_SIZE,
-         PROCESS_IMAGE_PERMANENT, 0u},
-        {CUPIDC_EXEC_ARENA_START, PAGE_SIZE - 1u,
-         PROCESS_IMAGE_PERMANENT, 0u},
-        {CUPIDC_EXEC_ARENA_END - PAGE_SIZE, PAGE_SIZE * 2u,
-         PROCESS_IMAGE_PERMANENT, 0u},
-        {CUPIDASM_EXEC_ARENA_START, PAGE_SIZE,
-         PROCESS_IMAGE_PERMANENT, 1u}
+        {EXTERNAL_EXEC_ARENA_START, size, PROCESS_IMAGE_CUPIDC_LEASE, generation},
+        {STACK_BOTTOM, size, PROCESS_IMAGE_CUPIDC_LEASE, generation},
+        {CUPIDC_EXEC_ARENA_START + 1u, size, PROCESS_IMAGE_CUPIDC_LEASE, generation},
+        {CUPIDC_EXEC_ARENA_START, size - 1u, PROCESS_IMAGE_CUPIDC_LEASE, generation},
+        {CUPIDC_EXEC_ARENA_START, size + PAGE_SIZE, PROCESS_IMAGE_CUPIDC_LEASE, generation},
+        {CUPIDC_EXEC_ARENA_START, size, PROCESS_IMAGE_CUPIDC_LEASE, generation + 1u},
+        claim
     };
-    if (create_idle_slot() != 0) return 1;
-    uint32_t count = (uint32_t)(sizeof(invalid) / sizeof(invalid[0]));
+    const uint32_t count = (uint32_t)(sizeof(invalid) / sizeof(invalid[0]));
     for (uint32_t i = 0u; i < count; i++) {
         process_image_t original = invalid[i];
+        uint32_t entry = i == count - 1u ? CUPIDC_EXEC_ARENA_END : CUPIDC_EXEC_ARENA_START;
         uint32_t pid = process_create_with_arg_image_ex(
-            dummy_entry, "invalid-permanent", DEFAULT_STACK_SIZE, 0u,
+            (void (*)(void))entry, "invalid-image", DEFAULT_STACK_SIZE, 0u,
             PROCESS_DOMAIN_EXTERNAL, &invalid[i]);
         if (pid != 0u || !descriptor_equal(&invalid[i], &original) ||
-            test_stack_allocations != 1u || process_get_count() != 1u) {
-            return (int)(i + 2u);
-        }
+            test_stack_allocations != 1u || process_get_count() != 1u) return (int)(i + 2u);
     }
+    process_image_discard(&claim);
     return 0;
 }
 
 static int run_descriptor_cleanup(void) {
-    process_image_t permanent = {
-        CUPIDC_EXEC_ARENA_START, 0x00001000u, PROCESS_IMAGE_PERMANENT, 0u};
-
-    process_image_discard(&permanent);
-    process_image_discard(&permanent);
+    process_image_t image = {0};
+    if (!process_image_claim(&image, PROCESS_IMAGE_CUPIDC_LEASE)) return 1;
+    process_image_discard(&image);
+    process_image_discard(&image);
     if (test_pmm_releases != 0u || test_last_release_base != 0u ||
-        test_last_release_size != 0u || !descriptor_is_empty(&permanent)) {
-        return 1;
-    }
+        test_last_release_size != 0u || !descriptor_is_empty(&image)) return 2;
+    return 0;
+}
+
+static int run_park_remote_owner(void) {
+    if (create_idle_slot() != 0) return 1;
+    process_start_scheduler();
+    hosted_schedule_once();
+    uint32_t pid = process_create(dummy_entry, "jit-owner", DEFAULT_STACK_SIZE);
+    if (pid != 2u) return 2;
+    if (process_park_jit_owner(pid) != PROCESS_PARK_REJECTED) return 3;
+
+    kernel_contract_remote_cpu.cpu_id = 1u;
+    kernel_contract_this_cpu = &kernel_contract_remote_cpu;
+    hosted_schedule_once();
+    if (kernel_contract_remote_cpu.current_pid != pid) return 4;
+
+    kernel_contract_this_cpu = &kernel_contract_cpu;
+    bkl_lock();
+    process_park_result_t result = process_park_jit_owner(pid);
+    process_park_result_t idle = process_park_jit_owner(1u);
+    bkl_unlock();
+    if (result != PROCESS_PARK_PENDING || idle != PROCESS_PARK_REJECTED ||
+        test_reschedule_calls != 1u || test_last_reschedule_cpu != 1 ||
+        process_get_state(pid) != (int)PROCESS_BLOCKED) return 5;
+    process_unblock(pid);
+    if (process_get_state(pid) != (int)PROCESS_RUNNING) return 6;
+
+    bkl_lock();
+    result = process_park_jit_owner(pid);
+    bkl_unlock();
+    if (result != PROCESS_PARK_PENDING) return 7;
+    kernel_contract_this_cpu = &kernel_contract_remote_cpu;
+    hosted_schedule_once();
+    if (kernel_contract_remote_cpu.current_pid != 0u) return 8;
+    kernel_contract_this_cpu = &kernel_contract_cpu;
+    bkl_lock();
+    result = process_park_jit_owner(pid);
+    bkl_unlock();
+    if (result != PROCESS_PARK_DETACHED) return 9;
+    process_unblock(pid);
+    if (process_get_state(pid) != (int)PROCESS_READY) return 10;
+    hosted_schedule_once();
+    if (kernel_contract_cpu.current_pid != pid) return 11;
     return 0;
 }
 
@@ -1054,14 +1108,17 @@ static int __attribute__((used)) contract_main(int argc, char **argv) {
     if (strings_equal(argv[1], "stack-canary-reap")) {
         return run_stack_canary_reap();
     }
-    if (strings_equal(argv[1], "permanent-consume")) {
-        return run_permanent_consume();
+    if (strings_equal(argv[1], "park-remote-owner")) {
+        return run_park_remote_owner();
     }
-    if (strings_equal(argv[1], "permanent-wrong-domain")) {
-        return run_permanent_wrong_domain();
+    if (strings_equal(argv[1], "private-claims")) {
+        return run_private_claims();
     }
-    if (strings_equal(argv[1], "invalid-permanent-ranges")) {
-        return run_invalid_permanent_ranges();
+    if (strings_equal(argv[1], "private-wrong-domain")) {
+        return run_private_wrong_domain();
+    }
+    if (strings_equal(argv[1], "invalid-private-ranges")) {
+        return run_invalid_private_ranges();
     }
     if (strings_equal(argv[1], "descriptor-cleanup")) {
         return run_descriptor_cleanup();
