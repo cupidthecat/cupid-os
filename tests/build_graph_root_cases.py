@@ -2,6 +2,7 @@
 #  @brief Check repository worktrees and canonical Make entry points.
 import ast
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -23,6 +24,21 @@ from tests.build_graph_audit_fixtures import (
 
 
 class RootGraphCases:
+    def test_audit_keeps_unchanged_output_and_replaces_changed_bytes(self):
+        audit = _load_audit_module()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "generated" / "cases.inc"
+            audit._write_text_atomic(path, "old\n")
+            os.utime(path, (1000000000, 1000000000))
+            before = path.stat().st_mtime_ns
+            audit._write_text_atomic(path, "old\n")
+            self.assertEqual(path.stat().st_mtime_ns, before)
+            audit._write_text_atomic(path, "new\n")
+            self.assertEqual(path.read_bytes(), b"new\n")
+            path.write_bytes(b"new\r\n")
+            audit._write_text_atomic(path, "new\n")
+            self.assertEqual(path.read_bytes(), b"new\n")
+
     def test_c_spelling_fixture_preserves_tokens_and_literals(self):
         self.assertEqual(
             len(_c_spelling_ranges('int /* type */ *value = 0;', 'int * value=0;')), 1)

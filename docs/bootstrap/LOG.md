@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-02 — Count the editor test in the tracked source audit
+
+The shell boots the Notepad fixture during release checks. The production
+kernel omits it. The ownership table now records that distinction. The
+first audit ran before Git tracked the new fixture. Repeating it on the
+committed tree exposed the missing entry.
+The audit now counts 110 sources outside the supported builds, 2,702
+include directives and 6,692 uses of `sizeof`. The full manifest check
+also rejected a modified generated header.
+
+The audit also rewrote its generated preprocessor cases on every run.
+Make then recompiled Doom because the header was newer than the objects.
+The audit writer keeps the timestamp when the bytes match. A test covers
+creation, a second identical run, a same-length change and CRLF input.
+
+The editor work disk also passed its four-CPU user build. CupidBuild linked
+all three programs, and the resulting `hello.elf` printed its message and
+exited. All 865 checkout entries matched, including the five generated
+build and publication files. Booting a private copy preserved the disk digest.
+
 ## 2026-12-02 — Edit the compiler frontend inside Cupid OS
 
 The old Notepad saved 32,766 bytes from a 32,772-byte file and 254 bytes

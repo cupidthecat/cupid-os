@@ -50958,13 +50958,13 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 17,
         "runtime_delivery_sources": 132,
-        "sha256": "d60ee2a3048d98369fdd8485479c3b5412152d68508a0755158097786d0b0617",
-        "unreachable_cupid_c_sources": 79
+        "sha256": "1356bc366e295455a4908aaabdf3e27e38d40fa0544f97817b3ec6ee37fda6e6",
+        "unreachable_cupid_c_sources": 80
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 434,
       "status": "pass",
       "tracked_c_sources": 17,
-      "tracked_cupid_c_sources": 513,
+      "tracked_cupid_c_sources": 514,
       "unreachable": [
         {
           "classification": "historical_copy",
@@ -51139,6 +51139,11 @@
         {
           "classification": "superseded",
           "path": "demos/paint.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "tests/fixtures/notepad/document.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -51433,7 +51438,7 @@
         }
       ],
       "unreachable_tracked_c_sources": 17,
-      "unreachable_tracked_cupid_c_sources": 79
+      "unreachable_tracked_cupid_c_sources": 80
     },
     "cupid_toolchain_fixed_point": {
       "checked_seed_publication": "complete-bundle",
@@ -67122,7 +67127,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "d60ee2a3048d98369fdd8485479c3b5412152d68508a0755158097786d0b0617"
+        "sha256": "1356bc366e295455a4908aaabdf3e27e38d40fa0544f97817b3ec6ee37fda6e6"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -67167,7 +67172,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "1418e0bbeabbfb2ced89abf4e04e922d424ca4c17c5edbd7e443579190433a40"
+      "sha256": "2b5cec1646cc8270b07606940711797c2e4e5c238e201cb8a2fd4c75bc8a1fa9"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -98205,7 +98210,7 @@
     "active_sources": 835,
     "features": 257,
     "transforms": 455,
-    "unreachable_sources": 109
+    "unreachable_sources": 110
   },
   "supplemental_builds": [
     {
@@ -99389,6 +99394,16 @@
       "reason": "unlinked runtime draft outside the supported build roots",
       "relations": [],
       "sha256": "a587c07880a778cc6534c0d1251b3d1f2d81f3c911bd7250cd09078691619bfe"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 85,
+      "path": "tests/fixtures/notepad/document.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "0e4be0279d52c551abe11bf9a1202d29b470018bae7a86bb8ea539dc7e364cb7"
     },
     {
       "classification": "not_reached",

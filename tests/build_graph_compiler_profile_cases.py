@@ -838,7 +838,7 @@ class CompilerProfileCases:
                     "active_sources": 835,
                     "features": 257,
                     "transforms": 455,
-                    "unreachable_sources": 106,
+                    "unreachable_sources": 110,
                 },
             )
             features = {
@@ -849,6 +849,7 @@ class CompilerProfileCases:
                 for entry in audit_payload["unreachable_sources"]
             }
             for fixture in (
+                "tests/fixtures/notepad/document.cc",
                 "toolchain/tests/artifact_size_policy_contract.cc",
                 "toolchain/tests/cupidbuild_artifact_allocation_contract.cc",
                 "toolchain/tests/cupidbuild_artifact_race_contract.cc",
@@ -867,7 +868,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (33, 8),
-                "c.expression.sizeof": (6690, 223),
+                "c.expression.sizeof": (6692, 223),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
