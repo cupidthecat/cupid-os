@@ -1071,6 +1071,11 @@ and ran `ls`. The pristine work disk SHA-256 is
 `bf2a2ebde12a26ef17fdbb2194e347022c7704efa4ba18d4fc76df465a96aa4a`.
 All 98 focused tests passed on Windows and WSL.
 
+The editor work disk also passed a readback of all 866 HomeFS entries.
+A private four-CPU boot rebuilt the user programs and ran the new
+`hello.elf`. The 384 MiB source image kept SHA-256
+`b0c50c84a555f23366e46090aa2c37877ee6a994d75cad041e9c144791ced050`.
+
 ## Export a file from a stopped work disk
 
 After building in Terminal, shut down the VM. Copy the saved release to
