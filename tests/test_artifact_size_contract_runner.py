@@ -1060,14 +1060,8 @@ class ArtifactSizeMakeOrderTests(unittest.TestCase):
         checked_targets = build_graph_audit._reachable_rules(
             self.rules, "verify-artifact-sizes"
         )
-        # Starting the host coordinator imports its support modules.
-        self.assertEqual(
-            all_targets - checked_targets,
-            {
-                "all", "cupidos.img", "tools/hostbuild.py", "tools/hostbuild_disk.py",
-                "tools/hostbuild_iso.py", "tools/hostbuild_code_paths.py", "tools/hostbuild_assets.py",
-            },
-        )
+        # Only the final CupidBuild publication follows the size check.
+        self.assertEqual(all_targets - checked_targets, {"all", "cupidos.img"})
 
     def _parallel_fixture(self, *, fail_iso=False, remove_barrier=False):
         temporary = tempfile.TemporaryDirectory(prefix="cupid-size-make-order-")

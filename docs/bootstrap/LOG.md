@@ -1,5 +1,13 @@
 # Bootstrapping log
 
+## 2026-12-02 — Check the native disk publisher's build order
+
+The size test still expected five Python files from the old disk publisher.
+CupidBuild now writes `cupidos.img`. The test checks that every input to
+that publication passes the size check first, including the ISO. All
+41 size and ordering tests passed on WSL. Windows passed 37 and skipped
+four platform-specific cases.
+
 ## 2026-12-02 — Run the release plan with the guest-built CupidBuild
 
 The full release check can now compile the tools first, then run the
