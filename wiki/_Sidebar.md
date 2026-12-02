@@ -17,6 +17,7 @@
 **Compilers**
 - [CupidC Compiler](CupidC-Compiler)
 - [CupidC Language Reference](CupidC-Language-Reference)
+- [Toolchain reference](Cupid-Toolchain-Reference)
 - [Toolchain Bootstrap](Toolchain-Bootstrap)
 - [CupidBuild](CupidBuild)
 - [Bootstrap history](Bootstrap-history)

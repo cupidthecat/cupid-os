@@ -31,6 +31,7 @@ a terminal. See [shell commands](wiki/Shell-Commands.md) and
 
 - [User and developer wiki](wiki/Home.md)
 - [Architecture](wiki/Architecture.md)
+- [Cupid Toolchain reference](wiki/Cupid-Toolchain-Reference.md)
 - [CupidC language reference](wiki/CupidC-Language-Reference.md)
 - [CupidASM assembler](wiki/CupidASM-Assembler.md)
 - [Bootstrap capabilities and validation](docs/bootstrap/README.md)

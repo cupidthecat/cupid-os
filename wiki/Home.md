@@ -29,6 +29,7 @@ Windows setup and optional comparison tools.
 | [CupidC Compiler](CupidC-Compiler) | JIT/AOT commands and kernel bindings |
 | [Cupid C language reference](CupidC-Language-Reference) | Language features and examples |
 | [CupidASM Assembler](CupidASM-Assembler) | Assembly, includes and runtime demos |
+| [Cupid Toolchain reference](Cupid-Toolchain-Reference) | Compile, assemble, link, inspect and package a file |
 | [CupidBuild](CupidBuild) | Checked build commands and publication |
 | [Toolchain Bootstrap](Toolchain-Bootstrap) | Seeds, staged rebuilds and verification |
 | [User Programs](User-Programs) | Source programs and deployment |

@@ -18,8 +18,9 @@ GNU Make schedules the build graph. CupidBuild owns 454 of its 456 transforms,
 including the final disk image. Python coordinates SDK contract publication.
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 
-See [Getting Started](Getting-Started) for host requirements and
-[Toolchain Bootstrap](Toolchain-Bootstrap) for staged rebuilds and releases.
+The [toolchain reference](Cupid-Toolchain-Reference) shows how to compile,
+link and inspect an executable. [Getting Started](Getting-Started) covers
+host setup. [Toolchain Bootstrap](Toolchain-Bootstrap) covers staged builds.
 
 ## Inspect the command line
 
