@@ -399,6 +399,32 @@ class GuiTerminalInputTests(unittest.TestCase):
         self.assertEqual(monitor.sent[-1], b"sendkey ret 300\n")
         self.assertEqual(len(monitor.sent), len(command) + 1)
 
+    def test_tool_completion_cannot_finish_an_earlier_process_load(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            log = Path(temporary) / "serial.log"
+            log.write_text("[elf] Loaded worker as PID 4\n", encoding="utf-8")
+            result = "build complete\nPID 4 released\n[terminal] command complete\n"
+            monitor = SequencedMonitorSocket(log, [result])
+            with mock.patch("tools.gui_terminal_smoke.time.sleep"):
+                ok, _ = gui_terminal_smoke.run_terminal_command(
+                    mock.Mock(), monitor, log, "exec worker",
+                    r"Loaded worker as PID ([0-9]+).*?build complete.*?PID \1 released",
+                    1.0, 0.35, require_completion=True,
+                )
+        self.assertFalse(ok)
+
+    def test_old_failure_prefix_does_not_reject_a_new_success(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            log = Path(temporary) / "serial.log"
+            log.write_text("old rejected request\n", encoding="utf-8")
+            monitor = SequencedMonitorSocket(log, ["end request\nbuild complete\n"])
+            with mock.patch("tools.gui_terminal_smoke.time.sleep"):
+                ok, _ = gui_terminal_smoke.run_terminal_command(
+                    mock.Mock(), monitor, log, "exec worker", "build complete", 1.0, 0.35,
+                    failure_pattern=r"rejected request.*?end request",
+                )
+        self.assertTrue(ok)
+
     def test_terminal_command_fails_immediately_on_a_new_worker_rejection(self):
         with tempfile.TemporaryDirectory() as temporary:
             log = Path(temporary) / "serial.log"
@@ -768,7 +794,8 @@ class GuiTerminalInputTests(unittest.TestCase):
     def test_terminal_command_requires_a_new_completion_event(self):
         with tempfile.TemporaryDirectory() as temporary:
             log = Path(temporary) / "serial.log"
-            log.write_text("copy complete\n", encoding="utf-8")
+            prefix = "copy complete\r\n"
+            log.write_bytes(prefix.encode("ascii"))
             process = mock.Mock()
             monitor = FakeMonitorSocket()
 
@@ -780,7 +807,7 @@ class GuiTerminalInputTests(unittest.TestCase):
                     "tools.gui_terminal_smoke.wait_log_success_count",
                     return_value=(
                         True,
-                        "copy complete\ncopy complete\n",
+                        prefix + "copy complete\r\n",
                     ),
                 ) as wait,
             ):
@@ -803,8 +830,9 @@ class GuiTerminalInputTests(unittest.TestCase):
             process,
             log,
             "copy complete",
-            2,
+            1,
             12.0,
+            start_offset=len(prefix),
         )
 
     def test_shutdown_requests_qemu_quit_before_process_termination_fallback(self):

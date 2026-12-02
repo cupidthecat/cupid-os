@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-02 — Match each terminal command against its own output
+
+A regression test showed that a worker load from an earlier command
+could combine with a later completion and pass a multi-line check.
+The QEMU runner now records the serial position before pressing Enter.
+It checks output, failure and interaction markers after that position.
+A panic anywhere in the transcript still fails the run.
+
+All 124 terminal and guest replay tests passed on Windows and WSL.
+A fresh QEMU boot also ran `ls` twice and required a separate JIT
+and terminal completion for each invocation.
+
 ## 2026-12-02 — Collect shared Doom headers once per guest source plan
 
 Preparing a guest source disk scanned the same Doom include directories

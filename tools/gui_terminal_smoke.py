@@ -504,16 +504,18 @@ def wait_log_success_count(
     timeout: float,
     *,
     failure: tuple[str, int] | None = None,
+    start_offset: int = 0,
 ) -> tuple[bool, str]:
     """Wait for a new command result or an immediate panic."""
     deadline = time.time() + timeout
     while time.time() < deadline:
         data = read_log(log)
-        if failure is not None and success_count(data, failure[0]) >= failure[1]:
+        recent = data[start_offset:]
+        if failure is not None and success_count(recent, failure[0]) >= failure[1]:
             return False, data
         if PANIC_RE.search(data):
             return True, data
-        if success_count(data, success_pattern) >= minimum_count:
+        if success_count(recent, success_pattern) >= minimum_count:
             return True, data
         if proc.poll() is not None:
             return False, data
@@ -697,26 +699,23 @@ def run_terminal_command(
     """Type one command and require one new matching serial event."""
     re.compile(success_pattern, re.S | re.M)
     keys = [key_name(ch) for ch in command]
-    before = read_log(log)
     if interaction is not None:
         interaction_pattern, followup_keys = interaction
         if not followup_keys or any(not re.fullmatch(r"[a-z0-9_-]+", key) for key in followup_keys):
             raise ValueError("follow-up keys must be QEMU key names")
-        interaction_count = success_count(before, interaction_pattern) + 1
-    completed = success_count(before, success_pattern)
-    wait_options = {}
-    if failure_pattern is not None:
-        wait_options["failure"] = (failure_pattern, success_count(before, failure_pattern) + 1)
     ready_pattern = r"^\[terminal\] command complete\r?$"
-    ready_count = success_count(before, ready_pattern)
     for key in keys:
         send_key(mon, key, key_pause)
+    start_offset = len(read_log(log))
+    wait_options = {"start_offset": start_offset}
+    if failure_pattern is not None:
+        wait_options["failure"] = (failure_pattern, 1)
     send_key(mon, "ret", key_pause)
 
     deadline = time.monotonic() + timeout
     if interaction is not None:
         opened, data = wait_log_success_count(
-            proc, log, interaction_pattern, interaction_count, timeout, **wait_options,
+            proc, log, interaction_pattern, 1, timeout, **wait_options,
         )
         if not opened or PANIC_RE.search(data):
             return False, data
@@ -728,21 +727,21 @@ def run_terminal_command(
         proc,
         log,
         success_pattern,
-        completed + 1,
+        1,
         timeout,
         **wait_options,
     )
     if PANIC_RE.search(data):
         return False, data
-    if ok and require_completion and success_count(data, ready_pattern) <= ready_count:
+    if ok and require_completion and not success_count(data[start_offset:], ready_pattern):
         ok, data = wait_log_success_count(
-            proc, log, ready_pattern, ready_count + 1,
+            proc, log, ready_pattern, 1,
             max(0.0, deadline - time.monotonic()),
             **wait_options,
         )
     if PANIC_RE.search(data):
         return False, data
-    return ok and success_count(data, success_pattern) >= completed + 1, data
+    return ok and success_count(data[start_offset:], success_pattern) > 0, data
 
 
 def frontier_failure_marker(data: str) -> str | None:
