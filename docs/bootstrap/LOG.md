@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-02 — Measure code size in the three user programs
+
+The checked CupidC compiler emitted 10,562 bytes of `.text` across
+`hello`, `ls` and `cat`. GCC 15.2 emitted 963 bytes from the same
+sources with `-x c -std=gnu11 -m32 -ffreestanding -fno-pic -fno-pie
+-fno-stack-protector -fno-asynchronous-unwind-tables -O2`. Both totals
+come from the objects' code sections and exclude ELF metadata.
+
+Many bytes came from unused inline wrappers in `user/cupid.h`.
+An emitter experiment omitted unreferenced internal inline functions
+in files without assembly. Its fixtures kept direct calls, a function
+pointer in an initializer and a function marked `used`. It kept all
+inline functions when the unit contained assembly.
+
+The three rebuilt programs linked with CupidLD and ran in a booted
+guest. Their code totaled 2,765 bytes, a 74 percent drop from the
+checked CupidC result. That remains 2.87 times the GCC size. The
+20 percent quality gate remains open.
+
 ## 2026-12-02 — Edit a full compiler source file with Ed
 
 Ed grew past its fixed line table and text buffers. It keeps the original
