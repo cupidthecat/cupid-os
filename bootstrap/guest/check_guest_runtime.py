@@ -22,6 +22,8 @@ FAT_START_LBA = 20480
 SEED_MANIFEST = "bootstrap/seeds/i386-linux/manifest.json"
 HOST_SEED = Path("bootstrap/seeds") / ("i386-windows" if os.name == "nt" else "i386-linux")
 HOMEFS_MAGIC = 0x31465348
+HOMEFS_MAX_DEPTH = 32
+VFS_MAX_NAME = 128
 COMPILER_REAPED = r".*?released compiler image lease"
 BUILD_FAILURE_PATTERN = r"\[cupidbuild-guest\] (?:stopped at |invalid request file|could not allocate)"
 COMPILE_JOB = b"/toolchain/ctool.cc\n/home/ctool.o\n"
@@ -80,16 +82,21 @@ def read_homefs(image: Path) -> bytes:
     return read_disk_file(image, "/homefs.sys")
 
 
+def valid_homefs_name(name: bytes) -> bool:
+    return 0 < len(name) < VFS_MAX_NAME and name not in (b".", b"..") and b"/" not in name and b"\0" not in name
+
+
 def compare_homefs_files(payload: bytes, references: dict[str, Path]) -> dict[str, bytes]:
     if len(payload) < 12:
         raise ValueError("truncated HOMEFS.SYS header")
     magic, version, count = struct.unpack_from("<III", payload)
-    if magic != HOMEFS_MAGIC or version not in (1, 2):
+    if magic != HOMEFS_MAGIC or version not in (1, 2) or count == 0:
         raise ValueError("invalid HOMEFS.SYS header")
 
     offset = 12
     record_size = 16 if version == 1 else 20
-    paths = []
+    directories = {}
+    paths = set()
     matched = {}
     for index in range(count):
         if offset + record_size > len(payload):
@@ -103,18 +110,33 @@ def compare_homefs_files(payload: bytes, references: dict[str, Path]) -> dict[st
         end_file = end_name + stored_size
         if end_file > len(payload):
             raise ValueError("truncated HOMEFS.SYS entry")
-        name = payload[offset:end_name].decode("utf-8")
-        if index == 0 and parent == 0xFFFFFFFF:
-            path = ""
-        elif parent < index:
-            path = f"{paths[parent]}/{name}" if paths[parent] else name
+        name = payload[offset:end_name]
+        if index == 0:
+            if parent != 0xFFFFFFFF or kind != 1 or name:
+                raise ValueError("invalid HOMEFS.SYS root")
+            path, depth = "", 0
         else:
-            raise ValueError("invalid HOMEFS.SYS parent")
-        paths.append(path)
+            if kind not in (0, 1) or not valid_homefs_name(name):
+                raise ValueError("invalid HOMEFS.SYS entry")
+            if parent not in directories:
+                raise ValueError("invalid HOMEFS.SYS parent")
+            directory, parent_depth = directories[parent]
+            depth = parent_depth + 1
+            if depth > HOMEFS_MAX_DEPTH:
+                raise ValueError("HOMEFS.SYS exceeds maximum depth")
+            component = name.decode("utf-8", errors="surrogateescape")
+            path = f"{directory}/{component}" if directory else component
+            if path in paths:
+                raise ValueError("duplicate HOMEFS.SYS path")
+        paths.add(path)
+        if kind == 1:
+            directories[index] = (path, depth)
 
         if path in references:
             reference = references[path]
-            if path in matched or reference.stat().st_size != size:
+            if kind == 1:
+                raise ValueError(f"guest /home/{path} is a directory")
+            if reference.stat().st_size != size:
                 raise ValueError(f"guest /home/{path} differs from the checked file")
             data = payload[end_name:end_file]
             if stored_size < size:
@@ -157,7 +179,8 @@ def write_homefs(path: Path, files: tuple[tuple[bytes, bytes], ...]) -> None:
     seen = set()
     for name, contents in files:
         parts = tuple(name.split(b"/"))
-        if parts in seen or parts in directories or any(part in (b"", b".", b"..") for part in parts):
+        if (parts in seen or parts in directories or len(parts) > HOMEFS_MAX_DEPTH or
+                not all(valid_homefs_name(part) for part in parts)):
             raise ValueError(f"invalid HomeFS fixture path {name!r}")
         parent = 0
         for count in range(1, len(parts)):

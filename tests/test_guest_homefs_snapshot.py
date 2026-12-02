@@ -25,6 +25,51 @@ def sparse_snapshot(size: int, stored_size: int) -> bytes:
 
 
 class GuestHomefsSnapshotTests(unittest.TestCase):
+    def test_only_restorable_trees_can_verify_a_guest_product(self):
+        root = (0xffffffff, 1, b"")
+        product = (0, 0, b"result")
+        directory = (0, 1, b"folder")
+        cases = (
+            (), ((0xffffffff, 0, b""),), ((0xffffffff, 1, b"name"),),
+            (root, product, (0, 2, b"other")), (root, product, (1, 0, b"child")),
+            (root, product, directory, directory), (root, directory, (0, 0, b"folder")),
+            (root, *((index, 1, b"d") for index in range(33))),
+            *((root, product, (0, 0, name)) for name in (b"", b".", b"..", b"a/b", b"a\0b", b"n" * 128)),
+        )
+        for version in (1, 2):
+            for records in cases:
+                with self.subTest(version=version, last=records[-1:] if records else ()):
+                    data = bytearray(struct.pack("<III", HOMEFS_MAGIC, version, len(records)))
+                    for parent, kind, name in records:
+                        data += struct.pack("<IIII", parent, kind, 0, len(name))
+                        if version == 2:
+                            data += bytes(4)
+                        data += name
+                    with self.assertRaisesRegex(ValueError, "HOMEFS.SYS"):
+                        compare_homefs_files(bytes(data), {})
+
+    def test_directory_cannot_verify_as_an_empty_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snapshot, empty = root / "homefs.sys", root / "empty"
+            empty.touch()
+            write_homefs(snapshot, ((b"output/file", b""),))
+            with self.assertRaisesRegex(ValueError, "directory"):
+                compare_homefs_files(snapshot.read_bytes(), {"output": empty})
+
+    def test_fixture_paths_follow_the_same_name_and_depth_limits_as_restore(self):
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory) / "homefs.sys"
+            leaf = b"\xff" * 127
+            longest = b"/".join([b"d"] * 31 + [leaf])
+            write_homefs(snapshot, ((longest, b""),))
+            original = snapshot.read_bytes()
+            self.assertEqual(compare_homefs_files(original, {}), {})
+            for bad in (b"x" * 128, b"a\0b", b"d/" + longest):
+                with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "HomeFS fixture path"):
+                    write_homefs(snapshot, ((bad, b""),))
+                self.assertEqual(snapshot.read_bytes(), original)
+
     def test_dense_snapshot_round_trips(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

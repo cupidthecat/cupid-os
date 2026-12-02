@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-02 — Check that Cupid OS can restore a verified HomeFS tree
+
+The host checker accepted an empty directory as a matching output file.
+It also accepted a child attached to a file, which the kernel rejects at
+mount. Readback now checks the root, record types, directory parents,
+unique names and the kernel's name and depth limits. The fixture writer
+uses the same limits. Dense and sparse snapshots keep their existing format.
+
+All 49 snapshot, release and disk tests passed on Windows and WSL. Each
+host also read all 899 records from its independently prepared source disk
+and matched the tool guide, toolchain plan, kernel entry and hello source.
+
 ## 2026-12-02 — Make guest source media reproducible across hosts
 
 The first Windows and WSL snapshots had identical contents in all 857
