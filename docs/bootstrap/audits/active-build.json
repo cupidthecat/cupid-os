@@ -50116,10 +50116,10 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 348,
-      "direct_quoted_occurrences": 2356,
-      "include_occurrences": 2704,
+      "direct_quoted_occurrences": 2355,
+      "include_occurrences": 2703,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2704,
+      "ordinary_marker_occurrences": 2703,
       "pp_token_operand_occurrences": 0,
       "source_files": 794,
       "status": "pass"
@@ -56873,7 +56873,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 4973
+      "occurrences": 4974
     },
     {
       "category": "control",
@@ -57404,7 +57404,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45609
+      "occurrences": 45614
     },
     {
       "category": "control",
@@ -57835,7 +57835,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28202
+      "occurrences": 28204
     },
     {
       "category": "control",
@@ -58300,12 +58300,13 @@
         "kernel/lang/exec.cc",
         "kernel/mm/memory.h",
         "kernel/smp/percpu.h",
+        "kernel/usb/ehci.cc",
         "toolchain/cupidbuild_disk_integer.cc",
         "toolchain/cupidbuild_host_observer_workers.inc",
         "toolchain/hosted/i386-linux/runtime.cc"
       ],
       "id": "c.declaration.static_assert",
-      "occurrences": 33
+      "occurrences": 34
     },
     {
       "category": "declarator",
@@ -59448,7 +59449,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.extension.inline_assembly",
-      "occurrences": 230
+      "occurrences": 232
     },
     {
       "category": "extension",
@@ -60021,7 +60022,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3522
+      "occurrences": 3525
     },
     {
       "category": "preprocessor",
@@ -61754,7 +61755,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2704
+      "occurrences": 2703
     },
     {
       "category": "preprocessor",
@@ -62258,6 +62259,7 @@
         "kernel/tls/tls_record.cc",
         "kernel/tls/tls_record.h",
         "kernel/tls/tls_selftest.cc",
+        "kernel/usb/ehci.cc",
         "kernel/usb/usb.cc",
         "kernel/usb/usb.h",
         "kernel/usb/usb_hc.h",
@@ -62412,7 +62414,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 18802
+      "occurrences": 18803
     },
     {
       "category": "qualifier",
@@ -62495,7 +62497,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.qualifier.volatile",
-      "occurrences": 271
+      "occurrences": 276
     },
     {
       "category": "storage",
@@ -62668,7 +62670,7 @@
         "user/cupid.h"
       ],
       "id": "c.storage.inline",
-      "occurrences": 131
+      "occurrences": 129
     },
     {
       "category": "storage",
@@ -63537,7 +63539,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12489
+      "occurrences": 12487
     },
     {
       "category": "type",
@@ -64397,7 +64399,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26437
+      "occurrences": 26435
     },
     {
       "category": "type",
@@ -64963,7 +64965,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1193
+      "occurrences": 1194
     },
     {
       "category": "type",
@@ -65293,7 +65295,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1242
+      "occurrences": 1243
     },
     {
       "category": "type",
@@ -66228,7 +66230,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15816
+      "occurrences": 15811
     },
     {
       "category": "declaration",
@@ -67166,7 +67168,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "1ca64f0a3c60d8644c5f0bf9918d94129cd5a2004c93f6a72d598fedfd79699a",
+    "active_source_digest": "6076466f28d596c7528440cb7a4d657a1a6529204498e7795b30a9d3723576f1",
     "control_files": [
       {
         "path": "Makefile",
@@ -67202,7 +67204,7 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "b03ac435cfd69ddf7f2c7f81ba5979aa2f2c89335aa3ce401d388b8cdf41ab41"
+        "sha256": "1c860e97454bf62c6fd211415e10bba83dee41f15490b2ad2f610dac19ba295e"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
@@ -91366,6 +91368,7 @@
         "c.control.if",
         "c.control.return",
         "c.control.while",
+        "c.declaration.static_assert",
         "c.expression.sizeof",
         "c.extension.attribute.aligned",
         "c.extension.attribute.packed",
@@ -91373,6 +91376,7 @@
         "c.preprocessor.define",
         "c.preprocessor.function_macro",
         "c.preprocessor.include",
+        "c.qualifier.const",
         "c.qualifier.volatile",
         "c.storage.inline",
         "c.storage.static",
@@ -91387,7 +91391,6 @@
         "drivers/pci.h",
         "drivers/serial.h",
         "drivers/timer.h",
-        "kernel/core/panic.h",
         "kernel/core/ports.h",
         "kernel/cpu/irq.h",
         "kernel/cpu/isr.h",
@@ -91396,12 +91399,12 @@
         "kernel/usb/usb_hc.h"
       ],
       "language": "cupid_c",
-      "lines": 703,
+      "lines": 728,
       "origin": "tracked",
       "path": "kernel/usb/ehci.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "2dd64938a879821c11d67181478d793c14faa6dbf22a60d3128ea7450acb57ba"
+      "sha256": "892babdeb79cb62556b2eca150882d724fedb19cb899d3a00dd87d02303827b1"
     },
     {
       "build_owners": [
@@ -99556,11 +99559,11 @@
       "classification": "host_fixture",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 82,
+      "lines": 212,
       "path": "tests/usb_ehci_quiescence_contract.cc",
       "reason": "native EHCI shutdown fixture compiled by the host test harness",
       "relations": [],
-      "sha256": "33dcdcc1c488729060009174342b0f5bbde7f13868e50607d2950e2ee65422fd"
+      "sha256": "a899e34b9f028d841663c0e33e4dadf70874c021bbbeaa149e599e1bea55ef54"
     },
     {
       "classification": "host_fixture",

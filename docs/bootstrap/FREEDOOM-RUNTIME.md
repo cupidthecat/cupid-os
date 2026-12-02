@@ -19,6 +19,7 @@ earlier recording at the same path.
 
 To check the guest mixer on its own, run `audiotest sine`. The QEMU
 smoke runner takes the same `--capture-ac97` option with that command.
+Add `--private-image` to keep the source disk unchanged.
 Windows and WSL both captured the tone at 44,100 Hz in two channels.
 
 ## Interactive audio, 2026-12-02
@@ -32,6 +33,14 @@ Windows reached the same shell return on four CPUs with the same
 image. The survival check then caught an EHCI driver panic while
 it was waiting for DMA ownership to clear. The checker withheld
 the WAV. Earlier capture attempts on both hosts timed out.
+
+With controller-owned EHCI storage, Windows QEMU 10.2.50 ran the
+same interactive command on four CPUs from a 64 MiB test disk.
+The game returned to Terminal and the guest stayed running. AC97
+captured 68,992,734 stereo frames at 44,100 Hz with a peak of 8,192.
+The 200 MiB image with the same kernel also booted and recorded
+the `audiotest sine` tone. Audio quality, save and load, and reboot
+persistence still need separate checks.
 
 ## Full installed-tree release, 2026-12-02
 

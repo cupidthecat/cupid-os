@@ -80,33 +80,42 @@ class UsbDataToggleContractTests(unittest.TestCase):
         )
         self.assertGreaterEqual(len(teardowns), 2)
         teardown = teardowns[-1]
-        self.assertIn("kernel_panic(", teardown)
-        self.assertIn("DMA ownership could not be revoked", teardown)
+        self.assertIn("c->recovery_pending = true", teardown)
+        self.assertIn("return -3;", teardown)
+        self.assertNotIn("ehci_copy_dma_bytes(", teardown)
         self.assertNotIn("kfree(", teardown)
 
-    def test_ehci_can_prove_a_delayed_halt(self):
+    def test_ehci_transfer_storage_and_delayed_halt(self):
         names = {
             "EHCI_OP_USBCMD", "EHCI_OP_USBSTS", "EHCI_CMD_RUN", "EHCI_CMD_ASYNC_EN",
             "EHCI_STS_ASYNC", "EHCI_STS_HALTED", "EHCI_POLL_STEP_US",
             "EHCI_QUIESCE_TIMEOUT_US", "EHCI_HALT_TIMEOUT_US",
+            "EHCI_OP_ASYNCLISTADDR", "EHCI_QTD_REMAINING_MASK",
         }
         definitions = [
             line for line in self.ehci.splitlines()
-            if line.startswith("#define ") and line.split()[1] in names
+            if line.startswith("#define ") and
+            (line.split()[1] in names or line.split()[1].startswith(("EHCI_QTD_", "EHCI_TRANSFER_")))
         ]
+        types = self.ehci.index("typedef struct __attribute__((packed, aligned(32)))")
+        state = self.ehci.index("#define EHCI_INT_SLOTS", types)
         start = self.ehci.index("static bool ehci_wait_status(")
         end = self.ehci.index("\nstatic int ehci_submit_sync(", start)
+        submit = self.ehci.index("static uint32_t ehci_make_token(")
+        after_submit = self.ehci.index("\nstatic int ehci_submit_interrupt(", submit)
         compiler = shlex.split(os.environ.get("CC", "clang" if os.name == "nt" else "cc"))
         fixture = ROOT / "tests" / "usb_ehci_quiescence_contract.cc"
         with tempfile.TemporaryDirectory(prefix="cupid-ehci-quiescence-") as temp:
             build = Path(temp)
-            (build / "ehci_quiescence.inc").write_text(
-                "\n".join(definitions) + "\n" + self.ehci[start:end], encoding="utf-8"
+            (build / "ehci_layout.inc").write_text(
+                "\n".join(definitions) + "\n" + self.ehci[types:state], encoding="utf-8"
             )
+            (build / "ehci_quiescence.inc").write_text(self.ehci[start:end], encoding="utf-8")
+            (build / "ehci_submit.inc").write_text(self.ehci[submit:after_submit], encoding="utf-8")
             executable = build / ("quiescence.exe" if os.name == "nt" else "quiescence")
             built = subprocess.run(
                 [*compiler, "-std=c11", "-x", "c", "-Wall", "-Wextra", "-Werror",
-                 "-I", str(build), str(fixture), "-o", str(executable)],
+                 "-Wno-pointer-to-int-cast", "-I", str(build), str(fixture), "-o", str(executable)],
                 text=True, capture_output=True, timeout=30,
             )
             self.assertEqual(built.returncode, 0, built.stdout + built.stderr)

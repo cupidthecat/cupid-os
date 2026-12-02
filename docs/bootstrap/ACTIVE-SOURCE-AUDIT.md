@@ -53,7 +53,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_network` | 20 | 4057 |
 | `kernel_smp` | 14 | 1287 |
 | `kernel_tls` | 13 | 5866 |
-| `kernel_usb` | 8 | 3152 |
+| `kernel_usb` | 8 | 3177 |
 | `kernel_util` | 2 | 692 |
 | `project_source` | 1 | 5 |
 | `toolchain_contract` | 25 | 137766 |
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1533 |
 | `asm.relocation` | 1 | 95 |
-| `c.control` | 12 | 97166 |
-| `c.declaration` | 1 | 33 |
+| `c.control` | 12 | 97174 |
+| `c.declaration` | 1 | 34 |
 | `c.declarator` | 4 | 3876 |
 | `c.expression` | 2 | 6738 |
-| `c.extension` | 20 | 426 |
+| `c.extension` | 20 | 428 |
 | `c.initializer` | 1 | 654 |
-| `c.preprocessor` | 18 | 8849 |
-| `c.qualifier` | 2 | 19073 |
-| `c.storage` | 4 | 11462 |
-| `c.type` | 15 | 64817 |
+| `c.preprocessor` | 18 | 8851 |
+| `c.qualifier` | 2 | 19079 |
+| `c.storage` | 4 | 11460 |
+| `c.type` | 15 | 64810 |
 | `cupid_c.declaration` | 1 | 3 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -229,7 +229,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `tests/kernel_process_contract.c` | `c` | `host_fixture` | 1091 | native kernel behavior fixture compiled by the host test harness |
 | `tests/support/windows_i386_oracle.cc` | `cupid_c` | `not_reached` | 181 | not reachable from the supported Make target or include closure |
 | `tests/support/windows_i386_stack.S` | `assembly` | `not_reached` | 19 | not reachable from the supported Make target or include closure |
-| `tests/usb_ehci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 82 | native EHCI shutdown fixture compiled by the host test harness |
+| `tests/usb_ehci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 212 | native EHCI shutdown fixture compiled by the host test harness |
 | `tests/usb_interrupt_ownership_contract.c` | `c` | `host_fixture` | 50 | native USB behavior fixture compiled by the host test harness |
 | `tests/usb_msc_lifetime_contract.c` | `c` | `host_fixture` | 150 | native USB behavior fixture compiled by the host test harness |
 | `tests/usb_reconciliation_runtime.c` | `c` | `host_fixture` | 728 | native USB behavior fixture compiled by the host test harness |
@@ -300,7 +300,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap_artifact_coverage` | `pass` | 433 linked objects; 440 declared artifacts; 0 missing |
 | `c_preprocessor_conditionals` | `pass` | 521 conditional expressions (493 #if, 28 #elif); 64 normalized expressions; 67 directive/expression pairs |
 | `c_preprocessor_cupid_exe` | `pass` | 1 Cupid #exe blocks (1 #, 0 %:); max conditional depth 0 |
-| `c_preprocessor_include_operands` | `pass` | 2704 C include operands (2356 quoted, 348 angle, 0 pp-token); 794 source files; max conditional depth 2 |
+| `c_preprocessor_include_operands` | `pass` | 2703 C include operands (2355 quoted, 348 angle, 0 pp-token); 794 source files; max conditional depth 2 |
 | `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 794 source files; max conditional depth 0 |
 | `c_preprocessor_pragmas` | `pass` | 6 pragmas (2 once, 2 pack pushes, 2 pack pops); pack balanced: yes; max pack depth 1 |
 | `c_preprocessor_translation_units` | `pass` | 428 tracked + 4 generated translation units (KERNEL_I386=156, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=108, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=59, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 24 include-only, 4 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |

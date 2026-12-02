@@ -366,125 +366,56 @@ finished DMA and returned from its callback.
 
 ## EHCI Driver
 
-Source: `kernel/usb/ehci.cc`
+The EHCI driver serves USB 2.0 high-speed devices and sends low-speed
+ports to a companion controller when the hardware allows it.
+The implementation is in `kernel/usb/ehci.cc`.
 
 ### MMIO mapping
 
-EHCI registers live at BAR0, a **memory BAR** (bit 0 clear). On typical PC hardware BAR0 is
-above `0xFEB00000` - well beyond the 128 MB identity-map that Cupid OS sets up at boot.
-The driver calls:
+BAR0 holds the controller's memory-mapped registers. Cupid OS maps
+one 4 KiB page before it accesses them. The first capability byte,
+`CAPLENGTH`, gives the offset of the operational registers.
 
-```c
-paging_map_mmio(bar0_phys, 4096);
-```
+### BIOS handoff
 
-to create a 4KB kernel-virtual mapping before any register access.
+When the extended-capability pointer identifies a USB legacy-support
+record, the driver sets the OS ownership bit and polls for BIOS
+release. It logs a warning if it has to force the handoff.
 
-### Register layout
+### Root ports
 
-```
-BAR0 + 0x00  ┌──────────────────────────────┐
-             │  Capability Registers (RO)   │  length = CAPLENGTH
-             │  CAPLENGTH, HCIVERSION,      │
-             │  HCSPARAMS, HCCPARAMS        │
-BAR0 + CAPLENGTH
-             ├──────────────────────────────┤
-             │  Operational Registers (R/W) │
-             │  USBCMD, USBSTS, USBINTR,    │
-             │  FRINDEX, CTRLDSSEGMENT,     │
-             │  PERIODICLISTBASE,           │
-             │  ASYNCLISTADDR, CONFIGFLAG,  │
-             │  PORTSC[0..N]                │
-             └──────────────────────────────┘
-```
-
-`caplength` is read from the first byte of BAR0; the operational base is `bar0 + caplength`.
-
-### BIOS handoff (USBLEGSUP)
-
-Before taking ownership, the driver reads the extended capability list pointer from
-`HCCPARAMS[15:8]`, then walks the linked list to find a capability with `CapID = 0x01`
-(USBLEGSUP). It sets `OS_OWNED = 1` and polls `BIOS_OWNED` for up to 1 second:
-
-```c
-uint32_t leg = ehci_ext_cap_read(base, usblegsup_off);
-leg |= (1 << 24);   // set OS_OWNED
-ehci_ext_cap_write(base, usblegsup_off, leg);
-// wait up to 1 s for BIOS_OWNED to clear
-for (int i = 0; i < 1000 && (ehci_ext_cap_read(...) & (1<<16)); i++)
-    pit_sleep_ms(1);
-// force clear if BIOS did not release
-ehci_ext_cap_write(base, usblegsup_off, leg & ~(1<<16));
-```
-
-### Critical: 32-byte alignment
-
-EHCI QHs (Queue Heads) and qTDs (queue Transfer Descriptors) require 32-byte alignment.
-Same manual pattern as UHCI:
-
-```c
-qh_raw = kmalloc(sizeof(ehci_qh_t) + 31);
-qh     = (ehci_qh_t*)(((uintptr_t)qh_raw + 31) & ~31);
-```
-
-### CONFIGFLAG and companion routing
-
-```c
-// 1. Set CONFIGFLAG=1 - EHCI claims all ports
-op_base->CONFIGFLAG = 1;
-
-// 2. A low-speed K-state port can move directly to UHCI when no reset is owed.
-//    Every other connected port is reset first.
-for (int p = 0; p < port_count; p++) {
-    uint32_t ps = op_base->PORTSC[p];
-    if (LINE_STATUS(ps) == K_STATE && !must_reset) {
-        op_base->PORTSC[p] = ps | PORT_OWNER;
-    } else {
-        reset_port_and_wait_for_clear(p);
-        if (!(op_base->PORTSC[p] & PORT_ENABLE))
-            op_base->PORTSC[p] |= PORT_OWNER;
-    }
-}
-```
-
-A port with `PORT_OWNER=1` is invisible to EHCI and fully controlled by the companion UHCI.
-J-state does not identify a full-speed device before reset because a
-high-speed-capable device can idle in the same state. EHCI verifies reset
-assertion and clearing before it hands such a port to UHCI, and it reads
-`PORT_OWNER` back before reporting a completed handoff.
+EHCI claims its ports at startup. A low-speed port may go directly
+to the companion if no reset is owed. Other ports go through reset
+first. The driver requires the reset and companion ownership changes
+to appear in the port status before reporting success.
 
 ### Async schedule
 
-High-speed (USB 2.0) bulk and control transfers use the **asynchronous schedule**:
+Bulk and control transfers use the asynchronous schedule. Each
+controller keeps an idle queue head and one private transfer block
+with a queue head, a descriptor, and up to five pages of data. The
+descriptors are 32-byte aligned. The driver switches rings only after
+the controller reports that the schedule has stopped.
 
-- Circular doubly-linked list of QHs.
-- Dummy head QH (`async_head`) with `H=1` (reclamation list head bit).
-- New QHs inserted before the dummy head; removed by relinking + door-bell.
+The driver copies outgoing data into those pages. After a successful
+incoming transfer, it copies the bytes the controller reported and
+keeps the rest of the caller's buffer intact. If stopping the schedule
+times out, the driver requests a controller halt. When it still lacks
+a halt confirmation, it reports a transfer error and holds the same
+private pages for the controller. The next transfer can use them once
+the controller reports a halt and an idle schedule.
 
-### Periodic schedule
+### Interrupt polling and hot-plug
 
-The controller owns a 1024-entry periodic frame list, but class-driver
-interrupt registrations use controller-local software slots. `usb_poll()`
-claims one slot generation at a time and performs the transfer through the
-synchronous controller path. Cancellation waits for that generation's DMA
-and callback work before it retires the slot.
+The controller has a 1,024-entry periodic list. Class-driver interrupt
+requests use software slots. `usb_poll()` takes one slot generation at a
+time, runs its transfer and delivers the result. Cancellation waits
+for the generation's transfer and callback before the class driver
+can release its report buffer.
 
-### Hot-plug and DMA ownership
-
-The IRQ records changed root ports in an atomic pending bitmap.
-`ehci_poll_ports()` hands each bit to the serialized USB core. It clears the
-bit only after the work ring accepts the request.
-
-EHCI disables the asynchronous schedule and checks its status before it
-changes the list or frees synchronous-transfer QHs and qTDs. If the schedule
-stalls, the driver requests a halt and waits up to 100 ms for the controller
-to confirm it. A failed teardown keeps the DMA buffers live and panics.
-
-Each interrupt slot carries active and cancellation state, an in-flight
-claim, and a generation. Pollers copy a claimed transfer under the submit
-lock, release the lock for DMA and callback delivery, then finish that same
-generation. Successful cancellation is the boundary after which a class
-driver may release its report buffer. A callback cannot cancel its own slot.
+The IRQ handler records changed ports in a bitmap. The poller queues
+those changes for the USB core and puts rejected work back in the
+bitmap for a later poll.
 
 ---
 

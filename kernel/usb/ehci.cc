@@ -1,7 +1,6 @@
 #include "irq.h"
 #include "isr.h"
 #include "memory.h"
-#include "panic.h"
 #include "pci.h"
 #include "ports.h"
 #include "serial.h"
@@ -59,6 +58,7 @@
 #define EHCI_POLL_STEP_US 50u
 #define EHCI_QUIESCE_TIMEOUT_US 10000u
 #define EHCI_HALT_TIMEOUT_US 100000u
+#define EHCI_QTD_REMAINING_MASK 0x7fffu
 
 typedef struct __attribute__((packed, aligned(32))) {
     uint32_t next;
@@ -78,6 +78,18 @@ typedef struct __attribute__((packed, aligned(32))) {
     uint32_t overlay_buf[5];
 } ehci_qh_t;
 
+#define EHCI_TRANSFER_DATA_PAGES 5u
+#define EHCI_TRANSFER_DMA_PAGES (EHCI_TRANSFER_DATA_PAGES + 1u)
+
+typedef struct {
+    uint8_t data[EHCI_TRANSFER_DATA_PAGES * PAGE_SIZE];
+    ehci_qtd_t qtd;
+    ehci_qh_t qh;
+} ehci_transfer_dma_t;
+
+_Static_assert(sizeof(ehci_transfer_dma_t) <= EHCI_TRANSFER_DMA_PAGES * PAGE_SIZE,
+               "EHCI transfer storage fits in its contiguous pages");
+
 #define EHCI_INT_SLOTS 16
 
 typedef struct {
@@ -94,9 +106,11 @@ typedef struct {
     uint32_t *periodic_list;
     ehci_qh_t *async_head;
     void *async_head_raw; /* original kmalloc ptr for kfree */
+    ehci_transfer_dma_t *transfer_dma;
     volatile uint32_t submit_lock;
     volatile uint32_t pending_ports;
-    bool submit_failed;
+    bool recovery_pending;
+    uint32_t resume_command;
     ehci_int_slot_t interrupt_slots[EHCI_INT_SLOTS];
     usb_hc_t hc;
 } ehci_ctrl_t;
@@ -149,8 +163,9 @@ static bool ehci_halt_controller(ehci_ctrl_t *c) {
      */
     command = ehci_op_read(c, EHCI_OP_USBCMD);
     ehci_op_write(c, EHCI_OP_USBCMD, command & ~EHCI_CMD_ASYNC_EN);
-    return ((ehci_op_read(c, EHCI_OP_USBCMD) & EHCI_CMD_ASYNC_EN) == 0 &&
-            (ehci_op_read(c, EHCI_OP_USBSTS) & EHCI_STS_ASYNC) == 0);
+    return (ehci_op_read(c, EHCI_OP_USBCMD) & EHCI_CMD_ASYNC_EN) == 0 &&
+           ehci_wait_status(c, EHCI_STS_ASYNC, false, EHCI_QUIESCE_TIMEOUT_US) &&
+           (ehci_op_read(c, EHCI_OP_USBSTS) & EHCI_STS_HALTED) != 0;
 }
 
 static bool ehci_quiesce_async(ehci_ctrl_t *c) {
@@ -174,6 +189,15 @@ static bool ehci_quiesce_async(ehci_ctrl_t *c) {
     }
 
     return ehci_halt_controller(c);
+}
+
+/* When a halt is late, poll status before trying another transfer. The same
+ * pinned DMA storage remains reserved until the controller stops. */
+static bool ehci_can_submit(ehci_ctrl_t *c) {
+    if (!c->recovery_pending)
+        return true;
+    uint32_t status = ehci_op_read(c, EHCI_OP_USBSTS);
+    return (status & (EHCI_STS_HALTED | EHCI_STS_ASYNC)) == EHCI_STS_HALTED;
 }
 
 static int ehci_submit_sync(usb_hc_t *, usb_transfer_t *, uint32_t);
@@ -227,7 +251,8 @@ static int ehci_probe_pci(pci_device_t *d) {
     c->irq_line = d->irq_line;
     c->submit_lock = 0;
     c->pending_ports = 0;
-    c->submit_failed = false;
+    c->recovery_pending = false;
+    c->resume_command = 0u;
     for (int i = 0; i < EHCI_INT_SLOTS; i++) {
         usb_interrupt_ownership_init(&c->interrupt_slots[i].owner);
         c->interrupt_slots[i].t.buffer = NULL;
@@ -259,7 +284,17 @@ static int ehci_probe_pci(pci_device_t *d) {
     /* QH must be 32-byte aligned per EHCI spec. kmalloc may not guarantee
      * this, so allocate extra room and align manually.*/
     c->async_head_raw = kmalloc(sizeof(ehci_qh_t) + 32u);
-    if (!c->periodic_list || !c->async_head_raw) {
+    c->transfer_dma = pmm_alloc_contiguous(EHCI_TRANSFER_DMA_PAGES);
+    if (!c->periodic_list || !c->async_head_raw || !c->transfer_dma) {
+        if (c->transfer_dma) {
+            uint8_t *pages = (uint8_t *)c->transfer_dma;
+            for (uint32_t i = 0u; i < EHCI_TRANSFER_DMA_PAGES; i++)
+                pmm_free_page(pages + i * PAGE_SIZE);
+        }
+        if (c->periodic_list)
+            pmm_free_page(c->periodic_list);
+        if (c->async_head_raw)
+            kfree(c->async_head_raw);
         KERROR("ehci: alloc failed");
         return -1;
     }
@@ -341,48 +376,50 @@ static uint32_t ehci_make_token(uint8_t pid, uint16_t bytes, uint8_t toggle) {
     return t;
 }
 
-static void ehci_qtd_init(ehci_qtd_t *q, uint32_t token, void *buf, uint32_t len) {
+/* Make each access to the controller-owned transfer data explicit. */
+static void ehci_copy_dma_bytes(volatile uint8_t *destination, const volatile uint8_t *source,
+                                uint32_t length) {
+    for (uint32_t i = 0u; i < length; i++)
+        destination[i] = source[i];
+}
+
+static void ehci_qtd_init(ehci_qtd_t *q, uint32_t token, uint8_t *pages) {
     q->next = 1u;
     q->alt_next = 1u;
     q->token = token;
-    uint32_t addr = (uint32_t)buf;
-    for (int i = 0; i < 5; i++)
-        q->buf_page[i] = 0;
-    q->buf_page[0] = addr;
-    (void)len;
-    uint32_t base = addr & ~0xFFFu;
-    for (int i = 1; i < 5; i++)
-        q->buf_page[i] = base + (uint32_t)(4096u * (uint32_t)i);
-}
-
-/* Align a pointer up to 32-byte boundary. */
-static inline ehci_qtd_t *qtd_align32(void *raw) {
-    uint32_t a = ((uint32_t)raw + 31u) & ~31u;
-    return (ehci_qtd_t *)((char *)raw + (a - (uint32_t)raw));
-}
-
-static inline ehci_qh_t *qh_align32(void *raw) {
-    uint32_t a = ((uint32_t)raw + 31u) & ~31u;
-    return (ehci_qh_t *)((char *)raw + (a - (uint32_t)raw));
+    for (uint32_t i = 0u; i < EHCI_TRANSFER_DATA_PAGES; i++)
+        q->buf_page[i] = (uint32_t)(pages + i * PAGE_SIZE);
 }
 
 static int ehci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms) {
     ehci_ctrl_t *c = hc->driver_data;
-    /* Allocate sizeof+32 so we can align to 32 bytes per EHCI spec. */
-    void *q_raw = kmalloc(sizeof(ehci_qtd_t) + 32u);
-    void *qh_raw = kmalloc(sizeof(ehci_qh_t) + 32u);
-    if (!q_raw || !qh_raw) {
-        if (q_raw)
-            kfree(q_raw);
-        if (qh_raw)
-            kfree(qh_raw);
+    if (t->length > sizeof(c->transfer_dma->data) || (t->length != 0u && !t->buffer))
         return -1;
-    }
-    ehci_qtd_t *q = qtd_align32(q_raw);
-    ehci_qh_t *qh = qh_align32(qh_raw);
 
-    ehci_qtd_init(q, ehci_make_token(t->dir, (uint16_t)t->length, t->data_toggle), t->buffer,
-                  t->length);
+    ehci_submit_lock(c);
+    if (!ehci_can_submit(c)) {
+        ehci_submit_unlock(c);
+        return -3;
+    }
+
+    /* Keep the last running command if a previous request stopped the ring. */
+    uint32_t usbcmd_save = c->recovery_pending ? c->resume_command :
+                            ehci_op_read(c, EHCI_OP_USBCMD);
+    if (!ehci_quiesce_async(c)) {
+        c->resume_command = usbcmd_save;
+        c->recovery_pending = true;
+        ehci_submit_unlock(c);
+        KERROR("ehci: could not quiesce async schedule before submit");
+        return -3;
+    }
+    c->recovery_pending = false;
+
+    ehci_transfer_dma_t *dma = c->transfer_dma;
+    ehci_qtd_t *q = &dma->qtd;
+    ehci_qh_t *qh = &dma->qh;
+    if (t->dir != USB_DIR_IN && t->length != 0u)
+        ehci_copy_dma_bytes(dma->data, t->buffer, t->length);
+    ehci_qtd_init(q, ehci_make_token(t->dir, (uint16_t)t->length, t->data_toggle), dma->data);
     q->token |= EHCI_QTD_IOC;
 
     uint32_t chars = (uint32_t)t->device_addr | ((uint32_t)t->endpoint << 8) |
@@ -410,25 +447,8 @@ static int ehci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms
     for (int i = 0; i < 5; i++)
         qh->overlay_buf[i] = 0;
 
-    ehci_submit_lock(c);
-    if (c->submit_failed) {
-        ehci_submit_unlock(c);
-        kfree(qh_raw);
-        kfree(q_raw);
-        return -3;
-    }
-
-    /* Stop the async schedule, set ASYNCLISTADDR to our standalone QH ring,
-     * then restart. Restoring ASYNCLISTADDR to async_head is done after.*/
-    uint32_t usbcmd_save = ehci_op_read(c, EHCI_OP_USBCMD);
-    if (!ehci_quiesce_async(c)) {
-        KERROR("ehci: could not quiesce async schedule before submit");
-        c->submit_failed = true;
-        ehci_submit_unlock(c);
-        kfree(qh_raw);
-        kfree(q_raw);
-        return -3;
-    }
+    /* Complete the descriptor and data writes before handing off the ring. */
+    __asm__ volatile("" ::: "memory");
     ehci_op_write(c, EHCI_OP_ASYNCLISTADDR, (uint32_t)qh);
     ehci_op_write(c, EHCI_OP_USBCMD, usbcmd_save | EHCI_CMD_RUN | EHCI_CMD_ASYNC_EN);
 
@@ -455,25 +475,30 @@ static int ehci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms
     }
 
     if (!ehci_quiesce_async(c)) {
-        /*
-         * Returning would let the caller release a stack or heap buffer that
-         * the controller may still own. Leave the descriptors and their
-         * caller storage live by stopping here.
-         */
-        c->submit_failed = true;
+        /* Only the private pages can still be visible to hardware. Leave
+         * them reserved and allow the caller to handle the transfer error. */
+        c->resume_command = usbcmd_save;
+        c->recovery_pending = true;
         ehci_submit_unlock(c);
-        kernel_panic("ehci: DMA ownership could not be revoked after transfer");
+        KERROR("ehci: transfer storage kept until DMA ownership is released");
+        return -3;
     }
 
+    __asm__ volatile("" ::: "memory");
     uint32_t completion_token = *(volatile uint32_t *)&qh->overlay_token;
     if (completion_token & EHCI_QTD_STATUS_HALTED)
         status = -2;
 
     ehci_op_write(c, EHCI_OP_ASYNCLISTADDR, (uint32_t)c->async_head);
     ehci_op_write(c, EHCI_OP_USBCMD, usbcmd_save);
-    kfree(qh_raw);
-    kfree(q_raw);
     if (status == 0) {
+        uint32_t remaining = (*(volatile uint32_t *)&q->token >> 16u) & EHCI_QTD_REMAINING_MASK;
+        if (remaining > t->length) {
+            ehci_submit_unlock(c);
+            return -2;
+        }
+        if (t->dir == USB_DIR_IN && remaining < t->length)
+            ehci_copy_dma_bytes(t->buffer, dma->data, t->length - remaining);
         /*
          * With QH data-toggle control enabled, hardware leaves the next packet
          * PID in the retired QH overlay. qTD write-back does not promise an
@@ -488,7 +513,7 @@ static int ehci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms
 static int ehci_submit_interrupt(usb_hc_t *hc, usb_transfer_t *t, usb_complete_cb_t cb) {
     ehci_ctrl_t *c = (ehci_ctrl_t *)hc->driver_data;
     ehci_submit_lock(c);
-    if (c->submit_failed) {
+    if (!ehci_can_submit(c)) {
         ehci_submit_unlock(c);
         return -1;
     }
@@ -672,7 +697,7 @@ void ehci_poll_interrupts(void) {
             uint32_t generation = 0u;
 
             ehci_submit_lock(c);
-            if (!c->submit_failed) {
+            if (ehci_can_submit(c)) {
                 generation = usb_interrupt_ownership_claim(&slot->owner);
                 if (generation != 0u) {
                     local = slot->t;

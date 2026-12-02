@@ -1,5 +1,30 @@
 # Bootstrapping log
 
+## 2026-12-02 — Keep late EHCI transfers in controller-owned memory
+
+The Windows Freedoom audio run returned to Terminal, then halted when
+EHCI could not confirm that it had released a transfer. The controller
+could still reach the caller's data buffer, so the old path had to halt.
+
+EHCI now keeps a private queue head, descriptor and five data pages
+for each controller. It copies outgoing data in and returns only the
+completed input bytes. If the stop cannot be confirmed, the transfer
+reports an error and the driver keeps the pages reserved. Retry waits
+until the controller reports a halt and an idle asynchronous schedule.
+
+All 46 USB tests passed on Windows and WSL. The fixture covers a normal
+stop, a delayed halt, a failed transfer, retry after confirmed halt
+and a short read. The checked tools emitted the same EHCI object on
+both hosts. The updated kernel passed all 16 artifact size checks.
+
+The Windows four-CPU Freedoom check returned to Terminal and recorded
+nonzero AC97 audio with the new driver. The 200 MiB build also booted
+and recorded the standalone mixer tone. A four-CPU Windows check on that
+disk passed keyboard and mouse reconnects and six EHCI storage lifetimes.
+The broader WSL run passed the earlier shell and compiler checks, then
+reached graphics frame 96 before the frame-240 deadline. See the
+[Freedoom runtime record](FREEDOOM-RUNTIME.md#interactive-audio-2026-12-02).
+
 ## 2026-12-02 — Retry a busy checked tool launch
 
 A native WSL stage-three launch returned ETXTBSY before CupidC started.

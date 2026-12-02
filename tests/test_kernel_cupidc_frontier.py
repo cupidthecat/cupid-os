@@ -31,7 +31,7 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 FRONTIER_INPUT_FINGERPRINT = (
     530,
-    "8e82a3c85f48dec140e381cbed7881b61a87857e30a0b270f9142161d036d46e",
+    "737778b3a3318f0abf1c7ca53f214a514007539f29565354ddd894492c9aafa1",
 )
 
 
@@ -1606,7 +1606,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4267548,
+                4268192,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1747,8 +1747,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                             '050bba019e1dc22d50b7d820b19931ec6c2adb2da45b37cee5fb5adb5e8a1dc4',
                                         ),
                 "kernel/usb/ehci.cc": (
-                                          21084,
-                                          '42c01de78d8d90ebb9131171f3d7fc234363c57680d0acc6b6d5ccb92cea88ff',
+                                          21728,
+                                          '9bc3ca6d63ca6622cf4c936ecfab7a6331824bc943fcbaffca8b7c3d6ac704df',
                                       ),
                 "kernel/usb/uhci.cc": (
                                           17452,
