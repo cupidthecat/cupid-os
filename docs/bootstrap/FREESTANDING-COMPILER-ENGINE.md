@@ -1033,6 +1033,21 @@ and ran `ls`. The pristine work disk SHA-256 is
 `bf2a2ebde12a26ef17fdbb2194e347022c7704efa4ba18d4fc76df465a96aa4a`.
 All 98 focused tests passed on Windows and WSL.
 
+## Export a file from a stopped work disk
+
+After building in Terminal, shut down the VM. Copy the saved release to
+the host with the following command.
+
+```sh
+python3 bootstrap/guest/export_guest_file.py build/guest-engine/checkout.img \
+  /home/project/build/cupidos.img build/guest-engine/release.img
+```
+
+The same command accepts other saved files under `/home`. It reads the
+work disk without changing it, checks the HomeFS records and restores
+the zero-filled tail of a sparse file. It replaces the destination
+after the new file has been written and synced.
+
 ## Stream HomeFS saves to the working disk
 
 The FAT16 input move reduced the failing 200 MiB release save from a

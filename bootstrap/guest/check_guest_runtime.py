@@ -4,6 +4,7 @@
 """Rebuild CupidC objects inside Cupid OS and compare persisted bytes."""
 
 import argparse
+from collections.abc import Collection
 import hashlib
 import os
 from pathlib import Path
@@ -86,7 +87,8 @@ def valid_homefs_name(name: bytes) -> bool:
     return 0 < len(name) < VFS_MAX_NAME and name not in (b".", b"..") and b"/" not in name and b"\0" not in name
 
 
-def compare_homefs_files(payload: bytes, references: dict[str, Path]) -> dict[str, bytes]:
+def homefs_files(payload: bytes, names: Collection[str]) -> dict[str, tuple[memoryview, int]]:
+    """Validate the snapshot and select each file's stored prefix and logical size."""
     if len(payload) < 12:
         raise ValueError("truncated HOMEFS.SYS header")
     magic, version, count = struct.unpack_from("<III", payload)
@@ -97,7 +99,8 @@ def compare_homefs_files(payload: bytes, references: dict[str, Path]) -> dict[st
     record_size = 16 if version == 1 else 20
     directories = {}
     paths = set()
-    matched = {}
+    selected = {}
+    backing = memoryview(payload)
     for index in range(count):
         if offset + record_size > len(payload):
             raise ValueError("truncated HOMEFS.SYS record")
@@ -132,25 +135,36 @@ def compare_homefs_files(payload: bytes, references: dict[str, Path]) -> dict[st
         if kind == 1:
             directories[index] = (path, depth)
 
-        if path in references:
-            reference = references[path]
+        if path in names:
             if kind == 1:
                 raise ValueError(f"guest /home/{path} is a directory")
-            if reference.stat().st_size != size:
-                raise ValueError(f"guest /home/{path} differs from the checked file")
-            data = payload[end_name:end_file]
-            if stored_size < size:
-                data += bytes(size - stored_size)
-            if data != reference.read_bytes():
-                raise ValueError(f"guest /home/{path} differs from the checked file")
-            digest = hashlib.sha256(data).hexdigest()
-            print(f"/home/{path} matches all {len(data)} bytes ({digest})")
-            matched[path] = data
+            selected[path] = (backing[end_name:end_file], size)
         offset = end_file
     if offset != len(payload):
         raise ValueError("trailing data in HOMEFS.SYS")
-    if missing := references.keys() - matched.keys():
+    if missing := set(names) - selected.keys():
         raise ValueError(f"missing guest files: {', '.join(sorted(missing))}")
+    return selected
+
+
+def compare_homefs_files(payload: bytes, references: dict[str, Path]) -> dict[str, bytes]:
+    matched = {}
+    for path, (prefix, size) in homefs_files(payload, references).items():
+        reference = references[path]
+        if reference.stat().st_size != size:
+            raise ValueError(f"guest /home/{path} differs from the checked file")
+        data = prefix.tobytes().ljust(size, b"\0")
+        view = memoryview(data)
+        chunk = 1024 * 1024
+        with reference.open("rb") as stream:
+            for offset in range(0, size, chunk):
+                if stream.read(chunk) != view[offset:offset + chunk]:
+                    raise ValueError(f"guest /home/{path} differs from the checked file")
+            if stream.read(1):
+                raise ValueError(f"guest /home/{path} differs from the checked file")
+        digest = hashlib.sha256(data).hexdigest()
+        print(f"/home/{path} matches all {size} bytes ({digest})")
+        matched[path] = data
     return matched
 
 

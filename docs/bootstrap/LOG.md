@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-02 — Export files built by hand in the guest
+
+A stopped work disk can now supply any saved file under `/home` to the
+host. The exporter checks the whole HomeFS tree, writes the stored prefix
+and sets the logical length before replacing the destination. A sparse
+200 MiB image needs memory only for the snapshot and its stored bytes.
+The release comparator also reads host references in 1 MiB chunks.
+
+All 55 related tests passed on Windows and WSL. They cover sparse tails,
+malformed records after the selected file, failed sync and attempts to
+overwrite the source disk. Each host exported the installed tool guide
+from its 384 MiB work disk and matched all 12,847 bytes.
+
 ## 2026-12-02 — Check that Cupid OS can restore a verified HomeFS tree
 
 The host checker accepted an empty directory as a matching output file.

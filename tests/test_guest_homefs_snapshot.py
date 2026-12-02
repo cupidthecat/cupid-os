@@ -11,6 +11,7 @@ from unittest.mock import patch
 GUEST_TOOLS = Path(__file__).resolve().parents[1] / "bootstrap" / "guest"
 with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
     from check_guest_runtime import HOMEFS_MAGIC, compare_homefs_files, write_homefs
+    import export_guest_file
 
 
 def sparse_snapshot(size: int, stored_size: int) -> bytes:
@@ -25,6 +26,44 @@ def sparse_snapshot(size: int, stored_size: int) -> bytes:
 
 
 class GuestHomefsSnapshotTests(unittest.TestCase):
+    def test_export_saves_the_entire_sparse_file_and_preserves_the_source(self):
+        size = 200 * 1024 * 1024
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, output = root / "work.img", root / "result.img"
+            source.write_bytes(b"original work disk")
+            output.write_bytes(b"previous release")
+            with patch.object(export_guest_file, "read_homefs", return_value=sparse_snapshot(size, 3)):
+                export_guest_file.export_file(source, "/home/disk.img", output)
+            self.assertEqual(output.stat().st_size, size)
+            with output.open("rb") as stream:
+                self.assertEqual(stream.read(4), b"ABC\0")
+                stream.seek(-4, 2)
+                self.assertEqual(stream.read(), bytes(4))
+            self.assertEqual(source.read_bytes(), b"original work disk")
+
+    def test_export_rejects_incomplete_snapshots_bad_paths_and_failed_publication(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, output = root / "work.img", root / "result.img"
+            source.write_bytes(b"original work disk")
+            output.write_bytes(b"previous release")
+            with patch.object(export_guest_file, "read_homefs", return_value=sparse_snapshot(16, 3)):
+                for name in ("/tmp/disk.img", "/home/../disk.img", "/home/", "/home/missing", "/home//disk.img"):
+                    with self.subTest(name=name), self.assertRaises(ValueError):
+                        export_guest_file.export_file(source, name, output)
+                with self.assertRaisesRegex(ValueError, "source disk"):
+                    export_guest_file.export_file(source, "/home/disk.img", source)
+                with patch.object(export_guest_file.os, "fsync", side_effect=OSError("write failed")):
+                    with self.assertRaisesRegex(OSError, "write failed"):
+                        export_guest_file.export_file(source, "/home/disk.img", output)
+            with patch.object(export_guest_file, "read_homefs", return_value=sparse_snapshot(16, 3) + b"x"):
+                with self.assertRaisesRegex(ValueError, "trailing"):
+                    export_guest_file.export_file(source, "/home/disk.img", output)
+            self.assertEqual(output.read_bytes(), b"previous release")
+            self.assertEqual(source.read_bytes(), b"original work disk")
+            self.assertEqual(set(root.iterdir()), {source, output})
+
     def test_only_restorable_trees_can_verify_a_guest_product(self):
         root = (0xffffffff, 1, b"")
         product = (0, 0, b"result")
