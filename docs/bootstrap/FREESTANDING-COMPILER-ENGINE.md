@@ -976,9 +976,13 @@ On Linux or WSL, `make -C bootstrap/guest check-guest-build` also builds
 the native worker contract. Pass `--native` to the project check to
 compare its objects and tools and test malformed requests.
 
-A four-CPU guest built the first generation from the installed checkout.
-Readback matched all 28 objects and all five executables with the host
-references. The resulting CupidBuild is 3,401,064 bytes with SHA-256
+The four-CPU check saved both guest generations. All 28 shared objects,
+five executable pairs, four tool behavior outputs and six user build
+products matched their host references. A bad assembly request left the
+previous good object intact. The rebuilt CupidBuild ran the user build,
+and `hello.elf` printed its message and returned to Terminal.
+
+The rebuilt CupidBuild is 3,401,064 bytes with SHA-256
 `e84c0642d80558efb2c5efb2f996f7cbe432009d4e0921903ec6891315b00e9d`.
 
 To build the OS with that worker, change to `/home/project` and run
@@ -996,6 +1000,13 @@ python3 bootstrap/guest/check_guest_source_plan.py --rebuild-worker \
   --stage-wad third_party/freedoom/0.13.0/freedoom1.wad \
   --release-output build/guest-engine/rebuilt-worker-release.img
 ```
+
+The rebuilt worker produced a 200 MiB release with SHA-256
+`bb64c4c072be3c7887b24b43c8bc97f89452de27f3fdaa64d924839ef66708e2`.
+All eleven release products matched, down to the generated symbol table.
+PID 4 loaded the rebuilt worker, published the disk and released its
+compiler image lease at exit. The exported disk booted on four CPUs and
+passed the Terminal smoke.
 
 ## Keep a bootable source work disk
 

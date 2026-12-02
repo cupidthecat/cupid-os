@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-02 — Rebuild the guest tools twice and boot their release
+
+The two-generation guest check matched all 28 objects, five executable
+pairs, four peer outputs and six user products. The rebuilt CupidBuild
+built the user programs and the saved `hello.elf` ran. A malformed
+assembly request left the valid object intact.
+
+A fresh work disk then built CupidBuild from sources and used its PID 4
+to publish all eleven release products. The full 200 MiB disk matched
+SHA-256 `bb64c4c072be3c7887b24b43c8bc97f89452de27f3fdaa64d924839ef66708e2`
+and passed the four-CPU Terminal smoke. [Repeat both checks](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+
 ## 2026-12-02 — Check historical and current seed inputs separately
 
 The historical disk profiles predate the three files split from
