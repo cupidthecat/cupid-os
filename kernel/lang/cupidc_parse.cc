@@ -7283,7 +7283,17 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
         current_type = field->type;
         current_struct_index = field->struct_index;
         current_function_pointer_signature_handle = field->function_pointer_signature_handle;
-        if (field->array_count > 0) {
+        if (field->array_count > 0 || cc_peek(cc).type == CC_TOK_LBRACK) {
+            if (field->array_count == 0) {
+                cc_type_t element = cc_pointed_object_type(current_type);
+                if (element == TYPE_VOID || current_type == TYPE_PTR || current_type == TYPE_FUNC_PTR) {
+                    cc_error(cc, "indexed field requires an object pointer");
+                    return 0;
+                }
+                emit_deref_dword(cc);
+                current_type = element;
+                current_function_pointer_signature_handle = -1;
+            }
             int32_t stride = cc_type_size(cc, current_type, current_struct_index);
             if (!cc_match(cc, CC_TOK_LBRACK)) {
                 cc_error(cc, "array field assignment requires an index");

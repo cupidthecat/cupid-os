@@ -1,7 +1,27 @@
 # CupidC Compiler
 
-For current build ownership, checked seeds and guest rebuild commands, see
-[Toolchain Bootstrap](Toolchain-Bootstrap).
+Cupid OS includes a shell compiler for interactive programs and a freestanding
+compiler for building the kernel and toolchain. Both read `.cc` files.
+
+## Getting Started
+
+From the Cupid OS shell, run a source file directly with `cc` (also spelled
+`cupidc`). To keep an executable, compile it with `ccc` and then run it with
+`exec`.
+
+```text
+cc /home/program.cc
+ccc /home/program.cc -o /home/program
+exec /home/program
+```
+
+Files saved under `/home` persist on a writable disk. Omitting `-o` uses
+the source path without its `.cc` suffix. For a full kernel or toolchain
+rebuild, use the CupidBuild job in the source checkout.
+[Build inside Cupid OS](Toolchain-Bootstrap)
+
+The [language reference](#language-reference), [kernel bindings](#kernel-bindings)
+and [shell examples](#examples) cover the interactive compiler.
 
 ## Hosted flexible-array members
 
@@ -181,29 +201,6 @@ general fix and does not require active source to avoid large local frames.
 Five focused tests passed in 23.344 seconds. A broader self-host run reached
 generation three and timed out after 904 seconds without reporting a failure.
 That timeout is not fixed-point evidence.
-
----
-
-## Getting Started
-
-### JIT Mode - Compile and Run Instantly
-
-```
-> cupidc program.cc
-```
-
-CupidC compiles the source into memory and executes it without saving a binary. This mode is useful for short edit-and-test cycles.
-
-### AOT Mode - Compile to ELF Binary
-
-```
-> ccc program.cc -o program
-> exec program
-```
-
-Compiles the source to a persistent ELF32 binary on the FAT16 disk. The binary can be re-executed without recompilation.
-
-If `-o` is omitted, the output name is derived from the source file (e.g., `program.cc` -> `program`).
 
 ---
 
@@ -3079,11 +3076,16 @@ When the parser encounters a call to an undefined function, it emits a placehold
 
 ---
 
+The shell compiler accepts `buffer->data[i] = value` when the field points
+to an object. It uses the element size for the address and evaluates the
+index once. In both JIT and AOT builds, `#undef main` after an include
+restores the name for a test program's own entry point.
+
 ## Limitations
 
 - Each invocation has a 1 MiB code buffer, an 8 MiB data/string buffer, and a 1 MiB preprocessor-output ceiling.
 - Compiler state allows 4,096 symbols, 256 locals per function, 32 parameters, 4,096 forward patches, 1,024 functions, 64 structures, and 32 fields per structure.
-- The private preprocessor supports quoted includes, `#pragma once`, object-like `#define`, `#ifdef`, `#ifndef`, `#else`, `#endif`, and Cupid `#exe`. Function-like macros and general `#if` expressions are not implemented.
+- The private preprocessor supports quoted includes, `#pragma once`, object-like `#define`, `#undef`, `#ifdef`, `#ifndef`, `#else`, `#endif`, and Cupid `#exe`. Function-like macros and general `#if` expressions are not implemented.
 - One preprocessed translation unit is compiled per invocation. AOT writes a fixed-address ELF32 executable directly; it does not produce separate relocatable objects for a later link.
 - Programs use Cupid OS kernel bindings rather than a general hosted C standard library.
 - Variadic declarations and definitions parse, but compiled CupidC code cannot yet traverse unnamed arguments.

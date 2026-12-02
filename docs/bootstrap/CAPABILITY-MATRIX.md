@@ -1,5 +1,13 @@
 # Cupid Toolchain capability matrix
 
+## Shell compiler source and pointer fields
+
+The private JIT and AOT preprocessor handles `#undef` across includes.
+It rejects malformed operands, embedded null bytes and incomplete reads.
+The parser accepts writes through indexed pointer fields such as
+`text->data[text->length] = 0` in the line editor. Object size determines
+the stride. Indexing a scalar or a void pointer produces a diagnostic.
+
 ## Guest user projects
 
 CupidBuild can compile a list of sources and link their objects under the

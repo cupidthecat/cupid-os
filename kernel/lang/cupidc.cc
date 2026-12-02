@@ -2890,7 +2890,6 @@ typedef struct {
     cc_pp_macro_t macros[CC_PP_MAX_MACROS];
     int macro_count;
 
-    int in_block_comment;
     int active;
     int cond_depth;
     int cond_parent[CC_PP_MAX_COND_DEPTH];
@@ -3016,18 +3015,8 @@ static void cc_pp_update_brace_depth(const char *start, const char *end, int *de
 }
 
 static char *cc_read_source(const char *path) {
-    int fd = vfs_open(path, O_RDONLY);
-    if (fd < 0) {
-        print("CupidC: cannot open ");
-        print(path);
-        print("\n");
-        return NULL;
-    }
-
-    /* Get file size via stat */
     vfs_stat_t st;
     if (vfs_stat(path, &st) < 0) {
-        vfs_close(fd);
         print("CupidC: cannot stat ");
         print(path);
         print("\n");
@@ -3036,31 +3025,27 @@ static char *cc_read_source(const char *path) {
 
     uint32_t size = st.size;
     if (size == 0 || size > 256 * 1024) {
-        vfs_close(fd);
         print("CupidC: file too large or empty\n");
         return NULL;
     }
 
     char *source = kmalloc(size + 1);
     if (!source) {
-        vfs_close(fd);
         print("CupidC: out of memory\n");
         return NULL;
     }
 
-    uint32_t total = 0;
-    while (total < size) {
-        uint32_t chunk = size - total;
-        if (chunk > 512)
-            chunk = 512;
-        int r = vfs_read(fd, source + total, chunk);
-        if (r <= 0)
-            break;
-        total += (uint32_t)r;
+    if (vfs_read_all(path, source, size) != (int)size) {
+        kfree(source);
+        print("CupidC: could not read complete source\n");
+        return NULL;
     }
-    source[total] = '\0';
-
-    vfs_close(fd);
+    source[size] = '\0';
+    if (strlen(source) != size) {
+        kfree(source);
+        print("CupidC: source contains a null byte\n");
+        return NULL;
+    }
     return source;
 }
 
@@ -3087,6 +3072,76 @@ static void cc_pp_set_macro(cc_pp_state_t *pp, const char *name, const char *val
     pp->macros[idx].name[CC_MAX_IDENT - 1] = '\0';
     strncpy(pp->macros[idx].value, value, CC_PP_MAX_MACRO_VALUE - 1);
     pp->macros[idx].value[CC_PP_MAX_MACRO_VALUE - 1] = '\0';
+}
+
+/* Replace comments before interpreting directives, including skipped branches.
+ * Keep newlines so parser diagnostics still refer to the source file. */
+static void cc_pp_remove_comments(cc_pp_state_t *pp, char *source) {
+    char *read = source;
+    char *out = source;
+    while (*read) {
+        if (*read == '"' || *read == '\'') {
+            char quote = *read;
+            *out++ = *read++;
+            while (*read) {
+                char ch = *read++;
+                *out++ = ch;
+                if (ch == '\\' && *read)
+                    *out++ = *read++;
+                else if (ch == quote || ch == '\n')
+                    break;
+            }
+        } else if (read[0] == '/' && read[1] == '/') {
+            *out++ = ' ';
+            read += 2;
+            while (*read && *read != '\n')
+                read++;
+        } else if (read[0] == '/' && read[1] == '*') {
+            *out++ = ' ';
+            read += 2;
+            while (*read && (read[0] != '*' || read[1] != '/')) {
+                if (*read == '\n')
+                    *out++ = '\n';
+                read++;
+            }
+            if (!*read) {
+                cc_pp_set_error(pp, "unterminated block comment");
+                break;
+            }
+            read += 2;
+        } else {
+            *out++ = *read++;
+        }
+    }
+    *out = '\0';
+}
+
+static void cc_pp_undef_macro(cc_pp_state_t *pp, const char *p, const char *end) {
+    while (p < end && cc_pp_is_space(*p))
+        p++;
+    if (p == end || !cc_pp_is_alpha(*p)) {
+        cc_pp_set_error(pp, "#undef requires one macro name");
+        return;
+    }
+    const char *start = p++;
+    while (p < end && cc_pp_is_alnum(*p))
+        p++;
+    size_t length = (size_t)(p - start);
+    while (p < end && cc_pp_is_space(*p))
+        p++;
+    if (length >= CC_MAX_IDENT || p != end) {
+        cc_pp_set_error(pp, "#undef requires one macro name");
+        return;
+    }
+    char name[CC_MAX_IDENT];
+    memcpy(name, start, length);
+    name[length] = '\0';
+    int idx = cc_pp_find_macro(pp, name);
+    if (idx >= 0) {
+        pp->macro_count--;
+        if (idx != pp->macro_count)
+            pp->macros[idx] = pp->macros[pp->macro_count];
+    }
 }
 
 static void cc_pp_resolve_include(const char *base_path, const char *inc_path, char *out_path) {
@@ -3121,31 +3176,6 @@ static void cc_pp_resolve_include(const char *base_path, const char *inc_path, c
 static void cc_pp_expand_line(cc_pp_state_t *pp, const char *line_start, const char *line_end) {
     const char *p = line_start;
     while (!pp->error && p < line_end) {
-        if (pp->in_block_comment) {
-            cc_pp_append_char(pp, *p);
-            if (*p == '*' && (p + 1) < line_end && p[1] == '/') {
-                cc_pp_append_char(pp, '/');
-                p += 2;
-                pp->in_block_comment = 0;
-            } else {
-                p++;
-            }
-            continue;
-        }
-
-        if (*p == '/' && (p + 1) < line_end && p[1] == '/') {
-            cc_pp_append_range(pp, p, line_end);
-            return;
-        }
-
-        if (*p == '/' && (p + 1) < line_end && p[1] == '*') {
-            cc_pp_append_char(pp, '/');
-            cc_pp_append_char(pp, '*');
-            p += 2;
-            pp->in_block_comment = 1;
-            continue;
-        }
-
         if (*p == '"' || *p == '\'') {
             char q = *p;
             cc_pp_append_char(pp, *p++);
@@ -3286,6 +3316,12 @@ static void cc_pp_handle_directive(cc_pp_state_t *pp, const char *cur_path, cons
         return;
     }
 
+    if (cc_pp_word_eq(kw_start, kw_end, "undef")) {
+        if (pp->active)
+            cc_pp_undef_macro(pp, p, line_end);
+        return;
+    }
+
     if (cc_pp_word_eq(kw_start, kw_end, "define")) {
         if (!pp->active)
             return;
@@ -3419,6 +3455,7 @@ static void cc_pp_process_file(cc_pp_state_t *pp, const char *path, int depth) {
         return;
     }
 
+    cc_pp_remove_comments(pp, source);
     const char *p = source;
     while (!pp->error && *p) {
         const char *line_start = p;

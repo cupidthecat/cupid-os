@@ -1,5 +1,27 @@
 # Bootstrapping log
 
+## 2026-12-02 — Compile indexed pointer fields in the shell
+
+Ed stores each editable line behind a pointer. The shell compiler now
+accepts assignments such as `text->data[text->length] = 0`. It loads the
+pointer from the field and scales the index by the element size. Scalar
+fields, function pointers and void pointers produce a diagnostic.
+
+Both compilation modes now handle `#undef` in included files. Comments
+act as whitespace, including in skipped branches. A short read, embedded
+null byte or unfinished block comment stops compilation.
+
+All 388 private compiler tests passed on Windows and WSL. On four CPUs,
+the shell ran the source directly and ran the 800-byte ELF from a
+separate shell command. The executable printed its result and exited.
+The host builds agreed on the pass-one ELF, final ELF and 9,519,104-byte
+raw kernel. The WSL release passed all 16 exact sizes and produced the
+200 MiB disk with SHA-256
+`80f36443d8238e5d26fdf3b5f04de4b437958eaca3a9e9536372a11a60cae19f`.
+
+A different run exposed an arena conflict when a live JIT program
+started a CupidC ELF at its own address. That launch still needs a fix.
+
 ## 2026-12-02 — Count the editor test in the tracked source audit
 
 The shell boots the Notepad fixture during release checks. The production

@@ -6,6 +6,38 @@
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Storage1Cases:
+    def test_indexed_pointer_fields_store_through_the_pointer(self):
+        self._assert_halfword_runtime(r'''
+            struct Pair { int first; int second; };
+            struct Buffer { int guard; char *bytes; U16 *halves; struct Pair *pairs; };
+            int calls;
+            int next_index() { calls++; return 1; }
+            int main() {
+                struct Buffer buffer;
+                struct Buffer *view = &buffer;
+                char bytes[3]; U16 halves[3]; struct Pair pairs[2];
+                buffer.guard = 91; buffer.bytes = bytes; view->halves = halves; buffer.pairs = pairs;
+                bytes[0] = 11; bytes[2] = 12; halves[0] = 13; halves[2] = 14;
+                buffer.bytes[next_index()] = 77;
+                view->halves[next_index()] = 61123;
+                view->pairs[next_index()].second = 23;
+                if (calls != 3 || buffer.guard != 91 || bytes[1] != 77) return 1;
+                if (halves[1] != 61123 || pairs[1].second != 23) return 2;
+                if (bytes[0] != 11 || bytes[2] != 12 || halves[0] != 13 || halves[2] != 14) return 3;
+                return 0;
+            }
+        ''')
+
+    def test_indexed_field_rejects_a_scalar_or_erased_pointer(self):
+        for decl in ("int value", "void *value"):
+            for aot in (False, True):
+                with self.subTest(decl=decl, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    result, _, _ = self._compile(Path(temporary),
+                        "struct Box { " + decl + "; }; int main() { struct Box box; box.value[1] = 2; return 0; }",
+                        aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("indexed field requires an object pointer", result.stdout + result.stderr)
+
     def test_installed_pointer_difference_demo_runs_in_jit_and_aot(self):
         source = (REPO_ROOT / "bin/feature23_full_access.cc").read_text(
             encoding="utf-8")

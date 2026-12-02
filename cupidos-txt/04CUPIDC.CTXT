@@ -503,7 +503,8 @@ Supported core features include:
 - the private compiler accepts __attribute__((...)) compatibility spellings
 - basic inline asm blocks
 - arithmetic and logical operators
-- #pragma once
+- #pragma once and object-like #define and #undef
+- indexed stores through pointer fields, including record pointers
 
 Unary signs:
 - Unary plus accepts char, int, float, and double.
@@ -2395,12 +2396,16 @@ See also: 14FPU-SSE.CTXT for full FPU/SSE reference.
 
 >h2 Preprocessor
 >tree open Preprocessor
-CupidC supports:
-- #pragma once
+Use #pragma once at the top of a reusable include file. #define gives a
+name a replacement value. #undef removes one name and frees its macro slot.
+A header can define a name again after #undef. #ifdef and #ifndef see the
+current definition. Comments count as whitespace in directives.
 
-Use this at the top of reusable include-style .cc files (for example
-bin/ctxt.cc) to prevent duplicate-definition errors when a file is
-included multiple times.
+For example, a test can include an installed program with its main renamed:
+    #define main editor_main
+    #include "/bin/ed.cc"
+    #undef main
+The test can now define its own main.
 >endtree
 
 >h2 Useful Bindings (Partial List)
