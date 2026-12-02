@@ -1,5 +1,16 @@
 # Bootstrapping log
 
+## 2026-12-02 — Stop a failed user build on the next work disk
+
+A retry booted the editor work disk and ran the seed from /home.
+CupidBuild reported the missing plan. The first directory command had
+completed in Terminal without reaching the user project.
+
+The final boot now enters /home/project and then user using two
+short commands. It also stops on a reported build failure, a missing
+executable or a compiler error. Windows and WSL each passed 31 source
+plan tests, including the two recorded failure messages.
+
 ## 2026-12-02 — Check the new editor header in the directive audit
 
 Ed and Notepad include bin/textfile.h. The checkout scans 794 files

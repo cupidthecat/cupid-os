@@ -296,6 +296,16 @@ class GuestSourcePlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "rebuilt worker"):
                     checkout.prepared_inputs(scratch / "disk.img", scratch)
 
+    def test_next_work_disk_boot_fails_promptly_on_a_build_error(self):
+        with patch.object(checkout, "run") as run:
+            checkout.boot_user_project(Path("scratch"), Path("work.img"), ("smoke",))
+        args = run.call_args.args
+        setup = [args[index + 1] for index, value in enumerate(args) if value == "--setup-command"]
+        self.assertEqual(setup, ["cd /home/project", "cd user", "exec /disk/b"])
+        failure = args[args.index("--failure-pattern") + 1]
+        self.assertRegex("[cupidbuild-guest] invalid request file: /home/cupidbuild.job", failure)
+        self.assertRegex("[exec] Cannot open /home/project/user/build/hello.elf", failure)
+
     def test_work_disk_fixed_point_runs_the_rebuilt_worker_and_checks_all_disk_bytes(self):
         for rebuilt in (b"checked disk", b"checked disK"):
             with self.subTest(rebuilt=rebuilt), tempfile.TemporaryDirectory() as directory:

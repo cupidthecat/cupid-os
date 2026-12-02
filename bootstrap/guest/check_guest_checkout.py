@@ -145,7 +145,9 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
 def boot_user_project(scratch: Path, disk: Path, smoke: tuple[str, ...]) -> None:
     run(*smoke, "--smp", "4", "--verify-smp-runtime", "--image", str(disk),
         "--private-image", "--log", str(scratch / "next-boot.log"),
-        "--setup-command", "cd /home/project/user", "--setup-success-pattern", r"\[terminal\] command complete",
+        "--failure-pattern", BUILD_FAILURE_PATTERN + r"|\[exec\] Cannot open|\[cupidc\] error",
+        "--setup-command", "cd /home/project", "--setup-success-pattern", r"\[terminal\] command complete",
+        "--setup-command", "cd user", "--setup-success-pattern", r"\[terminal\] command complete",
         "--setup-command", "exec /disk/b", "--setup-success-pattern",
         worker_publication("/disk/b", "cupidld", "/home/project/user/build/ls.elf"),
         "--command", "exec build/hello.elf", "--success-pattern",
