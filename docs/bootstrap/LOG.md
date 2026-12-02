@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-02 — Read contiguous FAT16 data together during host checks
+
+The host reader used to seek back to the FAT after every cluster. It now
+reads the table once per file and groups adjacent clusters into reads of
+up to 1 MiB. A test replaces a file around an occupied cluster, checks
+its full contents and injects a short read. The work disk comparison
+also rejects a one-byte difference when file sizes and timestamps match.
+
+Reading and hashing HomeFS, CupidBuild, the ISO and Freedoom from the
+same work disk took 0.740 seconds under WSL through `/mnt/c`, down from
+13.100 seconds. On Windows the same check took 0.409 seconds, down from
+0.736. All four lengths and digests matched before and after.
+
 ## 2026-12-02 — Exercise a complete editable work disk rebuild
 
 The work disk checker can now boot a fresh copy three times. The seed

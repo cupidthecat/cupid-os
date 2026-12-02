@@ -4,15 +4,54 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 GUEST = Path(__file__).resolve().parents[1] / "bootstrap" / "guest"
 with patch.object(sys, "path", [str(GUEST), *sys.path]):
-    from check_guest_runtime import create_disk, read_disk_file
+    from check_guest_runtime import FAT_START_LBA, Fat16Image, create_disk, read_disk_file
 
 
 class WorkDiskFilesTests(unittest.TestCase):
+    def test_fragmented_file_uses_bounded_reads_and_reports_a_short_extent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, contents in (("boot/boot.bin", bytes(2560)), ("kernel/kernel.bin", b"kernel")):
+                target = root / name
+                target.parent.mkdir()
+                target.write_bytes(contents)
+            image = root / "work.img"
+            create_disk(image, production_root=root, disk_mib=32)
+            payload = bytes(range(251)) * 9000 + b"tail"
+            with Fat16Image(image, FAT_START_LBA) as disk:
+                disk.write_file("/target", b"first cluster")
+                disk.write_file("/other", b"gap")
+                disk.write_file("/target", payload)
+            open_path = Path.open
+            for short in (False, True):
+                reads = []
+
+                def open_image(path, mode):
+                    stream = open_path(path, mode)
+                    observed = Mock(wraps=stream)
+
+                    def read(count):
+                        reads.append(count)
+                        data = stream.read(count)
+                        return data[:-1] if short and count == 1024 * 1024 else data
+
+                    observed.read.side_effect = read
+                    return observed
+
+                with self.subTest(short=short), patch.object(Path, "open", open_image):
+                    if short:
+                        with self.assertRaisesRegex(ValueError, "truncated FAT16 cluster"):
+                            read_disk_file(image, "/target")
+                    else:
+                        self.assertEqual(read_disk_file(image, "/target"), payload)
+                    self.assertLessEqual(len(reads), 8)
+                    self.assertEqual(max(reads), 1024 * 1024)
+
     def test_readback_uses_persisted_directory_entries_and_file_lengths(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

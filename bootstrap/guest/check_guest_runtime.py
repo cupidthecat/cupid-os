@@ -62,20 +62,39 @@ def read_disk_file(image: Path, path: str) -> bytes:
                 raise ValueError(f"invalid FAT16 directory cluster for {path}")
             parent = cluster
         remaining = struct.unpack_from("<I", directory, offset + 28)[0]
+        if not remaining:
+            return b""
+        # The table fits in 128 KiB. Avoid alternating a data read with a seek
+        # back to the FAT for every cluster on a stopped work disk.
+        entries = disk.cluster_count + 2
+        if not 2 < entries <= 65536 or entries * 2 > disk.sectors_per_fat * disk.bytes_per_sector:
+            raise ValueError(f"invalid FAT16 table for {path}")
+        disk.f.seek(disk._fat_offset(0))
+        fat = disk.f.read(entries * 2)
+        if len(fat) != entries * 2:
+            raise ValueError(f"truncated FAT16 table for {path}")
         locations = set()
         payload = bytearray()
+        cluster_bytes = disk.sectors_per_cluster * disk.bytes_per_sector
+        start = cluster
+        length = 0
         while remaining:
-            if cluster in locations or not 2 <= cluster <= disk.cluster_count + 1:
+            if cluster in locations or not 2 <= cluster < entries:
                 raise ValueError(f"invalid FAT16 cluster chain for {path}")
             locations.add(cluster)
-            count = min(remaining, disk.sectors_per_cluster * disk.bytes_per_sector)
-            disk.f.seek(disk._cluster_offset(cluster))
-            block = disk.f.read(count)
-            if len(block) != count:
-                raise ValueError(f"truncated FAT16 cluster for {path}")
-            payload.extend(block)
+            count = min(remaining, cluster_bytes)
             remaining -= count
-            cluster = disk._read_fat(cluster)
+            length += count
+            following = struct.unpack_from("<H", fat, cluster * 2)[0]
+            if not remaining or following != cluster + 1 or length >= 1024 * 1024:
+                disk.f.seek(disk._cluster_offset(start))
+                block = disk.f.read(length)
+                if len(block) != length:
+                    raise ValueError(f"truncated FAT16 cluster for {path}")
+                payload.extend(block)
+                start = following
+                length = 0
+            cluster = following
         return bytes(payload)
 
 

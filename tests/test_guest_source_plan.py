@@ -2,6 +2,7 @@
 #  @brief Check the source-only guest plan and its output inventory.
 
 from pathlib import Path, PurePosixPath, PureWindowsPath
+import os
 import re
 import subprocess
 import sys
@@ -296,13 +297,22 @@ class GuestSourcePlanTests(unittest.TestCase):
                     checkout.prepared_inputs(scratch / "disk.img", scratch)
 
     def test_work_disk_fixed_point_runs_the_rebuilt_worker_and_checks_all_disk_bytes(self):
-        for rebuilt in (b"checked disk", b"changed disk"):
+        for rebuilt in (b"checked disk", b"checked disK"):
             with self.subTest(rebuilt=rebuilt), tempfile.TemporaryDirectory() as directory:
                 scratch = Path(directory)
                 source = scratch / "source.img"
                 source.write_bytes(b"checked disk")
+
+                def export(disk, name, out):
+                    self.assertEqual(disk, scratch / "build.img")
+                    self.assertEqual(name, "/home/project/build/work.img")
+                    out.write_bytes(rebuilt)
+                    # A shallow size-and-time comparison would accept the changed byte.
+                    stamp = source.stat().st_mtime_ns
+                    os.utime(out, ns=(stamp, stamp))
+
                 with (patch.object(checkout, "run") as run,
-                      patch.object(checkout, "export_file", side_effect=lambda disk, name, out: out.write_bytes(rebuilt)),
+                      patch.object(checkout, "export_file", side_effect=export),
                       patch.object(checkout, "boot_user_project") as boot):
                     if rebuilt == source.read_bytes():
                         checkout.check_fixed_point(scratch, source, "qemu", 75)
