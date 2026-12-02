@@ -1,5 +1,24 @@
 # Freedoom runtime handoff
 
+## Capture AC97 playback
+
+Build an image with the pinned Freedoom WAD and run the release check
+with QEMU's WAV backend.
+
+```sh
+make -j2 all WAD_SRCS=third_party/freedoom/0.13.0/freedoom1.wad
+python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img \
+  --doom-only --capture-ac97 build/freedoom-ac97.wav --timeout 4800
+```
+
+The check requires the full demo and a return to Terminal. It publishes
+the WAV after QEMU closes the file and the PCM check finds nonzero audio.
+A failed run preserves an earlier recording at the same path.
+
+To check the guest mixer on its own, run `audiotest sine`. The QEMU
+smoke runner takes the same `--capture-ac97` option with that command.
+Windows and WSL both captured the tone at 44,100 Hz in two channels.
+
 ## Full installed-tree release, 2026-12-02
 
 On four CPUs, `doom -timedemo demo1` opened `/disk/wads/freedo~1.wad`,

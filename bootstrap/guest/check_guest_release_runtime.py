@@ -131,7 +131,11 @@ def main() -> None:
     scope.add_argument("--ed-source", type=Path, metavar="FILE",
                        help="edit and write a copy of FILE in ed and check its complete contents")
     scope.add_argument("--doom-only", action="store_true", help="run only the Freedoom timedemo")
+    parser.add_argument("--capture-ac97", type=Path, metavar="WAV",
+                        help="save and verify AC97 audio during --doom-only")
     args = parser.parse_args()
+    if args.capture_ac97 and not args.doom_only:
+        parser.error("--capture-ac97 requires --doom-only")
 
     image = args.image.resolve(strict=True)
     logs = args.logs.resolve()
@@ -139,6 +143,8 @@ def main() -> None:
     smoke = ("tools/gui_terminal_smoke.py", "--qemu", args.qemu, "--cpu", "max", "--smp", "4",
              "--nic", "e1000", "--timeout", str(args.timeout), "--setup-timeout", str(setup_timeout),
              "--key-pause", str(args.key_pause), "--require-command-completion", "--verify-smp-runtime")
+    if args.capture_ac97:
+        smoke += ("--capture-ac97", str(args.capture_ac97.resolve()))
     if args.ed_source:
         check_ed(image, smoke, logs, args.ed_source)
         return

@@ -1693,6 +1693,11 @@ def run(args: argparse.Namespace) -> int:
             )
             return 2
 
+    if args.capture_ac97:
+        audio = args.capture_ac97.resolve()
+        if audio in (args.image.resolve(), args.log.resolve()):
+            print("the audio capture needs its own output path", file=sys.stderr)
+            return 2
     args.log.parent.mkdir(parents=True, exist_ok=True)
     try:
         args.log.unlink()
@@ -1702,6 +1707,26 @@ def run(args: argparse.Namespace) -> int:
     if args.verify_frontier_runtime:
         return run_frontier_runtime(args)
 
+    if args.capture_ac97:
+        if not qemu_supports_wav_audio(args.qemu):
+            print("QEMU does not provide the WAV audio backend", file=sys.stderr)
+            return 2
+        try:
+            audio.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            print(f"could not prepare the audio output: {error}", file=sys.stderr)
+            return 2
+        # Give the PC speaker a separate capture so its output cannot pass
+        # the AC97 check. Only the AC97 recording is a requested output.
+        with tempfile.TemporaryDirectory(prefix=".cupid-audio-", dir=audio.parent) as scratch:
+            working = Path(scratch)
+            return run_terminal_smoke(args, (working / "ac97.wav", working / "speaker.wav"))
+    return run_terminal_smoke(args)
+
+
+def run_terminal_smoke(
+    args: argparse.Namespace, audio_paths: tuple[Path, Path] | tuple[()] = (),
+) -> int:
     for pattern in (
         args.success_pattern,
         *args.setup_success_pattern,
@@ -1736,7 +1761,7 @@ def run(args: argparse.Namespace) -> int:
         qemu_output = tempfile.TemporaryFile(mode="w+b")
         monitor_port = free_tcp_port()
         proc = subprocess.Popen(
-            qemu_args(runtime_args, monitor_port),
+            qemu_args(runtime_args, monitor_port, *audio_paths),
             cwd=REPO_ROOT,
             stdout=qemu_output,
             stderr=subprocess.STDOUT,
@@ -1832,6 +1857,18 @@ def run(args: argparse.Namespace) -> int:
                 print(data_after[-5000:], file=sys.stderr)
                 return 1
 
+        if audio_paths:
+            stop_qemu(proc, mon)
+            mon = None
+            proc = None
+            try:
+                audio = validate_wav_audio(audio_paths[0])
+                audio_paths[0].replace(args.capture_ac97.resolve())
+            except (FrontierRuntimeContractError, OSError) as error:
+                print(f"GUI terminal AC97 capture failed: {error}", file=sys.stderr)
+                return 1
+            print(f"AC97 audio passed ({audio.channels} channels at {audio.sample_rate} Hz, "
+                  f"{audio.frames} frames, peak {audio.peak})")
         print("GUI terminal smoke passed")
         return 0
     finally:
@@ -1911,6 +1948,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--failure-pattern",
         help="fail on a new match for this serial expression during any command",
     )
+    parser.add_argument("--capture-ac97", type=Path, metavar="WAV",
+                        help="save AC97 output and require non-silent PCM audio")
     parser.add_argument("--interaction-pattern", help="serial marker that must precede the follow-up keys")
     parser.add_argument("--followup-key", action="append", default=[], help="QEMU key to send after the marker")
     parser.add_argument(
@@ -1945,6 +1984,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         parser.error("--interaction-pattern and --followup-key must be used together")
     if args.verify_frontier_runtime and args.interaction_pattern:
         parser.error("--verify-frontier-runtime uses its own interaction sequence")
+    if args.verify_frontier_runtime and args.capture_ac97:
+        parser.error("--verify-frontier-runtime already checks its own audio captures")
     return args
 
 

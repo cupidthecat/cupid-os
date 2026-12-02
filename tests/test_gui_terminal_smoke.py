@@ -21,16 +21,21 @@ from tools import gui_terminal_smoke
 
 
 class GuiTerminalInputTests(unittest.TestCase):
-    def _run_ordinary_runtime(self, exit_stage):
+    def _run_ordinary_runtime(self, exit_stage, audio_samples=None):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             image = root / "cupidos.img"
             image.write_bytes(b"system image")
             log = root / "serial.log"
-            args = gui_terminal_smoke.parse_args(
-                ["--image", str(image), "--log", str(log),
-                 "--setup-command", "setup", "--setup-success-pattern", "ready"]
-            )
+            audio = root / "recordings" / "ac97.wav"
+            command_line = ["--image", str(image), "--log", str(log),
+                            "--setup-command", "setup", "--setup-success-pattern", "ready"]
+            if audio_samples is not None:
+                audio.parent.mkdir()
+                audio.write_bytes(b"older capture")
+                command_line.extend(("--capture-ac97", str(audio)))
+            temporary_audio = None
+            args = gui_terminal_smoke.parse_args(command_line)
             process = mock.Mock()
             process.poll.return_value = None
             monitor = mock.Mock()
@@ -40,8 +45,14 @@ class GuiTerminalInputTests(unittest.TestCase):
             output = io.StringIO()
             errors = io.StringIO()
 
-            def launch(_command, **kwargs):
-                nonlocal capture
+            def launch(command, **kwargs):
+                nonlocal capture, temporary_audio
+                if audio_samples is not None:
+                    prefix = "wav,id=ac97_capture,path="
+                    path = next(option for option in command if option.startswith(prefix))
+                    temporary_audio = Path(path.removeprefix(prefix))
+                    self.assertNotEqual(temporary_audio, audio.resolve())
+                    self.assertEqual(temporary_audio.parent.parent, audio.parent.resolve())
                 capture = kwargs["stdout"]
                 capture.write(b"qemu-system-i386: host runtime failure\n")
                 log.write_text("Entering desktop environment\n", encoding="utf-8")
@@ -57,6 +68,8 @@ class GuiTerminalInputTests(unittest.TestCase):
                     stage = "setup" if command_count == 1 else "command"
                     marker = "ready\n" if command_count == 1 else "JIT execution complete\n"
                 elif data == b"quit\n":
+                    if temporary_audio is not None:
+                        _write_wav(temporary_audio, audio_samples)
                     process.poll.return_value = 0
                     return
                 else:
@@ -80,6 +93,8 @@ class GuiTerminalInputTests(unittest.TestCase):
                 mock.patch("tools.gui_terminal_smoke.time.sleep"),
                 mock.patch("tools.gui_terminal_smoke.time.time",
                            side_effect=itertools.count()),
+                mock.patch.object(gui_terminal_smoke, "qemu_supports_wav_audio",
+                                  return_value=True),
                 mock.patch("sys.stdout", output),
                 mock.patch("sys.stderr", errors),
             ):
@@ -87,6 +102,12 @@ class GuiTerminalInputTests(unittest.TestCase):
 
             self.assertTrue(capture.closed)
             self.assertEqual(image.read_bytes(), b"system image")
+            if temporary_audio is not None:
+                self.assertFalse(temporary_audio.exists())
+                if status == 0:
+                    self.assertTrue(audio.read_bytes().startswith(b"RIFF"))
+                else:
+                    self.assertEqual(audio.read_bytes(), b"older capture")
             return status, output.getvalue(), errors.getvalue()
 
     def test_ordinary_smoke_rejects_qemu_exit_after_command_completion(self):
@@ -121,6 +142,31 @@ class GuiTerminalInputTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertNotIn("smoke passed", output)
         self.assertIn("KERNEL PANIC: test failure", errors)
+
+    def test_ac97_capture_is_checked_after_qemu_finishes_the_wav(self):
+        status, output, errors = self._run_ordinary_runtime(None, (0, 128, -256))
+        self.assertEqual(status, 0)
+        self.assertIn("AC97 audio passed (1 channels at 22050 Hz, 3 frames, peak 256)", output)
+        self.assertEqual(errors, "")
+
+    def test_ac97_capture_requires_audible_samples(self):
+        status, output, errors = self._run_ordinary_runtime(None, (0, 0, 0))
+        self.assertEqual(status, 1)
+        self.assertNotIn("smoke passed", output)
+        self.assertIn("audio capture is silent", errors)
+
+    def test_ac97_capture_does_not_overwrite_the_boot_disk(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            image = Path(scratch) / "cupidos.img"
+            image.write_bytes(b"boot disk")
+            args = gui_terminal_smoke.parse_args(
+                ["--image", str(image), "--capture-ac97", str(image)]
+            )
+            errors = io.StringIO()
+            with mock.patch("sys.stderr", errors):
+                self.assertEqual(gui_terminal_smoke.run(args), 2)
+            self.assertIn("own output path", errors.getvalue())
+            self.assertEqual(image.read_bytes(), b"boot disk")
 
     def _run_ordinary_child(self, child_source, *, timeout="2", launch_error=False):
         with tempfile.TemporaryDirectory() as temporary:

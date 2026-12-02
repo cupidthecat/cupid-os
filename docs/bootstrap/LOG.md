@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-02 — Save and check AC97 audio from a guest smoke
+
+The release checker can capture AC97 in a private WAV file. It waits for
+QEMU to close the recording, checks the PCM samples, then publishes the
+file. The PC speaker has its own channel. A silent or failed run keeps
+the previous recording. The checker rejects the boot disk as a recording
+path.
+
+Windows and WSL each passed 125 host tests. Both QEMU runs captured the
+standalone test tone at 44,100 Hz with a peak sample of 6,250.
+[Run the capture](FREEDOOM-RUNTIME.md#capture-ac97-playback)
+
 ## 2026-12-02 — Bring the checked compiler tests up to date
 
 The frontend tests now check the current directive fragments, per-CPU
