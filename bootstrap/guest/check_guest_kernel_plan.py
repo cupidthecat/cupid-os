@@ -6,10 +6,12 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
 from check_guest_disk_runtime import boot_disk, write_reference_disk
+from guest_toolchain_sources import PROJECT_DIRECTORY
 from check_guest_runtime import (
     BUILD,
     BUILD_FAILURE_PATTERN,
@@ -64,16 +66,36 @@ def save_checked_disk(destination: Path, contents: bytes) -> None:
     print(f"Saved the checked guest image to {destination}")
 
 
+def worker_publication(worker: str, producer: str, output: str) -> str:
+    return (rf"\[elf\] Loaded {re.escape(worker)} as PID (?P<worker_pid>[1-9][0-9]*) .*?"
+            rf"\[{re.escape(producer)}-guest\] wrote {re.escape(output)}\r?\n.*?"
+            r"\[cupidbuild-guest\] build complete\r?\n.*?"
+            r'\[PROCESS\] PID (?P=worker_pid) "[^"\r\n]*" exiting\r?\n.*?'
+            r"\[PROCESS\] PID (?P=worker_pid) released compiler image lease [0-9]+")
+
+
 def execute_kernel_plan(scratch: Path, root: Path, image: Path, qemu: str, timeout: float,
                         extra_references: dict[str, Path],
                         mounts: tuple[tuple[str, str], ...] = (), *,
                         project_directory: str | None = None, output_directory: str = "/home",
                         image_mib: int | None = None, image_assets: tuple[StageFile, ...] = (),
-                        release_output: Path | None = None) -> None:
+                        release_output: Path | None = None, rebuild_worker: bool = False) -> None:
     smoke = ("tools/gui_terminal_smoke.py", "--qemu", qemu, "--cpu", "max",
              "--nic", "e1000", "--timeout", str(timeout), "--key-pause", "0.75",
              "--require-command-completion")
-    setup = ["--setup-timeout", "75"]
+    setup = ["--setup-timeout", str(timeout) if rebuild_worker else "75"]
+    worker = "/disk/b"
+    success = r"\[cupidbuild-guest\] build complete" + COMPILER_REAPED
+    if rebuild_worker:
+        if not project_directory or image_mib is None:
+            raise ValueError("rebuilding CupidBuild requires an installed project and a complete release image")
+        tools = f"{project_directory}/{PROJECT_DIRECTORY.as_posix()}"
+        worker = f"{tools}/build/cupidbuild.elf"
+        setup.extend(("--setup-command", f"cd {tools}", "--setup-success-pattern", r"\[terminal\] command complete",
+                      "--setup-command", "exec /disk/b", "--setup-success-pattern",
+                      worker_publication("/disk/b", "cupidld", worker)))
+        success = worker_publication(worker, "cupiddisk", f"{output_directory}/cupidos.img")
+        extra_references = {**extra_references, worker.removeprefix("/home/"): BUILD / "cupidbuild-guest.elf"}
     markers = []
     for iso, mount in mounts:
         marker = f"VFS: mounted 'iso9660' at '{mount}'"
@@ -84,11 +106,13 @@ def execute_kernel_plan(scratch: Path, root: Path, image: Path, qemu: str, timeo
         setup.extend(("--setup-command", f"cd {project_directory}",
                       "--setup-success-pattern", r"\[terminal\] command complete"))
     log = "kernel-installed-tree" if project_directory else "kernel-source-plan" if mounts else "kernel-plan"
+    if rebuild_worker:
+        log = "kernel-rebuilt-worker"
     runtime_log = BUILD / f"{log}-runtime.log"
     command = (*smoke, "--smp", "1" if mounts or project_directory else "4", *setup,
                "--image", str(image), "--log", str(runtime_log),
-               "--command", "exec /disk/b", "--failure-pattern", BUILD_FAILURE_PATTERN,
-               "--success-pattern", r"\[cupidbuild-guest\] build complete" + COMPILER_REAPED)
+               "--command", f"exec {worker}", "--failure-pattern", BUILD_FAILURE_PATTERN,
+               "--success-pattern", success)
     try:
         run(*command)
     except subprocess.CalledProcessError:

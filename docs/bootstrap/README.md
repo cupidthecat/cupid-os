@@ -38,7 +38,8 @@ shell, ISO and Notepad checks on Windows and WSL. [Release build and readback](F
 
 The editable user project rebuilt twice in Cupid OS. All three programs
 ran and their six objects and executables matched the host. The guest
-toolchain project links five tools from 28 shared objects. [Rebuild the guest tools](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+toolchain project compiled 28 shared objects and linked five tools inside
+Cupid OS. All 33 saved files matched the host build. [Rebuild the guest tools](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
 
 ## Remaining checks
 

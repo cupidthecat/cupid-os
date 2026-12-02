@@ -970,6 +970,27 @@ On Linux or WSL, `make -C bootstrap/guest check-guest-build` also builds
 the native worker contract. Pass `--native` to the project check to
 compare its objects and tools and test malformed requests.
 
+A four-CPU guest built the first generation from the installed checkout.
+Readback matched all 28 objects and all five executables with the host
+references. The resulting CupidBuild is 3,401,064 bytes with SHA-256
+`e84c0642d80558efb2c5efb2f996f7cbe432009d4e0921903ec6891315b00e9d`.
+
+To build the OS with that worker, change to `/home/project` and run
+`exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf`.
+The kernel plan writes `/home/project/build/cupidos.img`.
+
+The following host check starts with a fresh 384 MiB work disk, builds
+the tools, and runs the new CupidBuild on the installed kernel project.
+It compares the saved worker and release products with the host build,
+boots the resulting disk on four CPUs, then saves the checked image.
+
+```sh
+python3 bootstrap/guest/check_guest_source_plan.py --rebuild-worker \
+  --temporary-objects --image-mib 200 --stage-iso --timeout 28800 \
+  --stage-wad third_party/freedoom/0.13.0/freedoom1.wad \
+  --release-output build/guest-engine/rebuilt-worker-release.img
+```
+
 ## Keep a bootable source work disk
 
 Prepare the work disk from a checkout on Windows, Linux or WSL. The

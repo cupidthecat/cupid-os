@@ -1,5 +1,20 @@
 # Bootstrapping log
 
+## 2026-12-02 — Run the release plan with the guest-built CupidBuild
+
+The full release check can now compile the tools first, then run the
+resulting CupidBuild from the kernel project. It checks which executable
+loaded, what it wrote and whether the same process exited and released
+its image. It compares the saved worker and eleven release products
+before booting and exporting the disk.
+
+In a separate four-CPU run, the installed toolchain project rebuilt its
+28 objects and five executables. An independent read of the saved HomeFS
+matched all 33 with the host builds. The snapshot SHA-256 was
+`63d410382c09908cafa215be76d085850e58806b3b3ee9b5d428f79086187703`.
+The full release run with this worker and the two-generation guest check
+were still running at this checkpoint.
+
 ## 2026-12-02 — Export files built by hand in the guest
 
 A stopped work disk can now supply any saved file under `/home` to the

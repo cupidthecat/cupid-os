@@ -332,13 +332,18 @@ def save_work_disk(destination: Path, root: Path, temporary_objects: bool, *,
 
 def check_installed(scratch: Path, root: Path, qemu: str, timeout: float, temporary_objects: bool,
                     *, image_mib: int | None = None, image_assets: tuple[StageFile, ...] = (),
-                    native_project: bool = False, release_output: Path | None = None) -> None:
+                    native_project: bool = False, release_output: Path | None = None,
+                    rebuild_worker: bool = False) -> None:
+    if rebuild_worker and image_mib is None:
+        raise ValueError("rebuilding CupidBuild requires a complete release image")
     image = scratch / "build.img"
     references = prepare_installed_tree(scratch, root, image, temporary_objects, image_mib=image_mib,
-                                        image_assets=image_assets, native_project=native_project)
+                                        image_assets=image_assets, native_project=native_project or rebuild_worker,
+                                        disk_mib=WORK_DISK_MIB if rebuild_worker else 200)
     execute_kernel_plan(scratch, root, image, qemu, timeout, references,
                         project_directory=INSTALLED_ROOT, output_directory=INSTALLED_BUILD,
-                        image_mib=image_mib, image_assets=image_assets, release_output=release_output)
+                        image_mib=image_mib, image_assets=image_assets, release_output=release_output,
+                        rebuild_worker=rebuild_worker)
 
 
 def verify_pass_one(scratch: Path, root: Path, objects: list[str]) -> None:
@@ -399,9 +404,17 @@ if __name__ == "__main__":
     parser.add_argument("--release-output", type=Path, help="save the complete guest image after comparison and boot")
     parser.add_argument("--prepare-work-disk", type=Path,
                         help="save the bootable working disk with its source checkout and CupidBuild")
+    parser.add_argument("--rebuild-worker", action="store_true",
+                        help="build CupidBuild in the installed checkout, then use it to produce the release")
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=14400)
     args = parser.parse_args()
+    if args.rebuild_worker:
+        if args.link_only or args.prepare_work_disk or args.check_project_layout or args.write_project_layout:
+            parser.error("--rebuild-worker requires a full source rebuild")
+        if args.image_mib is None:
+            parser.error("--rebuild-worker requires the release size in --image-mib")
+        args.native_project = args.installed_tree = True
     if args.prepare_work_disk:
         if args.link_only or args.check_project_layout or args.write_project_layout or args.release_output:
             parser.error("--prepare-work-disk creates the native source disk and cannot run another mode")
@@ -440,6 +453,6 @@ if __name__ == "__main__":
         elif args.installed_tree:
             check_installed(Path(temporary), root, args.qemu, args.timeout, args.temporary_objects,
                             image_mib=args.image_mib, image_assets=image_assets, native_project=args.native_project,
-                            release_output=args.release_output)
+                            release_output=args.release_output, rebuild_worker=args.rebuild_worker)
         else:
             check(Path(temporary), root, args.qemu, args.timeout, args.temporary_objects)

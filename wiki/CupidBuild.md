@@ -128,6 +128,7 @@ to its own `build` directory. To rebuild the toolchain itself, run
 `build` directory holds CupidC, CupidASM with CupidDis, CupidLD,
 CupidObj and CupidBuild. Use the new `cupidbuild.elf` from a project
 directory to build it with the tools you just compiled.
+From `/home/project`, that executable builds the kernel and release disk.
 [Prepare and boot the work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
 
 ## Verify a saved release disk

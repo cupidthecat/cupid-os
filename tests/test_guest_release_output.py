@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -14,6 +15,54 @@ from tools.hostbuild_disk import StageFile
 
 
 class GuestReleaseOutputTests(unittest.TestCase):
+    def test_release_requires_the_rebuilt_worker_to_publish_the_verified_image(self):
+        project = "/home/project"
+        tools = project + "/bootstrap/guest/selfhost"
+        worker = tools + "/build/cupidbuild.elf"
+        output = project + "/build/cupidos.img"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with (patch.object(plan, "prepare_installed_tree", return_value={}) as prepare,
+                  patch.object(replay, "run") as run, patch.object(replay, "write_reference_disk"),
+                  patch.object(replay, "read_homefs"), patch.object(replay, "compare_homefs_files",
+                               return_value={"project/build/cupidos.img": b"checked release"}) as compare,
+                  patch.object(replay, "boot_disk") as boot):
+                plan.check_installed(root, root, "qemu", 3600, True, image_mib=200, rebuild_worker=True)
+            self.assertTrue(prepare.call_args.kwargs["native_project"])
+            self.assertEqual(prepare.call_args.kwargs["disk_mib"], 384)
+            command = run.call_args.args
+            self.assertEqual([command[i + 1] for i, option in enumerate(command) if option == "--setup-command"],
+                             [f"cd {tools}", "exec /disk/b", f"cd {project}"])
+            self.assertEqual(command[command.index("--command") + 1], f"exec {worker}")
+            setup_patterns = [command[i + 1] for i, option in enumerate(command) if option == "--setup-success-pattern"]
+            stages = ((setup_patterns[1], "/disk/b", "cupidld", worker),
+                      (command[command.index("--success-pattern") + 1], worker, "cupiddisk", output))
+            for expression, executable, producer, product in stages:
+                with self.subTest(executable=executable):
+                    pattern = re.compile(expression, re.S)
+                    transcript = (f"[elf] Loaded {executable} as PID 4 (ELF32)\n"
+                                  f"[{producer}-guest] wrote {product}\n[cupidbuild-guest] build complete\n"
+                                  f'[PROCESS] PID 4 "{executable[:31]}" exiting\n'
+                                  "[PROCESS] PID 4 released compiler image lease 2")
+                    self.assertRegex(transcript, pattern)
+                    for old, new in ((f"Loaded {executable}", "Loaded /other"), (f"wrote {product}", "wrote /other"),
+                                     ('PID 4 "', 'PID 3 "'), ("PID 4 released", "PID 3 released")):
+                        self.assertNotRegex(transcript.replace(old, new), pattern)
+            self.assertEqual(compare.call_args.args[1][worker.removeprefix("/home/")],
+                             replay.BUILD / "cupidbuild-guest.elf")
+            self.assertEqual(boot.call_args.args[1], b"checked release")
+
+    def test_rebuild_worker_rejects_missing_size_and_conflicting_modes_before_preparation(self):
+        script = Path(plan.__file__)
+        for arguments, diagnostic in (([], "release size"), (["--link-only"], "full source rebuild"),
+                                      (["--check-project-layout"], "full source rebuild"),
+                                      (["--prepare-work-disk", "work.img"], "full source rebuild")):
+            with self.subTest(arguments=arguments):
+                result = subprocess.run([sys.executable, script, "--rebuild-worker", *arguments],
+                                        capture_output=True, text=True, timeout=20)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(diagnostic, result.stderr)
+
     def test_export_uses_compared_bytes_only_after_boot(self):
         with tempfile.TemporaryDirectory() as directory:
             scratch = Path(directory)
