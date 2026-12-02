@@ -1158,7 +1158,9 @@ The December 2 replay rebuilt the five guest tools, the kernel and the
 and published the next disk. Host readback compared all 402,653,184
 bytes with the starting disk. Both had SHA-256
 `ebc664ae2f68bc9de3391d87a0c4a300b6c9ea519c79271a9ccecc535a5532ad`.
-The exported disk booted with four emulated CPUs.
+The exported disk booted with four emulated CPUs. Its rebuilt CupidBuild
+saved three user objects and three executables. The loader ran `hello.elf`,
+then released its executable region when the program exited.
 
 The publication phase needed a retry after the emulated keyboard
 dropped a character in the worker path. The retry reused the saved

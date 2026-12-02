@@ -47,7 +47,8 @@ generations matched the host build across 28 objects and five executables. The r
 a byte-identical OS release. [Rebuild the guest tools](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
 
 The rebuilt tools also published a byte-identical copy of their starting
-work disk. A four-CPU VM booted that copy.
+work disk. A four-CPU VM booted it, rebuilt all three user programs and
+ran `hello.elf`.
 [Reproduce the source work disk](FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
 
 ## Remaining checks
