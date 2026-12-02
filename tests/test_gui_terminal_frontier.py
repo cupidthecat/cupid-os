@@ -1189,7 +1189,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                     ),
                 ) as framebuffer,
                 mock.patch(
-                    "tools.gui_terminal_smoke.validate_wav_audio",
+                    "tools.gui_terminal_smoke.finalize_wav_audio",
                     side_effect=check_audio_after_stop,
                 ) as audio,
                 mock.patch(

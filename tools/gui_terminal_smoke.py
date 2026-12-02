@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import gc
-import io
 import os
 import re
 import shutil
@@ -22,8 +21,10 @@ import sys
 import tempfile
 import time
 import wave
+from array import array
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 if __package__:
     from . import gui_terminal_contracts as contracts
@@ -280,7 +281,12 @@ def capture_screendump(
 def _pcm_peak(samples: bytes, sample_width: int) -> int:
     if sample_width == 1:
         return max((abs(sample - 128) for sample in samples), default=0)
-    if sample_width not in (2, 3, 4):
+    if sample_width in (2, 4):
+        signed = array("h" if sample_width == 2 else "i", samples)
+        if sys.byteorder != "little":
+            signed.byteswap()
+        return max(max(signed), -min(signed))
+    if sample_width != 3:
         raise ValueError(f"unsupported PCM sample width: {sample_width}")
     peak = 0
     for offset in range(0, len(samples), sample_width):
@@ -293,62 +299,59 @@ def _pcm_peak(samples: bytes, sample_width: int) -> int:
     return peak
 
 
-def validate_wav_audio(path: Path) -> AudioEvidence:
-    """Require a readable PCM WAV with at least one nonzero sample.
+def _finalize_qemu_wav_header(recording: BinaryIO) -> None:
+    # QEMU can leave both lengths at zero after monitor quit. Repair only
+    # its canonical PCM header, using the private file's final length.
+    header = bytearray(recording.read(44))
+    if (
+        len(header) != 44
+        or header[:22] != b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0"
+        or header[36:] != b"data\0\0\0\0"
+    ):
+        return
 
-    QEMU's WAV backend can leave both length fields at their initial zero
-    values after a clean monitor quit. Accept that exact canonical header and
-    derive its closed-file lengths in memory before asking ``wave`` to parse
-    it. Other malformed headers remain errors.
-    """
+    file_size = recording.seek(0, os.SEEK_END)
+    data_length = file_size - len(header)
+    channels = int.from_bytes(header[22:24], "little")
+    sample_bits = int.from_bytes(header[34:36], "little")
+    block_align = int.from_bytes(header[32:34], "little")
+    if (
+        not block_align
+        or block_align != channels * ((sample_bits + 7) // 8)
+        or data_length % block_align
+    ):
+        raise ValueError("QEMU placeholder capture has misaligned PCM data")
+    if file_size - 8 > 0xFFFFFFFF:
+        raise ValueError("QEMU placeholder capture exceeds RIFF limits")
+    header[4:8] = (file_size - 8).to_bytes(4, "little")
+    header[40:44] = data_length.to_bytes(4, "little")
+    recording.seek(0)
+    recording.write(header)
+
+
+def finalize_wav_audio(path: Path) -> AudioEvidence:
+    """Finalize a stopped QEMU's private recording and check for audible PCM."""
     try:
-        contents = path.read_bytes()
-        if (
-            len(contents) >= 44
-            and contents[0:4] == b"RIFF"
-            and contents[4:8] == b"\x00\x00\x00\x00"
-            and contents[8:12] == b"WAVE"
-            and contents[12:16] == b"fmt "
-            and contents[16:20] == b"\x10\x00\x00\x00"
-            and contents[20:22] == b"\x01\x00"
-            and contents[36:40] == b"data"
-            and contents[40:44] == b"\x00\x00\x00\x00"
-        ):
-            block_align = int.from_bytes(contents[32:34], "little")
-            data_length = len(contents) - 44
-            if block_align < 1 or data_length % block_align != 0:
-                raise ValueError(
-                    "QEMU placeholder capture has misaligned PCM data"
-                )
-            if len(contents) - 8 > 0xFFFFFFFF:
-                raise ValueError("QEMU placeholder capture exceeds RIFF limits")
-            normalized = bytearray(contents)
-            normalized[4:8] = (len(contents) - 8).to_bytes(4, "little")
-            normalized[40:44] = data_length.to_bytes(4, "little")
-            contents = bytes(normalized)
-
-        with wave.open(io.BytesIO(contents), "rb") as capture:
-            if capture.getcomptype() != "NONE":
-                raise ValueError(
-                    f"unsupported compression: {capture.getcomptype()}"
-                )
-            channels = capture.getnchannels()
-            sample_rate = capture.getframerate()
-            frames = capture.getnframes()
-            sample_width = capture.getsampwidth()
-            samples = capture.readframes(frames)
-        if channels < 1:
-            raise ValueError("channel count must be positive")
-        if sample_rate < 1:
-            raise ValueError("sample rate must be positive")
-        if frames < 1:
-            raise ValueError("capture has no frames")
-        expected = frames * channels * sample_width
-        if len(samples) != expected:
-            raise ValueError(
-                f"capture has {len(samples)} PCM bytes; expected {expected}"
-            )
-        peak = _pcm_peak(samples, sample_width)
+        with path.open("r+b") as recording:
+            _finalize_qemu_wav_header(recording)
+            recording.seek(0)
+            with wave.open(recording, "rb") as capture:
+                channels = capture.getnchannels()
+                sample_rate = capture.getframerate()
+                frames = capture.getnframes()
+                sample_width = capture.getsampwidth()
+                if sample_rate < 1:
+                    raise ValueError("sample rate must be positive")
+                if frames < 1:
+                    raise ValueError("capture has no frames")
+                peak = 0
+                frame_size = channels * sample_width
+                for start in range(0, frames, 16384):
+                    count = min(16384, frames - start)
+                    samples = capture.readframes(count)
+                    if len(samples) != count * frame_size:
+                        raise ValueError("capture ended before all declared PCM frames")
+                    peak = max(peak, _pcm_peak(samples, sample_width))
     except (EOFError, OSError, ValueError, wave.Error) as error:
         raise FrontierRuntimeContractError(
             f"audio capture is not a readable PCM WAV: {error}"
@@ -1608,8 +1611,8 @@ def _frontier_session(
 
         stop_qemu(proc, mon)
         mon = None
-        ac97_audio = validate_wav_audio(ac97_audio_path)
-        pcspk_audio = validate_wav_audio(pcspk_audio_path)
+        ac97_audio = finalize_wav_audio(ac97_audio_path)
+        pcspk_audio = finalize_wav_audio(pcspk_audio_path)
 
         result = (
             "GUI terminal frontier runtime passed "
@@ -1871,7 +1874,7 @@ def run_terminal_smoke(
             mon = None
             proc = None
             try:
-                audio = validate_wav_audio(audio_paths[0])
+                audio = finalize_wav_audio(audio_paths[0])
                 audio_paths[0].replace(args.capture_ac97.resolve())
             except (FrontierRuntimeContractError, OSError) as error:
                 print(f"GUI terminal AC97 capture failed: {error}", file=sys.stderr)

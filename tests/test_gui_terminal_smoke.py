@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
@@ -21,7 +22,7 @@ from tools import gui_terminal_smoke
 
 
 class GuiTerminalInputTests(unittest.TestCase):
-    def _run_ordinary_runtime(self, exit_stage, audio_samples=None):
+    def _run_ordinary_runtime(self, exit_stage, audio_samples=None, placeholder_wav=False):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             image = root / "cupidos.img"
@@ -69,7 +70,8 @@ class GuiTerminalInputTests(unittest.TestCase):
                     marker = "ready\n" if command_count == 1 else "JIT execution complete\n"
                 elif data == b"quit\n":
                     if temporary_audio is not None:
-                        _write_wav(temporary_audio, audio_samples)
+                        writer = _write_qemu_placeholder_wav if placeholder_wav else _write_wav
+                        writer(temporary_audio, audio_samples)
                     process.poll.return_value = 0
                     return
                 else:
@@ -105,7 +107,8 @@ class GuiTerminalInputTests(unittest.TestCase):
             if temporary_audio is not None:
                 self.assertFalse(temporary_audio.exists())
                 if status == 0:
-                    self.assertTrue(audio.read_bytes().startswith(b"RIFF"))
+                    with wave.open(str(audio), "rb") as recording:
+                        self.assertEqual(recording.getnframes(), len(audio_samples))
                 else:
                     self.assertEqual(audio.read_bytes(), b"older capture")
             return status, output.getvalue(), errors.getvalue()
@@ -147,6 +150,14 @@ class GuiTerminalInputTests(unittest.TestCase):
         status, output, errors = self._run_ordinary_runtime(None, (0, 128, -256))
         self.assertEqual(status, 0)
         self.assertIn("AC97 audio passed (1 channels at 22050 Hz, 3 frames, peak 256)", output)
+        self.assertEqual(errors, "")
+
+    def test_ac97_capture_publishes_a_readable_qemu_placeholder(self):
+        status, output, errors = self._run_ordinary_runtime(
+            None, (0, 128, -256), placeholder_wav=True,
+        )
+        self.assertEqual(status, 0)
+        self.assertIn("3 frames, peak 256", output)
         self.assertEqual(errors, "")
 
     def test_ac97_capture_requires_audible_samples(self):
@@ -1189,7 +1200,7 @@ class FrontierAudioTests(unittest.TestCase):
             capture = Path(temporary) / "audio.wav"
             _write_wav(capture, [0, 0, -8000, 8000, 0])
 
-            evidence = gui_terminal_smoke.validate_wav_audio(capture)
+            evidence = gui_terminal_smoke.finalize_wav_audio(capture)
 
         self.assertEqual(evidence.channels, 1)
         self.assertEqual(evidence.sample_rate, 22050)
@@ -1201,7 +1212,7 @@ class FrontierAudioTests(unittest.TestCase):
             capture = Path(temporary) / "audio.wav"
             _write_qemu_placeholder_wav(capture, [0, -3200, 8000, 0])
 
-            evidence = gui_terminal_smoke.validate_wav_audio(capture)
+            evidence = gui_terminal_smoke.finalize_wav_audio(capture)
 
             self.assertEqual(evidence.frames, 4)
             self.assertEqual(evidence.peak, 8000)
@@ -1217,7 +1228,23 @@ class FrontierAudioTests(unittest.TestCase):
                 gui_terminal_smoke.FrontierRuntimeContractError,
                 "misaligned PCM data",
             ):
-                gui_terminal_smoke.validate_wav_audio(capture)
+                gui_terminal_smoke.finalize_wav_audio(capture)
+
+    def test_audio_check_reads_the_last_pcm_block(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            capture = Path(temporary) / "audio.wav"
+            _write_wav(capture, [0] * 32768 + [-32768])
+            evidence = gui_terminal_smoke.finalize_wav_audio(capture)
+            self.assertEqual(evidence.frames, 32769)
+            self.assertEqual(evidence.peak, 32768)
+
+            with capture.open("r+b") as output:
+                output.truncate(capture.stat().st_size - 2)
+            with self.assertRaisesRegex(
+                gui_terminal_smoke.FrontierRuntimeContractError,
+                "capture ended before all declared PCM frames",
+            ):
+                gui_terminal_smoke.finalize_wav_audio(capture)
 
     def test_silent_pcm_capture_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -1228,7 +1255,7 @@ class FrontierAudioTests(unittest.TestCase):
                 gui_terminal_smoke.FrontierRuntimeContractError,
                 "audio capture is silent",
             ):
-                gui_terminal_smoke.validate_wav_audio(capture)
+                gui_terminal_smoke.finalize_wav_audio(capture)
 
     def test_malformed_audio_capture_has_a_useful_error(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -1239,7 +1266,7 @@ class FrontierAudioTests(unittest.TestCase):
                 gui_terminal_smoke.FrontierRuntimeContractError,
                 "audio capture is not a readable PCM WAV",
             ):
-                gui_terminal_smoke.validate_wav_audio(capture)
+                gui_terminal_smoke.finalize_wav_audio(capture)
 
     def test_qemu_wav_backend_detection_reads_driver_inventory(self):
         available = mock.Mock(

@@ -13,7 +13,9 @@ python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img \
 
 The check requires the full demo and a return to Terminal. It publishes
 the WAV after QEMU closes the file and the PCM check finds nonzero audio.
-A failed run preserves an earlier recording at the same path.
+Some QEMU builds leave the WAV length fields empty. The checker fills
+them in before publishing the recording. A failed run preserves an
+earlier recording at the same path.
 
 To check the guest mixer on its own, run `audiotest sine`. The QEMU
 smoke runner takes the same `--capture-ac97` option with that command.
