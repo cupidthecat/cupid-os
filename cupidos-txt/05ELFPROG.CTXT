@@ -279,19 +279,18 @@ If the binary violates those rules, exec rejects it.
 
 >h2 Build Flow
 >tree open Build Flow
-The user-space examples live under:
-- user/examples/hello.cc
-- user/examples/ls.cc
-- user/examples/cat.cc
+On a source work disk, build and run the examples in Terminal.
 
-Build them with:
-  make -C user
+  cd /home/project/user
+  exec /disk/b
+  exec /home/project/user/build/hello.elf
 
-The Makefile names all as its default goal on Windows and Linux. Optional
-native-driver oracle targets run only when requested by name.
+The plan reads hello.cc, ls.cc and cat.cc from examples, compiles them
+with the local cupid.h, and links three executables under user/build.
+Edit a source file, then run exec /disk/b again to rebuild.
 
-The current user/Makefile writes outputs to:
-  user/build/
+On Windows or Linux, run make -C user from the repository root.
+The host build also writes to user/build.
 
 The build freezes its CupidC, CupidLD, and CupidDis tool images, validates each
 object and executable, and publishes only complete files. CupidDis requires

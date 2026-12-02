@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-02 — Ship the editable project commands in both installed guides
+
+The CupidC and ELF manuals now cover the installed toolchain and user
+projects. The raw kernel grew by 888 bytes to 9,518,360. The other
+15 artifact sizes stayed within their exact contracts.
+
+Cold Windows and WSL builds produced the same 200 MiB release with the
+checked ISO and Freedoom WAD. Its SHA-256 was
+`dfdd1fd6ed0d4c4902576cc8034caf8f8bb9bca739cdc7085ee2dc6be4369bef`.
+A typed shell copy missed the second guide. A short CupidC probe on a
+private copy of each disk checked both copy results. Both four-CPU boots
+saved the full 186,441-byte CupidC guide and 32,500-byte ELF guide.
+Independent reads matched both source files byte for byte.
+
 ## 2026-12-02 — Check the native disk publisher's build order
 
 The size test still expected five Python files from the old disk publisher.
