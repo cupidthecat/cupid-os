@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-02 — Bring the checked compiler tests up to date
+
+The frontend tests now check the current directive fragments, per-CPU
+type and active source inventory. Implementation fragments are checked
+through the sources that include them. Standalone header tests still
+require diagnostics for headers that need a containing translation unit.
+
+The kernel compiler ran both passes over all 156 approved sources on
+Windows and WSL. The 530-input snapshots and all object hashes matched.
+The checked cohort produced 4,267,548 object bytes. The Doom test now
+reads the streamed HomeFS flush directly and checks the updated
+compatibility object.
+
+Windows passed the 107-test frontend, object, Doom and kernel selection.
+The full WSL test suite is running against the same production sources.
+
 ## 2026-12-02 — Measure code size in the three user programs
 
 The checked CupidC compiler emitted 10,562 bytes of `.text` across

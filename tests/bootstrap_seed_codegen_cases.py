@@ -1245,11 +1245,11 @@ class BootstrapSeedCodegenCases:
 
         expected_objects = {
             "/kernel/doom/dglibc.cc": (
-                32223,
-                1281,
-                '937ac24b1f4ce7daa09e38cca78a9a9bd44972c0ed9c47a54c57a086057a811b',
-                88972,
-                '139525ec8651f3cff341c5c5c037b73111e2aa2c76d1dd840d6ae066cab98ce9',
+                32242,
+                1282,
+                '43bb474c45fd285381bb7da2bd61a89489ef5d086bd09dca3cd87952b1d58328',
+                88008,
+                '4dd0c5e7d4202f3cc5ea06cf047d92be3d85da3b17feccd2a295a769fa3c99fd',
             ),
             "/kernel/doom/doom_libc_stubs.cc": (
                 11385,
@@ -1284,7 +1284,7 @@ class BootstrapSeedCodegenCases:
         self.assertEqual(tracked_sources, sorted(expected_objects))
         for name, digest in (
             ("dglibc_compat.h", "bc3cedfb7a1f8156c040c9810e9c312edcc411fc2979795bbd5ea9a71d098e76"),
-            ("dglibc_selftest.inc", "d509a63bc6a480779e8c7203bb037c5ff06572f47d7bc6311f4c62b9ffe440e2"),
+            ("dglibc_selftest.inc", "b3e941a28b653a77753e8772c24f3aa1703e9224b579419cbfc110d546308e32"),
         ):
             with self.subTest(include=name):
                 data = (REPO_ROOT / "kernel/doom" / name).read_bytes()

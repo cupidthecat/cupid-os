@@ -2566,7 +2566,7 @@ static int run_attributes(const char *host_root) {
             aligned_layout->alignment != 64u || body_layout == NULL || body_layout->size != 128u ||
             body_layout->alignment != 4u ||
             !dual_location_matches(&binding->location, &binding->physical_location,
-                                   "/kernel/smp/percpu.h", 33u)) {
+                                   "/kernel/smp/percpu.h", 38u)) {
             (void)fprintf(stderr, "attributes: unchanged per-CPU ABI differs\n");
             goto cleanup;
         }
@@ -5462,9 +5462,9 @@ static int block_typedef_active_source_is_unchanged(frontend_fixture_t *fixture)
                                                                 "function_t;"},
                  {"/toolchain/tests/cupidc_object_contract.cc", "} call_alignment_"
                                                                 "case_t;"},
-                 {"/toolchain/tests/cupidc_pp_contract.cc", "} line_error_"
+                 {"/toolchain/tests/cupidc_pp_source_contract.inc", "} line_error_"
                                                             "case_t;"},
-                 {"/toolchain/tests/cupidc_pp_contract.cc", "} conditional_"
+                 {"/toolchain/tests/cupidc_pp_directive_contract.inc", "} conditional_"
                                                             "case_t;"}};
 
     ctool_u32 index;

@@ -293,8 +293,8 @@ class ObjectAssemblyCases:
         self.assertEqual(
             (len(source_image), source_digest),
             (
-                5303,
-                'e99c8298916b8dfd34b90f45a924443403f6a88d836ef1282abfb46d6202ecb1',
+                5389,
+                'db2af634ee1490cc8d3ef46b1fe64d8d6468b7d401d97b0d46ff8be95d76a7b8',
             ),
             (
                 "percpu source lock changed: "

@@ -15,9 +15,9 @@ TOOLCHAIN_ROOT = REPO_ROOT / "toolchain"
 DOOM_TREE_FRONTIER_FAILURES = {}
 DOOM_COMPAT_OBJECTS = {
     "/kernel/doom/dglibc.cc": (
-                                  88972,
-                                  '139525ec8651f3cff341c5c5c037b73111e2aa2c76d1dd840d6ae066cab98ce9',
-                              ),
+        88008,
+        '4dd0c5e7d4202f3cc5ea06cf047d92be3d85da3b17feccd2a295a769fa3c99fd',
+    ),
     "/kernel/doom/doom_libc_stubs.cc": (
                                            16136,
                                            "8ac1971586b322ff112291c45251b74f"

@@ -30,8 +30,8 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 
 FRONTIER_INPUT_FINGERPRINT = (
-    508,
-    "1bfb3468847ac12270377d265ffa4269ffc15184e00455c01e0cad09a133e003",
+    530,
+    "8e82a3c85f48dec140e381cbed7881b61a87857e30a0b270f9142161d036d46e",
 )
 
 
@@ -1606,7 +1606,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4258812,
+                4267548,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1832,9 +1832,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                           "e0bbd53fc378e086a849da3495870378",
                                       ),
                 "kernel/fs/fat16.cc": (
-                                          62036,
-                                          "f32ed497fb2cbe2ee859b8862cbc0198"
-                                          "82493a578ca09a16163d40e6cbf3492c",
+                                          62308,
+                                          "c9b2b7c792533407cd0b74a2a5f47dad56cc841b0d048fc13fb68eb5bb55a601",
                                       ),
                 "kernel/fs/iso9660.cc": (
                                             12284,
@@ -1875,8 +1874,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                          'e973f3ca75d93d9bcb5b0c9040ff5b01f5bd817d0e11ab8e3584afdd310cfa0f',
                                      ),
                 "kernel/lang/cupidc.cc": (
-                                             307048,
-                                             'ef24f6ca0a529c6308af7169d769fa75cb6875e84f397cfe95cbfe50e2f154ea',
+                                             309200,
+                                             "55cf1c3be6d4da51d60bcfb2053709f1892e1b544f06930ffd6993a1e10a2f70",
                                          ),
                 "kernel/lang/cupidc_lex.cc": (
                                                  48324,
@@ -1884,8 +1883,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                                  "3238220187b68fe14077f9df6df136d4",
                                              ),
                 "kernel/lang/cupidc_parse.cc": (
-                                                   491708,
-                                                   'c23e5864cba318b0c82d4267f1347917631e4a714531312aa90b0879d1fb78d1',
+                                                   492288,
+                                                   "c358789bd5f3dfbd6dc4a658b70e9f05f8bcb94c313256b3134c4e16ff079596",
                                                ),
                 "kernel/lang/cupidc_string.cc": (
                                                     6824,

@@ -309,10 +309,8 @@ class DoomCupidCProductionTests(DoomProfileFixture, unittest.TestCase):
             blockcache_source,
         )
         homefs_flush_start = homefs_source.index("static int homefs_flush(")
-        homefs_read_start = homefs_source.index(
-            "static int homefs_read_fat_file("
-        )
-        homefs_flush = homefs_source[homefs_flush_start:homefs_read_start]
+        homefs_flush_end = homefs_source.index("\n}", homefs_flush_start)
+        homefs_flush = homefs_source[homefs_flush_start:homefs_flush_end]
         self.assertNotIn("blockcache_flush_all()", homefs_flush)
         self.assertIn("rc = fat16_write_reserved_file(", homefs_flush)
 
