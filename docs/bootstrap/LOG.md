@@ -4,9 +4,10 @@
 
 Windows QEMU booted a private copy of the 200 MiB installed-tree release,
 opened the staged Freedoom WAD and returned to the shell after all 7,117
-game ticks. The disk matched the original guest build before and after
-the run. The earlier WSL attempt reached graphics initialization and
-exited before the demo finished. [Disk digest and timing](FREEDOOM-RUNTIME.md#full-installed-tree-release-2026-12-02)
+game ticks. The first WSL attempt stopped after graphics initialization.
+The retry with the disk on ext4 finished all 7,117 game ticks in 94,860
+real ticks and returned to the shell. Both source disks matched the
+original guest build before and after the runs. [Disk digest and timing](FREEDOOM-RUNTIME.md#full-installed-tree-release-2026-12-02)
 
 ## 2026-12-02 — Read contiguous FAT16 data together during host checks
 

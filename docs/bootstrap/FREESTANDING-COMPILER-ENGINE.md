@@ -1243,8 +1243,8 @@ keys saved a file with an unexpected length. The first retry missed the
 editor launch. The same command at 2.4 seconds saved the exact edit. The
 exported disk kept the digest above.
 
-On Windows, a byte-identical reconstruction finished all 7,117 ticks
-of Freedoom's `demo1` and returned to the shell on four CPUs.
+Byte-identical reconstructions finished all 7,117 ticks of Freedoom's
+`demo1` and returned to the shell on four CPUs under Windows and WSL.
 [Disk identity and timing](FREEDOOM-RUNTIME.md#full-installed-tree-release-2026-12-02)
 
 ## Notepad release check
