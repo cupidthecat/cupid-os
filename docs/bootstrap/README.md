@@ -85,6 +85,9 @@ The last two reconstruct the hosted tools from checked seeds. Their reports
 record stage comparisons and behavior checks; they do not prove that the
 complete OS can rebuild itself from inside the guest.
 
+The full QEMU runtime smoke checks each command's expected output and
+waits for Terminal to finish before it types the next command.
+
 ## Records
 
 - [Remaining formatting fixtures](REMAINING-FORMAT-FIXTURES.md): bounded user

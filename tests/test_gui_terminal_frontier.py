@@ -312,6 +312,31 @@ class FrontierRuntimeContractTests(unittest.TestCase):
             [call.args[4] for call in wait_command.call_args_list],
             [1.25, 7.5],
         )
+        self.assertTrue(all(call.kwargs["require_completion"] for call in wait_command.call_args_list))
+
+    def test_frontier_command_waits_until_terminal_finishes_after_its_marker(self):
+        stale = "[terminal] command complete\n"
+        marker = "matched the first instruction\n"
+        ending = "remaining output\n[terminal] command complete\n"
+        command = gui_terminal_contracts.TerminalCommand("dis example", marker.rstrip())
+
+        with tempfile.TemporaryDirectory() as temporary:
+            log = Path(temporary) / "serial.log"
+            log.write_text(stale + marker, encoding="utf-8", newline="\n")
+            process = mock.Mock()
+            process.poll.return_value = None
+
+            def complete(_seconds):
+                self.assertEqual(log.read_text(encoding="utf-8"), stale + marker)
+                log.write_text(stale + marker + ending, encoding="utf-8", newline="\n")
+
+            with mock.patch("tools.gui_terminal_smoke.time.sleep", side_effect=complete) as wait:
+                cursor, data = gui_terminal_smoke.wait_frontier_command(
+                    process, log, command, len(stale), 1, require_completion=True,
+                )
+
+        wait.assert_called_once()
+        self.assertEqual(data[:cursor], (stale + marker + ending).rstrip())
 
     def test_unary_command_allows_only_its_expected_compiler_error(self):
         command = _frontier_command("/bin/feature13_double.cc")

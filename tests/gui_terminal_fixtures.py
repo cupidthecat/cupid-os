@@ -81,7 +81,7 @@ def _frontier_runtime_log():
 
 
 def _frontier_command_outputs():
-    return [
+    outputs = [
         (
             "[cupidc] JIT compile: /bin/ls.cc\n"
             "[cupidc] JIT execution complete\n"
@@ -383,6 +383,7 @@ def _frontier_command_outputs():
             "[cupidc] JIT execution complete\n"
         ),
     ]
+    return [output + "[terminal] command complete\n" for output in outputs]
 
 
 def _frontier_command(text, occurrence=0):

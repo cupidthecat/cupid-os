@@ -36,6 +36,7 @@ PANIC_RE = re.compile(r"KERNEL PANIC|Heap corruption|CORRUPTION detected")
 PANIC_REASON_RE = re.compile(r"(?m)^\[PANIC\][^\r\n]*")
 PANIC_REASON_GRACE_SECONDS = 1.0
 DEFAULT_SUCCESS_PATTERN = r"JIT execution complete"
+TERMINAL_COMPLETION_PATTERN = r"^\[terminal\] command complete\r?$"
 KEY_HOLD_MILLISECONDS = 300
 KEY_PAUSE_SECONDS = 0.35
 COMMAND_SETTLE_SECONDS = 1.0
@@ -703,7 +704,6 @@ def run_terminal_command(
         interaction_pattern, followup_keys = interaction
         if not followup_keys or any(not re.fullmatch(r"[a-z0-9_-]+", key) for key in followup_keys):
             raise ValueError("follow-up keys must be QEMU key names")
-    ready_pattern = r"^\[terminal\] command complete\r?$"
     for key in keys:
         send_key(mon, key, key_pause)
     start_offset = len(read_log(log))
@@ -733,9 +733,9 @@ def run_terminal_command(
     )
     if PANIC_RE.search(data):
         return False, data
-    if ok and require_completion and not success_count(data[start_offset:], ready_pattern):
+    if ok and require_completion and not success_count(data[start_offset:], TERMINAL_COMPLETION_PATTERN):
         ok, data = wait_log_success_count(
-            proc, log, ready_pattern, 1,
+            proc, log, TERMINAL_COMPLETION_PATTERN, 1,
             max(0.0, deadline - time.monotonic()),
             **wait_options,
         )
@@ -919,10 +919,13 @@ def wait_frontier_command(
     command: contracts.TerminalCommand,
     start_offset: int,
     timeout: float,
+    *,
+    require_completion: bool = False,
 ) -> tuple[int, str]:
     """Wait for one command's marker after the preceding command."""
     deadline = time.time() + timeout
     compiled = re.compile(command.expected_pattern, re.S | re.M)
+    expecting = command.expected_pattern
     while time.time() < deadline:
         data = read_log(log)
         suffix = data[start_offset:]
@@ -945,20 +948,25 @@ def wait_frontier_command(
 
         matched = compiled.search(suffix)
         if matched is not None:
-            return start_offset + matched.end(), data
+            if not require_completion:
+                return start_offset + matched.end(), data
+            completed = re.search(TERMINAL_COMPLETION_PATTERN, suffix, re.M)
+            if completed is not None:
+                return start_offset + max(matched.end(), completed.end()), data
+            expecting = TERMINAL_COMPLETION_PATTERN
 
         status = proc.poll()
         if status is not None:
             raise FrontierRuntimeContractError(
                 f"frontier command {command.text!r} did not reach "
-                f"{command.expected_pattern!r}; QEMU exited with status "
+                f"{expecting!r}; QEMU exited with status "
                 f"{status}"
             )
         time.sleep(0.1)
 
     raise FrontierRuntimeContractError(
         f"frontier command {command.text!r} timed out waiting for "
-        f"{command.expected_pattern!r}"
+        f"{expecting!r}"
     )
 
 
@@ -1048,6 +1056,7 @@ def run_frontier_commands(
             command,
             cursor,
             command_timeout,
+            require_completion=True,
         )
         if command.capture_name is not None:
             matched = re.compile(command.expected_pattern, re.S | re.M).search(
