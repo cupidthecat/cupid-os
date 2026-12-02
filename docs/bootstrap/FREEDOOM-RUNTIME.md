@@ -1,5 +1,18 @@
 # Freedoom runtime handoff
 
+## Full installed-tree release, 2026-12-02
+
+On four CPUs under Windows QEMU, `doom -timedemo demo1` opened
+`/disk/wads/freedo~1.wad`, finished 7,117 game ticks in 384,627 real
+ticks (0.647627 fps), and returned to the shell. The checker exited zero.
+
+The original export from the guest build was gone. Windows and WSL each
+reconstructed the 200 MiB image from its bootloader, kernel, ISO and
+Freedoom WAD. Both images matched the SHA-256 recorded by the guest
+release check, `bb64c4c072be3c7887b24b43c8bc97f89452de27f3fdaa64d924839ef66708e2`.
+The Windows run used a private copy. The source disk still had that
+digest after the run. [Build and program checks](FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
+
 ## Freedoom 1 timedemo, 2026-11-25
 
 The streaming-kernel 64 MiB disk finished all 7,117 game ticks on native

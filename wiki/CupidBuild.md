@@ -143,6 +143,8 @@ runs the shell tools, reads the staged ISO, checks a Notepad edit and save,
 and runs the Freedoom `demo1` timedemo. The Notepad check puts a small
 CupidC launcher and the text fixture on a private copy. Doom must open
 the staged WAD, complete all 7,117 game ticks, and return to the shell.
+The release built from the installed source tree passed that check on
+four CPUs under Windows QEMU. [Release results](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREEDOOM-RUNTIME.md#full-installed-tree-release-2026-12-02)
 
 ```sh
 python3 bootstrap/guest/check_guest_release_runtime.py build/guest-engine/checked-release.img

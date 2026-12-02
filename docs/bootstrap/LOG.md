@@ -1,5 +1,13 @@
 # Bootstrapping log
 
+## 2026-12-02 — Finish the Freedoom check on the guest release
+
+Windows QEMU booted a private copy of the 200 MiB installed-tree release,
+opened the staged Freedoom WAD and returned to the shell after all 7,117
+game ticks. The disk matched the original guest build before and after
+the run. The earlier WSL attempt reached graphics initialization and
+exited before the demo finished. [Disk digest and timing](FREEDOOM-RUNTIME.md#full-installed-tree-release-2026-12-02)
+
 ## 2026-12-02 — Read contiguous FAT16 data together during host checks
 
 The host reader used to seek back to the FAT after every cluster. It now

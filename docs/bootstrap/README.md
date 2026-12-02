@@ -52,10 +52,10 @@ The shell compiler supports halfword storage, integer array lists and
 typed native calls. It can inspect raw files with CupidDis. The
 [capability matrix](CAPABILITY-MATRIX.md) tracks the remaining language gaps.
 
-Windows and WSL finished the 7,117-tick Freedoom demo on the earlier
-64 MiB and 200 MiB streaming-kernel releases. The full installed-tree
-release has its own disk digest and timedemo check. Interactive gameplay
-and audio checks remain open. [Freedoom results by disk](FREEDOOM-RUNTIME.md)
+The full installed-tree release finished all 7,117 ticks of Freedoom's
+`demo1` on Windows and returned to the shell. Earlier streaming-kernel
+releases passed on both Windows and WSL. Interactive gameplay and audio
+checks remain open. [Freedoom results by disk](FREEDOOM-RUNTIME.md)
 
 The [ownership audit](ACTIVE-SOURCE-AUDIT.md) excludes the read-only
 TempleOS reference. See [host dependencies](HOST-DEPENDENCIES.md),
