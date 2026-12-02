@@ -315,18 +315,23 @@ class GuestSourcePlanTests(unittest.TestCase):
                       patch.object(checkout, "export_file", side_effect=export),
                       patch.object(checkout, "boot_user_project") as boot):
                     if rebuilt == source.read_bytes():
-                        checkout.check_fixed_point(scratch, source, "qemu", 75)
+                        checkout.check_fixed_point(scratch, source, "qemu", 75, key_pause=3.0)
                         boot.assert_called_once()
+                        smoke = boot.call_args.args[2]
+                        self.assertEqual(smoke[smoke.index("--key-pause") + 1], "3.0")
                     else:
                         with self.assertRaisesRegex(ValueError, "differs from the starting disk"):
                             checkout.check_fixed_point(scratch, source, "qemu", 75)
                         boot.assert_not_called()
-                worker = "exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf"
                 commands = [args[args.index("--command") + 1] for args, _ in run.call_args_list]
-                self.assertEqual(commands, ["exec /disk/b", worker, worker])
+                self.assertEqual(commands, ["exec /disk/b", "exec bootstrap/guest/selfhost/build/cupidbuild.elf",
+                                            "exec ../../selfhost/build/cupidbuild.elf"])
+                self.assertIn("exec ../selfhost/build/cupidbuild.elf", run.call_args_list[2].args)
+                pause = "3.0" if rebuilt == source.read_bytes() else "2.2"
                 for call in run.call_args_list:
                     args = call.args
                     self.assertEqual(args[args.index("--image") + 1], str(scratch / "build.img"))
+                    self.assertEqual(args[args.index("--key-pause") + 1], pause)
                 self.assertEqual(source.read_bytes(), b"checked disk")
 
     def test_installed_tree_stages_disk_manifest_and_payload(self):

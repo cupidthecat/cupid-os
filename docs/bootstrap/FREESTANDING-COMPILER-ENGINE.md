@@ -1094,7 +1094,7 @@ in Terminal.
 
 ```text
 cd /home/project/bootstrap/guest/workdisk
-exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+exec ../selfhost/build/cupidbuild.elf
 exec build/checkout.elf
 ```
 
@@ -1103,7 +1103,7 @@ publish the disk.
 
 ```text
 cd publish
-exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+exec ../../selfhost/build/cupidbuild.elf
 ```
 
 The result is `/home/project/build/work.img`. Its bootloader and kernel
@@ -1140,6 +1140,8 @@ CupidBuild for the kernel, release, archiver and next work disk. Each
 phase boots the same working copy. The check exports the published work
 disk, compares every byte with the starting disk, then boots it and runs
 the user build and `hello.elf`. Allow several hours for emulation.
+The checker types a key report every 2.2 seconds. Increase `--key-pause`
+if a loaded host drops characters.
 
 ```sh
 python3 bootstrap/guest/check_guest_checkout.py --fixed-point build/guest-engine/checkout.img \

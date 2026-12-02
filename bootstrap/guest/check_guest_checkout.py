@@ -17,6 +17,7 @@ from check_guest_source_plan import WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PR
 from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES
 from check_guest_kernel_plan import worker_publication
 from export_guest_file import export_file
+from tools.gui_terminal_smoke import positive_delay
 
 
 def check_native(scratch: Path) -> None:
@@ -85,7 +86,8 @@ def prepared_inputs(image: Path, scratch: Path) -> tuple[list[tuple[bytes, bytes
     return files, assets
 
 
-def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_disk: Path | None = None) -> None:
+def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_disk: Path | None = None,
+                *, key_pause: float = 0.75) -> None:
     worker = root / "build/guest-engine/cupidbuild-guest.elf"
     boot = root / "boot/boot.bin"
     kernel = root / "kernel/kernel.bin"
@@ -109,7 +111,7 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
                 production_root=root, disk_mib=WORK_DISK_MIB)
     smoke = ("tools/gui_terminal_smoke.py", "--qemu", qemu, "--cpu", "max", "--nic", "e1000",
              "--require-command-completion", "--timeout", str(timeout),
-             "--setup-timeout", str(timeout), "--key-pause", "0.75")
+             "--setup-timeout", str(timeout), "--key-pause", str(key_pause))
     completed = r"\[terminal\] command complete"
     built = r"\[cupidbuild-guest\] build complete.*?released compiler image lease"
     run(*smoke, "--smp", "1", "--image", str(initial), "--log", str(scratch / "publish.log"),
@@ -153,7 +155,8 @@ def boot_user_project(scratch: Path, disk: Path, smoke: tuple[str, ...]) -> None
         r"\[PROCESS\] PID (?P=pid) released external image lease [0-9]+")
 
 
-def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: float) -> None:
+def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: float,
+                      *, key_pause: float = 2.2) -> None:
     running = scratch / "build.img"
     shutil.copyfile(source_disk, running)
     tools = "/home/project/bootstrap/guest/selfhost"
@@ -162,18 +165,20 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
     output = "/home/project/build/work.img"
     completed = r"\[terminal\] command complete"
     smoke = ("tools/gui_terminal_smoke.py", "--qemu", qemu, "--cpu", "max", "--nic", "e1000",
-             "--timeout", str(timeout), "--setup-timeout", str(timeout), "--key-pause", "1.2",
+             "--timeout", str(timeout), "--setup-timeout", str(timeout), "--key-pause", str(key_pause),
              "--require-command-completion")
     phases = (
         ("tools", (("cd " + tools, completed),),
          "exec /disk/b", worker_publication("/disk/b", "cupidld", worker)),
         ("release", (("cd /home/project", completed),),
-         "exec " + worker, worker_publication(worker, "cupiddisk", "/home/project/build/cupidos.img")),
+         "exec bootstrap/guest/selfhost/build/cupidbuild.elf",
+         worker_publication(worker, "cupiddisk", "/home/project/build/cupidos.img")),
         ("publish", (("cd " + project, completed),
-                     ("exec " + worker, worker_publication(worker, "cupidld", project + "/build/checkout.elf")),
+                     ("exec ../selfhost/build/cupidbuild.elf",
+                      worker_publication(worker, "cupidld", project + "/build/checkout.elf")),
                      ("exec build/checkout.elf", r"\[checkout\] wrote /home/project/build/checkout[.]sys.*?released external image lease"),
                      ("cd publish", completed)),
-         "exec " + worker, worker_publication(worker, "cupiddisk", output)),
+         "exec ../../selfhost/build/cupidbuild.elf", worker_publication(worker, "cupiddisk", output)),
     )
     for name, setup, command, success in phases:
         arguments = [arg for line, marker in setup
@@ -199,6 +204,8 @@ if __name__ == "__main__":
                       help="build the tools, release and next work disk entirely from a copy of the prepared disk")
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=3600)
+    parser.add_argument("--key-pause", type=positive_delay,
+                        help="seconds between emulated key reports (2.2 for a full rebuild, 0.75 for publication only)")
     parser.add_argument("--work-directory", type=Path, help="create and keep a new directory for the disks and serial logs")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="cupid-checkout-") as temporary:
@@ -208,6 +215,8 @@ if __name__ == "__main__":
         if args.native:
             check_native(scratch)
         elif args.fixed_point:
-            check_fixed_point(scratch, args.fixed_point, args.qemu, args.timeout)
+            check_fixed_point(scratch, args.fixed_point, args.qemu, args.timeout,
+                              key_pause=args.key_pause if args.key_pause is not None else 2.2)
         else:
-            check_guest(scratch, args.production_root.resolve(), args.qemu, args.timeout, args.source_disk)
+            check_guest(scratch, args.production_root.resolve(), args.qemu, args.timeout, args.source_disk,
+                        key_pause=args.key_pause if args.key_pause is not None else 0.75)

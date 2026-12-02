@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-02 — Keep full work disk commands short
+
+The source work disk rebuilt the tools and the 200 MiB release. The
+first publication attempt lost a letter while QEMU typed the command
+to run the rebuilt CupidBuild. The preserved work disk still held
+the rebuilt tool and release. The release included the same boot
+kernel and both assets from the starting disk.
+
+The checker now uses relative paths for CupidBuild and waits 2.2
+seconds between key reports during the full replay. The active
+worker checks still use its full path from the guest log. The
+optional key delay applies through the final boot. Windows and WSL
+each passed all 30 source plan tests.
+
 ## 2026-12-02 — Refresh the audited compiler fixture digest
 
 The frontend checkpoint changed the contract source bytes when it
