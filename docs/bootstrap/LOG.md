@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-02 — Check historical and current seed inputs separately
+
+The historical disk profiles predate the three files split from
+`cupidobj.cc`. Their tests now reconstruct the old file list. Current
+profiles still capture those files and their CupidBuild counterparts.
+The installed Windows seed matches the current 141-file snapshot.
+Selecting long paths or link aliases still adds the corresponding
+assembly file. The fixed-point audit checks 203 Linux contract inputs.
+
+All 12 previously failing profile tests passed on Windows and WSL.
+Both hosts also passed the 79-test profile and filesystem group.
+The fixed-point mutation test passed on Windows.
+
 ## 2026-12-02 — Build the hosted checks from complete inputs
 
 The hosted size and SDK manifest checks copied the runtime source into a

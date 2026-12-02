@@ -6,7 +6,7 @@ import shutil
 import tempfile
 import unittest
 
-from tests.bootstrap_seed_fixture_profiles import historical_disk_manifest
+from tests.bootstrap_seed_fixture_profiles import historical_disk_manifest, historical_disk_snapshot
 from tools import artifact_size_policy as policy
 from tools import bootstrap_toolchain as bootstrap
 from tools import toolchain_manifest_contract as sdk
@@ -67,7 +67,7 @@ class DiskFoundationPlanTests(unittest.TestCase):
                 self.assertEqual(bootstrap._build_plan_sha256(plan), digest)
                 captured = bootstrap._source_input_paths(ROOT, historical, windows_utf8=utf8,
                     windows_long_paths=long_paths, windows_user_link_aliases=aliases)
-                self.assertEqual(len(captured), count + 7)
+                self.assertEqual(len(historical_disk_snapshot(captured)), count)
                 self.assertEqual(captured[TABLE], ROOT / TABLE)
                 for name in MODULES:
                     self.assertIn('toolchain/' + name + '.cc', captured)
@@ -76,10 +76,10 @@ class DiskFoundationPlanTests(unittest.TestCase):
     def test_sdk_bootstrap_capture_retains_the_same_explicit_unicode_table(self):
         with policy._PinnedRepository(ROOT) as reader:
             contract_paths = sdk._contract_input_logical_paths(reader)
-            self.assertEqual(len(contract_paths), 113)
+            self.assertEqual(len(contract_paths), 125)
             self.assertIn('toolchain/tests/cupidc_source_spelling_fixture.h', contract_paths)
-            for long_paths, aliases, expected in ((False, False, 111), (True, False, 112),
-                                                 (False, True, 112), (True, True, 113)):
+            for long_paths, aliases, expected in ((False, False, 138), (True, False, 139),
+                                                 (False, True, 139), (True, True, 140)):
                 paths = sdk._bootstrap_input_logical_paths(reader, self.plan,
                     windows_long_paths=long_paths, windows_user_link_aliases=aliases)
                 self.assertIn(TABLE, paths)

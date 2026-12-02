@@ -259,7 +259,7 @@ class BootstrapSeedManifestCases:
             )
             self.assertIn("toolchain/hosted/i386-linux/include/cupid_runtime.h", snapshot)
             self.assertIn("toolchain/cupidbuild_jpeg.h", snapshot)
-            self.assertEqual(retargeted.manifest["provenance"]["source_input_count"], 112)
+            self.assertEqual(retargeted.manifest["provenance"]["source_input_count"], len(snapshot))
             self.assertEqual(retargeted.manifest["provenance"]["linux_candidate_build_plan_sha256"],
                              _build_plan_sha256(candidate_plan))
             self.assertEqual(retargeted.manifest["provenance"]["source_snapshot_sha256"],
