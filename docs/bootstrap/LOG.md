@@ -1,5 +1,15 @@
 # Bootstrapping log
 
+## 2026-12-02 — Check the new editor header in the directive audit
+
+Ed and Notepad include bin/textfile.h. The checkout scans 794 files
+for line directives and finds two active once pragmas. The fixtures
+now expect both pragma locations and use the same file count for the
+JSON contract and the rendered summary.
+
+The full WSL test run had already reached the two outdated assertions.
+After the fixture update, both tests passed on Windows and WSL.
+
 ## 2026-12-02 — Keep full work disk commands short
 
 The source work disk rebuilt the tools and the 200 MiB release. The

@@ -960,8 +960,8 @@ class DirectiveInventoryCases:
             self.assertEqual(
                 checked["contracts"]["c_preprocessor_pragmas"], contract
             )
-            self.assertEqual(contract["pragma_occurrences"], 5)
-            self.assertEqual(contract["once_occurrences"], 1)
+            self.assertEqual(contract["pragma_occurrences"], 6)
+            self.assertEqual(contract["once_occurrences"], 2)
             self.assertEqual(contract["pack_occurrences"], 4)
             self.assertEqual(contract["pack_push_occurrences"], 2)
             self.assertEqual(contract["pack_pop_occurrences"], 2)
@@ -984,7 +984,7 @@ class DirectiveInventoryCases:
                     (item["path"], item["line"])
                     for item in forms["once"]["evidence"]
                 ],
-                [("bin/ctxt.cc", 1)],
+                [("bin/ctxt.cc", 1), ("bin/textfile.h", 1)],
             )
             self.assertEqual(
                 [
@@ -1009,7 +1009,7 @@ class DirectiveInventoryCases:
             )
             features = {entry["id"]: entry for entry in generated["features"]}
             self.assertEqual(
-                features["c.preprocessor.pragma.once"]["occurrences"], 1
+                features["c.preprocessor.pragma.once"]["occurrences"], 2
             )
 
     def test_checked_line_directive_contract_matches_active_sources(self):
@@ -1041,7 +1041,7 @@ class DirectiveInventoryCases:
                 ACTIVE_BUILD_MANIFEST.read_text(encoding="utf-8")
             )
             contract = generated["contracts"]["c_preprocessor_line_directives"]
-            self.assertEqual(contract["source_files"], 793)
+            self.assertEqual(contract["source_files"], 794)
             self.assertEqual(contract["named_line_occurrences"], 0)
             self.assertEqual(contract["direct_line_occurrences"], 0)
             self.assertEqual(contract["pp_token_line_occurrences"], 0)
@@ -1062,7 +1062,7 @@ class DirectiveInventoryCases:
             self.assertIn(
                 "`c_preprocessor_line_directives` | `pass` | "
                 "0 named #line directives (0 direct, 0 pp-token; 0 filename); "
-                "0 numeric markers; 793 source files; max conditional depth 0",
+                f"0 numeric markers; {contract['source_files']} source files; max conditional depth 0",
                 summary.read_text(encoding="utf-8"),
             )
 
