@@ -19,6 +19,18 @@ To check the guest mixer on its own, run `audiotest sine`. The QEMU
 smoke runner takes the same `--capture-ac97` option with that command.
 Windows and WSL both captured the tone at 44,100 Hz in two channels.
 
+## Interactive audio, 2026-12-02
+
+WSL ran `doom -warp 1 1` with one emulated CPU on a private copy of
+the rebuilt `bb64c4c0` release. The game reached graphics, accepted
+keyboard input and returned to Terminal. QEMU captured 17,050,905
+stereo frames at 44,100 Hz. The peak PCM sample was 8,192.
+
+Windows reached the same shell return on four CPUs with the same
+image. The survival check then caught an EHCI driver panic while
+it was waiting for DMA ownership to clear. The checker withheld
+the WAV. Earlier capture attempts on both hosts timed out.
+
 ## Full installed-tree release, 2026-12-02
 
 On four CPUs, `doom -timedemo demo1` opened `/disk/wads/freedo~1.wad`,

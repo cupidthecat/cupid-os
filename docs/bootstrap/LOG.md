@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-02 — Compare the editor release across hosts
+
+The Windows and WSL 200 MiB images match byte for byte at SHA-256
+`6e288d2ebdb58cf0a570617abee40a781667d0e9d221424df59c9438fa7df4fd`.
+The Ubuntu 24.04 runner also passed the checked toolchain rebuild, audit,
+Terminal, ISO, both editors and the three linked user programs.
+[Ubuntu run](https://github.com/cupidthecat/cupid-os/actions/runs/46965621697)
+
+## 2026-12-02 — Measure a shorter one-argument call
+
+An emitter experiment copied one padded outgoing argument with an x86
+memory push. The i386 probe checked 16-byte stack alignment, direct
+and indirect calls, argument values and evaluation, and two-argument
+ordering. Ten frame-load and call tests passed on Windows and WSL.
+
+Combined with the unused-inline experiment, the three user programs
+totaled 2,646 code bytes. All three linked with CupidLD and ran in
+Cupid OS. The change saved 119 additional bytes. The result was still
+2.75 times the GCC reference size.
+
 ## 2026-12-02 — Stop a failed user build on the next work disk
 
 A retry booted the editor work disk and ran the seed from /home.
