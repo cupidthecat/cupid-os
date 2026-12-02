@@ -20,7 +20,7 @@ from check_guest_runtime import (
     run,
     write_homefs,
 )
-from source_iso import publish_source_iso
+from source_iso import iso_members, publish_source_iso
 from tools.cupidc_kernel_compile import (
     COMPILER_PROFILE_ARGUMENTS,
     COMPILER_PROFILE_SOURCES,
@@ -77,11 +77,9 @@ def project_input_paths(root: Path, sources: dict[str, str]) -> set[Path]:
 
 def publish_profile_iso(iso: Path, root: Path, sources: list[str], profile: str) -> None:
     files = {path.relative_to(root) for path in project_input_paths(root, dict.fromkeys(sources, profile))}
-    dirs = {parent for path in files for parent in path.parents if parent != Path(".")}
-    members = sorted(dirs, key=lambda path: (len(path.parts), path.as_posix())) + sorted(files)
     result = publish_source_iso(
         ROOT / "bootstrap/seeds/i386-linux/cupidbuild.elf", root, BUILD / "cupidc-engine.elf",
-        iso, tuple(path.as_posix() for path in members),
+        iso, iso_members(files),
     )
     if result:
         raise RuntimeError(f"{profile} ISO publication failed with status {result}")

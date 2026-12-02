@@ -1,7 +1,7 @@
 ## @file
 #  @brief Check the source-only guest plan and its output inventory.
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import subprocess
 import sys
@@ -21,6 +21,23 @@ with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
 
 
 class GuestProfileInputTests(unittest.TestCase):
+    def test_mixed_case_sources_have_one_order_for_homefs_and_iso(self):
+        names = ("lib/a.cc", "lib/Z.h", "app.cc")
+        expected = ("lib", "app.cc", "lib/Z.h", "lib/a.cc")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "lib").mkdir()
+            for name in names:
+                (root / name).write_bytes(name.encode("ascii"))
+            snapshots = []
+            for kind in (PureWindowsPath, PurePosixPath):
+                members = tuple(map(kind, names))
+                self.assertEqual(guest_plan.iso_members(members), expected)
+                with patch.object(guest_plan, "create_disk"):
+                    guest_plan.stage_installed_tree(root, root, root / "disk.img", (), members, native_plan={})
+                snapshots.append((root / "homefs.sys").read_bytes())
+            self.assertEqual(snapshots[0], snapshots[1])
+
     def test_profile_reads_shared_headers_once_and_checks_each_selected_source(self):
         sources = {"a.cc": "fixture", "b.cc": "fixture"}
         with (tempfile.TemporaryDirectory() as directory,

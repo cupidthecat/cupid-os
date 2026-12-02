@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-02 — Make guest source media reproducible across hosts
+
+The first Windows and WSL snapshots had identical contents in all 857
+files but different directory records. Windows sorted `cupidasm_guest.cc`
+before `TOOLS.CTXT`, and Linux sorted them in the opposite order. The
+HomeFS and ISO source preparers now order path components case-sensitively
+on both hosts. Directory records still precede their children.
+
+The independently prepared 384 MiB work disks matched at SHA-256
+`b6bca3cd659a4b3fb4a0fcb0e5ce2af06230fc602d9bd38157c9a4b896832e9c`.
+The mixed-case fixture checks both host path types and the saved HomeFS
+bytes. A four-CPU QEMU boot copied the installed tool guide to a new
+HomeFS file. All 12,847 bytes matched after shutdown.
+
 ## 2026-12-02 — Match each terminal command against its own output
 
 A regression test showed that a worker load from an earlier command

@@ -20,7 +20,7 @@ from check_guest_raw_assembly_runtime import RAW_PRODUCTS, TRAMPOLINE_OBJECT
 from check_guest_runtime import BUILD, ROOT, build_plan_manifest, create_disk, read_disk_file, run_host_tool, write_homefs
 from check_guest_toolchain_project import toolchain_project_files
 from check_guest_user_runtime import USER_PROJECT_FILES
-from source_iso import publish_source_iso
+from source_iso import iso_members, ordered_sources, publish_source_iso
 from guest_toolchain_sources import job_contents
 from tools.hostbuild_disk import StageFile
 
@@ -47,12 +47,6 @@ KERNEL_BUILD_FILES = frozenset(map(Path, (
 
 def object_name(source: str) -> str:
     return Path(source).with_suffix(".o").as_posix()
-
-
-def iso_members(files: Collection[Path]) -> tuple[str, ...]:
-    directories = {parent for path in files for parent in path.parents if parent != Path(".")}
-    members = sorted(directories, key=lambda path: (len(path.parts), path.as_posix())) + sorted(files)
-    return tuple(path.as_posix() for path in members)
 
 
 def media_plan_files(steps: tuple[tuple[str, bytes, bytes], ...], *,
@@ -255,7 +249,7 @@ def stage_installed_tree(scratch: Path, root: Path, image: Path,
     files = [(f"{project}/{path.as_posix()}".encode("ascii"), contents)
              for path, contents in plan.items()]
     files.extend((f"{project}/{source.as_posix()}".encode("ascii"), (root / source).read_bytes())
-                 for source in sorted(sources))
+                 for source in ordered_sources(sources))
     asset_media = []
     if image_assets:
         pairs = []

@@ -2,6 +2,7 @@
 #  @brief Stage compiler sources and publish a checked source ISO.
 """Stage the engine build inputs for checked CupidBuild ISO publication."""
 
+from collections.abc import Collection
 import shutil
 import stat
 import subprocess
@@ -11,6 +12,17 @@ from pathlib import Path
 
 
 TOOLS = ("cupidasm", "cupidbuild", "cupidc", "cupiddis", "cupidld", "cupidobj")
+
+
+def ordered_sources(files: Collection[Path]) -> list[Path]:
+    """Use the case-sensitive guest path order on every host."""
+    return sorted(files, key=lambda path: path.parts)
+
+
+def iso_members(files: Collection[Path]) -> tuple[str, ...]:
+    directories = {parent for path in files for parent in path.parents if parent.parts}
+    parents = sorted(directories, key=lambda path: (len(path.parts), path.as_posix()))
+    return tuple(path.as_posix() for path in (*parents, *ordered_sources(files)))
 
 
 def publish_command(publisher, scratch, output):

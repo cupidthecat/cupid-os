@@ -20,7 +20,8 @@ commands that fail if called. [Ubuntu run](https://github.com/cupidthecat/cupid-
 
 Prepare the 384 MiB source work disk once. It holds the editable sources
 in HomeFS, the initial CupidBuild at `/disk/b` and the release assets on
-FAT16. In Terminal, change to one of these directories and run
+FAT16. Windows and WSL produced identical work disks from the same inputs.
+In Terminal, change to one of these directories and run
 `exec /disk/b`. [Prepare and boot the work disk](FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
 
 | Guest directory | What it builds |

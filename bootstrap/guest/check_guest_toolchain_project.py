@@ -22,11 +22,11 @@ from check_guest_runtime import (
 )
 from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES, USER_SOURCES
 from tools.build_graph_preprocessor import include_directives
-from guest_toolchain_sources import PEERS, job_contents, peer_fixture
+from guest_toolchain_sources import PEERS, PROJECT_DIRECTORY, job_contents, peer_fixture
+from source_iso import ordered_sources
 
 
 PROJECT_SOURCE_ROOT = "/home/project"
-PROJECT_DIRECTORY = Path("bootstrap/guest/selfhost")
 PROJECT_OUTPUT = PROJECT_DIRECTORY / "build"
 TOOL_PLANS = {
     "cupidc": "compiler.job",
@@ -189,7 +189,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float) -> None:
     homefs = scratch / "homefs.sys"
     write_homefs(homefs, tuple(
         (f"project/{source.as_posix()}".encode("ascii"), (root / source).read_bytes())
-        for source in sorted(files)
+        for source in ordered_sources(files)
     ))
     image = scratch / "toolchain.img"
     build = root / "build/guest-engine"

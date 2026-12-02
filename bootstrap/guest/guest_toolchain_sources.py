@@ -4,6 +4,9 @@
 from pathlib import Path
 
 
+PROJECT_DIRECTORY = Path("bootstrap/guest/selfhost")
+
+
 def job_contents(*lines: str) -> bytes:
     return ("\n".join(lines) + "\n").encode("ascii")
 
