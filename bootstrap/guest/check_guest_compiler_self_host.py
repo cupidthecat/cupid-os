@@ -7,6 +7,7 @@ import argparse
 from pathlib import Path
 import tempfile
 
+from guest_toolchain_sources import COMPILER_SOURCES
 from check_guest_asset_bundle import expected_bundle
 from check_guest_runtime import (
     BUILD,
@@ -18,18 +19,6 @@ from check_guest_runtime import (
     read_homefs,
     run,
     write_homefs,
-)
-
-
-COMPILER_SOURCES = (
-    *(f"toolchain/{name}.cc" for name in (
-        "ctool", "elf32", "x86", "cupidc_pp", "cupidc_type", "cupidc_frontend",
-        "cupidc_ir", "cupidc_emit",
-    )),
-    *(f"bootstrap/guest/{name}.cc" for name in (
-        "cupidc_engine", "guest_job", "cupidc_guest", "cupidc_bundle",
-    )),
-    "toolchain/cupidobj.cc",
 )
 
 

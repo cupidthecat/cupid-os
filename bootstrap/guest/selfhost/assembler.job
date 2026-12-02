@@ -1,0 +1,10 @@
+build/cupidasm.elf
+0x01e00000
+cupidasm_guest_run
+build/i000.o
+build/i001.o
+build/i002.o
+build/i018.o
+build/i019.o
+build/i009.o
+build/i020.o

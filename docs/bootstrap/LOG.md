@@ -1,5 +1,34 @@
 # Bootstrapping log
 
+## 2026-12-01 — Install the guest toolchain project on the work disk
+
+The toolchain project under `bootstrap/guest/selfhost` compiles 28
+objects once, then links CupidC, CupidASM with CupidDis, CupidLD, CupidObj
+and CupidBuild. The native Linux guest-worker contract reproduced all 28
+objects and five executables. Two invalid source lists preserved all five
+previous executables.
+
+The Windows-prepared 384 MiB work disk has SHA-256
+`13c382c43052e5afbd5ed3e4553336286654b3678da8d5cc37889b49fc467472`.
+Independent readback matched all 857 HomeFS files, including the editable
+kernel, toolchain and user projects, their build plans and the installed
+manual. The HomeFS snapshot uses 16,622,943 bytes. FAT16 readback also
+matched the initial worker, the release ISO and the Freedoom WAD.
+A private four-CPU Windows boot of this disk built all three user
+programs, ran `hello` and released its image. The saved disk kept its
+original digest.
+
+In a separate four-CPU guest, the installed project compiled all 28
+objects and linked all five tools. Its rebuilt CupidBuild started a
+second build and wrote five objects before the run stopped. That run
+did not reach the two-generation comparison.
+
+The clean WSL OS build with the explicit long Freedoom path passed all
+sixteen size checks. Its 200 MiB release had SHA-256
+`bb64c4c072be3c7887b24b43c8bc97f89452de27f3fdaa64d924839ef66708e2`.
+Its kernel and all three user executables matched the Windows build.
+[Build commands](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+
 ## 2026-12-01 — Verify read-only work disks
 
 The FAT16 reader requested write access to check files. Windows refused

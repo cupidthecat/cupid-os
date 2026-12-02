@@ -7,7 +7,7 @@ This file is generated deterministically by `tools/build_graph_audit.py` from th
 - Root Make target: `all`
 - Supplemental builds: `user:all`, `toolchain:all`
 - Active source inputs: 835
-- Unreachable source-like files: 107
+- Unreachable source-like files: 108
 - Reachable output transforms: 455
 - Distinct feature requirements: 257
 - Make conditionals use the canonical `OS=Windows_NT` graph and the C locale fixes wildcard order on every host. Direct Linux build tests cover the Linux execution branch.
@@ -173,7 +173,7 @@ It is also a declared Make prerequisite.
 | `historical_copy` | 7 |
 | `host_fixture` | 12 |
 | `host_oracle` | 2 |
-| `not_reached` | 79 |
+| `not_reached` | 80 |
 | `superseded` | 4 |
 
 An exact content match does not by itself prove semantic duplication; path-sensitive compatibility headers remain removal-blocked.
@@ -215,6 +215,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap/guest/guest_job.cc` | `cupid_c` | `not_reached` | 363 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/guest_job.h` | `c_header` | `not_reached` | 78 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/guest_raw_assembly.cc` | `cupid_c` | `not_reached` | 201 | not reachable from the supported Make target or include closure |
+| `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 3 | not reachable from the supported Make target or include closure |
 | `demos/paint.cc` | `cupid_c` | `superseded` | 629 | superseded_by: `bin/paint.cc` |
 | `kernel/core/scheduler.c` | `c` | `superseded` | 154 | superseded_by: `kernel/core/process.cc` |
 | `kernel/gui/notepad.c` | `c` | `superseded` | 5683 | superseded_by: `bin/notepad.cc` |

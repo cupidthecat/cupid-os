@@ -7,6 +7,12 @@ current project directory. The installed user project uses this to build
 the standalone `cat`, `hello` and `ls` executables with one command.
 [Guest project paths](../adr/0512-build-user-executables-from-a-guest-project.md)
 
+The work disk includes a second project for the toolchain. Its 28 objects
+supply five guest executables. The Linux worker built each object and
+tool byte for byte against the host references and preserved all five
+previous executables across two malformed compile lists.
+[Guest toolchain project](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+
 ## Source-owner producer integration, 2026-11-08
 
 Current plans include the source-owner modules and exact Windows worker

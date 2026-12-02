@@ -188,6 +188,23 @@ the worker replaces the saved object.
 
 >h2 Compile peer tool sources
 
+On the source work disk, rebuild the five guest tools from their installed
+sources. CupidASM includes the CupidDis instruction checks.
+
+  cd /home/project/bootstrap/guest/selfhost
+  exec /disk/b
+
+The build directory holds cupidc.elf, cupidasm.elf, cupidld.elf,
+cupidobj.elf and cupidbuild.elf. Use the new CupidBuild to build the
+user programs, then run hello.
+
+  cd /home/project/user
+  exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+  exec /home/project/user/build/hello.elf
+
+The installed plan reads its sources from /home/project. Its output
+directory also contains the 28 objects shared by the five links.
+
 Use the same compiler job format with /toolchain/cupidasm.cc,
 /toolchain/cupiddis.cc or /toolchain/cupidobj.cc. The ISO includes their
 headers. Keep the resulting objects under /home.

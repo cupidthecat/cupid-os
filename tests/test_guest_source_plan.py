@@ -210,13 +210,17 @@ class GuestSourcePlanTests(unittest.TestCase):
             self.assertEqual(calls["create_disk"].call_args.args[-1],
                              f"{guest_plan.BUILD / 'cupidbuild-guest.elf'}:/b")
 
-    def test_native_checkout_includes_the_shipped_user_project(self):
+    def test_native_checkout_includes_the_user_and_toolchain_projects(self):
+        tools = {Path("bootstrap/guest/selfhost/cupidbuild.job"), Path("toolchain/ctool.cc")}
         with (patch.object(guest_plan, "source_plan", return_value=((), (), {})),
               patch.object(guest_plan, "native_plan_files", return_value={}),
+              patch.object(guest_plan, "toolchain_project_files", return_value=tools) as project_files,
               patch.object(guest_plan, "stage_installed_tree") as stage):
             guest_plan.prepare_installed_tree(Path("scratch"), self.root, Path("disk.img"), True,
                                               image_mib=200, image_assets=(), native_project=True)
-        self.assertEqual(stage.call_args.args[4], set(map(Path, guest_plan.USER_PROJECT_FILES)))
+        project_files.assert_called_once_with(self.root)
+        self.assertEqual(stage.call_args.args[4], tools | set(map(Path, guest_plan.USER_PROJECT_FILES))
+                         | {Path("bootstrap/guest/TOOLS.CTXT")})
 
     def test_installed_tree_stages_disk_manifest_and_payload(self):
         with tempfile.TemporaryDirectory() as temporary:

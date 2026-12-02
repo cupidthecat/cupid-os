@@ -18,8 +18,10 @@ from check_guest_kernel_plan import execute_kernel_plan
 from check_guest_profile_runtime import SOURCE_PROFILES, profile_options
 from check_guest_raw_assembly_runtime import RAW_PRODUCTS, TRAMPOLINE_OBJECT
 from check_guest_runtime import BUILD, ROOT, build_plan_manifest, create_disk, read_disk_file, run_host_tool, write_homefs
+from check_guest_toolchain_project import toolchain_project_files
 from check_guest_user_runtime import USER_PROJECT_FILES
 from source_iso import publish_source_iso
+from guest_toolchain_sources import job_contents
 from tools.cupidc_kernel_compile import _kernel_input_paths
 from tools.hostbuild_disk import StageFile
 
@@ -46,10 +48,6 @@ KERNEL_BUILD_FILES = frozenset(map(Path, (
 
 def object_name(source: str) -> str:
     return Path(source).with_suffix(".o").as_posix()
-
-
-def job_contents(*lines: str) -> bytes:
-    return ("\n".join(lines) + "\n").encode("ascii")
 
 
 def iso_members(files: Collection[Path]) -> tuple[str, ...]:
@@ -319,6 +317,8 @@ def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_obj
                                     stage_assets=bool(image_assets)) if native_project else None
     if native_plan is not None:
         sources.update(map(Path, USER_PROJECT_FILES))
+        sources.update(toolchain_project_files(root))
+        sources.add(Path("bootstrap/guest/TOOLS.CTXT"))
         print(f"Staging the checked kernel layout from {PROJECT_LAYOUT}; CupidBuild will prepare the requests.")
     stage_installed_tree(scratch, root, image, steps, sources, image_assets=image_assets,
                          native_plan=native_plan, disk_mib=disk_mib)

@@ -5,69 +5,55 @@ and CupidBuild tools. Hosted toolchain fixed points have been verified on
 Linux and Windows. Building and maintaining the complete system inside
 Cupid OS remains unfinished.
 
-## Current boundaries
+## Build on a host
 
-- The normal OS and user builds run through Cupid tools. GNU Make schedules
-  the work, and CupidBuild publishes the disk image. The supported graph
-  has 455 transforms, of which 453 use CupidBuild. The other two publish and
-  verify the hosted SDK contracts through Python.
-- Both installed seeds come from the same 141-file source snapshot. Cold
-  builds on Windows and WSL produced matching disk images and user programs.
-  Ubuntu 24.04 outside WSL matched the disk, rebuilt the hosted toolchain,
-  and passed the four-CPU shell and ISO checks.
-  [Ubuntu run](https://github.com/cupidthecat/cupid-os/actions/runs/46343812978)
-  A fresh WSL checkout built all 16 checked artifacts with failing
-  stand-ins for GCC, NASM, Clang, GNU assembler and linker tools. The build
-  called none of them. Its 200 MiB image booted on four CPUs and ran `ls`.
-- Cupid OS rebuilt and ran CupidC, CupidASM with CupidDis, CupidLD, CupidObj,
-  and CupidBuild inside the guest. A 19-request plan rebuilt 431 pass-one
-  objects, including Doom. It generated the symbol object between the two
-  links and wrote a disk prefix. The read-only ISO replay and the
-  editable HomeFS replay each produced eleven matching outputs. Their
-  rebuilt disks booted with four CPUs and ran `ls`. A later fresh
-  installed-tree run rebuilt 431 objects from 804 inputs and published
-  the entire 200 MiB disk with the checked ISO. All eleven products
-  matched the host build, and the saved image booted on four CPUs.
-  The guest disk worker also saved a complete 200 MiB image with the
-  checked ISO and Freedoom WAD. It matched the hosted reference, reopened
-  after reboot, and booted on four CPUs. The working HomeFS container used
-  40,792,903 bytes on FAT16. A later link-only replay with the streaming
-  HomeFS writer saved a 70,257,293-byte container. Its 200 MiB image with
-  both assets matched the host reference and booted on four CPUs.
-- An installed checkout can use `project-kernel` to prepare its kernel
-  requests in CupidBuild. The checked layout lists 431 objects in link
-  order and carries the compiler profiles and installation inputs.
-  A four-CPU guest verified the path with a kernel fixture and staged
-  32 MiB image. The full replay with block-backed HomeFS then rebuilt all
-  431 objects from 804 checkout files and published a 200 MiB release with
-  both assets. All eleven products matched the hosted build. The exact disk
-  booted on four CPUs and passed the shell, ISO, and Notepad checks on
-  Windows and WSL.
-  The [guest build record](FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
-  gives the setup and replay command. `--prepare-work-disk` saves a
-  bootable 384 MiB working disk with the editable checkout and CupidBuild.
-  The same disk can be used for later edits and builds from the terminal.
-- The source work disk also carries the user project. Enter
-  `/home/project/user` and run `exec /disk/b` to compile and link
-  `cat`, `hello` and `ls` from the installed checkout.
-  The [guest build record](FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
-  gives the preparation and replay commands.
-- The shell compiler supports halfword storage, integer array lists, and
-  typed native calls. The shell can inspect saved raw files with CupidDis.
-  The [capability matrix](CAPABILITY-MATRIX.md) lists remaining language gaps.
-- Doom passed the keyboard, save-name, and reboot checks. Windows and WSL
-  completed all 7,117 Freedoom game ticks on the 64 MiB reference and the
-  200 MiB streaming-kernel release. The full installed-tree release has
-  a different disk digest. Interactive gameplay and audio checks remain open.
-  [Freedoom results by disk](FREEDOOM-RUNTIME.md)
-- TempleOS is read-only reference material and is excluded from build counts.
+GNU Make schedules the normal OS and user builds. CupidBuild owns 453 of
+455 supported build steps, including disk publication. Python publishes
+and verifies the two hosted SDK contracts. The Linux and Windows seeds
+come from the same 141-file source snapshot. Cold builds on both hosts
+matched the kernel and user programs. Ubuntu 24.04 also reproduced the
+disk and passed the four-CPU shell and ISO checks. A WSL build passed all
+sixteen size checks with GCC, NASM, Clang and GNU binutils replaced by
+commands that fail if called. [Ubuntu run](https://github.com/cupidthecat/cupid-os/actions/runs/46343812978)
 
-See the [ownership audit](ACTIVE-SOURCE-AUDIT.md),
-[capability matrix](CAPABILITY-MATRIX.md) and
-[host dependencies](HOST-DEPENDENCIES.md) for measured scope and limitations.
-The [source layout inventory](SOURCE-LAYOUT.md) tracks files over 2,000 lines.
-The [checkpoint history](HISTORY.md) preserves earlier results and failures;
-its dated counts describe those checkpoints.
+## Build inside Cupid OS
+
+Prepare the 384 MiB source work disk once. It holds the editable sources
+in HomeFS, the initial CupidBuild at `/disk/b` and the release assets on
+FAT16. In Terminal, change to one of these directories and run
+`exec /disk/b`. [Prepare and boot the work disk](FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
+
+| Guest directory | What it builds |
+| --- | --- |
+| `/home/project` | A release disk in `build/cupidos.img` |
+| `/home/project/user` | `cat.elf`, `hello.elf` and `ls.elf` |
+| `/home/project/bootstrap/guest/selfhost` | CupidC, CupidASM with CupidDis, CupidLD, CupidObj and CupidBuild |
+
+The installed kernel project rebuilt 431 pass-one objects from 804
+checkout files, including Doom. It generated the symbol object between
+two kernel links and published the 200 MiB disk with the ISO and Freedoom
+WAD. All eleven products matched the hosted build. The release passed
+shell, ISO and Notepad checks on Windows and WSL. [Release build and readback](FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
+
+The editable user project rebuilt twice in Cupid OS. All three programs
+ran and their six objects and executables matched the host. The guest
+toolchain project links five tools from 28 shared objects. [Rebuild the guest tools](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+
+## Remaining checks
+
+The shell compiler supports halfword storage, integer array lists and
+typed native calls. It can inspect raw files with CupidDis. The
+[capability matrix](CAPABILITY-MATRIX.md) tracks the remaining language gaps.
+
+Windows and WSL finished the 7,117-tick Freedoom demo on the earlier
+64 MiB and 200 MiB streaming-kernel releases. The full installed-tree
+release has its own disk digest and timedemo check. Interactive gameplay
+and audio checks remain open. [Freedoom results by disk](FREEDOOM-RUNTIME.md)
+
+The [ownership audit](ACTIVE-SOURCE-AUDIT.md) excludes the read-only
+TempleOS reference. See [host dependencies](HOST-DEPENDENCIES.md),
+the [source layout inventory](SOURCE-LAYOUT.md) and the
+[checkpoint history](HISTORY.md) for the supporting records.
 
 ## Build and verify
 

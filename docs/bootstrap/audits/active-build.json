@@ -98200,7 +98200,7 @@
     "active_sources": 835,
     "features": 257,
     "transforms": 455,
-    "unreachable_sources": 107
+    "unreachable_sources": 108
   },
   "supplemental_builds": [
     {
@@ -99290,6 +99290,16 @@
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "8b4cf8dc91c5af49e25b869ce383376bd563a278373d8d9156524ae2297a693d"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "assembly",
+      "lines": 3,
+      "path": "bootstrap/guest/selfhost/bad-code.asm",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "5a9e461bf1f2bdc25dcf8b4e2c4c94fd0e0185cd38c6b493bbe1252a056432e2"
     },
     {
       "classification": "superseded",

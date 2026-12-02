@@ -938,6 +938,38 @@ preparing the complete image. In that replay, the ISO and WAD still lived
 in HomeFS and the saved container held 73,137,519 bytes. The failure
 happened after both links and left no release image.
 
+## Rebuild the guest tools from the work disk
+
+In the guest terminal, build the five tools from the editable checkout.
+
+```text
+cd /home/project/bootstrap/guest/selfhost
+exec /disk/b
+```
+
+The plan compiles 28 objects once and links CupidC, CupidASM, CupidLD,
+CupidObj and CupidBuild under `selfhost/build`. CupidASM includes
+CupidDis. Run a user build with the CupidBuild you just compiled.
+
+```text
+cd /home/project/user
+exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+exec /home/project/user/build/hello.elf
+```
+
+To check the project against a completed host OS build, prepare the
+reference files and run the two-generation QEMU check.
+
+```sh
+make -C user all
+make -C bootstrap/guest guest-compiler guest-assembler guest-linker guest-object guest-build
+python3 bootstrap/guest/check_guest_toolchain_project.py
+```
+
+On Linux or WSL, `make -C bootstrap/guest check-guest-build` also builds
+the native worker contract. Pass `--native` to the project check to
+compare its objects and tools and test malformed requests.
+
 ## Keep a bootable source work disk
 
 Prepare the work disk from a checkout on Windows, Linux or WSL. The

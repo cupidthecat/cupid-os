@@ -123,7 +123,11 @@ The source work disk keeps an editable checkout and CupidBuild together.
 Prepare it on Windows, Linux or WSL, then boot it to edit and build in Cupid OS.
 Run `exec /disk/b` in `/home/project` to build the release disk. Run it in
 `/home/project/user` to build the three user programs. Each plan writes
-to its own `build` directory.
+to its own `build` directory. To rebuild the toolchain itself, run
+`exec /disk/b` in `/home/project/bootstrap/guest/selfhost`. Its
+`build` directory holds CupidC, CupidASM with CupidDis, CupidLD,
+CupidObj and CupidBuild. Use the new `cupidbuild.elf` from a project
+directory to build it with the tools you just compiled.
 [Prepare and boot the work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
 
 ## Verify a saved release disk

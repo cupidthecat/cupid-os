@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+## @file
+#  @brief Rebuild the guest toolchain from the installed editable checkout.
+"""Check the installed toolchain plan and execute its rebuilt tools."""
+
+import argparse
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+from check_guest_runtime import (
+    BUILD_FAILURE_PATTERN,
+    COMPILER_REAPED,
+    ROOT,
+    compare_homefs_files,
+    create_disk,
+    read_homefs,
+    run,
+    write_homefs,
+)
+from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES, USER_SOURCES
+from tools.build_graph_preprocessor import include_directives
+from guest_toolchain_sources import PEERS, job_contents, peer_fixture
+
+
+PROJECT_SOURCE_ROOT = "/home/project"
+PROJECT_DIRECTORY = Path("bootstrap/guest/selfhost")
+PROJECT_OUTPUT = PROJECT_DIRECTORY / "build"
+TOOL_PLANS = {
+    "cupidc": "compiler.job",
+    "cupidasm": "assembler.job",
+    "cupidld": "linker.job",
+    "cupidobj": "object.job",
+    "cupidbuild": "builder.job",
+}
+BEHAVIOR_FILES = (Path("kernel/cpu/isr.asm"), Path("file_example_JPG_1MB.jpg"))
+INCLUDE_ROOTS = (
+    ("toolchain", ("quoted", "angle")),
+    ("toolchain/hosted/i386-linux/include", ("angle",)),
+    ("user", ("quoted",)),
+)
+
+
+def tool_sources() -> dict[str, tuple[str, ...]]:
+    return {name: PEERS[name] for name in TOOL_PLANS}
+
+
+def project_plan_files() -> dict[Path, bytes]:
+    sources = tool_sources()
+    union = sources["cupidbuild"]
+    if len(set(union)) != len(union) or any(not set(group).issubset(union) for group in sources.values()):
+        raise ValueError("guest tool source mappings disagree")
+    objects = {source: f"build/i{index:03}.o" for index, source in enumerate(union)}
+
+    files = {
+        PROJECT_DIRECTORY / "cupidbuild.job": job_contents(
+            "mkdir", "build", "compile-list", "sources.job",
+            *(value for filename in TOOL_PLANS.values() for value in ("link", filename)),
+        ),
+        PROJECT_DIRECTORY / "sources.job": job_contents(
+            f"root {PROJECT_SOURCE_ROOT}", "sources",
+            *(path for source in union for path in (f"/{source}", objects[source])),
+        ),
+        PROJECT_DIRECTORY / "check-compiler.job": job_contents(
+            f"{PROJECT_SOURCE_ROOT}/toolchain/ctool.cc",
+            f"{PROJECT_SOURCE_ROOT}/{PROJECT_OUTPUT.as_posix()}/ctool-check.o",
+        ),
+    }
+    for name, filename in TOOL_PLANS.items():
+        files[PROJECT_DIRECTORY / filename] = job_contents(
+            f"build/{name}.elf", "0x01e00000", f"{name}_guest_run",
+            *(objects[source] for source in sources[name]),
+        )
+    output = f"{PROJECT_SOURCE_ROOT}/{PROJECT_OUTPUT.as_posix()}"
+    for peer, result in (("cupidasm", "asm-check.o"), ("cupidld", "hello-check.elf"),
+                         ("cupidobj", "jpeg-check.o")):
+        jobs, _, (previous, _) = peer_fixture(ROOT, ROOT / "build/guest-engine", peer)
+        contents = jobs[0][1].replace(f"/home/{previous}".encode("ascii"), f"{output}/{result}".encode("ascii"))
+        for source, replacement in (
+            ("/disk/in.asm", f"{PROJECT_SOURCE_ROOT}/kernel/cpu/isr.asm"),
+            ("/disk/in.o", f"{PROJECT_SOURCE_ROOT}/user/build/hello.o"),
+            ("/disk/in.jpg", f"{PROJECT_SOURCE_ROOT}/file_example_JPG_1MB.jpg"),
+        ):
+            contents = contents.replace(source.encode("ascii"), replacement.encode("ascii"))
+        files[PROJECT_DIRECTORY / f"check-{peer}.job"] = contents
+    files[PROJECT_DIRECTORY / "bad-code.asm"] = b"[BITS 32]\nsection .text\ndb 0x0f\n"
+    files[PROJECT_DIRECTORY / "check-bad-asm.job"] = job_contents(
+        f"{PROJECT_SOURCE_ROOT}/{PROJECT_DIRECTORY.as_posix()}/bad-code.asm", f"{output}/asm-check.o",
+    )
+    return files
+
+
+def toolchain_project_files(root: Path) -> frozenset[Path]:
+    """Return reviewed plans, their include closure and peer behavior fixtures."""
+    plans = project_plan_files()
+    for path, expected in plans.items():
+        if (root / path).read_bytes() != expected:
+            raise ValueError(f"{path.as_posix()} differs from the guest tool source mapping")
+
+    pending = list(map(Path, tool_sources()["cupidbuild"]))
+    sources = set()
+    while pending:
+        relative = pending.pop()
+        if relative in sources:
+            continue
+        source = root / relative
+        text = source.read_text(encoding="utf-8")
+        sources.add(relative)
+        for directive in include_directives(text, relative.as_posix()):
+            if directive.spelling is None:
+                raise ValueError(f"{relative.as_posix()} has an unresolved include at line {directive.line}")
+            directories = ([source.parent] if directive.kind == "quoted" else [])
+            directories += [root / name for name, forms in INCLUDE_ROOTS if directive.kind in forms]
+            candidates = [directory / directive.spelling for directory in directories]
+            target = next((path.resolve() for path in candidates if path.is_file()), None)
+            if target is None or not target.is_relative_to(root.resolve()):
+                raise ValueError(f"{relative.as_posix()} cannot resolve include {directive.spelling!r}")
+            pending.append(target.relative_to(root.resolve()))
+    for path in BEHAVIOR_FILES:
+        if not (root / path).is_file():
+            raise ValueError(f"missing guest tool behavior input {path.as_posix()}")
+    return frozenset(sources | set(plans) | set(BEHAVIOR_FILES))
+
+
+def product_references(root: Path, directory: str) -> dict[str, Path]:
+    build = root / "build/guest-engine"
+    references = {
+        f"{directory}/i{index:03}.o": build / Path(source).with_suffix(".o").name
+        for index, source in enumerate(tool_sources()["cupidbuild"])
+    }
+    references.update((f"{directory}/{name}.elf", build / f"{name}-guest.elf")
+                      for name in tool_sources())
+    return references
+
+
+def check_native(scratch: Path, root: Path) -> None:
+    """Execute the same plan with the Linux worker's fixed project cwd."""
+    project = scratch / "home/project"
+    files = toolchain_project_files(root)
+    for source in files:
+        destination = project / source
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / source, destination)
+    for source in project_plan_files():
+        shutil.copyfile(root / source, project / source.name)
+
+    runner = root / "build/guest-engine/cupidbuild-guest-linux-contract.elf"
+    result = subprocess.run([runner, scratch], capture_output=True, check=True, timeout=1200)
+    if b"[cupidbuild-guest] build complete" not in result.stdout:
+        raise ValueError(result.stdout.decode("utf-8", errors="replace"))
+    for path, reference in product_references(root, "build").items():
+        if (project / path).read_bytes() != reference.read_bytes():
+            raise ValueError(f"native guest tool product differs from {reference}")
+    print(f"The installed source closure rebuilt all {len(tool_sources()['cupidbuild'])} objects "
+          "and all five tool images through the Linux worker.")
+
+
+def check_native_rejections(scratch: Path, root: Path) -> None:
+    project = scratch / "home/project"
+    project.mkdir(parents=True)
+    for path, contents in project_plan_files().items():
+        (project / path.name).write_bytes(contents)
+    build = project / "build"
+    build.mkdir()
+    outputs = tuple(build / f"{name}.elf" for name in tool_sources())
+    sentinel = b"preceding tool image"
+    for path in outputs:
+        path.write_bytes(sentinel)
+    job = project / "sources.job"
+    original = job.read_bytes()
+    for invalid in (
+        original.replace(b"root /home/project\n", b"root /home/project/../project\n"),
+        original.replace(b"build/i001.o", b"/home/project/build/i000.o"),
+    ):
+        job.write_bytes(invalid)
+        result = subprocess.run([root / "build/guest-engine/cupidbuild-guest-linux-contract.elf", scratch],
+                                capture_output=True, check=True, timeout=120)
+        if b"[cupidc-guest] invalid compile list" not in result.stdout:
+            raise ValueError(result.stdout.decode("utf-8", errors="replace"))
+        if any(path.read_bytes() != sentinel for path in outputs) or (build / "i000.o").exists():
+            raise ValueError("a rejected self-host plan changed a prior output")
+    print("The Linux worker preserved all five tool images across two malformed self-host requests.")
+
+
+def check(scratch: Path, root: Path, qemu: str, timeout: float) -> None:
+    files = toolchain_project_files(root) | set(map(Path, USER_PROJECT_FILES))
+    homefs = scratch / "homefs.sys"
+    write_homefs(homefs, tuple(
+        (f"project/{source.as_posix()}".encode("ascii"), (root / source).read_bytes())
+        for source in sorted(files)
+    ))
+    image = scratch / "toolchain.img"
+    build = root / "build/guest-engine"
+    create_disk(image, f"{homefs}:/homefs.sys", f"{build / 'cupidbuild-guest.elf'}:/b",
+                production_root=root)
+
+    directory = f"{PROJECT_SOURCE_ROOT}/{PROJECT_DIRECTORY.as_posix()}"
+    output = f"{directory}/build"
+    completed = r"\[terminal\] command complete"
+    built = r"\[cupidbuild-guest\] build complete" + COMPILER_REAPED
+    commands = [
+        (f"cd {directory}", completed),
+        ("exec /disk/b", built),
+        *((f"cp build/{name}.elf build/previous-{name}.elf", completed) for name in tool_sources()),
+        *((f"rm build/{name}.elf", completed) for name in tool_sources()),
+        ("exec build/previous-cupidbuild.elf",
+         rf"\[elf\] Loaded {re.escape(output)}/previous-cupidbuild[.]elf as PID [1-9][0-9]*.*?"
+         + "".join(rf"\[cupidld-guest\] wrote {re.escape(output)}/{name}[.]elf.*?" for name in tool_sources())
+         + built),
+        ("cp check-compiler.job /home/cupidc.job", completed),
+        ("exec build/cupidc.elf", rf"\[cupidc-guest\] wrote {re.escape(output)}/ctool-check[.]o" + COMPILER_REAPED),
+        (f"cd {PROJECT_SOURCE_ROOT}/user", completed),
+        (f"exec {output}/cupidbuild.elf", built),
+        (f"cd {directory}", completed),
+        ("cp check-cupidasm.job /home/cupidasm.job", completed),
+        ("exec build/cupidasm.elf", rf"\[cupidasm-guest\] wrote {re.escape(output)}/asm-check[.]o" + COMPILER_REAPED),
+        ("cp check-bad-asm.job /home/cupidasm.job", completed),
+        ("exec build/cupidasm.elf", r"\[cupidasm-guest\] object code check failed.*?assembly failed: input" + COMPILER_REAPED),
+        ("cp check-cupidld.job /home/cupidld.job", completed),
+        ("exec build/cupidld.elf", rf"\[cupidld-guest\] wrote {re.escape(output)}/hello-check[.]elf" + COMPILER_REAPED),
+        ("cp check-cupidobj.job /home/cupidobj.job", completed),
+        ("exec build/cupidobj.elf", rf"\[cupidobj-guest\] wrote {re.escape(output)}/jpeg-check[.]o" + COMPILER_REAPED),
+    ]
+    arguments = []
+    for command, pattern in commands:
+        arguments.extend(("--setup-command", command, "--setup-success-pattern", pattern))
+    hello = f"{PROJECT_SOURCE_ROOT}/user/build/hello.elf"
+    run("tools/gui_terminal_smoke.py", "--qemu", qemu, "--smp", "4", "--cpu", "max",
+        "--nic", "e1000", "--timeout", str(timeout), "--key-pause", "0.75",
+        "--image", str(image), "--log", str(build / "toolchain-project-runtime.log"),
+        "--require-command-completion", "--failure-pattern", BUILD_FAILURE_PATTERN,
+        *arguments, "--command", f"exec {hello}", "--success-pattern",
+        rf"\[elf\] Loaded {re.escape(hello)} as PID (?P<pid>[1-9][0-9]*).*?"
+        rf"\[elf-syscall\] pid=(?P=pid) op={USER_OUTPUT['hello']}[\r\n]+.*?"
+        r"\[elf-syscall\] pid=(?P=pid) op=exit[\r\n]+.*?"
+        r"\[PROCESS\] PID (?P=pid) released external image lease [0-9]+")
+
+    home_output = f"project/{PROJECT_OUTPUT.as_posix()}"
+    references = product_references(root, home_output)
+    references.update((f"{home_output}/previous-{name}.elf", build / f"{name}-guest.elf")
+                      for name in tool_sources())
+    references[f"{home_output}/ctool-check.o"] = build / "ctool.o"
+    references[f"{home_output}/asm-check.o"] = root / "kernel/cpu/isr.o"
+    references[f"{home_output}/hello-check.elf"] = root / "user/build/hello"
+    references[f"{home_output}/jpeg-check.o"] = root / "file_example_JPG_1MB.jpg.o"
+    for source in USER_SOURCES:
+        name = Path(source).stem
+        references[f"project/user/build/{name}.o"] = root / f"user/build/{name}.o"
+        references[f"project/user/build/{name}.elf"] = root / f"user/build/{name}"
+    compare_homefs_files(read_homefs(image), references)
+    print(f"Both guest tool generations, {len(tool_sources()['cupidbuild'])} objects, "
+          "four peer behavior results and six user products matched.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--production-root", type=Path, default=ROOT)
+    parser.add_argument("--native", action="store_true", help="run the Linux worker contract")
+    parser.add_argument("--qemu", default="qemu-system-i386")
+    parser.add_argument("--timeout", type=float, default=7200)
+    args = parser.parse_args()
+    root = args.production_root.resolve()
+    with tempfile.TemporaryDirectory(prefix="cupid-toolchain-project-") as temporary:
+        if args.native:
+            scratch = Path(temporary)
+            check_native(scratch, root)
+            check_native_rejections(scratch / "rejected", root)
+        else:
+            check(Path(temporary), root, args.qemu, args.timeout)
