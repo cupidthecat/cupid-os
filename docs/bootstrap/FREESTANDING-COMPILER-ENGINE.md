@@ -1153,6 +1153,18 @@ python3 bootstrap/guest/check_guest_checkout.py --fixed-point build/guest-engine
   --work-directory build/guest-engine/work-disk-check --timeout 43200
 ```
 
+The December 2 replay rebuilt the five guest tools, the kernel and the
+200 MiB release. The rebuilt CupidBuild then built the source archiver
+and published the next disk. Host readback compared all 402,653,184
+bytes with the starting disk. Both had SHA-256
+`ebc664ae2f68bc9de3391d87a0c4a300b6c9ea519c79271a9ccecc535a5532ad`.
+The exported disk booted with four emulated CPUs.
+
+The publication phase needed a retry after the emulated keyboard
+dropped a character in the worker path. The retry reused the saved
+tools and kernel after checking their bytes. Running the worker with
+a shorter relative path avoided the failed command.
+
 ## Stream HomeFS saves to the working disk
 
 The FAT16 input move reduced the failing 200 MiB release save from a

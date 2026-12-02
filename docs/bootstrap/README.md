@@ -3,8 +3,8 @@
 Cupid OS builds with checked CupidC, CupidASM, CupidLD, CupidObj, CupidDis,
 and CupidBuild tools. Linux and Windows have verified hosted toolchain
 fixed points. Cupid OS has rebuilt its guest tools and published both a
-release disk and an editable work disk. A clean run is testing whether
-the guest can reproduce the entire starting work disk from source.
+release disk and an editable work disk. A full guest rebuild reproduced
+all 384 MiB of its starting work disk from source.
 
 ## Build on a host
 
@@ -45,6 +45,10 @@ The editable user project rebuilt twice in Cupid OS. All three programs
 ran and their six objects and executables matched the host. Both guest tool
 generations matched the host build across 28 objects and five executables. The rebuilt CupidBuild also built the user programs and published
 a byte-identical OS release. [Rebuild the guest tools](FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+
+The rebuilt tools also published a byte-identical copy of their starting
+work disk. A four-CPU VM booted that copy.
+[Reproduce the source work disk](FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
 
 ## Remaining checks
 
