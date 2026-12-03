@@ -648,7 +648,8 @@ class NativeArtifactMakeTests(unittest.TestCase):
         self.previous_image = self.image.read_bytes()
         self.previous_time = self.image.stat().st_mtime_ns
 
-    def run_make(self, target="verify-artifact-sizes", execution=None, *, variables=(), timeout=120):
+    def run_make(self, target="verify-artifact-sizes", execution=None, *,
+                 extra_targets=(), variables=(), timeout=120):
         # Freeze prerequisite publications, but execute the unmodified verifier
         # recipe. Full OS acceptance separately exercises their production builds.
         old = [*self.artifacts, "Makefile", "bootstrap/seeds/release.json",
@@ -658,7 +659,7 @@ class NativeArtifactMakeTests(unittest.TestCase):
         if execution:
             old.extend(path.relative_to(self.root).as_posix()
                        for path in (self.root / "alternate").iterdir())
-        command = [self.make, "--no-print-directory", "-j2", target,
+        command = [self.make, "--no-print-directory", "-j2", target, *extra_targets,
                    "PYTHON=forbidden-artifact-python", "CC=forbidden-cc", "LD=forbidden-ld"]
         command.extend(arg for name in old for arg in ("-o", name))
         if execution:
@@ -678,7 +679,7 @@ class NativeArtifactMakeTests(unittest.TestCase):
         self.assertIn(b"--execution-manifest", result.stdout)
         self.assert_image_preserved()
 
-    def test_installed_image_recipe_publishes_with_no_python(self):
+    def test_asset_targets_share_one_checked_image_publication(self):
         iso = self.root / "test_iso/hello.iso"
         iso.parent.mkdir()
         iso.write_bytes(b"sample ISO stage")
@@ -686,10 +687,12 @@ class NativeArtifactMakeTests(unittest.TestCase):
         wad.write_bytes(b"sample WAD stage")
 
         result = self.run_make(
-            "cupidos.img", variables=("HDD_MB=24", "WAD_SRCS=freedoom1.wad"), timeout=240,
+            "stage-wads", extra_targets=("sync-iso",),
+            variables=("HDD_MB=24", "WAD_SRCS=freedoom1.wad"), timeout=240,
         )
         self.assertEqual(result.returncode, 0, (result.stdout, result.stderr))
-        self.assertIn(b" image --root ", result.stdout)
+        self.assertEqual(result.stdout.count(b" image --root "), 1)
+        self.assertIn(b"Synced test_iso/hello.iso", result.stdout)
 
         reference = self.root / "reference.img"
         manifest = WINDOWS_SEED_MANIFEST if os.name == "nt" else SEED_MANIFEST
@@ -701,6 +704,21 @@ class NativeArtifactMakeTests(unittest.TestCase):
         with self.image.open("rb") as actual, reference.open("rb") as expected:
             self.assertEqual(hashlib.file_digest(actual, "sha256").digest(),
                              hashlib.file_digest(expected, "sha256").digest())
+
+    def test_missing_selected_wad_stops_publication_without_touching_image(self):
+        for target in ("cupidos.img", "stage-wads"):
+            with self.subTest(target=target):
+                result = self.run_make(target, variables=("WAD_SRCS=missing.wad",))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b"missing.wad", result.stderr)
+                self.assertNotIn(b" image --root ", result.stdout)
+                self.assert_image_preserved()
+
+    def test_empty_wad_selection_keeps_the_skip_message(self):
+        result = self.run_make("stage-wads", variables=("-o", "cupidos.img", "WAD_SRCS="))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"Skipping WAD staging (no WAD files found)", result.stdout)
+        self.assert_image_preserved()
 
     def test_size_failure_stops_image_publication(self):
         (self.root / "kernel/kernel.bin").write_bytes(b"incorrect size")

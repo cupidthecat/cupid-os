@@ -62,7 +62,8 @@ BROWSER_FRAGMENT_COUNT = 24
 # Windows branch stays canonical so platform-specific declarations remain
 # visible, while the C locale keeps Make wildcard ordering stable. Direct
 # Linux builds cover the Linux execution branch.
-CANONICAL_MAKE_VARIABLES = ("OS=Windows_NT",)
+# The canonical graph excludes host-local, optional WAD assets.
+CANONICAL_MAKE_VARIABLES = ("OS=Windows_NT", "WAD_SRCS=")
 LINUX_BOOTSTRAP_SEED_INPUTS = (
     "bootstrap/seeds/i386-linux/manifest.json",
     "bootstrap/seeds/i386-linux/cupidasm.elf",

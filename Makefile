@@ -1978,7 +1978,7 @@ $(KERNEL): kernel/kernel.elf $(CUPIDDIS_PRODUCTION_INPUTS) \
 
 # Create HDD image: MBR + Stage2 + kernel area + FAT16 partition (size via HDD_MB, default 200MB)
 $(OS_IMAGE): verify-artifact-sizes $(BOOTLOADER) $(KERNEL) \
-    test_iso/hello.iso Makefile $(PRODUCTION_SEED_INPUTS)
+    test_iso/hello.iso $(WAD_SRCS) Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) image --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) --seed-manifest $(PRODUCTION_SEED_MANIFEST) \
 		--image "$(OS_IMAGE)" --bootloader "$(BOOTLOADER)" --kernel "$(KERNEL)" \
@@ -2153,14 +2153,14 @@ test_iso/hello.iso: $(TEST_ISO_FIXTURES) Makefile $(ISO_PUBLICATION_SEED_INPUTS)
 		--windows-manifest $(BOOTSTRAP_WINDOWS_SEED_MANIFEST) \
 		--seed-release $(PRODUCTION_SEED_RELEASE)
 
-sync-iso: $(OS_IMAGE) test_iso/hello.iso
-	$(PYTHON) tools/hostbuild.py stage --image $(OS_IMAGE) --fat-start-lba $(FAT_START_LBA) test_iso/hello.iso:/hello.iso
+# The checked image publisher stages the ISO and WADs in one transaction.
+sync-iso: $(OS_IMAGE)
 	@echo "Synced test_iso/hello.iso -> $(OS_IMAGE):/hello.iso"
 
-# Stage DOOM WADs into FAT16 partition at /wads/.
-# No-op (warning only) if no freedoom*.wad present on host.
 stage-wads: $(OS_IMAGE)
-	$(PYTHON) tools/hostbuild.py stage-wads --image $(OS_IMAGE) --fat-start-lba $(FAT_START_LBA) $(WAD_SRCS)
+ifeq ($(strip $(WAD_SRCS)),)
+	@echo "Skipping WAD staging (no WAD files found)"
+endif
 
 clean:
 	$(PYTHON) tools/hostbuild.py clean $(BOOTLOADER) $(KERNEL) "kernel/*.o" "kernel/audio/*.o" "kernel/core/*.o" "kernel/cpu/*.o" "kernel/crypto/*.o" "kernel/doom/*.o" "kernel/doom/src/*.o" "kernel/fs/*.o" "kernel/gfx/*.o" "kernel/gui/*.o" "kernel/lang/*.o" "kernel/mm/*.o" "kernel/network/*.o" "kernel/smp/*.o" "kernel/tls/*.o" "kernel/usb/*.o" "kernel/util/*.o" "toolchain/*.o" "drivers/*.o" "filesystem/*.o" "bin/*.o" "bin/browser/*.o" "cupidos-txt/*.o" "demos/*.o" "god/*.o" "system/fonts/*.ttf.o" "*.bmp.o" "*.png.o" "*.jpg.o" "*.jpeg.o" "kernel/kernel.elf" "kernel/kernel.elf.pass1" "kernel/kernel.bin" "kernel/smp_trampoline.bin" "kernel/util/bin_programs_gen.c" "kernel/util/docs_programs_gen.c" "kernel/util/demos_programs_gen.c" "kernel/util/bin_programs_gen.cc" "kernel/util/docs_programs_gen.cc" "kernel/util/demos_programs_gen.cc" "kernel/cpu/ksyms_data.c" "kernel/cpu/ksyms_data.cc" "$(USER_CUPIDC_RUNTIME_FIXTURE)" "debug.log" "tests/*.log" "tests/__pycache__" "tools/__pycache__"

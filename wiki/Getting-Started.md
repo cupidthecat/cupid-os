@@ -125,7 +125,7 @@ Default is `HDD_MB=200`.
 | `make run-net` | Boot with RTL8139 networking and host port 8080 forwarded to guest port 80 |
 | `make run-ssh` | Boot with RTL8139 networking and host port 2222 forwarded to guest port 22 |
 | `make test-net` | Run the headless networking integration harness |
-| `make stage-wads` | Copy Freedoom WAD files into `/disk/wads/` |
+| `make stage-wads` | Publish the disk with the selected WADs in `/disk/wads/` |
 | `make sync-demos` | Stage local `demos/*.asm` into `/home/demos` in `cupidos.img` |
 
 ---

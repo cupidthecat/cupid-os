@@ -1,5 +1,9 @@
 # Host dependency inventory
 
+`make sync-iso` and `make stage-wads` use the normal CupidBuild disk
+publisher to stage the ISO and selected WADs. WADs named in
+`WAD_SRCS` must exist when Make checks the image prerequisites.
+
 ## Current build
 
 GNU Make schedules the hosted build on Windows and Linux. Checked Cupid

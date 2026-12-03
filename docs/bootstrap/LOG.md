@@ -1,5 +1,28 @@
 # Bootstrapping log
 
+## 2026-12-03 — Stage ISO and WAD assets in the checked image build
+
+`sync-iso` and `stage-wads` share the normal CupidBuild image publication.
+The old recipes reopened the disk in Python and wrote the same files
+after the checked transaction. Asking for both targets now publishes
+one image. Make checks every path named in `WAD_SRCS` as an image
+prerequisite. The canonical audit uses an empty selection so local WAD
+installations do not change the recorded graph.
+
+All six native Make fixture tests passed on Windows and WSL. The
+parallel asset targets produced a complete disk matching the Python
+oracle byte for byte with Python disabled in the Make recipes. A
+missing named WAD left the existing image and timestamp intact, and
+an empty selection kept the skip message. `make check-bootstrap-audit`
+and the wiki link check passed.
+
+Both 200 MiB replays used the verified bootloader, linked kernel products
+and ISO from the matched release. Each replay passed all sixteen size
+checks, published once and reproduced the release image with SHA-256
+`a0fc89698af3ee06423aae21db360c20238ab0ac431f1c68c0e7cca35a312995`.
+Four-CPU QEMU boots on Windows and WSL ran `ls`, mounted the ISO and
+read back all 22 bytes of its fixture.
+
 ## 2026-12-03 — Pass the WAD-free frontier and editor checks
 
 QEMU 10.2.1 on WSL passed the full terminal frontier with four CPUs,
