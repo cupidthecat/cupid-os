@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY
 typedef struct {
     unsigned char *bytes;
     size_t size;
@@ -18,6 +19,7 @@ static int read_request_file(error_context_t *context, const char *path, file_im
     FILE *stream;
     long length;
     size_t read_size;
+    int close_status;
     image->bytes = (unsigned char *)0;
     image->size = 0u;
     stream = fopen(path, "rb");
@@ -41,22 +43,25 @@ static int read_request_file(error_context_t *context, const char *path, file_im
         return cupid_contract_set_error(context, "cannot allocate the request file");
     }
     read_size = fread(image->bytes, 1u, image->size, stream);
-    if (read_size != image->size || fclose(stream) != 0) {
+    close_status = fclose(stream);
+    if (read_size != image->size || close_status != 0) {
         file_image_release(image);
         return cupid_contract_set_error(context, "cannot read the request file");
     }
     return 1;
 }
 
-static const unsigned char manifest_request_magic[8] = {'C', 'U', 'P', 'M', 'A', 'N', '2', 0};
 static const unsigned char manifest_author_request_magic[8] = {'C', 'U', 'P', 'M',
                                                                'A', 'N', '4', 0};
 static const unsigned char manifest_captured_author_magic[8] = {'C', 'U', 'P', 'M',
                                                                 'A', 'N', '5', 0};
+static const char manifest_report_schema[] = "cupid.toolchain-manifest-verification.v1";
+#endif
+
+static const unsigned char manifest_request_magic[8] = {'C', 'U', 'P', 'M', 'A', 'N', '2', 0};
 static const unsigned char manifest_captured_check_magic[8] = {'C', 'U', 'P', 'M',
                                                                'A', 'N', '6', 0};
 static const char manifest_schema[] = "cupid.toolchain-contracts.v3";
-static const char manifest_report_schema[] = "cupid.toolchain-manifest-verification.v1";
 
 #define MANIFEST_ARTIFACT_COUNT 22u
 #define MANIFEST_INPUT_LIMIT 256u
@@ -503,10 +508,12 @@ static const char *const manifest_artifact_names[MANIFEST_ARTIFACT_COUNT] = {
     "cupidc-cupidbuild.elf",
 };
 
+#ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY
 static const unsigned int manifest_artifact_output_order[MANIFEST_ARTIFACT_COUNT] = {
     0u, 10u, 11u, 12u, 16u, 21u, 20u, 17u, 18u, 19u, 4u,
     5u, 6u,  2u,  15u, 3u,  9u,  14u, 13u, 7u,  1u,  8u,
 };
+#endif
 
 static const char *const manifest_comparison_names[MANIFEST_COMPARISON_COUNT] = {
     "core",
@@ -566,6 +573,7 @@ static const char *const manifest_object_comparison_names[MANIFEST_OBJECT_COMPAR
     "runtime",
 };
 
+#ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY
 static const char *const manifest_bootstrap_object_names[MANIFEST_MAX_BOOTSTRAP_OBJECT_COUNT] = {
     "runtime",
     "ctool",
@@ -626,6 +634,7 @@ static const unsigned int
     manifest_object_comparison_output_order[MANIFEST_OBJECT_COMPARISON_COUNT] = {
         15u, 0u, 10u, 11u, 12u, 4u, 5u, 6u, 2u, 3u, 9u, 14u, 13u, 7u, 16u, 1u, 8u,
 };
+#endif
 
 static void manifest_artifact_release(manifest_artifact_t *artifact) {
     cupid_contract_text_release(&artifact->path);
@@ -2405,9 +2414,9 @@ static int manifest_parse(error_context_t *context, byte_slice_t source, manifes
     return cupid_contract_json_finish(context, &reader);
 }
 
-static int manifest_validate_request(error_context_t *context, const file_image_t *request,
-                                     manifest_state_t *state) {
-    binary_reader_t reader = {request->bytes, request->size, 0u};
+static int manifest_validate_request(error_context_t *context, const unsigned char *bytes,
+                                     size_t request_size, manifest_state_t *state) {
+    binary_reader_t reader = {bytes, request_size, 0u};
     byte_slice_t manifest_source;
     int matched[MANIFEST_ARTIFACT_COUNT];
     int input_matched[MANIFEST_INPUT_LIMIT];
@@ -2624,6 +2633,36 @@ static int manifest_validate_request(error_context_t *context, const file_image_
     return 1;
 }
 
+int cupid_toolchain_manifest_check(const unsigned char *bytes, size_t size,
+                                   cupid_toolchain_manifest_result_t *result,
+                                   char *error, size_t error_capacity) {
+    error_context_t context = {error, error_capacity, 0};
+    manifest_state_t state;
+    int ok;
+    if (result != (cupid_toolchain_manifest_result_t *)0) {
+        (void)memset(result, 0, sizeof(*result));
+    }
+    if (error_capacity != 0u) {
+        if (error == (char *)0) {
+            return 0;
+        }
+        error[0] = '\0';
+    }
+    if (bytes == (const unsigned char *)0 || result == (cupid_toolchain_manifest_result_t *)0) {
+        return cupid_contract_set_error(&context, "manifest check arguments are invalid");
+    }
+    ok = manifest_validate_request(&context, bytes, size, &state);
+    if (ok) {
+        result->artifact_count = (uint32_t)state.artifact_count;
+        result->artifact_total_bytes = state.artifact_total_bytes;
+        result->bootstrap_source_input_count = (uint32_t)state.bootstrap_file_count;
+        result->input_count = (uint32_t)state.input_count;
+    }
+    manifest_state_release(&state);
+    return ok;
+}
+
+#ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY
 static int manifest_author_read_observation(error_context_t *context, binary_reader_t *reader,
                                             byte_slice_t *name, uint64_t *size,
                                             byte_slice_t *digest) {
@@ -3169,16 +3208,16 @@ static int manifest_run_author(error_context_t *context, const char *path) {
 static int manifest_run_check(error_context_t *context, const char *path) {
     file_image_t first;
     file_image_t second;
-    manifest_state_t state;
+    cupid_toolchain_manifest_result_t result;
     int ok;
-    (void)memset(&state, 0, sizeof(state));
     context->bytes[0] = '\0';
     context->has_error = 0;
     if (!read_request_file(context, path, &first)) {
         (void)fprintf(stderr, "Cupid Toolchain manifest contract failed: %s\n", context->bytes);
         return 1;
     }
-    ok = manifest_validate_request(context, &first, &state);
+    ok = cupid_toolchain_manifest_check(first.bytes, first.size, &result,
+                                       context->bytes, context->capacity);
     if (ok) {
         ok = read_request_file(context, path, &second);
         if (ok &&
@@ -3189,17 +3228,15 @@ static int manifest_run_check(error_context_t *context, const char *path) {
     }
     file_image_release(&first);
     if (!ok) {
-        manifest_state_release(&state);
         (void)fprintf(stderr, "Cupid Toolchain manifest contract failed: %s\n", context->bytes);
         return 1;
     }
     (void)printf("{\"artifact_count\":%u,\"artifact_total_bytes\":%llu,"
                  "\"bootstrap_source_input_count\":%u,\"input_count\":%u,"
                  "\"schema\":\"%s\"}\n",
-                 (unsigned int)state.artifact_count, (unsigned long long)state.artifact_total_bytes,
-                 (unsigned int)state.bootstrap_file_count, (unsigned int)state.input_count,
+                 (unsigned int)result.artifact_count, (unsigned long long)result.artifact_total_bytes,
+                 (unsigned int)result.bootstrap_source_input_count, (unsigned int)result.input_count,
                  manifest_report_schema);
-    manifest_state_release(&state);
     return 0;
 }
 
@@ -3217,3 +3254,4 @@ int main(int argc, char **argv) {
                           "toolchain-manifest-contract (check|author) REQUEST\n");
     return 2;
 }
+#endif

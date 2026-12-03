@@ -57420,7 +57420,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45638
+      "occurrences": 45643
     },
     {
       "category": "control",
@@ -57851,7 +57851,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28227
+      "occurrences": 28230
     },
     {
       "category": "control",
@@ -60547,12 +60547,13 @@
         "toolchain/tests/cupidc_static_long_double_arithmetic_fixture.h",
         "toolchain/tests/cupidc_static_long_double_control_fixture.h",
         "toolchain/tests/cupidc_static_long_double_integer_fixture.h",
+        "toolchain/tests/toolchain_manifest_contract.cc",
         "toolchain/user_syscall_abi.h",
         "toolchain/x86.h",
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 951
+      "occurrences": 955
     },
     {
       "category": "preprocessor",
@@ -61169,12 +61170,13 @@
         "toolchain/tests/cupidc_static_long_double_arithmetic_fixture.h",
         "toolchain/tests/cupidc_static_long_double_control_fixture.h",
         "toolchain/tests/cupidc_static_long_double_integer_fixture.h",
+        "toolchain/tests/toolchain_manifest_contract.cc",
         "toolchain/user_syscall_abi.h",
         "toolchain/x86.h",
         "user/cupid.h"
       ],
       "id": "c.preprocessor.ifndef",
-      "occurrences": 342
+      "occurrences": 346
     },
     {
       "category": "preprocessor",
@@ -62430,7 +62432,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 18807
+      "occurrences": 18810
     },
     {
       "category": "qualifier",
@@ -63556,7 +63558,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12487
+      "occurrences": 12494
     },
     {
       "category": "type",
@@ -64416,7 +64418,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26450
+      "occurrences": 26454
     },
     {
       "category": "type",
@@ -64982,7 +64984,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1194
+      "occurrences": 1195
     },
     {
       "category": "type",
@@ -65312,7 +65314,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1244
+      "occurrences": 1245
     },
     {
       "category": "type",
@@ -65576,7 +65578,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4792
+      "occurrences": 4796
     },
     {
       "category": "type",
@@ -67186,7 +67188,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "bf90b3bc7e8b6759cd040fb55272816acce135512a7f9e45f0d8408846591e1c",
+    "active_source_digest": "6812d9ba48737482301f96613c9db104217ee9fd1dd18e7377819703d29e275b",
     "control_files": [
       {
         "path": "Makefile",
@@ -92048,12 +92050,12 @@
         "kernel/doom/src/include_stubs/stdint.h"
       ],
       "language": "c_header",
-      "lines": 64,
+      "lines": 77,
       "origin": "tracked",
       "path": "toolchain/contract_parse_internal.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "de0beb20b7d3bc2070eb12c56329e18ff05a1fec8cbb404fdc2f6aafeb25dd49"
+      "sha256": "2efb81b8d7f4ae25b36de082b2b118c596680615b405a644edcc63a081a24b47"
     },
     {
       "build_owners": [
@@ -97915,6 +97917,8 @@
         "c.declarator.unsized_array",
         "c.expression.sizeof",
         "c.preprocessor.define",
+        "c.preprocessor.endif",
+        "c.preprocessor.ifndef",
         "c.preprocessor.include",
         "c.qualifier.const",
         "c.storage.static",
@@ -97931,12 +97935,12 @@
         "toolchain/contract_parse_internal.h"
       ],
       "language": "cupid_c",
-      "lines": 3219,
+      "lines": 3257,
       "origin": "tracked",
       "path": "toolchain/tests/toolchain_manifest_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "1a36c8b120393ac5564927d868312cee89a816de4d69bfddb4f35b7430293878"
+      "sha256": "a71364ab4768aa9ff5ad540868340c590c2656a45a6a863f46824cfe0a4dd458"
     },
     {
       "build_owners": [

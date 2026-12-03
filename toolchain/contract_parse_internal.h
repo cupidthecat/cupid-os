@@ -32,6 +32,19 @@ typedef struct {
   int has_error;
 } error_context_t;
 
+typedef struct {
+  uint32_t artifact_count;
+  uint64_t artifact_total_bytes;
+  uint32_t bootstrap_source_input_count;
+  uint32_t input_count;
+} cupid_toolchain_manifest_result_t;
+
+/* Verify a CUPMAN2 or CUPMAN6 request. The caller owns the snapshot and its recheck.
+ * Failure clears the required result and writes a diagnostic when capacity permits. */
+int cupid_toolchain_manifest_check(const unsigned char *bytes, size_t size,
+                                   cupid_toolchain_manifest_result_t *result,
+                                   char *error, size_t error_capacity);
+
 extern const char *const cupid_contract_seed_names[SEED_ARTIFACT_COUNT];
 extern const char *const cupid_contract_seed_files[SEED_ARTIFACT_COUNT];
 int cupid_contract_set_error(error_context_t *context, const char *message);

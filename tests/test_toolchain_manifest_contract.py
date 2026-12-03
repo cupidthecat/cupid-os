@@ -112,6 +112,61 @@ class ToolchainManifestContractTests(ManifestProfileCases, unittest.TestCase):
         )
         self.assertEqual(result.stderr, "")
 
+    def test_in_process_checker_matches_cli_and_recovers_after_failure(self):
+        directory = Path(self.temporary.name)
+        driver = directory / "driver.cc"
+        driver.write_text(r'''#include "contract_parse_internal.h"
+#include <stdio.h>
+
+static unsigned char request[1048576];
+
+int main(int argc, char **argv) {
+    char error[128];
+    cupid_toolchain_manifest_result_t result;
+    FILE *stream = argc == 2 ? fopen(argv[1], "rb") : NULL;
+    if (stream == NULL) {
+        return 1;
+    }
+    size_t size = fread(request, 1u, sizeof(request), stream);
+    int read_failed = ferror(stream);
+    if (fclose(stream) != 0 || read_failed || size == sizeof(request)) {
+        return 1;
+    }
+    if (!cupid_toolchain_manifest_check(request, size, &result, error, sizeof(error)) ||
+        error[0] != '\0') {
+        return 2;
+    }
+    if (cupid_toolchain_manifest_check(request, size + 1u, &result, error, sizeof(error)) ||
+        error[0] == '\0' || result.artifact_count != 0u ||
+        result.artifact_total_bytes != 0u || result.bootstrap_source_input_count != 0u ||
+        result.input_count != 0u) {
+        return 3;
+    }
+    if (!cupid_toolchain_manifest_check(request, size, &result, NULL, 0u)) {
+        return 4;
+    }
+    printf("%u %llu %u %u\n", (unsigned int)result.artifact_count,
+           (unsigned long long)result.artifact_total_bytes,
+           (unsigned int)result.bootstrap_source_input_count, (unsigned int)result.input_count);
+    return 0;
+}
+''', encoding="utf-8")
+        checker = _build_contract(directory, check_driver=driver)
+        manifest, observations = _fixture()
+        for payload in (_request(manifest=manifest, observations=observations),
+                        _context_request("check")):
+            with self.subTest(protocol=payload[:8]):
+                request = directory / "embedded-request.bin"
+                request.write_bytes(payload)
+                process = subprocess.run([checker, request], capture_output=True, timeout=10)
+                self.assertEqual(process.returncode, 0, process.stderr)
+                standalone = self.run_request(payload)
+                self.assertEqual(standalone.returncode, 0, standalone.stderr)
+                report = json.loads(standalone.stdout)
+                self.assertEqual(list(map(int, process.stdout.split())),
+                                 [report["artifact_count"], report["artifact_total_bytes"],
+                                  report["bootstrap_source_input_count"], report["input_count"]])
+
     def test_author_emits_the_exact_canonical_manifest_from_facts(self):
         manifest, observations = _fixture()
 

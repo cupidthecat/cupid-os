@@ -289,9 +289,10 @@ def _host_compiler():
     raise unittest.SkipTest("a hosted C compiler is required")
 
 
-def _build_contract(build):
+def _build_contract(build, *, check_driver=None):
     suffix = ".exe" if os.name == "nt" else ""
-    output = build / ("toolchain-manifest-contract" + suffix)
+    name = "toolchain-manifest-check-driver" if check_driver else "toolchain-manifest-contract"
+    output = build / (name + suffix)
     command = [
         _host_compiler(),
         "-std=c11",
@@ -315,6 +316,10 @@ def _build_contract(build):
         "-o",
         str(output),
     ]
+    if check_driver is not None:
+        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY",
+                        "-I", str(SOURCE.parent.parent)]
+        command[-2:-2] = [str(check_driver)]
     result = subprocess.run(
         command,
         cwd=REPO_ROOT,

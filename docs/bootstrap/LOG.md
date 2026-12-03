@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-03 — Call the SDK manifest verifier directly
+
+The checked C verifier now accepts captured `CUPMAN2` and `CUPMAN6`
+requests through one function. A caller can link it without the command-line
+entry point or manifest author. The existing CLI uses the same function and
+still rereads the request before printing its report. Python still captures
+and rechecks the repository inputs and launches the verifier.
+
+The Clang fixture and the installed Cupid tools built the separate caller on
+Windows and WSL. Both formats returned the same four counts as the CLI. A
+trailing byte produced a diagnostic and cleared the result, and a retry in
+the same process succeeded. The two manifest suites passed 106 tests on WSL
+and 103 on Windows, with three POSIX-only skips. Each host also passed 60
+artifact-size, seed manifest and seed release tests. The regenerated build
+audit passed its check.
+
 ## 2026-12-03 — Stage ISO and WAD assets in the checked image build
 
 `sync-iso` and `stage-wads` share the normal CupidBuild image publication.
