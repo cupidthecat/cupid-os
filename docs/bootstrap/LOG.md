@@ -1,5 +1,36 @@
 # Bootstrapping log
 
+## 2026-12-03 — Authorize the live SDK seed from the reviewed release
+
+`check-live ROOT PUBLICATION [RELEASE]` now reads the release record through
+the same retained root as the SDK. The default is `bootstrap/seeds/release.json`.
+The verifier checks the Linux seed manifest against that record, binds its
+actual digest to the SDK manifest, and checks all six seed images. Each image
+must match the recorded size and digest and pass the same static ELF check
+that CupidBuild uses before executing a Linux seed tool.
+
+Set `CUPID_MANIFEST_LIVE_CHECKED=1` when running
+`tests.test_toolchain_manifest_contract_runner.ToolchainManifestLiveObserverTests`
+to build and run the verifier with the installed Cupid tools. The normal SDK
+Make recipe still uses the captured-request verifier.
+
+Eight tests passed with the installed tools on each host. A test changed an
+ELF entry point and updated its digest in both the release and seed manifest.
+The verifier rejected the executable profile on Windows and WSL. The checked
+Windows test build also freezes the Linux runtime included by its PE wrapper.
+The SDK, ELF32, seed manifest and release suites passed 166 tests on WSL and
+162 on Windows, with four platform-specific skips. `make check-bootstrap-audit`
+passed.
+
+The first WSL build put the ELF predicate in the kernel-linked reader. The
+raw kernel grew by 920 bytes and hit the exact size gate. The shared predicate
+now lives in the hosted seed manifest module. A fresh `make -j16 all` on WSL
+passed all 16 exact size checks with the host compiler, assembler and binutils
+commands replaced by failing stubs. The 200 MiB image had SHA-256
+`1c56bb21aa9194cd8c59cedd097d918861f42009d1021c8541fce570c06aad46`.
+The four-CPU QEMU boot ran `ls`, mounted the ISO and matched all 22 bytes of
+the saved fixture.
+
 ## 2026-12-03 — Verify live SDK files with CupidBuild’s observer
 
 With `CUPID_TOOLCHAIN_MANIFEST_LIVE` enabled, `check-live` opens the publication

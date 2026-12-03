@@ -620,7 +620,7 @@ $(BUILD_DIR)/seed_release.o: seed_release.cc seed_release.h contract_parse_inter
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/seed_manifest.o: seed_manifest.cc seed_manifest.h seed_release.h \
-    contract_parse_internal.h cupidbuild_host.h | $(BUILD_DIR)
+    contract_parse_internal.h cupidbuild_host.h ctool.h elf32.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidbuild.o: cupidbuild.cc cupidbuild.h cupidbuild_host.h cupidbuild_jpeg.h seed_manifest.h \
@@ -630,7 +630,8 @@ $(BUILD_DIR)/cupidbuild.o: cupidbuild.cc cupidbuild.h cupidbuild_host.h cupidbui
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidbuild_artifacts.o: cupidbuild_artifacts.cc cupidbuild_artifacts.h \
-    artifact_size_policy.h cupidbuild.h cupidbuild_host.h seed_manifest.h seed_release.h | $(BUILD_DIR)
+    artifact_size_policy.h cupidbuild.h cupidbuild_host.h seed_manifest.h seed_release.h \
+    ctool.h elf32.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/artifact_size_policy.o: artifact_size_policy.cc artifact_size_policy.h contract_parse_internal.h | $(BUILD_DIR)
@@ -661,7 +662,7 @@ $(BUILD_DIR)/cupidbuild_iso_image.o: cupidbuild_iso_image.cc cupidbuild_iso_imag
 
 $(BUILD_DIR)/cupidbuild_iso_publication.o: cupidbuild_iso_publication.cc cupidbuild_iso_publication.h \
     cupidbuild_iso_capture.h cupidbuild_iso_image.h cupidbuild_iso.h cupidobj.h ctool.h \
-    cupidbuild.h cupidbuild_host.h iso_fixture_bundle.h seed_manifest.h | $(BUILD_DIR)
+    cupidbuild.h cupidbuild_host.h iso_fixture_bundle.h seed_manifest.h elf32.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/fat16_stage.o: fat16_stage.cc fat16_stage.h | $(BUILD_DIR)

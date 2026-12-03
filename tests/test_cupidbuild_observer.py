@@ -3,7 +3,6 @@
 
 """Real-filesystem contract for retained, read-only native observations."""
 import os
-import json
 from pathlib import Path
 import queue
 import shutil
@@ -591,56 +590,18 @@ class CupidBuildObserverTests(unittest.TestCase):
 
     @classmethod
     def build_checked(cls, directory):
-        from tools import artifact_size_contract as contract
-        from tools import bootstrap_toolchain as seed
+        from tests.cupidbuild_observer_build import build_checked_observer
+        from tools.bootstrap_toolchain import require_live_seed_inputs
 
         source = directory / "source"
-        paths = [ROOT / "toolchain" / name for name in
-                 ("cupidbuild_host.cc", "cupidbuild_host.h", "path_encoding.cc", "path_encoding.h")]
-        paths.extend(ROOT / fragment for fragment in seed.CUPIDBUILD_HOST_FRAGMENTS)
-        paths.extend(path for path in (ROOT / "toolchain/hosted").rglob("*") if path.is_file())
-        for path in paths:
-            destination = source / path.relative_to(ROOT)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, destination)
-        (source / "toolchain/observer_caller.cc").write_text(CALLER, encoding="ascii")
-        host = "i386-windows" if os.name == "nt" else "i386-linux"
-        checked = seed.verify_seed_inputs(ROOT / "bootstrap/seeds" / host / "manifest.json")
-        cls.addClassCleanup(seed.require_live_seed_inputs, checked)
-        plan = json.loads((ROOT / "bootstrap/seeds/i386-linux/manifest.json").read_text())["build_plan"]
-        if os.name == "nt":
-            plan = seed._windows_build_plan(plan, utf8=True, user_link_aliases=True,
-                                            observer_workers=True)
-        rows = [row for row in plan["sources"]
-                if row["name"] in {"runtime", "publication_runtime", "cupidbuild_host",
-                                   "path_encoding", "windows_utf8_build"}]
-        rows.insert(0, {"name": "observer_caller", "path": "/toolchain/observer_caller.cc",
-                        "definitions": [], "gnu_extensions": False})
-        runner = seed.ToolRunner(source)
-        objects = {}
-        for row in rows:
-            obj = source / (row["name"] + ".o")
-            contract._compile_source(checked, runner, source, row["path"].lstrip("/"), obj,
-                                     row.get("definitions", []), row["gnu_extensions"], 600)
-            objects[row["name"]] = obj
-        assembly = plan.get("assembly_sources", [
-            {"name": "start", "path": "/toolchain/hosted/i386-linux/start.asm"}])
-        for row in assembly:
-            obj = source / (row["name"] + ".o")
-            contract._run_checked_tool(checked, runner, "cupidasm", ["-f", "elf32",
-                source / row["path"].lstrip("/"), "-o", obj], row["name"], 180)
-            objects[row["name"]] = obj
-        order = ["start", *[row["name"] for row in rows],
-                 *[row["name"] for row in assembly if row["name"] != "start"]]
-        if os.name == "nt":
-            arguments = seed._windows_link_arguments("cupidbuild", cls.program, objects, order,
-                utf8=True, user_link_aliases=True, observer_workers=True)
-            contract._run_checked_tool(checked, runner, "cupidld", arguments, "observer", 180)
-        else:
-            contract._link_contract(checked, runner, [objects[name] for name in order],
-                                    cls.program, False, 180)
-            cls.program.chmod(0o700)
-        seed.require_live_seed_inputs(checked)
+        caller = source / "toolchain/observer_caller.cc"
+        caller.parent.mkdir(parents=True)
+        caller.write_text(CALLER, encoding="ascii")
+        seeds = build_checked_observer(source, cls.program, [
+            {"name": "observer_caller", "path": "/toolchain/observer_caller.cc",
+             "gnu_extensions": False},
+        ])
+        cls.addClassCleanup(require_live_seed_inputs, *seeds)
 
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="cupid-observer-case-")

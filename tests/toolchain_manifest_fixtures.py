@@ -323,7 +323,8 @@ def _build_contract(build, *, check_driver=None, live_observer=False):
     if live_observer:
         command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_LIVE"]
         command[-2:-2] = [str(SOURCE.parent.parent / name)
-                           for name in ("cupidbuild_host.cc", "path_encoding.cc")]
+                           for name in ("cupidbuild_host.cc", "path_encoding.cc", "ctool.cc",
+                                        "ctool_host.cc", "elf32.cc", "seed_manifest.cc", "seed_release.cc")]
         if os.name == "nt":
             command.append("-lntdll")
     result = subprocess.run(

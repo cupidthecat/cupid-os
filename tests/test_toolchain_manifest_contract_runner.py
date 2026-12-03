@@ -1140,7 +1140,19 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
             return
         build = tempfile.TemporaryDirectory(prefix="cupid-manifest-live-build-")
         cls.addClassCleanup(build.cleanup)
-        cls.program = _build_contract(Path(build.name), live_observer=True)
+        directory = Path(build.name)
+        if os.environ.get("CUPID_MANIFEST_LIVE_CHECKED") == "1":
+            from tests.cupidbuild_observer_build import build_checked_observer
+
+            cls.program = directory / ("manifest.exe" if os.name == "nt" else "manifest.elf")
+            seeds = build_checked_observer(directory / "source", cls.program, [
+                {"name": "manifest", "path": "/toolchain/tests/toolchain_manifest_contract.cc",
+                 "definitions": ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1"], "gnu_extensions": False},
+            ], extra_roles=("contract_parse_internal", "ctool", "ctool_host", "elf32",
+                            "seed_manifest", "seed_release"))
+            cls.addClassCleanup(bootstrap_toolchain.require_live_seed_inputs, *seeds)
+        else:
+            cls.program = _build_contract(directory, live_observer=True)
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory(prefix="cupid-manifest-live-")
@@ -1149,13 +1161,11 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.root = directory / "repository"
         self.output, self.manifest, _ = _write_publication_at(self.root / "sdk")
         self.capture_fixture()
-        seed_path = Path(self.manifest["bootstrap"]["seed_manifest"]["path"])
-        seed = bootstrap_toolchain.verify_seed_inputs(REPO_ROOT / seed_path)
-        self.copy_files((seed_path, *(seed_path.parent / path.name for path in seed.tools.values())))
-        self.context = directory / "seed-context.bin"
-        self.context.write_bytes(
-            toolchain_manifest_contract.cupidc_toolchain_contracts._manifest_seed_context(seed)
-        )
+        self.release = Path("bootstrap/seeds/release.json")
+        self.seed_path = Path(self.manifest["bootstrap"]["seed_manifest"]["path"])
+        seed = json.loads((REPO_ROOT / self.seed_path).read_bytes())
+        self.copy_files((self.release, self.seed_path,
+                         *(self.seed_path.parent / row["file"] for row in seed["artifacts"])))
 
     def copy_files(self, paths):
         for path in paths:
@@ -1168,10 +1178,12 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
                                    windows_long_paths=long_paths)
         self.copy_files(set(self.manifest["inputs"]) | set(self.manifest["bootstrap"]["source_inputs"]["files"]))
 
-    def check_live(self, output="sdk"):
+    def check_live(self, output="sdk", release=None):
+        arguments = [self.program, "check-live", self.root, output]
+        if release is not None:
+            arguments.append(release)
         return subprocess.run(
-            [self.program, "check-live", self.root, output, self.context],
-            capture_output=True, text=True, timeout=60,
+            arguments, capture_output=True, text=True, timeout=60,
         )
 
     def test_checks_the_live_sdk_without_a_file_observation_request(self):
@@ -1192,13 +1204,13 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
 
     def test_rejects_artifact_input_and_seed_membership_drift(self):
         artifact = self.output / "cupidc-cupidc.elf"
-        seed_manifest = self.root / "bootstrap/seeds/i386-linux/manifest.json"
+        seed_manifest = self.root / self.seed_path
         mutations = (
             (artifact, b"!" * artifact.stat().st_size, "artifact observation differs"),
             (self.output / "extra", b"extra", "publication membership"),
             (self.root / "toolchain/tests/new-input.inc", b"added", "input membership"),
             (self.root / "bootstrap/seeds/i386-linux/extra.ELF", b"added", "seed membership"),
-            (seed_manifest, seed_manifest.read_bytes() + b"\n", "seed manifest differs"),
+            (seed_manifest, seed_manifest.read_bytes() + b"\n", "manifest bootstrap plan identity differs"),
         )
         for path, payload, diagnostic in mutations:
             with self.subTest(path=path.relative_to(self.root)):
@@ -1215,14 +1227,55 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
                         path.write_bytes(previous)
         self.assertEqual(self.check_live().returncode, 0)
 
-    def test_rejects_an_unsafe_publication_and_trailing_seed_context(self):
+    def test_accepts_an_explicit_reviewed_release_and_rejects_unsafe_paths(self):
+        alternative = self.release.with_name("reviewed.json")
+        shutil.copyfile(self.root / self.release, self.root / alternative)
+        self.assertEqual(self.check_live(release=alternative.as_posix()).returncode, 0)
         result = self.check_live("sdk/../sdk")
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("arguments are invalid", result.stderr)
-        self.context.write_bytes(self.context.read_bytes() + b"\0")
+        result = self.check_live(release="../release.json")
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("arguments are invalid", result.stderr)
+
+    def test_rejects_malformed_release_and_seed_identity_drift(self):
+        release_path = self.root / self.release
+        original = release_path.read_bytes()
+        release_path.write_bytes(original + b"\0")
         result = self.check_live()
         self.assertEqual((result.returncode, result.stdout), (1, ""))
-        self.assertIn("context has trailing input", result.stderr)
+        self.assertIn("release", result.stderr)
+        release = json.loads(original)
+        next(row for row in release["artifacts"] if row["format"] == "elf32")["sha256"] = "0" * 64
+        release_path.write_text(json.dumps(release), encoding="ascii")
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("release", result.stderr)
+        release_path.write_bytes(original)
+        self.assertEqual(self.check_live().returncode, 0)
+
+    def test_rejects_the_wrong_elf_entry_even_when_both_records_match_it(self):
+        seed_path = self.root / self.seed_path
+        seed = json.loads(seed_path.read_bytes())
+        artifact = next(row for row in seed["artifacts"] if row["name"] == "cupidasm")
+        image_path = seed_path.with_name(artifact["file"])
+        image = bytearray(image_path.read_bytes())
+        struct.pack_into("<I", image, 24, 0x08048001)
+        image_path.write_bytes(image)
+        artifact["sha256"] = hashlib.sha256(image).hexdigest()
+        seed_bytes = json.dumps(seed).encode("ascii")
+        seed_path.write_bytes(seed_bytes)
+        self.manifest["bootstrap"]["seed_manifest"]["sha256"] = hashlib.sha256(seed_bytes).hexdigest()
+        (self.output / "manifest.json").write_text(json.dumps(self.manifest), encoding="ascii")
+        release_path = self.root / self.release
+        release = json.loads(release_path.read_bytes())
+        identity = next(row for row in release["artifacts"]
+                        if row["format"] == "elf32" and row["name"] == "cupidasm")
+        identity["sha256"] = artifact["sha256"]
+        release_path.write_text(json.dumps(release), encoding="ascii")
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("seed executable profile differs", result.stderr)
 
 
 class ToolchainManifestLiveCandidateTests(unittest.TestCase):
