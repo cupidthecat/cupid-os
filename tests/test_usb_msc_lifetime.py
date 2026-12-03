@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests" / "usb_msc_lifetime_contract.c"
+FIXTURE = ROOT / "tests" / "usb_msc_lifetime_contract.cc"
 
 
 class UsbMscLifetimeTests(unittest.TestCase):
@@ -23,6 +23,8 @@ class UsbMscLifetimeTests(unittest.TestCase):
                 else "usb-msc-lifetime"
             )
             command = compiler + [
+                "-x",
+                "c",
                 "-std=gnu11",
                 "-fno-builtin",
                 "-Wall",

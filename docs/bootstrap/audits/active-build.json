@@ -50989,86 +50989,52 @@
       "cupidc_owned_tracked_c_sources": 0,
       "policy": {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "residual_c_sources": 17,
+        "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "c7b6ad8f69c3e316b29b2aad1dda0e57e42f7d877e3d93ea10afa00b95dd2b36",
-        "unreachable_cupid_c_sources": 81
+        "sha256": "8007fe0cf406c88fe2976ba38b2242e41a16694e076840ed9a6fced22aa8efde",
+        "unreachable_cupid_c_sources": 98
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 434,
       "status": "pass",
-      "tracked_c_sources": 17,
-      "tracked_cupid_c_sources": 515,
-      "unreachable": [
-        {
-          "classification": "historical_copy",
-          "path": "bin/cupidc.c"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/cupidc_lex.c"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/cupidc_parse.c"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/fat16.c"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/fat16_vfs.c"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/kernel.c"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/terminal_app.c"
-        },
-        {
-          "classification": "superseded",
-          "path": "kernel/core/scheduler.c"
-        },
-        {
-          "classification": "superseded",
-          "path": "kernel/gui/notepad.c"
-        },
-        {
-          "classification": "superseded",
-          "path": "kernel/gui/terminal_ansi.c"
-        },
-        {
-          "classification": "dormant",
-          "path": "kernel/lang/cupidc_runtime.c"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/kernel_exec_contract.c"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/kernel_process_contract.c"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/usb_interrupt_ownership_contract.c"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/usb_msc_lifetime_contract.c"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/usb_reconciliation_runtime.c"
-        },
-        {
-          "classification": "host_oracle",
-          "path": "toolchain/tests/elf32_oracle.c"
-        }
-      ],
+      "tracked_c_sources": 0,
+      "tracked_cupid_c_sources": 532,
+      "unreachable": [],
       "unreachable_cupid_c": [
+        {
+          "classification": "historical_copy",
+          "path": "bin/legacy/cupidc.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "bin/legacy/cupidc_lex.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "bin/legacy/cupidc_parse.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "bin/legacy/fat16.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "bin/legacy/fat16_vfs.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "bin/legacy/kernel.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "bin/legacy/terminal_app.cc",
+          "policy": "source_suffix_policy"
+        },
         {
           "classification": "explicitly_excluded",
           "path": "bin/old_cc2.cc",
@@ -51175,6 +51141,26 @@
           "policy": "source_suffix_policy"
         },
         {
+          "classification": "superseded",
+          "path": "kernel/core/scheduler.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "superseded",
+          "path": "kernel/gui/notepad.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "superseded",
+          "path": "kernel/gui/terminal_ansi.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "dormant",
+          "path": "kernel/lang/cupidc_runtime.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
           "classification": "not_reached",
           "path": "tests/fixtures/ed/commands.cc",
           "policy": "source_suffix_policy"
@@ -51185,6 +51171,16 @@
           "policy": "source_suffix_policy"
         },
         {
+          "classification": "host_fixture",
+          "path": "tests/kernel_exec_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/kernel_process_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
           "classification": "not_reached",
           "path": "tests/support/windows_i386_oracle.cc",
           "policy": "source_suffix_policy"
@@ -51192,6 +51188,21 @@
         {
           "classification": "host_fixture",
           "path": "tests/usb_ehci_quiescence_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/usb_interrupt_ownership_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/usb_msc_lifetime_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/usb_reconciliation_runtime.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -51365,6 +51376,11 @@
           "policy": "source_suffix_policy"
         },
         {
+          "classification": "host_oracle",
+          "path": "toolchain/tests/elf32_oracle.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
           "classification": "not_reached",
           "path": "toolchain/tests/fat16_allocation_contract.cc",
           "policy": "source_suffix_policy"
@@ -51475,8 +51491,8 @@
           "policy": "source_suffix_policy"
         }
       ],
-      "unreachable_tracked_c_sources": 17,
-      "unreachable_tracked_cupid_c_sources": 81
+      "unreachable_tracked_c_sources": 0,
+      "unreachable_tracked_cupid_c_sources": 98
     },
     "cupid_toolchain_fixed_point": {
       "checked_seed_publication": "complete-bundle",
@@ -67186,7 +67202,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "c7b6ad8f69c3e316b29b2aad1dda0e57e42f7d877e3d93ea10afa00b95dd2b36"
+        "sha256": "8007fe0cf406c88fe2976ba38b2242e41a16694e076840ed9a6fced22aa8efde"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -67231,7 +67247,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "bde5db40a2b27fab4d9a36ed055d4369d6d8fc5076cd83b6987c0e7112de0420"
+      "sha256": "072186d02f278b9dcde888e3c1a74523cf22a6be8393ee436e00881bc82d40fb"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -99046,9 +99062,9 @@
     {
       "classification": "historical_copy",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 1959,
-      "path": "bin/cupidc.c",
+      "path": "bin/legacy/cupidc.cc",
       "reason": "diverged historical copy of an active implementation",
       "relations": [
         {
@@ -99062,9 +99078,9 @@
     {
       "classification": "historical_copy",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 647,
-      "path": "bin/cupidc_lex.c",
+      "path": "bin/legacy/cupidc_lex.cc",
       "reason": "diverged historical copy of an active implementation",
       "relations": [
         {
@@ -99078,9 +99094,9 @@
     {
       "classification": "historical_copy",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 4111,
-      "path": "bin/cupidc_parse.c",
+      "path": "bin/legacy/cupidc_parse.cc",
       "reason": "diverged historical copy of an active implementation",
       "relations": [
         {
@@ -99094,9 +99110,9 @@
     {
       "classification": "historical_copy",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 1468,
-      "path": "bin/fat16.c",
+      "path": "bin/legacy/fat16.cc",
       "reason": "diverged historical copy of an active implementation",
       "relations": [
         {
@@ -99110,9 +99126,9 @@
     {
       "classification": "historical_copy",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 423,
-      "path": "bin/fat16_vfs.c",
+      "path": "bin/legacy/fat16_vfs.cc",
       "reason": "diverged historical copy of an active implementation",
       "relations": [
         {
@@ -99126,9 +99142,9 @@
     {
       "classification": "historical_copy",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 719,
-      "path": "bin/kernel.c",
+      "path": "bin/legacy/kernel.cc",
       "reason": "diverged historical copy of an active implementation",
       "relations": [
         {
@@ -99138,6 +99154,22 @@
         }
       ],
       "sha256": "97c028810df417159eb905c09d59a81fe69696b30440c4cb7b030781e41e8a46"
+    },
+    {
+      "classification": "historical_copy",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 318,
+      "path": "bin/legacy/terminal_app.cc",
+      "reason": "diverged historical copy of an active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "historical_copy_of",
+          "path": "kernel/gui/terminal_app.cc"
+        }
+      ],
+      "sha256": "9c032bdc6868a6784ea6e54040f2dffdcd0bf18eadf9cb2863c3140002ab1457"
     },
     {
       "classification": "explicitly_excluded",
@@ -99158,22 +99190,6 @@
       "reason": "listed in a Make filter-out expression",
       "relations": [],
       "sha256": "0cac43584e08adb7e52ce01f014c25f5f1f140a454f9fae630d92cdec155d9f6"
-    },
-    {
-      "classification": "historical_copy",
-      "duplicate_of": [],
-      "language": "c",
-      "lines": 318,
-      "path": "bin/terminal_app.c",
-      "reason": "diverged historical copy of an active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "historical_copy_of",
-          "path": "kernel/gui/terminal_app.cc"
-        }
-      ],
-      "sha256": "9c032bdc6868a6784ea6e54040f2dffdcd0bf18eadf9cb2863c3140002ab1457"
     },
     {
       "classification": "not_reached",
@@ -99434,9 +99450,9 @@
     {
       "classification": "superseded",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 154,
-      "path": "kernel/core/scheduler.c",
+      "path": "kernel/core/scheduler.cc",
       "reason": "replaced by the recorded active implementation",
       "relations": [
         {
@@ -99450,9 +99466,9 @@
     {
       "classification": "superseded",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 5683,
-      "path": "kernel/gui/notepad.c",
+      "path": "kernel/gui/notepad.cc",
       "reason": "replaced by the recorded active implementation",
       "relations": [
         {
@@ -99466,9 +99482,9 @@
     {
       "classification": "superseded",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 285,
-      "path": "kernel/gui/terminal_ansi.c",
+      "path": "kernel/gui/terminal_ansi.cc",
       "reason": "replaced by the recorded active implementation",
       "relations": [
         {
@@ -99482,9 +99498,9 @@
     {
       "classification": "dormant",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 284,
-      "path": "kernel/lang/cupidc_runtime.c",
+      "path": "kernel/lang/cupidc_runtime.cc",
       "reason": "unlinked runtime draft outside the supported build roots",
       "relations": [],
       "sha256": "a587c07880a778cc6534c0d1251b3d1f2d81f3c911bd7250cd09078691619bfe"
@@ -99522,9 +99538,9 @@
     {
       "classification": "host_fixture",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 681,
-      "path": "tests/kernel_exec_contract.c",
+      "path": "tests/kernel_exec_contract.cc",
       "reason": "native kernel behavior fixture compiled by the host test harness",
       "relations": [],
       "sha256": "f2ccb6827a5515af8bea0898d995f7eef226c25be8bbb2cce275960a6e411dbb"
@@ -99532,9 +99548,9 @@
     {
       "classification": "host_fixture",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 1148,
-      "path": "tests/kernel_process_contract.c",
+      "path": "tests/kernel_process_contract.cc",
       "reason": "native kernel behavior fixture compiled by the host test harness",
       "relations": [],
       "sha256": "e431baec5976d642f5c1346af7664c8322e77991e67b62eb5b48971fb2d83fa8"
@@ -99572,9 +99588,9 @@
     {
       "classification": "host_fixture",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 50,
-      "path": "tests/usb_interrupt_ownership_contract.c",
+      "path": "tests/usb_interrupt_ownership_contract.cc",
       "reason": "native USB behavior fixture compiled by the host test harness",
       "relations": [],
       "sha256": "7c5335ce7b739978acfa6ac82cce24a742c0ee0f6252333a2441e7d04c77ff1a"
@@ -99582,9 +99598,9 @@
     {
       "classification": "host_fixture",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 150,
-      "path": "tests/usb_msc_lifetime_contract.c",
+      "path": "tests/usb_msc_lifetime_contract.cc",
       "reason": "native USB behavior fixture compiled by the host test harness",
       "relations": [],
       "sha256": "a6199ffb1568014bda433a091628bc6d60b00da069036699c84006c0df07df65"
@@ -99592,9 +99608,9 @@
     {
       "classification": "host_fixture",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 728,
-      "path": "tests/usb_reconciliation_runtime.c",
+      "path": "tests/usb_reconciliation_runtime.cc",
       "reason": "native USB behavior fixture compiled by the host test harness",
       "relations": [],
       "sha256": "53c9ac323b48e4f5180af9f4af2a4eec4a7a3e9d571f83c5417f4513ef9afc31"
@@ -99942,9 +99958,9 @@
     {
       "classification": "host_oracle",
       "duplicate_of": [],
-      "language": "c",
+      "language": "cupid_c",
       "lines": 8,
-      "path": "toolchain/tests/elf32_oracle.c",
+      "path": "toolchain/tests/elf32_oracle.cc",
       "reason": "optional host compiler input for ELF32 reader comparison",
       "relations": [],
       "sha256": "d20f21f4efac24a85450c02e62b43a79fbb84c8f2e2b47644e0d803fc0d98822"

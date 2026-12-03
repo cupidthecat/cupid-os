@@ -66,6 +66,9 @@ TempleOS reference. See [host dependencies](HOST-DEPENDENCIES.md),
 the [source layout inventory](SOURCE-LAYOUT.md) and the
 [checkpoint history](HISTORY.md) for the supporting records.
 
+All project C sources use `.cc`. Hosted C fixtures select C explicitly.
+See the [source suffix decision](../adr/0513-use-cc-for-retained-c-sources.md).
+
 ## Build and verify
 
 The [getting started guide](../../wiki/Getting-Started.md) covers dependencies

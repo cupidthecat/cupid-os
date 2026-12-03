@@ -1,5 +1,37 @@
 # Bootstrapping log
 
+## 2026-12-03 — Finish the .cc source renames
+
+Seventeen retained project C files now use `.cc`. The seven historical
+program copies moved to `bin/legacy/`, outside the install glob. The
+hosted kernel and USB fixtures and the ELF32 oracle still compile in C
+mode. Six files had CRLF endings and now use the repository's LF text
+format. The renamed files have identical text after line-ending
+normalization. See [ADR 0513](../adr/0513-use-cc-for-retained-c-sources.md).
+
+The production audit records zero tracked `.c` files. Its 836 active
+inputs and 456 transforms match the preceding tree. The first focused
+audit run caught a renamed test fixture whose mock source tree lacked
+an unreachable-source policy. Adding that policy preserved the audit
+rule. The focused audit and wiki tests, the real ownership test, and
+`make check-bootstrap-audit` passed.
+
+The Windows kernel, USB, ELF32 and compiler suite passed 101 tests.
+The WSL run also exercised the terminal frontier and user project
+fixtures and passed 148 tests. Both checked seed manifests verified.
+The Windows guest layout suite passed 35 tests, and the checked guest
+kernel layout matched the production recipes.
+
+Cold WSL builds on Ubuntu 26.04.1 ran `make -j4 all user-programs`
+before the rename and `make -j6 all user-programs` after it. Both set
+`WAD_SRCS=third_party/freedoom/0.13.0/freedoom1.wad`. All 452 normal
+build products matched in size and SHA-256, including the linked kernel,
+ISO, and three user executables. The 209,715,200-byte image has SHA-256
+`a0fc89698af3ee06423aae21db360c20238ab0ac431f1c68c0e7cca35a312995`.
+A four-CPU QEMU 10.2.1 run on a private copy of that image ran `ls`,
+mounted the ISO and saved a copy of its 22-byte test file. The saved
+file matched the fixture byte for byte.
+
 ## 2026-12-02 — Reserve executable memory while CupidC programs run
 
 The loader now reserves a fixed CupidC or CupidASM image until its owner

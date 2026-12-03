@@ -318,35 +318,35 @@ class BuildPublicationCases:
             audit = json.loads(output.read_text(encoding="utf-8"))
 
         c_ownership = audit["contracts"]["c_source_ownership"]
-        self.assertEqual(c_ownership["tracked_c_sources"], 17)
-        self.assertEqual(c_ownership["active_tracked_c_sources"], 0)
-        self.assertEqual(c_ownership["cupidc_owned_tracked_c_sources"], 0)
-        self.assertEqual(c_ownership["unreachable_tracked_c_sources"], 17)
+        self.assertEqual(c_ownership["tracked_c_sources"], 0)
         self.assertEqual(c_ownership["active"], [])
+        self.assertEqual(c_ownership["unreachable"], [])
+        renamed_sources = {
+            "bin/legacy/cupidc.cc": "historical_copy",
+            "bin/legacy/cupidc_lex.cc": "historical_copy",
+            "bin/legacy/cupidc_parse.cc": "historical_copy",
+            "bin/legacy/fat16.cc": "historical_copy",
+            "bin/legacy/fat16_vfs.cc": "historical_copy",
+            "bin/legacy/kernel.cc": "historical_copy",
+            "bin/legacy/terminal_app.cc": "historical_copy",
+            "kernel/core/scheduler.cc": "superseded",
+            "kernel/gui/notepad.cc": "superseded",
+            "kernel/gui/terminal_ansi.cc": "superseded",
+            "kernel/lang/cupidc_runtime.cc": "dormant",
+            "tests/kernel_exec_contract.cc": "host_fixture",
+            "tests/kernel_process_contract.cc": "host_fixture",
+            "tests/usb_interrupt_ownership_contract.cc": "host_fixture",
+            "tests/usb_msc_lifetime_contract.cc": "host_fixture",
+            "tests/usb_reconciliation_runtime.cc": "host_fixture",
+            "toolchain/tests/elf32_oracle.cc": "host_oracle",
+        }
+        unreachable_cupid_c = {
+            source["path"]: source["classification"]
+            for source in c_ownership["unreachable_cupid_c"]
+        }
         self.assertEqual(
-            {
-                source["path"]: source["classification"]
-                for source in c_ownership["unreachable"]
-            },
-            {
-                "bin/cupidc.c": "historical_copy",
-                "bin/cupidc_lex.c": "historical_copy",
-                "bin/cupidc_parse.c": "historical_copy",
-                "bin/fat16.c": "historical_copy",
-                "bin/fat16_vfs.c": "historical_copy",
-                "bin/kernel.c": "historical_copy",
-                "bin/terminal_app.c": "historical_copy",
-                "kernel/core/scheduler.c": "superseded",
-                "kernel/gui/notepad.c": "superseded",
-                "kernel/gui/terminal_ansi.c": "superseded",
-                "kernel/lang/cupidc_runtime.c": "dormant",
-                "tests/kernel_exec_contract.c": "host_fixture",
-                "tests/kernel_process_contract.c": "host_fixture",
-                "tests/usb_interrupt_ownership_contract.c": "host_fixture",
-                "tests/usb_msc_lifetime_contract.c": "host_fixture",
-                "tests/usb_reconciliation_runtime.c": "host_fixture",
-                "toolchain/tests/elf32_oracle.c": "host_oracle",
-            },
+            {path: unreachable_cupid_c[path] for path in renamed_sources},
+            renamed_sources,
         )
 
         root_transforms = audit["build"]["transforms"]
@@ -383,13 +383,13 @@ class BuildPublicationCases:
         )
         self.assertFalse(
             any(
-                "kernel/gui/terminal_ansi.c" in transform["inputs"]
+                "kernel/gui/terminal_ansi.cc" in transform["inputs"]
                 for transform in root_transforms
             )
         )
         terminal_ansi = {
             source["path"]: source for source in audit["unreachable_sources"]
-        }["kernel/gui/terminal_ansi.c"]
+        }["kernel/gui/terminal_ansi.cc"]
         self.assertEqual(
             {
                 key: terminal_ansi[key]
@@ -402,8 +402,8 @@ class BuildPublicationCases:
                 )
             },
             {
-                "path": "kernel/gui/terminal_ansi.c",
-                "language": "c",
+                "path": "kernel/gui/terminal_ansi.cc",
+                "language": "cupid_c",
                 "classification": "superseded",
                 "reason": "replaced by the recorded active implementation",
                 "relations": [

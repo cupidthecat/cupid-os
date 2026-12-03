@@ -1411,58 +1411,10 @@ checked-seed CupidC owns compilation. Hostbuild remains an optional oracle.
 ADR 0222 records the command, ADR 0223 records seed carriage, ADR 0224 records
 the first recipe transfer, and ADR 0371 records the direct transaction.
 
-A current extension inventory finds seventeen tracked `.c` files outside
-`TempleOS/`, with none in a supported transform:
-
-- Seven historical copies: `bin/cupidc.c`, `bin/cupidc_lex.c`,
-  `bin/cupidc_parse.c`, `bin/fat16.c`, `bin/fat16_vfs.c`, `bin/kernel.c`, and
-  `bin/terminal_app.c`.
-- Three superseded implementations: `kernel/core/scheduler.c`,
-  `kernel/gui/notepad.c`, and `kernel/gui/terminal_ansi.c`.
-- One dormant, unlinked runtime draft: `kernel/lang/cupidc_runtime.c`.
-- Five deliberate host test fixtures: `tests/kernel_exec_contract.c`,
-  `tests/kernel_process_contract.c`,
-  `tests/usb_interrupt_ownership_contract.c`,
-  `tests/usb_msc_lifetime_contract.c`,
-  and `tests/usb_reconciliation_runtime.c`.
-- One optional host oracle: `toolchain/tests/elf32_oracle.c`.
-
-The audit classifies the first seven as `historical_copy`, the next three as
-`superseded`, the runtime draft as `dormant`, the five native fixtures as
-`host_fixture`, and the optional compiler input as `host_oracle`. The stale
-Make recipe for `kernel/gui/terminal_ansi.c` has been removed. That source
-remains superseded by the linked `kernel/gui/ansi.cc` implementation.
-
-The native process contract compiles current `kernel/core/process.cc` beside
-`tests/kernel_process_contract.c`. The fixture supplies host-only adapters for
-the timer, GUI paint release, graphics ownership release, and icon callback
-drain. All 20 process cases pass. The combined native C evidence covers 56
-kernel, USB, and ELF32 oracle cases and passes without changing fixture
-language mode.
-
-The repository also tracks 414 `.cc` files outside `TempleOS/`. The active
-graph reaches 410 of them and four generated `.cc` sources, for 414 active
-Cupid C inputs. The generated sources are `kernel/cpu/ksyms_data.cc`,
-`kernel/util/bin_programs_gen.cc`, `kernel/util/demos_programs_gen.cc`, and
-`kernel/util/docs_programs_gen.cc`. The eleven legacy, superseded, or dormant
-files and six host inputs are intentionally unbootstrapped. Renaming a
-`bin/*.c` copy would activate it through the wildcard build inventory. Renaming
-a fixture would silently select C++ semantics and falsify its host-C ownership.
-A `.cc` rename follows a real CupidC build and behavior proof; it does not stand
-in for one. The audit rejects an active tracked `.c` source owned by CupidC,
-while preserving native C semantics for host fixtures. It also requires
-independent ownership evidence for active `.cc` sources. Direct checked compile
-and Toolchain contract edges prove 280 sources. An exact policy and CupidObj
-delivery edge prove the remaining 130 runtime sources. That policy keeps all
-seventeen residual `.c`
-paths and six unreachable `.cc` paths visible. The safe suffix-only rename
-set is empty. Every audit requires independent evidence for an active `.cc`,
-even if the audited tree has no policy. A nonproduction audit accepts policy,
-a recorded relation, or an explicit Make exclusion for an unreachable `.cc`.
-The complete production graph requires exact policy coverage, while a partial
-production view defers that census. ADR 0284 records the first direction, and
-ADR 0291 records the complete provenance boundary. No host dependency moves
-in this step.
+The host compiler remains optional for the kernel, USB and ELF32 oracle
+tests. These fixtures use `.cc` filenames and select C explicitly with
+`-x c`. The normal OS and user builds have no host C compile step.
+[Source suffix decision](../adr/0513-use-cc-for-retained-c-sources.md)
 
 CupidASM's `align` statement adds no host tool to that graph. The shared
 assembler computes raw padding from the absolute `ORG` address, records ELF32

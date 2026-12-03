@@ -22,6 +22,8 @@ class UsbInterruptOwnershipTests(unittest.TestCase):
                 "ownership.exe" if os.name == "nt" else "ownership"
             )
             command = compiler + [
+                "-x",
+                "c",
                 "-std=gnu11",
                 "-Wall",
                 "-Wextra",
@@ -30,7 +32,7 @@ class UsbInterruptOwnershipTests(unittest.TestCase):
                 "-Wsign-conversion",
                 f"-I{ROOT / 'kernel' / 'core'}",
                 f"-I{ROOT / 'kernel' / 'usb'}",
-                str(ROOT / "tests" / "usb_interrupt_ownership_contract.c"),
+                str(ROOT / "tests" / "usb_interrupt_ownership_contract.cc"),
                 "-o",
                 str(executable),
             ]

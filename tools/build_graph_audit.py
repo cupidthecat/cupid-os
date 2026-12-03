@@ -885,37 +885,37 @@ EXCLUDED_SOURCE_TREES = {".agents", ".git", "__pycache__", "build", "templeos"}
 # project-specific audit decisions explicit and validate the target against the
 # active graph before reporting one.
 KNOWN_SOURCE_RELATIONS = {
-    "bin/cupidc.c": ("historical_copy_of", "kernel/lang/cupidc.cc"),
-    "bin/cupidc_lex.c": ("historical_copy_of", "kernel/lang/cupidc_lex.cc"),
-    "bin/cupidc_parse.c": (
+    "bin/legacy/cupidc.cc": ("historical_copy_of", "kernel/lang/cupidc.cc"),
+    "bin/legacy/cupidc_lex.cc": ("historical_copy_of", "kernel/lang/cupidc_lex.cc"),
+    "bin/legacy/cupidc_parse.cc": (
         "historical_copy_of",
         "kernel/lang/cupidc_parse.cc",
     ),
-    "bin/fat16.c": ("historical_copy_of", "kernel/fs/fat16.cc"),
-    "bin/fat16_vfs.c": ("historical_copy_of", "kernel/fs/fat16_vfs.cc"),
-    "bin/kernel.c": ("historical_copy_of", "kernel/core/kernel.cc"),
-    "bin/terminal_app.c": ("historical_copy_of", "kernel/gui/terminal_app.cc"),
+    "bin/legacy/fat16.cc": ("historical_copy_of", "kernel/fs/fat16.cc"),
+    "bin/legacy/fat16_vfs.cc": ("historical_copy_of", "kernel/fs/fat16_vfs.cc"),
+    "bin/legacy/kernel.cc": ("historical_copy_of", "kernel/core/kernel.cc"),
+    "bin/legacy/terminal_app.cc": ("historical_copy_of", "kernel/gui/terminal_app.cc"),
     "demos/paint.cc": ("superseded_by", "bin/paint.cc"),
-    "kernel/core/scheduler.c": ("superseded_by", "kernel/core/process.cc"),
+    "kernel/core/scheduler.cc": ("superseded_by", "kernel/core/process.cc"),
     "kernel/core/scheduler.h": ("superseded_by", "kernel/core/process.h"),
-    "kernel/gui/notepad.c": ("superseded_by", "bin/notepad.cc"),
-    "kernel/gui/terminal_ansi.c": ("superseded_by", "kernel/gui/ansi.cc"),
+    "kernel/gui/notepad.cc": ("superseded_by", "bin/notepad.cc"),
+    "kernel/gui/terminal_ansi.cc": ("superseded_by", "kernel/gui/ansi.cc"),
 }
 
 KNOWN_UNREACHABLE_SOURCE_POLICIES = {
-    "kernel/lang/cupidc_runtime.c": (
+    "kernel/lang/cupidc_runtime.cc": (
         "dormant",
         "unlinked runtime draft outside the supported build roots",
     ),
-    "tests/kernel_exec_contract.c": (
+    "tests/kernel_exec_contract.cc": (
         "host_fixture",
         "native kernel behavior fixture compiled by the host test harness",
     ),
-    "tests/kernel_process_contract.c": (
+    "tests/kernel_process_contract.cc": (
         "host_fixture",
         "native kernel behavior fixture compiled by the host test harness",
     ),
-    "tests/usb_interrupt_ownership_contract.c": (
+    "tests/usb_interrupt_ownership_contract.cc": (
         "host_fixture",
         "native USB behavior fixture compiled by the host test harness",
     ),
@@ -923,11 +923,11 @@ KNOWN_UNREACHABLE_SOURCE_POLICIES = {
         "host_fixture",
         "native EHCI shutdown fixture compiled by the host test harness",
     ),
-    "tests/usb_msc_lifetime_contract.c": (
+    "tests/usb_msc_lifetime_contract.cc": (
         "host_fixture",
         "native USB behavior fixture compiled by the host test harness",
     ),
-    "tests/usb_reconciliation_runtime.c": (
+    "tests/usb_reconciliation_runtime.cc": (
         "host_fixture",
         "native USB behavior fixture compiled by the host test harness",
     ),
@@ -947,7 +947,7 @@ KNOWN_UNREACHABLE_SOURCE_POLICIES = {
         "host_fixture",
         "Linux harness for the opt-in freestanding compiler fixed-point test",
     ),
-    "toolchain/tests/elf32_oracle.c": (
+    "toolchain/tests/elf32_oracle.cc": (
         "host_oracle",
         "optional host compiler input for ELF32 reader comparison",
     ),

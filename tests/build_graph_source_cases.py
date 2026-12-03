@@ -175,7 +175,7 @@ class SourceInventoryCases:
                 "int current_compiler(void) { return 2; }\n",
             )
             _write(
-                root / "bin" / "cupidc.c",
+                root / "bin" / "legacy" / "cupidc.cc",
                 "int historical_compiler(void) { return 1; }\n",
             )
             for relative in (
@@ -206,7 +206,7 @@ class SourceInventoryCases:
             audit = json.loads(output.read_text(encoding="utf-8"))
             historical = {
                 entry["path"]: entry for entry in audit["unreachable_sources"]
-            }["bin/cupidc.c"]
+            }["bin/legacy/cupidc.cc"]
             self.assertEqual(historical["classification"], "historical_copy")
             self.assertEqual(
                 historical["relations"],
@@ -398,7 +398,7 @@ class SourceInventoryCases:
             )
             self.assertFalse(output.exists())
 
-    def test_inventory_classifies_residual_host_and_dormant_c_sources(self):
+    def test_inventory_classifies_unreachable_host_and_dormant_sources(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             _write(
@@ -416,17 +416,24 @@ class SourceInventoryCases:
             )
             _write(root / "active.c", "int active(void) { return 0; }\n")
             _write(
-                root / "kernel" / "lang" / "cupidc_runtime.c",
+                root / "kernel" / "lang" / "cupidc_runtime.cc",
                 "int dormant(void) { return 0; }\n",
             )
             _write(
-                root / "tests" / "usb_reconciliation_runtime.c",
+                root / "tests" / "usb_reconciliation_runtime.cc",
                 "int host_fixture(void) { return 0; }\n",
             )
             _write(
-                root / "toolchain" / "tests" / "elf32_oracle.c",
+                root / "toolchain" / "tests" / "elf32_oracle.cc",
                 "int host_oracle(void) { return 0; }\n",
             )
+
+            roles = {
+                "kernel/lang/cupidc_runtime.cc": "dormant",
+                "tests/usb_reconciliation_runtime.cc": "host_fixture",
+                "toolchain/tests/elf32_oracle.cc": "host_oracle",
+            }
+            _write_source_suffix_policy(root, unreachable_cupid_c_sources=roles)
 
             output = root / "audit.json"
             result = subprocess.run(
@@ -450,14 +457,7 @@ class SourceInventoryCases:
                 source["path"]: source["classification"]
                 for source in audit["unreachable_sources"]
             }
-            self.assertEqual(
-                unreachable,
-                {
-                    "kernel/lang/cupidc_runtime.c": "dormant",
-                    "tests/usb_reconciliation_runtime.c": "host_fixture",
-                    "toolchain/tests/elf32_oracle.c": "host_oracle",
-                },
-            )
+            self.assertEqual(unreachable, roles)
 
     def test_cupidc_owned_tracked_cc_source_passes_suffix_contract(self):
         with tempfile.TemporaryDirectory() as td:

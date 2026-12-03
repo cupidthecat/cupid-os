@@ -64,10 +64,10 @@ object bytes.
 
 ## Retained sources
 
-The audit classifies `bin/cupidc_parse.c` as historical, `bin/old_cc2_single.cc`
-as excluded and `kernel/gui/notepad.c` as superseded. All active C
-translation units use `.cc`. The remaining `.c` files are historical
-sources or hosted test inputs. Check their references before moving them.
+Historical program copies live under `bin/legacy/`, outside the install
+glob. The audit also lists the excluded `bin/old_cc2_single.cc` and the
+superseded `kernel/gui/notepad.cc`. Hosted tests use `.cc` and select C mode
+explicitly.
 
 ## Production compiler and linker tests
 

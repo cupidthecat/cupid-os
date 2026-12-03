@@ -184,15 +184,15 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bin/browser/gen_css_properties.h` | `c_header` | `not_reached` | 1302 | not reachable from the supported Make target or include closure |
 | `bin/browser/gen_media_features.h` | `c_header` | `not_reached` | 50 | not reachable from the supported Make target or include closure |
 | `bin/build.cup` | `cupid_script` | `not_reached` | 46 | not reachable from the supported Make target or include closure |
-| `bin/cupidc.c` | `c` | `historical_copy` | 1959 | historical_copy_of: `kernel/lang/cupidc.cc` |
-| `bin/cupidc_lex.c` | `c` | `historical_copy` | 647 | historical_copy_of: `kernel/lang/cupidc_lex.cc` |
-| `bin/cupidc_parse.c` | `c` | `historical_copy` | 4111 | historical_copy_of: `kernel/lang/cupidc_parse.cc` |
-| `bin/fat16.c` | `c` | `historical_copy` | 1468 | historical_copy_of: `kernel/fs/fat16.cc` |
-| `bin/fat16_vfs.c` | `c` | `historical_copy` | 423 | historical_copy_of: `kernel/fs/fat16_vfs.cc` |
-| `bin/kernel.c` | `c` | `historical_copy` | 719 | historical_copy_of: `kernel/core/kernel.cc` |
+| `bin/legacy/cupidc.cc` | `cupid_c` | `historical_copy` | 1959 | historical_copy_of: `kernel/lang/cupidc.cc` |
+| `bin/legacy/cupidc_lex.cc` | `cupid_c` | `historical_copy` | 647 | historical_copy_of: `kernel/lang/cupidc_lex.cc` |
+| `bin/legacy/cupidc_parse.cc` | `cupid_c` | `historical_copy` | 4111 | historical_copy_of: `kernel/lang/cupidc_parse.cc` |
+| `bin/legacy/fat16.cc` | `cupid_c` | `historical_copy` | 1468 | historical_copy_of: `kernel/fs/fat16.cc` |
+| `bin/legacy/fat16_vfs.cc` | `cupid_c` | `historical_copy` | 423 | historical_copy_of: `kernel/fs/fat16_vfs.cc` |
+| `bin/legacy/kernel.cc` | `cupid_c` | `historical_copy` | 719 | historical_copy_of: `kernel/core/kernel.cc` |
+| `bin/legacy/terminal_app.cc` | `cupid_c` | `historical_copy` | 318 | historical_copy_of: `kernel/gui/terminal_app.cc` |
 | `bin/old_cc2.cc` | `cupid_c` | `explicitly_excluded` | 2 | listed in a Make filter-out expression |
 | `bin/old_cc2_single.cc` | `cupid_c` | `explicitly_excluded` | 8238 | listed in a Make filter-out expression |
-| `bin/terminal_app.c` | `c` | `historical_copy` | 318 | historical_copy_of: `kernel/gui/terminal_app.cc` |
 | `bootstrap/guest/cupidasm_guest.cc` | `cupid_c` | `not_reached` | 93 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidbuild_guest.cc` | `cupid_c` | `not_reached` | 165 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidbuild_kernel.cc` | `cupid_c` | `not_reached` | 190 | not reachable from the supported Make target or include closure |
@@ -218,21 +218,21 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 3 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 230 | not reachable from the supported Make target or include closure |
 | `demos/paint.cc` | `cupid_c` | `superseded` | 629 | superseded_by: `bin/paint.cc` |
-| `kernel/core/scheduler.c` | `c` | `superseded` | 154 | superseded_by: `kernel/core/process.cc` |
-| `kernel/gui/notepad.c` | `c` | `superseded` | 5683 | superseded_by: `bin/notepad.cc` |
-| `kernel/gui/terminal_ansi.c` | `c` | `superseded` | 285 | superseded_by: `kernel/gui/ansi.cc` |
-| `kernel/lang/cupidc_runtime.c` | `c` | `dormant` | 284 | unlinked runtime draft outside the supported build roots |
+| `kernel/core/scheduler.cc` | `cupid_c` | `superseded` | 154 | superseded_by: `kernel/core/process.cc` |
+| `kernel/gui/notepad.cc` | `cupid_c` | `superseded` | 5683 | superseded_by: `bin/notepad.cc` |
+| `kernel/gui/terminal_ansi.cc` | `cupid_c` | `superseded` | 285 | superseded_by: `kernel/gui/ansi.cc` |
+| `kernel/lang/cupidc_runtime.cc` | `cupid_c` | `dormant` | 284 | unlinked runtime draft outside the supported build roots |
 | `tests/fixtures/ed/commands.cc` | `cupid_c` | `not_reached` | 68 | not reachable from the supported Make target or include closure |
 | `tests/fixtures/notepad/document.cc` | `cupid_c` | `not_reached` | 85 | not reachable from the supported Make target or include closure |
 | `tests/kernel_contract_support/percpu.h` | `c_header` | `not_reached` | 43 | not reachable from the supported Make target or include closure |
-| `tests/kernel_exec_contract.c` | `c` | `host_fixture` | 681 | native kernel behavior fixture compiled by the host test harness |
-| `tests/kernel_process_contract.c` | `c` | `host_fixture` | 1148 | native kernel behavior fixture compiled by the host test harness |
+| `tests/kernel_exec_contract.cc` | `cupid_c` | `host_fixture` | 681 | native kernel behavior fixture compiled by the host test harness |
+| `tests/kernel_process_contract.cc` | `cupid_c` | `host_fixture` | 1148 | native kernel behavior fixture compiled by the host test harness |
 | `tests/support/windows_i386_oracle.cc` | `cupid_c` | `not_reached` | 181 | not reachable from the supported Make target or include closure |
 | `tests/support/windows_i386_stack.S` | `assembly` | `not_reached` | 19 | not reachable from the supported Make target or include closure |
 | `tests/usb_ehci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 212 | native EHCI shutdown fixture compiled by the host test harness |
-| `tests/usb_interrupt_ownership_contract.c` | `c` | `host_fixture` | 50 | native USB behavior fixture compiled by the host test harness |
-| `tests/usb_msc_lifetime_contract.c` | `c` | `host_fixture` | 150 | native USB behavior fixture compiled by the host test harness |
-| `tests/usb_reconciliation_runtime.c` | `c` | `host_fixture` | 728 | native USB behavior fixture compiled by the host test harness |
+| `tests/usb_interrupt_ownership_contract.cc` | `cupid_c` | `host_fixture` | 50 | native USB behavior fixture compiled by the host test harness |
+| `tests/usb_msc_lifetime_contract.cc` | `cupid_c` | `host_fixture` | 150 | native USB behavior fixture compiled by the host test harness |
+| `tests/usb_reconciliation_runtime.cc` | `cupid_c` | `host_fixture` | 728 | native USB behavior fixture compiled by the host test harness |
 | `toolchain/native_utf8.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |
 | `toolchain/native_utf8_entry.cc` | `cupid_c` | `not_reached` | 28 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/artifact_size_policy_contract.cc` | `cupid_c` | `not_reached` | 97 | not reachable from the supported Make target or include closure |
@@ -267,7 +267,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/tests/cupidobj_disk_stream_contract.cc` | `cupid_c` | `not_reached` | 531 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/disk_image_contract.cc` | `cupid_c` | `not_reached` | 142 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/disk_stage_contract.cc` | `cupid_c` | `not_reached` | 208 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/elf32_oracle.c` | `c` | `host_oracle` | 8 | optional host compiler input for ELF32 reader comparison |
+| `toolchain/tests/elf32_oracle.cc` | `cupid_c` | `host_oracle` | 8 | optional host compiler input for ELF32 reader comparison |
 | `toolchain/tests/fat16_allocation_contract.cc` | `cupid_c` | `not_reached` | 233 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/fat16_names_contract.cc` | `cupid_c` | `not_reached` | 87 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/fat16_stage_contract.cc` | `cupid_c` | `not_reached` | 156 | not reachable from the supported Make target or include closure |
@@ -304,7 +304,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 794 source files; max conditional depth 0 |
 | `c_preprocessor_pragmas` | `pass` | 6 pragmas (2 once, 2 pack pushes, 2 pack pops); pack balanced: yes; max pack depth 1 |
 | `c_preprocessor_translation_units` | `pass` | 428 tracked + 4 generated translation units (KERNEL_I386=156, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=108, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=59, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 24 include-only, 4 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |
-| `c_source_ownership` | `pass` | 17 tracked .c sources; 0 active; 0 owned by CupidC; 17 unreachable; 515 tracked .cc sources; 434 active with independent CupidC evidence; 81 unreachable |
+| `c_source_ownership` | `pass` | 0 tracked .c sources; 0 active; 0 owned by CupidC; 0 unreachable; 532 tracked .cc sources; 434 active with independent CupidC evidence; 98 unreachable |
 | `cupid_toolchain_fixed_point` | `pass` | 44 tool C sources (43 strict, 1 GNU); 6 tools (cupidasm=8, cupiddis=8, cupidld=7, cupidobj=8, cupidc=12, cupidbuild=30); 44 C objects and 1 startup object compared across stages; 6 tool images; 73 success and 66 failure cases; i386-linux |
 
 ## Interpretation limits

@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests" / "usb_reconciliation_runtime.c"
+FIXTURE = ROOT / "tests" / "usb_reconciliation_runtime.cc"
 
 
 class UsbReconciliationRuntimeTests(unittest.TestCase):
@@ -22,6 +22,8 @@ class UsbReconciliationRuntimeTests(unittest.TestCase):
                     executable = executable.with_suffix(".exe")
             command = [
                 compiler,
+                "-x",
+                "c",
                 "-std=gnu11",
                 "-Wall",
                 "-Wextra",

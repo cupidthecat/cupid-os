@@ -212,7 +212,9 @@ class ToolchainElf32ContractTests(unittest.TestCase):
                     "-fno-asynchronous-unwind-tables",
                     "-fno-unwind-tables",
                     "-c",
-                    str(TOOLCHAIN_ROOT / "tests" / "elf32_oracle.c"),
+                    "-x",
+                    "c",
+                    str(TOOLCHAIN_ROOT / "tests" / "elf32_oracle.cc"),
                     "-o",
                     str(output),
                 ]

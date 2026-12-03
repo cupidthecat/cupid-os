@@ -1032,22 +1032,12 @@ root Make database also omits the unused `FAT_OFFSET_BYTES` variable. Live
 image recipes pass `FAT_START_LBA` to the hostbuild interface. These Make
 contracts change no Cupid capability, ownership count, or output transform.
 
-The `c_source_ownership` audit contract enforces the source suffix at the
-checked graph boundary. An active tracked `.c` source may remain host-owned,
-but CupidC ownership requires `.cc` plus independent evidence. Checked compile
-and Toolchain contract edges prove 280 active sources. A reviewed policy names
-the other 130 active sources delivered as text by CupidObj. The same policy
-locks seventeen unreachable `.c` files and six unreachable `.cc` files. A
-host-owned or inactive source cannot change its reported owner by changing its
-suffix. No audit mode derives active ownership from `.cc`, including a tree
-without the repository policy. A nonproduction audit accepts policy, a recorded
-source relation, or a Make exclusion for an unreachable `.cc`. The complete
-production graph requires exact policy coverage; a partial production view
-defers that census. ADR 0284 records the `.c` rejection, and ADR 0291 records
-the complete two-way contract.
-The five fixture paths and the oracle retain native C semantics. Their combined
-kernel, USB, and ELF32 evidence passes all 56 cases after the process fixture
-adopted the four current cleanup and time adapters.
+The `c_source_ownership` audit checks that each active `.cc` source has a
+checked compile or Toolchain contract edge, or an approved CupidObj
+source-delivery edge. The full graph also checks the inventory of
+unreachable sources. Historical sources and hosted C fixtures use the
+same suffix with separate audit roles. The fixture drivers select C
+with `-x c`. [Source suffix decision](../adr/0513-use-cc-for-retained-c-sources.md)
 
 The last published inventory counts 646 direct designated initializers across 19
 files.

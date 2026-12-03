@@ -1250,24 +1250,12 @@ image, stages the frozen files, extends the candidate, and rechecks the seed,
 inputs, and live output. A cross-process lock and atomic replacement protect
 the published image. ADR 0238 records the production boundary.
 
-All seventeen tracked `.c` files outside `TempleOS/` are outside supported
-transforms. The machine-readable census records seven historical copies, three
-superseded implementations, one dormant runtime draft, five native host test
-fixtures, and one optional host oracle. No active Cupid-built source needs a
-`.cc` rename. Renaming a `bin/*.c` copy would activate it through the wildcard
-build inventory, while renaming a host fixture would silently select C++
-semantics. The build audit rejects an active tracked `.c` source if the graph
-assigns it to CupidC, and it does not treat `.cc` as proof of the reverse
-claim. Checked compile or Toolchain contract edges prove 280 active sources.
-An exact policy records the other 130 source-text deliveries, all seventeen
-residual `.c` paths, and the six unreachable `.cc` paths. A `.cc` rename
-still follows a checked build and behavior proof. Active evidence is mandatory
-in every audit, including trees without a policy file. A nonproduction audit
-accepts policy, a recorded source relation, or an explicit Make exclusion for
-an unreachable `.cc`. The complete production graph requires exact policy
-coverage, while a partial production view defers that census. The safe
-suffix-only rename set is empty. ADR 0284 records the first gate, and ADR 0291
-records the independent provenance contract.
+All project C sources now use `.cc`. The seventeen final renames cover
+inactive code and hosted tests. Seven historical program copies moved to
+`bin/legacy/`, outside the installation glob. The five host fixtures and
+ELF32 oracle use explicit C mode. The audit lists all seventeen under
+unreachable sources and still requires independent evidence for every active
+`.cc` owner. [Source suffix decision](../adr/0513-use-cc-for-retained-c-sources.md)
 
 Checked-seed CupidC represents GNU `returns_twice` and preserves live operands
 across supported direct calls. It rejects marked-function pointer conversion

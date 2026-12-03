@@ -125,7 +125,7 @@ class KernelContractCase(unittest.TestCase):
 
 class KernelElfLoaderContractTests(KernelContractCase):
     production_source = Path("kernel/lang/exec.cc")
-    contract_source = Path("tests/kernel_exec_contract.c")
+    contract_source = Path("tests/kernel_exec_contract.cc")
 
     def test_valid_external_image_is_staged_loaded_and_published(self):
         self.run_contract("valid-external")
@@ -190,7 +190,7 @@ class KernelElfLoaderContractTests(KernelContractCase):
 
 class KernelProcessImageContractTests(KernelContractCase):
     production_source = Path("kernel/core/process.cc")
-    contract_source = Path("tests/kernel_process_contract.c")
+    contract_source = Path("tests/kernel_process_contract.cc")
     extra_includes = ["tests/kernel_contract_support"]
 
     def test_external_image_claim_is_exclusive_until_discarded(self):
