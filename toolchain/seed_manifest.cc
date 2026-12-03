@@ -1723,35 +1723,6 @@ int cupid_seed_manifest_validate_release(const unsigned char *release_bytes, siz
                                                 error, error_capacity, &release);
 }
 
-int cupid_seed_elf32_profile_valid(const ctool_elf32_object_t *object) {
-    const ctool_u32 expected_entry = 0x08048000u;
-    ctool_u32 index;
-    int entry_in_code = 0;
-    if (object == NULL || object->file_type != CTOOL_ELF32_ET_EXEC ||
-        object->entry_point != expected_entry || object->program_headers == NULL) {
-        return 0;
-    }
-    for (index = 0u; index < object->program_header_count; index++) {
-        const ctool_elf32_program_header_t *header = &object->program_headers[index];
-        if (header->type == CTOOL_ELF32_PT_DYNAMIC || header->type == CTOOL_ELF32_PT_INTERP) {
-            return 0;
-        }
-        if (header->type != CTOOL_ELF32_PT_LOAD) {
-            continue;
-        }
-        if ((header->flags & (CTOOL_ELF32_PF_W | CTOOL_ELF32_PF_X)) ==
-            (CTOOL_ELF32_PF_W | CTOOL_ELF32_PF_X)) {
-            return 0;
-        }
-        if ((header->flags & CTOOL_ELF32_PF_X) != 0u &&
-            expected_entry >= header->virtual_address &&
-            expected_entry - header->virtual_address < header->file_size) {
-            entry_in_code = 1;
-        }
-    }
-    return entry_in_code;
-}
-
 int cupid_seed_pair_validate(const unsigned char *release_bytes, size_t release_size,
                              const unsigned char *linux_bytes, size_t linux_size,
                              const unsigned char *windows_bytes, size_t windows_size, char *error,

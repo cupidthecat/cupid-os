@@ -4,9 +4,8 @@
 #include <string.h>
 
 #ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
-#include "../ctool_host.h"
+#include "../cupidbuild.h"
 #include "../cupidbuild_host.h"
-#include "../elf32.h"
 #include "../seed_manifest.h"
 #include "../seed_release.h"
 #endif
@@ -63,13 +62,13 @@ static const unsigned char manifest_author_request_magic[8] = {'C', 'U', 'P', 'M
                                                                'A', 'N', '4', 0};
 static const unsigned char manifest_captured_author_magic[8] = {'C', 'U', 'P', 'M',
                                                                 'A', 'N', '5', 0};
-static const char manifest_report_schema[] = "cupid.toolchain-manifest-verification.v1";
 #endif
 
 static const unsigned char manifest_request_magic[8] = {'C', 'U', 'P', 'M', 'A', 'N', '2', 0};
 static const unsigned char manifest_captured_check_magic[8] = {'C', 'U', 'P', 'M',
                                                                'A', 'N', '6', 0};
 static const char manifest_schema[] = "cupid.toolchain-contracts.v3";
+static const char manifest_report_schema[] = "cupid.toolchain-manifest-verification.v1";
 
 #define MANIFEST_ARTIFACT_COUNT 22u
 #define MANIFEST_INPUT_LIMIT 256u
@@ -2805,16 +2804,15 @@ cleanup:
 }
 
 static int manifest_live_tool(error_context_t *context, cupidbuild_host_observer_t *observer,
-                              const char *path, const cupid_seed_manifest_artifact_t *artifact) {
+                              const char *path, const cupid_seed_manifest_artifact_t *artifact,
+                              size_t artifact_index) {
     unsigned char *bytes;
     uint64_t size;
     char digest[65];
-    ctool_host_adapter_t adapter;
-    ctool_job_config_t config;
-    ctool_job_t *job;
-    ctool_source_t source;
-    ctool_elf32_object_t object;
     int valid;
+    if (artifact->size > MANIFEST_LIVE_METADATA_LIMIT) {
+        return cupid_contract_set_error(context, "live seed executable profile differs");
+    }
     if (!cupidbuild_host_observer_file(observer, path, artifact->size, &bytes, &size)) {
         return cupid_contract_set_error(context, cupidbuild_host_observer_error(observer));
     }
@@ -2823,20 +2821,8 @@ static int manifest_live_tool(error_context_t *context, cupidbuild_host_observer
         free(bytes);
         return cupid_contract_set_error(context, "live seed artifact differs from the reviewed release");
     }
-    if (ctool_host_adapter_init(&adapter, ".") != CTOOL_OK) {
-        free(bytes);
-        return cupid_contract_set_error(context, "cannot initialize the seed executable reader");
-    }
-    config = ctool_host_job_config(&adapter, ctool_default_limits());
-    if (ctool_job_open(&config, &job) != CTOOL_OK) {
-        free(bytes);
-        return cupid_contract_set_error(context, "cannot open the seed executable reader");
-    }
-    source.path.text = ctool_string("/checked-seed-tool");
-    source.contents = ctool_bytes(bytes, (ctool_u32)size);
-    valid = ctool_elf32_read(job, &source, &object) == CTOOL_OK &&
-            cupid_seed_elf32_profile_valid(&object);
-    ctool_job_close(job);
+    valid = cupidbuild_validate_seed_image_bytes(bytes, (size_t)size, CUPIDBUILD_SEED_ELF32,
+                                                 artifact_index, 1, 0);
     free(bytes);
     if (!valid) {
         return cupid_contract_set_error(context, "live seed executable profile differs");
@@ -2878,7 +2864,7 @@ static int manifest_live_seed(error_context_t *context, cupidbuild_host_observer
         const cupid_seed_manifest_artifact_t *artifact = &seed->artifacts[index];
         char path[MANIFEST_LIVE_PATH_SIZE];
         if (!manifest_live_join(context, directory, artifact->file, path) ||
-            !manifest_live_tool(context, observer, path, artifact)) {
+            !manifest_live_tool(context, observer, path, artifact, index)) {
             return 0;
         }
     }
@@ -2993,6 +2979,31 @@ cleanup:
     return ok;
 }
 #endif
+
+int cupid_toolchain_manifest_format_report(const cupid_toolchain_manifest_result_t *result,
+                                           char *output, size_t capacity) {
+    int count;
+    if (output == NULL || capacity == 0u) {
+        return 0;
+    }
+    output[0] = '\0';
+    if (result == NULL) {
+        return 0;
+    }
+    count = snprintf(output, capacity,
+                     "{\"artifact_count\":%u,\"artifact_total_bytes\":%llu,"
+                     "\"bootstrap_source_input_count\":%u,\"input_count\":%u,"
+                     "\"schema\":\"%s\"}\n",
+                     (unsigned int)result->artifact_count,
+                     (unsigned long long)result->artifact_total_bytes,
+                     (unsigned int)result->bootstrap_source_input_count,
+                     (unsigned int)result->input_count, manifest_report_schema);
+    if (count < 0 || (size_t)count >= capacity) {
+        output[0] = '\0';
+        return 0;
+    }
+    return 1;
+}
 
 #ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY
 static int manifest_author_read_observation(error_context_t *context, binary_reader_t *reader,
@@ -3538,13 +3549,13 @@ static int manifest_run_author(error_context_t *context, const char *path) {
 }
 
 static int manifest_print_check(const cupid_toolchain_manifest_result_t *result) {
-    return printf("{\"artifact_count\":%u,\"artifact_total_bytes\":%llu,"
-                  "\"bootstrap_source_input_count\":%u,\"input_count\":%u,"
-                  "\"schema\":\"%s\"}\n",
-                  (unsigned int)result->artifact_count,
-                  (unsigned long long)result->artifact_total_bytes,
-                  (unsigned int)result->bootstrap_source_input_count,
-                  (unsigned int)result->input_count, manifest_report_schema) < 0;
+    char report[CUPID_TOOLCHAIN_MANIFEST_REPORT_BYTES];
+    if (!cupid_toolchain_manifest_format_report(result, report, sizeof(report)) ||
+        fputs(report, stdout) < 0 || fflush(stdout) != 0) {
+        (void)fprintf(stderr, "Cupid Toolchain manifest contract failed: cannot write report\n");
+        return 1;
+    }
+    return 0;
 }
 
 static int manifest_run_check(error_context_t *context, const char *path) {

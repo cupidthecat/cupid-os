@@ -111,18 +111,27 @@ class SeedBehaviorReleaseTests(unittest.TestCase):
         request = self.request()
         for index in range(2):
             stage = self.stages[index]
+            stage_name = ("stage three", "stage four")[index]
+            stage_argument = ("stage_three", "stage_four")[index]
             original = stage.tools["cupidobj"].read_bytes()
             stage.tools["cupidobj"].write_bytes(b"different actual tool")
-            with self.subTest(stage=index, mutation="bytes"), self.assertRaisesRegex(
-                    seed.BootstrapError, "stage tools differ"):
-                self.authorize(request)
+            with self.subTest(stage=stage_name, mutation="bytes"):
+                with self.assertRaisesRegex(seed.BootstrapError, "stage tools differ") as raised:
+                    self.authorize(request)
+                self.assertIn(f"{stage_name} elf32", str(raised.exception))
+                self.assertIn("changed cupidobj", str(raised.exception))
             stage.tools["cupidobj"].write_bytes(original)
-            for tools in ({key: value for key, value in stage.tools.items() if key != "cupidobj"},
-                          {**stage.tools, "extra": stage.tools["cupidobj"]}):
-                with self.subTest(stage=index, mutation="membership"), self.assertRaisesRegex(
-                        seed.BootstrapError, "stage tools differ"):
-                    self.authorize(request, **{("stage_three" if index == 0 else "stage_four"):
-                                               seed.Stage(stage.objects, tools)})
+            membership_changes = (
+                ({key: value for key, value in stage.tools.items() if key != "cupidobj"},
+                 "missing cupidobj"),
+                ({**stage.tools, "extra": stage.tools["cupidobj"]}, "unexpected extra"),
+            )
+            for tools, diagnostic in membership_changes:
+                with self.subTest(stage=stage_name, diagnostic=diagnostic):
+                    with self.assertRaisesRegex(seed.BootstrapError, "stage tools differ") as raised:
+                        self.authorize(request, **{stage_argument: seed.Stage(stage.objects, tools)})
+                    self.assertIn(f"{stage_name} elf32", str(raised.exception))
+                    self.assertIn(diagnostic, str(raised.exception))
         self.authorize(request)
 
     def test_seed_selection_format_and_plan_cannot_change(self):

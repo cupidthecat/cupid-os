@@ -438,10 +438,18 @@ class SeedBehaviorRequest:
             raise seed.BootstrapError("behavior seed plan differs from reviewed cohort")
         expected = {row["name"]: {"size": row["size"], "sha256": row["sha256"]}
                     for row in identity["artifacts"] if row["format"] == format_name}
-        for stage in (stage_three, stage_four):
+        for stage_name, stage in (("stage three", stage_three), ("stage four", stage_four)):
             actual = {role: _identity(_regular_bytes(path)) for role, path in stage.tools.items()}
             if actual != expected:
-                raise seed.BootstrapError("behavior stage tools differ from reviewed seed cohort")
+                missing = [f"missing {role}" for role in sorted(expected.keys() - actual.keys())]
+                unexpected = [f"unexpected {role}" for role in sorted(actual.keys() - expected.keys())]
+                changed = [f"changed {role}" for role in sorted(actual.keys() & expected.keys())
+                           if actual[role] != expected[role]]
+                details = ", ".join(missing + unexpected + changed)
+                raise seed.BootstrapError(
+                    f"behavior stage tools differ from reviewed seed cohort "
+                    f"({stage_name} {format_name}, {details})"
+                )
         return BehaviorRelease(self.payload, identity, format_name, self.linux_plan_bytes)
 
 

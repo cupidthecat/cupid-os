@@ -1132,8 +1132,15 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
 
 
 class ToolchainManifestLiveObserverTests(unittest.TestCase):
+    uses_cupidbuild = False
+
     @classmethod
     def setUpClass(cls):
+        cupidbuild = os.environ.get("CUPIDBUILD_SDK_PROGRAM")
+        if cupidbuild:
+            cls.program = Path(cupidbuild).resolve(strict=True)
+            cls.uses_cupidbuild = True
+            return
         configured = os.environ.get("CUPID_MANIFEST_LIVE_PROGRAM")
         if configured:
             cls.program = Path(configured).resolve(strict=True)
@@ -1144,12 +1151,14 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         if os.environ.get("CUPID_MANIFEST_LIVE_CHECKED") == "1":
             from tests.cupidbuild_observer_build import build_checked_observer
 
-            cls.program = directory / ("manifest.exe" if os.name == "nt" else "manifest.elf")
+            cls.program = directory / ("cupidbuild.exe" if os.name == "nt" else "cupidbuild.elf")
+            cls.uses_cupidbuild = True
             seeds = build_checked_observer(directory / "source", cls.program, [
                 {"name": "manifest", "path": "/toolchain/tests/toolchain_manifest_contract.cc",
-                 "definitions": ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1"], "gnu_extensions": False},
-            ], extra_roles=("contract_parse_internal", "ctool", "ctool_host", "elf32",
-                            "seed_manifest", "seed_release"))
+                 "definitions": ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1",
+                                 "CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1"],
+                 "gnu_extensions": False},
+            ], cupidbuild=True)
             cls.addClassCleanup(bootstrap_toolchain.require_live_seed_inputs, *seeds)
         else:
             cls.program = _build_contract(directory, live_observer=True)
@@ -1179,9 +1188,14 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.copy_files(set(self.manifest["inputs"]) | set(self.manifest["bootstrap"]["source_inputs"]["files"]))
 
     def check_live(self, output="sdk", release=None):
-        arguments = [self.program, "check-live", self.root, output]
-        if release is not None:
-            arguments.append(release)
+        if self.uses_cupidbuild:
+            arguments = [self.program, "verify-sdk", "--root", self.root, "--output", output]
+            if release is not None:
+                arguments.extend(("--seed-release", release))
+        else:
+            arguments = [self.program, "check-live", self.root, output]
+            if release is not None:
+                arguments.append(release)
         return subprocess.run(
             arguments, capture_output=True, text=True, timeout=60,
         )
@@ -1191,7 +1205,30 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         expected = _expected_report()
         expected.update(bootstrap_source_input_count=139, input_count=125)
-        self.assertEqual(json.loads(result.stdout), expected)
+        self.assertEqual(result.stdout, json.dumps(expected, separators=(",", ":"), sort_keys=True) + "\n")
+
+    def test_cupidbuild_rejects_invalid_sdk_arguments(self):
+        if not self.uses_cupidbuild:
+            self.skipTest("exercises the CupidBuild CLI")
+        for options in (("--root", self.root), ("--output", "sdk"),
+                        ("--root", self.root, "--output"),
+                        ("--root", self.root, "--output", "sdk", "--output", "sdk"),
+                        ("--root", self.root, "--output", "sdk", "--seed-release", ""),
+                        ("--root", self.root, "--output", "sdk", "--unknown")):
+            with self.subTest(options=options):
+                result = subprocess.run([self.program, "verify-sdk", *options],
+                                        capture_output=True, text=True, timeout=60)
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+                self.assertIn("cupidbuild verify-sdk", result.stderr)
+
+    def test_cupidbuild_accepts_a_unicode_repository_root(self):
+        if not self.uses_cupidbuild:
+            self.skipTest("exercises the CupidBuild CLI")
+        unicode_root = self.root.with_name("Cupid café 漢字")
+        self.root.rename(unicode_root)
+        self.root = unicode_root
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
 
     def test_checks_explicit_alias_and_long_path_profiles(self):
         for long_paths in (False, True):

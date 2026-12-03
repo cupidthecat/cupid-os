@@ -648,8 +648,39 @@ int cupidbuild_validate_seed_image_bytes(const unsigned char *bytes, size_t size
         }
     } else {
         ctool_elf32_object_t object;
-        valid = ctool_elf32_read(job, &source, &object) == CTOOL_OK &&
-                cupid_seed_elf32_profile_valid(&object);
+        ctool_u32 index;
+        ctool_u32 load_count = 0u;
+        int entry_in_code = 0;
+        if (ctool_elf32_read(job, &source, &object) == CTOOL_OK &&
+            object.file_type == CTOOL_ELF32_ET_EXEC && object.entry_point == 0x08048000u &&
+            object.program_header_count != 0u) {
+            valid = 1;
+            for (index = 0u; index < object.program_header_count; index++) {
+                const ctool_elf32_program_header_t *header = &object.program_headers[index];
+                if (header->type == CTOOL_ELF32_PT_DYNAMIC ||
+                    header->type == CTOOL_ELF32_PT_INTERP) {
+                    valid = 0;
+                    break;
+                }
+                if (header->type != CTOOL_ELF32_PT_LOAD) {
+                    continue;
+                }
+                load_count++;
+                if ((header->flags & (CTOOL_ELF32_PF_W | CTOOL_ELF32_PF_X)) ==
+                    (CTOOL_ELF32_PF_W | CTOOL_ELF32_PF_X)) {
+                    valid = 0;
+                    break;
+                }
+                if ((header->flags & CTOOL_ELF32_PF_X) != 0u &&
+                    object.entry_point >= header->virtual_address &&
+                    object.entry_point - header->virtual_address < header->file_size) {
+                    entry_in_code = 1;
+                }
+            }
+            if (load_count == 0u || entry_in_code == 0) {
+                valid = 0;
+            }
+        }
     }
     ctool_job_close(job);
     return valid;

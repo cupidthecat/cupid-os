@@ -9,6 +9,10 @@
 #include "cupidbuild_iso_publication.h"
 #include "cupidbuild_user_abi.h"
 
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+#include "contract_parse_internal.h"
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,6 +54,10 @@ static void cupidbuild_usage(FILE *stream) {
                           "--seed-manifest LINUX_MANIFEST "
                           "[--checked-manifest WINDOWS_MANIFEST --execution-manifest MANIFEST]\n"
                           "       cupidbuild verify-user-abi --root ROOT\n"
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+                          "       cupidbuild verify-sdk --root ROOT --output DIRECTORY "
+                          "[--seed-release RELEASE]\n"
+#endif
                           "       cupidbuild publish-iso-fixture --root ROOT --manifest MANIFEST "
                           "--fixtures DIRECTORY --output OUTPUT --linux-manifest MANIFEST "
                           "--windows-manifest MANIFEST --seed-release RELEASE\n"
@@ -257,6 +265,44 @@ static int cupidbuild_user_abi_command(int argc, char **argv) {
     return 0;
 }
 
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+static int cupidbuild_sdk_command(int argc, char **argv) {
+    const char *root = NULL;
+    const char *output = NULL;
+    const char *release = NULL;
+    cupid_toolchain_manifest_result_t result;
+    char error[512];
+    char report[CUPID_TOOLCHAIN_MANIFEST_REPORT_BYTES];
+    int index;
+    for (index = 2; index < argc; index++) {
+        int found = cupidbuild_take_value(argc, argv, &index, "--root", &root);
+        if (found == 0)
+            found = cupidbuild_take_value(argc, argv, &index, "--output", &output);
+        if (found == 0)
+            found = cupidbuild_take_value(argc, argv, &index, "--seed-release", &release);
+        if (found != 1) {
+            cupidbuild_usage(stderr);
+            return 2;
+        }
+    }
+    if (root == NULL || root[0] == '\0' || output == NULL || output[0] == '\0' ||
+        (release != NULL && release[0] == '\0')) {
+        cupidbuild_usage(stderr);
+        return 2;
+    }
+    if (!cupid_toolchain_manifest_check_live(root, output, release, &result, error, sizeof(error))) {
+        (void)fprintf(stderr, "Cupid SDK verification failed: %s\n", error);
+        return 1;
+    }
+    if (!cupid_toolchain_manifest_format_report(&result, report, sizeof(report)) ||
+        fputs(report, stdout) < 0 || fflush(stdout) != 0) {
+        (void)fprintf(stderr, "Cupid SDK verification failed: cannot write report\n");
+        return 1;
+    }
+    return 0;
+}
+#endif
+
 static int cupidbuild_parse_timeout(const char *text, unsigned int *seconds_out) {
     unsigned int value = 0u;
     const char *cursor = text;
@@ -298,6 +344,10 @@ int main(int argc, char **argv) {
         return cupidbuild_artifact_command(argc, argv);
     if (argc >= 2 && strcmp(argv[1], "verify-user-abi") == 0)
         return cupidbuild_user_abi_command(argc, argv);
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+    if (argc >= 2 && strcmp(argv[1], "verify-sdk") == 0)
+        return cupidbuild_sdk_command(argc, argv);
+#endif
     if (argc >= 2 && strcmp(argv[1], "publish-iso-fixture") == 0)
         return cupidbuild_iso_command(argc, argv);
     if (argc >= 2 && strcmp(argv[1], "image") == 0)

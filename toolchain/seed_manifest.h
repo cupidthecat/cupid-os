@@ -2,7 +2,6 @@
 #define CUPID_SEED_MANIFEST_H
 #include <stddef.h>
 #include <stdint.h>
-#include "elf32.h"
 typedef struct {
   char file[32];
   char sha256[65];
@@ -17,10 +16,6 @@ typedef struct {
   /* Role order: ASM, C, Dis, LD, Obj, Build. Unused legacy rows are zero. */
   cupid_seed_manifest_artifact_t artifacts[6];
 } cupid_seed_manifest_result_t;
-
-/* Check the decoded Linux seed image's static load and entry profile. */
-int cupid_seed_elf32_profile_valid(const ctool_elf32_object_t *object);
-
 /* Validate immutable manifest structure, target, supported plan, and provenance
  * for explicit format 1 (ELF32) or 2 (PE32). Both formats work on either host.
  * Release authorization, image bytes, paired manifest binding, and filesystem

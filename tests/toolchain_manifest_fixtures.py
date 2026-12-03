@@ -321,10 +321,14 @@ def _build_contract(build, *, check_driver=None, live_observer=False):
                         "-I", str(SOURCE.parent.parent)]
         command[-2:-2] = [str(check_driver)]
     if live_observer:
-        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_LIVE"]
+        from tests.cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES
+
+        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_LIVE", "-I", str(SOURCE.parent.parent)]
         command[-2:-2] = [str(SOURCE.parent.parent / name)
-                           for name in ("cupidbuild_host.cc", "path_encoding.cc", "ctool.cc",
-                                        "ctool_host.cc", "elf32.cc", "seed_manifest.cc", "seed_release.cc")]
+                           for name in ("cupidbuild.cc", "cupidbuild_host.cc", "path_encoding.cc",
+                                        "ctool.cc", "ctool_host.cc", "elf32.cc", "seed_manifest.cc",
+                                        "seed_release.cc",
+                                        *(module + ".cc" for module in CUPIDBUILD_DISK_MODULES))]
         if os.name == "nt":
             command.append("-lntdll")
     result = subprocess.run(

@@ -960,18 +960,20 @@ The ramfs program table, homefs document table, and CupidASM demo table. Checked
 _Avoid_: every generated C file, Python-free generation, kernel source cohort
 
 **Production checked-seed tool cohort**:
-The following paragraph records the current six-tool production boundary.
-The root image transforms are owned by CupidASM, CupidObj, CupidLD, CupidDis, and CupidBuild. The normal graph verifies and freezes the manifest-bound six-tool seed before each command, then checks the live trust unit again after the command. Checked production kernel, generated-install, and user CupidC calls plus checked user CupidLD links use that same invocation contract. CupidBuild supplies the frozen bundles for all 157 kernel-profile, 83 Doom, and three generated-install compilations; the user wrapper supplies its separate frozen cohort. Checked execution rejects manifest or image drift detected after the private tool returns. It contains six CupidASM transforms, 192 CupidObj transforms, three CupidLD links, seven CupidDis participations, and 440 CupidBuild participations. The extra assembly and link operations build the artifact-size contract, whose policy logic is compiled by CupidC. CupidDis supplies kernel-symbol text, participates with CupidObj in the transactional `kernel.bin` publication, strictly checks the mixed-mode SMP trampoline and bootloader, and guards the ISR and context-switch objects before publication. The two objects use direct CupidBuild transactions. The runner freezes the source and seed, validates a private i386 relocatable with executable bytes, requires complete CupidDis coverage of those bytes, rechecks the live boundaries, and publishes atomically. The final kernel gate remains an independent whole-kernel check. The SMP and bootloader paths share one checked raw-image transaction. It owns output locking, source and seed freezing, drift checks, private candidates, publication-boundary checks, and atomic replacement. Each caller retains its image and map policy. The normal boot rule enters that transaction through CupidBuild with the production manifest and complete seed closure, so standalone tool overrides cannot bypass the checked boundary. Root `all` has 443 transforms, and every transform has a Cupid participant. The artifact-size verifier builds and runs a private CupidC contract while Python pins the files, launches the checked tools, and checks an independent oracle. The Toolchain `all` verifier applies the same division to the publication, exact input inventory, bootstrap closure, and Linux publication seed. CupidASM assembles the ISO spanning fixture from checked-in source. CupidBuild verifies its exact byte lane and data-only map, runs checked CupidDis, and controls publication. The CupidObj total includes the three installation-source generators, kernel-symbol source generator, pristine disk-template author, repository ISO author, and guarded Doom profile-manifest author. Across all three roots, CupidC participates in 250 transforms, CupidObj in 192, CupidASM in nine, CupidLD in nine, CupidDis in ten, CupidBuild in 440, and Python in 12. Four transforms run Cupid-built semantic contracts. The 157 kernel-profile, 83 Doom, and three generated-install compilations, 186 ordinary CupidObj recipes, typed JPEG, kernel-symbol, kernel-flatten, Doom profile, and ISO pattern transactions, and both normal kernel links use CupidBuild without Python; Python remains on the disk and ISO composite CupidObj paths and the broader orchestration, safety, parity, and publication work. Windows runs the checked native PE execution seed directly; Linux runs the checked static ELF seed. Contract publication remains rooted in the Linux bootstrap seed. Both fixed-point drivers rebuild and compare the six-tool cohort. The checked user compiler and Toolchain contract publisher create the output directories needed for their artifacts, so empty-directory setup is not a separate graph transform. The compiler pins every POSIX component with no-follow descriptors and every Windows component with parent-relative directory handles until its final resolved-output check. Make applies `$(sort ...)` to every wildcard-discovered output list, so generators and links receive the same order under Windows and Linux host locales. The repository stores its runtime JPEG as a sequential SOF0 frame. The typed CupidBuild publisher freezes the JPEG and complete seed, asks checked CupidObj `wrap-jpeg` to validate and wrap the private snapshot under the original source identity, verifies the exact relocatable payload and identity symbols, and applies an independent native JPEG parser before atomic publication. Source, seed, candidate, destination, lock, or parent drift preserves the previous object. FFmpeg, `jpegtran`, `djpeg`, and `cjpeg` do not participate. The first cross-host comparison matched 426 of 430 kernel artifacts and traced all four remaining differences to the old host JPEG conversion. After the replacement, Linux and Windows root builds produced all 430 frozen kernel artifacts byte for byte. A fresh normal image then passed a private `/bin/ls.cc` JIT boot. ADR 0190 records the root tool handoff, ADR 0204 records installation-source ownership, ADR 0224 records kernel-symbol source ownership, ADR 0227 records the fixture transfer, ADR 0235 records the JPEG acceptance transfer, ADR 0238 records disk-template production ownership, ADR 0241 records ISO production ownership, ADR 0244 records profile-manifest production ownership, ADR 0245 records publisher-owned output directories, ADR 0246 records the shared invocation boundary, ADR 0271 records trampoline inspection, ADR 0272 records native Windows execution-seed adoption, ADR 0277 records the raw-map transaction, ADR 0280 records the clean Linux stage-four promotion, ADR 0281 records the clean Windows stage-four promotion, ADR 0282 records stage-four contract publication, ADR 0283 records the normal bootloader cutover, ADR 0286 records guarded assembly-object publication, ADR 0295 records the native Windows ABI gate, ADR 0297 records the artifact-size contract, ADR 0302 records Toolchain manifest verification, ADR 0362 records the direct CupidObj handoff, ADR 0363 records the kernel-link handoff, ADR 0368 records the JPEG handoff, ADR 0371 records the kernel-symbol handoff, and ADR 0375 records final kernel flattening with the exact 431-entry manifest and six-image seed closure.
+CupidBuild verifies and freezes the six-tool seed before running each
+checked command. It checks the live seed and source inputs again before
+publishing. Windows uses native PE seed tools. Linux uses static ELF seed
+tools. The seed pair comes from the same reviewed 141-file source snapshot.
 
-The current production cohort freezes a six-image v2 seed on either host. The
-earlier Toolchain publication checkpoint contained 22 artifacts, kept
-75 publication inputs, and bound its historical 58-file bootstrap closure.
-The active seed pair binds the 59-file closure. The normal ISR and
-context-switch object recipes now invoke the promoted CupidBuild seed directly.
-The build audit derives CupidBuild ownership from each graph's evaluated
-`CUPIDOBJ` command rather than the variable name alone.
-The remaining source-head and fixed-point transactions retain their existing
-coordinators.
+The audited Make graph has 456 transforms. CupidBuild owns all 447 root
+image transforms and seven user transforms, including the kernel links,
+artifact-size verification, ISO and disk publication. The two hosted SDK
+transforms use checked Cupid tools with Python coordination. The installed
+seed and the rebuilt hosted SDK have separate source inventories.
+
+ADR 0190 records the root tool handoff, ADR 0246 records the checked invocation
+boundary and ADR 0272 records native Windows execution. The latest counts
+are in the [active source audit](docs/bootstrap/ACTIVE-SOURCE-AUDIT.md).
 
 The following five-tool proof is historical. Its clean Linux candidate passed
 the 21/5/22 failure/help/success inventory, and its clean Windows candidate
@@ -990,7 +992,7 @@ Hostbuild retains the same operation as an optional oracle. The
 artifact-size policy covers
 four OS outputs, six Linux seed images, and six Windows seed images.
 
-The source-current three-root graph records 452 transforms, including 443
+An earlier three-root graph recorded 452 transforms, including 443
 under root `all`. CupidC participates in 250 transforms, CupidObj in 192,
 CupidBuild in 440, CupidASM and CupidLD in nine each, and CupidDis in ten. Four
 transforms run Cupid-built semantic contracts. Its assembly ownership contract
@@ -1282,34 +1284,21 @@ build inputs.
 _Avoid_: checked seed, native contract suite, five-tool seed proof
 
 **Cupid Toolchain manifest contract**:
-The strict C11 program that verifies and authors the 22-artifact Toolchain
-publication. Verification consumes a pinned `CUPMAN2` snapshot. Author mode
-consumes a pinned `CUPMAN4` snapshot. At source head, it carries the independent
-artifact, 78-input, 61-bootstrap-input, Linux-seed, build-plan, and generation facts,
-plus four exact raw stage-pair inventories. Those inventories contain 17
-contract objects, 16 contract executables, 23 bootstrap objects, and six
-bootstrap tools. The author compares and hashes both byte streams in every
-pair. It derives the 17 object records from the compared bytes and checks the
-16 executable digests and sizes against the artifact observations. Schema
-`cupid.toolchain-contracts.v3` still stores each publication input and object
-comparison as a two-field `sha256` and `size` record. It rejects a missing,
-extra, duplicate, nonregular, empty, mismatched, malformed, truncated,
-trailing, or inconsistent fact before emitting canonical JSON. Python captures the
-no-follow filesystem view, requires agreement with an independent oracle, and
-performs all four stage comparisons again only after author acceptance. It
-also repeats the live closure and drift checks. Converged stage-four Linux
-CupidC, CupidASM, and CupidLD remain the author producers. Linux runs a static
-ELF, while Windows runs a validated PE built from the same source with the
-checked Windows runtime, startup, and exact imports. Verification remains
-host-selected: Windows builds and runs a native `CUPMAN2` PE, while Linux uses
-a static ELF.
-The checked graph assigns both operations to CupidC, CupidASM, CupidLD, the
-semantic-contract class, and Host Python. ADR 0302 records verification, ADR
-0304 records authoring, ADR 0307 records paired fixed-point evidence, and ADR
-0322 records native Windows author execution. ADR 0345 records the six-tool
-candidate expansion.
-_Avoid_: Python-free filesystem boundary, manifest-derived author oracle,
-general JSON author
+The C policy that verifies and authors the 22-artifact Toolchain publication.
+The normal Make gate uses a checked standalone verifier that reads a pinned
+snapshot. Python captures that snapshot and runs an independent oracle.
+Authoring compares both generations of the contract and bootstrap objects
+and executables. It derives the published object digests from those bytes.
+The checked author and verifier run as static ELF on Linux and native PE on
+Windows.
+
+`cupidbuild verify-sdk` applies the live verification policy in the same
+process. It retains the repository and publication while checking the input
+inventories, artifact hashes, reviewed Linux seed and executable profiles.
+The standalone verifier and CupidBuild use the same canonical JSON report.
+ADR 0302 records the snapshot verifier, ADR 0304 records authoring, and
+ADR 0307 records the stage comparison.
+_Avoid_: manifest-derived author oracle, general JSON author
 
 **CupidC compiler generation**:
 A compiler process compiling unchanged source from its complete implementation. A checked seed builds stage two, stage two builds stage three, and stage three builds stage four. When the seed predates a code-generator change, stages two and three are transition generations. The fixed-point gate compares every stage-three and stage-four compiler object, startup object, and linked image byte for byte.

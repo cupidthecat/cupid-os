@@ -11,26 +11,39 @@ from tools import bootstrap_toolchain as seed
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build_checked_observer(source, program, extra_sources, extra_roles=()):
-    """Build a private caller using the published host runtime and observer plan."""
+def build_checked_observer(source, program, extra_sources, extra_roles=(), *, cupidbuild=False):
+    """Build a private caller or the full CupidBuild with the checked tools."""
     windows = os.name == "nt"
     seeds = ROOT / "bootstrap/seeds"
     host = "i386-windows" if windows else "i386-linux"
     checked = seed.freeze_seed_inputs(seeds / host / "manifest.json", source.parent / "seed")
     plan_seed = seed.verify_seed_inputs(seeds / "i386-linux/manifest.json") if windows else checked
-    plan = plan_seed.manifest["build_plan"]
+    linux_plan = plan_seed.manifest["build_plan"]
+    plan = linux_plan
     windows_profile = {"utf8": True, "user_link_aliases": True, "observer_workers": True}
     if windows:
         seed._require_seed_pair_identity(checked, plan_seed)
         plan = seed._windows_build_plan(plan, **windows_profile)
 
-    roles = {"runtime", "publication_runtime", "cupidbuild_host", "path_encoding",
-             "windows_utf8_build", *extra_roles}
-    rows = [*extra_sources, *(row for row in plan["sources"] if row["name"] in roles)]
     assembly = plan.get("assembly_sources", [
-        {"name": "start", "path": "/toolchain/hosted/i386-linux/start.asm"},
+        {"name": "start", "path": linux_plan["startup"]},
     ])
+    if cupidbuild:
+        order = [*plan["links"]["cupidbuild"], *(row["name"] for row in extra_sources)]
+        rows = [*extra_sources, *(row for row in plan["sources"] if row["name"] in order)]
+        assembly = [row for row in assembly if row["name"] in order]
+    else:
+        roles = {"runtime", "publication_runtime", "cupidbuild_host", "path_encoding",
+                 "windows_utf8_build", *extra_roles}
+        rows = [*extra_sources, *(row for row in plan["sources"] if row["name"] in roles)]
+        order = ["start", *[row["name"] for row in rows],
+                 *[row["name"] for row in assembly if row["name"] != "start"]]
     paths = set(ROOT / row["path"].lstrip("/") for row in (*rows, *assembly))
+    if cupidbuild:
+        paths.update(seed._source_input_paths(
+            ROOT, linux_plan, windows_utf8=windows, windows_user_link_aliases=windows,
+            windows_observer_workers=windows,
+        ).values())
     paths.add(ROOT / "toolchain/hosted/i386-linux/runtime.cc")
     paths.update((ROOT / "toolchain").glob("*.h"))
     paths.update(ROOT / fragment for fragment in seed.CUPIDBUILD_HOST_FRAGMENTS)
@@ -45,8 +58,11 @@ def build_checked_observer(source, program, extra_sources, extra_roles=()):
     objects = {}
     for row in rows:
         obj = source / (row["name"] + ".o")
+        definitions = list(row.get("definitions", []))
+        if cupidbuild and row["name"] == "cupidbuild_main":
+            definitions.append("CUPID_TOOLCHAIN_MANIFEST_LIVE=1")
         contract._compile_source(checked, runner, source, row["path"].lstrip("/"), obj,
-                                 row.get("definitions", []), row["gnu_extensions"], 600)
+                                 definitions, row["gnu_extensions"], 600)
         objects[row["name"]] = obj
     for row in assembly:
         obj = source / (row["name"] + ".o")
@@ -54,8 +70,6 @@ def build_checked_observer(source, program, extra_sources, extra_roles=()):
                                   ["-f", "elf32", source / row["path"].lstrip("/"), "-o", obj],
                                   row["name"], 180)
         objects[row["name"]] = obj
-    order = ["start", *[row["name"] for row in rows],
-             *[row["name"] for row in assembly if row["name"] != "start"]]
     if windows:
         arguments = seed._windows_link_arguments("cupidbuild", program, objects, order,
                                                  **windows_profile)

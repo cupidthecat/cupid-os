@@ -1,5 +1,43 @@
 # Bootstrapping log
 
+## 2026-12-03 — Verify a published SDK in CupidBuild
+
+Hosted CupidBuild now accepts `verify-sdk --root ROOT --output DIRECTORY`.
+Pass the absolute repository root and an SDK directory relative to it.
+The command checks the live publication and reviewed Linux seed in one
+process and prints the same JSON report as the standalone verifier.
+`--seed-release` selects a different reviewed record under the root.
+
+Eight tests passed on Windows and eight on WSL with the native builds.
+The same tests passed with CupidC, CupidASM, and CupidLD building the
+entire CupidBuild executable for each host. They cover the JSON report,
+UTF-8 paths, CLI errors, unstable inputs, and a bad ELF profile whose
+digest matches both seed records. Both native builds also verified the
+archived [fixed-point SDK](FORMATTED-SDK-CONSUMERS.md) against its restored
+source tree and release. Their JSON reports matched across all 22 artifacts
+and both 113-file inventories.
+
+The normal SDK target uses the snapshot verifier. The first cold WSL
+build stopped at the reviewed cohort check before publication. A separate
+checked Linux link reproduced a 1,335,800-byte legacy CupidBuild
+against the 1,335,752-byte installed image. The legacy driver and
+contract parser objects matched their bytes from before the CLI change.
+The live verifier now calls CupidBuild's existing seed image validator.
+All six tool hashes matched the reviewed Linux release in stages two,
+three and four on the rerun. The cohort check reports the stage and
+any changed, missing or unexpected tool names. The release and seed-image
+suites ran 42 tests on each host, with two Windows skips and no failures.
+`make check-bootstrap-audit` passed.
+
+The embedded manual adds the host command and its path arguments. That
+raised the measured raw kernel size by 356 bytes to 9,520,200. The
+exact-size policy now records that value. Both kernel ELF sizes match
+their existing entries. The WSL build used failing host compiler and
+assembler commands. It resumed at the size check and image publisher
+with the cold build products. All 16 sizes passed. The 200 MiB image
+booted with four QEMU CPUs and completed `ls`. Its SHA-256 is
+`8995ae27bde933fa8adef1ad769cf73e71cf2ebb823d4c1a3fb76c6a7f4bd48c`.
+
 ## 2026-12-03 — Authorize the live SDK seed from the reviewed release
 
 `check-live ROOT PUBLICATION [RELEASE]` now reads the release record through

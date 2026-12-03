@@ -39,6 +39,12 @@ typedef struct {
   uint32_t input_count;
 } cupid_toolchain_manifest_result_t;
 
+#define CUPID_TOOLCHAIN_MANIFEST_REPORT_BYTES 256u
+
+/* Format the canonical JSON verification report, including its final newline. */
+int cupid_toolchain_manifest_format_report(const cupid_toolchain_manifest_result_t *result,
+                                           char *output, size_t capacity);
+
 /* Verify a CUPMAN2 or CUPMAN6 request. The caller owns the snapshot and its recheck.
  * Failure clears the required result and writes a diagnostic when capacity permits. */
 int cupid_toolchain_manifest_check(const unsigned char *bytes, size_t size,

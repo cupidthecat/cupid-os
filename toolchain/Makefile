@@ -431,6 +431,7 @@ CUPIDBUILD_DISK_OBJECTS := $(CUPIDBUILD_SOURCE_OWNER_OBJECTS) \
                           $(BUILD_DIR)/fat16_stage.o $(BUILD_DIR)/fat16_names.o $(BUILD_DIR)/disk_image.o
 CUPIDBUILD_OBJECTS := $(CUPIDBUILD_DISK_OBJECTS) \
                       $(BUILD_DIR)/cupidbuild_artifacts.o $(BUILD_DIR)/artifact_size_policy.o \
+                      $(BUILD_DIR)/cupidbuild_sdk_manifest.o \
                       $(BUILD_DIR)/user_syscall_abi.o $(BUILD_DIR)/cupidbuild_user_abi.o \
                       $(SEED_MANIFEST_OBJECTS) $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                       $(BUILD_DIR)/elf32.o $(BUILD_DIR)/cupidbuild_host.o \
@@ -644,8 +645,15 @@ $(BUILD_DIR)/cupidbuild_user_abi.o: cupidbuild_user_abi.cc cupidbuild_user_abi.h
     user_syscall_abi.h cupidbuild_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
+$(BUILD_DIR)/cupidbuild_sdk_manifest.o: tests/toolchain_manifest_contract.cc contract_parse_internal.h \
+    cupidbuild.h cupidbuild_host.h seed_manifest.h seed_release.h | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -DCUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY \
+		-DCUPID_TOOLCHAIN_MANIFEST_LIVE -x c -c $< -o $@
+
+$(BUILD_DIR)/cupidbuild_main.o $(BUILD_DIR)/cupidbuild_native_utf8_main.o: private override CPPFLAGS += -DCUPID_TOOLCHAIN_MANIFEST_LIVE
+
 $(BUILD_DIR)/cupidbuild_main.o: cupidbuild_main.cc cupidbuild.h cupidbuild_artifacts.h \
-    artifact_size_policy.h cupidbuild_user_abi.h user_syscall_abi.h \
+    artifact_size_policy.h contract_parse_internal.h cupidbuild_user_abi.h user_syscall_abi.h \
     cupidbuild_iso_publication.h cupidbuild_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 

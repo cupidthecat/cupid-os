@@ -100,6 +100,22 @@ publishing. Start with `make -C user all` to build three linked programs.
 On a work disk, `cd /home/project/user` and `exec /disk/b` writes the
 three executables under `build`.
 
+Build CupidBuild from source to check an existing hosted SDK. Pass the
+absolute repository root and the SDK directory relative to it.
+
+```sh
+make -C toolchain build/cupidbuild
+toolchain/build/cupidbuild verify-sdk --root "$PWD" \
+  --output toolchain/build/cupidc-contracts
+```
+
+On Windows, use `build/cupidbuild.exe` as the Make target and run
+`toolchain/build/cupidbuild.exe`.
+
+The command checks SDK files and source inputs against the SDK manifest.
+It checks the Linux seed against `bootstrap/seeds/release.json` and
+prints a JSON report on success.
+
 If a build reports changed inputs, finish saving the file and run the
 command again. If the output is busy, close the program that has it open.
 A failed validation preserves the previous published artifact.

@@ -13,6 +13,15 @@ Verified against source on: 2026-10-03
 >style linkhover #0B3AA8
 >rule
 
+>h2 Verify a hosted SDK
+From the checkout on a host, run the current CupidBuild with an absolute
+repository root and the SDK directory relative to it.
+
+  cupidbuild verify-sdk --root "$PWD" --output toolchain/build/cupidc-contracts
+
+CupidBuild checks the published files, their source inputs and the
+reviewed Linux seed. It prints a JSON report on success.
+
 >h2 Hosted tool allocator source
 The shared hosted runtime source now searches free blocks by size on Linux
 and Windows. Small Windows allocations share regions of at least 64 KiB.
