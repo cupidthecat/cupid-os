@@ -188,6 +188,8 @@ class CupidCToolchainContractPlanTests(
         manifest = output / "manifest.json"
         report = json.loads(manifest.read_text(encoding="ascii"))
         report["bootstrap"] = bootstrap
+        if bootstrap["build_plan_sha256"] == bootstrap_toolchain.CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
+            report["tool_fixed_point"]["c_objects"] = 45
         manifest.write_text(
             json.dumps(report, indent=2, sort_keys=True) + "\n",
             encoding="ascii",

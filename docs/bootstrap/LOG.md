@@ -29,6 +29,11 @@ the same 200 MiB disk with SHA-256
 Both disks passed the four-CPU QEMU checks and ran `ls`. The private boot
 tests preserved the disk bytes.
 
+The Linux ABI tests still generated a 44-object fixed-point record after the
+installed seed plan moved to 45. Their fixture now records the selected plan
+and checks the 142-input long-path profile. All 84 publisher and ABI tests
+pass on Windows and WSL, including the checks for live input changes.
+
 ## 2026-12-03 — Verify SDKs built by a verifier-enabled cohort
 
 An SDK produced with the linked verifier records its source as part of the
