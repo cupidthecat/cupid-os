@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -12,6 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from tests.toolchain_manifest_fixtures import (
+    _build_contract,
     _disk_context_fixture,
     _owner_context_fixture,
     _seed_context_bytes,
@@ -1127,6 +1129,100 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
             message.startswith("Toolchain manifest verification failed:")
         )
         self.assertNotIn("Traceback", message)
+
+
+class ToolchainManifestLiveObserverTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        configured = os.environ.get("CUPID_MANIFEST_LIVE_PROGRAM")
+        if configured:
+            cls.program = Path(configured).resolve(strict=True)
+            return
+        build = tempfile.TemporaryDirectory(prefix="cupid-manifest-live-build-")
+        cls.addClassCleanup(build.cleanup)
+        cls.program = _build_contract(Path(build.name), live_observer=True)
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(prefix="cupid-manifest-live-")
+        self.addCleanup(scratch.cleanup)
+        directory = Path(scratch.name)
+        self.root = directory / "repository"
+        self.output, self.manifest, _ = _write_publication_at(self.root / "sdk")
+        self.capture_fixture()
+        seed_path = Path(self.manifest["bootstrap"]["seed_manifest"]["path"])
+        seed = bootstrap_toolchain.verify_seed_inputs(REPO_ROOT / seed_path)
+        self.copy_files((seed_path, *(seed_path.parent / path.name for path in seed.tools.values())))
+        self.context = directory / "seed-context.bin"
+        self.context.write_bytes(
+            toolchain_manifest_contract.cupidc_toolchain_contracts._manifest_seed_context(seed)
+        )
+
+    def copy_files(self, paths):
+        for path in paths:
+            target = self.root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO_ROOT / path, target)
+
+    def capture_fixture(self, *, aliases=False, long_paths=False):
+        _rewrite_with_live_closure(self.output, self.manifest, windows_user_link_aliases=aliases,
+                                   windows_long_paths=long_paths)
+        self.copy_files(set(self.manifest["inputs"]) | set(self.manifest["bootstrap"]["source_inputs"]["files"]))
+
+    def check_live(self, output="sdk"):
+        return subprocess.run(
+            [self.program, "check-live", self.root, output, self.context],
+            capture_output=True, text=True, timeout=60,
+        )
+
+    def test_checks_the_live_sdk_without_a_file_observation_request(self):
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        expected = _expected_report()
+        expected.update(bootstrap_source_input_count=139, input_count=125)
+        self.assertEqual(json.loads(result.stdout), expected)
+
+    def test_checks_explicit_alias_and_long_path_profiles(self):
+        for long_paths in (False, True):
+            with self.subTest(long_paths=long_paths):
+                self.capture_fixture(aliases=True, long_paths=long_paths)
+                result = self.check_live()
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertEqual(json.loads(result.stdout)["bootstrap_source_input_count"],
+                                 140 + int(long_paths))
+
+    def test_rejects_artifact_input_and_seed_membership_drift(self):
+        artifact = self.output / "cupidc-cupidc.elf"
+        seed_manifest = self.root / "bootstrap/seeds/i386-linux/manifest.json"
+        mutations = (
+            (artifact, b"!" * artifact.stat().st_size, "artifact observation differs"),
+            (self.output / "extra", b"extra", "publication membership"),
+            (self.root / "toolchain/tests/new-input.inc", b"added", "input membership"),
+            (self.root / "bootstrap/seeds/i386-linux/extra.ELF", b"added", "seed membership"),
+            (seed_manifest, seed_manifest.read_bytes() + b"\n", "seed manifest differs"),
+        )
+        for path, payload, diagnostic in mutations:
+            with self.subTest(path=path.relative_to(self.root)):
+                previous = path.read_bytes() if path.exists() else None
+                path.write_bytes(payload)
+                try:
+                    result = self.check_live()
+                    self.assertEqual((result.returncode, result.stdout), (1, ""))
+                    self.assertIn(diagnostic, result.stderr)
+                finally:
+                    if previous is None:
+                        path.unlink()
+                    else:
+                        path.write_bytes(previous)
+        self.assertEqual(self.check_live().returncode, 0)
+
+    def test_rejects_an_unsafe_publication_and_trailing_seed_context(self):
+        result = self.check_live("sdk/../sdk")
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("arguments are invalid", result.stderr)
+        self.context.write_bytes(self.context.read_bytes() + b"\0")
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("context has trailing input", result.stderr)
 
 
 class ToolchainManifestLiveCandidateTests(unittest.TestCase):

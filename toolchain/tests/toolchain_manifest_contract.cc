@@ -3,6 +3,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+#include "../cupidbuild_host.h"
+#endif
+
 #ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY
 typedef struct {
     unsigned char *bytes;
@@ -15,7 +19,8 @@ static void file_image_release(file_image_t *image) {
     image->size = 0u;
 }
 
-static int read_request_file(error_context_t *context, const char *path, file_image_t *image) {
+static int read_request_file(error_context_t *context, const char *path, size_t limit,
+                             file_image_t *image) {
     FILE *stream;
     long length;
     size_t read_size;
@@ -31,7 +36,7 @@ static int read_request_file(error_context_t *context, const char *path, file_im
         return cupid_contract_set_error(context, "cannot measure the request file");
     }
     length = ftell(stream);
-    if (length < 0L || fseek(stream, 0L, 0) != 0) {
+    if (length < 0L || (unsigned long)length > limit || fseek(stream, 0L, 0) != 0) {
         (void)fclose(stream);
         return cupid_contract_set_error(context, "request file has an unsupported size");
     }
@@ -418,17 +423,8 @@ typedef struct {
     uint64_t size;
 } manifest_artifact_t;
 
-typedef struct {
-    text_t path;
-    text_t sha256;
-    uint64_t size;
-} manifest_bootstrap_file_t;
-
-typedef struct {
-    text_t path;
-    text_t sha256;
-    uint64_t size;
-} manifest_input_t;
+typedef manifest_artifact_t manifest_bootstrap_file_t;
+typedef manifest_artifact_t manifest_input_t;
 
 typedef struct {
     text_t sha256;
@@ -1093,16 +1089,20 @@ static void manifest_sha256(const unsigned char *contents, size_t size, unsigned
     }
 }
 
-static void manifest_digest_hex(const unsigned char *contents, size_t size, char output[65]) {
+static void manifest_hex_sha256(const unsigned char digest[32], char output[65]) {
     static const char hex[] = "0123456789abcdef";
-    unsigned char digest[32];
     size_t index;
-    manifest_sha256(contents, size, digest);
-    for (index = 0u; index < sizeof(digest); index++) {
+    for (index = 0u; index < 32u; index++) {
         output[index * 2u] = hex[digest[index] >> 4u];
         output[index * 2u + 1u] = hex[digest[index] & 15u];
     }
     output[64] = '\0';
+}
+
+static void manifest_digest_hex(const unsigned char *contents, size_t size, char output[65]) {
+    unsigned char digest[32];
+    manifest_sha256(contents, size, digest);
+    manifest_hex_sha256(digest, output);
 }
 
 static int manifest_expected_artifact_index(const text_t *path) {
@@ -2633,34 +2633,279 @@ static int manifest_validate_request(error_context_t *context, const unsigned ch
     return 1;
 }
 
+static int manifest_begin_check(error_context_t *context,
+                                cupid_toolchain_manifest_result_t *result) {
+    if (result != (cupid_toolchain_manifest_result_t *)0) {
+        (void)memset(result, 0, sizeof(*result));
+    }
+    if (context->capacity != 0u) {
+        if (context->bytes == (char *)0) {
+            return 0;
+        }
+        context->bytes[0] = '\0';
+    }
+    return 1;
+}
+
+static void manifest_store_result(const manifest_state_t *state,
+                                  cupid_toolchain_manifest_result_t *result) {
+    result->artifact_count = (uint32_t)state->artifact_count;
+    result->artifact_total_bytes = state->artifact_total_bytes;
+    result->bootstrap_source_input_count = (uint32_t)state->bootstrap_file_count;
+    result->input_count = (uint32_t)state->input_count;
+}
+
 int cupid_toolchain_manifest_check(const unsigned char *bytes, size_t size,
                                    cupid_toolchain_manifest_result_t *result,
                                    char *error, size_t error_capacity) {
     error_context_t context = {error, error_capacity, 0};
     manifest_state_t state;
     int ok;
-    if (result != (cupid_toolchain_manifest_result_t *)0) {
-        (void)memset(result, 0, sizeof(*result));
-    }
-    if (error_capacity != 0u) {
-        if (error == (char *)0) {
-            return 0;
-        }
-        error[0] = '\0';
+    if (!manifest_begin_check(&context, result)) {
+        return 0;
     }
     if (bytes == (const unsigned char *)0 || result == (cupid_toolchain_manifest_result_t *)0) {
         return cupid_contract_set_error(&context, "manifest check arguments are invalid");
     }
     ok = manifest_validate_request(&context, bytes, size, &state);
     if (ok) {
-        result->artifact_count = (uint32_t)state.artifact_count;
-        result->artifact_total_bytes = state.artifact_total_bytes;
-        result->bootstrap_source_input_count = (uint32_t)state.bootstrap_file_count;
-        result->input_count = (uint32_t)state.input_count;
+        manifest_store_result(&state, result);
     }
     manifest_state_release(&state);
     return ok;
 }
+
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+#define MANIFEST_LIVE_PATH_SIZE 8192u
+#define MANIFEST_LIVE_METADATA_LIMIT 67108864u
+
+static int manifest_live_join(error_context_t *context, const char *directory, const char *name,
+                              char path[MANIFEST_LIVE_PATH_SIZE]) {
+    int length = snprintf(path, MANIFEST_LIVE_PATH_SIZE, "%s/%s", directory, name);
+    if (length < 0 || (size_t)length >= MANIFEST_LIVE_PATH_SIZE) {
+        return cupid_contract_set_error(context, "live manifest path is too long");
+    }
+    return 1;
+}
+
+static int manifest_live_file(error_context_t *context, cupidbuild_host_observer_t *observer,
+                              const char *path, const uint64_t *size, const text_t *sha256,
+                              const char *message) {
+    cupidbuild_host_stream_observation_t observed;
+    uint64_t limit = size == NULL ? MANIFEST_LIVE_METADATA_LIMIT : *size;
+    char digest[65];
+    char diagnostic[384];
+    if (!cupidbuild_host_observer_file_stream(observer, path, limit, NULL, NULL, &observed)) {
+        (void)snprintf(diagnostic, sizeof(diagnostic), "%s: %s: %s", message, path,
+                       cupidbuild_host_observer_error(observer));
+        return cupid_contract_set_error(context, diagnostic);
+    }
+    manifest_hex_sha256(observed.sha256, digest);
+    if ((size != NULL && observed.size != *size) ||
+        !cupid_contract_text_equals_literal(sha256, digest)) {
+        (void)snprintf(diagnostic, sizeof(diagnostic), "%s: %s", message, path);
+        return cupid_contract_set_error(context, diagnostic);
+    }
+    return 1;
+}
+
+static const manifest_artifact_t *manifest_live_find_file(const manifest_artifact_t *files,
+                                                           size_t count, const char *path) {
+    size_t index;
+    for (index = 0u; index < count; index++) {
+        if (cupid_contract_text_equals_literal(&files[index].path, path)) {
+            return &files[index];
+        }
+    }
+    return NULL;
+}
+
+static int manifest_live_source_members(error_context_t *context,
+                                        cupidbuild_host_observer_t *observer,
+                                        const manifest_state_t *state, const char *directory,
+                                        int test_directory) {
+    const cupidbuild_host_directory_snapshot_t *snapshot;
+    const char *const *names;
+    size_t count;
+    size_t index;
+    if (!cupidbuild_host_observer_directory_snapshot(observer, directory, &snapshot) ||
+        !cupidbuild_host_observer_directory_snapshot_names(observer, snapshot, &names, &count)) {
+        return cupid_contract_set_error(context, cupidbuild_host_observer_error(observer));
+    }
+    for (index = 0u; index < count; index++) {
+        const char *suffix = strrchr(names[index], '.');
+        char path[MANIFEST_LIVE_PATH_SIZE];
+        if (suffix == NULL || suffix == names[index] ||
+            (strcmp(suffix, ".h") != 0 && (!test_directory || strcmp(suffix, ".inc") != 0))) {
+            continue;
+        }
+        if (!manifest_live_join(context, directory, names[index], path)) {
+            return 0;
+        }
+        if (manifest_live_find_file(state->inputs, state->input_count, path) == NULL ||
+            (!test_directory && manifest_live_find_file(state->bootstrap_files,
+                                                        state->bootstrap_file_count, path) == NULL)) {
+            return cupid_contract_set_error(context, "live Toolchain input membership differs");
+        }
+    }
+    return 1;
+}
+
+static int manifest_live_seed(error_context_t *context, cupidbuild_host_observer_t *observer,
+                              const manifest_state_t *state) {
+    char directory[sizeof(manifest_expected_seed_path)];
+    const cupidbuild_host_directory_snapshot_t *snapshot;
+    const char *const *names;
+    size_t count;
+    size_t index;
+    size_t tools = 0u;
+    (void)memcpy(directory, manifest_expected_seed_path, sizeof(directory));
+    *strrchr(directory, '/') = '\0';
+    if (!cupidbuild_host_observer_directory_snapshot(observer, directory, &snapshot) ||
+        !cupidbuild_host_observer_directory_snapshot_names(observer, snapshot, &names, &count)) {
+        return cupid_contract_set_error(context, cupidbuild_host_observer_error(observer));
+    }
+    for (index = 0u; index < count; index++) {
+        const char *suffix = strrchr(names[index], '.');
+        if (suffix != NULL && suffix != names[index] && strlen(suffix) == 4u &&
+            (suffix[1] == 'e' || suffix[1] == 'E') && (suffix[2] == 'l' || suffix[2] == 'L') &&
+            (suffix[3] == 'f' || suffix[3] == 'F')) {
+            byte_slice_t name = {(const unsigned char *)names[index], strlen(names[index])};
+            if (manifest_slice_literal_index(&name, cupid_contract_seed_files,
+                                             SEED_ARTIFACT_COUNT) < 0) {
+                return cupid_contract_set_error(context, "live Toolchain seed membership differs");
+            }
+            tools++;
+        }
+    }
+    if (tools != SEED_ARTIFACT_COUNT) {
+        return cupid_contract_set_error(context, "live Toolchain seed membership differs");
+    }
+    if (!manifest_live_file(context, observer, manifest_expected_seed_path, NULL,
+                            &state->captured_seed_manifest_sha256, "live seed manifest differs")) {
+        return 0;
+    }
+    for (index = 0u; index < SEED_ARTIFACT_COUNT; index++) {
+        char path[MANIFEST_LIVE_PATH_SIZE];
+        if (!manifest_live_join(context, directory, cupid_contract_seed_files[index], path) ||
+            !manifest_live_file(context, observer, path, &state->captured_seed_sizes[index],
+                                &state->captured_seed_sha256[index], "live seed artifact differs")) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int manifest_live_observe(error_context_t *context, cupidbuild_host_observer_t *observer,
+                                 const char *publication, const manifest_state_t *state) {
+    size_t index;
+    for (index = 0u; index < state->artifact_count; index++) {
+        const manifest_artifact_t *file = &state->artifacts[index];
+        char path[MANIFEST_LIVE_PATH_SIZE];
+        if (!manifest_live_join(context, publication, (const char *)file->path.bytes, path) ||
+            !manifest_live_file(context, observer, path, &file->size, &file->sha256,
+                                "artifact observation differs from the manifest")) {
+            return 0;
+        }
+    }
+    for (index = 0u; index < state->input_count; index++) {
+        const manifest_input_t *file = &state->inputs[index];
+        if (!manifest_live_file(context, observer, (const char *)file->path.bytes, &file->size,
+                                &file->sha256, "live input observation differs from the manifest")) {
+            return 0;
+        }
+    }
+    for (index = 0u; index < state->bootstrap_file_count; index++) {
+        const manifest_bootstrap_file_t *file = &state->bootstrap_files[index];
+        const char *path = (const char *)file->path.bytes;
+        const manifest_artifact_t *input = manifest_live_find_file(state->inputs, state->input_count,
+                                                                   path);
+        if (input != NULL) {
+            if (input->size != file->size || cupid_contract_text_compare(&input->sha256, &file->sha256)) {
+                return cupid_contract_set_error(context, "shared input and bootstrap facts differ");
+            }
+        } else if (!manifest_live_file(context, observer, path, &file->size, &file->sha256,
+                                       "live bootstrap observation differs from the manifest")) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int cupid_toolchain_manifest_check_live(const char *root, const char *publication,
+                                        const unsigned char *seed_context, size_t context_size,
+                                        cupid_toolchain_manifest_result_t *result,
+                                        char *error, size_t error_capacity) {
+    error_context_t context = {error, error_capacity, 0};
+    binary_reader_t reader = {seed_context, context_size, 0u};
+    cupidbuild_host_observer_t *observer = NULL;
+    manifest_state_t state;
+    const char *members[MANIFEST_ARTIFACT_COUNT + 1u];
+    unsigned char *manifest = NULL;
+    uint64_t manifest_size;
+    char path[MANIFEST_LIVE_PATH_SIZE];
+    size_t index;
+    int ok = 0;
+    if (!manifest_begin_check(&context, result)) {
+        return 0;
+    }
+    if (root == NULL || publication == NULL || seed_context == NULL || result == NULL ||
+        !cupid_contract_logical_path_valid((const unsigned char *)publication, strlen(publication))) {
+        return cupid_contract_set_error(&context, "live manifest check arguments are invalid");
+    }
+    (void)memset(&state, 0, sizeof(state));
+    if (!manifest_read_captured_seed(&context, &reader, &state)) {
+        goto cleanup;
+    }
+    if (reader.position != reader.size) {
+        (void)cupid_contract_set_error(&context, "seed context has trailing input");
+        goto cleanup;
+    }
+    if (!cupidbuild_host_observer_open(root, &observer)) {
+        (void)cupid_contract_set_error(&context, "cannot retain the live Toolchain repository");
+        goto cleanup;
+    }
+    for (index = 0u; index < MANIFEST_ARTIFACT_COUNT; index++) {
+        members[index] = manifest_artifact_names[index];
+    }
+    members[MANIFEST_ARTIFACT_COUNT] = "manifest.json";
+    if (!cupidbuild_host_observer_directory(observer, publication, members,
+                                             MANIFEST_ARTIFACT_COUNT + 1u)) {
+        (void)cupid_contract_set_error(&context, "live Toolchain publication membership differs");
+        goto cleanup;
+    }
+    if (!manifest_live_join(&context, publication, "manifest.json", path)) {
+        goto cleanup;
+    }
+    if (!cupidbuild_host_observer_file(observer, path, MANIFEST_LIVE_METADATA_LIMIT,
+                                        &manifest, &manifest_size)) {
+        (void)cupid_contract_set_error(&context, cupidbuild_host_observer_error(observer));
+        goto cleanup;
+    }
+    {
+        byte_slice_t source = {manifest, (size_t)manifest_size};
+        ok = manifest_parse(&context, source, &state) &&
+             manifest_live_source_members(&context, observer, &state, "toolchain", 0) &&
+             manifest_live_source_members(&context, observer, &state, "toolchain/tests", 1) &&
+             manifest_live_source_members(&context, observer, &state, "toolchain/hosted/i386-linux/include", 0) &&
+             manifest_live_seed(&context, observer, &state) &&
+             manifest_live_observe(&context, observer, publication, &state);
+    }
+    if (ok && !cupidbuild_host_observer_require_unchanged(observer)) {
+        ok = cupid_contract_set_error(&context, cupidbuild_host_observer_error(observer));
+    }
+cleanup:
+    if (!cupidbuild_host_observer_close(observer)) {
+        ok = cupid_contract_set_error(&context, "cannot close the live Toolchain repository");
+    }
+    if (ok) {
+        manifest_store_result(&state, result);
+    }
+    free(manifest);
+    manifest_state_release(&state);
+    return ok;
+}
+#endif
 
 #ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY
 static int manifest_author_read_observation(error_context_t *context, binary_reader_t *reader,
@@ -3180,13 +3425,13 @@ static int manifest_run_author(error_context_t *context, const char *path) {
     (void)memset(&state, 0, sizeof(state));
     context->bytes[0] = '\0';
     context->has_error = 0;
-    if (!read_request_file(context, path, &first)) {
+    if (!read_request_file(context, path, SIZE_MAX, &first)) {
         (void)fprintf(stderr, "Cupid Toolchain manifest contract failed: %s\n", context->bytes);
         return 1;
     }
     ok = manifest_validate_author_request(context, &first, &state);
     if (ok) {
-        ok = read_request_file(context, path, &second);
+        ok = read_request_file(context, path, SIZE_MAX, &second);
         if (ok &&
             (second.size != first.size || memcmp(second.bytes, first.bytes, first.size) != 0)) {
             ok = cupid_contract_set_error(context, "request changed while it was checked");
@@ -3205,6 +3450,16 @@ static int manifest_run_author(error_context_t *context, const char *path) {
     return 0;
 }
 
+static int manifest_print_check(const cupid_toolchain_manifest_result_t *result) {
+    return printf("{\"artifact_count\":%u,\"artifact_total_bytes\":%llu,"
+                  "\"bootstrap_source_input_count\":%u,\"input_count\":%u,"
+                  "\"schema\":\"%s\"}\n",
+                  (unsigned int)result->artifact_count,
+                  (unsigned long long)result->artifact_total_bytes,
+                  (unsigned int)result->bootstrap_source_input_count,
+                  (unsigned int)result->input_count, manifest_report_schema) < 0;
+}
+
 static int manifest_run_check(error_context_t *context, const char *path) {
     file_image_t first;
     file_image_t second;
@@ -3212,14 +3467,14 @@ static int manifest_run_check(error_context_t *context, const char *path) {
     int ok;
     context->bytes[0] = '\0';
     context->has_error = 0;
-    if (!read_request_file(context, path, &first)) {
+    if (!read_request_file(context, path, SIZE_MAX, &first)) {
         (void)fprintf(stderr, "Cupid Toolchain manifest contract failed: %s\n", context->bytes);
         return 1;
     }
     ok = cupid_toolchain_manifest_check(first.bytes, first.size, &result,
                                        context->bytes, context->capacity);
     if (ok) {
-        ok = read_request_file(context, path, &second);
+        ok = read_request_file(context, path, SIZE_MAX, &second);
         if (ok &&
             (second.size != first.size || memcmp(second.bytes, first.bytes, first.size) != 0)) {
             ok = cupid_contract_set_error(context, "request changed while it was checked");
@@ -3231,14 +3486,26 @@ static int manifest_run_check(error_context_t *context, const char *path) {
         (void)fprintf(stderr, "Cupid Toolchain manifest contract failed: %s\n", context->bytes);
         return 1;
     }
-    (void)printf("{\"artifact_count\":%u,\"artifact_total_bytes\":%llu,"
-                 "\"bootstrap_source_input_count\":%u,\"input_count\":%u,"
-                 "\"schema\":\"%s\"}\n",
-                 (unsigned int)result.artifact_count, (unsigned long long)result.artifact_total_bytes,
-                 (unsigned int)result.bootstrap_source_input_count, (unsigned int)result.input_count,
-                 manifest_report_schema);
-    return 0;
+    return manifest_print_check(&result);
 }
+
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+static int manifest_run_live(error_context_t *context, const char *root, const char *publication,
+                             const char *context_path) {
+    file_image_t seed_context;
+    cupid_toolchain_manifest_result_t result;
+    int ok = read_request_file(context, context_path, 4096u, &seed_context) &&
+             cupid_toolchain_manifest_check_live(root, publication, seed_context.bytes,
+                                                 seed_context.size, &result, context->bytes,
+                                                 context->capacity);
+    file_image_release(&seed_context);
+    if (!ok) {
+        (void)fprintf(stderr, "Cupid Toolchain manifest contract failed: %s\n", context->bytes);
+        return 1;
+    }
+    return manifest_print_check(&result);
+}
+#endif
 
 int main(int argc, char **argv) {
     char diagnostic[512];
@@ -3250,8 +3517,16 @@ int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "author") == 0) {
         return manifest_run_author(context, argv[2]);
     }
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+    if (argc == 5 && strcmp(argv[1], "check-live") == 0) {
+        return manifest_run_live(context, argv[2], argv[3], argv[4]);
+    }
+#endif
     (void)fprintf(stderr, "Cupid Toolchain manifest contract failed: usage: "
                           "toolchain-manifest-contract (check|author) REQUEST\n");
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+    (void)fprintf(stderr, "toolchain-manifest-contract check-live ROOT PUBLICATION SEED-CONTEXT\n");
+#endif
     return 2;
 }
 #endif

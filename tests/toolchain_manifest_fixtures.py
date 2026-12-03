@@ -289,7 +289,7 @@ def _host_compiler():
     raise unittest.SkipTest("a hosted C compiler is required")
 
 
-def _build_contract(build, *, check_driver=None):
+def _build_contract(build, *, check_driver=None, live_observer=False):
     suffix = ".exe" if os.name == "nt" else ""
     name = "toolchain-manifest-check-driver" if check_driver else "toolchain-manifest-contract"
     output = build / (name + suffix)
@@ -320,6 +320,12 @@ def _build_contract(build, *, check_driver=None):
         command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY",
                         "-I", str(SOURCE.parent.parent)]
         command[-2:-2] = [str(check_driver)]
+    if live_observer:
+        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_LIVE"]
+        command[-2:-2] = [str(SOURCE.parent.parent / name)
+                           for name in ("cupidbuild_host.cc", "path_encoding.cc")]
+        if os.name == "nt":
+            command.append("-lntdll")
     result = subprocess.run(
         command,
         cwd=REPO_ROOT,

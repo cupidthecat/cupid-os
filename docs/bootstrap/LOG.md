@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-03 — Verify live SDK files with CupidBuild’s observer
+
+With `CUPID_TOOLCHAIN_MANIFEST_LIVE` enabled, `check-live` opens the publication
+under one retained repository root. It checks all 22 artifacts, source and
+bootstrap inputs, and the six publication seed tools. It hashes shared source
+inputs once, retains directory membership, and rechecks its observations
+before reporting success.
+The caller supplies the validated seed context, which binds the seed manifest
+and tool bytes. The normal Make recipe still uses the captured-request path.
+
+The installed Cupid tools built the PE and ELF verifiers. Both passed the four
+live observer tests with ordinary, alias and long-path SDK fixtures. The tests
+also rejected same-size artifact edits, added publication and source files,
+an extra seed executable, changed seed bytes, unsafe paths and trailing
+context bytes. The manifest suites passed 111 tests on WSL and 108 on Windows,
+with three POSIX-only skips. The retained observer tests passed four checks on
+WSL and three on Windows, with one POSIX symlink check skipped. The build audit
+passed.
+
 ## 2026-12-03 — Verify SDK snapshots without copying them
 
 The hosted SDK verifier now reads captured artifacts and the Linux publication

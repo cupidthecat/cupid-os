@@ -45,6 +45,17 @@ int cupid_toolchain_manifest_check(const unsigned char *bytes, size_t size,
                                    cupid_toolchain_manifest_result_t *result,
                                    char *error, size_t error_capacity);
 
+#ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
+/* Verify a repository-relative publication through retained filesystem handles.
+ * Supply the validated seed context carried at the start of CUPMAN6, after the
+ * magic. The caller authorizes those immutable bytes. The observer checks their
+ * manifest and tool identities against the live repository before success. */
+int cupid_toolchain_manifest_check_live(const char *root, const char *publication,
+                                        const unsigned char *seed_context, size_t context_size,
+                                        cupid_toolchain_manifest_result_t *result,
+                                        char *error, size_t error_capacity);
+#endif
+
 extern const char *const cupid_contract_seed_names[SEED_ARTIFACT_COUNT];
 extern const char *const cupid_contract_seed_files[SEED_ARTIFACT_COUNT];
 int cupid_contract_set_error(error_context_t *context, const char *message);
