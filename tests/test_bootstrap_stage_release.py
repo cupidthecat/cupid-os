@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class StageReleaseTests(unittest.TestCase):
+    include_sdk_verifier = False
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="cupid-stage-release-test-")
         self.addCleanup(self.temporary.cleanup)
@@ -30,7 +32,8 @@ class StageReleaseTests(unittest.TestCase):
         self.linux = seed.verify_seed_inputs(ROOT / "bootstrap/seeds/i386-linux/manifest.json")
         self.windows = seed.verify_seed_inputs(ROOT / "bootstrap/seeds/i386-windows/manifest.json")
         self.snapshot, self.linux_plan, self.windows_plan = release._capture_pair(
-            ROOT, self.linux, self.windows, False, True)
+            ROOT, self.linux, self.windows, False, True,
+            include_sdk_verifier=self.include_sdk_verifier)
         self.digest = seed._source_snapshot_sha256(self.snapshot)
         self.revision = "c05c287ef2baa65750b107ade0fa146ba23d5d63"
         self.preparations = {}
@@ -69,7 +72,7 @@ class StageReleaseTests(unittest.TestCase):
         arguments = dict(root=ROOT, linux_preparation=self.preparations["elf32"],
                          windows_preparation=self.preparations["pe32"], linux_seed=self.linux,
                          windows_seed=self.windows, source_revision=self.revision,
-                         snapshot_sha256=self.digest)
+                         snapshot_sha256=self.digest, include_sdk_verifier=self.include_sdk_verifier)
         arguments.update(changes)
         return release.paired_context(**arguments)
 
@@ -302,6 +305,8 @@ class StageReleaseTests(unittest.TestCase):
             "--linux-preparation", str(self.preparations["elf32"]),
             "--windows-preparation", str(self.preparations["pe32"]),
             "--source-revision", self.revision, "--source-snapshot-sha256", self.digest]
+        if self.include_sdk_verifier:
+            arguments.append("--include-sdk-verifier")
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
             release.main(arguments)
         self.assertEqual(raised.exception.code, 1)
@@ -338,6 +343,22 @@ class StageReleaseTests(unittest.TestCase):
         with mock.patch.object(os, "open", side_effect=replace_fifo), self.assertRaisesRegex(
                 seed.BootstrapError, "changed kind or identity"):
             release._regular_bytes(path, 64)
+
+
+class SdkStageReleaseTests(unittest.TestCase):
+    include_sdk_verifier = True
+    setUp = StageReleaseTests.setUp
+    context = StageReleaseTests.context
+    request = StageReleaseTests.request
+    test_author_preserves_existing_candidate = StageReleaseTests.test_author_preserves_existing_candidate
+    test_qualification_matches_actual_rebuild_and_materializes_owned_context = (
+        StageReleaseTests.test_qualification_matches_actual_rebuild_and_materializes_owned_context)
+
+    def test_sdk_preparations_require_the_matching_source_and_plan_selection(self):
+        snapshot, _, _ = release._capture_pair(ROOT, self.linux, self.windows, False, True)
+        with self.assertRaisesRegex(seed.BootstrapError, "preparation differs from caller-owned"):
+            self.context(include_sdk_verifier=False,
+                         snapshot_sha256=seed._source_snapshot_sha256(snapshot))
 
 
 if __name__ == "__main__":

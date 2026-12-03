@@ -36,6 +36,8 @@ class SdkVerifierPreparationTests(unittest.TestCase):
         })
         self.assertEqual(bootstrap._sdk_verifier_definitions("cupidbuild_main", True), [LIVE])
         self.assertEqual(bootstrap._sdk_verifier_definitions(SDK_ROLE, True), [LIVE, CHECK_ONLY])
+        self.assertEqual(bootstrap._sdk_verifier_definitions("seed_manifest", True),
+                         ["CUPIDBUILD_SDK_SEED_PROFILE=1"])
         self.assertEqual(bootstrap._sdk_verifier_definitions("cupidbuild_main", False), [])
 
         options = dict(utf8=True, long_paths=True, user_link_aliases=True, observer_workers=True)
@@ -63,7 +65,7 @@ class SdkVerifierPreparationTests(unittest.TestCase):
                 with self.assertRaisesRegex(bootstrap.BootstrapError, "reserved SDK verifier source"):
                     bootstrap._candidate_build_plan(plan, include_sdk_verifier=True)
 
-    def test_sdk_preview_flag_cannot_author_or_qualify_a_release(self):
+    def test_sdk_authoring_and_qualification_require_both_preparations(self):
         for command in ("author", "qualify-linux", "qualify-windows"):
             with self.subTest(command=command):
                 errors = io.StringIO()
@@ -74,4 +76,4 @@ class SdkVerifierPreparationTests(unittest.TestCase):
                         "--include-sdk-verifier",
                     ])
                 self.assertEqual(result.exception.code, 2)
-                self.assertIn("--include-sdk-verifier applies to stage preparation", errors.getvalue())
+                self.assertIn("paired commands require both preparations", errors.getvalue())

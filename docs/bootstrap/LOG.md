@@ -1,5 +1,27 @@
 # Bootstrapping log
 
+## 2026-12-03 — Admit the SDK verifier plan to release review
+
+`--include-sdk-verifier` now follows the pair through preparation, authoring
+and qualification. The release reader checks the exact Linux plan and one
+of four UTF-8 Windows plans. The Windows plan also distinguishes the two
+profiles with 141 inputs. A matching release record is required before the
+reader accepts the extra manifest source and CupidBuild link member.
+
+The candidate compiles that reader with its SDK seed profile enabled. The
+flag changes the reviewed Windows plan digests, so these releases require
+preparations made from this source. The installed compiler on each host
+also rebuilt the ordinary reader. Both copies matched the prior
+103,852-byte object with SHA-256
+`576230d266d4c8418a0b43c4bb4eb39d8a23b4cda8a43faeb43b7b6cf78d8d15`.
+
+The focused Windows suite ran 126 tests with one POSIX-only skip. The
+checked Windows reader accepted each reviewed profile and rejected the
+same manifests without a release and with an unknown Windows plan.
+Both actual preparations reached stage-four equality. The selected
+long-path and user-alias profile has 142 inputs, with 46 Linux objects
+and 55 Windows objects in each stage.
+
 ## 2026-12-03 — Prepare checked SDK verifier stages
 
 `prepare-linux` and `prepare-windows` accept `--include-sdk-verifier`.

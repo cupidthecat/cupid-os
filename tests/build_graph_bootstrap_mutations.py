@@ -849,9 +849,9 @@ def bootstrap_mutations(native_build_loop_feature):
             "    plan = _candidate_build_plan(checked_plan)\n",
             r"fixed-point source freeze differs",
         ),
-        "SDK verifier can escape the preparation path": (
+        "SDK verifier can bypass the staged release path": (
             "bootstrap",
-            "    if include_sdk_verifier and not prepare_stages:\n",
+            "    if include_sdk_verifier and not prepare_stages and release_request is None:\n",
             "    if False:\n",
             r"fixed-point source freeze differs",
         ),

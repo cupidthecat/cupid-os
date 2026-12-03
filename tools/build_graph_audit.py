@@ -12177,8 +12177,8 @@ def _cupid_toolchain_fixed_point_contract(
             "Windows driver: one live candidate and native plan chain"
         )
     sdk_verifier_guard = ast.dump(ast.parse(
-        "if include_sdk_verifier and not prepare_stages:\n"
-        "    raise BootstrapError('SDK verifier build requires stage preparation')\n"
+        "if include_sdk_verifier and not prepare_stages and release_request is None:\n"
+        "    raise BootstrapError('SDK verifier build requires stage preparation or a reviewed release')\n"
     ).body[0], include_attributes=False)
 
     def sdk_verifier_defaults_to_false(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
@@ -12197,7 +12197,7 @@ def _cupid_toolchain_fixed_point_contract(
                 ast.dump(node, include_attributes=False) == sdk_verifier_guard for node in driver.body
             )
         ):
-            missing_bootstrap_fragments.append(f"{label} driver: SDK verifier is limited to preparation")
+            missing_bootstrap_fragments.append(f"{label} driver: SDK verifier requires preparation or a release")
     if not calls_use_named_argument(
         windows_bootstrap_function,
         "freeze_source_inputs",
@@ -12870,7 +12870,8 @@ def _cupid_toolchain_fixed_point_contract(
             "        windows_observer_workers=behavior_profile.observer_workers,\n"
             "    )",
             'behavior_linux_plan = _candidate_build_plan(\n'
-            '        _require_object(linux_seed_inputs.manifest.get("build_plan"), "build_plan")\n'
+            '        _require_object(linux_seed_inputs.manifest.get("build_plan"), "build_plan"),\n'
+            '        include_sdk_verifier=CUPIDBUILD_SDK_SOURCE_NAME in native_plan["links"]["cupidbuild"],\n'
             '    )',
 
         ),

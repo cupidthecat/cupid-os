@@ -915,6 +915,8 @@ def _sdk_verifier_definitions(name: str, enabled: bool) -> list[str]:
         return ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1", "CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1"]
     if enabled and name == "cupidbuild_main":
         return ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1"]
+    if enabled and name == "seed_manifest":
+        return ["CUPIDBUILD_SDK_SEED_PROFILE=1"]
     return []
 
 
@@ -5743,7 +5745,8 @@ def _run_native_windows_behavior_checks(
     )
 
     behavior_linux_plan = _candidate_build_plan(
-        _require_object(linux_seed_inputs.manifest.get("build_plan"), "build_plan")
+        _require_object(linux_seed_inputs.manifest.get("build_plan"), "build_plan"),
+        include_sdk_verifier=CUPIDBUILD_SDK_SOURCE_NAME in native_plan["links"]["cupidbuild"],
     )
     behavior_profile = _windows_plan_configuration(native_plan)
     behavior_utf8 = behavior_profile.utf8
@@ -9762,8 +9765,8 @@ def _bootstrap_from_frozen_seed(
         raise BootstrapError("stage preparation selection must be Boolean")
     if prepare_stages and (release_request is not None or not compare_fixed_point):
         raise BootstrapError("stage preparation requires comparison without a release")
-    if include_sdk_verifier and not prepare_stages:
-        raise BootstrapError("SDK verifier build requires stage preparation")
+    if include_sdk_verifier and not prepare_stages and release_request is None:
+        raise BootstrapError("SDK verifier build requires stage preparation or a reviewed release")
     if type(windows_user_link_aliases) is not bool:
         raise BootstrapError("Windows user-link alias selection must be Boolean")
     if type(windows_long_paths) is not bool:
@@ -10045,8 +10048,8 @@ def _bootstrap_windows_from_frozen_seed(
         raise BootstrapError("stage preparation selection must be Boolean")
     if prepare_stages and release_request is not None:
         raise BootstrapError("stage preparation does not accept a release")
-    if include_sdk_verifier and not prepare_stages:
-        raise BootstrapError("SDK verifier build requires stage preparation")
+    if include_sdk_verifier and not prepare_stages and release_request is None:
+        raise BootstrapError("SDK verifier build requires stage preparation or a reviewed release")
     if type(windows_user_link_aliases) is not bool:
         raise BootstrapError("Windows user-link alias selection must be Boolean")
     if type(windows_long_paths) is not bool:

@@ -467,11 +467,12 @@ selects another closure and plan and must be used consistently throughout a
 separate preparation, authoring and qualification sequence. Never relabel an
 existing receipt or change parent or source fields to make it match.
 
-Add `--include-sdk-verifier` to both preparation commands to build
-CupidBuild with `verify-sdk`. The preparation retains the manifest policy
-source and the linked verifier in each stage. Run the prepared CupidBuild
-against the checkout that produced the SDK you want to check. This option
-is limited to unqualified stage preparation.
+Use `--include-sdk-verifier` on both preparations, authoring and qualification
+to build CupidBuild with `verify-sdk`. The review binds the manifest policy
+source, both plan digests and the Windows import profile. Qualification
+requires the same source snapshot and both prepared cohorts. Run the
+qualified CupidBuild against the checkout that produced the SDK you want
+to check.
 
 ## Current evidence
 

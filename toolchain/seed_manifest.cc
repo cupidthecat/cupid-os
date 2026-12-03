@@ -538,6 +538,10 @@ static const char cupidbuild_disk_foundation_linux_plan_sha256[] =
     "808d9a566c3dd200252cb6ca974dfa19992a923867dc60f500797efd5169c73e";
 static const char cupidbuild_source_owner_linux_plan_sha256[] =
     "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa";
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+static const char cupidbuild_sdk_linux_plan_sha256[] =
+    "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be";
+#endif
 static const cupidbuild_current_seed_profile_t cupidbuild_iso_seed_profiles[] = {
     {80u, "9e316adc7804aa619b2ad9b0199b2e1d5e19dfa433bf696d735a1cd159636741", 1u,
      cupidbuild_iso_linux_plan_sha256},
@@ -664,11 +668,34 @@ static const cupidbuild_current_seed_profile_t cupidbuild_iso_seed_profiles[] = 
     {140u, "f5a6202d1bd694b062d3c70552441e833a0c6bdc4afde753e82c62797454f641", 9u,
      cupidbuild_source_owner_linux_plan_sha256},
     {141u, "edf91edb181c104e9762ac7f68c4636b5da153ac43e24f1d4dc941424f96e63c", 10u,
-     cupidbuild_source_owner_linux_plan_sha256}};
+     cupidbuild_source_owner_linux_plan_sha256},
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+    {140u, "ba41c3e9ff0e2bf3845936d6ab7f1298b972b95a0dc0b2d7848b2ac97f0a8e2a", 7u,
+     cupidbuild_sdk_linux_plan_sha256},
+    {141u, "2f33d61360839ba2a5302813d68bacf9e780a3d1692a7c0f7349a9b0e4e5e9fd", 8u,
+     cupidbuild_sdk_linux_plan_sha256},
+    {141u, "d86c55bc2f0fcd6361d190ba9e9959d8c603ce54e7aa0d77792e768dfabc1a16", 9u,
+     cupidbuild_sdk_linux_plan_sha256},
+    {142u, "3b7a9ab2b7b4cef021dbe31894955c44f8f798085e2023696b3d3f82bf37926a", 10u,
+     cupidbuild_sdk_linux_plan_sha256},
+#endif
+};
+
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+static int cupidbuild_sdk_seed_plan(int candidate) {
+    return candidate >= 11 &&
+           cupidbuild_iso_seed_profiles[candidate - 11].linux_plan_sha256 ==
+               cupidbuild_sdk_linux_plan_sha256;
+}
+#endif
 
 static int cupidbuild_json_iso_seed_profile(const unsigned char *bytes,
                                             const cupidbuild_json_token_t *tokens, size_t count,
-                                            size_t provenance, int windows) {
+                                            size_t provenance, int windows
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+                                            , const cupid_seed_release_t *release
+#endif
+                                            ) {
     size_t index;
     for (index = 0u;
          index < sizeof(cupidbuild_iso_seed_profiles) / sizeof(cupidbuild_iso_seed_profiles[0]);
@@ -683,6 +710,13 @@ static int cupidbuild_json_iso_seed_profile(const unsigned char *bytes,
             (!windows || cupidbuild_json_string_field(bytes, tokens, count, provenance,
                                                       "native_build_plan_sha256",
                                                       profile->windows_plan_sha256))) {
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+            if (profile->linux_plan_sha256 == cupidbuild_sdk_linux_plan_sha256) {
+                if (strcmp(release->windows_plan_sha256, profile->windows_plan_sha256) == 0)
+                    return 11 + (int)index;
+                continue;
+            }
+#endif
             /* Linux uses the first of the five profiles for its source generation. */
             return 11 + (int)(windows ? index : index - index % 5u);
         }
@@ -1181,7 +1215,11 @@ static int cupidbuild_json_sources(const unsigned char *bytes,
         {"cupidbuild_disk_integer", "/toolchain/cupidbuild_disk_integer.cc", 0},
         {"cupidbuild_disk_options", "/toolchain/cupidbuild_disk_options.cc", 0},
         {"cupidbuild_disk_input_discovery", "/toolchain/cupidbuild_disk_input_discovery.cc", 0},
-        {"path_encoding", "/toolchain/path_encoding.cc", 0}};
+        {"path_encoding", "/toolchain/path_encoding.cc", 0},
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+        {"cupidbuild_sdk_manifest", "/toolchain/tests/toolchain_manifest_contract.cc", 0},
+#endif
+    };
     size_t cursor;
     size_t index;
     size_t expected_count = promoted ? (candidate >= 26   ? 44u
@@ -1193,6 +1231,10 @@ static int cupidbuild_json_sources(const unsigned char *bytes,
                                         : candidate       ? 25u
                                                           : 22u)
                                      : 19u;
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+    if (cupidbuild_sdk_seed_plan(candidate))
+        expected_count = sizeof(expected) / sizeof(expected[0]);
+#endif
     if (array >= count || tokens[array].type != CUPIDBUILD_JSON_ARRAY ||
         tokens[array].count != expected_count) {
         return 0;
@@ -1345,7 +1387,11 @@ static int cupidbuild_json_links(const unsigned char *bytes, const cupidbuild_js
                                                           "cupidbuild_disk_options",
                                                           "cupidbuild_disk_input_discovery",
                                                           "path_encoding",
-                                                          "runtime"};
+                                                          "runtime",
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+                                                          "cupidbuild_sdk_manifest",
+#endif
+    };
     size_t value;
     if (object >= count ||
         !cupidbuild_json_exact(bytes, tokens, count, object, names, promoted ? 6u : 5u)) {
@@ -1377,6 +1423,12 @@ static int cupidbuild_json_links(const unsigned char *bytes, const cupidbuild_js
         return 1;
     }
     value = cupidbuild_json_required(bytes, tokens, count, object, "cupidbuild");
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+    if (cupidbuild_sdk_seed_plan(candidate))
+        return cupidbuild_json_string_array(bytes, tokens, count, value, source_owner_cupidbuild,
+                                            sizeof(source_owner_cupidbuild) /
+                                                sizeof(source_owner_cupidbuild[0]));
+#endif
     return cupidbuild_json_string_array(bytes, tokens, count, value,
                                         candidate >= 26   ? source_owner_cupidbuild
                                         : candidate >= 21 ? disk_foundation_cupidbuild
@@ -1609,7 +1661,11 @@ static int cupidbuild_json_manifest(const unsigned char *manifest, size_t manife
         candidate = 9;
     if (promoted && provenance < count && release != (const cupid_seed_release_t *)0) {
         int current =
+#ifdef CUPIDBUILD_SDK_SEED_PROFILE
+            cupidbuild_json_iso_seed_profile(manifest, tokens, count, provenance, windows, release);
+#else
             cupidbuild_json_iso_seed_profile(manifest, tokens, count, provenance, windows);
+#endif
         if (current)
             candidate = current;
     }

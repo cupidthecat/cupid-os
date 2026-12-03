@@ -483,12 +483,13 @@ def capture_seed_behavior_release(path, linux_seed, windows_seed=None):
     return request
 
 
-def _capture_pair(root, linux_seed, windows_seed, long_paths, aliases):
+def _capture_pair(root, linux_seed, windows_seed, long_paths, aliases, *, include_sdk_verifier=False):
     if (linux_seed.manifest.get("schema") != seed.PROMOTED_SEED_SCHEMA or
             windows_seed.manifest.get("schema") != seed.PROMOTED_WINDOWS_SEED_SCHEMA):
         raise seed.BootstrapError("staged release requires both promoted six-tool parents")
     seed._require_seed_pair_identity(windows_seed, linux_seed)
-    linux_plan = seed._candidate_build_plan(linux_seed.manifest["build_plan"])
+    linux_plan = seed._candidate_build_plan(linux_seed.manifest["build_plan"],
+                                            include_sdk_verifier=include_sdk_verifier)
     windows_plan = seed._windows_build_plan(linux_plan, utf8=True, long_paths=long_paths,
                                           user_link_aliases=aliases, observer_workers=True)
     snapshot = seed.capture_source_snapshot(root, linux_plan, windows_utf8=True,
@@ -498,8 +499,10 @@ def _capture_pair(root, linux_seed, windows_seed, long_paths, aliases):
 
 
 def paired_context(root, linux_preparation, windows_preparation, linux_seed, windows_seed,
-                   source_revision, snapshot_sha256, long_paths=False, aliases=True):
-    snapshot, linux_plan, windows_plan = _capture_pair(root, linux_seed, windows_seed, long_paths, aliases)
+                   source_revision, snapshot_sha256, long_paths=False, aliases=True, *,
+                   include_sdk_verifier=False):
+    snapshot, linux_plan, windows_plan = _capture_pair(
+        root, linux_seed, windows_seed, long_paths, aliases, include_sdk_verifier=include_sdk_verifier)
     seed._require_lower_hex(snapshot_sha256, 64, "caller source snapshot")
     if seed._source_snapshot_sha256(snapshot) != snapshot_sha256:
         raise seed.BootstrapError("live source differs from caller-selected digest")
@@ -531,11 +534,9 @@ def main(argv=None):
     parser.add_argument("--windows-long-paths", action="store_true")
     parser.add_argument("--windows-user-link-aliases", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--include-sdk-verifier", action="store_true",
-                        help="build CupidBuild with verify-sdk during stage preparation")
+                        help="select the staged release plan with CupidBuild verify-sdk")
     args = parser.parse_args(argv)
     paired = args.command in ("author", "qualify-linux", "qualify-windows")
-    if paired and args.include_sdk_verifier:
-        parser.error("--include-sdk-verifier applies to stage preparation")
     if paired and any(getattr(args, name) is None for name in (
             "linux_preparation", "windows_preparation", "source_revision", "source_snapshot_sha256")):
         parser.error("paired commands require both preparations and caller source identities")
@@ -556,7 +557,8 @@ def main(argv=None):
             if paired:
                 identity, cohorts = paired_context(args.root, args.linux_preparation, args.windows_preparation,
                     linux_seed, windows_seed, args.source_revision, args.source_snapshot_sha256,
-                    args.windows_long_paths, args.windows_user_link_aliases)
+                    args.windows_long_paths, args.windows_user_link_aliases,
+                    include_sdk_verifier=args.include_sdk_verifier)
                 if args.command == "author":
                     with args.output.open("xb") as stream:
                         stream.write(_encode(identity))

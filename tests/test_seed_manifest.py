@@ -869,7 +869,7 @@ class ManifestTests(unittest.TestCase):
             self.check(value, 2, False)
 
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls, *, definitions=()):
         cls.tmp = tempfile.TemporaryDirectory(prefix="cupid-manifest-api-")
         cls.addClassCleanup(cls.tmp.cleanup)
         tmp = Path(cls.tmp.name)
@@ -891,6 +891,7 @@ class ManifestTests(unittest.TestCase):
                          'return cupid_seed_manifest_validate_release(r,rn,m,mn,f,o,e,c); }\n')
         library = tmp / ("manifest.dll" if os.name == "nt" else "manifest.so")
         command = [_host_compiler(), "-std=c11", "-O2", "-pedantic", "-Wall", "-Wextra", "-Werror",
+                   *definitions,
                    "-shared", "-I", str(DRAFT), "-I", str(ROOT / "toolchain"), "-x", "c", str(shim),
                    str(DRAFT / "seed_manifest.cc"), str(ROOT / "toolchain/contract_parse_internal.cc"),
                    str(DRAFT / "seed_release.cc"), str(ROOT / "toolchain/cupidbuild_host.cc"),
