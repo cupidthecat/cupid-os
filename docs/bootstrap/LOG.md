@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-03 — Verify matching Windows and WSL release builds
+
+The cold native Windows build passed `make -j4 all user-programs` with
+`WAD_SRCS=third_party/freedoom/0.13.0/freedoom1.wad`. Windows and WSL
+matched all 452 output sizes and SHA-256 digests, including the two
+kernel links, three user programs and the 200 MiB disk. The disk's
+SHA-256 is `a0fc89698af3ee06423aae21db360c20238ab0ac431f1c68c0e7cca35a312995`.
+
+QEMU 10.2.50 on Windows and 10.2.1 on WSL booted private copies with
+four emulated CPUs. Both ran `ls`, mounted the ISO and saved its
+22-byte fixture to HomeFS. The saved files matched the fixture.
+The source disk retained its hash. The branch audit passed again
+after all three changes.
+
+The longer WSL frontier retry used a 450-second step timeout. Its JIT
+and AOT graphics tests both finished frame 240. The next Doom probe
+expects a missing WAD, but the release disk carried Freedoom and the
+probe launched the game. The test was stopped at that point. A full
+frontier run needs a fresh disk built with an empty `WAD_SRCS`.
+
 ## 2026-12-03 — Keep QEMU smoke-test disks intact
 
 The terminal smoke runner used to remove the serial log before making

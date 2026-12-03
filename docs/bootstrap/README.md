@@ -100,6 +100,12 @@ The full QEMU runtime smoke waits for the USB keyboard and mouse before
 opening Terminal. It checks each command's output and waits for Terminal
 to finish before typing the next command.
 
+The frontier suite includes Doom's missing-WAD check. Start with a
+fresh image path and build its fixtures with
+`make -j2 all test_usb_partitioned.img OS_IMAGE=build/frontier.img WAD_SRCS=`.
+See the [Freedoom runtime checks](FREEDOOM-RUNTIME.md) for a release disk
+with the WAD staged.
+
 ## Records
 
 - [Remaining formatting fixtures](REMAINING-FORMAT-FIXTURES.md): bounded user
