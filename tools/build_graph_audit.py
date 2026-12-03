@@ -421,8 +421,7 @@ TOOLCHAIN_MANIFEST_BOOTSTRAP_INPUTS = (
     "toolchain/x86.cc",
     "toolchain/x86.h",
 )
-# The ordinary verifier captures its execution manifest and six tools.
-# Its closure remains independent of selected root/user release context.
+# Keep the selected execution cohort in the verifier's prerequisites.
 TOOLCHAIN_MANIFEST_EXECUTION_SEED_INPUTS = (
     'bootstrap/seeds/i386-windows/manifest.json',
     'bootstrap/seeds/i386-windows/cupidasm.exe',
@@ -436,8 +435,8 @@ TOOLCHAIN_MANIFEST_CONTRACT_TRANSFORM_INPUTS = frozenset(
     {
         "toolchain/Makefile",
         "toolchain/build/cupidc-contracts/manifest.json",
+        "bootstrap/seeds/release.json",
         *TOOLCHAIN_MANIFEST_CONTRACT_ARTIFACT_INPUTS,
-        *TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS,
         *TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS,
         *TOOLCHAIN_MANIFEST_BOOTSTRAP_INPUTS,
         *LINUX_BOOTSTRAP_SEED_INPUTS,
@@ -496,11 +495,7 @@ TOOL_MARKERS = (
     ("$(LD)", "host_linker"),
     ("$(OBJCOPY)", "host_object_copy"),
     ("$(NM)", "host_symbol_reader"),
-    ("$(TOOLCHAIN_MANIFEST_CONTRACT)", "cupid_assembler"),
-    ("$(TOOLCHAIN_MANIFEST_CONTRACT)", "cupid_c_compiler"),
-    ("$(TOOLCHAIN_MANIFEST_CONTRACT)", "cupid_c_contract"),
-    ("$(TOOLCHAIN_MANIFEST_CONTRACT)", "cupid_linker"),
-    ("$(TOOLCHAIN_MANIFEST_CONTRACT)", "host_python"),
+    ("$(TOOLCHAIN_MANIFEST_CONTRACT)", "cupid_builder"),
     ("cupidc_toolchain_contracts.py build", "cupid_assembler"),
     ("cupidc_toolchain_contracts.py build", "cupid_c_compiler"),
     ("cupidc_toolchain_contracts.py build", "cupid_c_contract"),
@@ -2213,6 +2208,28 @@ def _validate_cupidc_production_make_bindings(
                 )
 
 
+def _validate_sdk_verifier_make_binding(root: Path, make: str) -> None:
+    values = _read_evaluated_make_variables(root, make, (
+        "TOOLCHAIN_MANIFEST_CONTRACT",
+        "TOOLCHAIN_MANIFEST_EXECUTION_MANIFEST",
+        "TOOLCHAIN_MANIFEST_EXECUTION_SUFFIX",
+        "CONTRACT_DIR",
+    ))
+    folder = posixpath.dirname(values["TOOLCHAIN_MANIFEST_EXECUTION_MANIFEST"])
+    suffix = values["TOOLCHAIN_MANIFEST_EXECUTION_SUFFIX"]
+    expected = [
+        f"../{folder}/cupidbuild.{suffix}", "verify-sdk",
+        "--root", root.parent.resolve().as_posix(), "--output", "toolchain/" + values["CONTRACT_DIR"],
+        "--seed-release", "bootstrap/seeds/release.json",
+    ]
+    try:
+        actual = shlex.split(values["TOOLCHAIN_MANIFEST_CONTRACT"])
+    except ValueError as error:
+        raise AuditError(f"Toolchain SDK verifier command cannot be tokenized: {error}") from error
+    if actual != expected:
+        raise AuditError(f"Toolchain SDK verifier command differs: expected={expected!r}, actual={actual!r}")
+
+
 def _make_preprocessor_flags(
     expanded: str, variable: str
 ) -> tuple[list[str], list[str], dict[str, str], set[str]]:
@@ -2465,10 +2482,7 @@ def _operation_for_recipe(
 ) -> str:
     joined = " ".join(recipe).lower()
     tokens = {token.lower() for token in _recipe_tokens(recipe)}
-    if (
-        "$(toolchain_manifest_contract)" in joined
-        and "cupid_c_contract" in tools
-    ):
+    if "$(toolchain_manifest_contract)" in joined and tools == ["cupid_builder"]:
         return "verify_toolchain_manifest"
     if "verify-artifact-sizes" in tokens and tools == ["cupid_builder"]:
         return "verify_artifact_size_policy"
@@ -5403,6 +5417,8 @@ def build_audit(
         root_model.transforms,
     )
     _validate_cupidc_production_make_bindings(root, make, models)
+    if any(model.directory == "toolchain" and model.root_target == "all" for model in models):
+        _validate_sdk_verifier_make_binding(root / "toolchain", make)
 
     direct_sources = set().union(*(model.direct_sources for model in models))
     generated_sources = set().union(
@@ -5433,11 +5449,10 @@ def build_audit(
     ]
     source_build_owners: dict[str, set[str]] = collections.defaultdict(set)
     for transform in all_transforms:
+        if transform.get("operation") == "verify_toolchain_manifest":
+            continue
         ownership_inputs = transform["inputs"]
-        if transform.get("operation") in {
-            "generate_toolchain_manifest",
-            "verify_toolchain_manifest",
-        }:
+        if transform.get("operation") == "generate_toolchain_manifest":
             build_inputs = set(TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS)
             ownership_inputs = [
                 source for source in ownership_inputs if source in build_inputs
@@ -15733,13 +15748,7 @@ def _c_preprocessor_active_cases_manifest(
                 )
                 continue
             if operation == "verify_toolchain_manifest":
-                expected_tools = [
-                    "cupid_assembler",
-                    "cupid_c_compiler",
-                    "cupid_c_contract",
-                    "cupid_linker",
-                    "host_python",
-                ]
+                expected_tools = ["cupid_builder"]
                 inputs = transform.get("inputs")
                 if (
                     directory != "toolchain"

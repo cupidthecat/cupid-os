@@ -323,7 +323,8 @@ def _build_contract(build, *, check_driver=None, live_observer=False):
     if live_observer:
         from tests.cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES
 
-        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_LIVE", "-I", str(SOURCE.parent.parent)]
+        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_LIVE", "-DCUPIDBUILD_SDK_SEED_PROFILE=1",
+                        "-I", str(SOURCE.parent.parent)]
         command[-2:-2] = [str(SOURCE.parent.parent / name)
                            for name in ("cupidbuild.cc", "cupidbuild_host.cc", "path_encoding.cc",
                                         "ctool.cc", "ctool_host.cc", "elf32.cc", "seed_manifest.cc",

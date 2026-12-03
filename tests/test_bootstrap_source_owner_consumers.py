@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import unittest
 
+from tests.bootstrap_seed_fixture_profiles import historical_disk_manifest
 from tools import bootstrap_toolchain as bootstrap
 
 
@@ -23,7 +24,7 @@ PROFILES = (
 class SourceOwnerConsumerTests(unittest.TestCase):
     def setUp(self):
         installed = json.loads((ROOT / "bootstrap/seeds/i386-linux/manifest.json").read_bytes())
-        self.plan = bootstrap._candidate_build_plan(installed["build_plan"])
+        self.plan = bootstrap._candidate_build_plan(historical_disk_manifest(installed)["build_plan"])
         self.manifest = {"build_plan": self.plan, "build_plan_sha256": LINUX_PLAN}
 
     def test_complete_owner_plan_is_accepted(self):

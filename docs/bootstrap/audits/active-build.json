@@ -67207,7 +67207,7 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "85167728954b787acf903caca8ad43555b9fe216ba0af5a854df87651e8ee174"
+        "sha256": "cd0d201d900b2a29bdc397f3816250e08ac4b8324a5b183a7ed032679895374b"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
@@ -67231,11 +67231,11 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "4edf88885380336cbf36e8827854a55790031717fcf8f751333b5f50d13712d9"
+        "sha256": "ade871a59a734fa614bc3c551e0dc598f2b4b5f591d39e76e567fd9b43541462"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
-        "sha256": "be6e88cece8e14099362f7da4a6c22a8fe161cea94b974bf313328d32d911081"
+        "sha256": "5b73d89998446c8b43f60645f118f149d1dde8cb36cb213907459ad5a23c3d67"
       },
       {
         "path": "tools/build_graph_features.py",
@@ -67256,7 +67256,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "8a4428f335a4d0638ca99cc412833142420c382bf268f9388b39c66e9aa557f2"
+      "sha256": "97ffc6caa4acb49c3dfad0aa7d90e64f51491f73a265375f6536504ab4ae98a8"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -98589,29 +98589,6 @@
             "toolchain/build/cupidc-contracts/cupidc-cupidc.elf",
             "toolchain/build/cupidc-contracts/cupidc-cupidbuild.elf",
             "toolchain/build/cupidc-contracts/cupidc-runtime-contract.elf",
-            "toolchain/Makefile",
-            "toolchain/hosted/i386-linux/include/cupid_host_abi.h",
-            "toolchain/hosted/i386-linux/include/cupid_runtime.h",
-            "toolchain/hosted/i386-linux/include/direct.h",
-            "toolchain/hosted/i386-linux/include/errno.h",
-            "toolchain/hosted/i386-linux/include/stddef.h",
-            "toolchain/hosted/i386-linux/include/stdint.h",
-            "toolchain/hosted/i386-linux/include/stdio.h",
-            "toolchain/hosted/i386-linux/include/stdlib.h",
-            "toolchain/hosted/i386-linux/include/string.h",
-            "toolchain/hosted/i386-linux/include/unistd.h",
-            "toolchain/hosted/i386-linux/include/windows.h",
-            "toolchain/hosted/i386-linux/runtime.cc",
-            "toolchain/hosted/i386-linux/start.asm",
-            "toolchain/hosted/i386-windows/runtime.cc",
-            "toolchain/hosted/i386-windows/tool_start.asm",
-            "toolchain/contract_parse_internal.cc",
-            "toolchain/contract_parse_internal.h",
-            "toolchain/tests/toolchain_manifest_contract.cc",
-            "tools/artifact_size_policy.py",
-            "tools/bootstrap_toolchain.py",
-            "tools/cupidc_toolchain_contracts.py",
-            "tools/toolchain_manifest_contract.py",
             "bootstrap/seeds/i386-windows/manifest.json",
             "bootstrap/seeds/i386-windows/cupidasm.exe",
             "bootstrap/seeds/i386-windows/cupidc.exe",
@@ -98619,6 +98596,8 @@
             "bootstrap/seeds/i386-windows/cupidld.exe",
             "bootstrap/seeds/i386-windows/cupidobj.exe",
             "bootstrap/seeds/i386-windows/cupidbuild.exe",
+            "bootstrap/seeds/release.json",
+            "toolchain/Makefile",
             "toolchain/tests/core_contract.cc",
             "toolchain/tests/cupidc_pp_contract.cc",
             "toolchain/tests/cupidc_type_contract.cc",
@@ -98658,6 +98637,17 @@
             "toolchain/tests/cupidc_static_long_double_integer_fixture.h",
             "kernel/lang/as_elf.cc",
             "kernel/lang/as_elf.h",
+            "toolchain/hosted/i386-linux/include/cupid_host_abi.h",
+            "toolchain/hosted/i386-linux/include/cupid_runtime.h",
+            "toolchain/hosted/i386-linux/include/direct.h",
+            "toolchain/hosted/i386-linux/include/errno.h",
+            "toolchain/hosted/i386-linux/include/stddef.h",
+            "toolchain/hosted/i386-linux/include/stdint.h",
+            "toolchain/hosted/i386-linux/include/stdio.h",
+            "toolchain/hosted/i386-linux/include/stdlib.h",
+            "toolchain/hosted/i386-linux/include/string.h",
+            "toolchain/hosted/i386-linux/include/unistd.h",
+            "toolchain/hosted/i386-linux/include/windows.h",
             "toolchain/hosted/i386-windows/publication_runtime.cc",
             "toolchain/hosted/i386-windows/windows_utf8.cc",
             "toolchain/hosted/i386-windows/utf8_tool_start.asm",
@@ -98669,7 +98659,9 @@
             "toolchain/path_encoding.cc",
             "toolchain/hosted/i386-windows/publication_start.asm",
             "toolchain/hosted/i386-windows/cupidbuild_start.asm",
+            "toolchain/hosted/i386-windows/runtime.cc",
             "toolchain/hosted/i386-windows/start.asm",
+            "toolchain/hosted/i386-windows/tool_start.asm",
             "toolchain/tests/hosted_i386_windows_contract.cc",
             "toolchain/tests/hosted_i386_windows_runtime_contract.cc",
             "tools/user_syscall_abi.py",
@@ -98720,7 +98712,12 @@
             "toolchain/pe32_impl.h",
             "toolchain/x86.h",
             "toolchain/x86.cc",
+            "toolchain/contract_parse_internal.cc",
+            "toolchain/contract_parse_internal.h",
             "toolchain/tests/hosted_i386_runtime_contract.cc",
+            "toolchain/tests/toolchain_manifest_contract.cc",
+            "tools/bootstrap_toolchain.py",
+            "tools/cupidc_toolchain_contracts.py",
             "tools/__init__.py",
             "tools/bootstrap_user_abi.py",
             "tools/bootstrap_stage_release.py",
@@ -98794,6 +98791,8 @@
             "toolchain/cupidobj_iso.inc",
             "toolchain/cupidobj_profile_manifest.inc",
             "toolchain/iso_fixture_bundle.cc",
+            "toolchain/hosted/i386-linux/runtime.cc",
+            "toolchain/hosted/i386-linux/start.asm",
             "bootstrap/seeds/i386-linux/manifest.json",
             "bootstrap/seeds/i386-linux/cupidasm.elf",
             "bootstrap/seeds/i386-linux/cupidc.elf",
@@ -98808,11 +98807,7 @@
             "$(TOOLCHAIN_MANIFEST_CONTRACT)"
           ],
           "tools": [
-            "cupid_assembler",
-            "cupid_c_compiler",
-            "cupid_c_contract",
-            "cupid_linker",
-            "host_python"
+            "cupid_builder"
           ]
         },
         {

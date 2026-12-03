@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import unittest
 
+from tests.bootstrap_seed_fixture_profiles import historical_disk_manifest
 from tools import bootstrap_stage_release
 from tools import bootstrap_toolchain as bootstrap
 
@@ -21,13 +22,13 @@ CHECK_ONLY = "CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1"
 class SdkVerifierPreparationTests(unittest.TestCase):
     def setUp(self):
         manifest = json.loads((ROOT / "bootstrap/seeds/i386-linux/manifest.json").read_bytes())
-        self.installed = manifest["build_plan"]
+        self.parent_plan = historical_disk_manifest(manifest)["build_plan"]
 
     def test_sdk_source_and_definitions_are_captured_for_both_hosts(self):
-        before = copy.deepcopy(self.installed)
-        default = bootstrap._candidate_build_plan(self.installed)
-        selected = bootstrap._candidate_build_plan(self.installed, include_sdk_verifier=True)
-        self.assertEqual(self.installed, before)
+        before = copy.deepcopy(self.parent_plan)
+        default = bootstrap._candidate_build_plan(self.parent_plan)
+        selected = bootstrap._candidate_build_plan(self.parent_plan, include_sdk_verifier=True)
+        self.assertEqual(self.parent_plan, before)
         self.assertEqual(selected["sources"], [*default["sources"], {
             "name": SDK_ROLE, "path": "/" + SDK_SOURCE, "gnu_extensions": False,
         }])
@@ -58,7 +59,7 @@ class SdkVerifierPreparationTests(unittest.TestCase):
         self.assertEqual(selected_inputs, {**default_inputs, SDK_SOURCE: ROOT / SDK_SOURCE})
 
     def test_rebuilding_a_checked_sdk_plan_preserves_the_verifier(self):
-        selected = bootstrap._candidate_build_plan(self.installed, include_sdk_verifier=True)
+        selected = bootstrap._candidate_build_plan(self.parent_plan, include_sdk_verifier=True)
         original = copy.deepcopy(selected)
         for explicit_selection in (False, True):
             with self.subTest(explicit_selection=explicit_selection):
@@ -71,7 +72,7 @@ class SdkVerifierPreparationTests(unittest.TestCase):
         }, promoted=True)
 
     def test_checked_sdk_plan_cannot_drop_or_reorder_the_verifier_link(self):
-        selected = bootstrap._candidate_build_plan(self.installed, include_sdk_verifier=True)
+        selected = bootstrap._candidate_build_plan(self.parent_plan, include_sdk_verifier=True)
         for replacement in (["cupidbuild_sdk_manifest"], []):
             with self.subTest(replacement=replacement):
                 changed = copy.deepcopy(selected)
@@ -83,13 +84,13 @@ class SdkVerifierPreparationTests(unittest.TestCase):
     def test_sdk_source_role_and_path_cannot_be_overridden(self):
         for name, path in ((SDK_ROLE, "/toolchain/ctool.cc"), ("alternate", "/" + SDK_SOURCE)):
             with self.subTest(name=name, path=path):
-                plan = copy.deepcopy(self.installed)
+                plan = copy.deepcopy(self.parent_plan)
                 plan["sources"].append({"name": name, "path": path, "gnu_extensions": False})
                 with self.assertRaisesRegex(bootstrap.BootstrapError, "reserved SDK verifier source"):
                     bootstrap._candidate_build_plan(plan, include_sdk_verifier=True)
 
     def test_windows_imports_require_the_exact_sdk_plan_and_input_count(self):
-        selected = bootstrap._candidate_build_plan(self.installed, include_sdk_verifier=True)
+        selected = bootstrap._candidate_build_plan(self.parent_plan, include_sdk_verifier=True)
         for long_paths, aliases, count in (
             (False, False, 140), (True, False, 141), (False, True, 141), (True, True, 142),
         ):

@@ -14,6 +14,8 @@ from unittest import mock
 
 from tests.bootstrap_seed_fixture_profiles import observer_workers_for_seed
 from tools.bootstrap_toolchain import (
+    PROMOTED_WINDOWS_PLAN_SHA256,
+    PROMOTED_LINUX_PLAN_SHA256,
     BootstrapError,
     CANDIDATE_TOOL_NAMES,
     PROMOTED_LINUX_MANIFEST_SHA256,
@@ -816,9 +818,9 @@ class BootstrapSeedInstalledCases:
                              ("unqualified", "pe32"))
             self.assertEqual(len(record["source_inputs"]), CURRENT_SOURCE_HEAD_INPUT_COUNT)
             self.assertEqual(_build_plan_sha256(record["linux_plan"]),
-                             "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa")
+                             PROMOTED_LINUX_PLAN_SHA256)
             self.assertEqual(_build_plan_sha256(record["windows_plan"]),
-                             "edf91edb181c104e9762ac7f68c4636b5da153ac43e24f1d4dc941424f96e63c")
+                             PROMOTED_WINDOWS_PLAN_SHA256)
             snapshot = capture_source_snapshot(REPO_ROOT, record["linux_plan"],
                 windows_utf8=True, windows_long_paths=True, windows_user_link_aliases=True,
                 windows_observer_workers=True)
@@ -827,7 +829,9 @@ class BootstrapSeedInstalledCases:
                 self._assert_file_artifact_identity(identity, output / "source" / name)
             for stage_name in ("stage-two", "stage-three", "stage-four"):
                 stage = record["stages"][stage_name]
-                self.assertEqual(len(stage["objects"]), 54)
+                native = record["windows_plan"]
+                self.assertEqual(len(stage["objects"]),
+                                 len(native["sources"]) + len(native["assembly_sources"]))
                 self.assertEqual(set(stage["tools"]), set(CANDIDATE_TOOL_NAMES))
                 for kind in ("objects", "tools"):
                     for role, identity in stage[kind].items():

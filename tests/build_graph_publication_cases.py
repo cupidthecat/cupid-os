@@ -2,6 +2,7 @@
 #  @brief Check artifact validation, manifests, and publication ordering.
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -906,6 +907,11 @@ class BuildPublicationCases:
                 "toolchain/build/cupidc-contracts/cupidc-cupidbuild.elf",
                 None,
             ),
+            (
+                "reviewed release removed",
+                "bootstrap/seeds/release.json",
+                None,
+            ),
         )
         for name, removed, added in cases:
             with self.subTest(name=name):
@@ -938,7 +944,7 @@ class BuildPublicationCases:
         variables = (
             "TOOLCHAIN_MANIFEST_EXECUTION_INPUTS",
             "TOOLCHAIN_MANIFEST_PUBLICATION_SEED_INPUTS",
-            "TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS",
+            "TOOLCHAIN_MANIFEST_CONTRACT",
             "TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS",
             "TOOLCHAIN_MANIFEST_BOOTSTRAP_INPUTS",
         )
@@ -970,11 +976,13 @@ class BuildPublicationCases:
                     ),
                     set(LINUX_BOOTSTRAP_SEED_INPUTS),
                 )
+                platform = "windows" if host == "Windows_NT" else "linux"
+                suffix = "exe" if host == "Windows_NT" else "elf"
                 self.assertEqual(
-                    root_paths(
-                        values["TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS"]
-                    ),
-                    set(module.TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS),
+                    shlex.split(values["TOOLCHAIN_MANIFEST_CONTRACT"]),
+                    [f"../bootstrap/seeds/i386-{platform}/cupidbuild.{suffix}", "verify-sdk",
+                     "--root", REPO_ROOT.as_posix(), "--output", "toolchain/build/cupidc-contracts",
+                     "--seed-release", "bootstrap/seeds/release.json"],
                 )
                 self.assertEqual(
                     root_paths(
@@ -989,6 +997,29 @@ class BuildPublicationCases:
                         "toolchain/hosted/i386-windows/utf8_long_path_start.asm",
                     },
                 )
+
+    def test_sdk_verifier_requires_the_host_executable_and_reviewed_release(self):
+        make = shutil.which("make")
+        if make is None:
+            self.skipTest("GNU Make is unavailable")
+        module = _load_audit_module()
+        read_values = module._read_evaluated_make_variables
+        make_root = REPO_ROOT / "toolchain"
+        module._validate_sdk_verifier_make_binding(make_root, make)
+        variables = ("TOOLCHAIN_MANIFEST_CONTRACT", "TOOLCHAIN_MANIFEST_EXECUTION_MANIFEST",
+                     "TOOLCHAIN_MANIFEST_EXECUTION_SUFFIX", "CONTRACT_DIR")
+        values = read_values(make_root, make, variables)
+        native_command = values["TOOLCHAIN_MANIFEST_CONTRACT"]
+        for command in (
+            "python ../tools/toolchain_manifest_contract.py verify --root ..",
+            native_command.replace("bootstrap/seeds/release.json", "bootstrap/unreviewed.json"),
+            native_command.replace(REPO_ROOT.as_posix(), ".."),
+        ):
+            with self.subTest(command=command), mock.patch.object(
+                    module, "_read_evaluated_make_variables",
+                    return_value={**values, "TOOLCHAIN_MANIFEST_CONTRACT": command}):
+                with self.assertRaisesRegex(module.AuditError, "Toolchain SDK verifier command differs"):
+                    module._validate_sdk_verifier_make_binding(make_root, make)
 
     def test_output_source_discovery_has_locale_neutral_order(self):
         makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")

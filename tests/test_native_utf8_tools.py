@@ -101,10 +101,11 @@ class NativeUtf8ToolTests(unittest.TestCase):
         self.prepare_checked_seed(windows_long_paths=True)
         if os.name == "nt":
             import json
+            from tools import bootstrap_toolchain as bootstrap
+
             profile = json.loads((self.seed / "manifest.json").read_bytes())["provenance"]
-            self.assertEqual(profile["source_input_count"], 114)
-            self.assertEqual(profile["native_build_plan_sha256"],
-                             "edf91edb181c104e9762ac7f68c4636b5da153ac43e24f1d4dc941424f96e63c")
+            self.assertEqual(profile["source_input_count"], bootstrap.PROMOTED_SOURCE_INPUT_COUNT)
+            self.assertEqual(profile["native_build_plan_sha256"], bootstrap.PROMOTED_WINDOWS_PLAN_SHA256)
             for role in ROLES:
                 self.invoke(self.seed, role, ["--help"], self.root)
         expected_artifacts = None

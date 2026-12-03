@@ -19,6 +19,7 @@ from tests.bootstrap_seed_fixture_profiles import (
     observer_workers_for_seed,
 )
 from tools.bootstrap_toolchain import (
+    PROMOTED_LINUX_PLAN_SHA256,
     BootstrapError,
     CANDIDATE_TOOL_NAMES,
     EXPECTED_LINKS,
@@ -637,9 +638,7 @@ class BootstrapSeedManifestCases:
             )
 
     def test_candidate_plan_adds_cupidbuild_without_changing_the_v1_plan(self):
-        checked_plan = json.loads(
-            SEED_MANIFEST.read_text(encoding="utf-8")
-        )["build_plan"]
+        checked_plan = historical_disk_manifest(json.loads(SEED_MANIFEST.read_bytes()))["build_plan"]
         candidate_names = {
             "cupidbuild", "cupidbuild_host", "cupidbuild_main",
             "seed_manifest", "seed_release", "contract_parse_internal",
@@ -789,7 +788,7 @@ class BootstrapSeedManifestCases:
         )
         self.assertEqual(
             _build_plan_sha256(candidate_plan),
-            "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa"
+            PROMOTED_LINUX_PLAN_SHA256
         )
 
     def test_promoted_linux_seed_verifies_all_six_artifacts(self):
@@ -1657,9 +1656,7 @@ class BootstrapSeedManifestCases:
                 _require_seed_pair_identity(execution, changed_plan)
 
     def test_candidate_plan_rejects_a_reserved_cupidbuild_source(self):
-        checked_plan = json.loads(
-            SEED_MANIFEST.read_text(encoding="utf-8")
-        )["build_plan"]
+        checked_plan = historical_disk_manifest(json.loads(SEED_MANIFEST.read_bytes()))["build_plan"]
         checked_plan["sources"].append(
             {
                 "gnu_extensions": False,

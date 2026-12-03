@@ -1670,13 +1670,7 @@ class CompilerProfileCases:
             )
             self.assertEqual(
                 contract_verifier["tools"],
-                [
-                    "cupid_assembler",
-                    "cupid_c_compiler",
-                    "cupid_c_contract",
-                    "cupid_linker",
-                    "host_python",
-                ],
+                ["cupid_builder"],
             )
             self.assertEqual(
                 len(contract_verifier["inputs"]),

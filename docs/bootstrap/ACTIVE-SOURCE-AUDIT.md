@@ -76,14 +76,14 @@ Generated C translation units are recorded as reachable build inputs but have no
 
 | Tool interface | Reachable transforms |
 | --- | ---: |
-| `cupid_assembler` | 7 |
-| `cupid_builder` | 454 |
-| `cupid_c_compiler` | 248 |
-| `cupid_c_contract` | 2 |
+| `cupid_assembler` | 6 |
+| `cupid_builder` | 455 |
+| `cupid_c_compiler` | 247 |
+| `cupid_c_contract` | 1 |
 | `cupid_disassembler` | 10 |
-| `cupid_linker` | 7 |
+| `cupid_linker` | 6 |
 | `cupid_object` | 196 |
-| `host_python` | 2 |
+| `host_python` | 1 |
 
 ## Feature inventory
 

@@ -355,10 +355,10 @@ class SdkStageReleaseTests(unittest.TestCase):
         StageReleaseTests.test_qualification_matches_actual_rebuild_and_materializes_owned_context)
 
     def test_sdk_preparations_require_the_matching_source_and_plan_selection(self):
-        snapshot, _, _ = release._capture_pair(ROOT, self.linux, self.windows, False, True)
+        snapshot, _, _ = release._capture_pair(
+            ROOT, self.linux, self.windows, True, True, include_sdk_verifier=True)
         with self.assertRaisesRegex(seed.BootstrapError, "preparation differs from caller-owned"):
-            self.context(include_sdk_verifier=False,
-                         snapshot_sha256=seed._source_snapshot_sha256(snapshot))
+            self.context(long_paths=True, snapshot_sha256=seed._source_snapshot_sha256(snapshot))
 
 
 if __name__ == "__main__":

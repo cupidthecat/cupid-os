@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from tests.test_seed_release import DRAFT, ROOT, encode, _host_compiler, release as installed_release
 from tests.test_seed_release_match import manifest as installed_manifest
-from tests.bootstrap_seed_fixture_profiles import observer_workers_for_seed
+from tests.bootstrap_seed_fixture_profiles import historical_disk_manifest, observer_workers_for_seed
 from tools import bootstrap_toolchain as seed
 
 
@@ -300,13 +300,14 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(windows.manifest["provenance"]["source_input_count"], seed.PROMOTED_SOURCE_INPUT_COUNT)
         plan = seed._candidate_build_plan(linux.manifest["build_plan"])
         snapshot = seed.capture_source_snapshot(ROOT, plan, windows_utf8=True, windows_user_link_aliases=True)
-        self.assertEqual(len(snapshot), 139)
+        sdk = seed.CUPIDBUILD_SDK_SOURCE_NAME in plan["links"]["cupidbuild"]
+        self.assertEqual(len(snapshot), 139 + int(sdk))
         digest = seed._build_plan_sha256(seed._windows_build_plan(plan, utf8=True, user_link_aliases=True))
         changed = seed._retarget_native_windows_behavior_seed(windows, digest, plan, snapshot,
             utf8=True, user_link_aliases=True, parent_plan_seed=linux)
         self.assertIsNot(changed, windows)
         provenance = changed.manifest["provenance"]
-        self.assertEqual(provenance["source_input_count"], 139)
+        self.assertEqual(provenance["source_input_count"], len(snapshot))
         self.assertEqual(provenance["native_build_plan_sha256"], digest)
         self.assertEqual(provenance["parent_execution_seed_manifest_sha256"], windows.manifest_sha256)
         self.assertEqual(provenance["parent_plan_seed_manifest_sha256"], linux.manifest_sha256)
@@ -342,7 +343,8 @@ class ManifestTests(unittest.TestCase):
     def test_explicit_release_accepts_current_observer_worker_profiles(self):
         checked_linux = installed_manifest(1)
         checked_windows = installed_manifest(2)
-        plan = seed._candidate_build_plan(checked_linux["build_plan"])
+        plan = seed._candidate_build_plan(historical_disk_manifest(checked_linux)["build_plan"])
+        plan_digest = seed._build_plan_sha256(plan)
         profiles = (
             (False, False, False, 135, 6),
             (True, False, False, 139, 7),
@@ -365,9 +367,11 @@ class ManifestTests(unittest.TestCase):
                 windows_digest = seed._build_plan_sha256(windows_plan)
                 record = installed_release()
                 record.update(source_input_count=count, source_snapshot_sha256=snapshot,
-                              windows_plan_sha256=windows_digest)
+                              linux_plan_sha256=plan_digest, windows_plan_sha256=windows_digest)
                 linux = copy.deepcopy(checked_linux)
+                linux.update(build_plan=plan, build_plan_sha256=plan_digest)
                 windows = copy.deepcopy(checked_windows)
+                windows["provenance"]["linux_candidate_build_plan_sha256"] = plan_digest
                 for document in (linux, windows):
                     document["provenance"].update(source_input_count=count,
                                                    source_snapshot_sha256=snapshot)
@@ -869,7 +873,7 @@ class ManifestTests(unittest.TestCase):
             self.check(value, 2, False)
 
     @classmethod
-    def setUpClass(cls, *, definitions=()):
+    def setUpClass(cls, *, definitions=("-DCUPIDBUILD_SDK_SEED_PROFILE=1",)):
         cls.tmp = tempfile.TemporaryDirectory(prefix="cupid-manifest-api-")
         cls.addClassCleanup(cls.tmp.cleanup)
         tmp = Path(cls.tmp.name)

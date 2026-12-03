@@ -1259,7 +1259,7 @@ class BootstrapSeedCertificationCases:
             )
             self.assertEqual(
                 report["candidate_build_plan_sha256"],
-                "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa",
+                PROMOTED_LINUX_PLAN_SHA256,
             )
             self.assertEqual(
                 report["candidate_tools"], list(CANDIDATE_TOOL_NAMES)

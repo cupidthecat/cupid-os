@@ -1,5 +1,29 @@
 # Bootstrapping log
 
+## 2026-12-03 — Install CupidBuild SDK verification
+
+The installed pair comes from `8cba4ebf` and the 142-file snapshot
+`25f477bc93ce5ba328761ece72f4c8840e6f8df682f7eb9c8227d436d0b337a9`.
+Both hosts passed the release's full behavior checks. Independent rereads
+matched all 339 stage artifacts and 113 final-stage pairs. The CupidBuild
+images measure 1,449,300 bytes on Linux and 1,427,968 bytes on Windows.
+
+The hosted SDK gate runs the native `cupidbuild verify-sdk` with the
+reviewed release. Make supplies an absolute repository path because the
+retained Linux reader rejected `..` during the recipe probe. Both hosts
+verified the archived 22-artifact publication with Python disabled and
+rejected a same-size ELF change. A cold SDK build compared 85 stage pairs
+and published 22 artifacts. It captured 125 SDK inputs and 141 bootstrap
+inputs. Both hosts ran the Make gate on that SDK with Python disabled.
+The checked graph counts 455 CupidBuild steps and one Python step for
+SDK publication.
+
+Normal Windows and WSL builds passed all 16 exact-size checks and produced
+the same 200 MiB disk with SHA-256
+`8995ae27bde933fa8adef1ad769cf73e71cf2ebb823d4c1a3fb76c6a7f4bd48c`.
+Both disks passed the four-CPU QEMU checks and ran `ls`. The private boot
+tests preserved the disk bytes.
+
 ## 2026-12-03 — Verify SDKs built by a verifier-enabled cohort
 
 An SDK produced with the linked verifier records its source as part of the

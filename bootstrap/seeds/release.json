@@ -33,8 +33,8 @@
     {
       "format": "elf32",
       "name": "cupidbuild",
-      "sha256": "f2ebbd2a1e1db01cf42dea54f7fd84f25168aa1e6866e3e8b863421bc353bdf5",
-      "size": 1335752
+      "sha256": "e9e877a3da2795c7068d30fb3557fb0cb6346c30ae5e9aa9ea06aec4c3426ded",
+      "size": 1449300
     },
     {
       "format": "pe32",
@@ -69,17 +69,17 @@
     {
       "format": "pe32",
       "name": "cupidbuild",
-      "sha256": "41a9520ffb01396ec83226e7b8ed7868176725d4fe9304a40f0188d5268178d9",
-      "size": 1317888
+      "sha256": "573f9d64c17290a5842486722b173b8893fd736946e0a9fc32a78399e840afcd",
+      "size": 1427968
     }
   ],
-  "linux_plan_sha256": "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa",
-  "parent_linux_manifest_sha256": "2a60385503b06370f8d1960ac678eb846452f56dbe7bdcb429990fa101f8676e",
-  "parent_source_revision": "2d3fb86fb5aa9241d927f87d538799e6876ee80f",
-  "parent_windows_manifest_sha256": "4b48dfa6349366af05114241641de9accd5f3e54dc9e4ba9b094348f5876bba2",
+  "linux_plan_sha256": "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be",
+  "parent_linux_manifest_sha256": "59db8ab657fb39d34e6e02d7c90917653237c559a249ec1d05a2b4983b138def",
+  "parent_source_revision": "a4e0760d636afb15908f053b03c1cf14b6bbbcca",
+  "parent_windows_manifest_sha256": "be6e88cece8e14099362f7da4a6c22a8fe161cea94b974bf313328d32d911081",
   "schema": "cupid.seed-release.v1",
-  "source_input_count": 141,
-  "source_revision": "a4e0760d636afb15908f053b03c1cf14b6bbbcca",
-  "source_snapshot_sha256": "35b6a9a6165315b818f13d3de599b5e2423d8ce37bc4d384bb0652a3bf390407",
-  "windows_plan_sha256": "edf91edb181c104e9762ac7f68c4636b5da153ac43e24f1d4dc941424f96e63c"
+  "source_input_count": 142,
+  "source_revision": "8cba4ebfe4a167a7b479c802f5832d954725c684",
+  "source_snapshot_sha256": "25f477bc93ce5ba328761ece72f4c8840e6f8df682f7eb9c8227d436d0b337a9",
+  "windows_plan_sha256": "3b7a9ab2b7b4cef021dbe31894955c44f8f798085e2023696b3d3f82bf37926a"
 }

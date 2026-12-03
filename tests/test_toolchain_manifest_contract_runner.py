@@ -735,7 +735,7 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
                             )
                         )
         expected = _expected_report()
-        expected["bootstrap_source_input_count"] = 139 + int(aliases) + int(long_paths)
+        expected["bootstrap_source_input_count"] = manifest["bootstrap"]["source_inputs"]["count"]
         expected["input_count"] = 125
         self.assertEqual(report, expected)
 
@@ -1199,7 +1199,8 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         result = self.check_live()
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         expected = _expected_report()
-        expected.update(bootstrap_source_input_count=139, input_count=125)
+        expected.update(bootstrap_source_input_count=self.manifest["bootstrap"]["source_inputs"]["count"],
+                        input_count=125)
         self.assertEqual(result.stdout, json.dumps(expected, separators=(",", ":"), sort_keys=True) + "\n")
 
     def test_cupidbuild_rejects_invalid_sdk_arguments(self):
@@ -1232,7 +1233,7 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
                 result = self.check_live()
                 self.assertEqual((result.returncode, result.stderr), (0, ""))
                 self.assertEqual(json.loads(result.stdout)["bootstrap_source_input_count"],
-                                 140 + int(long_paths))
+                                 self.manifest["bootstrap"]["source_inputs"]["count"])
 
     def test_checks_an_sdk_from_a_producer_with_the_linked_verifier(self):
         self.capture_fixture(aliases=True, long_paths=True, include_sdk_verifier=True)
@@ -1364,7 +1365,8 @@ class ToolchainManifestLiveCandidateTests(unittest.TestCase):
                     reader, REPO_ROOT, manifest
                 )
                 self.assertEqual({row[0] for row in bootstrap}, set(expected))
-                self.assertEqual(len(bootstrap), 139)
+                linked_sdk = bootstrap_toolchain.CUPIDBUILD_SDK_SOURCE_PATH.lstrip("/") in expected
+                self.assertEqual(len(bootstrap), 139 + int(linked_sdk))
                 REAL_REQUIRE_LIVE_MEMBERSHIP(reader, inputs, bootstrap, seed_bytes)
                 for omitted in (
                     "toolchain/cupidbuild_artifacts.cc",

@@ -1488,13 +1488,13 @@ class BootstrapSeedReconstructionCases:
             )
             self.assertEqual(
                 report["candidate_build_plan_sha256"],
-                "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa",
+                PROMOTED_LINUX_PLAN_SHA256,
             )
             self.assertEqual(
                 report["comparisons"],
                 {
                     "all_equal": True,
-                    "c_objects": 44,
+                    "c_objects": len(report["candidate_build_plan"]["sources"]),
                     "compared_generations": [
                         "stage-three",
                         "stage-four",

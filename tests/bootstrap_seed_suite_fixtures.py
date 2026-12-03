@@ -14,6 +14,7 @@ from unittest import mock
 
 from tools.bootstrap_toolchain import (
     CANDIDATE_SOURCES,
+    CUPIDBUILD_SDK_SOURCE_NAME,
     PROMOTED_CUPIDOBJ_LINK,
     EXPECTED_LINKS,
     PROMOTED_LINUX_PLAN_SHA256,
@@ -67,10 +68,8 @@ WINDOWS_SEED_MANIFEST = (
 )
 
 
-CURRENT_SOURCE_HEAD_INPUT_COUNT = 141
-CURRENT_SOURCE_HEAD_SNAPSHOT_SHA256 = (
-    "35b6a9a6165315b818f13d3de599b5e2423d8ce37bc4d384bb0652a3bf390407"
-)
+CURRENT_SOURCE_HEAD_INPUT_COUNT = PROMOTED_SOURCE_INPUT_COUNT
+CURRENT_SOURCE_HEAD_SNAPSHOT_SHA256 = PROMOTED_SOURCE_SNAPSHOT_SHA256
 
 
 def _fixture_windows_imports(names):
@@ -111,6 +110,7 @@ class BootstrapSeedFixtures:
         ]
         plan = manifest["build_plan"]
         promoted_names = {name for name, _, _ in CANDIDATE_SOURCES}
+        promoted_names.add(CUPIDBUILD_SDK_SOURCE_NAME)
         plan["sources"] = [
             source for source in plan["sources"]
             if source["name"] not in promoted_names

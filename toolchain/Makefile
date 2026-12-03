@@ -50,33 +50,10 @@ TOOLCHAIN_MANIFEST_PUBLICATION_SEED_INPUTS := \
 	../bootstrap/seeds/i386-linux/cupidld.elf \
 	../bootstrap/seeds/i386-linux/cupidobj.elf \
 	../bootstrap/seeds/i386-linux/cupidbuild.elf
-TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS := \
-	Makefile \
-	hosted/i386-linux/include/cupid_host_abi.h \
-	hosted/i386-linux/include/cupid_runtime.h \
-	hosted/i386-linux/include/direct.h \
-	hosted/i386-linux/include/errno.h \
-	hosted/i386-linux/include/stddef.h \
-	hosted/i386-linux/include/stdint.h \
-	hosted/i386-linux/include/stdio.h \
-	hosted/i386-linux/include/stdlib.h \
-	hosted/i386-linux/include/string.h \
-	hosted/i386-linux/include/unistd.h \
-	hosted/i386-linux/include/windows.h \
-	hosted/i386-linux/runtime.cc \
-	hosted/i386-linux/start.asm \
-	hosted/i386-windows/runtime.cc \
-	hosted/i386-windows/tool_start.asm \
-	contract_parse_internal.cc contract_parse_internal.h \
-	tests/toolchain_manifest_contract.cc \
-	../tools/artifact_size_policy.py \
-	../tools/bootstrap_toolchain.py \
-	../tools/cupidc_toolchain_contracts.py \
-	../tools/toolchain_manifest_contract.py
 TOOLCHAIN_MANIFEST_CONTRACT := \
-	$(PYTHON) ../tools/toolchain_manifest_contract.py verify \
-		--root .. --output toolchain/$(CONTRACT_DIR) \
-		--execution-manifest $(TOOLCHAIN_MANIFEST_EXECUTION_MANIFEST)
+	"$(TOOLCHAIN_MANIFEST_EXECUTION_DIRECTORY)cupidbuild.$(TOOLCHAIN_MANIFEST_EXECUTION_SUFFIX)" verify-sdk \
+		--root "$(abspath ..)" --output "toolchain/$(CONTRACT_DIR)" \
+		--seed-release bootstrap/seeds/release.json
 CONTRACT_ARTIFACT := $(CONTRACT_DIR)/core-contract.elf
 CUPIDC_PP_CONTRACT_ARTIFACT := $(CONTRACT_DIR)/cupidc-pp-contract.elf
 CUPIDC_TYPE_CONTRACT_ARTIFACT := $(CONTRACT_DIR)/cupidc-type-contract.elf
@@ -513,8 +490,7 @@ LDFLAGS ?=
 .DEFAULT_GOAL := all
 
 all: $(CONTRACT_MANIFEST) $(BOOTSTRAP_ARTIFACTS) \
-     $(TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS) \
-     $(TOOLCHAIN_MANIFEST_EXECUTION_INPUTS) Makefile
+     $(TOOLCHAIN_MANIFEST_EXECUTION_INPUTS) ../bootstrap/seeds/release.json Makefile
 	$(TOOLCHAIN_MANIFEST_CONTRACT)
 
 $(BUILD_DIR):
@@ -620,6 +596,7 @@ $(BUILD_DIR)/contract_parse_internal.o: contract_parse_internal.cc contract_pars
 $(BUILD_DIR)/seed_release.o: seed_release.cc seed_release.h contract_parse_internal.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
+$(BUILD_DIR)/seed_manifest.o: private override CPPFLAGS += -DCUPIDBUILD_SDK_SEED_PROFILE=1
 $(BUILD_DIR)/seed_manifest.o: seed_manifest.cc seed_manifest.h seed_release.h \
     contract_parse_internal.h cupidbuild_host.h ctool.h elf32.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
