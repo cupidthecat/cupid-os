@@ -241,6 +241,25 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                     timeout=0.1,
                 )
 
+    def test_doom_search_rejects_an_iwad_in_the_frontier_fixture(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            log = Path(temporary) / "serial.log"
+            log.write_text(
+                "doom: using IWAD /disk/wads/freedo~1.wad\n",
+                encoding="utf-8",
+            )
+            process = mock.Mock()
+            process.poll.return_value = None
+
+            with self.assertRaisesRegex(
+                gui_terminal_smoke.FrontierRuntimeContractError,
+                "saw failure marker: doom: using IWAD",
+            ):
+                gui_terminal_smoke.wait_frontier_command(
+                    process, log, _frontier_command("doom"), start_offset=0, timeout=0.1,
+                )
+            process.poll.assert_not_called()
+
     def test_kernel_panic_gate_waits_for_the_serial_reason(self):
         with tempfile.TemporaryDirectory() as temporary:
             log = Path(temporary) / "serial.log"

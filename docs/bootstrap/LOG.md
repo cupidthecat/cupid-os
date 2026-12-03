@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-03 — Report an unexpected IWAD in the frontier run
+
+The asset-free Doom probe now rejects `doom: using IWAD` as soon as it
+appears. The installed release previously reached the game and left the
+runner waiting for a missing-WAD diagnostic. The frontier still checks
+the default search, the explicit missing-file error and shell recovery.
+The IWAD-backed release check still runs separately.
+
+The regression reproduced the timeout, then verified that the marker
+fails before the command watcher polls QEMU. The 122 terminal smoke and
+frontier tests passed on Windows and WSL.
+
 ## 2026-12-03 — Verify matching Windows and WSL release builds
 
 The cold native Windows build passed `make -j4 all user-programs` with

@@ -628,6 +628,7 @@ FRONTIER_RUNTIME_REJECTED_MARKERS = (
     "usb_msc: detached block device was not registered",
     "[ac97] no AC97 device found",
     "[ac97] OOM allocating BDL/DMA pool",
+    "doom: using IWAD",
     "[SKIP] audiotest",
     "[FAIL] audiotest",
     "[FAIL] kbdsub",
