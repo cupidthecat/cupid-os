@@ -47,6 +47,24 @@ Both actual preparations reached stage-four equality. The selected
 long-path and user-alias profile has 142 inputs, with 46 Linux objects
 and 55 Windows objects in each stage.
 
+Qualification of `93bedfbd` passed on both hosts with release
+SHA-256 `59c540d47cd47397ee14671c2dd403ec65a6d7ee3a473d44352208b83e3699c0`.
+The first Linux attempt put the output outside its source root. After
+moving the checkout and output to the same WSL filesystem, the retry used
+the original snapshot and release bytes.
+
+| Host | Success | Rejection | Help | Behavior files |
+| --- | ---: | ---: | ---: | ---: |
+| WSL | 73 | 66 | 7 | 4,621 |
+| Windows | 60 | 54 | 7 | 3,575 |
+
+An independent check reread all 339 objects and tool images across the
+six rebuilt stages. The 113 final-stage pairs matched. Both qualified
+CupidBuild binaries verified the archived 22-artifact SDK, and both
+prepared binaries rejected a same-size change to `core-contract.elf`.
+The next cohort has newer manifest policy source and needs its own
+qualification before installation.
+
 ## 2026-12-03 — Prepare checked SDK verifier stages
 
 `prepare-linux` and `prepare-windows` accept `--include-sdk-verifier`.
