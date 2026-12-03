@@ -224,6 +224,42 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
                                 runtime.check_ed(release, ("smoke",), scratch, source)
                     self.assertEqual(release.read_bytes(), b"unchanged release")
 
+    def test_interactive_doom_checks_graphics_and_shell_return(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            image = root / "release.img"
+            image.write_bytes(b"checked release")
+            capture = root / "playback.wav"
+            arguments = ("check_guest_release_runtime.py", str(image), "--logs", str(root),
+                         "--doom-interactive", "--capture-ac97", str(capture))
+            with patch.object(sys, "argv", arguments), patch.object(runtime, "run") as run:
+                runtime.main()
+            run.assert_called_once()
+            command = run.call_args.args
+
+        def argument(option):
+            return command[command.index(option) + 1]
+
+        self.assertEqual(argument("--command"), "doom -warp 1 1")
+        self.assertEqual(argument("--setup-command"), "ls")
+        self.assertEqual(argument("--capture-ac97"), str(capture))
+        self.assertIn("--private-image", command)
+        keys = [command[i + 1] for i, option in enumerate(command) if option == "--followup-key"]
+        self.assertEqual(keys, ["up", "up", "f10", "y"])
+        graphics = "I_InitGraphics: DOOM screen size: w x h: 320 x 200"
+        self.assertRegex(graphics, argument("--interaction-pattern"))
+        success = re.compile(argument("--success-pattern"), re.S)
+        trace = ("doom: using IWAD /disk/wads/freedo~1.wad\n"
+                 + graphics + "\n[doom] returned to shell")
+        self.assertRegex(trace, success)
+        for incomplete in (trace.replace("freedo~1", "different"),
+                           trace.replace(graphics, ""),
+                           trace.split("[doom]")[0]):
+            with self.subTest(incomplete=incomplete):
+                self.assertNotRegex(incomplete, success)
+        self.assertRegex("IWAD file '/disk/wads/freedo~1.wad' not found!",
+                         argument("--failure-pattern"))
+
     def test_doom_reports_missing_wad_as_failure(self):
         with patch.object(runtime, "run") as run:
             runtime.check_doom(Path("cupidos.img"), ("smoke",), Path("build"))

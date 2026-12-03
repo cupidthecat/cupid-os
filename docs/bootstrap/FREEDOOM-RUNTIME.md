@@ -11,8 +11,20 @@ python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img \
   --doom-only --capture-ac97 build/freedoom-ac97.wav --timeout 4800
 ```
 
-The check requires the full demo and a return to Terminal. It publishes
-the WAV after QEMU closes the file and the PCM check finds nonzero audio.
+For a shorter interactive check on the same release, use:
+
+```sh
+python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img \
+  --doom-interactive --capture-ac97 build/freedoom-playback.wav --key-pause 1.2
+```
+
+The interactive check starts the first level, waits for graphics, sends
+movement and quit keys, and checks the return to Terminal. Both modes
+run `ls` before Doom to verify the shell compiler in the same boot.
+
+The timedemo requires all 7,117 game ticks and a return to Terminal. The
+runner publishes the WAV after QEMU closes it and the PCM check finds
+nonzero audio.
 Some QEMU builds leave the WAV length fields empty. The checker fills
 them in before publishing the recording. A failed run preserves an
 earlier recording at the same path.
@@ -21,6 +33,21 @@ To check the guest mixer on its own, run `audiotest sine`. The QEMU
 smoke runner takes the same `--capture-ac97` option with that command.
 Add `--private-image` to keep the source disk unchanged.
 Windows and WSL both captured the tone at 44,100 Hz in two channels.
+
+## Matched release audio, 2026-12-03
+
+Windows QEMU 10.2.50 and WSL QEMU 10.2.1 used four emulated CPUs and
+private copies of the 200 MiB disk with SHA-256
+`a0fc89698af3ee06423aae21db360c20238ab0ac431f1c68c0e7cca35a312995`.
+Both ran `--doom-interactive --capture-ac97` with a 1.2-second key pause.
+They loaded the pinned WAD, reached 320-by-200 game graphics and returned
+to Terminal after the quit keys.
+
+Both captures had two channels at 44,100 Hz and a peak sample of 8,192.
+Windows recorded 12,525,854 frames and WSL recorded 15,116,294. Each had
+nonzero samples in 105 windows of 100 ms. The longest silence between
+nonzero windows was 25.8 seconds on Windows and 27.4 seconds on WSL.
+Smooth playback, save and load, and reboot persistence remain open.
 
 ## Interactive audio, 2026-12-02
 

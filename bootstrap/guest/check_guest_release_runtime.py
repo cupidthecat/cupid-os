@@ -107,13 +107,26 @@ def check_ed(image: Path, smoke: tuple[str, ...], logs: Path, source: Path) -> N
         compare_homefs_files(read_homefs(disk), {"esave.txt": source, "edout.txt": appended})
 
 
-def check_doom(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
-    run(*smoke, "--image", str(image), "--private-image", "--log", str(logs / "release-doom.log"),
-        "--setup-command", "ls", "--setup-success-pattern", LS,
-        "--command", "doom -timedemo demo1",
+def check_doom(image: Path, smoke: tuple[str, ...], logs: Path, *, interactive: bool = False) -> None:
+    wad_loaded = r"doom: using IWAD /disk/wads/freedo~1[.]wad\r?\n"
+    shell_return = r"\[doom\] returned to shell"
+    if interactive:
+        command = "doom -warp 1 1"
+        log = logs / "release-doom-interactive.log"
+        graphics = "I_InitGraphics: DOOM screen size:"
+        success = wad_loaded + rf".*?{graphics}.*?{shell_return}"
+        interaction = ("--interaction-pattern", graphics, "--followup-key", "up", "--followup-key", "up",
+                       "--followup-key", "f10", "--followup-key", "y")
+    else:
+        command = "doom -timedemo demo1"
+        log = logs / "release-doom.log"
+        success = wad_loaded + rf".*?timed 7117 gametics in [0-9]+ realtics.*?{shell_return}"
+        interaction = ()
+
+    run(*smoke, "--image", str(image), "--private-image", "--log", str(log),
+        "--setup-command", "ls", "--setup-success-pattern", LS, "--command", command,
         "--failure-pattern", r"doom: no WAD found|IWAD file '[^']+' not found!",
-        "--success-pattern", r"doom: using IWAD /disk/wads/freedo~1[.]wad\r?\n"
-                             r".*?timed 7117 gametics in [0-9]+ realtics.*?\[doom\] returned to shell")
+        "--success-pattern", success, *interaction)
 
 
 def main() -> None:
@@ -131,11 +144,14 @@ def main() -> None:
     scope.add_argument("--ed-source", type=Path, metavar="FILE",
                        help="edit and write a copy of FILE in ed and check its complete contents")
     scope.add_argument("--doom-only", action="store_true", help="run only the Freedoom timedemo")
+    scope.add_argument("--doom-interactive", action="store_true",
+                       help="start Freedoom, send keyboard input and quit to Terminal")
     parser.add_argument("--capture-ac97", type=Path, metavar="WAV",
-                        help="save and verify AC97 audio during --doom-only")
+                        help="save and verify AC97 audio during a Doom check")
     args = parser.parse_args()
-    if args.capture_ac97 and not args.doom_only:
-        parser.error("--capture-ac97 requires --doom-only")
+    doom_only = args.doom_only or args.doom_interactive
+    if args.capture_ac97 and not doom_only:
+        parser.error("--capture-ac97 requires --doom-only or --doom-interactive")
 
     image = args.image.resolve(strict=True)
     logs = args.logs.resolve()
@@ -145,12 +161,15 @@ def main() -> None:
              "--key-pause", str(args.key_pause), "--require-command-completion", "--verify-smp-runtime")
     if args.capture_ac97:
         smoke += ("--capture-ac97", str(args.capture_ac97.resolve()))
+    if doom_only:
+        check_doom(image, smoke, logs, interactive=args.doom_interactive)
+        return
     if args.ed_source:
         check_ed(image, smoke, logs, args.ed_source)
         return
-    if not (args.notepad_only or args.notepad_source or args.doom_only):
+    if not (args.notepad_only or args.notepad_source):
         check_programs(image, smoke, logs)
-    if not (args.programs_only or args.doom_only):
+    if not args.programs_only:
         check_notepad(image, smoke, logs, args.notepad_source)
     if not (args.programs_only or args.notepad_only or args.notepad_source):
         check_doom(image, smoke, logs)

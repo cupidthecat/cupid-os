@@ -1,5 +1,22 @@
 # Bootstrapping log
 
+## 2026-12-03 — Run the interactive Doom audio check through the release runner
+
+`--doom-interactive` uses the four-CPU release boot and runs `ls` before
+the game. It requires the pinned Freedoom WAD, graphics startup and
+return to Terminal. The AC97 capture uses the same non-silent PCM check
+as the timedemo. The timedemo still requires all 7,117 game ticks.
+
+The first direct Windows probe reached graphics and returned to
+Terminal. It omitted the `ls` setup required by the SMP verifier, which
+withheld the WAV. The release runner supplies that setup on both hosts.
+All 164 release and terminal tests passed on Windows and WSL.
+
+The interactive release check passed on Windows QEMU 10.2.50 and WSL
+QEMU 10.2.1 using the same 200 MiB image and four emulated CPUs. Both
+captures contained stereo PCM at 44,100 Hz and peaked at 8,192.
+[Freedoom playback evidence](FREEDOOM-RUNTIME.md#matched-release-audio-2026-12-03)
+
 ## 2026-12-03 — Report an unexpected IWAD in the frontier run
 
 The asset-free Doom probe now rejects `doom: using IWAD` as soon as it
