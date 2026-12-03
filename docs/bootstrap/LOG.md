@@ -1,5 +1,30 @@
 # Bootstrapping log
 
+## 2026-12-03 — Verify SDKs built by a verifier-enabled cohort
+
+An SDK produced with the linked verifier records its source as part of the
+bootstrap closure, along with the exact Linux plan and a 45th C object.
+The manifest author compares that object across the last two generations.
+The live and captured verifiers require the corresponding plan and counts.
+The publisher and its Python check capture the same source and object, and
+the second inventory check keeps the original plan.
+
+Previously the author rejected the extra source and the captured verifier
+rejected the new reviewed seed plan. The bootstrap coordinator also
+rejected its own plan on re-entry. It now rebuilds the exact verifier
+plan in either selection mode and rejects a dropped or reordered link.
+
+The focused contract tests cover the four Windows profiles using both
+the old and verifier-enabled seed plans. They reject an unknown source,
+a missing object comparison and crossed plans and counts. The native
+contract suite ran 88 tests per host with two CupidBuild-only skips.
+CupidC, CupidASM and CupidLD built `verify-sdk` on both hosts, and both
+copies passed all nine live checks. The publisher and seed suite passed
+144 tests per host. A separate Windows import test checks all six tools
+for each reviewed plan and rejects incorrect source counts. The installed
+cohorts still carry the previous producer. Qualification uses a fresh pair because the
+manifest policy is part of the candidate's source closure.
+
 ## 2026-12-03 — Admit the SDK verifier plan to release review
 
 `--include-sdk-verifier` now follows the pair through preparation, authoring

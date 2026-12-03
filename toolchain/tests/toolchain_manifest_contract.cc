@@ -98,7 +98,9 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_JPEG_BOOTSTRAP_FILE_COUNT 115u
 #define MANIFEST_BUILD_SPLIT_BOOTSTRAP_FILE_COUNT 117u
 #define MANIFEST_BUILD_SPLIT_MAX_BOOTSTRAP_FILE_COUNT 119u
-#define MANIFEST_MAX_BOOTSTRAP_FILE_COUNT 141u
+#define MANIFEST_OWNER_BOOTSTRAP_PATH_COUNT 141u
+#define MANIFEST_SDK_MIN_BOOTSTRAP_FILE_COUNT 140u
+#define MANIFEST_MAX_BOOTSTRAP_FILE_COUNT 142u
 #define MANIFEST_COMPARISON_COUNT 16u
 #define MANIFEST_OBJECT_COMPARISON_COUNT 17u
 #define MANIFEST_BOOTSTRAP_C_OBJECT_COUNT 29u
@@ -106,7 +108,8 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_COMPLETE_BOOTSTRAP_OBJECT_COUNT 35u
 #define MANIFEST_DISK_BOOTSTRAP_C_OBJECT_COUNT 37u
 #define MANIFEST_OWNER_BOOTSTRAP_C_OBJECT_COUNT 44u
-#define MANIFEST_MAX_BOOTSTRAP_OBJECT_COUNT 45u
+#define MANIFEST_SDK_BOOTSTRAP_C_OBJECT_COUNT 45u
+#define MANIFEST_MAX_BOOTSTRAP_OBJECT_COUNT 46u
 #define MANIFEST_BOOTSTRAP_STARTUP_OBJECT_COUNT 1u
 #define MANIFEST_BOOTSTRAP_OBJECT_COUNT                                                            \
     (MANIFEST_BOOTSTRAP_C_OBJECT_COUNT + MANIFEST_BOOTSTRAP_STARTUP_OBJECT_COUNT)
@@ -121,6 +124,9 @@ static const char manifest_disk_build_plan_sha256[] =
     "808d9a566c3dd200252cb6ca974dfa19992a923867dc60f500797efd5169c73e";
 static const char manifest_owner_build_plan_sha256[] =
     "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa";
+static const char manifest_sdk_build_plan_sha256[] =
+    "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be";
+static const char manifest_sdk_bootstrap_source[] = "toolchain/tests/toolchain_manifest_contract.cc";
 static const char manifest_expected_seed_build_plan_sha256[] =
     "9e16b501a87c06ba6ae45d50a349dc96a03294e2ddd6769c57ec42a79eac08e5";
 static const char manifest_expected_seed_manifest_sha256[] =
@@ -396,6 +402,7 @@ static const char *const manifest_expected_bootstrap_paths[MANIFEST_MAX_BOOTSTRA
     "toolchain/cupidbuild_host_publication_lock.inc",
     "toolchain/cupidbuild_host_transaction_lifetime.inc",
     "toolchain/cupidbuild_host_windows.inc",
+    manifest_sdk_bootstrap_source,
 };
 
 static int manifest_bootstrap_count_valid(size_t count) {
@@ -465,7 +472,24 @@ static int manifest_disk_bootstrap(const manifest_state_t *state) {
     return state->bootstrap_file_count >= MANIFEST_DISK_BOOTSTRAP_FILE_COUNT;
 }
 
+static int manifest_sdk_bootstrap(const manifest_state_t *state) {
+    size_t index;
+    if (state->bootstrap_file_count < MANIFEST_SDK_MIN_BOOTSTRAP_FILE_COUNT) {
+        return 0;
+    }
+    for (index = 0u; index < state->bootstrap_file_count; index++) {
+        if (cupid_contract_text_equals_literal(&state->bootstrap_files[index].path,
+                                               manifest_sdk_bootstrap_source)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static size_t manifest_bootstrap_c_object_count(const manifest_state_t *state) {
+    if (manifest_sdk_bootstrap(state)) {
+        return MANIFEST_SDK_BOOTSTRAP_C_OBJECT_COUNT;
+    }
     return state->bootstrap_file_count >= MANIFEST_OWNER_BOOTSTRAP_FILE_COUNT
                ? MANIFEST_OWNER_BOOTSTRAP_C_OBJECT_COUNT
            : manifest_disk_bootstrap(state)     ? MANIFEST_DISK_BOOTSTRAP_C_OBJECT_COUNT
@@ -474,6 +498,9 @@ static size_t manifest_bootstrap_c_object_count(const manifest_state_t *state) {
 }
 
 static const char *manifest_bootstrap_plan(const manifest_state_t *state) {
+    if (manifest_sdk_bootstrap(state)) {
+        return manifest_sdk_build_plan_sha256;
+    }
     return state->bootstrap_file_count >= MANIFEST_OWNER_BOOTSTRAP_FILE_COUNT
                ? manifest_owner_build_plan_sha256
            : manifest_disk_bootstrap(state)     ? manifest_disk_build_plan_sha256
@@ -618,6 +645,7 @@ static const char *const manifest_bootstrap_object_names[MANIFEST_MAX_BOOTSTRAP_
     "cupidbuild_disk_options",
     "cupidbuild_disk_input_discovery",
     "path_encoding",
+    "cupidbuild_sdk_manifest",
 };
 
 static const char *const manifest_bootstrap_tool_names[MANIFEST_BOOTSTRAP_TOOL_COUNT] = {
@@ -707,9 +735,11 @@ static int manifest_expected_inventories_match(error_context_t *context,
                          state->input_count == MANIFEST_DISK_RELEASE_INPUT_COUNT ||
                          state->input_count == MANIFEST_OWNER_RELEASE_INPUT_COUNT ||
                          source_spelling_inputs;
-    if (state->bootstrap_file_count > MANIFEST_BUILD_SPLIT_BOOTSTRAP_FILE_COUNT) {
+    if (manifest_sdk_bootstrap(state)) {
+        owner_source_count = MANIFEST_MAX_BOOTSTRAP_FILE_COUNT;
+    } else if (state->bootstrap_file_count > MANIFEST_BUILD_SPLIT_BOOTSTRAP_FILE_COUNT) {
         for (expected_index = MANIFEST_BUILD_SPLIT_MAX_BOOTSTRAP_FILE_COUNT;
-             expected_index < MANIFEST_MAX_BOOTSTRAP_FILE_COUNT; expected_index++) {
+             expected_index < MANIFEST_OWNER_BOOTSTRAP_PATH_COUNT; expected_index++) {
             if (state->bootstrap_file_count > expected_index) {
                 owner_source_count = expected_index + 1u;
                 continue;
@@ -885,7 +915,8 @@ static int manifest_seed_plan_supported(const byte_slice_t *digest) {
            manifest_slice_equals_literal(digest, manifest_expected_build_plan_sha256) ||
            manifest_slice_equals_literal(digest, manifest_complete_build_plan_sha256) ||
            manifest_slice_equals_literal(digest, manifest_disk_build_plan_sha256) ||
-           manifest_slice_equals_literal(digest, manifest_owner_build_plan_sha256);
+           manifest_slice_equals_literal(digest, manifest_owner_build_plan_sha256) ||
+           manifest_slice_equals_literal(digest, manifest_sdk_build_plan_sha256);
 }
 
 /* The caller validates the selected seed through the shared pinned reader and

@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
@@ -475,6 +476,7 @@ SOURCE_OWNER_SOURCES = (
 CANDIDATE_SOURCES = (*PROMOTED_SOURCES, *SOURCE_OWNER_SOURCES)
 CUPIDBUILD_SDK_SOURCE_NAME = "cupidbuild_sdk_manifest"
 CUPIDBUILD_SDK_SOURCE_PATH = "/toolchain/tests/toolchain_manifest_contract.cc"
+CUPIDBUILD_SDK_LINUX_PLAN_SHA256 = "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be"
 CANDIDATE_CUPIDOBJ_LINK = (
     "start", "cupidobj_main", "cupidobj", "iso_fixture_bundle",
     "ctool_host", "ctool", "elf32", "runtime",
@@ -837,6 +839,23 @@ def _candidate_build_plan(
         dict(_require_object(source, "build source"))
         for source in raw_sources
     ]
+    sdk_source = {
+        "name": CUPIDBUILD_SDK_SOURCE_NAME,
+        "path": CUPIDBUILD_SDK_SOURCE_PATH,
+        "gnu_extensions": False,
+    }
+    sdk_sources = [
+        source for source in sources
+        if source.get("name") == CUPIDBUILD_SDK_SOURCE_NAME
+        or source.get("path") == CUPIDBUILD_SDK_SOURCE_PATH
+    ]
+    if sdk_sources:
+        if sdk_sources != [sdk_source]:
+            raise BootstrapError("Linux build plan uses a reserved SDK verifier source")
+        if _build_plan_sha256(checked_plan) != CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
+            raise BootstrapError("checked SDK build plan differs")
+        return deepcopy(checked_plan)
+
     sources_by_name = {str(source.get("name")): source for source in sources}
     for name, path, gnu_extensions in CANDIDATE_SOURCES:
         expected = {
@@ -893,15 +912,7 @@ def _candidate_build_plan(
         links["cupidbuild"] = list(CANDIDATE_CUPIDBUILD_LINK)
 
     if include_sdk_verifier:
-        if CUPIDBUILD_SDK_SOURCE_NAME in sources_by_name or any(
-            source.get("path") == CUPIDBUILD_SDK_SOURCE_PATH for source in sources
-        ):
-            raise BootstrapError("Linux build plan uses a reserved SDK verifier source")
-        sources.append({
-            "name": CUPIDBUILD_SDK_SOURCE_NAME,
-            "path": CUPIDBUILD_SDK_SOURCE_PATH,
-            "gnu_extensions": False,
-        })
+        sources.append(sdk_source)
         links["cupidbuild"].append(CUPIDBUILD_SDK_SOURCE_NAME)
 
     candidate = dict(checked_plan)
@@ -1964,12 +1975,17 @@ def _validate_build_plan(
     if tuple(producers) != PRODUCER_NAMES:
         raise BootstrapError("build plan producer tools differ")
 
-    source_owner = (promoted and manifest.get("build_plan_sha256") ==
-                    "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa")
+    digest = manifest.get("build_plan_sha256")
+    sdk_profile = promoted and digest == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
+    source_owner = promoted and (
+        sdk_profile or digest == "e58a047f92d21a9ffbae6cc19726477f95ca3a872f1238d9cbab58dae950faaa"
+    )
     expected_sources = (
         (*EXPECTED_SOURCES, *CANDIDATE_SOURCES) if source_owner else
         (*EXPECTED_SOURCES, *PROMOTED_SOURCES) if promoted else EXPECTED_SOURCES
     )
+    if sdk_profile:
+        expected_sources = (*expected_sources, (CUPIDBUILD_SDK_SOURCE_NAME, CUPIDBUILD_SDK_SOURCE_PATH, False))
     sources = _require_list(plan.get("sources"), "build_plan.sources")
     if len(sources) != len(expected_sources):
         raise BootstrapError(
@@ -2011,6 +2027,8 @@ def _validate_build_plan(
         expected_links["cupidbuild"] = (
             CANDIDATE_CUPIDBUILD_LINK if source_owner else PROMOTED_CUPIDBUILD_LINK
         )
+        if sdk_profile:
+            expected_links["cupidbuild"] = (*expected_links["cupidbuild"], CUPIDBUILD_SDK_SOURCE_NAME)
         expected_links["cupidobj"] = PROMOTED_CUPIDOBJ_LINK
     if set(links) != set(expected_links):
         raise BootstrapError("build plan tool links differ")
@@ -2899,6 +2917,10 @@ def _promoted_windows_imports(
         ('edf91edb181c104e9762ac7f68c4636b5da153ac43e24f1d4dc941424f96e63c', 114): (True, True, True),
         ('edf91edb181c104e9762ac7f68c4636b5da153ac43e24f1d4dc941424f96e63c', 124): (True, True, True),
         ('edf91edb181c104e9762ac7f68c4636b5da153ac43e24f1d4dc941424f96e63c', 141): (True, True, True),
+        ('ba41c3e9ff0e2bf3845936d6ab7f1298b972b95a0dc0b2d7848b2ac97f0a8e2a', 140): (True, False, False),
+        ('2f33d61360839ba2a5302813d68bacf9e780a3d1692a7c0f7349a9b0e4e5e9fd', 141): (True, True, False),
+        ('d86c55bc2f0fcd6361d190ba9e9959d8c603ce54e7aa0d77792e768dfabc1a16', 141): (True, False, True),
+        ('3b7a9ab2b7b4cef021dbe31894955c44f8f798085e2023696b3d3f82bf37926a', 142): (True, True, True),
     }
     if profile in owner_profiles:
         utf8, long_paths, aliases = owner_profiles[profile]

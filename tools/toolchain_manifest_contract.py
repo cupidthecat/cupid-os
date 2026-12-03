@@ -31,6 +31,7 @@ try:
         BootstrapError,
         CUPIDBUILD_CORE_FRAGMENTS,
         CUPIDBUILD_HOST_FRAGMENTS,
+        CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
         CUPIDOBJ_FRAGMENTS,
         CANDIDATE_TOOL_NAMES,
         EXPECTED_WINDOWS_TARGET,
@@ -53,6 +54,7 @@ except ModuleNotFoundError:
         BootstrapError,
         CUPIDBUILD_CORE_FRAGMENTS,
         CUPIDBUILD_HOST_FRAGMENTS,
+        CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
         CUPIDOBJ_FRAGMENTS,
         CANDIDATE_TOOL_NAMES,
         EXPECTED_WINDOWS_TARGET,
@@ -600,8 +602,9 @@ def _capture_live_manifest_closure(
         raise ToolchainManifestContractError(
             "Toolchain publication seed build plan differs"
         )
+    include_sdk_verifier = bootstrap["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
     bootstrap_paths = _bootstrap_input_logical_paths(
-        reader, _candidate_build_plan(build_plan),
+        reader, _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier),
         windows_long_paths=("toolchain/hosted/i386-windows/utf8_long_path_start.asm"
                             in bootstrap["source_inputs"]["files"]),
         windows_user_link_aliases=("toolchain/hosted/i386-windows/final_path_start.asm"
@@ -694,6 +697,8 @@ def _require_live_closure_membership(
     input_observations: Sequence[tuple[str, int, int, str]],
     bootstrap_observations: Sequence[tuple[str, int, int, str]],
     seed_bytes: bytes,
+    *,
+    include_sdk_verifier: bool = False,
 ) -> None:
     current_inputs = _contract_input_logical_paths(reader)
     expected_inputs = tuple(
@@ -709,7 +714,7 @@ def _require_live_closure_membership(
             "Toolchain publication seed build plan differs"
         )
     current_bootstrap = _bootstrap_input_logical_paths(
-        reader, _candidate_build_plan(build_plan),
+        reader, _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier),
         windows_long_paths=any(
             path == "toolchain/hosted/i386-windows/utf8_long_path_start.asm"
             for path, _kind, _size, _digest in bootstrap_observations
@@ -1288,6 +1293,7 @@ def verify_with_contract(
                 input_observations,
                 bootstrap_observations,
                 seed_bytes,
+                include_sdk_verifier=(oracle["bootstrap"]["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256),
             )
             _require_publication_unchanged(
                 reader,

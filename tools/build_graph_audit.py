@@ -12245,6 +12245,22 @@ def _cupid_toolchain_fixed_point_contract(
             "    dict(_require_object(source, 'build source'))\n"
             "    for source in raw_sources\n"
             "]\n"
+            "sdk_source = {\n"
+            "    'name': CUPIDBUILD_SDK_SOURCE_NAME,\n"
+            "    'path': CUPIDBUILD_SDK_SOURCE_PATH,\n"
+            "    'gnu_extensions': False,\n"
+            "}\n"
+            "sdk_sources = [\n"
+            "    source for source in sources\n"
+            "    if source.get('name') == CUPIDBUILD_SDK_SOURCE_NAME\n"
+            "    or source.get('path') == CUPIDBUILD_SDK_SOURCE_PATH\n"
+            "]\n"
+            "if sdk_sources:\n"
+            "    if sdk_sources != [sdk_source]:\n"
+            "        raise BootstrapError('Linux build plan uses a reserved SDK verifier source')\n"
+            "    if _build_plan_sha256(checked_plan) != CUPIDBUILD_SDK_LINUX_PLAN_SHA256:\n"
+            "        raise BootstrapError('checked SDK build plan differs')\n"
+            "    return deepcopy(checked_plan)\n"
             "sources_by_name = {\n"
             "    str(source.get('name')): source for source in sources\n"
             "}\n"
@@ -12297,15 +12313,7 @@ def _cupid_toolchain_fixed_point_contract(
             "        )\n"
             "    links['cupidbuild'] = list(CANDIDATE_CUPIDBUILD_LINK)\n"
             "if include_sdk_verifier:\n"
-            "    if CUPIDBUILD_SDK_SOURCE_NAME in sources_by_name or any(\n"
-            "        source.get('path') == CUPIDBUILD_SDK_SOURCE_PATH for source in sources\n"
-            "    ):\n"
-            "        raise BootstrapError('Linux build plan uses a reserved SDK verifier source')\n"
-            "    sources.append({\n"
-            "        'name': CUPIDBUILD_SDK_SOURCE_NAME,\n"
-            "        'path': CUPIDBUILD_SDK_SOURCE_PATH,\n"
-            "        'gnu_extensions': False,\n"
-            "    })\n"
+            "    sources.append(sdk_source)\n"
             "    links['cupidbuild'].append(CUPIDBUILD_SDK_SOURCE_NAME)\n"
             "candidate = dict(checked_plan)\n"
             "candidate['sources'] = sources\n"
@@ -13454,12 +13462,28 @@ return tuple(
         recapture_values = live_name_assignment_values(
             verify_inputs_function, "live_bootstrap_inputs"
         )
+        sdk_selection_values = live_name_assignment_values(verify_inputs_function, "include_sdk_verifier")
+        expected_sdk_selection = ast.parse(
+            'bootstrap["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256', mode="eval"
+        ).body
+        live_plan_values = live_name_assignment_values(verify_inputs_function, "live_plan")
+        expected_live_plan = ast.parse(
+            "_candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)", mode="eval"
+        ).body
         expected_recapture = ast.parse(
-            'capture_source_snapshot(root, _candidate_build_plan(build_plan), windows_utf8=True, windows_long_paths=("toolchain/hosted/i386-windows/utf8_long_path_start.asm" in bootstrap["source_inputs"]["files"]), windows_user_link_aliases=("toolchain/hosted/i386-windows/final_path_start.asm" in bootstrap["source_inputs"]["files"]), windows_observer_workers=True)',
+            'capture_source_snapshot(root, live_plan, windows_utf8=True, windows_long_paths=("toolchain/hosted/i386-windows/utf8_long_path_start.asm" in bootstrap["source_inputs"]["files"]), windows_user_link_aliases=("toolchain/hosted/i386-windows/final_path_start.asm" in bootstrap["source_inputs"]["files"]), windows_observer_workers=True)',
             mode="eval",
         ).body
         if (
-            len(
+            len(live_name_writes(verify_inputs_function, "include_sdk_verifier")) != 1
+            or len(sdk_selection_values) != 1
+            or ast.dump(sdk_selection_values[0], include_attributes=False)
+            != ast.dump(expected_sdk_selection, include_attributes=False)
+            or len(live_name_writes(verify_inputs_function, "live_plan")) != 1
+            or len(live_plan_values) != 1
+            or ast.dump(live_plan_values[0], include_attributes=False)
+            != ast.dump(expected_live_plan, include_attributes=False)
+            or len(
                 live_name_writes(
                     verify_inputs_function, "live_bootstrap_inputs"
                 )

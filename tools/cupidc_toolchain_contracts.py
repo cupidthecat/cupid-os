@@ -27,6 +27,8 @@ if __package__ in (None, ""):
 try:
     from tools.bootstrap_toolchain import (
         BootstrapError,
+        CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
+        CUPIDBUILD_SDK_SOURCE_NAME,
         EXPECTED_SOURCES,
         EXPECTED_WINDOWS_TARGET,
         WINDOWS_TOOL_IMPORTS,
@@ -48,6 +50,8 @@ try:
 except ModuleNotFoundError:
     from bootstrap_toolchain import (
         BootstrapError,
+        CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
+        CUPIDBUILD_SDK_SOURCE_NAME,
         EXPECTED_SOURCES,
         EXPECTED_WINDOWS_TARGET,
         WINDOWS_TOOL_IMPORTS,
@@ -1449,11 +1453,10 @@ def _stage_file_identity(value: os.stat_result) -> tuple[int, ...]:
 
 
 def _bootstrap_stage_paths(
-    stage: Path,
+    stage: Path, *, include_sdk_verifier: bool = False,
 ) -> tuple[dict[str, Path], dict[str, Path]]:
-    objects = {
-        name: stage / f"{name}.o" for name in BOOTSTRAP_OBJECT_NAMES
-    }
+    names = (*BOOTSTRAP_OBJECT_NAMES, CUPIDBUILD_SDK_SOURCE_NAME) if include_sdk_verifier else BOOTSTRAP_OBJECT_NAMES
+    objects = {name: stage / f"{name}.o" for name in names}
     tools = {name: stage / f"{name}.elf" for name in TOOL_NAMES}
     return objects, tools
 
@@ -1544,11 +1547,12 @@ def _checked_manifest_author_bytes(
         )
         for name, contents in seed.artifact_bytes
     )
+    include_sdk_verifier = bootstrap.get("build_plan_sha256") == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
     bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
-        _bootstrap_stage_paths(bootstrap_stage_three)
+        _bootstrap_stage_paths(bootstrap_stage_three, include_sdk_verifier=include_sdk_verifier)
     )
     bootstrap_stage_four_objects, bootstrap_stage_four_tools = (
-        _bootstrap_stage_paths(bootstrap_stage_four)
+        _bootstrap_stage_paths(bootstrap_stage_four, include_sdk_verifier=include_sdk_verifier)
     )
     object_pairs = _capture_stage_pairs(
         stage_three_objects,
@@ -1668,10 +1672,10 @@ def _valid_logical_path(value: object) -> bool:
     )
 
 
-def _tool_fixed_point_record() -> dict[str, object]:
+def _tool_fixed_point_record(*, include_sdk_verifier: bool = False) -> dict[str, object]:
     return {
         "all_equal": True,
-        "c_objects": len(BOOTSTRAP_OBJECT_NAMES) - 1,
+        "c_objects": len(BOOTSTRAP_OBJECT_NAMES) - 1 + int(include_sdk_verifier),
         "compared_generations": list(CONVERGED_GENERATIONS),
         "startup_objects": 1,
         "tool_images": len(TOOL_NAMES),
@@ -1725,6 +1729,8 @@ def _validate_bootstrap_record(value: object) -> dict[str, object]:
         or _snapshot_sha256(files) != source_inputs["sha256"]
     ):
         raise ContractError("published bootstrap input inventory differs")
+    if (MANIFEST_AUTHOR_SOURCE in files) != (value["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256):
+        raise ContractError("published bootstrap build plan and SDK source differ")
     return value
 
 
@@ -1790,7 +1796,8 @@ def _verify_publication_contents(
         }
     ):
         raise ContractError("published contract manifest metadata differs")
-    _validate_bootstrap_record(report.get("bootstrap"))
+    bootstrap = _validate_bootstrap_record(report.get("bootstrap"))
+    include_sdk_verifier = bootstrap["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
     inputs = report.get("inputs")
     input_count = report.get("input_count")
     if (
@@ -1807,7 +1814,7 @@ def _verify_publication_contents(
     ):
         raise ContractError("published contract input inventory differs")
     fixed_point = report.get("tool_fixed_point")
-    if fixed_point != _tool_fixed_point_record():
+    if fixed_point != _tool_fixed_point_record(include_sdk_verifier=include_sdk_verifier):
         raise ContractError("published Toolchain fixed-point record differs")
 
     records = report.get("artifacts")
@@ -1926,16 +1933,14 @@ def verify_publication_inputs(
             if isinstance(seed_data, dict)
             else None
         )
-        if (
-            not isinstance(build_plan, dict)
-            or _build_plan_sha256(_candidate_build_plan(build_plan))
-            != bootstrap["build_plan_sha256"]
-        ):
-            raise ContractError(
-                "published bootstrap build plan differs from the live seed"
-            )
+        if not isinstance(build_plan, dict):
+            raise ContractError("published bootstrap seed build plan differs")
+        include_sdk_verifier = bootstrap["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
+        live_plan = _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)
+        if _build_plan_sha256(live_plan) != bootstrap["build_plan_sha256"]:
+            raise ContractError("published bootstrap build plan differs from the live seed")
         live_bootstrap_inputs = capture_source_snapshot(
-            root, _candidate_build_plan(build_plan), windows_utf8=True,
+            root, live_plan, windows_utf8=True,
             windows_long_paths=("toolchain/hosted/i386-windows/utf8_long_path_start.asm"
                                 in bootstrap["source_inputs"]["files"]),
             windows_user_link_aliases=("toolchain/hosted/i386-windows/final_path_start.asm"
@@ -2364,15 +2369,14 @@ def build_contracts(
             stage_four_executables,
             "contract executable",
         )
+        include_sdk_verifier = bootstrap_record["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
         bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
-            _bootstrap_stage_paths(
-                bootstrap_output / CONVERGED_GENERATIONS[0]
-            )
+            _bootstrap_stage_paths(bootstrap_output / CONVERGED_GENERATIONS[0],
+                                   include_sdk_verifier=include_sdk_verifier)
         )
         bootstrap_stage_four_objects, bootstrap_stage_four_tools = (
-            _bootstrap_stage_paths(
-                bootstrap_output / CONVERGED_GENERATIONS[1]
-            )
+            _bootstrap_stage_paths(bootstrap_output / CONVERGED_GENERATIONS[1],
+                                   include_sdk_verifier=include_sdk_verifier)
         )
         _compare_stage_files(
             bootstrap_stage_three_objects,
@@ -2384,7 +2388,7 @@ def build_contracts(
             bootstrap_stage_four_tools,
             "bootstrap tool",
         )
-        report["tool_fixed_point"] = _tool_fixed_point_record()
+        report["tool_fixed_point"] = _tool_fixed_point_record(include_sdk_verifier=include_sdk_verifier)
         if (
             object_comparisons != oracle_object_comparisons
             or comparisons != oracle_comparisons
@@ -2396,7 +2400,7 @@ def build_contracts(
         stage_pair_count = (
             len(object_comparisons)
             + len(comparisons)
-            + len(BOOTSTRAP_OBJECT_NAMES)
+            + len(bootstrap_stage_four_objects)
             + len(TOOL_NAMES)
         )
         _announce(

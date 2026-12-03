@@ -78,7 +78,8 @@ def _write_publication(root: Path):
 
 
 def _rewrite_with_live_closure(
-    output: Path, manifest, *, windows_user_link_aliases=False, windows_long_paths=False
+    output: Path, manifest, *, windows_user_link_aliases=False, windows_long_paths=False,
+    include_sdk_verifier=False,
 ):
     root = REPO_ROOT.resolve()
     contract_inputs = (
@@ -96,15 +97,14 @@ def _rewrite_with_live_closure(
         "path": seed_path.relative_to(root).as_posix(),
         "sha256": seed.manifest_sha256,
     }
-    manifest["bootstrap"]["build_plan_sha256"] = bootstrap_toolchain._build_plan_sha256(
-        bootstrap_toolchain._candidate_build_plan(seed.manifest["build_plan"])
-    )
+    plan = bootstrap_toolchain._candidate_build_plan(
+        seed.manifest["build_plan"], include_sdk_verifier=include_sdk_verifier)
+    manifest["bootstrap"]["build_plan_sha256"] = bootstrap_toolchain._build_plan_sha256(plan)
+    manifest["tool_fixed_point"]["c_objects"] = len(plan["sources"])
     source_files = (
         toolchain_manifest_contract.cupidc_toolchain_contracts
         .capture_source_snapshot(
-            root, bootstrap_toolchain._candidate_build_plan(
-                seed.manifest["build_plan"]
-            ), windows_utf8=True, windows_long_paths=windows_long_paths,
+            root, plan, windows_utf8=True, windows_long_paths=windows_long_paths,
             windows_user_link_aliases=windows_user_link_aliases, windows_observer_workers=True
         )
     )
@@ -1177,9 +1177,9 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO_ROOT / path, target)
 
-    def capture_fixture(self, *, aliases=False, long_paths=False):
+    def capture_fixture(self, *, aliases=False, long_paths=False, include_sdk_verifier=False):
         _rewrite_with_live_closure(self.output, self.manifest, windows_user_link_aliases=aliases,
-                                   windows_long_paths=long_paths)
+                                   windows_long_paths=long_paths, include_sdk_verifier=include_sdk_verifier)
         self.copy_files(set(self.manifest["inputs"]) | set(self.manifest["bootstrap"]["source_inputs"]["files"]))
 
     def check_live(self, output="sdk", release=None):
@@ -1233,6 +1233,17 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
                 self.assertEqual((result.returncode, result.stderr), (0, ""))
                 self.assertEqual(json.loads(result.stdout)["bootstrap_source_input_count"],
                                  140 + int(long_paths))
+
+    def test_checks_an_sdk_from_a_producer_with_the_linked_verifier(self):
+        self.capture_fixture(aliases=True, long_paths=True, include_sdk_verifier=True)
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(json.loads(result.stdout)["bootstrap_source_input_count"], 142)
+        source = self.root / bootstrap_toolchain.CUPIDBUILD_SDK_SOURCE_PATH.lstrip("/")
+        source.write_bytes(source.read_bytes() + b"\n")
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn(bootstrap_toolchain.CUPIDBUILD_SDK_SOURCE_PATH.lstrip("/"), result.stderr)
 
     def test_rejects_artifact_input_and_seed_membership_drift(self):
         artifact = self.output / "cupidc-cupidc.elf"
@@ -1311,6 +1322,36 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
 
 
 class ToolchainManifestLiveCandidateTests(unittest.TestCase):
+    def test_python_guards_keep_the_selected_sdk_source_and_fixed_point(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output, manifest, _ = _write_publication(Path(directory))
+            _rewrite_with_live_closure(output, manifest, windows_user_link_aliases=True,
+                                      windows_long_paths=True, include_sdk_verifier=True)
+            contracts = toolchain_manifest_contract.cupidc_toolchain_contracts
+            self.assertEqual(contracts.verify_publication(output), manifest)
+            REAL_VERIFY_PUBLICATION_INPUTS(REPO_ROOT, manifest)
+            objects, tools = contracts._bootstrap_stage_paths(output, include_sdk_verifier=True)
+            self.assertEqual(len(objects), 46)
+            self.assertEqual(len(tools), 6)
+            self.assertEqual(objects[bootstrap_toolchain.CUPIDBUILD_SDK_SOURCE_NAME].suffix, ".o")
+
+            logical = bootstrap_toolchain.CUPIDBUILD_SDK_SOURCE_PATH.lstrip("/")
+            with toolchain_manifest_contract.artifact_size_policy._PinnedRepository(REPO_ROOT) as reader:
+                inputs, bootstrap, _, seed_bytes, _, _ = REAL_CAPTURE_LIVE_CLOSURE(
+                    reader, REPO_ROOT, manifest)
+                self.assertEqual(len(bootstrap), 142)
+                REAL_REQUIRE_LIVE_MEMBERSHIP(reader, inputs, bootstrap, seed_bytes, include_sdk_verifier=True)
+                with self.assertRaisesRegex(toolchain_manifest_contract.ToolchainManifestContractError,
+                                            "input membership changed"):
+                    REAL_REQUIRE_LIVE_MEMBERSHIP(
+                        reader, inputs, tuple(row for row in bootstrap if row[0] != logical),
+                        seed_bytes, include_sdk_verifier=True)
+
+            manifest["tool_fixed_point"]["c_objects"] -= 1
+            (output / "manifest.json").write_text(json.dumps(manifest), encoding="ascii")
+            with self.assertRaisesRegex(contracts.ContractError, "fixed-point record differs"):
+                contracts.verify_publication(output)
+
     def test_live_candidate_closure_includes_new_producer_modules(self):
         with tempfile.TemporaryDirectory() as directory:
             output, manifest, _ = _write_publication(Path(directory))

@@ -39,6 +39,7 @@ from tests.toolchain_manifest_fixtures import (
     _request,
     _seed_context_bytes,
 )
+from tools import bootstrap_toolchain as bootstrap
 from tools import cupidc_toolchain_contracts
 from tools.bootstrap_toolchain import (
     CUPIDBUILD_CORE_FRAGMENTS,
@@ -311,6 +312,79 @@ class ManifestProfileCases:
                     bad = run(_owner_context_request(mode, manifest=changed))
                     self.assertEqual(bad.returncode, 1, bad.stderr)
                     self.assertEqual(bad.stdout, "")
+
+    def sdk_manifest_fixture(self, long_paths, aliases, *, sdk_seed=False):
+        manifest, artifacts, _, _ = _owner_context_fixture(
+            long_paths=long_paths, user_link_aliases=aliases, source_spelling=True)
+        installed = bootstrap.verify_seed_inputs(REPO_ROOT / "bootstrap/seeds/i386-linux/manifest.json")
+        plan = bootstrap._candidate_build_plan(installed.manifest["build_plan"], include_sdk_verifier=True)
+        files = bootstrap.capture_source_snapshot(
+            REPO_ROOT, plan, windows_utf8=True, windows_long_paths=long_paths,
+            windows_user_link_aliases=aliases, windows_observer_workers=True)
+        plan_digest = bootstrap._build_plan_sha256(plan)
+        if sdk_seed:
+            seed = {**installed.manifest, "build_plan": plan, "build_plan_sha256": plan_digest}
+            seed_payload = _json_bytes(seed)
+        else:
+            seed_payload = installed.manifest_bytes
+        seed_observations = [
+            (row["file"], 1, row["size"], row["sha256"])
+            for row in sorted(installed.manifest["artifacts"], key=lambda row: row["file"])
+        ]
+        manifest["bootstrap"].update(
+            build_plan_sha256=plan_digest,
+            source_inputs={"count": len(files), "files": files, "sha256": _digest(_json_bytes(files))},
+        )
+        manifest["bootstrap"]["seed_manifest"]["sha256"] = _digest(seed_payload)
+        manifest["inputs"][bootstrap.CUPIDBUILD_SDK_SOURCE_PATH.lstrip("/")] = files[
+            bootstrap.CUPIDBUILD_SDK_SOURCE_PATH.lstrip("/")]
+        manifest["tool_fixed_point"]["c_objects"] = 45
+        pairs = _matching_bootstrap_pairs(
+            (*BOOTSTRAP_OBJECT_NAMES, *COMPLETE_ISO_OBJECTS, *DISK_FOUNDATION_OBJECTS, *OWNER_OBJECTS,
+             bootstrap.CUPIDBUILD_SDK_SOURCE_NAME), "bootstrap-object")
+
+        def request(mode, document, *, object_pairs=pairs):
+            if mode == "author":
+                payload = _author_request(
+                    manifest=document, observations=artifacts, seed_manifest_bytes=seed_payload,
+                    seed_observations=seed_observations, bootstrap_object_pairs=object_pairs)
+                return b"CUPMAN5\0" + _seed_context_bytes(seed_payload) + payload[8:]
+            return _context_request(
+                "check", manifest=document, seed_bytes=seed_payload,
+                observations=seed_observations, artifact_observations=artifacts)
+
+        return manifest, pairs, request
+
+    def test_sdk_producer_profiles_author_and_verify(self):
+        for long_paths, aliases, count in (
+            (False, False, 140), (True, False, 141), (False, True, 141), (True, True, 142),
+        ):
+            for sdk_seed in (False, True):
+                with self.subTest(long_paths=long_paths, aliases=aliases, sdk_seed=sdk_seed):
+                    manifest, _, request = self.sdk_manifest_fixture(long_paths, aliases, sdk_seed=sdk_seed)
+                    authored = self.run_author_request(request("author", manifest))
+                    self.assertEqual(authored.returncode, 0, authored.stderr)
+                    self.assertEqual(json.loads(authored.stdout), manifest)
+                    checked = self.run_request(request("check", manifest))
+                    self.assertEqual(checked.returncode, 0, checked.stderr)
+                    self.assertEqual(json.loads(checked.stdout)["bootstrap_source_input_count"], count)
+
+    def test_sdk_producer_rejects_crossed_plan_and_object_inventory(self):
+        manifest, pairs, request = self.sdk_manifest_fixture(True, True, sdk_seed=True)
+        source = bootstrap.CUPIDBUILD_SDK_SOURCE_PATH.lstrip("/")
+        changed = copy.deepcopy(manifest)
+        inventory = changed["bootstrap"]["source_inputs"]
+        inventory["files"]["toolchain/tests/unreviewed.cc"] = inventory["files"].pop(source)
+        inventory["sha256"] = _digest(_json_bytes(inventory["files"]))
+        self.assert_contract_failure(request("check", changed))
+        self.assert_author_failure(request("author", changed))
+        self.assert_author_failure(request("author", manifest, object_pairs=pairs[:-1]))
+        crossed = copy.deepcopy(manifest)
+        crossed["bootstrap"]["build_plan_sha256"] = bootstrap.PROMOTED_LINUX_PLAN_SHA256
+        self.assert_contract_failure(request("check", crossed))
+        crossed = copy.deepcopy(manifest)
+        crossed["tool_fixed_point"]["c_objects"] = 44
+        self.assert_contract_failure(request("check", crossed))
 
     def test_host_includes_are_required_in_full_current_manifest(self):
         profile = {"long_paths": True, "user_link_aliases": True}

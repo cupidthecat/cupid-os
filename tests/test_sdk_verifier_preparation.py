@@ -57,6 +57,29 @@ class SdkVerifierPreparationTests(unittest.TestCase):
         selected_inputs = bootstrap._source_input_paths(ROOT, selected, **snapshot_options)
         self.assertEqual(selected_inputs, {**default_inputs, SDK_SOURCE: ROOT / SDK_SOURCE})
 
+    def test_rebuilding_a_checked_sdk_plan_preserves_the_verifier(self):
+        selected = bootstrap._candidate_build_plan(self.installed, include_sdk_verifier=True)
+        original = copy.deepcopy(selected)
+        for explicit_selection in (False, True):
+            with self.subTest(explicit_selection=explicit_selection):
+                self.assertEqual(
+                    bootstrap._candidate_build_plan(selected, include_sdk_verifier=explicit_selection),
+                    original)
+        self.assertEqual(selected, original)
+        bootstrap._validate_build_plan({
+            "build_plan": selected, "build_plan_sha256": bootstrap._build_plan_sha256(selected),
+        }, promoted=True)
+
+    def test_checked_sdk_plan_cannot_drop_or_reorder_the_verifier_link(self):
+        selected = bootstrap._candidate_build_plan(self.installed, include_sdk_verifier=True)
+        for replacement in (["cupidbuild_sdk_manifest"], []):
+            with self.subTest(replacement=replacement):
+                changed = copy.deepcopy(selected)
+                links = changed["links"]["cupidbuild"]
+                links[:] = replacement + links[:-1]
+                with self.assertRaisesRegex(bootstrap.BootstrapError, "checked SDK build plan differs"):
+                    bootstrap._candidate_build_plan(changed)
+
     def test_sdk_source_role_and_path_cannot_be_overridden(self):
         for name, path in ((SDK_ROLE, "/toolchain/ctool.cc"), ("alternate", "/" + SDK_SOURCE)):
             with self.subTest(name=name, path=path):
@@ -64,6 +87,21 @@ class SdkVerifierPreparationTests(unittest.TestCase):
                 plan["sources"].append({"name": name, "path": path, "gnu_extensions": False})
                 with self.assertRaisesRegex(bootstrap.BootstrapError, "reserved SDK verifier source"):
                     bootstrap._candidate_build_plan(plan, include_sdk_verifier=True)
+
+    def test_windows_imports_require_the_exact_sdk_plan_and_input_count(self):
+        selected = bootstrap._candidate_build_plan(self.installed, include_sdk_verifier=True)
+        for long_paths, aliases, count in (
+            (False, False, 140), (True, False, 141), (False, True, 141), (True, True, 142),
+        ):
+            options = dict(utf8=True, long_paths=long_paths, user_link_aliases=aliases,
+                           observer_workers=True)
+            plan_digest = bootstrap._build_plan_sha256(bootstrap._windows_build_plan(selected, **options))
+            for role in bootstrap.CANDIDATE_TOOL_NAMES:
+                with self.subTest(role=role, aliases=aliases, long_paths=long_paths):
+                    self.assertEqual(bootstrap._promoted_windows_imports(role, plan_digest, count),
+                                     bootstrap._windows_profile_imports(role, **options))
+            with self.assertRaisesRegex(bootstrap.BootstrapError, "import profile differs"):
+                bootstrap._promoted_windows_imports("cupidbuild", plan_digest, count - 1)
 
     def test_sdk_authoring_and_qualification_require_both_preparations(self):
         for command in ("author", "qualify-linux", "qualify-windows"):
