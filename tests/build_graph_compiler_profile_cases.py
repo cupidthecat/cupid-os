@@ -744,7 +744,7 @@ class CompilerProfileCases:
                 },
                 {
                     "status": "pass",
-                    "tracked_translation_units": 428,
+                    "tracked_translation_units": 429,
                     "generated_translation_units": 4,
                     "total_translation_units": 432,
                     "include_only_fragments": 24,
@@ -772,7 +772,7 @@ class CompilerProfileCases:
                     ("CUPID_RUNTIME", 108, 0),
                     ("HOSTED_TOOLCHAIN_64", 0, 0),
                     ("HOSTED_KERNEL_BRIDGE_64", 0, 0),
-                    ("HOSTED_I386_LINUX", 59, 0),
+                    ("HOSTED_I386_LINUX", 60, 0),
                     ("HOSTED_I386_WINDOWS", 9, 0),
                     ("HOSTED_I386_KERNEL_BRIDGE", 2, 0),
                     ("HOSTED_I386_LINUX_GNU", 3, 0),
@@ -1731,7 +1731,7 @@ class CompilerProfileCases:
             )
             self.assertIn(
                 "`c_preprocessor_translation_units` | `pass` | "
-                "428 tracked + 4 generated",
+                "429 tracked + 4 generated",
                 summary.read_text(encoding="utf-8"),
             )
             audit_payload["build"]["transforms"].append(

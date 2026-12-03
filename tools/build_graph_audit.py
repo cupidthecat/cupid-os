@@ -218,6 +218,7 @@ TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS = (
     "toolchain/hosted/i386-windows/utf8_publication_start.asm",
     "toolchain/hosted/i386-windows/utf8_tool_start.asm",
     "toolchain/hosted/i386-windows/windows_utf8.cc",
+    "toolchain/hosted/sdk_stage_link.cc",
     "toolchain/iso_fixture_bundle.h",
     "toolchain/native_utf8.h",
     "toolchain/path_encoding.cc",
@@ -1210,7 +1211,7 @@ _C_PP_ACTIVE_COUNTS = {
     "CUPID_RUNTIME": 108,
     "HOSTED_TOOLCHAIN_64": 0,
     "HOSTED_KERNEL_BRIDGE_64": 0,
-    "HOSTED_I386_LINUX": 59,
+    "HOSTED_I386_LINUX": 60,
     "HOSTED_I386_WINDOWS": 9,
     "HOSTED_I386_KERNEL_BRIDGE": 2,
     "HOSTED_I386_LINUX_GNU": 3,
@@ -1307,6 +1308,7 @@ _C_PP_WINDOWS_UTF8_MACROS = {
     ),
 }
 _C_PP_TOOLCHAIN_CONTRACT_CASES = (
+    "/toolchain/hosted/sdk_stage_link.cc",
     "/kernel/lang/as_elf.cc",
     "/toolchain/tests/core_contract.cc",
     "/toolchain/tests/cupidasm_contract.cc",
@@ -13226,6 +13228,8 @@ def _cupid_toolchain_fixed_point_contract(
     expected_publication_path_source = """
 paths = {root / plan.source for plan in CONTRACT_PLANS}
 paths.update(root / path for path in CONTRACT_CONTROL_INPUTS)
+if include_sdk_link_worker:
+    paths.add(root / SDK_STAGE_LINK_SOURCE)
 paths.update(root / path for path in WINDOWS_RUNTIME_INPUTS)
 paths.update(root / path for path in USER_SYSCALL_ABI_INPUTS)
 paths.add(root / "toolchain/tests/hosted_i386_runtime_contract.cc")
@@ -14221,7 +14225,7 @@ def _toolchain_contract_cupidc_ownership_inputs(
     models: list[BuildModel],
 ) -> set[str]:
     evidence: set[str] = set()
-    allowed = set(TOOLCHAIN_CONTRACT_LINUX_INPUTS)
+    allowed = set(TOOLCHAIN_CONTRACT_LINUX_INPUTS) | {"toolchain/hosted/sdk_stage_link.cc"}
     for model in models:
         if model.directory != "toolchain":
             continue

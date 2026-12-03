@@ -27,6 +27,7 @@ if __package__ in (None, ""):
 try:
     from tools.bootstrap_toolchain import (
         BootstrapError,
+        CANDIDATE_CUPIDBUILD_LINK,
         CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
         CUPIDBUILD_SDK_SOURCE_NAME,
         EXPECTED_SOURCES,
@@ -50,6 +51,7 @@ try:
 except ModuleNotFoundError:
     from bootstrap_toolchain import (
         BootstrapError,
+        CANDIDATE_CUPIDBUILD_LINK,
         CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
         CUPIDBUILD_SDK_SOURCE_NAME,
         EXPECTED_SOURCES,
@@ -122,6 +124,7 @@ CONTRACT_CONTROL_INPUTS = (
     "tools/user_syscall_abi.py",
 )
 
+SDK_STAGE_LINK_SOURCE = "toolchain/hosted/sdk_stage_link.cc"
 MANIFEST_AUTHOR_SOURCE = "toolchain/tests/toolchain_manifest_contract.cc"
 MANIFEST_AUTHOR_MAGIC = b"CUPMAN4\0"
 MANIFEST_CAPTURED_AUTHOR_MAGIC = b"CUPMAN5\0"
@@ -531,11 +534,15 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _contract_input_paths(root: Path) -> tuple[Path, ...]:
+def _contract_input_paths(
+    root: Path, *, include_sdk_link_worker: bool = False,
+) -> tuple[Path, ...]:
     paths = {
         root / plan.source for plan in CONTRACT_PLANS
     }
     paths.update(root / path for path in CONTRACT_CONTROL_INPUTS)
+    if include_sdk_link_worker:
+        paths.add(root / SDK_STAGE_LINK_SOURCE)
     paths.update(root / path for path in WINDOWS_RUNTIME_INPUTS)
     paths.update(root / path for path in USER_SYSCALL_ABI_INPUTS)
     paths.add(root / "toolchain/tests/hosted_i386_runtime_contract.cc")
@@ -654,7 +661,9 @@ def _freeze_native_windows_user_abi_inputs(
 def _require_inputs_unchanged(
     root: Path, expected: dict[str, dict[str, object]]
 ) -> None:
-    actual = _snapshot_contract_inputs(root, _contract_input_paths(root))
+    actual = _snapshot_contract_inputs(
+        root, _contract_input_paths(root, include_sdk_link_worker=SDK_STAGE_LINK_SOURCE in expected),
+    )
     if actual != expected:
         raise ContractError(
             "contract inputs changed while the checked build ran"
@@ -704,7 +713,9 @@ def _freeze_contract_inputs(
                 f"could not freeze contract input: {relative.as_posix()}"
             )
     frozen = _snapshot_contract_inputs(
-        destination, _contract_input_paths(destination)
+        destination, _contract_input_paths(
+            destination, include_sdk_link_worker=SDK_STAGE_LINK_SOURCE in expected,
+        )
     )
     if frozen != expected:
         raise ContractError(
@@ -808,12 +819,37 @@ def _compile_source(
     _validate_i386_relocatable(output)
 
 
+def _build_sdk_stage_link_worker(source_root: Path, stage: Path, output: Path) -> Path:
+    output.mkdir()
+    runner = ToolRunner(source_root)
+    object_path = output / "sdk_stage_link.o"
+    _compile_source(
+        runner, stage / "cupidc.elf", source_root, SDK_STAGE_LINK_SOURCE, object_path,
+        "CupidC for the SDK stage link worker", ORDINARY_COMPILE_TIMEOUT,
+    )
+    executable = output / "sdk-stage-link.elf"
+    objects = tuple(
+        object_path if role == "cupidbuild_main" else stage / f"{role}.o"
+        for role in (*CANDIDATE_CUPIDBUILD_LINK, CUPIDBUILD_SDK_SOURCE_NAME)
+    )
+    _run_clean(
+        runner, stage / "cupidld.elf",
+        ("-m", "elf_i386", "--text-address", "0x08048000", "--entry", "_start",
+         "-o", executable, *objects),
+        "CupidLD for the SDK stage link worker", 360,
+    )
+    _validate_static_i386_elf(executable, TARGET_ENTRY)
+    return executable
+
+
 def _build_contract_stage(
     source_root: Path,
     bootstrap_stage: Path,
     output: Path,
     stage_name: str,
     workers: int,
+    *,
+    link_worker: Path | None = None,
 ) -> tuple[dict[str, Path], dict[str, Path]]:
     _announce(f"{stage_name} compile started")
     output.mkdir()
@@ -892,7 +928,26 @@ def _build_contract_stage(
     }
     executables: dict[str, Path] = {}
 
+    def link_with_worker(role: str) -> None:
+        workspace = source_root.parent
+        _run_clean(
+            runner, link_worker,
+            (workspace, bootstrap_stage.relative_to(workspace).as_posix(),
+             output.relative_to(workspace).as_posix(), role),
+            f"{stage_name} CupidBuild for {role}", 420,
+        )
+
     def link_contract(plan: ContractPlan) -> tuple[str, Path]:
+        executable = output / plan.artifact
+        if link_worker is not None:
+            link_with_worker(plan.name)
+        else:
+            link_legacy_contract(plan, executable)
+        _validate_static_i386_elf(executable, TARGET_ENTRY)
+        _announce(f"{stage_name} linked {plan.artifact}")
+        return plan.name, executable
+
+    def link_legacy_contract(plan: ContractPlan, executable: Path) -> None:
         objects = {
             **shared,
             "contract": contract_objects[plan.name],
@@ -904,7 +959,6 @@ def _build_contract_stage(
             raise ContractError(
                 f"{plan.name} link object is absent: {', '.join(missing)}"
             )
-        executable = output / plan.artifact
         _run_clean(
             runner,
             linker,
@@ -922,33 +976,32 @@ def _build_contract_stage(
             f"{stage_name} CupidLD for {plan.name}",
             360,
         )
-        _validate_static_i386_elf(executable, TARGET_ENTRY)
-        _announce(f"{stage_name} linked {plan.artifact}")
-        return plan.name, executable
-
     with ThreadPoolExecutor(max_workers=workers) as executor:
         executables.update(executor.map(link_contract, CONTRACT_PLANS))
 
     runtime_executable = output / "cupidc-runtime-contract.elf"
-    _run_clean(
-        runner,
-        linker,
-        (
-            "-m",
-            "elf_i386",
-            "--text-address",
-            "0x08048000",
-            "--entry",
-            "_start",
-            "-o",
-            runtime_executable,
-            shared["start"],
-            runtime_contract,
-            shared["runtime"],
-        ),
-        f"{stage_name} CupidLD for hosted runtime contract",
-        360,
-    )
+    if link_worker is not None:
+        link_with_worker("runtime")
+    else:
+        _run_clean(
+            runner,
+            linker,
+            (
+                "-m",
+                "elf_i386",
+                "--text-address",
+                "0x08048000",
+                "--entry",
+                "_start",
+                "-o",
+                runtime_executable,
+                shared["start"],
+                runtime_contract,
+                shared["runtime"],
+            ),
+            f"{stage_name} CupidLD for hosted runtime contract",
+            360,
+        )
     _validate_static_i386_elf(runtime_executable, TARGET_ENTRY)
     _announce(f"{stage_name} linked {runtime_executable.name}")
     executables["runtime"] = runtime_executable
@@ -1813,6 +1866,8 @@ def _verify_publication_contents(
         )
     ):
         raise ContractError("published contract input inventory differs")
+    if SDK_STAGE_LINK_SOURCE in inputs and not include_sdk_verifier:
+        raise ContractError("SDK linker input requires the verifier-enabled producer")
     fixed_point = report.get("tool_fixed_point")
     if fixed_point != _tool_fixed_point_record(include_sdk_verifier=include_sdk_verifier):
         raise ContractError("published Toolchain fixed-point record differs")
@@ -1894,7 +1949,9 @@ def verify_publication_inputs(
     expected = report.get("inputs")
     if not isinstance(expected, dict):
         raise ContractError("published contract input inventory differs")
-    actual = _snapshot_contract_inputs(root, _contract_input_paths(root))
+    actual = _snapshot_contract_inputs(
+        root, _contract_input_paths(root, include_sdk_link_worker=SDK_STAGE_LINK_SOURCE in expected),
+    )
     if actual != expected:
         raise ContractError(
             "published contract inputs differ from the live source"
@@ -2211,7 +2268,10 @@ def build_contracts(
     output = _validate_output_target(root, output)
     behavior_request = _capture_behavior_request(root, manifest, behavior_release)
 
-    inputs = _contract_input_paths(root)
+    link_source = root / SDK_STAGE_LINK_SOURCE
+    inputs = _contract_input_paths(
+        root, include_sdk_link_worker=link_source.exists() or link_source.is_symlink(),
+    )
     snapshot = _snapshot_contract_inputs(root, inputs)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
@@ -2257,6 +2317,12 @@ def build_contracts(
             "source_inputs": bootstrap_inputs,
         }
         _validate_bootstrap_record(bootstrap_record)
+        include_sdk_verifier = bootstrap_record["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
+        if include_sdk_verifier and SDK_STAGE_LINK_SOURCE not in snapshot:
+            raise ContractError(f"contract input is missing: {SDK_STAGE_LINK_SOURCE}")
+        if not include_sdk_verifier and link_source in inputs:
+            inputs = tuple(path for path in inputs if path != link_source)
+            del snapshot[SDK_STAGE_LINK_SOURCE]
 
         private_root = workspace / "source"
         _freeze_contract_inputs(
@@ -2266,12 +2332,19 @@ def build_contracts(
             snapshot,
             bootstrap_inputs["files"],
         )
+        stage_link_options = {}
+        if include_sdk_verifier:
+            stage_link_options["link_worker"] = _build_sdk_stage_link_worker(
+                private_root, bootstrap_output / CONVERGED_GENERATIONS[1],
+                private_root / "sdk-stage-link",
+            )
         stage_three_objects, stage_three_executables = _build_contract_stage(
             private_root,
             bootstrap_output / CONVERGED_GENERATIONS[0],
             private_root / "contract-stage-three",
             "stage three",
             workers,
+            **stage_link_options,
         )
         stage_four_objects, stage_four_executables = _build_contract_stage(
             private_root,
@@ -2279,6 +2352,7 @@ def build_contracts(
             private_root / "contract-stage-four",
             "stage four",
             workers,
+            **stage_link_options,
         )
         object_comparisons = {
             name: {
@@ -2369,7 +2443,6 @@ def build_contracts(
             stage_four_executables,
             "contract executable",
         )
-        include_sdk_verifier = bootstrap_record["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
         bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
             _bootstrap_stage_paths(bootstrap_output / CONVERGED_GENERATIONS[0],
                                    include_sdk_verifier=include_sdk_verifier)

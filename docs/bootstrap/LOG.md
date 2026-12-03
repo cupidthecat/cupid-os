@@ -1,5 +1,26 @@
 # Bootstrapping log
 
+## 2026-12-03 — Use the CupidBuild worker in SDK publication
+
+The publisher now builds the link worker with stage-four CupidC and the
+CupidBuild link order. It gives the worker each contract role and that
+generation's CupidLD and objects. Python still schedules both stages,
+compares the raw pairs independently and publishes the complete cohort.
+
+The SDK manifest captures the worker source as input 126. The author and
+verifier require that exact path and the verifier-enabled bootstrap plan.
+The reader still accepts the earlier 125-input profile. Focused checks
+cover a same-size source change, a substituted path and the older producer
+plan. The worker also enters the audited hosted preprocessing profile,
+which now has 60 Linux roots and 429 tracked roots across all profiles.
+
+Both seed preparations matched stage three with stage four. They bind
+the same 142-file bootstrap snapshot with SHA-256
+`cba7aec217e9473df346c1449a15aa5a8fed0e97244896bb5bcfbc0a1738d3c9`.
+The link worker belongs to the SDK publication inputs. The prepared seed
+images add support for checking its digest. Release qualification and a
+fresh SDK publication follow from the prepared pair.
+
 ## 2026-12-03 — Link SDK contracts with CupidBuild
 
 The private SDK worker links one of the 16 contract executables. It freezes

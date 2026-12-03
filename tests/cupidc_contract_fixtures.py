@@ -88,6 +88,7 @@ class _ContractStageRunner:
         self.hold_normal_compiles = hold_normal_compiles
         self.timeout_source = timeout_source
         self.contract_compile_timeouts: dict[str, int] = {}
+        self.link_worker_calls: list[tuple[Path, tuple[str | Path, ...], int]] = []
         self.normal_cohort_ready = threading.Event()
         self.release_normal_cohort = threading.Event()
         self.heavy_compile_overlapped = False
@@ -111,9 +112,14 @@ class _ContractStageRunner:
         arguments: tuple[str | Path, ...],
         timeout: int,
     ) -> subprocess.CompletedProcess[str]:
-        del executable
         arguments = tuple(arguments)
-        output = self._output_path(arguments[arguments.index("-o") + 1])
+        if executable.name == "sdk-stage-link.elf":
+            workspace, _bootstrap, contracts, role = arguments
+            self.link_worker_calls.append((executable, arguments, timeout))
+            name = "cupidc-runtime-contract.elf" if role == "runtime" else f"{role}-contract.elf"
+            output = Path(workspace) / contracts / name
+        else:
+            output = self._output_path(arguments[arguments.index("-o") + 1])
         output.parent.mkdir(parents=True, exist_ok=True)
         if "-c" in arguments:
             logical_source = str(arguments[arguments.index("-c") + 1])

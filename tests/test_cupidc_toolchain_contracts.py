@@ -401,6 +401,31 @@ class CupidCToolchainContractPlanTests(
             ),
         )
 
+    def test_contract_stage_submits_all_roles_to_the_frozen_worker(self):
+        with tempfile.TemporaryDirectory(prefix="cupid-sdk-stage-worker-") as temporary:
+            root = Path(temporary)
+            source_root = root / "source"
+            source_root.mkdir()
+            bootstrap_stage = root / "bootstrap" / "stage-three"
+            bootstrap_stage.mkdir(parents=True)
+            for name in ("start", "runtime"):
+                (bootstrap_stage / f"{name}.o").write_bytes(b"checked")
+            worker = source_root / "sdk-stage-link" / "sdk-stage-link.elf"
+            runner = _ContractStageRunner(source_root)
+            with mock.patch.object(cupidc_toolchain_contracts, "ToolRunner", return_value=runner):
+                objects, executables = cupidc_toolchain_contracts._build_contract_stage(
+                    source_root, bootstrap_stage, source_root / "contract-stage",
+                    "stage three", 2, link_worker=worker,
+                )
+            roles = EXPECTED_CONTRACTS | {"runtime"}
+            self.assertEqual(set(executables), roles)
+            self.assertEqual(set(objects), roles | {"as_elf"})
+            self.assertCountEqual(
+                runner.link_worker_calls,
+                [(worker, (root, "bootstrap/stage-three", "source/contract-stage", role), 420)
+                 for role in roles],
+            )
+
     def test_contract_stage_uses_each_plan_compile_timeout(self):
         with tempfile.TemporaryDirectory(
             prefix="cupid-contract-stage-timeout-"

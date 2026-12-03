@@ -85,7 +85,8 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_PE32_RELEASE_INPUT_COUNT 115u
 #define MANIFEST_X86_SPLIT_INPUT_COUNT 117u
 #define MANIFEST_PP_SPLIT_INPUT_COUNT 121u
-#define MANIFEST_MAX_INPUT_COUNT 125u
+#define MANIFEST_SPLIT_CONTRACT_INPUT_COUNT 125u
+#define MANIFEST_SDK_LINK_INPUT_COUNT 126u
 #define MANIFEST_EXPECTED_BOOTSTRAP_FILE_COUNT 80u
 #define MANIFEST_LONG_PATH_BOOTSTRAP_FILE_COUNT 81u
 #define MANIFEST_ALIAS_LONG_PATH_BOOTSTRAP_FILE_COUNT 82u
@@ -132,7 +133,7 @@ static const char manifest_expected_seed_build_plan_sha256[] =
 static const char manifest_expected_seed_manifest_sha256[] =
     "59c5c33672ee5839efd5a27cc1b90c090984fcf0be74d3fcb7418f68215aa2f7";
 
-static const char *const manifest_expected_input_paths[MANIFEST_MAX_INPUT_COUNT] = {
+static const char *const manifest_expected_input_paths[MANIFEST_SDK_LINK_INPUT_COUNT] = {
     "kernel/core/syscall.cc",
     "kernel/core/syscall.h",
     "kernel/core/types.h",
@@ -258,6 +259,7 @@ static const char *const manifest_expected_input_paths[MANIFEST_MAX_INPUT_COUNT]
     "toolchain/tests/cupidasm_publication_contract.inc",
     "toolchain/tests/cupidobj_image_contract.inc",
     "toolchain/tests/cupidc_layout_stress_contract.inc",
+    "toolchain/hosted/sdk_stage_link.cc",
 };
 
 static const char *const manifest_expected_bootstrap_paths[MANIFEST_MAX_BOOTSTRAP_FILE_COUNT] = {
@@ -714,7 +716,7 @@ static int manifest_input_count_valid(size_t count) {
            count == MANIFEST_SOURCE_SPELLING_RELEASE_INPUT_COUNT ||
            count == MANIFEST_JPEG_RELEASE_INPUT_COUNT || count == MANIFEST_PE32_RELEASE_INPUT_COUNT ||
            count == MANIFEST_X86_SPLIT_INPUT_COUNT || count == MANIFEST_PP_SPLIT_INPUT_COUNT ||
-           count == MANIFEST_MAX_INPUT_COUNT;
+           count == MANIFEST_SPLIT_CONTRACT_INPUT_COUNT || count == MANIFEST_SDK_LINK_INPUT_COUNT;
 }
 
 static int manifest_expected_inventories_match(error_context_t *context,
@@ -723,6 +725,7 @@ static int manifest_expected_inventories_match(error_context_t *context,
     size_t actual_index;
     int complete = manifest_complete_bootstrap(state);
     int disk = manifest_disk_bootstrap(state);
+    int sdk = manifest_sdk_bootstrap(state);
     int owner = state->bootstrap_file_count >= MANIFEST_OWNER_BOOTSTRAP_FILE_COUNT;
     int source_spelling_inputs = state->input_count >= MANIFEST_SOURCE_SPELLING_RELEASE_INPUT_COUNT;
     int jpeg_inputs = state->input_count >= MANIFEST_JPEG_RELEASE_INPUT_COUNT;
@@ -735,7 +738,10 @@ static int manifest_expected_inventories_match(error_context_t *context,
                          state->input_count == MANIFEST_DISK_RELEASE_INPUT_COUNT ||
                          state->input_count == MANIFEST_OWNER_RELEASE_INPUT_COUNT ||
                          source_spelling_inputs;
-    if (manifest_sdk_bootstrap(state)) {
+    if (state->input_count == MANIFEST_SDK_LINK_INPUT_COUNT && !sdk) {
+        return cupid_contract_set_error(context, "SDK linker input requires the verifier-enabled producer");
+    }
+    if (sdk) {
         owner_source_count = MANIFEST_MAX_BOOTSTRAP_FILE_COUNT;
     } else if (state->bootstrap_file_count > MANIFEST_BUILD_SPLIT_BOOTSTRAP_FILE_COUNT) {
         for (expected_index = MANIFEST_BUILD_SPLIT_MAX_BOOTSTRAP_FILE_COUNT;
@@ -770,7 +776,7 @@ static int manifest_expected_inventories_match(error_context_t *context,
         return cupid_contract_set_error(context,
                                         "manifest input count differs from its producer profile");
     }
-    for (expected_index = 0u; expected_index < MANIFEST_MAX_INPUT_COUNT; expected_index++) {
+    for (expected_index = 0u; expected_index < MANIFEST_SDK_LINK_INPUT_COUNT; expected_index++) {
         int found = 0;
         if ((expected_index >= MANIFEST_EXPECTED_INPUT_COUNT &&
              expected_index < MANIFEST_COMPLETE_INPUT_COUNT && !complete) ||
@@ -3124,7 +3130,7 @@ static void manifest_sort_inputs(manifest_state_t *state) {
 
 static int manifest_author_read_inputs(error_context_t *context, binary_reader_t *reader,
                                        manifest_state_t *state) {
-    int seen[MANIFEST_MAX_INPUT_COUNT];
+    int seen[MANIFEST_SDK_LINK_INPUT_COUNT];
     uint32_t count;
     size_t index;
     (void)memset(seen, 0, sizeof(seen));
@@ -3143,7 +3149,7 @@ static int manifest_author_read_inputs(error_context_t *context, binary_reader_t
             return 0;
         }
         input_index = manifest_slice_literal_index(&path, manifest_expected_input_paths,
-                                                   MANIFEST_MAX_INPUT_COUNT);
+                                                   MANIFEST_SDK_LINK_INPUT_COUNT);
         if (input_index < 0 || seen[(size_t)input_index] != 0) {
             return cupid_contract_set_error(context, "manifest author input inventory differs");
         }

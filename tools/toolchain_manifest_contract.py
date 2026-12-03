@@ -443,9 +443,13 @@ def _directory_members_with_suffix(
 
 def _contract_input_logical_paths(
     reader: artifact_size_policy._PinnedRepository,
+    *,
+    include_sdk_link_worker: bool = False,
 ) -> tuple[str, ...]:
     paths = {plan.source for plan in cupidc_toolchain_contracts.CONTRACT_PLANS}
     paths.update(cupidc_toolchain_contracts.CONTRACT_CONTROL_INPUTS)
+    if include_sdk_link_worker:
+        paths.add(cupidc_toolchain_contracts.SDK_STAGE_LINK_SOURCE)
     paths.update(cupidc_toolchain_contracts.WINDOWS_RUNTIME_INPUTS)
     paths.update(cupidc_toolchain_contracts.USER_SYSCALL_ABI_INPUTS)
     paths.update(
@@ -563,7 +567,11 @@ def _capture_live_manifest_closure(
     tuple[tuple[str, int, int, str], ...],
     tuple[tuple[str, bytes], ...],
 ]:
-    input_paths = _contract_input_logical_paths(reader)
+    inputs = report.get("inputs")
+    input_paths = _contract_input_logical_paths(
+        reader, include_sdk_link_worker=isinstance(inputs, dict)
+        and cupidc_toolchain_contracts.SDK_STAGE_LINK_SOURCE in inputs,
+    )
     input_observations, input_snapshots = _capture_regular_observations(
         reader,
         input_paths,
@@ -700,9 +708,11 @@ def _require_live_closure_membership(
     *,
     include_sdk_verifier: bool = False,
 ) -> None:
-    current_inputs = _contract_input_logical_paths(reader)
     expected_inputs = tuple(
         sorted(path for path, _kind, _size, _digest in input_observations)
+    )
+    current_inputs = _contract_input_logical_paths(
+        reader, include_sdk_link_worker=cupidc_toolchain_contracts.SDK_STAGE_LINK_SOURCE in expected_inputs,
     )
     seed_manifest = _decode_json_object(
         seed_bytes, "Toolchain publication seed manifest"

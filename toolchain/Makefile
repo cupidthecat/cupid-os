@@ -268,7 +268,7 @@ TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS := \
 	cupiddis.h cupidld.h cupidobj.h elf32.h pe32.h pe32_impl.h x86.h \
 	x86.cc \
 	contract_parse_internal.cc contract_parse_internal.h \
-	tests/hosted_i386_runtime_contract.cc \
+	hosted/sdk_stage_link.cc tests/hosted_i386_runtime_contract.cc \
 	tests/toolchain_manifest_contract.cc \
 	../tools/bootstrap_toolchain.py \
 	../tools/cupidc_toolchain_contracts.py \
