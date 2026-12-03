@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-03 — Keep QEMU smoke-test disks intact
+
+The terminal smoke runner used to remove the serial log before making
+its private disk copy. If the log named the system disk or the frontier
+USB disk, that step could remove the input. The runner now rejects
+those paths before preflight or cleanup. QEMU receives absolute disk
+and serial paths so it opens the same files the caller selected.
+
+The new tests reproduced both problems. Ordinary, private-image and
+frontier invocations now reject a colliding path and preserve both disk
+files. The 121 smoke and frontier fixture tests passed on Windows and
+WSL. QEMU 10.2.1 also booted the matching four-CPU WSL release from
+outside the checkout using relative disk and log paths. It ran `ls` and
+the original disk kept its SHA-256.
+
+A separate frontier run during the cold builds reached graphics frame
+216 before its 300-second deadline. It did not reach the later audio and
+USB replug checks.
+
 ## 2026-12-03 — Finish the .cc source renames
 
 Seventeen retained project C files now use `.cc`. The seven historical

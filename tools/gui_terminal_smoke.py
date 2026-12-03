@@ -1328,7 +1328,7 @@ def qemu_args(
         "-boot",
         "c",
         "-drive",
-        f"file={args.image},format=raw,if=ide,index=0,media=disk",
+        f"file={Path(args.image).absolute()},format=raw,if=ide,index=0,media=disk",
         "-rtc",
         "base=localtime",
         "-machine",
@@ -1352,7 +1352,7 @@ def qemu_args(
             "usb-mouse,id=frontier_mouse,bus=frontier_uhci.0,port=2",
             "-blockdev",
             (
-                f"driver=file,filename={args.usb_image},"
+                f"driver=file,filename={Path(args.usb_image).absolute()},"
                 "node-name=frontier_usb_file"
             ),
             "-blockdev",
@@ -1386,7 +1386,7 @@ def qemu_args(
         "-display",
         "none",
         "-serial",
-        f"file:{args.log}",
+        f"file:{Path(args.log).absolute()}",
         "-monitor",
         f"tcp:127.0.0.1:{monitor_port},server,nowait",
         "-no-reboot",
@@ -1696,6 +1696,13 @@ def run(args: argparse.Namespace) -> int:
     if not args.image.exists():
         print(f"image not found: {args.image}", file=sys.stderr)
         return 2
+
+    image = args.image.resolve()
+    log = args.log.resolve()
+    if log == image or (args.verify_frontier_runtime and log == args.usb_image.resolve()):
+        print("the serial log needs its own output path", file=sys.stderr)
+        return 2
+
     if args.verify_frontier_runtime:
         try:
             validate_frontier_usb_image(args.usb_image)
@@ -1715,7 +1722,7 @@ def run(args: argparse.Namespace) -> int:
 
     if args.capture_ac97:
         audio = args.capture_ac97.resolve()
-        if audio in (args.image.resolve(), args.log.resolve()):
+        if audio in (image, log):
             print("the audio capture needs its own output path", file=sys.stderr)
             return 2
     args.log.parent.mkdir(parents=True, exist_ok=True)

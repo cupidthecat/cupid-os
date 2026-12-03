@@ -22,6 +22,51 @@ from tools import gui_terminal_smoke
 
 
 class GuiTerminalInputTests(unittest.TestCase):
+    def test_serial_log_cannot_replace_an_input_disk(self):
+        for mode in ("ordinary", "private", "frontier"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                image = root / "system.img"
+                usb = root / "usb.img"
+                image.write_bytes(b"system disk")
+                usb.write_bytes(b"USB disk")
+                alternate = root / "alternate"
+                alternate.mkdir()
+                input_name = usb.name if mode == "frontier" else image.name
+                log = alternate / ".." / input_name
+                command = ["--image", str(image), "--log", str(log)]
+                if mode == "private":
+                    command.append("--private-image")
+                if mode == "frontier":
+                    command.extend(("--verify-frontier-runtime", "--usb-image", str(usb)))
+                args = gui_terminal_smoke.parse_args(command)
+
+                errors = io.StringIO()
+                with (
+                    mock.patch.object(gui_terminal_smoke, "run_terminal_smoke", return_value=0) as ordinary,
+                    mock.patch.object(gui_terminal_smoke, "run_frontier_runtime", return_value=0) as frontier,
+                    mock.patch.object(gui_terminal_smoke, "validate_frontier_usb_image"),
+                    mock.patch.object(gui_terminal_smoke, "qemu_supports_wav_audio", return_value=True),
+                    mock.patch("sys.stderr", errors),
+                ):
+                    result = gui_terminal_smoke.run(args)
+
+                self.assertEqual(result, 2)
+                self.assertIn("serial log needs its own output path", errors.getvalue())
+                self.assertEqual(image.read_bytes(), b"system disk")
+                self.assertEqual(usb.read_bytes(), b"USB disk")
+                ordinary.assert_not_called()
+                frontier.assert_not_called()
+
+    def test_qemu_paths_match_the_callers_relative_paths(self):
+        image = Path("fixture.img")
+        log = Path("logs") / "serial.log"
+        args = gui_terminal_smoke.parse_args(["--image", str(image), "--log", str(log)])
+        command = gui_terminal_smoke.qemu_args(args, 12345)
+
+        self.assertIn(f"file={image.absolute()},format=raw,if=ide,index=0,media=disk", command)
+        self.assertEqual(command[command.index("-serial") + 1], f"file:{log.absolute()}")
+
     def _run_ordinary_runtime(self, exit_stage, audio_samples=None, placeholder_wav=False):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -734,7 +779,7 @@ class GuiTerminalInputTests(unittest.TestCase):
         )
         self.assertIn(
             (
-                "driver=file,filename=frontier-usb.img,"
+                f'driver=file,filename={Path("frontier-usb.img").absolute()},'
                 "node-name=frontier_usb_file"
             ),
             command,
