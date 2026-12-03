@@ -58,8 +58,11 @@ typed native calls. It can inspect raw files with CupidDis. The
 [capability matrix](CAPABILITY-MATRIX.md) tracks the remaining language gaps.
 
 The full installed-tree release finished all 7,117 ticks of Freedoom's
-`demo1` and returned to the shell on Windows and WSL. Interactive
-gameplay and audio checks remain open. [Freedoom results by disk](FREEDOOM-RUNTIME.md)
+`demo1` and returned to the shell on Windows and WSL. Separate
+interactive runs captured AC97 audio with four CPUs on a 64 MiB Windows
+test disk and one CPU on a 200 MiB WSL disk. Audio quality, save and load,
+and reboot persistence still need separate checks.
+[Freedoom results by disk](FREEDOOM-RUNTIME.md)
 
 The [ownership audit](ACTIVE-SOURCE-AUDIT.md) excludes the read-only
 TempleOS reference. See [host dependencies](HOST-DEPENDENCIES.md),
