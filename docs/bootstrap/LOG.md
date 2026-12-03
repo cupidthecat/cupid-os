@@ -1,5 +1,35 @@
 # Bootstrapping log
 
+## 2026-12-03 — Link SDK contracts with CupidBuild
+
+The private SDK worker links one of the 16 contract executables. It freezes
+CupidLD and the exact ordered relocatable inputs, then checks the candidate
+for a static i386 ELF with entry `0x08048000`. Failure keeps the previous
+file. A repeat with the same bytes keeps its timestamp. The first probe
+passed relative input paths to the freezer and failed before launching
+CupidLD. The worker now resolves those paths under its retained root.
+
+CupidC and CupidLD built the worker on WSL and native Windows. Both workers
+linked all 16 images from the stage-three and stage-four inputs. All 64
+outputs matched the Python-linked reference byte for byte. Five tests per
+host and stage cover the full link order, an absent input, a wrong object
+format, duplicate strong definitions, an unknown role and parent traversal.
+The CupidBuild-linked runtime contract also ran successfully.
+
+The reference build finished all 17 objects and 16 images before a stray
+shell delimiter caused the wrapper to exit with an error. A separate check
+validated all 17 relocatables and matched every image to the earlier cold
+SDK manifest by size and SHA-256.
+
+Build `toolchain/hosted/sdk_stage_link.cc` in the stage-four CupidBuild host
+profile and link it in place of `cupidbuild_main.o`. Run
+`python -m unittest discover -s tests -p test_sdk_stage_link.py` with
+`CUPID_SDK_LINK_WORKER`, `CUPID_SDK_LINK_BOOTSTRAP_STAGE` and
+`CUPID_SDK_LINK_REFERENCE_STAGE` set to the worker image, bootstrap object
+directory and reference contract directory. The Windows check pairs the
+native PE linker with the Linux-target objects. The normal Make graph
+still uses the Python publisher and counts 455 CupidBuild steps.
+
 ## 2026-12-03 — Install CupidBuild SDK verification
 
 The installed pair comes from `8cba4ebf` and the 142-file snapshot

@@ -50991,13 +50991,13 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "8007fe0cf406c88fe2976ba38b2242e41a16694e076840ed9a6fced22aa8efde",
-        "unreachable_cupid_c_sources": 98
+        "sha256": "c34aeef802f963fb137f4362dc1333b9ba2b24e9a49f915c1473e6242b8917fe",
+        "unreachable_cupid_c_sources": 99
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 434,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 532,
+      "tracked_cupid_c_sources": 533,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -51203,6 +51203,11 @@
         {
           "classification": "host_fixture",
           "path": "tests/usb_reconciliation_runtime.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/hosted/sdk_stage_link.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -51492,7 +51497,7 @@
         }
       ],
       "unreachable_tracked_c_sources": 0,
-      "unreachable_tracked_cupid_c_sources": 98
+      "unreachable_tracked_cupid_c_sources": 99
     },
     "cupid_toolchain_fixed_point": {
       "checked_seed_publication": "complete-bundle",
@@ -67211,7 +67216,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "8007fe0cf406c88fe2976ba38b2242e41a16694e076840ed9a6fced22aa8efde"
+        "sha256": "c34aeef802f963fb137f4362dc1333b9ba2b24e9a49f915c1473e6242b8917fe"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -98343,7 +98348,7 @@
     "active_sources": 836,
     "features": 257,
     "transforms": 456,
-    "unreachable_sources": 111
+    "unreachable_sources": 112
   },
   "supplemental_builds": [
     {
@@ -99632,6 +99637,16 @@
       "reason": "native USB behavior fixture compiled by the host test harness",
       "relations": [],
       "sha256": "53c9ac323b48e4f5180af9f4af2a4eec4a7a3e9d571f83c5417f4513ef9afc31"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 183,
+      "path": "toolchain/hosted/sdk_stage_link.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "6f9be1d21e62205db416eb426881b3b5433b08e2db6228774395d8479867d34f"
     },
     {
       "classification": "not_reached",
