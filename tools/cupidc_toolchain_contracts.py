@@ -19,7 +19,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Sequence
+from typing import Callable, Sequence
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -30,6 +30,7 @@ try:
         EXPECTED_SOURCES,
         EXPECTED_WINDOWS_TARGET,
         WINDOWS_TOOL_IMPORTS,
+        PROMOTED_SEED_SCHEMA,
         PROMOTED_WINDOWS_SEED_SCHEMA,
         ToolRunner,
         _validate_i386_relocatable,
@@ -41,6 +42,7 @@ try:
         capture_source_snapshot,
         freeze_seed_inputs,
         require_live_seed_inputs,
+        verify_captured_seed_manifest,
         verify_seed_inputs,
     )
 except ModuleNotFoundError:
@@ -49,6 +51,7 @@ except ModuleNotFoundError:
         EXPECTED_SOURCES,
         EXPECTED_WINDOWS_TARGET,
         WINDOWS_TOOL_IMPORTS,
+        PROMOTED_SEED_SCHEMA,
         PROMOTED_WINDOWS_SEED_SCHEMA,
         ToolRunner,
         _validate_i386_relocatable,
@@ -60,6 +63,7 @@ except ModuleNotFoundError:
         capture_source_snapshot,
         freeze_seed_inputs,
         require_live_seed_inputs,
+        verify_captured_seed_manifest,
         verify_seed_inputs,
     )
 
@@ -1229,14 +1233,17 @@ def _manifest_seed_context(seed) -> bytes:
         checked = verify_seed_inputs(seed.live_manifest_path)
         if (checked.manifest_bytes != seed.manifest_bytes or
                 checked.artifact_bytes != seed.artifact_bytes or
-                checked.manifest.get("schema") != "cupid.bootstrap-seed.v2"):
+                checked.manifest.get("schema") != PROMOTED_SEED_SCHEMA):
             raise ContractError("captured manifest seed differs from the checked cohort")
         require_live_seed_inputs(seed, checked)
     except (BootstrapError, OSError) as error:
         raise ContractError(f"cannot capture manifest seed context: {error}") from error
-    document = checked.manifest
+    return _encode_manifest_seed_context(checked.manifest, checked.manifest_sha256)
+
+
+def _encode_manifest_seed_context(document: dict[str, object], digest: str) -> bytes:
     payload = bytearray()
-    _append_author_bytes(payload, checked.manifest_sha256.encode("ascii"))
+    _append_author_bytes(payload, digest.encode("ascii"))
     _append_author_bytes(payload, document["build_plan_sha256"].encode("ascii"))
     rows = sorted(document["artifacts"], key=lambda row: row["file"])
     payload.extend(struct.pack("<I", len(rows)))
@@ -1247,22 +1254,21 @@ def _manifest_seed_context(seed) -> bytes:
     return bytes(payload)
 
 
-def _manifest_seed_context_from_captured(manifest_bytes, artifacts) -> bytes:
-    """Validate captured bytes with the shared pinned reader before framing."""
+def _manifest_seed_context_from_captured(
+    manifest_bytes: bytes, artifacts: Sequence[tuple[str, bytes]]
+) -> bytes:
+    """Validate the retained seed payloads before framing their identities."""
     names = [name for name, _payload in artifacts]
     expected = {role + ".elf" for role in TOOL_NAMES}
     if len(names) != len(expected) or set(names) != expected:
         raise ContractError("captured manifest seed tool inventory differs")
-    with tempfile.TemporaryDirectory(prefix="cupid-manifest-seed-context-") as temporary:
-        root = Path(temporary)
-        (root / "manifest.json").write_bytes(manifest_bytes)
-        for name, payload in artifacts:
-            (root / name).write_bytes(payload)
-        try:
-            seed = freeze_seed_inputs(root / "manifest.json", root / "frozen")
-            return _manifest_seed_context(seed)
-        except (BootstrapError, OSError) as error:
-            raise ContractError(f"cannot validate captured manifest seed: {error}") from error
+    try:
+        document = verify_captured_seed_manifest(manifest_bytes, dict(artifacts))
+    except BootstrapError as error:
+        raise ContractError(f"cannot validate captured manifest seed: {error}") from error
+    if document["schema"] != PROMOTED_SEED_SCHEMA:
+        raise ContractError("captured manifest seed differs from the checked cohort")
+    return _encode_manifest_seed_context(document, hashlib.sha256(manifest_bytes).hexdigest())
 
 
 def _manifest_author_request(
@@ -1723,14 +1729,36 @@ def _validate_bootstrap_record(value: object) -> dict[str, object]:
 
 
 def verify_publication(output: Path) -> dict[str, object]:
-    expected_names = set(_expected_artifact_names())
     if output.is_symlink() or not output.is_dir():
         raise ContractError("published contract cohort is not a directory")
     manifest = output / "manifest.json"
     if manifest.is_symlink() or not manifest.is_file():
         raise ContractError("published contract manifest is missing")
+
+    def artifact_matches(name: str, size: int, digest: str) -> bool:
+        path = output / name
+        return (
+            not path.is_symlink()
+            and path.is_file()
+            and path.stat().st_size == size
+            and _sha256(path) == digest
+        )
+
+    return _verify_publication_contents(
+        manifest.read_bytes(),
+        lambda: {path.name for path in output.iterdir()},
+        artifact_matches,
+    )
+
+
+def _verify_publication_contents(
+    manifest: bytes,
+    member_names: Callable[[], set[str]],
+    artifact_matches: Callable[[str, int, str], bool],
+) -> dict[str, object]:
+    expected_names = set(_expected_artifact_names())
     try:
-        report = json.loads(manifest.read_text(encoding="ascii"))
+        report = json.loads(manifest.decode("ascii"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ContractError(
             f"published contract manifest is invalid: {error}"
@@ -1808,18 +1836,11 @@ def verify_publication(output: Path) -> dict[str, object]:
     if set(records_by_name) != expected_names:
         raise ContractError("published contract artifact inventory differs")
 
-    actual_names = {path.name for path in output.iterdir()}
-    if actual_names != expected_names | {"manifest.json"}:
+    if member_names() != expected_names | {"manifest.json"}:
         raise ContractError("published contract directory is incomplete")
     for name in sorted(expected_names):
-        path = output / name
         record = records_by_name[name]
-        if (
-            path.is_symlink()
-            or not path.is_file()
-            or path.stat().st_size != record["size"]
-            or _sha256(path) != record["sha256"]
-        ):
+        if not artifact_matches(name, record["size"], record["sha256"]):
             raise ContractError(
                 f"published contract artifact differs: {name}"
             )

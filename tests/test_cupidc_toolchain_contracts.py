@@ -1616,8 +1616,11 @@ class ManifestSeedContextTests(unittest.TestCase):
 
     def test_captured_cohort_matches_the_live_shared_reader(self):
         context = cupidc_toolchain_contracts._manifest_seed_context(self.seed)
-        captured = cupidc_toolchain_contracts._manifest_seed_context_from_captured(
-            self.seed.manifest_bytes, self.artifacts)
+        with mock.patch.object(
+            tempfile, "TemporaryDirectory", side_effect=AssertionError("seed was staged")
+        ):
+            captured = cupidc_toolchain_contracts._manifest_seed_context_from_captured(
+                self.seed.manifest_bytes, self.artifacts)
         self.assertEqual(captured, context)
         self.assertIn(self.seed.manifest_sha256.encode("ascii"), context)
         for row in self.seed.manifest["artifacts"]:

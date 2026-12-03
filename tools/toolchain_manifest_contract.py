@@ -312,24 +312,19 @@ def _capture_request(
 def _verify_captured_publication(
     snapshots: Sequence[tuple[str, bytes]],
 ) -> dict[str, object]:
-    try:
-        with tempfile.TemporaryDirectory(
-            prefix="cupid-toolchain-manifest-oracle-"
-        ) as temporary:
-            publication = Path(temporary)
-            for logical, payload in snapshots:
-                name = PurePosixPath(logical).name
-                target = publication / name
-                if not name or target.exists():
-                    raise ToolchainManifestContractError(
-                        "captured Toolchain publication has duplicate members"
-                    )
-                target.write_bytes(payload)
-            return cupidc_toolchain_contracts.verify_publication(publication)
-    except ToolchainManifestContractError:
-        raise
-    except (cupidc_toolchain_contracts.ContractError, OSError) as error:
-        raise ToolchainManifestContractError(str(error)) from error
+    members = {PurePosixPath(logical).name: payload for logical, payload in snapshots}
+    if len(members) != len(snapshots):
+        raise ToolchainManifestContractError("captured Toolchain publication has duplicate members")
+    if "manifest.json" not in members:
+        raise ToolchainManifestContractError("published contract manifest is missing")
+
+    def artifact_matches(name: str, size: int, digest: str) -> bool:
+        payload = members[name]
+        return len(payload) == size and hashlib.sha256(payload).hexdigest() == digest
+
+    return cupidc_toolchain_contracts._verify_publication_contents(
+        members["manifest.json"], lambda: set(members), artifact_matches,
+    )
 
 
 def _decode_json_object(payload: bytes, label: str) -> dict[str, object]:

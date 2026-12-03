@@ -67188,7 +67188,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "6812d9ba48737482301f96613c9db104217ee9fd1dd18e7377819703d29e275b",
+    "active_source_digest": "646d616df4ccc19fb2e4d079c9df4ef78d44dd0baed4e3e589dfd8518668d156",
     "control_files": [
       {
         "path": "Makefile",
@@ -67224,7 +67224,7 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "1c860e97454bf62c6fd211415e10bba83dee41f15490b2ad2f610dac19ba295e"
+        "sha256": "a10cb9763a4cda5e6d7ebca5f00a1f7c39fab0a98a4e76d9c034967781dc99e4"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
@@ -97436,7 +97436,7 @@
       "path": "toolchain/tests/cupidc_pp_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "45fc2b754f51250c0ffb5f6f424b41570d6e31bd2c859e1dad77cd5b06924aaf"
+      "sha256": "b5e41e269a71b4fb296478df2b2da21a5a4142694288df056f8d2bd9149a26cb"
     },
     {
       "build_owners": [

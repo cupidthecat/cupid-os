@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-03 — Verify SDK snapshots without copying them
+
+The hosted SDK verifier now reads captured artifacts and the Linux publication
+seed directly from memory. The Python oracle still hashes the artifact bytes
+independently and uses the shared seed checks for tool digests and executable
+format. A complete verification avoids 36 temporary file writes. The live
+repository rechecks and the private copy of the tools used for execution still
+run.
+
+The active preprocessing contract now expects four delivered headers. Ed added
+`bin/textfile.h` to the generated inventory, and the runtime guard still counted
+three.
+
+The SDK and preprocessor suites passed 153 tests on WSL and 150 on Windows,
+with three POSIX-only skips. Ten seed-validation and freeze tests also passed
+on each host. The Cupid-built corpus run hit its 120-second limit on `/mnt/c`.
+A fresh Cupid-built contract on WSL storage passed `errors` and preprocessed
+all 428 tracked cases. `make check-bootstrap-audit` passed.
+
 ## 2026-12-03 — Call the SDK manifest verifier directly
 
 The checked C verifier now accepts captured `CUPMAN2` and `CUPMAN6`

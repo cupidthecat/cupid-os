@@ -21,7 +21,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import Callable, Mapping, Sequence
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -1996,6 +1996,16 @@ def _validate_build_plan(
             raise BootstrapError(f"build plan link order differs: {name}")
 
 
+def _decode_seed_manifest(encoded: bytes) -> dict[str, object]:
+    if b"\\" in encoded:
+        raise BootstrapError("manifest strings may not use escapes")
+    raw_manifest = json.loads(
+        encoded.decode("utf-8"),
+        object_pairs_hook=_manifest_object,
+    )
+    return _require_object(raw_manifest, "manifest")
+
+
 def _read_manifest_capture(
     manifest_path: Path,
 ) -> tuple[dict[str, object], bytes]:
@@ -2003,15 +2013,10 @@ def _read_manifest_capture(
         raise BootstrapError("manifest may not be a symlink")
     try:
         encoded = manifest_path.read_bytes()
-        if b"\\" in encoded:
-            raise BootstrapError("manifest strings may not use escapes")
-        raw_manifest = json.loads(
-            encoded.decode("utf-8"),
-            object_pairs_hook=_manifest_object,
-        )
+        manifest = _decode_seed_manifest(encoded)
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise BootstrapError(f"cannot read {manifest_path}: {error}") from error
-    return _require_object(raw_manifest, "manifest"), encoded
+    return manifest, encoded
 
 
 def _require_seed_pair_identity(
@@ -2050,9 +2055,8 @@ def _require_seed_pair_identity(
 
 def _verify_seed_manifest_data(
     manifest: dict[str, object],
-    seed_directory: Path,
-    snapshot_directory: Path | None,
-) -> tuple[dict[str, Path], dict[str, bytes]]:
+    read_artifact: Callable[[str, str], bytes],
+) -> dict[str, bytes]:
     schema = manifest.get("schema")
     supported_schemas = {
         SEED_SCHEMA,
@@ -2341,9 +2345,7 @@ def _verify_seed_manifest_data(
             "manifest must contain "
             f"{'six' if promoted else 'five'} tool artifacts"
         )
-    resolved: dict[str, Path] = {}
     captured_artifacts: dict[str, bytes] = {}
-    seen_files: set[str] = set()
     for index, raw_artifact in enumerate(artifacts):
         artifact = _require_object(raw_artifact, f"artifacts[{index}]")
         _require_exact_keys(
@@ -2357,7 +2359,7 @@ def _verify_seed_manifest_data(
         digest = artifact.get("sha256")
         if not isinstance(name, str) or name not in tool_names:
             raise BootstrapError(f"artifact {index} has an unknown tool name")
-        if name in resolved:
+        if name in captured_artifacts:
             raise BootstrapError(f"tool artifact is duplicated: {name}")
         expected_file_name = f"{name}{'.exe' if is_windows_seed else '.elf'}"
         if (
@@ -2366,8 +2368,6 @@ def _verify_seed_manifest_data(
             or file_name != expected_file_name
         ):
             raise BootstrapError(f"artifact path is invalid: {name}")
-        if file_name in seen_files:
-            raise BootstrapError(f"artifact file is duplicated: {file_name}")
         if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
             raise BootstrapError(f"artifact size is invalid: {name}")
         if (
@@ -2397,17 +2397,7 @@ def _verify_seed_manifest_data(
                 raise BootstrapError(
                     f"promoted artifact SHA-256 differs: {name}"
                 )
-        path = seed_directory / file_name
-        if path.is_symlink():
-            raise BootstrapError(f"seed artifact may not be a symlink: {name}")
-        try:
-            data = path.read_bytes()
-        except OSError as error:
-            raise BootstrapError(
-                f"cannot read seed artifact {file_name}: {error}"
-            ) from error
-        if not path.is_file():
-            raise BootstrapError(f"seed artifact is not a file: {name}")
+        data = read_artifact(name, file_name)
         actual_size = len(data)
         if actual_size != size:
             raise BootstrapError(
@@ -2440,36 +2430,31 @@ def _verify_seed_manifest_data(
             _validate_static_i386_elf_bytes(
                 data, file_name, int(EXPECTED_TARGET["entry"])
             )
-        if snapshot_directory is None:
-            resolved_path = path
-        else:
-            resolved_path = snapshot_directory / file_name
-            resolved_path.write_bytes(data)
-            resolved_path.chmod(0o700)
-            if (
-                resolved_path.stat().st_size != size
-                or _sha256(resolved_path) != digest
-            ):
-                raise BootstrapError(
-                    f"frozen seed artifact differs: {file_name}"
-                )
-        resolved[name] = resolved_path
         captured_artifacts[name] = data
-        seen_files.add(file_name)
-    if set(resolved) != set(tool_names):
+    if set(captured_artifacts) != set(tool_names):
         raise BootstrapError("manifest tool set differs")
-    seed_suffix = ".exe" if is_windows_seed else ".elf"
-    actual_seed_files = {
-        path.name
-        for path in seed_directory.iterdir()
-        if path.suffix.casefold() == seed_suffix
-    }
-    if actual_seed_files != seen_files:
-        format_name = "PE32" if is_windows_seed else "ELF"
-        raise BootstrapError(
-            f"seed directory contains an unlisted {format_name} file"
-        )
-    return resolved, captured_artifacts
+    return captured_artifacts
+
+
+def verify_captured_seed_manifest(
+    manifest_bytes: bytes, artifacts: Mapping[str, bytes]
+) -> dict[str, object]:
+    """Verify captured seed bytes. The caller retains and rechecks the live inputs."""
+    try:
+        manifest = _decode_seed_manifest(manifest_bytes)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise BootstrapError(f"cannot read captured seed manifest: {error}") from error
+
+    def read_artifact(_name: str, file_name: str) -> bytes:
+        data = artifacts.get(file_name)
+        if not isinstance(data, bytes):
+            raise BootstrapError(f"captured seed artifact is unavailable: {file_name}")
+        return data
+
+    _verify_seed_manifest_data(manifest, read_artifact)
+    if set(artifacts) != {row["file"] for row in manifest["artifacts"]}:
+        raise BootstrapError("captured seed artifact inventory differs")
+    return manifest
 
 
 def _load_seed_inputs(
@@ -2478,9 +2463,43 @@ def _load_seed_inputs(
 ) -> SeedInputs:
     manifest, encoded_manifest = _read_manifest_capture(manifest_path)
     seed_directory = manifest_path.parent.resolve()
-    tools, captured_artifacts = _verify_seed_manifest_data(
-        manifest, seed_directory, snapshot_directory
-    )
+
+    def read_artifact(name: str, file_name: str) -> bytes:
+        path = seed_directory / file_name
+        if path.is_symlink():
+            raise BootstrapError(f"seed artifact may not be a symlink: {name}")
+        try:
+            data = path.read_bytes()
+        except OSError as error:
+            raise BootstrapError(
+                f"cannot read seed artifact {file_name}: {error}"
+            ) from error
+        if not path.is_file():
+            raise BootstrapError(f"seed artifact is not a file: {name}")
+        return data
+
+    captured_artifacts = _verify_seed_manifest_data(manifest, read_artifact)
+    tools = {}
+    for row in manifest["artifacts"]:
+        name, file_name = row["name"], row["file"]
+        path = seed_directory / file_name
+        if snapshot_directory is not None:
+            path = snapshot_directory / file_name
+            path.write_bytes(captured_artifacts[name])
+            path.chmod(0o700)
+            if path.stat().st_size != row["size"] or _sha256(path) != row["sha256"]:
+                raise BootstrapError(f"frozen seed artifact differs: {file_name}")
+        tools[name] = path
+
+    is_windows_seed = manifest["schema"] in (WINDOWS_SEED_SCHEMA, PROMOTED_WINDOWS_SEED_SCHEMA)
+    seed_suffix = ".exe" if is_windows_seed else ".elf"
+    actual_seed_files = {
+        path.name for path in seed_directory.iterdir()
+        if path.suffix.casefold() == seed_suffix
+    }
+    if actual_seed_files != {row["file"] for row in manifest["artifacts"]}:
+        format_name = "PE32" if is_windows_seed else "ELF"
+        raise BootstrapError(f"seed directory contains an unlisted {format_name} file")
     return SeedInputs(
         manifest=manifest,
         manifest_bytes=encoded_manifest,

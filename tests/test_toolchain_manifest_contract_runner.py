@@ -622,15 +622,12 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
             manifest_path = output / "manifest.json"
             manifest_path.write_bytes(manifest_a_bytes)
             manifest_status = manifest_path.stat()
-            verify_publication = (
-                toolchain_manifest_contract.cupidc_toolchain_contracts
-                .verify_publication
-            )
+            verify_publication = toolchain_manifest_contract._verify_captured_publication
 
-            def swap_during_oracle(path):
+            def swap_during_oracle(snapshots):
                 manifest_path.write_bytes(manifest_b_bytes)
                 try:
-                    return verify_publication(path)
+                    return verify_publication(snapshots)
                 finally:
                     manifest_path.write_bytes(manifest_a_bytes)
                     os.utime(
@@ -653,10 +650,16 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
                 "_build_and_run_contract",
                 return_value=_expected_report(),
             ):
-                with mock.patch.object(
-                    toolchain_manifest_contract.cupidc_toolchain_contracts,
-                    "verify_publication",
-                    side_effect=swap_during_oracle,
+                with (
+                    mock.patch.object(
+                        toolchain_manifest_contract,
+                        "_verify_captured_publication",
+                        side_effect=swap_during_oracle,
+                    ),
+                    mock.patch.object(
+                        tempfile, "TemporaryDirectory",
+                        side_effect=AssertionError("publication was staged"),
+                    ),
                 ):
                     with self.assertRaisesRegex(
                         toolchain_manifest_contract.ToolchainManifestContractError,
@@ -667,6 +670,22 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
                             output,
                             execution_manifest,
                         )
+
+    def test_captured_oracle_rejects_same_size_artifact_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output, _manifest, observations = _write_publication(root)
+            execution_manifest = root / "execution.json"
+            execution_manifest.write_text("{}\n", encoding="ascii")
+            name, _kind, size, _digest = observations[0]
+            (output / name).write_bytes(b"!" * size)
+            with mock.patch.object(toolchain_manifest_contract, "_build_and_run_contract") as run:
+                with self.assertRaisesRegex(
+                    toolchain_manifest_contract.ToolchainManifestContractError,
+                    "published contract artifact differs",
+                ):
+                    toolchain_manifest_contract.verify_with_contract(root, output, execution_manifest)
+                run.assert_not_called()
 
     def _check_seed_publication_profile(self, *, aliases=False, long_paths=False):
         self.seed_context_patch.stop()
