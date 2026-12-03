@@ -1,5 +1,32 @@
 # Bootstrapping log
 
+## 2026-12-03 — Prepare checked SDK verifier stages
+
+`prepare-linux` and `prepare-windows` accept `--include-sdk-verifier`.
+The option adds the manifest verifier to CupidBuild and captures its
+source in the stage preparation. Release authoring and qualification use
+their reviewed plan selections.
+
+Both long-path preparations captured the same 142 inputs. Independent
+readback matched all 46 Linux objects, 55 Windows objects and six tools
+per host across stages three and four. Both prepared CupidBuild binaries
+reported the same 22-artifact SDK from the archive and rejected a same-size
+artifact edit. The full live verifier suite passed on both hosts. The shared
+source snapshot SHA-256 is
+`4d830e45cd3a97b6dc0eef4c3b3411c64b9f39c898bab28d3fed9dcba79e8869`.
+
+A cold WSL SDK build from `857d7c61` passed the regular Make gate.
+Cupid and Python agreed on all 84 stage pairs. The publication bound
+125 contract inputs and 140 bootstrap inputs. All 196 distinct input
+records matched the commit byte for byte. Both prepared stage-four
+verifiers returned the same report for its 22 artifacts. The manifest
+SHA-256 is
+`dc1de6f3f2b66a27c9c834bb7e3636a19fac5e9980ce24dd39a09ef2545979bc`.
+
+The audit checks that the verifier selection reaches both stage drivers
+and is limited to preparation. The normal audit and six focused
+plan-mutation checks passed. The prepared pair remains unqualified.
+
 ## 2026-12-03 — Verify a published SDK in CupidBuild
 
 Hosted CupidBuild now accepts `verify-sdk --root ROOT --output DIRECTORY`.

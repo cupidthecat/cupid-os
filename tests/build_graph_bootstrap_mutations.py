@@ -4,6 +4,14 @@ import textwrap
 
 
 def bootstrap_mutations(native_build_loop_feature):
+    linux_candidate_plan = (
+        "    plan = _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)\n"
+    )
+    windows_candidate_plan = (
+        "    linux_plan = _candidate_build_plan(\n"
+        "        checked_linux_plan, include_sdk_verifier=include_sdk_verifier\n"
+        "    )\n"
+    )
     return {
         "profile positive stops comparing stages": (
             "bootstrap",
@@ -809,15 +817,15 @@ def bootstrap_mutations(native_build_loop_feature):
         ),
         "Linux bootstrap bypasses the candidate plan": (
             "bootstrap",
-            "    plan = _candidate_build_plan(checked_plan)\n",
+            linux_candidate_plan,
             "    plan = checked_plan\n",
             r"fixed-point source freeze differs",
         ),
         "Linux candidate call is hidden in a false conditional": (
             "bootstrap",
-            "    plan = _candidate_build_plan(checked_plan)\n",
+            linux_candidate_plan,
             "    plan = (\n"
-            "        _candidate_build_plan(checked_plan)\n"
+            "        _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)\n"
             "        if False\n"
             "        else checked_plan\n"
             "    )\n",
@@ -825,15 +833,26 @@ def bootstrap_mutations(native_build_loop_feature):
         ),
         "Linux candidate plan is reassigned before freezing": (
             "bootstrap",
-            "    plan = _candidate_build_plan(checked_plan)\n",
-            "    plan = _candidate_build_plan(checked_plan)\n"
-            "    plan = checked_plan\n",
+            linux_candidate_plan,
+            linux_candidate_plan + "    plan = checked_plan\n",
             r"fixed-point source freeze differs",
         ),
         "Windows bootstrap bypasses the candidate plan": (
             "bootstrap",
-            "    linux_plan = _candidate_build_plan(checked_linux_plan)\n",
+            windows_candidate_plan,
             "    linux_plan = checked_linux_plan\n",
+            r"fixed-point source freeze differs",
+        ),
+        "Linux driver drops the SDK verifier selection": (
+            "bootstrap",
+            linux_candidate_plan,
+            "    plan = _candidate_build_plan(checked_plan)\n",
+            r"fixed-point source freeze differs",
+        ),
+        "SDK verifier can escape the preparation path": (
+            "bootstrap",
+            "    if include_sdk_verifier and not prepare_stages:\n",
+            "    if False:\n",
             r"fixed-point source freeze differs",
         ),
         "candidate helper returns the checked source list": (

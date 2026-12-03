@@ -530,8 +530,12 @@ def main(argv=None):
     parser.add_argument("--source-snapshot-sha256")
     parser.add_argument("--windows-long-paths", action="store_true")
     parser.add_argument("--windows-user-link-aliases", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--include-sdk-verifier", action="store_true",
+                        help="build CupidBuild with verify-sdk during stage preparation")
     args = parser.parse_args(argv)
     paired = args.command in ("author", "qualify-linux", "qualify-windows")
+    if paired and args.include_sdk_verifier:
+        parser.error("--include-sdk-verifier applies to stage preparation")
     if paired and any(getattr(args, name) is None for name in (
             "linux_preparation", "windows_preparation", "source_revision", "source_snapshot_sha256")):
         parser.error("paired commands require both preparations and caller source identities")
@@ -564,7 +568,8 @@ def main(argv=None):
                                          args.source_snapshot_sha256, linux_seed, windows_seed, cohorts)
             options = {"windows_long_paths": args.windows_long_paths,
                        "windows_user_link_aliases": args.windows_user_link_aliases,
-                       "prepare_stages": not paired, "release_request": request}
+                       "prepare_stages": not paired, "release_request": request,
+                       "include_sdk_verifier": args.include_sdk_verifier}
             if args.command.endswith("linux"):
                 seed._bootstrap_from_frozen_seed(linux_seed, args.root, args.output,
                                                 compare_fixed_point=True, **options)

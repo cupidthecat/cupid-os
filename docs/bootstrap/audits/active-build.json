@@ -67227,7 +67227,7 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "a10cb9763a4cda5e6d7ebca5f00a1f7c39fab0a98a4e76d9c034967781dc99e4"
+        "sha256": "59ba32ad9352e6c32a229f2ddb3f71afe4ef7e0f828984d77fa7de2073395af0"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
@@ -67252,7 +67252,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "81327d4fbf95fbc2249f73cc5eee42fea520f69f52f7734ec26a9f5d71ccb21d"
+      "sha256": "e97b875271a338b88415cbf5a8ed3280f0d5d64a7af2bfab2875daabe613ec87"
     },
     "text_hash_policy": "canonical_lf"
   },

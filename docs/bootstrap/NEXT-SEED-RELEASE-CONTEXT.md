@@ -467,6 +467,12 @@ selects another closure and plan and must be used consistently throughout a
 separate preparation, authoring and qualification sequence. Never relabel an
 existing receipt or change parent or source fields to make it match.
 
+Add `--include-sdk-verifier` to both preparation commands to build
+CupidBuild with `verify-sdk`. The preparation retains the manifest policy
+source and the linked verifier in each stage. Run the prepared CupidBuild
+against the checkout that produced the SDK you want to check. This option
+is limited to unqualified stage preparation.
+
 ## Current evidence
 
 The private source capture contains 1,564 files. Default producer inputs number

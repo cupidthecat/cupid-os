@@ -473,6 +473,8 @@ SOURCE_OWNER_SOURCES = (
     ("path_encoding", "/toolchain/path_encoding.cc", False),
 )
 CANDIDATE_SOURCES = (*PROMOTED_SOURCES, *SOURCE_OWNER_SOURCES)
+CUPIDBUILD_SDK_SOURCE_NAME = "cupidbuild_sdk_manifest"
+CUPIDBUILD_SDK_SOURCE_PATH = "/toolchain/tests/toolchain_manifest_contract.cc"
 CANDIDATE_CUPIDOBJ_LINK = (
     "start", "cupidobj_main", "cupidobj", "iso_fixture_bundle",
     "ctool_host", "ctool", "elf32", "runtime",
@@ -823,9 +825,11 @@ def _build_plan_sha256(plan: dict[str, object]) -> str:
 
 
 def _candidate_build_plan(
-    checked_plan: dict[str, object],
+    checked_plan: dict[str, object], *, include_sdk_verifier: bool = False,
 ) -> dict[str, object]:
     """Return a defensive six-tool plan, upgrading a v1 plan if needed."""
+    if type(include_sdk_verifier) is not bool:
+        raise BootstrapError("SDK verifier selection must be Boolean")
     raw_sources = _require_list(
         checked_plan.get("sources"), "build_plan.sources"
     )
@@ -888,10 +892,30 @@ def _candidate_build_plan(
             )
         links["cupidbuild"] = list(CANDIDATE_CUPIDBUILD_LINK)
 
+    if include_sdk_verifier:
+        if CUPIDBUILD_SDK_SOURCE_NAME in sources_by_name or any(
+            source.get("path") == CUPIDBUILD_SDK_SOURCE_PATH for source in sources
+        ):
+            raise BootstrapError("Linux build plan uses a reserved SDK verifier source")
+        sources.append({
+            "name": CUPIDBUILD_SDK_SOURCE_NAME,
+            "path": CUPIDBUILD_SDK_SOURCE_PATH,
+            "gnu_extensions": False,
+        })
+        links["cupidbuild"].append(CUPIDBUILD_SDK_SOURCE_NAME)
+
     candidate = dict(checked_plan)
     candidate["sources"] = sources
     candidate["links"] = links
     return candidate
+
+
+def _sdk_verifier_definitions(name: str, enabled: bool) -> list[str]:
+    if enabled and name == CUPIDBUILD_SDK_SOURCE_NAME:
+        return ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1", "CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1"]
+    if enabled and name == "cupidbuild_main":
+        return ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1"]
+    return []
 
 
 def _plan_tool_names(
@@ -2696,6 +2720,9 @@ def _build_stage(
     raw_sources = _require_list(plan.get("sources"), "build_plan.sources")
     raw_links = _require_object(plan.get("links"), "build_plan.links")
     tool_names = _plan_tool_names(raw_links, "build plan")
+    sdk_verifier = CUPIDBUILD_SDK_SOURCE_NAME in _require_list(
+        raw_links.get("cupidbuild", []), "build_plan.links.cupidbuild"
+    )
     compiler_sources, peer_sources = _compiler_stage_sources(raw_sources, raw_links, ("start",))
     compiler = producers["cupidc"]
     include_arguments = [
@@ -2720,6 +2747,8 @@ def _build_stage(
         ]
         if source["gnu_extensions"]:
             arguments.append("--gnu")
+        for definition in _sdk_verifier_definitions(name, sdk_verifier):
+            arguments.extend(("-D", definition))
         arguments.extend(
             ["-o", _logical_path(source_root, object_path)]
         )
@@ -2956,6 +2985,11 @@ def _windows_build_plan(
     raw_sources = _require_list(
         linux_plan.get("sources"), "build_plan.sources"
     )
+    raw_links = _require_object(linux_plan.get("links"), "build_plan.links")
+    tool_names = _plan_tool_names(raw_links, "Linux build plan")
+    sdk_verifier = CUPIDBUILD_SDK_SOURCE_NAME in _require_list(
+        raw_links.get("cupidbuild", []), "build_plan.links.cupidbuild"
+    )
     sources: list[dict[str, object]] = []
     source_names: set[str] = set()
     for raw_source in raw_sources:
@@ -2982,11 +3016,10 @@ def _windows_build_plan(
             gnu_extensions = True
         sources.append(
             {
-                "definitions": (
-                    ["_WIN32=1"]
-                    if name in WINDOWS_COMPILE_DEFINES
-                    else []
-                ),
+                "definitions": [
+                    *(["_WIN32=1"] if name in WINDOWS_COMPILE_DEFINES else []),
+                    *_sdk_verifier_definitions(name, sdk_verifier),
+                ],
                 "gnu_extensions": gnu_extensions,
                 "name": name,
                 "path": path,
@@ -3024,8 +3057,6 @@ def _windows_build_plan(
                 "name": name, "path": "/toolchain/hosted/i386-windows/windows_utf8.cc",
             })
 
-    raw_links = _require_object(linux_plan.get("links"), "build_plan.links")
-    tool_names = _plan_tool_names(raw_links, "Linux build plan")
     if user_link_aliases and "cupidbuild" not in tool_names:
         raise BootstrapError("Windows user-link plan requires CupidBuild")
     if observer_workers and "cupidbuild" not in tool_names:
@@ -9725,11 +9756,14 @@ def _bootstrap_from_frozen_seed(
     windows_user_link_aliases: bool = True,
     prepare_stages: bool = False,
     release_request: object | None = None,
+    include_sdk_verifier: bool = False,
 ) -> dict[str, object]:
     if type(prepare_stages) is not bool:
         raise BootstrapError("stage preparation selection must be Boolean")
     if prepare_stages and (release_request is not None or not compare_fixed_point):
         raise BootstrapError("stage preparation requires comparison without a release")
+    if include_sdk_verifier and not prepare_stages:
+        raise BootstrapError("SDK verifier build requires stage preparation")
     if type(windows_user_link_aliases) is not bool:
         raise BootstrapError("Windows user-link alias selection must be Boolean")
     if type(windows_long_paths) is not bool:
@@ -9742,7 +9776,7 @@ def _bootstrap_from_frozen_seed(
     checked_plan = _require_object(
         manifest.get("build_plan"), "build_plan"
     )
-    plan = _candidate_build_plan(checked_plan)
+    plan = _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
     source_root = source_root.resolve()
     if output_root.is_symlink():
         raise BootstrapError("bootstrap output may not be a symlink")
@@ -10005,11 +10039,14 @@ def _bootstrap_windows_from_frozen_seed(
     windows_user_link_aliases: bool = True,
     prepare_stages: bool = False,
     release_request: object | None = None,
+    include_sdk_verifier: bool = False,
 ) -> dict[str, object]:
     if type(prepare_stages) is not bool:
         raise BootstrapError("stage preparation selection must be Boolean")
     if prepare_stages and release_request is not None:
         raise BootstrapError("stage preparation does not accept a release")
+    if include_sdk_verifier and not prepare_stages:
+        raise BootstrapError("SDK verifier build requires stage preparation")
     if type(windows_user_link_aliases) is not bool:
         raise BootstrapError("Windows user-link alias selection must be Boolean")
     if type(windows_long_paths) is not bool:
@@ -10025,7 +10062,9 @@ def _bootstrap_windows_from_frozen_seed(
     checked_linux_plan = _require_object(
         plan_inputs.manifest.get("build_plan"), "build_plan"
     )
-    linux_plan = _candidate_build_plan(checked_linux_plan)
+    linux_plan = _candidate_build_plan(
+        checked_linux_plan, include_sdk_verifier=include_sdk_verifier
+    )
     native_plan = _windows_build_plan(linux_plan, utf8=True, long_paths=windows_long_paths,
         user_link_aliases=windows_user_link_aliases, observer_workers=True)
     source_root = source_root.resolve()

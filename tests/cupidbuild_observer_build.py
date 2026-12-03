@@ -11,7 +11,7 @@ from tools import bootstrap_toolchain as seed
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build_checked_observer(source, program, extra_sources, extra_roles=(), *, cupidbuild=False):
+def build_checked_observer(source, program, extra_sources=(), extra_roles=(), *, sdk_verifier=False):
     """Build a private caller or the full CupidBuild with the checked tools."""
     windows = os.name == "nt"
     seeds = ROOT / "bootstrap/seeds"
@@ -19,6 +19,8 @@ def build_checked_observer(source, program, extra_sources, extra_roles=(), *, cu
     checked = seed.freeze_seed_inputs(seeds / host / "manifest.json", source.parent / "seed")
     plan_seed = seed.verify_seed_inputs(seeds / "i386-linux/manifest.json") if windows else checked
     linux_plan = plan_seed.manifest["build_plan"]
+    if sdk_verifier:
+        linux_plan = seed._candidate_build_plan(linux_plan, include_sdk_verifier=True)
     plan = linux_plan
     windows_profile = {"utf8": True, "user_link_aliases": True, "observer_workers": True}
     if windows:
@@ -28,7 +30,7 @@ def build_checked_observer(source, program, extra_sources, extra_roles=(), *, cu
     assembly = plan.get("assembly_sources", [
         {"name": "start", "path": linux_plan["startup"]},
     ])
-    if cupidbuild:
+    if sdk_verifier:
         order = [*plan["links"]["cupidbuild"], *(row["name"] for row in extra_sources)]
         rows = [*extra_sources, *(row for row in plan["sources"] if row["name"] in order)]
         assembly = [row for row in assembly if row["name"] in order]
@@ -39,7 +41,7 @@ def build_checked_observer(source, program, extra_sources, extra_roles=(), *, cu
         order = ["start", *[row["name"] for row in rows],
                  *[row["name"] for row in assembly if row["name"] != "start"]]
     paths = set(ROOT / row["path"].lstrip("/") for row in (*rows, *assembly))
-    if cupidbuild:
+    if sdk_verifier:
         paths.update(seed._source_input_paths(
             ROOT, linux_plan, windows_utf8=windows, windows_user_link_aliases=windows,
             windows_observer_workers=windows,
@@ -59,8 +61,8 @@ def build_checked_observer(source, program, extra_sources, extra_roles=(), *, cu
     for row in rows:
         obj = source / (row["name"] + ".o")
         definitions = list(row.get("definitions", []))
-        if cupidbuild and row["name"] == "cupidbuild_main":
-            definitions.append("CUPID_TOOLCHAIN_MANIFEST_LIVE=1")
+        if not windows:
+            definitions.extend(seed._sdk_verifier_definitions(row["name"], sdk_verifier))
         contract._compile_source(checked, runner, source, row["path"].lstrip("/"), obj,
                                  definitions, row["gnu_extensions"], 600)
         objects[row["name"]] = obj

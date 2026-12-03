@@ -1153,12 +1153,7 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
 
             cls.program = directory / ("cupidbuild.exe" if os.name == "nt" else "cupidbuild.elf")
             cls.uses_cupidbuild = True
-            seeds = build_checked_observer(directory / "source", cls.program, [
-                {"name": "manifest", "path": "/toolchain/tests/toolchain_manifest_contract.cc",
-                 "definitions": ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1",
-                                 "CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1"],
-                 "gnu_extensions": False},
-            ], cupidbuild=True)
+            seeds = build_checked_observer(directory / "source", cls.program, sdk_verifier=True)
             cls.addClassCleanup(bootstrap_toolchain.require_live_seed_inputs, *seeds)
         else:
             cls.program = _build_contract(directory, live_observer=True)

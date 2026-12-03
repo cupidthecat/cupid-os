@@ -12098,36 +12098,6 @@ def _cupid_toolchain_fixed_point_contract(
                 values.append(node.value)
         return values
 
-    def direct_name_call(
-        value: ast.AST,
-        function_name: str,
-        argument_names: tuple[str, ...],
-    ) -> bool:
-        return (
-            isinstance(value, ast.Call)
-            and isinstance(value.func, ast.Name)
-            and value.func.id == function_name
-            and not value.keywords
-            and len(value.args) == len(argument_names)
-            and all(
-                isinstance(argument, ast.Name) and argument.id == expected
-                for argument, expected in zip(value.args, argument_names)
-            )
-        )
-
-    def has_exact_live_call_assignment(
-        function: ast.FunctionDef | ast.AsyncFunctionDef | None,
-        target_name: str,
-        function_name: str,
-        argument_names: tuple[str, ...],
-    ) -> bool:
-        values = live_name_assignment_values(function, target_name)
-        return (
-            len(live_name_writes(function, target_name)) == 1
-            and len(values) == 1
-            and direct_name_call(values[0], function_name, argument_names)
-        )
-
     def has_exact_live_expression_assignment(
         function: ast.FunctionDef | ast.AsyncFunctionDef | None,
         target_name: str,
@@ -12170,11 +12140,10 @@ def _cupid_toolchain_fixed_point_contract(
             for call in calls
         )
 
-    if not has_exact_live_call_assignment(
+    if not has_exact_live_expression_assignment(
         linux_bootstrap_function,
         "plan",
-        "_candidate_build_plan",
-        ("checked_plan",),
+        "_candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)",
     ):
         missing_bootstrap_fragments.append(
             "Linux driver: one live candidate-plan assignment"
@@ -12195,11 +12164,10 @@ def _cupid_toolchain_fixed_point_contract(
         missing_bootstrap_fragments.append(
             "Linux driver: candidate plan must reach freezing and all stages"
         )
-    if not has_exact_live_call_assignment(
+    if not has_exact_live_expression_assignment(
         windows_bootstrap_function,
         "linux_plan",
-        "_candidate_build_plan",
-        ("checked_linux_plan",),
+        "_candidate_build_plan(checked_linux_plan, include_sdk_verifier=include_sdk_verifier)",
     ) or not has_exact_live_expression_assignment(
         windows_bootstrap_function,
         "native_plan",
@@ -12208,6 +12176,28 @@ def _cupid_toolchain_fixed_point_contract(
         missing_bootstrap_fragments.append(
             "Windows driver: one live candidate and native plan chain"
         )
+    sdk_verifier_guard = ast.dump(ast.parse(
+        "if include_sdk_verifier and not prepare_stages:\n"
+        "    raise BootstrapError('SDK verifier build requires stage preparation')\n"
+    ).body[0], include_attributes=False)
+
+    def sdk_verifier_defaults_to_false(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+        return any(
+            arg.arg == "include_sdk_verifier"
+            and isinstance(default, ast.Constant)
+            and default.value is False
+            for arg, default in zip(function.args.kwonlyargs, function.args.kw_defaults)
+        )
+
+    for label, driver in (("Linux", linux_bootstrap_function), ("Windows", windows_bootstrap_function)):
+        if (
+            driver is None
+            or not sdk_verifier_defaults_to_false(driver)
+            or not any(
+                ast.dump(node, include_attributes=False) == sdk_verifier_guard for node in driver.body
+            )
+        ):
+            missing_bootstrap_fragments.append(f"{label} driver: SDK verifier is limited to preparation")
     if not calls_use_named_argument(
         windows_bootstrap_function,
         "freeze_source_inputs",
@@ -12246,6 +12236,8 @@ def _cupid_toolchain_fixed_point_contract(
         ):
             candidate_body = candidate_body[1:]
         expected_candidate_body = ast.parse(
+            "if type(include_sdk_verifier) is not bool:\n"
+            "    raise BootstrapError('SDK verifier selection must be Boolean')\n"
             "raw_sources = _require_list(\n"
             "    checked_plan.get('sources'), 'build_plan.sources'\n"
             ")\n"
@@ -12304,6 +12296,17 @@ def _cupid_toolchain_fixed_point_contract(
             "            'Linux build plan candidate link differs: cupidbuild'\n"
             "        )\n"
             "    links['cupidbuild'] = list(CANDIDATE_CUPIDBUILD_LINK)\n"
+            "if include_sdk_verifier:\n"
+            "    if CUPIDBUILD_SDK_SOURCE_NAME in sources_by_name or any(\n"
+            "        source.get('path') == CUPIDBUILD_SDK_SOURCE_PATH for source in sources\n"
+            "    ):\n"
+            "        raise BootstrapError('Linux build plan uses a reserved SDK verifier source')\n"
+            "    sources.append({\n"
+            "        'name': CUPIDBUILD_SDK_SOURCE_NAME,\n"
+            "        'path': CUPIDBUILD_SDK_SOURCE_PATH,\n"
+            "        'gnu_extensions': False,\n"
+            "    })\n"
+            "    links['cupidbuild'].append(CUPIDBUILD_SDK_SOURCE_NAME)\n"
             "candidate = dict(checked_plan)\n"
             "candidate['sources'] = sources\n"
             "candidate['links'] = links\n"
@@ -12318,7 +12321,7 @@ def _cupid_toolchain_fixed_point_contract(
                 candidate_body, expected_candidate_body
             )
         )
-        if not helper_is_exact:
+        if not helper_is_exact or not sdk_verifier_defaults_to_false(candidate_helper):
             missing_bootstrap_fragments.append(
                 "candidate-plan helper must defensively upgrade or preserve "
                 "the audited plan"
@@ -12347,7 +12350,6 @@ def _cupid_toolchain_fixed_point_contract(
             "disk name source must explicitly capture its Unicode table"
         )
     required_linux_bootstrap_fragments = (
-        "plan = _candidate_build_plan(checked_plan)",
         "windows_utf8=True,",
         "windows_long_paths=windows_long_paths,",
         'if type(windows_long_paths) is not bool:',
@@ -12419,7 +12421,6 @@ def _cupid_toolchain_fixed_point_contract(
         if linux_bootstrap_source.count(fragment) != 1
     )
     required_windows_bootstrap_fragments = (
-        "linux_plan = _candidate_build_plan(checked_linux_plan)",
         'native_plan = _windows_build_plan(linux_plan, utf8=True, long_paths=windows_long_paths,\n        user_link_aliases=windows_user_link_aliases, observer_workers=True)',
         "windows_utf8=True,",
         "windows_long_paths=windows_long_paths,",
