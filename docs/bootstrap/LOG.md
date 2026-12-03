@@ -18,6 +18,11 @@ inputs. Both hosts ran the Make gate on that SDK with Python disabled.
 The checked graph counts 455 CupidBuild steps and one Python step for
 SDK publication.
 
+A second cold WSL Make run rebuilt the 22-artifact cohort and matched
+all 85 stage pairs. The installed Makefile then verified the same
+publication with Python disabled. The second manifest has SHA-256
+`ab5d594a24065a51c25e61f23b28b4b2c4a29a20f6a10afe22b61fb6bbfc9b39`.
+
 Normal Windows and WSL builds passed all 16 exact-size checks and produced
 the same 200 MiB disk with SHA-256
 `8995ae27bde933fa8adef1ad769cf73e71cf2ebb823d4c1a3fb76c6a7f4bd48c`.

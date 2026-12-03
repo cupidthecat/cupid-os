@@ -541,9 +541,8 @@ validates each i386 ELF32 object, and only then replaces the production
 output. A forced build with an invalid host compiler proves that none of
 these recipes falls back to Clang or GCC.
 
-CupidBuild owns 453 of the supported graph's 455 transforms. Python
-coordinates the two hosted SDK contract transforms. See
-[Toolchain Bootstrap](Toolchain-Bootstrap) for current seeds and build commands.
+See [Toolchain Bootstrap](Toolchain-Bootstrap) for current seeds and build
+commands.
 
 ### Earlier seed and smoke checkpoints
 

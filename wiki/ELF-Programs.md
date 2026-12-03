@@ -11,9 +11,8 @@ and receive a **syscall table**, a struct of function pointers passed to
 `_start()`.
 
 The checked six-tool cohort builds the normal OS and user programs.
-CupidBuild owns 453 of the supported graph's 455 transforms. Python coordinates
-the two hosted SDK contract transforms. See [CupidBuild](CupidBuild) for the
-build commands.
+CupidBuild also verifies the hosted SDK that contains the linked tool and
+contract executables. See [CupidBuild](CupidBuild) for the build commands.
 
 Source head also has a typed JPEG-to-`ET_REL` transaction. It requires a
 data-only relocatable with the exact asset bytes and start, end, and size
