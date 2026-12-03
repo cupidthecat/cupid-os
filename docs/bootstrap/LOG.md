@@ -1,5 +1,29 @@
 # Bootstrapping log
 
+## 2026-12-03 — Pass the WAD-free frontier and editor checks
+
+QEMU 10.2.1 on WSL passed the full terminal frontier with four CPUs,
+`-cpu max`, e1000 and a 450-second step timeout. The fixture started as a
+private copy of the matched 200 MiB release. Removing the staged WAD with
+`mdel` left the 10 MiB boot and kernel prefix byte-identical. The fixture
+retained SHA-256
+`df7985381062e47936e989e77a99492de9a9fad91c51cd968b50640987ef4616`
+through the run. The 32 MiB USB source kept its original hash too.
+
+Both graphics variants reached frame 240, and the framebuffer readback
+counted 109,432 changed pixels. Doom's default search reported no WAD,
+the explicit missing path returned to Terminal, and a fresh `ls` passed.
+The suite also passed keyboard and mouse reattachment, five storage
+reattachments, and the AC97 and PC-speaker checks. The WAV evidence was
+44,294,650 AC97 frames and 79,056 PC-speaker frames at 44,100 Hz, both stereo.
+
+Windows QEMU 10.2.50 passed `audiotest all` on a private copy of the
+matched release image. Its AC97 capture had 1,759,549 stereo frames at
+44,100 Hz and a peak sample of 25,600. Both hosts passed the Notepad
+edit and matched all 13 saved bytes. The Toolchain manifest runner
+passed 29 tests on WSL and 26 on Windows, with three POSIX-only skips.
+`make check-bootstrap-audit` passed.
+
 ## 2026-12-03 — Run the interactive Doom audio check through the release runner
 
 `--doom-interactive` uses the four-CPU release boot and runs `ls` before
