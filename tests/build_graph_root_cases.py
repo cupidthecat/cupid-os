@@ -379,8 +379,10 @@ class RootGraphCases:
         inputs = transform["inputs"]
         self.assertEqual(len(inputs), len(set(inputs)))
         self.assertEqual(set(inputs), module.TOOLCHAIN_MANIFEST_CONTRACT_TRANSFORM_INPUTS)
-        self.assertEqual(module.TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS,
-                         module.USER_SYSCALL_ABI_PUBLICATION_INPUTS)
+        self.assertEqual(
+            set(module.TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS),
+            set(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS) | {"toolchain/hosted/sdk_stage_link.cc"},
+        )
 
     def test_utf8_preprocessing_profiles_match_checked_windows_roles(self):
         from tools import bootstrap_toolchain as bootstrap

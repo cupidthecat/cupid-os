@@ -13,6 +13,12 @@ The reader still accepts the earlier 125-input profile. Focused checks
 cover a same-size source change, a substituted path and the older producer
 plan. The worker also enters the audited hosted preprocessing profile,
 which now has 60 Linux roots and 429 tracked roots across all profiles.
+The first run found stale preprocessing counts and an assertion that tied
+the SDK and ABI input lists together. The SDK list now includes the worker,
+and all four focused audit cases pass.
+
+The publisher and ABI suite passed 85 tests per host. The checked verifier
+suite ran 44 tests on each host, with three platform skips on Windows.
 
 Both seed preparations matched stage three with stage four. They bind
 the same 142-file bootstrap snapshot with SHA-256
