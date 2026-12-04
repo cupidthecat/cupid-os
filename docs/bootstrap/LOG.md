@@ -7,6 +7,8 @@ seed prerequisites and two preprocessor guards. The production graph
 already included these inputs. The audit's SDK publication list and
 preprocessor fixtures now cover them too. The preprocessor contract
 checks both the OS profile and the Windows scheduler selection.
+The transform closure check lists the Windows clock alongside the SDK
+worker in the publication inputs.
 
 The audit still checks the SDK verifier recipe in a production checkout.
 Small test projects can use a supplemental `toolchain:all` target with
