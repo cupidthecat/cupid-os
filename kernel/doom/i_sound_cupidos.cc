@@ -511,7 +511,8 @@ static int smf_track_fire(smf_track_t *t) {
  * whose delta has elapsed. Returns with all live tracks' wait_us
  * decremented by exactly `pull_us` (or zero if the song ended).*/
 static void smf_advance(uint32_t pull_us) {
-    while (pull_us > 0u) {
+    /* All events due at the end of this window belong to this slice. */
+    for (;;) {
         uint32_t min_wait = 0xFFFFFFFFu;
         int min_idx = -1;
         for (int i = 0; i < s_smf.n_tracks; i++) {

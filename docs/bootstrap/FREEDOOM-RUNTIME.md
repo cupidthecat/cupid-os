@@ -37,6 +37,10 @@ Doom's sound converter preserves the last sample and scales the interpolated
 value without overflowing. The Windows and WSL decoder checks matched every
 sample in the 69 bundled sound effects against an independent reference.
 
+Doom also processes every MIDI event due at a render boundary before it
+synthesizes the next slice. The timing check covers events in separate
+tracks, chords in one track, and a note due one slice later.
+
 Build an image with the pinned Freedoom WAD and run the release check
 with QEMU's WAV backend.
 

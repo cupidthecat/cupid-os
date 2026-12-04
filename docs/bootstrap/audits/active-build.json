@@ -57019,7 +57019,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5011
+      "occurrences": 5012
     },
     {
       "category": "control",
@@ -58424,7 +58424,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3132
+      "occurrences": 3131
     },
     {
       "category": "declaration",
@@ -67355,7 +67355,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "fd44a724a75e9b2c7215947ad4fed61d3a24f5483ab69c343eaba0548b0b95bf",
+    "active_source_digest": "3fab83c68869cb3abfc00eba4aeeb4c275fe9280f20a3a984c202426b668fab6",
     "control_files": [
       {
         "path": "Makefile",
@@ -77505,12 +77505,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 871,
+      "lines": 872,
       "origin": "tracked",
       "path": "kernel/doom/i_sound_cupidos.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "166fb2a9db87569024df73813d8f2848183e75d052da706f6145924f4a46bddf"
+      "sha256": "4618501d13c12782c0b76fdf0e9517343ea1501fad28381570f728217c2074a9"
     },
     {
       "build_owners": [

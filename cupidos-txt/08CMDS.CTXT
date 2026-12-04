@@ -265,6 +265,8 @@ Media/runtime commands:
 - doom -iwad <path>   choose an IWAD manually
 - doom -nomouse       play with mouse input disabled
 
+If DOOM is silent, run audiotest sine to check the mixer on its own.
+
 DOOM uses arrows to move, Ctrl to fire, Space to use, Shift to run, and Alt
 to strafe. A USB or PS/2 mouse turns and moves the player. The left button
 fires. F2 saves and F3 loads. Save names accept letters, digits, spaces and

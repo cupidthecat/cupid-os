@@ -1,5 +1,29 @@
 # Bootstrapping log
 
+## 2026-12-04 — Play Doom MIDI events together at the render boundary
+
+The MIDI clock returned as soon as the first event used the rest of its
+time window. A second event due at the same instant waited until the next
+64-frame slice. The clock now plays every due event before it returns to
+the OPL renderer and leaves later events queued.
+
+The old clock failed all three timing cases on Windows and WSL. The
+repaired clock passed notes due together in two tracks, a chord in one
+track, and a note due in the following slice. All 12 Doom audio tests
+passed on both hosts.
+
+CupidC emitted the same 21,064-byte sound object on both hosts. Both
+kernel links and the flattened kernel matched. The two 200 MiB builds
+passed all 16 artifact size checks with failing host compiler, assembler
+and linker commands. The disks matched at SHA-256
+`b0f4e163e5d3a21404b0e4e1218d61a98f907cba053623577b2aeb886cea430f`.
+
+Windows QEMU 10.2.50 and WSL QEMU 10.2.1 ran the interactive Freedoom
+check on four CPUs. Both returned to Terminal and recorded nonzero
+44.1 kHz stereo AC97 audio. Windows captured 3,144,308 frames and WSL
+captured 3,445,728. The original disk hashes held. The timing fixture
+checks event placement. Smooth playback still needs a separate check.
+
 ## 2026-12-04 — Schedule the Linux SDK tool jobs with CupidBuild
 
 Stage two builds the private i386 SDK worker. The worker reads one frozen

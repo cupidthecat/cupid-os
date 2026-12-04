@@ -36,7 +36,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupidasm` | 7 | 10320 |
 | `cupidc` | 8 | 20053 |
 | `cupiddis` | 5 | 5949 |
-| `doom_port` | 7 | 3462 |
+| `doom_port` | 7 | 3463 |
 | `driver` | 22 | 4264 |
 | `generated_install_table` | 3 | 0 |
 | `generated_symbol_table` | 1 | 0 |
