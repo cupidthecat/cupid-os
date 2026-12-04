@@ -63,6 +63,7 @@
 // Global keyboard state
 static keyboard_state_t keyboard_state = {0};
 static bool function_keys[12] = {false};
+static bool usb_function_keys[12] = {false};
 
 // Debug flag for keyboard (set to 1 to enable detailed logging)
 #define KEYBOARD_DEBUG 1
@@ -182,16 +183,37 @@ static uint32_t system_ticks = 0; // Updated by timer interrupt
 
 // Track if we're handling an extended key sequence
 static bool handling_extended = false;
+static bool usb_handling_extended = false;
 
-// Add these state tracking variables near the top with other static variables
+enum {
+    LEFT_CTRL_HELD  = 1u << 0,
+    RIGHT_CTRL_HELD = 1u << 1,
+    LEFT_SHIFT_HELD = 1u << 2,
+    RIGHT_SHIFT_HELD = 1u << 3,
+    LEFT_ALT_HELD = 1u << 4,
+    RIGHT_ALT_HELD = 1u << 5,
+    CTRL_HELD = LEFT_CTRL_HELD | RIGHT_CTRL_HELD,
+    SHIFT_HELD = LEFT_SHIFT_HELD | RIGHT_SHIFT_HELD,
+    ALT_HELD = LEFT_ALT_HELD | RIGHT_ALT_HELD,
+};
+
 static bool caps_lock_active = false;
-static bool left_shift_active = false;
-static bool right_shift_active = false;
-static bool ctrl_active = false;
-static bool alt_active = false;
+/* IRQ1 owns the PS/2 mask. The serialized USB poll owns the USB mask. */
+static volatile uint8_t ps2_modifiers;
+static volatile uint8_t usb_modifiers;
 
-// Add this function declaration
-static void process_keypress(uint8_t key);
+static void update_modifier(volatile uint8_t *state, uint8_t flag, bool pressed) {
+    if (pressed)
+        *state |= flag;
+    else
+        *state &= (uint8_t)~flag;
+}
+
+static bool modifier_held(uint8_t flags) {
+    return ((ps2_modifiers | usb_modifiers) & flags) != 0;
+}
+
+static void process_keypress(uint8_t key, bool usb);
 static void enqueue_event(uint8_t scancode, char ascii);
 
 // Helper to push a key event into the circular buffer
@@ -256,16 +278,12 @@ static void handle_extended_key(uint8_t key) {
     key = (uint8_t)(key & ~KEY_RELEASED);
 
     if (key == KEY_RCTRL) {
-        ctrl_active = !is_release;
-        keyboard_state.modifier_states[MOD_CTRL] = ctrl_active;
-        keyboard_state.key_states[key] = is_release ? KEY_UP : KEY_DOWN;
+        update_modifier(&ps2_modifiers, RIGHT_CTRL_HELD, !is_release);
         return;
     }
 
     if (key == KEY_RALT) {
-        alt_active = !is_release;
-        keyboard_state.modifier_states[MOD_ALT] = alt_active;
-        keyboard_state.key_states[key] = is_release ? KEY_UP : KEY_DOWN;
+        update_modifier(&ps2_modifiers, RIGHT_ALT_HELD, !is_release);
         return;
     }
 
@@ -293,7 +311,7 @@ static void handle_extended_key(uint8_t key) {
 }
 
 // Process a normal key press, including function keys and modifiers
-static void process_keypress(uint8_t key) {
+static void process_keypress(uint8_t key, bool usb) {
     bool is_release = (key & KEY_RELEASED) != 0;
     key = (uint8_t)(key & ~KEY_RELEASED); // Remove release bit
 
@@ -309,7 +327,7 @@ static void process_keypress(uint8_t key) {
         }
 
         if (fidx >= 0) {
-            function_keys[fidx] = !is_release;
+            (usb ? usb_function_keys : function_keys)[fidx] = !is_release;
             if (!is_release) {
                 enqueue_event(key, 0);
             }
@@ -323,6 +341,7 @@ static void process_keypress(uint8_t key) {
     }
 
     // Handle modifier key presses/releases
+    volatile uint8_t *modifiers = usb ? &usb_modifiers : &ps2_modifiers;
     switch (key) {
         case KEY_CAPS:
             if (!is_release) {
@@ -331,27 +350,19 @@ static void process_keypress(uint8_t key) {
             return;
 
         case KEY_LSHIFT:
-            left_shift_active = !is_release;
-            keyboard_state.modifier_states[MOD_SHIFT] = left_shift_active || right_shift_active;
-            keyboard_state.key_states[key] = is_release ? KEY_UP : KEY_DOWN;
+            update_modifier(modifiers, LEFT_SHIFT_HELD, !is_release);
             return;
 
         case KEY_RSHIFT:
-            right_shift_active = !is_release;
-            keyboard_state.modifier_states[MOD_SHIFT] = left_shift_active || right_shift_active;
-            keyboard_state.key_states[key] = is_release ? KEY_UP : KEY_DOWN;
+            update_modifier(modifiers, RIGHT_SHIFT_HELD, !is_release);
             return;
 
         case KEY_LCTRL:
-            ctrl_active = !is_release;
-            keyboard_state.modifier_states[MOD_CTRL] = ctrl_active;
-            keyboard_state.key_states[key] = is_release ? KEY_UP : KEY_DOWN;
+            update_modifier(modifiers, LEFT_CTRL_HELD, !is_release);
             return;
 
         case KEY_LALT:
-            alt_active = !is_release;
-            keyboard_state.modifier_states[MOD_ALT] = alt_active;
-            keyboard_state.key_states[key] = is_release ? KEY_UP : KEY_DOWN;
+            update_modifier(modifiers, LEFT_ALT_HELD, !is_release);
             return;
     }
 
@@ -361,7 +372,7 @@ static void process_keypress(uint8_t key) {
     }
 
     // Determine if shift is active and pick the proper ASCII mapping
-    bool shift_active = left_shift_active || right_shift_active;
+    bool shift_active = modifier_held(SHIFT_HELD);
     char ascii;
     if (shift_active ^ caps_lock_active) {
         ascii = scancode_to_ascii_shift[key];
@@ -370,9 +381,9 @@ static void process_keypress(uint8_t key) {
     }
 
     // Convert to control character when Ctrl is held (Ctrl+A=1 .. Ctrl+Z=26)
-    if (ctrl_active && ascii >= 'a' && ascii <= 'z') {
+    if (modifier_held(CTRL_HELD) && ascii >= 'a' && ascii <= 'z') {
         ascii = (char)(ascii - 'a' + 1);
-    } else if (ctrl_active && ascii >= 'A' && ascii <= 'Z') {
+    } else if (modifier_held(CTRL_HELD) && ascii >= 'A' && ascii <= 'Z') {
         ascii = (char)(ascii - 'A' + 1);
     }
 
@@ -393,7 +404,7 @@ static char get_ascii_from_scancode(uint8_t scancode) {
     }
 
     // Determine character from scancode
-    if (keyboard_state.modifier_states[MOD_SHIFT] ^ keyboard_state.modifier_states[MOD_CAPS]) {
+    if (keyboard_get_shift() ^ keyboard_get_caps_lock()) {
         return scancode_to_ascii_shift[scancode];
     } else {
         return scancode_to_ascii[scancode];
@@ -432,12 +443,18 @@ void keyboard_handler(struct registers *r) {
     }
 
     // Process the key event
-    process_keypress(scancode);
+    process_keypress(scancode, false);
 }
 
 // Check if a key is currently pressed
 bool keyboard_get_key_state(uint8_t scancode) {
-    return keyboard_state.key_states[scancode] == KEY_DOWN;
+    switch (scancode) {
+        case KEY_LCTRL: return modifier_held(CTRL_HELD);
+        case KEY_LALT: return modifier_held(ALT_HELD);
+        case KEY_LSHIFT: return modifier_held(LEFT_SHIFT_HELD);
+        case KEY_RSHIFT: return modifier_held(RIGHT_SHIFT_HELD);
+        default: return keyboard_state.key_states[scancode] == KEY_DOWN;
+    }
 }
 
 // Retrieve a raw scancode from the keyboard buffer
@@ -455,7 +472,7 @@ char keyboard_get_scancode(void) {
 // Check if a specific function key (1-12) is pressed
 bool keyboard_get_function_key(uint8_t f_num) {
     if (f_num >= 1 && f_num <= 12) {
-        return function_keys[f_num - 1];
+        return function_keys[f_num - 1] || usb_function_keys[f_num - 1];
     }
     return false;
 }
@@ -467,16 +484,16 @@ bool keyboard_get_caps_lock(void) {
 
 // Get the current state of Shift
 bool keyboard_get_shift(void) {
-    return left_shift_active || right_shift_active;
+    return modifier_held(SHIFT_HELD);
 }
 
 // Get the current state of Ctrl
 bool keyboard_get_ctrl(void) {
-    return ctrl_active;
+    return modifier_held(CTRL_HELD);
 }
 
 bool keyboard_get_alt(void) {
-    return alt_active;
+    return modifier_held(ALT_HELD);
 }
 
 // Retrieve a single character from keyboard input
@@ -566,15 +583,15 @@ void keyboard_inject_scancode(uint8_t raw_scancode) {
     fire_subscriber(raw_scancode);
 
     if (raw_scancode == KEY_EXTENDED) {
-        handling_extended = true;
+        usb_handling_extended = true;
         return;
     }
-    if (handling_extended) {
-        handling_extended = false;
+    if (usb_handling_extended) {
+        usb_handling_extended = false;
         handle_extended_key(raw_scancode);
         return;
     }
-    process_keypress(raw_scancode);
+    process_keypress(raw_scancode, true);
 }
 
 /*  Test-shim: built-in subscriber for CupidC smoke tests  *

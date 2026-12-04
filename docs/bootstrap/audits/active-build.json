@@ -55798,7 +55798,6 @@
         "kernel/usb/ehci.cc",
         "kernel/usb/uhci.cc",
         "kernel/usb/usb.cc",
-        "kernel/usb/usb_hid.cc",
         "kernel/usb/usb_hub.cc",
         "kernel/util/calendar.cc",
         "toolchain/artifact_size_policy.cc",
@@ -55860,7 +55859,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2243
+      "occurrences": 2241
     },
     {
       "category": "control",
@@ -55957,7 +55956,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.case",
-      "occurrences": 1802
+      "occurrences": 1806
     },
     {
       "category": "control",
@@ -56104,7 +56103,6 @@
         "kernel/usb/ehci.cc",
         "kernel/usb/uhci.cc",
         "kernel/usb/usb.cc",
-        "kernel/usb/usb_hid.cc",
         "kernel/usb/usb_msc.cc",
         "kernel/util/calendar.cc",
         "toolchain/contract_parse_internal.cc",
@@ -56163,7 +56161,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1351
+      "occurrences": 1348
     },
     {
       "category": "control",
@@ -56247,7 +56245,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.default",
-      "occurrences": 168
+      "occurrences": 169
     },
     {
       "category": "control",
@@ -56692,7 +56690,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5832
+      "occurrences": 5833
     },
     {
       "category": "control",
@@ -57555,7 +57553,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45881
+      "occurrences": 45880
     },
     {
       "category": "control",
@@ -57987,7 +57985,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28426
+      "occurrences": 28436
     },
     {
       "category": "control",
@@ -58084,7 +58082,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.switch",
-      "occurrences": 238
+      "occurrences": 239
     },
     {
       "category": "control",
@@ -58604,12 +58602,12 @@
       "category": "declarator",
       "examples": [
         {
-          "line": 71,
+          "line": 72,
           "path": "drivers/keyboard.cc",
           "text": "static const char scancode_to_ascii[] = {"
         },
         {
-          "line": 81,
+          "line": 82,
           "path": "drivers/keyboard.cc",
           "text": "static const char scancode_to_ascii_shift[] = {"
         },
@@ -58682,6 +58680,7 @@
         "kernel/tls/tls_ca_bundle_data.cc",
         "kernel/tls/tls_handshake.cc",
         "kernel/tls/tls_selftest.cc",
+        "kernel/usb/usb_hid.cc",
         "kernel/util/calendar.cc",
         "toolchain/artifact_size_policy.cc",
         "toolchain/ctool.cc",
@@ -58739,7 +58738,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.declarator.unsized_array",
-      "occurrences": 2790
+      "occurrences": 2792
     },
     {
       "category": "declarator",
@@ -62587,7 +62586,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19030
+      "occurrences": 19034
     },
     {
       "category": "qualifier",
@@ -62611,6 +62610,7 @@
       "files": [
         "bin/cupidc_test5.cc",
         "drivers/e1000.cc",
+        "drivers/keyboard.cc",
         "drivers/rtl8139.cc",
         "drivers/serial.cc",
         "drivers/timer.cc",
@@ -62670,7 +62670,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.qualifier.volatile",
-      "occurrences": 278
+      "occurrences": 282
     },
     {
       "category": "storage",
@@ -63190,7 +63190,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10714
+      "occurrences": 10722
     },
     {
       "category": "type",
@@ -63805,6 +63805,7 @@
         "bin/telnet.cc",
         "bin/touch.cc",
         "bin/wget.cc",
+        "drivers/keyboard.cc",
         "drivers/serial.h",
         "kernel/audio/memio.cc",
         "kernel/audio/memio.h",
@@ -63910,7 +63911,7 @@
         "toolchain/x86.h"
       ],
       "id": "c.type.enum",
-      "occurrences": 267
+      "occurrences": 268
     },
     {
       "category": "type",
@@ -64579,7 +64580,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26640
+      "occurrences": 26641
     },
     {
       "category": "type",
@@ -66416,7 +66417,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15884
+      "occurrences": 15886
     },
     {
       "category": "declaration",
@@ -67354,7 +67355,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "c00fc8d4ac8072c8cf7b939345c28c895da0649f14ee468fe8fe789da3072825",
+    "active_source_digest": "e380dc224a04a37be2a7939ed92b864d4317167850898b23db35c2910f999837",
     "control_files": [
       {
         "path": "Makefile",
@@ -73099,8 +73100,10 @@
         "c.preprocessor.define",
         "c.preprocessor.include",
         "c.qualifier.const",
+        "c.qualifier.volatile",
         "c.storage.static",
         "c.type.char",
+        "c.type.enum",
         "c.type.int",
         "c.type.struct",
         "c.type.typedef",
@@ -73119,12 +73122,12 @@
         "kernel/lang/shell.h"
       ],
       "language": "cupid_c",
-      "lines": 619,
+      "lines": 636,
       "origin": "tracked",
       "path": "drivers/keyboard.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "af1ae13859c408192d8a6c11e46105b6cf55405a3792c08d5251ef55ce6d5ea8"
+      "sha256": "281806a76d7852a475d48b7197250e11be6e7a93dbda103251425fad30061e7c"
     },
     {
       "build_owners": [
@@ -91599,7 +91602,7 @@
       "path": "kernel/usb/ehci.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "2ddd688d0a967cf34953106f934396136d43c02607233cb0e7740b726b6dc923"
+      "sha256": "b2ca6ec7e14a6b10236d77bd49ffe97cff5d298a181a84344c736251cccad553"
     },
     {
       "build_owners": [
@@ -91790,11 +91793,10 @@
       ],
       "cohort": "kernel_usb",
       "features": [
-        "c.control.break",
-        "c.control.continue",
         "c.control.for",
         "c.control.if",
         "c.control.return",
+        "c.declarator.unsized_array",
         "c.expression.sizeof",
         "c.extension.builtin.offsetof",
         "c.initializer.designated",
@@ -91817,12 +91819,12 @@
         "kernel/usb/usb.h"
       ],
       "language": "cupid_c",
-      "lines": 282,
+      "lines": 286,
       "origin": "tracked",
       "path": "kernel/usb/usb_hid.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9bf6c2515babb3cbf6ac467d2a22d43c70ac18b7c6000d3ce385c229358bb93d"
+      "sha256": "dca7aef4f7f1baf8f96752ac5c87b8006db613bce3dbfb00a5665272483d08ec"
     },
     {
       "build_owners": [

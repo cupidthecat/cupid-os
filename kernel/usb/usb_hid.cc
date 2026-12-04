@@ -49,70 +49,72 @@ typedef struct {
     usb_transfer_t interrupt_transfer;
 } hid_kbd_state_t;
 
-static void hid_kbd_cb(int status, usb_transfer_t *t) {
-    if (status < 0)
-        return;
-    hid_kbd_state_t *st =
-        (hid_kbd_state_t *)((uint8_t *)t->buffer - __builtin_offsetof(hid_kbd_state_t, cur_report));
-    uint8_t *cur = st->cur_report;
-    uint8_t *prev = st->prev_report;
+/* Report callbacks and disconnects run in the serialized USB poll cycle. */
+static uint8_t hid_modifier_users[4];
+static uint8_t hid_key_users[256];
 
-    uint8_t mod_changed = (uint8_t)(cur[0] ^ prev[0]);
-    /* Map both left and right HID modifier bits to the same PS/2 make code.
-     * Right-side scancodes like 0x9D/0xB8 have bit 7 set and can't use the
-     * simple sc|0x80 release encoding; and GUI keys don't have valid Set 1
-     * make codes. Collapse to left counterparts. See wiki/USB.md known limits.*/
-    static const uint8_t mod_ps2[8] = {
-        0x1D, 0x2A, 0x38, 0x00, /* L: Ctrl, Shift, Alt, GUI(drop) */
-        0x1D, 0x36, 0x38, 0x00  /* R: same as L for Ctrl/Alt; RShift=0x36 already; GUI drop */
-    };
-    for (int i = 0; i < 8; i++) {
-        if (mod_changed & (1u << i)) {
-            bool pressed = (cur[0] & (1u << i)) != 0;
-            uint8_t sc = mod_ps2[i];
-            if (sc == 0)
-                continue; /* GUI keys not mapped; drop silently */
-            keyboard_inject_scancode((uint8_t)(sc | (pressed ? 0u : 0x80u)));
-        }
+static bool hid_change_key_owners(uint8_t *users, bool pressed) {
+    if (pressed)
+        return (*users)++ == 0;
+    return --(*users) == 0;
+}
+
+static bool hid_report_has_key(const uint8_t *report, int end, uint8_t key) {
+    for (int i = 2; i < end; i++) {
+        if (report[i] == key)
+            return true;
+    }
+    return false;
+}
+
+static void hid_kbd_apply_report(hid_kbd_state_t *st, const uint8_t *cur) {
+    uint8_t *prev = st->prev_report;
+    /* Right Ctrl and Alt share the left scancodes. Each side of Shift has
+     * its own scancode. GUI keys have no binding in this translation. */
+    static const uint8_t masks[] = {0x11u, 0x02u, 0x44u, 0x20u};
+    static const uint8_t scancodes[] = {0x1Du, 0x2Au, 0x38u, 0x36u};
+    for (int i = 0; i < 4; i++) {
+        bool held = (cur[0] & masks[i]) != 0;
+        bool was_held = (prev[0] & masks[i]) != 0;
+        if (held != was_held && hid_change_key_owners(&hid_modifier_users[i], held))
+            keyboard_inject_scancode((uint8_t)(scancodes[i] | (held ? 0u : 0x80u)));
+    }
+    prev[0] = cur[0];
+
+    /* ErrorRollOver, POSTFail and ErrorUndefined do not describe held keys. */
+    for (int i = 2; i < 8; i++) {
+        if (cur[i] >= 1u && cur[i] <= 3u)
+            return;
     }
 
-    /* Releases */
     for (int i = 2; i < 8; i++) {
         uint8_t k = prev[i];
-        if (k == 0)
-            continue;
-        bool still = false;
-        for (int j = 2; j < 8; j++)
-            if (cur[j] == k) {
-                still = true;
-                break;
-            }
-        if (!still && hid_to_ps2[k]) {
+        if (hid_to_ps2[k] && !hid_report_has_key(prev, i, k) &&
+            !hid_report_has_key(cur, 8, k) && hid_change_key_owners(&hid_key_users[k], false)) {
             if (hid_is_extended[k])
                 keyboard_inject_scancode(0xE0u);
             keyboard_inject_scancode((uint8_t)(hid_to_ps2[k] | 0x80u));
         }
     }
-    /* Presses */
     for (int i = 2; i < 8; i++) {
         uint8_t k = cur[i];
-        if (k == 0)
-            continue;
-        bool was = false;
-        for (int j = 2; j < 8; j++)
-            if (prev[j] == k) {
-                was = true;
-                break;
-            }
-        if (!was && hid_to_ps2[k]) {
+        if (hid_to_ps2[k] && !hid_report_has_key(cur, i, k) &&
+            !hid_report_has_key(prev, 8, k) && hid_change_key_owners(&hid_key_users[k], true)) {
             if (hid_is_extended[k])
                 keyboard_inject_scancode(0xE0u);
             keyboard_inject_scancode(hid_to_ps2[k]);
         }
     }
-
-    for (int i = 0; i < 8; i++)
+    for (int i = 2; i < 8; i++)
         prev[i] = cur[i];
+}
+
+static void hid_kbd_cb(int status, usb_transfer_t *t) {
+    if (status < 0)
+        return;
+    hid_kbd_state_t *st =
+        (hid_kbd_state_t *)((uint8_t *)t->buffer - __builtin_offsetof(hid_kbd_state_t, cur_report));
+    hid_kbd_apply_report(st, st->cur_report);
 }
 
 static usb_probe_result_t hid_kbd_probe(usb_device_t *dev) {
@@ -170,6 +172,8 @@ static int hid_kbd_disconnect(usb_device_t *dev) {
             KERROR("usb_hid: keyboard interrupt cancellation failed; state retained");
             return -1;
         }
+        const uint8_t released[8] = {0};
+        hid_kbd_apply_report(st, released);
         kfree(st);
     }
     dev->driver_data = NULL;

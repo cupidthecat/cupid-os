@@ -25,6 +25,11 @@ Driver probes return a typed result. `NOT_SUPPORTED` lets the next driver try, `
 
 EHCI and UHCI own fixed controller-local interrupt slots. A slot carries its active state, cancellation request, in-flight claim, and generation. The submit lock covers publication, claims, and cancellation requests. Pollers copy a claimed transfer and call callbacks outside the lock. Cancellation waits for the same generation's DMA and callback to finish, then retires that generation. A callback may not cancel its own registration.
 
+A boot keyboard contributes its last valid key state to the shared USB
+input. The class driver releases that contribution after interrupt
+cancellation. A failed cancellation keeps the report and its key state
+until the next attempt. PS/2 keeps its modifier and function-key state.
+
 Both controllers prove that hardware no longer owns synchronous-transfer DMA before they free it. UHCI stops the schedule and observes halt. EHCI quiesces the asynchronous schedule or halts the controller and verifies the relevant state. UHCI panics if it cannot revoke DMA ownership. EHCI keeps its private DMA storage and rejects requests until it can verify a stop. EHCI only bypasses reset for a low-speed K-state attachment with no quarantined address. J-state proceeds through reset because it can also describe a high-speed-capable device. The controller verifies reset assertion and clearing, then checks that companion ownership latched before it reports handoff.
 
 The UHCI interrupt handler acknowledges only the five write-clear interrupt

@@ -465,6 +465,11 @@ Reading an event leaves physical key and modifier state unchanged.
 **Covered keycodes:** printable ASCII, modifier keys (Shift/Ctrl/Alt), F1-F10, cursor arrows,
 Backspace, Enter, Escape, Tab, Delete, Insert, Home, End, Page Up/Down.
 
+Each USB keyboard keeps its own report. The driver emits a make for the
+first owner and a break for the last owner of a key. Unplug releases the
+departing keyboard's keys after interrupt cancellation. PS/2 modifier and
+function-key state stays separate.
+
 #### Extended-scancode handling
 
 PgUp / PgDn / Home / End / Insert / Delete and the cursor arrows are

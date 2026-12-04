@@ -1,5 +1,36 @@
 # Bootstrapping log
 
+## 2026-12-04 — Release a USB keyboard's held keys on unplug
+
+USB boot keyboards contribute their last reports to the shared USB key
+state. The first owner presses a key and the last owner releases it.
+Disconnect removes the report after the controller confirms cancellation.
+Right and left Ctrl still share one USB scancode, as do the two Alt keys.
+PS/2 modifiers and function keys have separate state. A failed cancellation
+keeps the report for retry, and a rollover report preserves the held keys.
+
+The hosted fixture reproduced stuck Ctrl on the preceding revision. It
+now passes on Windows and WSL, including two USB keyboards holding the
+same modifier, PS/2 overlap, failed cancellation and rollover. All 11
+keyboard checks and all 47 USB tests passed on both hosts.
+
+In the older guest, the USB capture confirmed Ctrl was held before
+detach. After reattach, the shell received a form feed when the runner
+typed `ls`. The guest check uses this same held-Ctrl sequence.
+
+The Windows and WSL builds reused 426 verified objects and matched all
+seven rebuilt objects and three kernel products. The raw kernel is
+9,527,192 bytes. Both builds passed all 16 size checks. Parallel Windows
+validation hit the Doom manifest's input-membership guard while the
+manual objects were being written. A serial replay completed. The 200 MiB
+disks matched at SHA-256
+`a8e429e4bbb65463feb4fea11b9642bd8f30fdfdb384cfedcb272249f7224671`.
+
+Both four-CPU guests ran `ls` after detaching the keyboard with Ctrl
+held. Both also received mouse input after reattach and recognized
+FAT16 after five EHCI storage reattachments. The source disks kept
+their hashes. The build graph audit passed.
+
 ## 2026-12-04 — Keep USB transfers that finish during schedule stop
 
 UHCI and EHCI now read final descriptor status after the controller

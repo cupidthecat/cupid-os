@@ -355,7 +355,9 @@ Keyboard processing:
   Translate each keycode through HID-usage -> PS/2-scancode table
   (~100 entries covering printable ASCII, modifiers, F1-F10, arrows,
   Backspace, Enter, Escape, Tab, Delete, Insert, Home, End, PgUp/Dn).
-  Inject via keyboard_inject_scancode().
+  Inject via keyboard_inject_scancode(). Each keyboard owns its held keys.
+  Unplug releases its keys after interrupt cancellation. Other USB keyboards
+  and PS/2 modifiers keep their state.
 
 The kernel's scancode and event readers consume the same FIFO. It holds
 255 pending events and drops the oldest on overflow. Empty scancode reads
