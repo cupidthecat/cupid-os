@@ -76,15 +76,24 @@ Toolchain contracts and native Windows comparison targets:
 choco install llvm
 ```
 
-QEMU defaults to no host audio on Windows so booting does not depend on a
-working DirectSound device; use `make QEMU_AUDIODEV=dsound,id=speaker run` to
-enable DirectSound.
+QEMU starts with host audio off on Windows. To hear AC97 and the PC speaker
+with an SDL-enabled QEMU build, run this in PowerShell:
+
+```powershell
+$env:SDL_AUDIODRIVER = 'wasapi'
+make QEMU_AUDIODEV=sdl,id=speaker run
+```
 
 ### WSL (Windows Subsystem for Linux)
-When you build entirely inside WSL, install the Ubuntu or Debian requirements
-in that distribution. Native Windows builds normally start QEMU outside WSL,
-so they do not need an X server. Running QEMU inside WSL requires WSLg or an X
-server such as VcXsrv.
+When you build inside WSL, install the Linux requirements there. QEMU in WSL
+needs WSLg or an X server such as VcXsrv. For audio through WSLg, use
+`make QEMU_AUDIODEV=pa,id=speaker run`. If playback is silent, use
+`timeout 5 pactl info` from the same distribution to check the WSLg audio
+server. On Ubuntu and Debian, `pactl` comes from `pulseaudio-utils`.
+
+To stage Freedoom, build with
+`make WAD_SRCS=third_party/freedoom/0.13.0/freedoom1.wad`. Once the guest
+boots, open Terminal and run `doom -warp 1 1`.
 
 ---
 

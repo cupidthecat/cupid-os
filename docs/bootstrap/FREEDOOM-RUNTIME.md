@@ -119,6 +119,21 @@ Waiting for the rendered menu and the HomeFS flush made the save visible
 to the host readback. The checker retries once if the shell rejects a
 command with an undefined-variable error before Doom opens the WAD.
 
+## Live speaker check, 2026-12-04
+
+WSL and native Windows booted private copies of the same 200 MiB release
+with four emulated CPUs. Both guests compiled and ran `ls` with CupidC,
+opened the pinned Freedoom WAD, initialized sound and reached E1M1. The
+source disk kept SHA-256
+`a24fa9780a2b1195b48a95f649d1b18078bb29234c323e6a14b27f3222827611`.
+
+Native Windows playback was audible through QEMU's SDL/WASAPI backend.
+DirectSound had failed before boot because its capture device could not
+initialize. WSL playback was inaudible. A separate `pactl info` query to
+the WSLg PulseAudio socket timed out. Headless AC97 captures from this
+same image had nonzero stereo PCM at 44.1 kHz on both hosts. The live
+WSLg playback path and smooth playback still need qualification.
+
 ## Matched release audio, 2026-12-03
 
 Windows QEMU 10.2.50 and WSL QEMU 10.2.1 used four emulated CPUs and
