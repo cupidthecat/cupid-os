@@ -3,6 +3,7 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -10,7 +11,9 @@ import unittest
 
 from tools.bootstrap_toolchain import _validate_i386_relocatable, _validate_static_i386_elf
 from tools.cupidc_toolchain_contracts import (
-    CONTRACT_PLANS, TARGET_ENTRY, _snapshot_contract_inputs, _write_contract_bundle,
+    CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES,
+    KERNEL_LANG_SOURCES, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY,
+    _snapshot_contract_inputs, _write_contract_bundle,
 )
 
 
@@ -26,6 +29,34 @@ DEPENDENCY_OBJECTS = (
 CONTRACT_IMAGES = tuple((plan.name, plan.artifact) for plan in CONTRACT_PLANS) + (
     ("runtime", "cupidc-runtime-contract.elf"),
 )
+
+
+class SdkStagePlanTests(unittest.TestCase):
+    def test_native_compile_roles_match_the_legacy_source_options_and_budgets(self):
+        root = Path(__file__).resolve().parents[1]
+        text = (root / SDK_STAGE_LINK_SOURCE).read_text(encoding="utf-8")
+        _, declaration, definition = text.partition("sdk_contract_compiles[] = {")
+        table, end, _ = definition.partition("};")
+        self.assertTrue(declaration and end, "SDK compile plans are missing")
+        rows = re.findall(
+            r'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*(NULL|"[^"]+")\s*,\s*(\d+)u\s*,\s*([01])\s*\}',
+            table,
+        )
+        plans = [(plan.name, plan.source, plan.compile_timeout) for plan in CONTRACT_PLANS]
+        plans.extend((
+            ("as_elf", "kernel/lang/as_elf.cc", 360),
+            ("runtime", "toolchain/tests/hosted_i386_runtime_contract.cc", 360),
+        ))
+        expected = []
+        for role, source, seconds in plans:
+            includes = CONTRACT_QUOTED_INCLUDE_ROOTS.get(source, ())
+            if source in KERNEL_LANG_SOURCES:
+                includes = ("/kernel/lang", *includes)
+            self.assertLessEqual(len(includes), 1, source)
+            include = f'"{includes[0]}"' if includes else "NULL"
+            gnu = "1" if source in GNU_CONTRACT_SOURCES else "0"
+            expected.append((role, "/" + source, include, str(seconds * 1000), gnu))
+        self.assertCountEqual(rows, expected)
 
 
 @unittest.skipUnless(WORKER and BOOTSTRAP_STAGE and REFERENCE_STAGE,

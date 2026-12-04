@@ -15,7 +15,8 @@ current SDK build. The hosted runtime contract passed. The first comparison
 used an archive whose contract sources had since changed. The native Windows
 probe also needed the exact long-path compiler import profile. Both hosts
 passed the frozen-source and failed-publication checks, and the publisher
-and ABI suite passed 107 tests on each host.
+and ABI suite passed 107 tests on each host. A plan test checks all 17
+native compile roles, source paths, include options and time limits.
 
 ## 2026-12-03 — Qualify the SDK-link seed pair
 
@@ -38,10 +39,9 @@ Both four-CPU guests ran `ls` and preserved the 200 MiB image with SHA-256
 The user build ran with Python unavailable on both hosts. All six `cat`,
 `hello`, and `ls` objects and executables matched, as did the syscall ABI.
 
-The cold WSL SDK build matched 85 stage pairs and published 22 artifacts
-from 126 SDK inputs. A second WSL Make run verified the publication with
-Python unavailable. Native Windows CupidBuild also verified those files.
-The SDK manifest has SHA-256
+Cold Windows and WSL SDK builds matched 85 stage pairs and published the
+same 22 artifacts from 126 SDK inputs. Both Make entry points verified the
+publication with Python unavailable. The shared manifest has SHA-256
 `8e4bb07ccf7fe6ca4d22b90ba154ab3eab1cef1feae349b28d0fd8347b3e4e87`.
 
 ## 2026-12-03 — Use the CupidBuild worker in SDK publication
