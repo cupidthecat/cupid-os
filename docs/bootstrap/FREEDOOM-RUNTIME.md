@@ -1,5 +1,17 @@
 # Freedoom runtime handoff
 
+## Mouse input
+
+Doom reads relative movement and buttons from USB and PS/2 mice. Movement
+continues when the desktop pointer reaches an edge. Run `doom -nomouse`
+to play with the keyboard. Doom releases mouse capture when the game exits.
+
+The four-CPU test turned the view in E1M1 with both devices and returned
+to the shell on Windows and WSL. A driver test also checked that motion
+reports continue at the right edge of the screen. With `-nomouse`, the
+guest still received four USB reports and the camera stayed fixed. Rapid
+press-and-release pairs between engine polls can still lose the press.
+
 ## Seeking through the IWAD
 
 Freedoom's texture setup reads patches from across the IWAD. FAT16 used to
@@ -452,9 +464,9 @@ input, audio-quality, save/load, or reboot-persistence acceptance.
 
 The release checker opens the pinned IWAD, waits for game graphics and
 returns to the shell. It checks keyboard-driven saves and loads through
-`/home/doom` across two boots on e1000. The remaining checks are mouse input
-that changes gameplay state, smooth AC97 playback, PC-speaker output during
-an IWAD-backed session and the same save check with RTL8139.
+`/home/doom` across two boots on e1000. Relative USB and PS/2 input also
+turns the camera. The remaining checks are smooth AC97 playback, PC-speaker
+output during an IWAD-backed session and the same save check with RTL8139.
 
 
 ## Current producer integration

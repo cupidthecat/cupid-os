@@ -1,4 +1,3 @@
-import json
 import ntpath
 import os
 import posixpath
@@ -9,12 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.cupidbuild_cli_fixtures import coordinator_build_plan
 from tools.bootstrap_toolchain import (
-    _candidate_build_plan,
     _validate_i386_relocatable,
     _validate_static_i386_elf,
     _validate_static_i386_pe32,
-    _windows_build_plan,
     _windows_profile_imports,
     _windows_link_arguments,
     freeze_seed_inputs,
@@ -77,11 +75,7 @@ class CupidBuildUserElfTests(unittest.TestCase):
         seed_path = ROOT / "bootstrap/seeds" / (
             "i386-windows" if os.name == "nt" else "i386-linux") / "manifest.json"
         cls.seed = freeze_seed_inputs(seed_path, cls.directory / "seed")
-        plan = json.loads((ROOT / "bootstrap/seeds/i386-linux/manifest.json").read_text())["build_plan"]
-        plan = _candidate_build_plan(plan)
-        if os.name == "nt":
-            plan = _windows_build_plan(plan, utf8=True, user_link_aliases=True,
-                                       observer_workers=True)
+        plan = coordinator_build_plan()
         order = plan["links"]["cupidbuild"]
         objects = {name: cls.directory / (name + ".target.o") for name in order}
         for source in plan["sources"]:

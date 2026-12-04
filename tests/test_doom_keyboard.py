@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.test_doom_input_handoff import function
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,6 +18,33 @@ static void M_StringCopy(char *out, const char *in, size_t size) {
 }
 static int M_StringWidth(const char *text) { return (int)strlen(text) * 8; }
 static void M_DoSave(int slot) { require(slot == 0, "wrong save slot"); saved++; }
+'''
+
+MOUSE_STUBS = r'''
+int usemouse = 1;
+static float mouse_acceleration = 2.0f;
+static int mouse_threshold = 10;
+static int mouse_pending, mouse_buttons, mouse_dx, mouse_dy, mouse_events;
+static event_t last_mouse;
+
+static int DG_GetMouse(int *buttons, int *dx, int *dy) {
+    if (!mouse_pending) return 0;
+    mouse_pending = 0;
+    *buttons = mouse_buttons;
+    *dx = mouse_dx;
+    *dy = mouse_dy;
+    return 1;
+}
+
+void D_PostEvent(event_t *event) {
+    if (event->type == ev_mouse) {
+        last_mouse.type = event->type;
+        last_mouse.data1 = event->data1;
+        last_mouse.data2 = event->data2;
+        last_mouse.data3 = event->data3;
+        mouse_events++;
+    }
+}
 '''
 
 HARNESS = r'''
@@ -162,6 +191,38 @@ static void save_name(void) {
     }
 }
 
+static void mouse_events_reach_engine(void) {
+    reset();
+    I_GetEvent();
+    require(!mouse_events, "idle input posted a mouse event");
+
+    mouse_pending = 1;
+    mouse_buttons = 1;
+    mouse_dx = 9;
+    mouse_dy = -2;
+    I_GetEvent();
+    require(mouse_events == 1 && last_mouse.type == ev_mouse && last_mouse.data1 == 1 &&
+            last_mouse.data2 == 9 && last_mouse.data3 == 2, "mouse event lost its axes or button");
+
+    mouse_pending = 1;
+    mouse_dx = -17;
+    mouse_dy = 12;
+    I_GetEvent();
+    require(mouse_events == 2 && last_mouse.data2 == -24 && last_mouse.data3 == -14,
+            "accelerated movement lost its sign");
+
+    mouse_pending = 1;
+    mouse_buttons = mouse_dx = mouse_dy = 0;
+    I_GetEvent();
+    require(mouse_events == 3 && !last_mouse.data1 && !last_mouse.data2 && !last_mouse.data3,
+            "button release without motion did not reach Doom");
+
+    usemouse = 0;
+    mouse_pending = 1;
+    I_GetEvent();
+    require(mouse_events == 3 && mouse_pending, "disabled mouse input posted an event");
+}
+
 int main(int argc, char **argv) {
     require(argc == 2, "one contract name is required");
     if (!strcmp(argv[1], "letters")) pairs(letters, sizeof(letters)/sizeof(letters[0]));
@@ -171,6 +232,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[1], "ignored")) ignored();
     else if (!strcmp(argv[1], "ring")) ring();
     else if (!strcmp(argv[1], "save")) save_name();
+    else if (!strcmp(argv[1], "mouse")) mouse_events_reach_engine();
     else require(0, "unknown contract");
     puts("doom-keyboard-ok");
     return 0;
@@ -182,17 +244,20 @@ def keyboard_contract_source(root=ROOT):
     shim = (root / "kernel/doom/doomgeneric_cupidos.cc").read_text(encoding="utf-8")
     engine = (root / "kernel/doom/src/i_input.cc").read_text(encoding="utf-8")
     ring = shim[shim.index("#define INPUT_RING"):shim.index("static bool s_input_owned")]
-    get_key = shim[shim.index("int DG_GetKey("):shim.index("/* DG_SetWindowTitle */")]
-    typed = engine[engine.index("static const char shiftxform[]"):engine.index("void I_GetEvent(")]
+    get_key = function(shim, "int DG_GetKey(")
+    shift_status = "static void UpdateShiftStatus("
+    typed = engine[engine.index("static const char shiftxform[]"):engine.index(shift_status)]
+    typed += function(engine, shift_status)
+    mouse_engine = function(engine, "static int accelerate_mouse_axis(") + function(engine, "void I_GetEvent(")
     menu = (root / "kernel/doom/src/m_menu.cc").read_text(encoding="utf-8")
     save_input = menu[menu.index("    if (saveStringEnter)", menu.index("    // Save Game string input")):menu.index("    // Take care of any messages")]
     save_function = "static int menu_save_event(int key, int ch) {\n" + save_input + "return 0;\n}\n"
     return ('#include <stdint.h>\n#include <stdbool.h>\n#include <stdio.h>\n'
             '#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include "doomtype.h"\n'
             '#include "hu_stuff.h"\n#include "p_saveg.h"\n'
-            '#include "doomkeys.h"\nstatic int shiftdown = 0;\n'
+            '#include "doomkeys.h"\n#include "d_event.h"\nstatic int shiftdown = 0;\n'
             + ring + get_key + typed + "static void require(int value, const char *message);\n"
-            + MENU_STUBS + save_function + HARNESS)
+            + MENU_STUBS + MOUSE_STUBS + mouse_engine + save_function + HARNESS)
 
 
 class DoomKeyboardTests(unittest.TestCase):
@@ -238,6 +303,9 @@ class DoomKeyboardTests(unittest.TestCase):
 
     def test_wrap_overflow_and_release_preserve_pending_input(self):
         self.run_contract("ring")
+
+    def test_mouse_events_report_movement_buttons_and_disabled_input(self):
+        self.run_contract("mouse")
 
 
 if __name__ == "__main__":

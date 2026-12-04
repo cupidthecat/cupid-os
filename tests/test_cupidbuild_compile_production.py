@@ -9,8 +9,9 @@ import time
 import unittest
 from pathlib import Path
 from tests.artifact_release_fixtures import released_behavior_fixture, replace_fixture_tool
+from tests.cupidbuild_cli_fixtures import coordinator_build_plan
 from tests.test_cupidbuild_compile_kernel import ROOT, SEED, SUFFIX, checked_run
-from tools.bootstrap_toolchain import _candidate_build_plan, _windows_build_plan, _windows_link_arguments
+from tools.bootstrap_toolchain import _windows_build_plan, _windows_link_arguments
 from tools.cupidc_kernel_compile import KERNEL_I386_ARGUMENTS, validate_i386_relocatable_bytes
 from tools.cupidc_production_compile import GENERATED_INSTALL_SOURCES, GENERATED_INCLUDE_CLOSURE, compile_production_source
 
@@ -316,11 +317,7 @@ int main(int argc, char **argv) {
                 self.assert_preserved(before)
 
     def test_cupid_built_coordinator_compiles_all_three_generated_sources(self):
-        plan = json.loads((ROOT / "bootstrap/seeds/i386-linux/manifest.json").read_text())["build_plan"]
-        plan = _candidate_build_plan(plan)
-        if os.name == "nt":
-            plan = _windows_build_plan(plan, utf8=True, user_link_aliases=True,
-                                       observer_workers=True)
+        plan = coordinator_build_plan()
         order = plan["links"]["cupidbuild"]
         objects = {name: self.directory / ("target-" + name + ".o") for name in order}
         for source in plan["sources"]:

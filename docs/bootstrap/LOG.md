@@ -1,5 +1,49 @@
 # Bootstrapping log
 
+## 2026-12-04 — Send USB and PS/2 mouse input to Doom
+
+The mouse driver captures relative movement before clipping the desktop
+pointer. Doom acquires the capture when graphics starts and releases it
+when returning to the shell. It uses the usual mouse acceleration and
+threshold settings. `doom -nomouse` leaves mouse input disabled in the game.
+
+The driver uses the big kernel lock for the capture and its pending report.
+The installed compile profile needed `kernel/smp/bkl.h` in its closure.
+The paired seeds were qualified from the 142 files at `9a3181c4`. Linux
+passed 73 success, 66 failure and seven help cases. Windows passed 60 success,
+54 failure and seven help cases. Only CupidBuild changed on each host. The
+reviewed release has SHA-256
+`54d33a71be3979088b114e459fd035282d8d5867482aad5a296120dff56e1578`.
+Removing the lock header from private checkouts made both native builds
+reject the closure and preserve the existing mouse object.
+
+The first guest probe reused the old ELF link and packed the baseline bytes.
+The corrected probe rebuilt both links and checked the raw kernel in the
+disk before boot. Four-CPU guests then turned the camera in E1M1 with each
+mouse type and returned to the shell on Windows and WSL. With `-nomouse`,
+WSL recorded four USB reports and the camera stayed fixed.
+An early USB sample caught the opening transition. The repeat waited for
+the game clock to advance before sending movement. The first two PS/2 runs
+also timed out waiting for 70 game ticks. The repeats logged their progress
+and allowed more time for startup before testing input. A separate driver
+probe found that a press and release between polls can collapse into one
+report. Rapid button transitions still need coverage in the release.
+
+Both normal builds passed all 16 size checks and matched across all 433
+measured kernel objects. The raw kernel is 9,523,872 bytes, the linked ELF
+is 9,756,644 bytes and the pass-one ELF is 9,621,476 bytes. The 200 MiB disk
+contains the checked raw kernel. Its SHA-256 is
+`7c715dc34ff2a9bb28304b01c41c4167328fe176bff4e8232fefed813e39bfae`.
+Each device changed more than 52,000 sampled framebuffer channels on both
+hosts. All four guests returned to the shell and kept the source disk hash.
+
+The host contracts now run the real mouse driver and Doom's event adapter.
+They cover movement at the desktop edge, button release, saturation and
+capture ownership. The standalone Linux coordinator fixtures also use the
+same SDK verifier definitions as the staged tool build. The installed EHCI
+profile still carries the header from the old panic path. The closure test
+checks that exact profile until its next seed update.
+
 ## 2026-12-04 — Reuse FAT16 cluster positions on backward seeks
 
 FAT16 now remembers one cluster every 256 links for each open file. A read
@@ -21,8 +65,8 @@ with the pinned IWAD. Its SHA-256 is
 `397c5edf45f0436375c16c8a1a577716f60a3930eb3be1f9ebcba14968c8fb30`.
 Four-CPU guests returned from interactive Freedoom with valid AC97 output.
 The source images kept their hashes. The first general boot check used the
-IWAD image and stopped at its expected missing-WAD case. The general check
-uses a separate image without an IWAD.
+IWAD image and stopped at its expected missing-WAD case. A separate image without an IWAD passed the general boot check on Windows
+and WSL, including USB, framebuffer, AC97 and PC speaker.
 
 ## 2026-12-04 — Verify the prepared SDK with CupidBuild
 
@@ -40,8 +84,9 @@ passed 108 tests on each host.
 
 Cold builds on Windows and WSL completed all 85 stage comparisons and
 published 22 artifacts after CupidBuild verified the prepared directories.
-The artifacts matched the previous SDK byte for byte. Both Make verification
-targets passed with Python unavailable. The shared 51,617-byte manifest has SHA-256
+The artifacts matched the previous SDK byte for byte. The Make verification
+target passed with Python unavailable on both hosts. The shared 51,617-byte
+manifest has SHA-256
 `70e434b9c0902b58fab6e0467d4b1420b8b0cff066e9b0cbf1d8560efbee4f12`.
 
 ## 2026-12-03 — Bundle SDK sources and check the runtime with CupidBuild

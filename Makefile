@@ -1159,7 +1159,7 @@ drivers/vga.o: drivers/vga.cc drivers/timer.h drivers/vga.h \
 drivers/mouse.o: drivers/mouse.cc drivers/mouse.h drivers/serial.h \
 	drivers/vga.h kernel/core/ports.h kernel/core/string.h \
 	kernel/core/types.h kernel/cpu/isr.h kernel/cpu/pic.h \
-	kernel/gfx/graphics.h Makefile $(PRODUCTION_SEED_INPUTS)
+	kernel/gfx/graphics.h kernel/smp/bkl.h Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \

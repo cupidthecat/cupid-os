@@ -8,6 +8,7 @@
  */
 
 #include "mouse.h"
+#include "bkl.h"
 #include "graphics.h"
 #include "isr.h"
 #include "pic.h"
@@ -18,6 +19,61 @@
 
 mouse_state_t mouse = {320, 240, 0, 0, 0, false};
 static bool has_scroll_wheel = false;
+static bool relative_input_active;
+static bool relative_input_pending;
+static mouse_relative_input_t relative_input;
+
+bool mouse_begin_relative_input(void) {
+    bkl_lock();
+    bool available = !relative_input_active;
+    if (available) {
+        relative_input = (mouse_relative_input_t){0, 0, 0};
+        relative_input_pending = false;
+        relative_input_active = true;
+    }
+    bkl_unlock();
+    return available;
+}
+
+void mouse_end_relative_input(void) {
+    bkl_lock();
+    relative_input_active = false;
+    relative_input_pending = false;
+    bkl_unlock();
+}
+
+bool mouse_read_relative_input(mouse_relative_input_t *input) {
+    bkl_lock();
+    bool ready = input && relative_input_active && relative_input_pending;
+    if (ready) {
+        *input = relative_input;
+        relative_input.dx = 0;
+        relative_input.dy = 0;
+        relative_input_pending = false;
+    }
+    bkl_unlock();
+    return ready;
+}
+
+static void mouse_update_packet(uint8_t buttons, int dx, int dy, int wheel) {
+    bkl_lock();
+    buttons &= 0x07u;
+    if (relative_input_active && (dx || dy || relative_input.buttons != buttons)) {
+        relative_input.dx = (int16_t)CLAMP((int)relative_input.dx + dx, -32768, 32767);
+        relative_input.dy = (int16_t)CLAMP((int)relative_input.dy + dy, -32768, 32767);
+        relative_input.buttons = buttons;
+        relative_input_pending = true;
+    }
+    mouse.prev_buttons = mouse.buttons;
+    mouse.buttons = buttons;
+    mouse.x = (int16_t)CLAMP(mouse.x + dx, 0, VGA_GFX_WIDTH - 1);
+    mouse.y = (int16_t)CLAMP(mouse.y + dy, 0, VGA_GFX_HEIGHT - 1);
+    if (wheel) {
+        mouse.scroll_z += wheel;
+    }
+    mouse.updated = true;
+    bkl_unlock();
+}
 
 #define CURSOR_W 8
 #define CURSOR_H 10
@@ -103,9 +159,6 @@ void mouse_irq_handler(struct registers *r) {
         if (packet[0] & 0xC0)
             return;
 
-        mouse.prev_buttons = mouse.buttons;
-        mouse.buttons = packet[0] & 0x07;
-
         int16_t dx = (int16_t)packet[1];
         int16_t dy = (int16_t)packet[2];
 
@@ -115,17 +168,10 @@ void mouse_irq_handler(struct registers *r) {
         if (packet[0] & 0x20)
             dy = (int16_t)(dy | (int16_t)0xFF00);
 
-        mouse.x = (int16_t)CLAMP(mouse.x + dx, 0, VGA_GFX_WIDTH - 1);
-        mouse.y = (int16_t)CLAMP(mouse.y - dy, 0, VGA_GFX_HEIGHT - 1);
-
         /* Accumulate scroll wheel delta from 4th byte (Intellimouse).
          * We add rather than overwrite so multiple scroll ticks
          * between desktop-loop iterations are not lost.*/
-        if (has_scroll_wheel && packet[3] != 0) {
-            mouse.scroll_z += (int8_t)packet[3];
-        }
-
-        mouse.updated = true;
+        mouse_update_packet(packet[0], dx, -dy, has_scroll_wheel ? (int8_t)packet[3] : 0);
     }
 }
 
@@ -327,13 +373,7 @@ void mouse_draw_cursor(void) {
 }
 
 void mouse_inject_event(uint8_t buttons, int8_t dx, int8_t dy) {
-    mouse.prev_buttons = mouse.buttons;
-    mouse.buttons = (uint8_t)(buttons & 0x07u);
-    int nx = (int)mouse.x + (int)dx;
-    int ny = (int)mouse.y + (int)dy;
-    mouse.x = (int16_t)CLAMP(nx, 0, VGA_GFX_WIDTH - 1);
-    mouse.y = (int16_t)CLAMP(ny, 0, VGA_GFX_HEIGHT - 1);
-    mouse.updated = true;
+    mouse_update_packet(buttons, dx, dy, 0);
 }
 
 void mouse_inject_wheel(int8_t dz) {
@@ -342,8 +382,10 @@ void mouse_inject_wheel(int8_t dz) {
     /* USB HID Intellimouse: positive Z = scroll DOWN, negative = UP.
      * Our scroll convention (matches PS/2 Intellimouse): positive = UP.
      * So invert sign on the way in.*/
+    bkl_lock();
     mouse.scroll_z += (int)(-dz);
     mouse.updated = true;
+    bkl_unlock();
 }
 
 void mouse_update_cursor_direct(void) {

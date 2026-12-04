@@ -28,6 +28,15 @@ typedef struct {
 
 extern mouse_state_t mouse;
 
+typedef struct {
+    int16_t dx, dy;   /* Positive right and down, before pointer clipping. */
+    uint8_t buttons;
+} mouse_relative_input_t;
+
+bool mouse_begin_relative_input(void);
+void mouse_end_relative_input(void);
+bool mouse_read_relative_input(mouse_relative_input_t *input);
+
 /* Initialize PS/2 mouse and install IRQ12 handler */
 void mouse_init(void);
 

@@ -18,6 +18,7 @@
 #include "gfx2d.h"
 #include "i_system.h"
 #include "keyboard.h"
+#include "mouse.h"
 #include "serial.h"
 #include "timer.h"
 #include "types.h"
@@ -167,6 +168,7 @@ static void on_kbd(uint8_t sc, bool pressed, void *ctx) {
 }
 
 static bool s_input_owned = false;
+static bool s_mouse_owned = false;
 
 static void cup_input_stop(void) {
     bkl_lock();
@@ -176,6 +178,10 @@ static void cup_input_stop(void) {
         s_input_owned = false;
     }
     bkl_unlock();
+    if (s_mouse_owned) {
+        mouse_end_relative_input();
+        s_mouse_owned = false;
+    }
 }
 
 /* DG_Init */
@@ -335,6 +341,24 @@ int DG_GetKey(int *pressed, unsigned char *doomkey) {
 
     *pressed = e.pressed ? 1 : 0;
     *doomkey = dk;
+    return 1;
+}
+
+int DG_StartMouse(void) {
+    if (!s_mouse_owned) {
+        s_mouse_owned = mouse_begin_relative_input();
+    }
+    return s_mouse_owned;
+}
+
+int DG_GetMouse(int *buttons, int *dx, int *dy) {
+    mouse_relative_input_t input;
+    if (!s_mouse_owned || !mouse_read_relative_input(&input)) {
+        return 0;
+    }
+    *buttons = input.buttons;
+    *dx = input.dx;
+    *dy = input.dy;
     return 1;
 }
 

@@ -98,6 +98,47 @@ int main(int argc, char **argv) {
         fill(); keyboard_state_t before=keyboard_state; cup_input_stop();
         require(!memcmp(&before,&keyboard_state,sizeof(before)),"unowned cleanup discarded input");
         require(!s_kbd_sub_cb && !s_input_owned && !locked,"unowned cleanup changed ownership");
+    } else if (!strcmp(argv[1], "mouse")) {
+        int buttons, dx, dy;
+        mouse_relative_input_t report;
+        require(mouse_begin_relative_input(), "fixture capture failed");
+        require(!DG_StartMouse(), "Doom stole the existing mouse capture");
+        cup_input_stop();
+        mouse_inject_event(1, 3, 0);
+        require(mouse_read_relative_input(&report) && report.dx == 3,
+                "cleanup released another mouse capture");
+        mouse_end_relative_input();
+        require(DG_StartMouse() && DG_StartMouse(), "Doom could not keep its own capture");
+        mouse_inject_event(5, 12, -7);
+        require(DG_GetMouse(&buttons, &dx, &dy) && buttons == 5 && dx == 12 && dy == -7,
+                "the platform shim lost the mouse report");
+        mouse_inject_event(1, 14, 6);
+        cup_input_stop();
+        cup_input_stop();
+        require(!DG_GetMouse(&buttons, &dx, &dy), "Doom did not drop its capture at exit");
+        require(DG_StartMouse() && !DG_GetMouse(&buttons, &dx, &dy),
+                "the next Doom session received a stale report");
+    } else if (!strcmp(argv[1], "mouse-edge")) {
+        mouse_relative_input_t report;
+        mouse.x = VGA_GFX_WIDTH - 1;
+        mouse.y = 0;
+        mouse_inject_event(1, 10, -10);
+        require(mouse_begin_relative_input() && !mouse_read_relative_input(&report),
+                "input before capture reached the next consumer");
+        mouse_inject_event(5, 40, -20);
+        mouse_inject_event(5, 30, -5);
+        require(mouse.x == VGA_GFX_WIDTH - 1 && mouse.y == 0 && mouse.buttons == 5,
+                "relative capture changed the desktop pointer bounds");
+        require(mouse_read_relative_input(&report) && report.buttons == 5 &&
+                report.dx == 70 && report.dy == -25 && !mouse_read_relative_input(&report),
+                "relative motion was clipped or replayed");
+        mouse_inject_event(0, 0, 0);
+        require(mouse_read_relative_input(&report) && report.buttons == 0 &&
+                report.dx == 0 && report.dy == 0, "button release lost without motion");
+        for (int packet = 0; packet < 300; packet++) mouse_inject_event(0, 127, -128);
+        require(mouse_read_relative_input(&report) && report.dx == 32767 && report.dy == -32768,
+                "motion overflow wrapped into the opposite direction");
+        mouse_end_relative_input();
     } else require(0,"unknown case");
     puts("doom-input-handoff-ok"); return 0;
 }
@@ -109,14 +150,30 @@ def contract_source():
     shim = (ROOT / "kernel/doom/doomgeneric_cupidos.cc").read_text(encoding="utf-8")
     types = (ROOT / "kernel/core/types.h").read_text(encoding="utf-8")
     types = types[types.index("#define KEYBOARD_BUFFER_SIZE"):types.index("// Timer calibration")]
+    mouse_header = (ROOT / "drivers/mouse.h").read_text(encoding="utf-8")
+    mouse_end = mouse_header.index("} mouse_relative_input_t;")
+    mouse_declarations = mouse_header[mouse_header.index("#define CLAMP"):
+                                      mouse_header.index("\n", mouse_end) + 1]
+    vga = (ROOT / "drivers/vga.h").read_text(encoding="utf-8")
+    vga_dimensions = vga[vga.index("#define VGA_GFX_WIDTH"):
+                         vga.index("\n", vga.index("#define VGA_GFX_HEIGHT")) + 1]
+    mouse = (ROOT / "drivers/mouse.cc").read_text(encoding="utf-8")
+    mouse_state = mouse[mouse.index("mouse_state_t mouse ="):
+                        mouse.index("static bool has_scroll_wheel")]
+    mouse_capture = mouse[mouse.index("static bool relative_input_active"):
+                          mouse.index("#define CURSOR_W")]
+    mouse_driver = mouse_state + mouse_capture + function(mouse, "void mouse_inject_event(")
     subscriber = function(driver,"int keyboard_subscribe(").replace("keyboard_subscribe(","driver_subscribe(")
     subscriber += function(driver,"void keyboard_unsubscribe(").replace("keyboard_unsubscribe(","driver_unsubscribe(")
     discard = function(driver,"void keyboard_discard_events(").replace("keyboard_discard_events(","driver_discard(")
-    stop = "static bool s_input_owned = false;\n" + function(shim,"static void cup_input_stop(")
+    owner = shim[shim.index("static bool s_input_owned"):shim.index("static void cup_input_stop(")]
+    stop = function(shim,"static void cup_input_stop(")
     init = function(shim,"void DG_Init(")
+    mouse_input = function(shim,"int DG_StartMouse(") + function(shim,"int DG_GetMouse(")
     return ("#include <stdint.h>\n#include <stdbool.h>\n#include <stdio.h>\n"
             "#include <stdlib.h>\n#include <string.h>\n#include <setjmp.h>\n"
-            + types + HARNESS + subscriber + discard + WRAPPERS + stop + init + CASES)
+            + types + mouse_declarations + vga_dimensions + HARNESS + mouse_driver
+            + subscriber + discard + WRAPPERS + owner + stop + init + mouse_input + CASES)
 
 
 class DoomInputHandoffTests(unittest.TestCase):
@@ -152,6 +209,12 @@ class DoomInputHandoffTests(unittest.TestCase):
 
     def test_unowned_cleanup_preserves_pending_input(self):
         self.run_case("unowned")
+
+    def test_mouse_capture_is_released_only_by_its_owner(self):
+        self.run_case("mouse")
+
+    def test_relative_mouse_captures_clipped_motion_and_button_release(self):
+        self.run_case("mouse-edge")
 
 
 if __name__ == "__main__":

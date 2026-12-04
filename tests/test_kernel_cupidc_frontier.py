@@ -31,7 +31,7 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 FRONTIER_INPUT_FINGERPRINT = (
     530,
-    '04053ab74816a2b7e402cd63bf85a18eff0b65df94411f7b5dc759491a2c209f',
+    'd1f276b09f3a7e93f694c31772152bdac794bc0674cc3de6f9eef4fad551b024',
 )
 
 
@@ -1606,7 +1606,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4273996,
+                4276504,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1703,8 +1703,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                     '989c3222fb9ca74b4fe70ad6bf2a7768eaf8210ad2e42a3bf974028cdb551008',
                 ),
                 "drivers/mouse.cc": (
-                                        12580,
-                                        '24bc077719e52bdacf214083bf021185d745f974da9ed0c954b766af6a2383fa',
+                                        14108,
+                                        '80be9906d4daeaa7a89738b9dfea02214e277243f0d7ecffca7714d8be2b0d96',
                                     ),
                 "drivers/pci.cc": (
                                       6880,
@@ -1832,8 +1832,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                           "e0bbd53fc378e086a849da3495870378",
                                       ),
                 "kernel/fs/fat16.cc": (
-                                          62308,
-                                          "c9b2b7c792533407cd0b74a2a5f47dad56cc841b0d048fc13fb68eb5bb55a601",
+                                          63288,
+                                          "59efc9399894738b33e2725c30a307b66130415f0ffda7371471eaed16bd58a6",
                                       ),
                 "kernel/fs/iso9660.cc": (
                                             12284,

@@ -265,6 +265,19 @@ static void UpdateShiftStatus(int pressed, unsigned char key) {
     }
 }
 
+extern int usemouse;
+
+static int accelerate_mouse_axis(int movement) {
+    int magnitude = movement < 0 ? -movement : movement;
+    int threshold = mouse_threshold < 0 ? 0 : mouse_threshold;
+    if (magnitude <= threshold || !(mouse_acceleration > 0.0f)) {
+        return movement;
+    }
+    float scaled = (magnitude - threshold) * mouse_acceleration + threshold;
+    int accelerated = scaled >= 65535.0f ? 65535 : (int)scaled;
+    return movement < 0 ? -accelerated : accelerated;
+}
+
 void I_GetEvent(void) {
     event_t event;
     int pressed;
@@ -304,15 +317,14 @@ void I_GetEvent(void) {
         }
     }
 
-    /*
-case SDL_MOUSEMOTION:
-    event.type = ev_mouse;
-    event.data1 = mouse_button_state;
-    event.data2 = AccelerateMouse(sdlevent.motion.xrel);
-    event.data3 = -AccelerateMouse(sdlevent.motion.yrel);
-    D_PostEvent(&event);
-    break;
-*/
+    int buttons, dx, dy;
+    if (usemouse && DG_GetMouse(&buttons, &dx, &dy)) {
+        event.type = ev_mouse;
+        event.data1 = buttons;
+        event.data2 = accelerate_mouse_axis(dx);
+        event.data3 = -accelerate_mouse_axis(dy);
+        D_PostEvent(&event);
+    }
 }
 
 void I_InitInput(void) {

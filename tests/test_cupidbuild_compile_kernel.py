@@ -14,10 +14,9 @@ import unittest
 from pathlib import Path
 
 from tests.artifact_release_fixtures import released_behavior_fixture, replace_fixture_tool
-from tests.cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES
+from tests.cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES, coordinator_build_plan
 
 from tools.bootstrap_toolchain import (
-    _candidate_build_plan,
     SeedInputs, Stage, _check_cupidbuild_compile_kernel_behavior,
     _windows_build_plan, _windows_link_arguments,
 )
@@ -216,11 +215,7 @@ int main(int argc, char **argv) {
                 self.assert_clean()
 
     def test_coordinator_sources_match_the_rebuilt_compiler(self):
-        plan = json.loads((ROOT / "bootstrap/seeds/i386-linux/manifest.json").read_text())["build_plan"]
-        plan = _candidate_build_plan(plan)
-        if os.name == "nt":
-            plan = _windows_build_plan(plan, utf8=True, user_link_aliases=True,
-                                       observer_workers=True)
+        plan = coordinator_build_plan()
         for source in plan["sources"]:
             if source["name"] not in plan["links"]["cupidbuild"]:
                 continue

@@ -11,6 +11,12 @@ from pathlib import Path
 
 from tests.artifact_release_fixtures import replace_fixture_tool
 from tests.test_seed_manifest import historical_manifest
+from tools.bootstrap_toolchain import (
+    CUPIDBUILD_SDK_SOURCE_NAME,
+    _candidate_build_plan,
+    _sdk_verifier_definitions,
+    _windows_build_plan,
+)
 from tools.cupidc_kernel_compile import _profile_input_manifest
 
 
@@ -27,6 +33,18 @@ BASELINE_JPEG = (
     b"\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00"
     b"\xff\xd9"
 )
+
+
+def coordinator_build_plan():
+    manifest = REPO_ROOT / "bootstrap/seeds/i386-linux/manifest.json"
+    plan = _candidate_build_plan(json.loads(manifest.read_text(encoding="utf-8"))["build_plan"])
+    if os.name == "nt":
+        return _windows_build_plan(plan, utf8=True, user_link_aliases=True,
+                                   observer_workers=True)
+    sdk_verifier = CUPIDBUILD_SDK_SOURCE_NAME in plan["links"]["cupidbuild"]
+    for source in plan["sources"]:
+        source["definitions"] = _sdk_verifier_definitions(source["name"], sdk_verifier)
+    return plan
 
 
 class CupidBuildCliFixtures:

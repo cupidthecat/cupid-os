@@ -1130,6 +1130,7 @@ class CompilerProfileCases:
                     "kernel/cpu/isr.h",
                     "kernel/cpu/pic.h",
                     "kernel/gfx/graphics.h",
+                    "kernel/smp/bkl.h",
                 ),
                 "drivers/pci.cc": (
                     "drivers/pci.h",

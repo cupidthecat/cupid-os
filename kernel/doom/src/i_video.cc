@@ -30,6 +30,7 @@ static const char rcsid[] = "$Id: i_x.c,v 1.6 1997/02/03 22:45:10 b1 Exp $";
 #include "d_main.h"
 #include "i_system.h"
 #include "m_argv.h"
+#include "m_config.h"
 #include "v_video.h"
 #include "z_zone.h"
 
@@ -72,6 +73,7 @@ struct FB_ScreenInfo {
 static struct FB_ScreenInfo s_Fb;
 int fb_scaling = 1;
 int usemouse = 0;
+static int use_mouse = 1;
 
 #ifdef CMAP256
 
@@ -269,6 +271,7 @@ void I_InitGraphics(void) {
         (byte *)Z_Malloc(SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL); // For DOOM to draw on
 
     screenvisible = true;
+    usemouse = use_mouse && !M_CheckParm("-nomouse") && DG_StartMouse();
 
     extern void I_InitInput(void);
     I_InitInput();
@@ -445,6 +448,9 @@ void I_EnableLoadingDisk(void) {
 }
 
 void I_BindVideoVariables(void) {
+    M_BindVariable("use_mouse", &use_mouse);
+    M_BindVariable("mouse_acceleration", &mouse_acceleration);
+    M_BindVariable("mouse_threshold", &mouse_threshold);
 }
 
 void I_DisplayFPSDots(boolean dots_on) {

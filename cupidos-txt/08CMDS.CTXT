@@ -263,11 +263,13 @@ Media/runtime commands:
 - volume [0-100]      get/set mixer master volume
 - doom                run DOOM with auto-discovered Freedoom WAD
 - doom -iwad <path>   choose an IWAD manually
+- doom -nomouse       play with mouse input disabled
 
 DOOM uses arrows to move, Ctrl to fire, Space to use, Shift to run, and Alt
-to strafe. F2 saves and F3 loads. Save names accept letters, digits, spaces
-and punctuation. Doom's default save-name mapping ignores Shift; Backspace
-edits the name. Game keys are discarded before input returns to the terminal.
+to strafe. A USB or PS/2 mouse turns and moves the player. The left button
+fires. F2 saves and F3 loads. Save names accept letters, digits, spaces and
+punctuation. The default save-name mapping ignores Shift. Backspace edits
+the name. Game keys are discarded before input returns to the terminal.
 
 WADs are staged under /disk/wads with make stage-wads.
 default.cfg and save slots live under /home/doom. They are written to a
