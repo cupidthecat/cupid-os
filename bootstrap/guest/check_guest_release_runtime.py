@@ -63,19 +63,19 @@ def check_notepad(image: Path, smoke: tuple[str, ...], logs: Path, source: Path 
         fixture = source or ROOT / "test_iso/fixtures/readme.txt"
         original = fixture.read_bytes()
         expected = scratch / NOTEPAD_OUTPUT
+        # Check the saved bytes after QEMU exits, even if the count is wrong.
+        saved = r"\[notepad[.]cc\] saved [0-9]+ bytes\b"
         if source:
             keys = ("ctrl-a", "z", "ctrl-z", "x", "ctrl-s")
             expected.write_bytes(b"x" + original)
             ready = rf"\[notepad[.]cc\] opened {len(original)} bytes"
-            saved = rf"\[notepad[.]cc\] saved {len(original) + 1} bytes"
         else:
             keys = ("ctrl-a", *(key_name(ch) for ch in NOTEPAD_EDIT), "ctrl-s")
             expected.write_bytes(NOTEPAD_EDIT.encode("ascii"))
             ready = r"\[notepad[.]cc\] window created: [0-9]+"
             # Older releases only report the HomeFS flush. Newer ones also
             # flush their temporary file before replacing the destination.
-            saved = (rf"\[notepad[.]cc\] saved {len(NOTEPAD_EDIT)} bytes|"
-                     rf"{ready}(?:(?!\[notepad[.]cc\] opened).)*?\[homefs\] flushed [0-9]+ bytes")
+            saved += rf"|{ready}(?:(?!\[notepad[.]cc\] opened).)*?\[homefs\] flushed [0-9]+ bytes"
         launcher = scratch / "np.cc"
         launcher.write_text(
             "void main() {\n"

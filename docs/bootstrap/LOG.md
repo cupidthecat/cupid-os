@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-04 — Report Notepad save mismatches promptly
+
+A Windows release check saved `edit sved 42` after sending the keys for
+`edit saved 42`. The runner waited for a 13-byte save report even though
+Notepad had already reported 12 bytes. The runner now proceeds to HomeFS
+readback after any completed save report. It still compares the saved file
+byte for byte and keeps the flush fallback for older releases.
+
+The 96 release, terminal and Doom PCM tests passed on Windows and WSL.
+The Notepad tests cover a short save and a wrong edit of the expected
+length. WSL also saved and read back all 13 bytes in the guest. Its
+WAD-free disk passed the shell and ISO checks, then reported the missing
+WAD when the full release runner reached Doom.
+
 ## 2026-12-04 — Schedule SDK contracts in CupidBuild
 
 The i386 SDK worker takes one build request per contract stage. It builds

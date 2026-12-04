@@ -184,6 +184,7 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
                 pending = window + "[notepad.cc] opened 28 bytes\n" + flush
                 self.assertNotRegex(pending, saved)
                 self.assertRegex(pending + "[notepad.cc] saved 13 bytes", saved)
+                self.assertRegex(pending + "[notepad.cc] saved 12 bytes", saved)
                 replay.write_homefs(homefs, ((b"npcheck.txt", b"edit saved 42"),))
                 target.write_bytes(homefs.read_bytes())
 
@@ -191,14 +192,17 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
                 runtime.check_notepad(image, ("smoke",), scratch)
             self.assertEqual(image.read_bytes(), b"original disk")
 
-    def test_notepad_rejects_an_unchanged_iso_copy(self):
+    def test_notepad_rejects_a_wrong_save(self):
         with tempfile.TemporaryDirectory() as directory:
             scratch = Path(directory)
             image = scratch / "original.img"
-            replay.write_homefs(image, ((b"npcheck.txt", b"unchanged ISO fixture"),))
-            with patch.object(runtime, "run"), patch.object(runtime, "read_homefs", Path.read_bytes):
-                with self.assertRaisesRegex(ValueError, "differs from the checked file"):
-                    runtime.check_notepad(image, ("smoke",), scratch)
+            for saved in (b"unchanged ISO fixture", b"edit sved 42", b"edit saved 24"):
+                with self.subTest(saved=saved):
+                    replay.write_homefs(image, ((b"npcheck.txt", saved),))
+                    with (patch.object(runtime, "run"),
+                          patch.object(runtime, "read_homefs", Path.read_bytes)):
+                        with self.assertRaisesRegex(ValueError, "differs from the checked file"):
+                            runtime.check_notepad(image, ("smoke",), scratch)
 
     def test_notepad_source_preserves_long_lines_line_endings_and_the_last_byte(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -216,6 +220,8 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
                             command = run.call_args.args
                             keys = [command[i + 1] for i, option in enumerate(command) if option == "--followup-key"]
                             self.assertEqual(keys, ["ctrl-a", "z", "ctrl-z", "x", "ctrl-s"])
+                            pattern = command[command.index("--success-pattern") + 1]
+                            self.assertRegex(f"[notepad.cc] saved {len(edited) - 1} bytes", pattern)
                         else:
                             with self.assertRaisesRegex(ValueError, "differs from the checked file"):
                                 runtime.check_notepad(image, ("smoke",), scratch, source)
