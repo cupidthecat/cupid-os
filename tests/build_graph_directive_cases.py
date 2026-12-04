@@ -1041,7 +1041,7 @@ class DirectiveInventoryCases:
                 ACTIVE_BUILD_MANIFEST.read_text(encoding="utf-8")
             )
             contract = generated["contracts"]["c_preprocessor_line_directives"]
-            self.assertEqual(contract["source_files"], 795)
+            self.assertEqual(contract["source_files"], 796)
             self.assertEqual(contract["named_line_occurrences"], 0)
             self.assertEqual(contract["direct_line_occurrences"], 0)
             self.assertEqual(contract["pp_token_line_occurrences"], 0)
@@ -1418,11 +1418,10 @@ class DirectiveInventoryCases:
             contract = json.loads(output.read_text(encoding="utf-8"))[
                 "contracts"
             ]["c_preprocessor_conditionals"]
-            self.assertEqual(contract["if_occurrences"], 512)
-            self.assertEqual(contract["elif_occurrences"], 29)
-            self.assertEqual(contract["expression_occurrences"], 541)
-            self.assertEqual(contract["unique_expressions"], 66)
-            self.assertEqual(contract["directive_expression_pairs"], 69)
+            self.assertEqual(
+                contract["expression_occurrences"],
+                contract["if_occurrences"] + contract["elif_occurrences"],
+            )
             executable_contract = CUPIDC_PP_CONTRACT.with_name(
                 "cupidc_pp_directive_contract.inc"
             ).read_text(encoding="utf-8")
@@ -1496,6 +1495,8 @@ class DirectiveInventoryCases:
                     "CC_MAX_RAW_FUNCTION_POINTER_SIGNATURES ) > 128": 0,
                     "( __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__ )": 0,
                     "( __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__ )": 1,
+                    "( defined ( CUPID_HOSTED_I386_LINUX_ABI_H ) && ! defined ( _WIN32 ) ) || "
+                    "defined ( CUPIDBUILD_WINDOWS_GENERATION )": 0,
                     "0": 0,
                     "1": 1,
                     "OPL_ENABLE_STEREOEXT": 0,
@@ -1540,6 +1541,7 @@ class DirectiveInventoryCases:
                     "defined ( CUPIDBUILD_PUBLICATION_RACE_TEST )": 0,
                     "defined ( CUPIDBUILD_PUBLICATION_RACE_TEST ) && "
                     "! defined ( CUPIDBUILD_CUSTOM_LINUX )": 0,
+                    "defined ( CUPIDBUILD_WINDOWS_GENERATION )": 0,
                     "defined ( CUPID_TOOLCHAIN_CUPIDC_STATIC_LONG_DOUBLE_INTERNAL )": 0,
                     "defined ( CUPID_WINDOWS_BUILD )": 0,
                     "defined ( CUPID_WINDOWS_BUILD ) && defined ( CUPID_WINDOWS_PUBLICATION )": 0,

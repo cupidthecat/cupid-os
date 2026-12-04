@@ -207,6 +207,7 @@ TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS = (
     "toolchain/hosted/i386-linux/include/windows.h",
     "toolchain/hosted/i386-windows/cupidbuild_start.asm",
     "toolchain/hosted/i386-windows/final_path_start.asm",
+    "toolchain/hosted/i386-windows/generation_clock.asm",
     "toolchain/hosted/i386-windows/observer_thread.asm",
     "toolchain/hosted/i386-windows/publication_runtime.cc",
     "toolchain/hosted/i386-windows/publication_start.asm",
@@ -5433,7 +5434,9 @@ def build_audit(
         root_model.transforms,
     )
     _validate_cupidc_production_make_bindings(root, make, models)
-    if any(model.directory == "toolchain" and model.root_target == "all" for model in models):
+    if production_root and any(
+        model.directory == "toolchain" and model.root_target == "all" for model in models
+    ):
         _validate_sdk_verifier_make_binding(root / "toolchain", make)
 
     direct_sources = set().union(*(model.direct_sources for model in models))

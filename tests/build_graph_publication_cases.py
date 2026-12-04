@@ -974,7 +974,7 @@ class BuildPublicationCases:
                     root_paths(
                         values["TOOLCHAIN_MANIFEST_PUBLICATION_SEED_INPUTS"]
                     ),
-                    set(LINUX_BOOTSTRAP_SEED_INPUTS),
+                    set(LINUX_BOOTSTRAP_SEED_INPUTS) | set(WINDOWS_EXECUTION_SEED_INPUTS),
                 )
                 platform = "windows" if host == "Windows_NT" else "linux"
                 suffix = "exe" if host == "Windows_NT" else "elf"

@@ -1,5 +1,22 @@
 # Bootstrapping log
 
+## 2026-12-04 — Bring the build audit in line with the Windows SDK
+
+The Windows generation handoff added a clock assembly file, Windows
+seed prerequisites and two preprocessor guards. The production graph
+already included these inputs. The audit's SDK publication list and
+preprocessor fixtures now cover them too. The preprocessor contract
+checks both the OS profile and the Windows scheduler selection.
+
+The audit still checks the SDK verifier recipe in a production checkout.
+Small test projects can use a supplemental `toolchain:all` target with
+their own recipes.
+
+The preprocessor test now covers 68 expressions and 71 directive
+probes. Both Cupid-built stages produced the same executable and passed
+`conditional-active` and `conditional-errors`. The Windows Clang fixture
+passed both modes. The WSL GCC fixture passed `conditional-active`.
+
 ## 2026-12-04 — Schedule native Windows SDK generations in CupidBuild
 
 The Windows long-path SDK plan now carries `CUPWIN1`. CupidBuild checks

@@ -256,6 +256,7 @@ class RootGraphCases:
             "toolchain/hosted/i386-linux/start.asm",
             "toolchain/hosted/i386-windows/cupidbuild_start.asm",
             "toolchain/hosted/i386-windows/final_path_start.asm",
+            "toolchain/hosted/i386-windows/generation_clock.asm",
             "toolchain/hosted/i386-windows/observer_thread.asm",
             "toolchain/hosted/i386-windows/publication_start.asm",
             "toolchain/hosted/i386-windows/start.asm",
@@ -272,18 +273,18 @@ class RootGraphCases:
             audit["contracts"]["assembly_source_ownership"],
             {
                 "status": "pass",
-                "active_sources": 38,
-                "cupidasm_owned_sources": 38,
+                "active_sources": 39,
+                "cupidasm_owned_sources": 39,
                 "other_owned_sources": 0,
                 "ownerless_sources": 0,
                 "explicit_classifications": [],
-                "toolchain_startup_sources": 11,
+                "toolchain_startup_sources": 12,
             },
         )
         markdown = render_markdown(audit)
         self.assertIn(
-            "38 active assembly sources; 38 CupidASM-owned; "
-            "11 Toolchain startup; 0 other-owned; 0 ownerless; "
+            "39 active assembly sources; 39 CupidASM-owned; "
+            "12 Toolchain startup; 0 other-owned; 0 ownerless; "
             "0 explicit host-only classifications",
             markdown,
         )
@@ -331,6 +332,7 @@ class RootGraphCases:
         module = _load_audit_module()
         wide = {
             "toolchain/hosted/i386-windows/final_path_start.asm",
+            "toolchain/hosted/i386-windows/generation_clock.asm",
             "toolchain/hosted/i386-windows/observer_thread.asm",
             "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm",
             "toolchain/hosted/i386-windows/utf8_long_path_start.asm",
@@ -355,7 +357,7 @@ class RootGraphCases:
             direct_sources=set(inputs), generated_sources=set(), forced_sources=set(),
             includes_by_source={}, include_search_paths=[], transforms=[transform])
         expected = {path for path in inputs if path.endswith(".asm")}
-        self.assertEqual(len(expected), 11)
+        self.assertEqual(len(expected), 12)
         self.assertEqual(module._toolchain_contract_cupidasm_ownership_inputs([model]), expected)
         self.assertTrue({path for path in wide if path.endswith(".cc")} <=
                         module._toolchain_contract_cupidc_ownership_inputs([model]))
@@ -464,7 +466,7 @@ class RootGraphCases:
         module = _load_audit_module()
         self.assertEqual(
             module.CANONICAL_MAKE_VARIABLES,
-            ("OS=Windows_NT",),
+            ("OS=Windows_NT", "WAD_SRCS="),
         )
         completed = [
             subprocess.CompletedProcess([], 0, stdout="database", stderr=""),

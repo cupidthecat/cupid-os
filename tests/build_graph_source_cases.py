@@ -1272,9 +1272,9 @@ class SourceInventoryCases:
                 checked["contracts"]["c_preprocessor_include_operands"],
                 contract,
             )
-            self.assertEqual(contract["source_files"], 795)
-            self.assertEqual(contract["include_occurrences"], 2717)
-            self.assertEqual(contract["direct_quoted_occurrences"], 2366)
+            self.assertEqual(contract["source_files"], 796)
+            self.assertEqual(contract["include_occurrences"], 2719)
+            self.assertEqual(contract["direct_quoted_occurrences"], 2368)
             self.assertEqual(contract["direct_angle_occurrences"], 351)
             self.assertEqual(contract["pp_token_operand_occurrences"], 0)
 

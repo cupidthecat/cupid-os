@@ -747,7 +747,7 @@ class CompilerProfileCases:
                     "status": "pass",
                     "tracked_translation_units": 429,
                     "generated_translation_units": 4,
-                    "total_translation_units": 432,
+                    "total_translation_units": 433,
                     "include_only_fragments": 24,
                     "delivered_non_root_headers": 4,
                     "deferred_hosted_translation_units": 0,
@@ -836,10 +836,10 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 836,
+                    "active_sources": 839,
                     "features": 257,
                     "transforms": 456,
-                    "unreachable_sources": 111,
+                    "unreachable_sources": 112,
                 },
             )
             features = {
@@ -869,8 +869,8 @@ class CompilerProfileCases:
             ):
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
-                "c.declaration.static_assert": (33, 8),
-                "c.expression.sizeof": (6704, 224),
+                "c.declaration.static_assert": (35, 10),
+                "c.expression.sizeof": (6835, 226),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1443,15 +1443,15 @@ class CompilerProfileCases:
                     )
                 },
                 {
-                    "cupid_c_compiler": 248,
-                    "cupid_assembler": 7,
-                    "cupid_builder": 455,
+                    "cupid_c_compiler": 247,
+                    "cupid_assembler": 6,
+                    "cupid_builder": 456,
                     "cupid_object": 196,
-                    "cupid_linker": 7,
+                    "cupid_linker": 6,
                     "cupid_disassembler": 10,
-                    "cupid_c_contract": 2,
+                    "cupid_c_contract": 1,
                     "host_c_compiler": 0,
-                    "host_python": 2,
+                    "host_python": 1,
                 },
             )
             self.assertFalse(
@@ -1474,7 +1474,7 @@ class CompilerProfileCases:
                 for cohort in audit_payload["roadmap"]["source_cohort_order"]
                 if cohort["id"] == "toolchain_sources"
             )
-            self.assertEqual(toolchain_cohort["source_count"], 177)
+            self.assertEqual(toolchain_cohort["source_count"], 180)
             user_program_cohort = next(
                 cohort
                 for cohort in audit_payload["roadmap"]["source_cohort_order"]
@@ -1545,6 +1545,10 @@ class CompilerProfileCases:
                 "toolchain/hosted/i386-windows/runtime.cc": (
                     "toolchain_core",
                     "CupidC",
+                ),
+                "toolchain/hosted/i386-windows/generation_clock.asm": (
+                    "toolchain_core",
+                    "CupidASM",
                 ),
                 "toolchain/hosted/i386-windows/publication_start.asm": (
                     "toolchain_core",

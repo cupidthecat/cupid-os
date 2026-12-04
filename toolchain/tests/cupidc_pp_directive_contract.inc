@@ -1155,8 +1155,12 @@ static int run_conditional_active_cases(void) {
                                     "defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 8 && "
                                     "__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__\n"
                                     "host_profile_ok\n"
+                                    "#endif\n"
+                                    "#if (defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)) "
+                                    "|| defined(CUPIDBUILD_WINDOWS_GENERATION)\n"
+                                    "windows_sdk_selected\n"
                                     "#endif\n";
-    ctool_c_pp_macro_action_t actions[11];
+    ctool_c_pp_macro_action_t actions[12];
     ctool_host_adapter_t adapter;
     ctool_job_t *job = (ctool_job_t *)0;
     ctool_source_t source;
@@ -1208,8 +1212,8 @@ static int run_conditional_active_cases(void) {
             probe_count++;
         }
     }
-    if ((ctool_u32)(sizeof(cases) / sizeof(cases[0])) != 66u || if_occurrences != 512u ||
-        elif_occurrences != 29u || probe_count != 69u) {
+    if ((ctool_u32)(sizeof(cases) / sizeof(cases[0])) != 68u || if_occurrences != 521u ||
+        elif_occurrences != 29u || probe_count != 71u) {
         (void)fprintf(stderr, "conditional-active: checked manifest totals differ\n");
         return 1;
     }
@@ -1306,12 +1310,17 @@ static int run_conditional_active_cases(void) {
     actions[10].kind = CTOOL_C_PP_MACRO_DEFINE;
     actions[10].name = ctool_string("_MSC_VER");
     actions[10].replacement = ctool_string("1930");
+    actions[11].kind = CTOOL_C_PP_MACRO_DEFINE;
+    actions[11].name = ctool_string("CUPIDBUILD_WINDOWS_GENERATION");
+    actions[11].replacement = ctool_string("1");
     source.path.text = ctool_string("/conditional-host.c");
     source.contents = ctool_bytes(host_text, (ctool_u32)(sizeof(host_text) - 1u));
     request.hosted_environment = CTOOL_TRUE;
+    request.macro_action_count = 12u;
     status = ctool_c_preprocess(job, &source, &request, &result);
-    if (status != CTOOL_OK || result.token_count != 1u ||
+    if (status != CTOOL_OK || result.token_count != 2u ||
         !string_equal(result.tokens[0].spelling, "host_profile_ok") ||
+        !string_equal(result.tokens[1].spelling, "windows_sdk_selected") ||
         !string_equal(result.tokens[0].location.path, "/conditional-host.c") ||
         ctool_job_diagnostic_count(job) != 0u) {
         (void)fprintf(stderr, "conditional-active: hosted profile failed\n");
