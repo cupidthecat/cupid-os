@@ -678,6 +678,8 @@ static const cupidbuild_current_seed_profile_t cupidbuild_iso_seed_profiles[] = 
      cupidbuild_sdk_linux_plan_sha256},
     {142u, "3b7a9ab2b7b4cef021dbe31894955c44f8f798085e2023696b3d3f82bf37926a", 10u,
      cupidbuild_sdk_linux_plan_sha256},
+    {144u, "2b2396821d32fb8eb69d3a3765a943a7825b16ea06732c0ae7a2eff06d4b4be2", 11u,
+     cupidbuild_sdk_linux_plan_sha256},
 #endif
 };
 

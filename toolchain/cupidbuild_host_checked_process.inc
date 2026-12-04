@@ -38,30 +38,30 @@ cupidbuild_host_frozen_tool_input(const cupidbuild_host_transaction_t *transacti
     return (const cupidbuild_host_input_t *)0;
 }
 
-int cupidbuild_host_run_captured(cupidbuild_host_transaction_t *transaction, const char *tool,
-                                 const char *const *arguments, unsigned int timeout_milliseconds) {
+static const cupidbuild_host_input_t *cupidbuild_host_prepare_captured(
+    cupidbuild_host_transaction_t *transaction, const char *tool, const char *const *arguments) {
     const cupidbuild_host_input_t *tool_input;
-    cupidbuild_host_snapshot_t stdout_snapshot;
-    cupidbuild_host_snapshot_t stderr_snapshot;
 #if defined(_WIN32)
     cupidbuild_host_snapshot_t working_handle_snapshot;
     cupidbuild_host_snapshot_t working_path_snapshot;
 #endif
-    int result;
     if (transaction == (cupidbuild_host_transaction_t *)0 ||
         transaction->runner_transaction == 0 ||
         tool == (const char *)0 || arguments == (const char *const *)0 ||
-        timeout_milliseconds == 0u || transaction->captured != 0 ||
+        transaction->captured != 0 ||
+#if defined(_WIN32)
+        transaction->captured_child.information.hProcess != (HANDLE)0 ||
+#endif
         !cupidbuild_host_require_frozen_inputs(transaction)) {
         if (transaction != (cupidbuild_host_transaction_t *)0) {
             cupidbuild_host_set_error(transaction, "checked tool runner request is invalid");
         }
-        return -1;
+        return (const cupidbuild_host_input_t *)0;
     }
     tool_input = cupidbuild_host_frozen_tool_input(transaction, tool);
     if (tool_input == (const cupidbuild_host_input_t *)0) {
         cupidbuild_host_set_error(transaction, "checked tool is not a frozen input");
-        return -1;
+        return (const cupidbuild_host_input_t *)0;
     }
 #if defined(_WIN32)
     if (!cupidbuild_host_windows_directory_handle_snapshot(transaction->working_directory_handle,
@@ -72,30 +72,15 @@ int cupidbuild_host_run_captured(cupidbuild_host_transaction_t *transaction, con
         !cupidbuild_host_snapshot_identity_equal(&working_path_snapshot,
                                                  &transaction->repository_root_snapshot)) {
         cupidbuild_host_set_error(transaction, "checked tool working directory changed");
-        return -1;
+        return (const cupidbuild_host_input_t *)0;
     }
 #endif
-    result = cupidbuild_host_run_process(
-        tool, &tool_input->frozen_snapshot,
-#if defined(_WIN32)
-        tool_input->frozen_handle,
-#else
-        tool_input->frozen_descriptor,
-#endif
-        arguments, transaction->tool_stdout, transaction->tool_stderr,
-#if defined(_WIN32)
-        transaction->tool_stdout_handle, transaction->tool_stderr_handle,
-#else
-        transaction->tool_stdout_descriptor, transaction->tool_stderr_descriptor,
-#endif
-        transaction->repository_root,
-#if defined(_WIN32)
-        -1,
-#else
-        transaction->output_parent_descriptor,
-#endif
-        (const cupidbuild_host_transaction_t *)0, &transaction->tool_stdout_snapshot,
-        &transaction->tool_stderr_snapshot, timeout_milliseconds);
+    return tool_input;
+}
+
+static int cupidbuild_host_finish_captured(cupidbuild_host_transaction_t *transaction, int result) {
+    cupidbuild_host_snapshot_t stdout_snapshot;
+    cupidbuild_host_snapshot_t stderr_snapshot;
     if (!cupidbuild_host_require_frozen_inputs(transaction)) {
         cupidbuild_host_set_error(transaction,
                                   "private checked seed changed while checked tool ran");
@@ -174,6 +159,98 @@ if (result == -2) {
 }
 transaction->captured = 1;
 return result;
+}
+
+int cupidbuild_host_run_captured(cupidbuild_host_transaction_t *transaction, const char *tool,
+                                 const char *const *arguments, unsigned int timeout_milliseconds) {
+    const cupidbuild_host_input_t *tool_input;
+    int result;
+    if (timeout_milliseconds == 0u) {
+        if (transaction != (cupidbuild_host_transaction_t *)0) {
+            cupidbuild_host_set_error(transaction, "checked tool runner request is invalid");
+        }
+        return -1;
+    }
+    tool_input = cupidbuild_host_prepare_captured(transaction, tool, arguments);
+    if (tool_input == (const cupidbuild_host_input_t *)0) {
+        return -1;
+    }
+    result = cupidbuild_host_run_process(
+        tool, &tool_input->frozen_snapshot,
+#if defined(_WIN32)
+        tool_input->frozen_handle,
+#else
+        tool_input->frozen_descriptor,
+#endif
+        arguments, transaction->tool_stdout, transaction->tool_stderr,
+#if defined(_WIN32)
+        transaction->tool_stdout_handle, transaction->tool_stderr_handle,
+#else
+        transaction->tool_stdout_descriptor, transaction->tool_stderr_descriptor,
+#endif
+        transaction->repository_root,
+#if defined(_WIN32)
+        -1,
+#else
+        transaction->output_parent_descriptor,
+#endif
+        (const cupidbuild_host_transaction_t *)0, &transaction->tool_stdout_snapshot,
+        &transaction->tool_stderr_snapshot, timeout_milliseconds);
+    return cupidbuild_host_finish_captured(transaction, result);
+}
+
+#if defined(_WIN32)
+int cupidbuild_host_start_captured(cupidbuild_host_transaction_t *transaction,
+                                   const char *tool, const char *const *arguments) {
+    const cupidbuild_host_input_t *tool_input =
+        cupidbuild_host_prepare_captured(transaction, tool, arguments);
+    if (tool_input == (const cupidbuild_host_input_t *)0) {
+        return 0;
+    }
+    if (!cupidbuild_host_windows_launch_process(
+            tool, &tool_input->frozen_snapshot, tool_input->frozen_handle, arguments,
+            transaction->tool_stdout, transaction->tool_stderr, transaction->tool_stdout_handle,
+            transaction->tool_stderr_handle, transaction->repository_root, -1,
+            (const cupidbuild_host_transaction_t *)0, &transaction->tool_stdout_snapshot,
+            &transaction->tool_stderr_snapshot, &transaction->captured_child)) {
+        cupidbuild_host_set_error(transaction, "checked tool could not be started or captured");
+        return 0;
+    }
+    return 1;
+}
+
+static int cupidbuild_host_collect_captured(cupidbuild_host_transaction_t *transaction,
+                                           unsigned int timeout_milliseconds, int keep_pending,
+                                           int *result) {
+    int exit_code;
+    if (transaction == (cupidbuild_host_transaction_t *)0 ||
+        transaction->captured_child.information.hProcess == (HANDLE)0) {
+        *result = -1;
+        return 1;
+    }
+    if (!cupidbuild_host_windows_collect_process(&transaction->captured_child, timeout_milliseconds,
+                                               keep_pending, &exit_code)) {
+        return 0;
+    }
+    *result = cupidbuild_host_finish_captured(transaction, exit_code);
+    return 1;
+}
+
+int cupidbuild_host_poll_captured(cupidbuild_host_transaction_t *transaction, int *result) {
+    return result ? cupidbuild_host_collect_captured(transaction, 0u, 1, result) : -1;
+}
+
+int cupidbuild_host_wait_captured(cupidbuild_host_transaction_t *transaction,
+                                  unsigned int timeout_milliseconds) {
+    int result;
+    (void)cupidbuild_host_collect_captured(transaction, timeout_milliseconds, 0, &result);
+    return result;
+}
+#endif
+
+int cupidbuild_host_captured_is_clean(const cupidbuild_host_transaction_t *transaction) {
+    return transaction && transaction->captured != 0 &&
+           transaction->tool_stdout_snapshot.size == 0u && transaction->tool_stderr_snapshot.size == 0u;
 }
 
 int cupidbuild_host_forward_captured(cupidbuild_host_transaction_t *transaction) {

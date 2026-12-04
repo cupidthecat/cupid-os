@@ -101,7 +101,8 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_BUILD_SPLIT_MAX_BOOTSTRAP_FILE_COUNT 119u
 #define MANIFEST_OWNER_BOOTSTRAP_PATH_COUNT 141u
 #define MANIFEST_SDK_MIN_BOOTSTRAP_FILE_COUNT 140u
-#define MANIFEST_MAX_BOOTSTRAP_FILE_COUNT 142u
+#define MANIFEST_SDK_LEGACY_BOOTSTRAP_FILE_COUNT 142u
+#define MANIFEST_MAX_BOOTSTRAP_FILE_COUNT 144u
 #define MANIFEST_COMPARISON_COUNT 16u
 #define MANIFEST_OBJECT_COMPARISON_COUNT 17u
 #define MANIFEST_BOOTSTRAP_C_OBJECT_COUNT 29u
@@ -405,6 +406,8 @@ static const char *const manifest_expected_bootstrap_paths[MANIFEST_MAX_BOOTSTRA
     "toolchain/cupidbuild_host_transaction_lifetime.inc",
     "toolchain/cupidbuild_host_windows.inc",
     manifest_sdk_bootstrap_source,
+    "toolchain/cupidbuild_sdk_generation_windows.inc",
+    "toolchain/hosted/i386-windows/generation_clock.asm",
 };
 
 static int manifest_bootstrap_count_valid(size_t count) {
@@ -422,7 +425,8 @@ static int manifest_bootstrap_count_valid(size_t count) {
            count == MANIFEST_OWNER_MAX_BOOTSTRAP_FILE_COUNT ||
            count == MANIFEST_JPEG_BOOTSTRAP_FILE_COUNT ||
            (count >= MANIFEST_BUILD_SPLIT_BOOTSTRAP_FILE_COUNT &&
-            count <= MANIFEST_MAX_BOOTSTRAP_FILE_COUNT);
+            count <= MANIFEST_SDK_LEGACY_BOOTSTRAP_FILE_COUNT) ||
+           count == MANIFEST_MAX_BOOTSTRAP_FILE_COUNT;
 }
 
 static int manifest_parse_string_literal(error_context_t *context, json_reader_t *reader,
@@ -742,7 +746,9 @@ static int manifest_expected_inventories_match(error_context_t *context,
         return cupid_contract_set_error(context, "SDK linker input requires the verifier-enabled producer");
     }
     if (sdk) {
-        owner_source_count = MANIFEST_MAX_BOOTSTRAP_FILE_COUNT;
+        owner_source_count = state->bootstrap_file_count == MANIFEST_MAX_BOOTSTRAP_FILE_COUNT
+                                 ? MANIFEST_MAX_BOOTSTRAP_FILE_COUNT
+                                 : MANIFEST_SDK_LEGACY_BOOTSTRAP_FILE_COUNT;
     } else if (state->bootstrap_file_count > MANIFEST_BUILD_SPLIT_BOOTSTRAP_FILE_COUNT) {
         for (expected_index = MANIFEST_BUILD_SPLIT_MAX_BOOTSTRAP_FILE_COUNT;
              expected_index < MANIFEST_OWNER_BOOTSTRAP_PATH_COUNT; expected_index++) {

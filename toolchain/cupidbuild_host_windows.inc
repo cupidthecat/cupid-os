@@ -584,15 +584,14 @@ static void cupidbuild_host_windows_close_attribute_list(STARTUPINFOEXA *startup
     startup->lpAttributeList = (LPPROC_THREAD_ATTRIBUTE_LIST)0;
 }
 
-static int cupidbuild_host_run_process(
+static int cupidbuild_host_windows_launch_process(
     const char *tool, const cupidbuild_host_snapshot_t *expected_tool, HANDLE tool_handle,
     const char *const *arguments, const char *stdout_path, const char *stderr_path,
     HANDLE stdout_handle, HANDLE stderr_handle, const char *working_directory,
     int working_descriptor, const cupidbuild_host_transaction_t *inherited_transaction,
     cupidbuild_host_snapshot_t *stdout_opened, cupidbuild_host_snapshot_t *stderr_opened,
-    unsigned int timeout_milliseconds) {
+    cupidbuild_host_windows_process_t *child) {
     STARTUPINFOEXA startup;
-    PROCESS_INFORMATION process;
     SECURITY_ATTRIBUTES security;
     HANDLE standard_input = INVALID_HANDLE_VALUE;
     HANDLE standard_output = INVALID_HANDLE_VALUE;
@@ -603,11 +602,8 @@ static int cupidbuild_host_run_process(
     char *command = (char *)0;
     size_t used = 0u;
     size_t index;
-    DWORD wait_status;
-    DWORD exit_code = 125u;
     SIZE_T attribute_list_size = 0u;
     int attribute_list_initialized = 0;
-    int adapter_failed = 0;
     int streams_inheritable = 0;
     int stdout_inherit_cleared;
     int stderr_inherit_cleared;
@@ -616,13 +612,13 @@ static int cupidbuild_host_run_process(
     (void)working_descriptor;
     (void)inherited_transaction;
     (void)memset(&startup, 0, sizeof(startup));
-    (void)memset(&process, 0, sizeof(process));
+    (void)memset(child, 0, sizeof(*child));
     (void)memset(&security, 0, sizeof(security));
     security.nLength = (DWORD)sizeof(security);
     security.bInheritHandle = 1;
     startup.StartupInfo.cb = (DWORD)sizeof(startup);
     if ((stdout_handle == INVALID_HANDLE_VALUE) != (stderr_handle == INVALID_HANDLE_VALUE)) {
-        return -1;
+        return 0;
     }
     if (tool_handle == INVALID_HANDLE_VALUE ||
         !cupidbuild_host_windows_read_open_regular(tool_handle, CUPIDBUILD_HOST_FILE_LIMIT,
@@ -630,7 +626,7 @@ static int cupidbuild_host_run_process(
         !cupidbuild_host_snapshot_equal(&tool_snapshot, expected_tool) ||
         !cupidbuild_host_read_regular(tool, 0, &tool_path_snapshot, (unsigned char **)0) ||
         !cupidbuild_host_snapshot_equal(&tool_path_snapshot, expected_tool)) {
-        return -1;
+        return 0;
     }
     standard_input = CreateFileA("NUL", GENERIC_READ, 0u, &security, OPEN_EXISTING,
                                  FILE_ATTRIBUTE_NORMAL, (HANDLE)0);
@@ -656,7 +652,7 @@ static int cupidbuild_host_run_process(
         if (own_stream_handles != 0 && standard_error != INVALID_HANDLE_VALUE) {
             (void)CloseHandle(standard_error);
         }
-        return -1;
+        return 0;
     }
     startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
     startup.StartupInfo.hStdInput = standard_input;
@@ -671,7 +667,7 @@ static int cupidbuild_host_run_process(
             (void)CloseHandle(standard_error);
         }
         free(command);
-        return -1;
+        return 0;
     }
     for (index = 0u; arguments[index] != (const char *)0; index++) {
         if (!cupidbuild_host_windows_append_argument(command, CUPIDBUILD_HOST_WINDOWS_COMMAND_BYTES,
@@ -682,7 +678,7 @@ static int cupidbuild_host_run_process(
                 (void)CloseHandle(standard_error);
             }
             free(command);
-            return -1;
+            return 0;
         }
     }
     inherited_handles[0] = standard_input;
@@ -697,7 +693,7 @@ static int cupidbuild_host_run_process(
             (void)CloseHandle(standard_error);
         }
         free(command);
-        return -1;
+        return 0;
     }
     startup.lpAttributeList = (LPPROC_THREAD_ATTRIBUTE_LIST)calloc(attribute_list_size, 1u);
     if (startup.lpAttributeList == (LPPROC_THREAD_ATTRIBUTE_LIST)0 ||
@@ -709,7 +705,7 @@ static int cupidbuild_host_run_process(
             (void)CloseHandle(standard_error);
         }
         free(command);
-        return -1;
+        return 0;
     }
     attribute_list_initialized = 1;
     if (own_stream_handles == 0) {
@@ -720,7 +716,7 @@ static int cupidbuild_host_run_process(
             cupidbuild_host_windows_close_attribute_list(&startup, attribute_list_initialized);
             (void)CloseHandle(standard_input);
             free(command);
-            return -1;
+            return 0;
         }
         streams_inheritable = 1;
     }
@@ -738,11 +734,11 @@ static int cupidbuild_host_run_process(
             (void)CloseHandle(standard_error);
         }
         free(command);
-        return -1;
+        return 0;
     }
     if (!CreateProcessA(tool, command, (LPSECURITY_ATTRIBUTES)0, (LPSECURITY_ATTRIBUTES)0, 1,
                         EXTENDED_STARTUPINFO_PRESENT, (void *)0, working_directory,
-                        &startup.StartupInfo, &process)) {
+                        &startup.StartupInfo, &child->information)) {
         if (streams_inheritable != 0) {
             (void)SetHandleInformation(standard_output, HANDLE_FLAG_INHERIT, 0u);
             (void)SetHandleInformation(standard_error, HANDLE_FLAG_INHERIT, 0u);
@@ -754,7 +750,7 @@ static int cupidbuild_host_run_process(
             (void)CloseHandle(standard_error);
         }
         free(command);
-        return -1;
+        return 0;
     }
     cupidbuild_host_windows_close_attribute_list(&startup, attribute_list_initialized);
     if (streams_inheritable != 0) {
@@ -762,7 +758,7 @@ static int cupidbuild_host_run_process(
             SetHandleInformation(standard_output, HANDLE_FLAG_INHERIT, 0u) != 0;
         stderr_inherit_cleared = SetHandleInformation(standard_error, HANDLE_FLAG_INHERIT, 0u) != 0;
         if (stdout_inherit_cleared == 0 || stderr_inherit_cleared == 0) {
-            adapter_failed = 1;
+            child->adapter_failed = 1;
         }
     }
     free(command);
@@ -773,10 +769,22 @@ static int cupidbuild_host_run_process(
     }
 #if defined(CUPIDBUILD_PUBLICATION_RACE_TEST)
     if (!cupidbuild_host_publication_test_pause("after-tool-launch")) {
-        adapter_failed = 1;
+        child->adapter_failed = 1;
     }
 #endif
-    wait_status = WaitForSingleObject(process.hProcess, (DWORD)timeout_milliseconds);
+    return 1;
+}
+
+static int cupidbuild_host_windows_collect_process(cupidbuild_host_windows_process_t *child,
+                                                  unsigned int timeout_milliseconds,
+                                                  int keep_pending, int *result) {
+    HANDLE process = child->information.hProcess;
+    DWORD exit_code = 125u;
+    int adapter_failed = child->adapter_failed;
+    DWORD wait_status = WaitForSingleObject(process, (DWORD)timeout_milliseconds);
+    if (wait_status == WAIT_TIMEOUT && keep_pending != 0) {
+        return 0;
+    }
     if (wait_status == WAIT_TIMEOUT) {
         int terminated;
 #if defined(CUPIDBUILD_HOST_WINDOWS_TERMINATION_TEST)
@@ -785,33 +793,54 @@ static int cupidbuild_host_run_process(
         } else
 #endif
         {
-            terminated = TerminateProcess(process.hProcess, 124u) != 0;
+            terminated = TerminateProcess(process, 124u) != 0;
         }
         DWORD reaped =
-            WaitForSingleObject(process.hProcess, CUPIDBUILD_HOST_WINDOWS_REAP_MILLISECONDS);
+            WaitForSingleObject(process, CUPIDBUILD_HOST_WINDOWS_REAP_MILLISECONDS);
         if (terminated == 0 || reaped != WAIT_OBJECT_0) {
             adapter_failed = 1;
         }
         exit_code = 124u;
     } else if (wait_status != WAIT_OBJECT_0) {
-        int terminated = TerminateProcess(process.hProcess, 125u) != 0;
+        int terminated = TerminateProcess(process, 125u) != 0;
         DWORD reaped =
-            WaitForSingleObject(process.hProcess, CUPIDBUILD_HOST_WINDOWS_REAP_MILLISECONDS);
+            WaitForSingleObject(process, CUPIDBUILD_HOST_WINDOWS_REAP_MILLISECONDS);
         (void)terminated;
         (void)reaped;
         adapter_failed = 1;
-    } else if (!GetExitCodeProcess(process.hProcess, &exit_code)) {
+    } else if (!GetExitCodeProcess(process, &exit_code)) {
         adapter_failed = 1;
     }
-    (void)CloseHandle(process.hThread);
-    (void)CloseHandle(process.hProcess);
+    (void)CloseHandle(child->information.hThread);
+    (void)CloseHandle(process);
+    child->information.hProcess = (HANDLE)0;
     if (wait_status == WAIT_TIMEOUT && adapter_failed == 0) {
-        return -2;
+        *result = -2;
+    } else if (wait_status != WAIT_OBJECT_0 || adapter_failed != 0) {
+        *result = -1;
+    } else {
+        *result = (int)exit_code;
     }
-    if (wait_status != WAIT_OBJECT_0 || adapter_failed != 0) {
+    return 1;
+}
+
+static int cupidbuild_host_run_process(
+    const char *tool, const cupidbuild_host_snapshot_t *expected_tool, HANDLE tool_handle,
+    const char *const *arguments, const char *stdout_path, const char *stderr_path,
+    HANDLE stdout_handle, HANDLE stderr_handle, const char *working_directory,
+    int working_descriptor, const cupidbuild_host_transaction_t *inherited_transaction,
+    cupidbuild_host_snapshot_t *stdout_opened, cupidbuild_host_snapshot_t *stderr_opened,
+    unsigned int timeout_milliseconds) {
+    cupidbuild_host_windows_process_t child;
+    int result;
+    if (!cupidbuild_host_windows_launch_process(
+            tool, expected_tool, tool_handle, arguments, stdout_path, stderr_path,
+            stdout_handle, stderr_handle, working_directory, working_descriptor,
+            inherited_transaction, stdout_opened, stderr_opened, &child)) {
         return -1;
     }
-    return (int)exit_code;
+    (void)cupidbuild_host_windows_collect_process(&child, timeout_milliseconds, 0, &result);
+    return result;
 }
 
 typedef struct {

@@ -986,6 +986,15 @@ int cupidbuild_host_transaction_close(cupidbuild_host_transaction_t *transaction
     if (transaction == (cupidbuild_host_transaction_t *)0) {
         return 1;
     }
+#if defined(_WIN32)
+    if (transaction->captured_child.information.hProcess != (HANDLE)0) {
+        int result;
+        (void)cupidbuild_host_windows_collect_process(&transaction->captured_child, 0u, 0, &result);
+        if (result == -1) {
+            transaction->namespace_interfered = 1;
+        }
+    }
+#endif
     if (transaction->namespace_interfered != 0) {
         return cupidbuild_host_abandon_interfered_transaction(transaction);
     }
