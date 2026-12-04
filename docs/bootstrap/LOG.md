@@ -13,10 +13,19 @@ The new verifier binds the SDK link worker's source digest as the 126th
 publication input while accepting the earlier 125-input profile.
 
 Both installed manifests passed their Make verification targets, and
-the generated build audit passed. A cold WSL build passed all 16 exact
-size checks and ran `ls` in a four-CPU guest. The boot preserved the
-200 MiB image with SHA-256
+the generated build audit passed. Cold Windows and WSL builds passed all
+16 exact size checks and produced the same bootloader, kernels and disk.
+Both four-CPU guests ran `ls` and preserved the 200 MiB image with SHA-256
 `8995ae27bde933fa8adef1ad769cf73e71cf2ebb823d4c1a3fb76c6a7f4bd48c`.
+
+The user build ran with Python unavailable on both hosts. All six `cat`,
+`hello`, and `ls` objects and executables matched, as did the syscall ABI.
+
+The cold WSL SDK build matched 85 stage pairs and published 22 artifacts
+from 126 SDK inputs. A second WSL Make run verified the publication with
+Python unavailable. Native Windows CupidBuild also verified those files.
+The SDK manifest has SHA-256
+`8e4bb07ccf7fe6ca4d22b90ba154ab3eab1cef1feae349b28d0fd8347b3e4e87`.
 
 ## 2026-12-03 — Use the CupidBuild worker in SDK publication
 
