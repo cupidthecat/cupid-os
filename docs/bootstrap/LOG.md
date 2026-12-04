@@ -1,5 +1,42 @@
 # Bootstrapping log
 
+## 2026-12-04 — Boot the serial shell from the regular disk
+
+`make run-headless` used to clean the build tree and pass `-DHEADLESS`
+through `EXTRA_CFLAGS`. Checked CupidBuild uses a fixed kernel profile, so
+the flag had no effect. The old image reached the desktop and the network
+harness timed out waiting for a COM1 prompt.
+
+QEMU now selects the serial shell at boot through a firmware option. The
+kernel accepts the exact option name and a single `1` byte. `run-headless`
+and `test-net` use the standard checked disk. The network harness passes the
+selected image to QEMU and uses a temporary disk overlay. The embedded
+shell guide documents the COM1 launch.
+[QEMU firmware interface](https://www.qemu.org/docs/master/specs/fw_cfg.html)
+
+On Windows and WSL, all 64 focused network, packet capture, and wiki tests
+passed. Both hosts reused 431 verified objects and matched the rebuilt kernel
+and symbol objects, both links, and the flat kernel. Both image builds passed
+all 16 artifact size checks.
+
+The Windows four-CPU guest opened COM1 and ran `pwd` with the option, and
+entered the desktop without it. WSL reached the desktop with a similar name,
+the wrong value, and the wrong payload length. The first 90-second probes
+timed out during the TLS self-tests. The longer probes reached their expected
+boot paths. Windows and WSL passed DHCP, ping, ARP, and both TCP checks on
+RTL8139 and E1000. All four packet captures passed the checksum and teardown
+checks. The runtime tests preserved the source disk hash.
+
+The final kernels contain the updated guide and match at 9,528,708 bytes.
+Both 200 MiB disks passed all 16 checks and matched at SHA-256
+`40d3f6f155968396f30d56e14c4609206f8633fee47a8b3c5009421a24c58cc5`.
+Both guests read the new guide through the serial shell. The build graph
+audit passed.
+
+Twelve clean Windows parallel replays of the Doom manifest with the manual,
+asset, and bootloader recipes passed. Those runs did not reproduce the
+input-membership failure from the keyboard build.
+
 ## 2026-12-04 — Release a USB keyboard's held keys on unplug
 
 USB boot keyboards contribute their last reports to the shared USB key

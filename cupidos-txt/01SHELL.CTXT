@@ -18,6 +18,9 @@ Verified against source on: 2026-07-26
 >h2 Overview
 >tree open Shell Features
 CupidOS uses one shell core in both text mode and the GUI Terminal app.
+On a QEMU host, make run-headless opens the shell over COM1 using the
+standard Cupid OS disk image. The host terminal sends and receives the
+shell text.
 
 The shell implementation provides:
 - current working directory prompt (/home>)

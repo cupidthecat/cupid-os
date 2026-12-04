@@ -108,6 +108,30 @@ class PipeSessionTests(unittest.TestCase):
 
 
 class QemuArgumentTests(unittest.TestCase):
+    def test_make_uses_the_selected_disk_for_both_shell_launchers(self):
+        image = "build/net-test-fixture.img"
+        for target in ("run-headless", "test-net"):
+            with self.subTest(target=target):
+                result = subprocess.run(
+                    ["make", "-n", "-o", image, target, f"OS_IMAGE={image}"],
+                    cwd=net_test.REPO_ROOT,
+                    text=True,
+                    capture_output=True,
+                    timeout=30,
+                    check=True,
+                )
+                self.assertNotIn("EXTRA_CFLAGS", result.stdout)
+                self.assertNotRegex(result.stdout, r"(?m)^.*make(?:\.exe)? clean\b")
+                if target == "run-headless":
+                    self.assertIn(f"file={image},format=raw", result.stdout)
+                    self.assertIn(
+                        "-fw_cfg name=opt/com.github.cupidthecat.cupidos/headless,string=1",
+                        result.stdout,
+                    )
+                else:
+                    for nic in ("rtl8139", "e1000"):
+                        self.assertIn(f'--nic {nic} --image "{image}"', result.stdout)
+
     def test_e1000_command_keeps_forwarding_and_capture(self):
         command = net_test._qemu_argv(
             "e1000",
@@ -126,6 +150,12 @@ class QemuArgumentTests(unittest.TestCase):
         self.assertIn("e1000,netdev=n0", command)
         cpu_index = command.index("-cpu")
         self.assertEqual(command[cpu_index + 1], "max")
+        self.assertIn("-snapshot", command)
+        firmware_index = command.index("-fw_cfg")
+        self.assertEqual(
+            command[firmware_index + 1],
+            "name=opt/com.github.cupidthecat.cupidos/headless,string=1",
+        )
         self.assertIn(
             "tcp:127.0.0.1:23456,server=on,wait=off",
             command,

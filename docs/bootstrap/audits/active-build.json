@@ -56690,7 +56690,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5833
+      "occurrences": 5832
     },
     {
       "category": "control",
@@ -57019,7 +57019,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5000
+      "occurrences": 5003
     },
     {
       "category": "control",
@@ -57553,7 +57553,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45880
+      "occurrences": 45886
     },
     {
       "category": "control",
@@ -57985,7 +57985,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28436
+      "occurrences": 28442
     },
     {
       "category": "control",
@@ -58738,7 +58738,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.declarator.unsized_array",
-      "occurrences": 2792
+      "occurrences": 2793
     },
     {
       "category": "declarator",
@@ -59065,7 +59065,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6801
+      "occurrences": 6803
     },
     {
       "category": "extension",
@@ -59238,7 +59238,7 @@
       "category": "extension",
       "examples": [
         {
-          "line": 83,
+          "line": 84,
           "path": "kernel/core/kernel.cc",
           "text": "void _start(void) __attribute__((section(\".text.start\")));"
         },
@@ -60180,7 +60180,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3548
+      "occurrences": 3553
     },
     {
       "category": "preprocessor",
@@ -60240,7 +60240,6 @@
         "bin/cupidc_test5.cc",
         "kernel/audio/nuked_opl3.cc",
         "kernel/core/assert.h",
-        "kernel/core/kernel.cc",
         "kernel/doom/src/d_iwad.cc",
         "kernel/doom/src/d_loop.cc",
         "kernel/doom/src/deh_misc.h",
@@ -60289,7 +60288,7 @@
         "toolchain/tests/cupidc_object_contract.cc"
       ],
       "id": "c.preprocessor.else",
-      "occurrences": 318
+      "occurrences": 317
     },
     {
       "category": "preprocessor",
@@ -60700,7 +60699,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 992
+      "occurrences": 990
     },
     {
       "category": "preprocessor",
@@ -60989,7 +60988,7 @@
         "toolchain/tests/toolchain_manifest_contract.cc"
       ],
       "id": "c.preprocessor.ifdef",
-      "occurrences": 136
+      "occurrences": 134
     },
     {
       "category": "preprocessor",
@@ -62586,7 +62585,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19034
+      "occurrences": 19035
     },
     {
       "category": "qualifier",
@@ -63190,7 +63189,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10722
+      "occurrences": 10726
     },
     {
       "category": "type",
@@ -63716,7 +63715,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12745
+      "occurrences": 12748
     },
     {
       "category": "type",
@@ -64580,7 +64579,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26641
+      "occurrences": 26644
     },
     {
       "category": "type",
@@ -65744,7 +65743,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4871
+      "occurrences": 4874
     },
     {
       "category": "type",
@@ -66417,7 +66416,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15886
+      "occurrences": 15888
     },
     {
       "category": "declaration",
@@ -67355,11 +67354,11 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "e380dc224a04a37be2a7939ed92b864d4317167850898b23db35c2910f999837",
+    "active_source_digest": "67f4fcbe22af8886b941c97c58545b2a39f938628f4be700cb5fc9e565e4c5e8",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "3e5abb74aac374dab80d63e595acc2ecf46d87c1c47b51c19a798298c5c939f9"
+        "sha256": "60a71e60e6465e8edc9f26ee691b4fa0e69f07eb3cf5897b385c467a7738298a"
       },
       {
         "path": "user/Makefile",
@@ -74551,7 +74550,6 @@
         "c.extension.attribute.section",
         "c.extension.inline_assembly",
         "c.preprocessor.define",
-        "c.preprocessor.else",
         "c.preprocessor.endif",
         "c.preprocessor.ifdef",
         "c.preprocessor.include",
@@ -74628,12 +74626,12 @@
         "kernel/usb/usb.h"
       ],
       "language": "cupid_c",
-      "lines": 968,
+      "lines": 1011,
       "origin": "tracked",
       "path": "kernel/core/kernel.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7dc9898969de8e484be92172bdfe0e5852c03caf8d90c12571f134dc0dcc39aa"
+      "sha256": "8845bd78a4fd930641f78c95e58faa71e703276b9caf967eebb9047f47675ef3"
     },
     {
       "build_owners": [

@@ -121,11 +121,11 @@ Default is `HDD_MB=200`.
 | `make distclean` | Remove build artifacts + `cupidos.img` |
 | `make run` | Build and run in QEMU (serial to stdout) |
 | `make run-log` | Build and run with serial output saved to `debug.log` |
-| `make run-headless` | Build and boot a serial-only shell for scripts/tests |
+| `make run-headless` | Boot the standard image into the serial shell |
 | `make run-usb` | Boot with UHCI/EHCI and a FAT16 USB mass-storage image |
 | `make run-net` | Boot with RTL8139 networking and host port 8080 forwarded to guest port 80 |
 | `make run-ssh` | Boot with RTL8139 networking and host port 2222 forwarded to guest port 22 |
-| `make test-net` | Run the headless networking integration harness |
+| `make test-net` | Check networking over the serial shell with RTL8139 and E1000 |
 | `make stage-wads` | Publish the disk with the selected WADs in `/disk/wads/` |
 | `make sync-demos` | Stage local `demos/*.asm` into `/home/demos` in `cupidos.img` |
 
@@ -139,6 +139,23 @@ make run
 ```
 Boots into the graphical desktop from HDD (`-boot c -hda cupidos.img`).
 Serial output appears in your terminal.
+
+### Serial Shell
+
+```bash
+make run-headless
+```
+
+The same disk opens its shell on COM1 when QEMU supplies the headless
+firmware option. `make headless-image` builds that disk for use with a
+custom QEMU command. Add these options to that command.
+
+```sh
+-display none -serial stdio -fw_cfg name=opt/com.github.cupidthecat.cupidos/headless,string=1
+```
+
+`make test-net` boots with a temporary disk overlay so guest writes during
+the test leave the source disk intact.
 
 ### Serial Logging
 ```bash

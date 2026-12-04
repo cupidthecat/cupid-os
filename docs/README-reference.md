@@ -1273,7 +1273,7 @@ checks, and full IWAD-backed Doom acceptance remains open.
 - A graphical shell browser with HTML5 tokenization and tree building, CSS cascade and specificity, variables and `calc`, web fonts, block and inline layout, HTTP and HTTPS, navigation history, and GET forms
 - AC97 audio at 22050 Hz stereo, a 16-slot signed 16-bit mixer, the cycle-accurate LGPL-2.1 Nuked-OPL3 emulator, and an 18-voice MIDI dispatcher with percussion, two-voice patches, pan, and sustain
 - DOOM with automatic Freedoom1/2 discovery under `/disk/wads/`, mixer-backed sound effects, MUS-to-MIDI OPL3 music in slot 8, keyboard controls, and checked replacement of saves and `default.cfg` under `/home/doom/`
-- Headless build (`make run-headless`): boots straight into shell over COM1/stdio, no VBE. Scriptable through the Python serial/QEMU harnesses in `tools/`.
+- `make run-headless` boots the regular disk into a COM1 shell with the QEMU display disabled. The networking harness in `tools/net_test.py` uses the same firmware option.
 - PS/2 keyboard and mouse, ATA/IDE disk, RTC, serial, PC speaker drivers
 - System clipboard, x86-32 disassembler, BMP / PNG / JPEG image codecs, TrueType font system with bundled Liberation fonts and live `fontswitch`
 - Panic backtrace decoded against a kernel symbol table (`addr  function_name+offset` per frame)
@@ -2682,7 +2682,7 @@ make HDD_MB=100
 | `make` | Build the full disk image |
 | `make run` | Boot in QEMU with SDL graphics |
 | `make run-log` | Boot in QEMU, write serial to debug.log |
-| `make run-headless` | Boot headless shell over stdio (no VBE), scriptable |
+| `make run-headless` | Boot the regular disk into the serial shell over stdio |
 | `make run-usb` | Boot with UHCI + EHCI + a 32 MB FAT16 USB stick |
 | `make run-net` | Boot with RTL8139 user-mode networking and host port 8080 forwarded |
 | `make run-net-e1000` | Boot with E1000 user-mode networking |

@@ -2002,15 +2002,13 @@ run: $(OS_IMAGE)
 run-log: $(OS_IMAGE)
 	$(QEMU) $(QEMU_COMMON) -serial file:debug.log
 
-# Headless build: kernel routes to shell_run() over COM1 instead of desktop.
-# Rebuilds kernel with -DHEADLESS, leaves FAT16 /home intact.
-headless-image:
-	$(MAKE) clean
-	$(MAKE) EXTRA_CFLAGS=-DHEADLESS
+# The regular image can boot straight into the serial shell in QEMU.
+.PHONY: headless-image headless-net-image run-headless test-net-quick test-net
+headless-image headless-net-image: $(OS_IMAGE)
 
-# Boot headless shell over stdio (no GUI, no VBE). Use for scripted testing.
 run-headless: headless-image
-	$(QEMU) $(QEMU_COMMON) -display none -serial stdio
+	$(QEMU) $(QEMU_COMMON) -display none -serial stdio \
+		-fw_cfg name=opt/com.github.cupidthecat.cupidos/headless,string=1
 
 # Full P4 test: UHCI + EHCI + kbd + mouse + 32MB USB stick with FAT16 MBR.
 # Creates test_usb_partitioned.img on first use.
@@ -2032,21 +2030,17 @@ run-smp-net: $(OS_IMAGE)
 run-net-e1000: $(OS_IMAGE)
 	$(QEMU) $(QEMU_COMMON) -netdev user,id=n0 -device e1000,netdev=n0 -serial stdio
 
-# Headless image specifically for the net-test harness. Same as headless-image
-# but kept as a separate target so callers can re-build deliberately.
-headless-net-image: headless-image
-
 # Network integration test on rtl8139 (default) and e1000.
 # net_test.py drives the headless shell, runs feature21/22, and connects to
 # the forwarded port. net_pcap.py then correlates the captured ARP, DHCP, ICMP,
 # TCP handshake/teardown flows and checks every IPv4 header checksum.
 test-net-quick: headless-image
-	$(PYTHON) tools/net_test.py --nic rtl8139
+	$(PYTHON) tools/net_test.py --nic rtl8139 --image "$(OS_IMAGE)"
 	$(PYTHON) tools/net_pcap.py tests/rtl8139.pcap
 
 test-net: headless-image
-	$(PYTHON) tools/net_test.py --nic rtl8139
-	$(PYTHON) tools/net_test.py --nic e1000
+	$(PYTHON) tools/net_test.py --nic rtl8139 --image "$(OS_IMAGE)"
+	$(PYTHON) tools/net_test.py --nic e1000 --image "$(OS_IMAGE)"
 	$(PYTHON) tools/net_pcap.py tests/rtl8139.pcap tests/e1000.pcap
 
 test_usb_partitioned.img:

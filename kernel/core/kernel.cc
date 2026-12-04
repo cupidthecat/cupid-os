@@ -78,6 +78,7 @@
 
 static uint64_t tsc_freq = 0;         // Stores CPU timestamp frequency
 static uint32_t pit_ticks_per_ms = 0; // Stores PIT ticks per millisecond
+static bool serial_shell;
 
 // Assembly entry point
 void _start(void) __attribute__((section(".text.start")));
@@ -306,12 +307,9 @@ void putchar(char c) {
         return;
     }
 
-#ifdef HEADLESS
-    /* Headless only: mirror text-mode output to COM1. Avoid UART TX spin
-     * (~90µs/char @115200) on every putchar in normal VGA boots - would
-     * inflate IRQ-context KINFO latency.*/
-    serial_write_char(c);
-#endif
+    if (serial_shell) {
+        serial_write_char(c);
+    }
 
     volatile unsigned char *vidmem = (unsigned char *)VGA_MEMORY;
 
@@ -600,6 +598,51 @@ uint32_t get_pit_ticks_per_ms(void) {
     return pit_ticks_per_ms;
 }
 
+#define FW_CFG_SELECTOR_PORT 0x510
+#define FW_CFG_DATA_PORT 0x511
+#define FW_CFG_FILE_DIRECTORY 0x19
+#define FW_CFG_FIRST_FILE 0x20
+#define FW_CFG_READ_LIMIT 0x4000
+
+static uint32_t fw_cfg_read_be(unsigned int bytes) {
+    uint32_t value = 0;
+    for (unsigned int index = 0; index < bytes; index++) {
+        value = (value << 8) | inb(FW_CFG_DATA_PORT);
+    }
+    return value;
+}
+
+static bool serial_shell_requested(void) {
+    static const char option[] = "opt/com.github.cupidthecat.cupidos/headless";
+    char name[56];
+
+    outw(FW_CFG_SELECTOR_PORT, 0);
+    if (fw_cfg_read_be(4) != 0x51454D55u) { /* QEMU signature */
+        return false;
+    }
+    outw(FW_CFG_SELECTOR_PORT, FW_CFG_FILE_DIRECTORY);
+    uint32_t count = fw_cfg_read_be(4);
+    if (count > FW_CFG_READ_LIMIT - FW_CFG_FIRST_FILE) {
+        return false;
+    }
+    for (uint32_t entry = 0; entry < count; entry++) {
+        uint32_t size = fw_cfg_read_be(4);
+        uint32_t selector = fw_cfg_read_be(2);
+        (void)fw_cfg_read_be(2); /* Reserved */
+        for (unsigned int index = 0; index < sizeof(name); index++) {
+            name[index] = (char)inb(FW_CFG_DATA_PORT);
+        }
+        if (memcmp(name, option, sizeof(option)) == 0) {
+            if (size != 1 || selector < FW_CFG_FIRST_FILE || selector >= FW_CFG_READ_LIMIT) {
+                return false;
+            }
+            outw(FW_CFG_SELECTOR_PORT, (uint16_t)selector);
+            return inb(FW_CFG_DATA_PORT) == '1';
+        }
+    }
+    return false;
+}
+
 /**
  * kmain - Main kernel entry point
  *
@@ -626,6 +669,7 @@ void kmain(void) {
 
     // Initialize serial port first for debug output
     serial_init();
+    serial_shell = serial_shell_requested();
     KINFO("cupid-os booting...");
     KINFO("FPU/SSE2 initialized");
 
@@ -953,16 +997,15 @@ void kmain(void) {
     KINFO("FPU stress passed");
 #endif
 
-#ifdef HEADLESS
-    KINFO("Entering headless text shell");
-    shell_run();
-    for (;;) {
-        __asm__ volatile("hlt");
+    if (serial_shell) {
+        KINFO("Entering headless text shell");
+        shell_run();
+        for (;;) {
+            __asm__ volatile("hlt");
+        }
     }
-#else
     KINFO("Entering desktop environment");
 
     // Launch desktop (never returns)
     desktop_run();
-#endif
 }
