@@ -43,7 +43,7 @@ RAW_FIXTURES = (
         "name": "boot",
         "source": REPO_ROOT / "boot" / "boot.asm",
         "size": 2560,
-        "sha256": "46cc9778da2b5cc5e8f04d7cc4b07243c3e07d466626ad84fb813dc6fef3a0d3",
+        "sha256": "93e88e0414c2d28e800901c3963445da3334c20b72fac3ea6454c25cf7359b4c",
     },
     {
         "name": "smp-trampoline",

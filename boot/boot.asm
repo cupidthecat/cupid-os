@@ -10,12 +10,12 @@
 STAGE2_SECTORS     equ 4       ; Stage 2 = 4 sectors (2KB)
 
 start:
-    mov [BOOT_DRIVE], dl        ; Save boot drive from BIOS
     xor ax, ax
     mov ds, ax
     mov es, ax
     mov ss, ax
     mov sp, 0x9000
+    mov [BOOT_DRIVE], dl        ; Save boot drive from BIOS
 
     ; Load stage 2 (4 sectors from LBA 1) to 0x7E00 via EDD
     mov si, .dap

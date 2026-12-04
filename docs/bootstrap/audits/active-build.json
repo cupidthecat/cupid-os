@@ -51753,7 +51753,7 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 13,
+          "line": 18,
           "path": "boot/boot.asm",
           "text": "mov [BOOT_DRIVE], dl        ; Save boot drive from BIOS"
         },
@@ -53699,19 +53699,19 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 13,
-          "path": "boot/boot.asm",
-          "text": "mov [BOOT_DRIVE], dl        ; Save boot drive from BIOS"
-        },
-        {
-          "line": 15,
+          "line": 14,
           "path": "boot/boot.asm",
           "text": "mov ds, ax"
         },
         {
-          "line": 16,
+          "line": 15,
           "path": "boot/boot.asm",
           "text": "mov es, ax"
+        },
+        {
+          "line": 16,
+          "path": "boot/boot.asm",
+          "text": "mov ss, ax"
         }
       ],
       "files": [
@@ -54540,7 +54540,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 14,
+          "line": 13,
           "path": "boot/boot.asm",
           "text": "xor ax, ax"
         },
@@ -54855,17 +54855,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 14,
+          "line": 13,
           "path": "boot/boot.asm",
           "text": "xor ax, ax"
         },
         {
-          "line": 15,
+          "line": 14,
           "path": "boot/boot.asm",
           "text": "mov ds, ax"
         },
         {
-          "line": 16,
+          "line": 15,
           "path": "boot/boot.asm",
           "text": "mov es, ax"
         }
@@ -54959,7 +54959,7 @@
       "category": "register",
       "examples": [
         {
-          "line": 13,
+          "line": 18,
           "path": "boot/boot.asm",
           "text": "mov [BOOT_DRIVE], dl        ; Save boot drive from BIOS"
         },
@@ -54984,7 +54984,7 @@
       "category": "register",
       "examples": [
         {
-          "line": 15,
+          "line": 14,
           "path": "boot/boot.asm",
           "text": "mov ds, ax"
         },
@@ -55259,7 +55259,7 @@
       "category": "register",
       "examples": [
         {
-          "line": 16,
+          "line": 15,
           "path": "boot/boot.asm",
           "text": "mov es, ax"
         },
@@ -55451,7 +55451,7 @@
       "category": "register",
       "examples": [
         {
-          "line": 18,
+          "line": 17,
           "path": "boot/boot.asm",
           "text": "mov sp, 0x9000"
         }
@@ -55466,7 +55466,7 @@
       "category": "register",
       "examples": [
         {
-          "line": 17,
+          "line": 16,
           "path": "boot/boot.asm",
           "text": "mov ss, ax"
         },
@@ -67354,7 +67354,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "67f4fcbe22af8886b941c97c58545b2a39f938628f4be700cb5fc9e565e4c5e8",
+    "active_source_digest": "226786e20acbbe1d8654e23c9c77bb82344b934723b78a196d3a8f580eecc545",
     "control_files": [
       {
         "path": "Makefile",
@@ -72100,7 +72100,7 @@
       "path": "boot/boot.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "c477a54bca47f65d66dc6c140c7d8387480dacf2221d320b471a4c3ef556531c"
+      "sha256": "5e044b6844b440bf5f91e572df2bc1fe2a6745344f7b6a04a23ae2b4b2f34bc9"
     },
     {
       "build_owners": [

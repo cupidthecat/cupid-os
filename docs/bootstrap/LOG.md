@@ -1,5 +1,29 @@
 # Bootstrapping log
 
+## 2026-12-04 — Save the BIOS boot drive after setting DS
+
+The first boot stage saved `DL` before setting the data segment. A QEMU
+fixture entered the boot sector with `DS=0x0100` and captured the drive
+number of its first BIOS disk read. The firmware supplied `0x80` and the old
+boot sector requested `0x00`. Setting `DS` before the save kept `0x80`.
+
+The fixture reproduced the failure and passed with the repair on Windows
+and WSL. The checked boot transaction produced the same 2,560-byte
+bootloader on both hosts, with SHA-256
+`93e88e0414c2d28e800901c3963445da3334c20b72fac3ea6454c25cf7359b4c`.
+All nine focused bootloader and memory-layout tests passed on each host.
+The first paired run shared a user build directory and hit its publication
+lock. The WSL retry used a separate checkout on its Linux filesystem.
+The NASM parity and strict CupidDis boot-map tests also passed on WSL.
+
+A WSL guest booted from a private copy of the rebuilt disk with `DS=0x0100`
+at the bootloader entry. It reached COM1 and ran `pwd`. The original disk
+and the entry fixture kept their hashes.
+
+The Windows and WSL builds passed all 16 size checks and produced the same
+100 MiB disk at SHA-256
+`e2a1ce2a054143a76172e0b86a54884568f8de9f2406c1313789710d35d341de`.
+
 ## 2026-12-04 — Boot the serial shell from the regular disk
 
 `make run-headless` used to clean the build tree and pass `-DHEADLESS`
