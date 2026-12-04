@@ -18,6 +18,12 @@ passed the frozen-source and failed-publication checks, and the publisher
 and ABI suite passed 107 tests on each host. A plan test checks all 17
 native compile roles, source paths, include options and time limits.
 
+Fresh Windows and WSL SDK builds matched all 85 stage pairs and produced
+the same 22 artifacts as the accepted link-worker release. Both Make
+entry points verified the new publication with Python unavailable.
+The new shared manifest has SHA-256
+`6b4a109ad2c27e8182cee4aff0cefdd0e3316dd2666410a45c19aa33260effa7`.
+
 ## 2026-12-03 — Qualify the SDK-link seed pair
 
 The installed pair comes from `8a0f141d`. Both hosts reproduced the same
@@ -41,7 +47,9 @@ The user build ran with Python unavailable on both hosts. All six `cat`,
 
 Cold Windows and WSL SDK builds matched 85 stage pairs and published the
 same 22 artifacts from 126 SDK inputs. Both Make entry points verified the
-publication with Python unavailable. The shared manifest has SHA-256
+publication with Python unavailable. Both native verifiers rejected
+same-size changes to a published ELF and to the captured SDK worker source.
+The shared manifest has SHA-256
 `8e4bb07ccf7fe6ca4d22b90ba154ab3eab1cef1feae349b28d0fd8347b3e4e87`.
 
 ## 2026-12-03 — Use the CupidBuild worker in SDK publication
