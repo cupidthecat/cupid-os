@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -30,12 +31,12 @@ from tools.bootstrap_toolchain import _build_plan_sha256, _candidate_build_plan
 class CupidCToolchainContractPlanTests(
     CupidCContractABICases, CupidCContractPublicationCases, unittest.TestCase
 ):
-    def test_prepared_sdk_verification_uses_the_reviewed_release_and_private_cohort(self):
+    def test_prepared_sdk_is_installed_by_the_checked_publisher(self):
         root = Path("source checkout").resolve()
-        workspace = root / "toolchain/build/.sdk staging"
-        publication = workspace / "publication"
-        verifier = workspace / "bootstrap/stage-four/cupidbuild.elf"
-        release = root / "bootstrap/seeds/release.json"
+        publication = root / "toolchain/build/.cupidc-contracts-build-proof/publication"
+        output = root / "toolchain/build/cupidc-contracts"
+        verifier = root / "stage-four/cupidbuild.elf"
+        behavior = SimpleNamespace(path=root / "bootstrap/seeds/release.json")
         report = {
             "artifacts": [{"size": 100}, {"size": 42}],
             "bootstrap": {"source_inputs": {"count": 141}}, "input_count": 126,
@@ -45,22 +46,58 @@ class CupidCToolchainContractPlanTests(
             "bootstrap_source_input_count": 141, "input_count": 126,
             "schema": "cupid.toolchain-manifest-verification.v1",
         }
-        with mock.patch.object(cupidc_toolchain_contracts, "_run_clean", return_value=json.dumps(verification)) as run:
-            cupidc_toolchain_contracts._verify_prepared_sdk(root, publication, verifier, release, report)
-        self.assertEqual(run.call_args.args[1:3], (
-            verifier, ("verify-sdk", "--root", root, "--output", "toolchain/build/.sdk staging/publication",
-                       "--seed-release", "bootstrap/seeds/release.json"),
-        ))
-        self.assertTrue(run.call_args.kwargs["capture_stdout"])
+        with (mock.patch.object(cupidc_toolchain_contracts, "_windows_sdk_root", return_value=None),
+              mock.patch.object(cupidc_toolchain_contracts, "ToolRunner") as runner):
+            run = runner.return_value.run
+            run.return_value = subprocess.CompletedProcess([], 0, json.dumps(verification), "")
+            self.assertTrue(cupidc_toolchain_contracts._publish_prepared_sdk(
+                root, publication, output, verifier, behavior, report))
+            run.assert_called_once_with(verifier, (
+                "publish-sdk", "--root", root, "--candidate",
+                "toolchain/build/.cupidc-contracts-build-proof/publication",
+                "--output", "toolchain/build/cupidc-contracts", "--backup",
+                f"toolchain/build/.cupidc-contracts.backup-{os.getpid()}",
+                "--seed-release", "bootstrap/seeds/release.json", "--retire-backup",
+            ), 360)
+            for result, diagnostic in (
+                (subprocess.CompletedProcess([], 0, "partial JSON", ""), "invalid SDK publication report"),
+                (subprocess.CompletedProcess([], 0, json.dumps({**verification, "input_count": 125}), ""),
+                 "different SDK cohort"),
+                (subprocess.CompletedProcess([], 1, "", "SDK publication lock is busy"),
+                 "SDK publication lock is busy"),
+            ):
+                with self.subTest(response=result), self.assertRaisesRegex(
+                        cupidc_toolchain_contracts.ContractError, diagnostic):
+                    run.return_value = result
+                    cupidc_toolchain_contracts._publish_prepared_sdk(
+                        root, publication, output, verifier, behavior, report)
 
-        for response, diagnostic in (
-            ("partial JSON", "invalid staged SDK report"),
-            (json.dumps({**verification, "input_count": 125}), "different staged SDK"),
-        ):
-            with (self.subTest(response=response),
-                  mock.patch.object(cupidc_toolchain_contracts, "_run_clean", return_value=response),
-                  self.assertRaisesRegex(cupidc_toolchain_contracts.ContractError, diagnostic)):
-                cupidc_toolchain_contracts._verify_prepared_sdk(root, publication, verifier, release, report)
+    def test_mounted_sdk_falls_back_only_when_the_windows_tool_cannot_start(self):
+        root = Path("source checkout").resolve()
+        publication = root / "toolchain/build/.cupidc-contracts-build-proof/publication"
+        output = root / "toolchain/build/cupidc-contracts"
+        windows_publisher = root / "publish-sdk.exe"
+        behavior = SimpleNamespace(path=root / "bootstrap/seeds/release.json")
+        with (mock.patch.object(cupidc_toolchain_contracts, "os", SimpleNamespace(name="posix", getpid=os.getpid)),
+              mock.patch.object(cupidc_toolchain_contracts, "_windows_sdk_root", return_value="C:/work"),
+              mock.patch.object(cupidc_toolchain_contracts, "_freeze_windows_sdk_publisher",
+                                return_value=windows_publisher),
+              mock.patch.object(cupidc_toolchain_contracts, "_run_clean", return_value="report") as verify,
+              mock.patch.object(cupidc_toolchain_contracts, "_require_sdk_verification_report") as verify_report,
+              mock.patch.object(cupidc_toolchain_contracts, "publish_directory") as fallback,
+              mock.patch.object(subprocess, "run") as run):
+            run.return_value = subprocess.CompletedProcess([], 1, "", "cannot park previous SDK")
+            with self.assertRaisesRegex(cupidc_toolchain_contracts.ContractError, "cannot park previous SDK"):
+                cupidc_toolchain_contracts._publish_prepared_sdk(
+                    root, publication, output, root / "cupidbuild.elf", behavior, {})
+            fallback.assert_not_called()
+
+            run.side_effect = OSError(errno.ENOEXEC, "WSL interop is unavailable")
+            self.assertFalse(cupidc_toolchain_contracts._publish_prepared_sdk(
+                root, publication, output, root / "cupidbuild.elf", behavior, {}))
+            self.assertEqual(verify.call_args.args[2][:3], ("verify-sdk", "--root", root))
+            verify_report.assert_called_once_with("report", {})
+            fallback.assert_called_once()
 
     def test_active_manifest_matches_checked_runtime_profile_guards(self):
         import re

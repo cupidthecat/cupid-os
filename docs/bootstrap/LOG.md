@@ -1,5 +1,56 @@
 # Bootstrapping log
 
+## 2026-12-04 — Install the verified hosted SDK with CupidBuild
+
+CupidBuild locks the output, checks the candidate against the live checkout
+and reviewed seed, and verifies the installed directory again. It moves the
+previous SDK to a vacant backup path and restores it if the new directory
+cannot be installed. Once the install passes, it retires verified backup
+members and reports any backup it has to leave behind.
+
+Linux uses its rebuilt CupidBuild. Windows uses the reviewed PE seed. WSL
+uses the reviewed PE for checkouts on Windows drives because DrvFS rejects
+the no-replace directory rename. If Windows executable support is disabled
+in WSL, the verified compatibility path remains available. A started native
+publisher that fails stops the build.
+
+Fourteen native tests passed on Windows and WSL. They cover first install,
+replacement of both supported SDK formats, and preservation of the cohort
+on same-size corruption or an occupied backup. A separate fault test on
+Windows, WSL ext4 and WSL on a Windows drive moved the candidate after the
+previous SDK had been parked. The previous directory was restored byte for byte.
+
+The first WSL qualification reached the behavior checks and needed the full
+checkout to exercise kernel profiles. The first Windows run stopped when
+Windows denied a temporary CupidDis launch. Both retries passed. Windows
+ran 60 success, 54 failure and seven help cases. The Linux seed ran 73
+success, 66 failure and seven help cases on WSL. Only CupidBuild changed
+in each six-tool seed. Both seeds use the 142-file source snapshot at
+`3d92e5d1`. The reviewed release has SHA-256
+`70bfd6950c19b12467304f987a417907b5021686f04072e6ba37e8a83451bf73`.
+
+Cold Windows and WSL builds installed the same 22 SDK artifacts through
+the normal Make target. Both matched all 85 stage comparisons, retired the
+prior SDK and verified the new one with Python unavailable. These runs
+used the earlier preprocessor fixtures. Their 51,617-byte manifest has
+SHA-256 `2aefc5d0c98051cbf1d53f8e851789c7aedea28d2e216e7d1462abe608e88195`.
+
+The EHCI compile profile dropped its unused panic header. The rebuilt object
+matches the previous bytes. Paired kernel readback matches all 433 measured
+objects. The raw kernel is 9,525,460 bytes, the linked ELF is 9,756,744 bytes
+and the pass-one ELF is 9,625,672 bytes. The current audit records CupidBuild
+in all 456 transforms and Python in the hosted SDK build.
+
+Both 200 MiB images passed the 16 size checks and carried the checked raw
+kernel. Their SHA-256 is
+`b9dc9de67751ce00b48fac8dcaecf1e83e392423182698da97cd047d116b3f99`.
+Four-CPU guests on Windows and WSL passed the full shell, USB, framebuffer,
+AC97 and PC speaker checks. The source images kept their hashes.
+
+The regenerated preprocessor fixtures cover 507 `#if` and 29 `#elif`
+occurrences. Both checked stages produced the same preprocessor contract
+object and executable. The active, error and scaling cases passed in both.
+
 ## 2026-12-04 — Carry short mouse clicks into Doom commands
 
 The driver queues up to 16 relative reports. Motion with the same button
@@ -27,7 +78,8 @@ disk with SHA-256
 Windows with PS/2 and WSL with USB turned the camera and fired once after
 receiving both button states in the same game tick. The pistol went from 50
 to 49 rounds on each host. Both guests returned to the shell and the source
-disk hashes stayed the same.
+disk hashes stayed the same. The complete standalone kernel check also
+matched both builds of all 156 selected objects on WSL ext4.
 
 ## 2026-12-04 — Check Doom saves with RTL8139
 
@@ -95,6 +147,11 @@ capture ownership. The standalone Linux coordinator fixtures also use the
 same SDK verifier definitions as the staged tool build. The installed EHCI
 profile still carries the header from the old panic path. The closure test
 checks that exact profile until its next seed update.
+
+Cold Windows and WSL builds of this mouse-enabled checkpoint matched all
+85 stage comparisons and 22 SDK artifacts. The 51,617-byte manifest has
+SHA-256 `1c3e1645a3f28fbb44c1d016673b827fa97e04760204b9c654a7fb72fb1c62cc`.
+Both normal Make entry points then verified the SDK with Python unavailable.
 
 ## 2026-12-04 — Reuse FAT16 cluster positions on backward seeks
 

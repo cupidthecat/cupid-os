@@ -422,8 +422,8 @@ TOOLCHAIN_MANIFEST_BOOTSTRAP_INPUTS = (
     "toolchain/x86.cc",
     "toolchain/x86.h",
 )
-# Keep the selected execution cohort in the verifier's prerequisites.
-TOOLCHAIN_MANIFEST_EXECUTION_SEED_INPUTS = (
+# SDK publication can use the Windows cohort from either Windows or WSL.
+TOOLCHAIN_MANIFEST_WINDOWS_SEED_INPUTS = (
     'bootstrap/seeds/i386-windows/manifest.json',
     'bootstrap/seeds/i386-windows/cupidasm.exe',
     'bootstrap/seeds/i386-windows/cupidc.exe',
@@ -441,9 +441,17 @@ TOOLCHAIN_MANIFEST_CONTRACT_TRANSFORM_INPUTS = frozenset(
         *TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS,
         *TOOLCHAIN_MANIFEST_BOOTSTRAP_INPUTS,
         *LINUX_BOOTSTRAP_SEED_INPUTS,
-        *TOOLCHAIN_MANIFEST_EXECUTION_SEED_INPUTS,
+        *TOOLCHAIN_MANIFEST_WINDOWS_SEED_INPUTS,
     }
 )
+TOOLCHAIN_MANIFEST_BUILD_TOOLS = [
+    "cupid_assembler",
+    "cupid_builder",
+    "cupid_c_compiler",
+    "cupid_c_contract",
+    "cupid_linker",
+    "host_python",
+]
 TOOL_MARKERS = (
     ("build-iso --seed-manifest", "cupid_object"),
     ("image --seed-manifest", "cupid_object"),
@@ -498,6 +506,7 @@ TOOL_MARKERS = (
     ("$(NM)", "host_symbol_reader"),
     ("$(TOOLCHAIN_MANIFEST_CONTRACT)", "cupid_builder"),
     ("cupidc_toolchain_contracts.py build", "cupid_assembler"),
+    ("cupidc_toolchain_contracts.py build", "cupid_builder"),
     ("cupidc_toolchain_contracts.py build", "cupid_c_compiler"),
     ("cupidc_toolchain_contracts.py build", "cupid_c_contract"),
     ("cupidc_toolchain_contracts.py build", "cupid_linker"),
@@ -2488,13 +2497,10 @@ def _operation_for_recipe(
         return "verify_toolchain_manifest"
     if "verify-artifact-sizes" in tokens and tools == ["cupid_builder"]:
         return "verify_artifact_size_policy"
-    if "cupidc_toolchain_contracts.py build" in joined and tools == [
-        "cupid_assembler",
-        "cupid_c_compiler",
-        "cupid_c_contract",
-        "cupid_linker",
-        "host_python",
-    ]:
+    if (
+        "cupidc_toolchain_contracts.py build" in joined
+        and tools == TOOLCHAIN_MANIFEST_BUILD_TOOLS
+    ):
         return "generate_toolchain_manifest"
     if "cupid_object" in tools and "--write-profile-input-manifest" in (
         token.lower() for token in _recipe_tokens(recipe)
@@ -14234,14 +14240,7 @@ def _toolchain_contract_cupidc_ownership_inputs(
                 transform.get("output")
                 != "toolchain/build/cupidc-contracts/manifest.json"
                 or transform.get("operation") != "generate_toolchain_manifest"
-                or transform.get("tools")
-                != [
-                    "cupid_assembler",
-                    "cupid_c_compiler",
-                    "cupid_c_contract",
-                    "cupid_linker",
-                    "host_python",
-                ]
+                or transform.get("tools") != TOOLCHAIN_MANIFEST_BUILD_TOOLS
             ):
                 continue
             inputs = transform.get("inputs")
@@ -14272,14 +14271,7 @@ def _toolchain_contract_cupidasm_ownership_inputs(
                 transform.get("output")
                 != "toolchain/build/cupidc-contracts/manifest.json"
                 or transform.get("operation") != "generate_toolchain_manifest"
-                or transform.get("tools")
-                != [
-                    "cupid_assembler",
-                    "cupid_c_compiler",
-                    "cupid_c_contract",
-                    "cupid_linker",
-                    "host_python",
-                ]
+                or transform.get("tools") != TOOLCHAIN_MANIFEST_BUILD_TOOLS
             ):
                 continue
             found_manifest = True
@@ -15627,17 +15619,10 @@ def _c_preprocessor_active_cases_manifest(
                 directory == "toolchain"
                 and output == "toolchain/build/cupidc-contracts/manifest.json"
             ):
-                expected_tools = [
-                    "cupid_assembler",
-                    "cupid_c_compiler",
-                    "cupid_c_contract",
-                    "cupid_linker",
-                    "host_python",
-                ]
                 inputs = transform.get("inputs")
                 if (
                     operation != "generate_toolchain_manifest"
-                    or tools != expected_tools
+                    or tools != TOOLCHAIN_MANIFEST_BUILD_TOOLS
                     or not isinstance(inputs, list)
                     or not all(isinstance(path, str) for path in inputs)
                 ):
@@ -15669,7 +15654,9 @@ def _c_preprocessor_active_cases_manifest(
                     closure_roots,
                     expected_closure,
                 )
-                required_inputs = set(TOOLCHAIN_CONTRACT_LINUX_INPUTS) | {
+                required_inputs = {
+                    *TOOLCHAIN_CONTRACT_LINUX_INPUTS,
+                    *TOOLCHAIN_MANIFEST_WINDOWS_SEED_INPUTS,
                     "link.ld",
                     "toolchain/hosted/i386-linux/start.asm",
                     "toolchain/hosted/i386-windows/start.asm",

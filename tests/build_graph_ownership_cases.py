@@ -192,6 +192,7 @@ class BuildOwnershipCases:
             transform["tools"],
             [
                 "cupid_assembler",
+                "cupid_builder",
                 "cupid_c_compiler",
                 "cupid_c_contract",
                 "cupid_linker",

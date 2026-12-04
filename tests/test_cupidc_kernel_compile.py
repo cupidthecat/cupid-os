@@ -501,9 +501,6 @@ class KernelCompileMakefileTests(unittest.TestCase):
                     expected_headers = {"kernel/cpu/ksyms.h", "kernel/core/types.h"}
                 else:
                     expected_headers = recursive_includes(source)
-                    if source == "kernel/usb/ehci.cc":
-                        # The installed profile still freezes this header from the old panic path.
-                        expected_headers.add("kernel/core/panic.h")
                 frozen_headers = kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES[source]
                 self.assertEqual(set(frozen_headers), expected_headers, source)
                 self.assertEqual(len(frozen_headers), len(expected_headers), source)

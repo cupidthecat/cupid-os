@@ -1210,6 +1210,74 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
             arguments, capture_output=True, text=True, timeout=60,
         )
 
+    def publish_sdk(self, candidate, output, backup):
+        platform = "i386-windows" if os.name == "nt" else "i386-linux"
+        filename = "cupidbuild.exe" if os.name == "nt" else "cupidbuild.elf"
+        program = self.program
+        if not self.uses_cupidbuild:
+            program = REPO_ROOT / "bootstrap/seeds" / platform / filename
+        return subprocess.run(
+            (program, "publish-sdk", "--root", self.root,
+             "--candidate", candidate.relative_to(self.root).as_posix(),
+             "--output", output.relative_to(self.root).as_posix(),
+             "--backup", backup.relative_to(self.root).as_posix(),
+             "--seed-release", self.release.as_posix(), "--retire-backup"),
+            capture_output=True, text=True, timeout=60,
+        )
+
+    def sdk_publication_paths(self):
+        parent = self.root / "SDK publication"
+        candidate = parent / ".cupidc-contracts-build-fixture" / "publication"
+        output = parent / "cupidc-contracts"
+        backup = parent / ".cupidc-contracts.backup-1"
+        shutil.copytree(self.output, candidate)
+        return candidate, output, backup
+
+    def test_cupidbuild_installs_and_replaces_a_verified_sdk(self):
+        candidate, output, backup = self.sdk_publication_paths()
+        expected = {path.name: path.read_bytes() for path in candidate.iterdir()}
+        verification = self.check_live()
+        self.assertEqual((verification.returncode, verification.stderr), (0, ""))
+        for previous_schema in (None, "cupid.toolchain-contracts.v2", "cupid.toolchain-contracts.v3"):
+            with self.subTest(previous_schema=previous_schema):
+                if previous_schema is not None:
+                    shutil.copytree(self.output, candidate)
+                if previous_schema == "cupid.toolchain-contracts.v2":
+                    legacy = {"schema": previous_schema, "artifacts": self.manifest["artifacts"]}
+                    (output / "manifest.json").write_text(json.dumps(legacy), encoding="ascii")
+                result = self.publish_sdk(candidate, output, backup)
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertEqual(result.stdout, verification.stdout)
+                self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, expected)
+                self.assertFalse(candidate.exists())
+                self.assertFalse(backup.exists())
+
+    def test_cupidbuild_preserves_sdk_on_invalid_candidate_or_occupied_backup(self):
+        candidate, output, backup = self.sdk_publication_paths()
+        shutil.copytree(self.output, output)
+        artifact = candidate / "cupidc-runtime-contract.elf"
+        original = artifact.read_bytes()
+        corrupted = bytes([original[0] ^ 1]) + original[1:]
+        previous = {path.name: path.read_bytes() for path in output.iterdir()}
+        artifact.write_bytes(corrupted)
+        result = self.publish_sdk(candidate, output, backup)
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("artifact observation differs", result.stderr)
+        self.assertEqual(artifact.read_bytes(), corrupted)
+        self.assertFalse(backup.exists())
+        self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, previous)
+
+        artifact.write_bytes(original)
+        backup.mkdir()
+        sentinel = backup / "existing"
+        sentinel.write_bytes(b"preserve")
+        result = self.publish_sdk(candidate, output, backup)
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("SDK backup path is occupied", result.stderr)
+        self.assertEqual(sentinel.read_bytes(), b"preserve")
+        self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, previous)
+        self.assertEqual({path.name: path.read_bytes() for path in candidate.iterdir()}, previous)
+
     def test_checks_the_live_sdk_without_a_file_observation_request(self):
         result = self.check_live()
         self.assertEqual((result.returncode, result.stderr), (0, ""))

@@ -14,10 +14,10 @@ make
 make -C user
 ```
 
-GNU Make schedules the build graph. CupidBuild owns 455 of its 456 steps.
-It publishes the OS disk. For the hosted SDK, it bundles the contract
-sources, builds the contracts, runs the runtime check and verifies the
-published SDK. Python coordinates SDK publication.
+GNU Make schedules the build graph. CupidBuild participates in all 456 steps.
+It publishes the OS disk and the hosted SDK. It bundles the SDK sources,
+builds and runs the contracts and checks the installed files. Python
+schedules the hosted SDK rebuild and compares the fixed-point evidence.
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 
 The [toolchain reference](Cupid-Toolchain-Reference) shows how to compile,
@@ -51,6 +51,7 @@ Use the manifest for the host that will execute the command.
 | `generate-profile-manifest`, `publish-iso-fixture` | Frozen Doom input profile and test ISO publication |
 | `verify-artifact-sizes`, `verify-user-abi` | Artifact policy and the user syscall table |
 | `verify-sdk` | Hosted SDK artifacts, checkout inputs and reviewed seed |
+| `publish-sdk` | Verified SDK installation, rollback and backup retirement |
 | `run` | Checked invocation of CupidC, CupidObj or CupidLD |
 
 The source and output paths for normal transform commands follow their declared

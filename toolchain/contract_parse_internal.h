@@ -60,6 +60,15 @@ int cupid_toolchain_manifest_check_live(const char *root, const char *publicatio
                                         const char *release,
                                         cupid_toolchain_manifest_result_t *result,
                                         char *error, size_t error_capacity);
+struct cupidbuild_host_observer;
+/* Verify the installed artifact inventory of an older SDK before replacement. */
+int cupid_toolchain_manifest_check_previous(struct cupidbuild_host_observer *observer,
+                                            const char *publication, char *error,
+                                            size_t error_capacity);
+/* Return 1 after installation, 2 if requested retirement leaves a backup, or 0 on failure. */
+int cupid_toolchain_manifest_publish_live(const char *root, const char *candidate,
+    const char *output, const char *backup, const char *release, int retire_backup,
+    cupid_toolchain_manifest_result_t *result, char *error, size_t error_capacity);
 #endif
 
 extern const char *const cupid_contract_seed_names[SEED_ARTIFACT_COUNT];

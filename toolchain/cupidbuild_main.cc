@@ -57,6 +57,8 @@ static void cupidbuild_usage(FILE *stream) {
 #ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
                           "       cupidbuild verify-sdk --root ROOT --output DIRECTORY "
                           "[--seed-release RELEASE]\n"
+                          "       cupidbuild publish-sdk --root ROOT --candidate DIRECTORY "
+                          "--output DIRECTORY --backup DIRECTORY [--seed-release RELEASE] [--retire-backup]\n"
 #endif
                           "       cupidbuild publish-iso-fixture --root ROOT --manifest MANIFEST "
                           "--fixtures DIRECTORY --output OUTPUT --linux-manifest MANIFEST "
@@ -266,10 +268,15 @@ static int cupidbuild_user_abi_command(int argc, char **argv) {
 }
 
 #ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
-static int cupidbuild_sdk_command(int argc, char **argv) {
+static int cupidbuild_sdk_command(int argc, char **argv, int publish) {
     const char *root = NULL;
     const char *output = NULL;
     const char *release = NULL;
+    const char *candidate = NULL;
+    const char *backup = NULL;
+    const char *failure = publish ? "Cupid SDK publication failed. "
+                                  : "Cupid SDK verification failed: ";
+    int retire_backup = 0;
     cupid_toolchain_manifest_result_t result;
     char error[512];
     char report[CUPID_TOOLCHAIN_MANIFEST_REPORT_BYTES];
@@ -280,23 +287,40 @@ static int cupidbuild_sdk_command(int argc, char **argv) {
             found = cupidbuild_take_value(argc, argv, &index, "--output", &output);
         if (found == 0)
             found = cupidbuild_take_value(argc, argv, &index, "--seed-release", &release);
+        if (found == 0 && publish)
+            found = cupidbuild_take_value(argc, argv, &index, "--candidate", &candidate);
+        if (found == 0 && publish)
+            found = cupidbuild_take_value(argc, argv, &index, "--backup", &backup);
+        if (found == 0 && publish && !retire_backup && strcmp(argv[index], "--retire-backup") == 0) {
+            retire_backup = 1;
+            found = 1;
+        }
         if (found != 1) {
             cupidbuild_usage(stderr);
             return 2;
         }
     }
     if (root == NULL || root[0] == '\0' || output == NULL || output[0] == '\0' ||
-        (release != NULL && release[0] == '\0')) {
+        (release != NULL && release[0] == '\0') ||
+        (publish && (candidate == NULL || candidate[0] == '\0' ||
+                     backup == NULL || backup[0] == '\0'))) {
         cupidbuild_usage(stderr);
         return 2;
     }
-    if (!cupid_toolchain_manifest_check_live(root, output, release, &result, error, sizeof(error))) {
-        (void)fprintf(stderr, "Cupid SDK verification failed: %s\n", error);
+    int ok = publish ? cupid_toolchain_manifest_publish_live(root, candidate, output, backup, release,
+                                                             retire_backup, &result, error, sizeof(error))
+                     : cupid_toolchain_manifest_check_live(root, output, release, &result, error,
+                                                            sizeof(error));
+    if (!ok) {
+        (void)fprintf(stderr, "%s%s\n", failure, error);
         return 1;
+    }
+    if (ok == 2) {
+        (void)fprintf(stderr, "%s\n", error);
     }
     if (!cupid_toolchain_manifest_format_report(&result, report, sizeof(report)) ||
         fputs(report, stdout) < 0 || fflush(stdout) != 0) {
-        (void)fprintf(stderr, "Cupid SDK verification failed: cannot write report\n");
+        (void)fprintf(stderr, "%scannot write report\n", failure);
         return 1;
     }
     return 0;
@@ -346,7 +370,9 @@ int main(int argc, char **argv) {
         return cupidbuild_user_abi_command(argc, argv);
 #ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
     if (argc >= 2 && strcmp(argv[1], "verify-sdk") == 0)
-        return cupidbuild_sdk_command(argc, argv);
+        return cupidbuild_sdk_command(argc, argv, 0);
+    if (argc >= 2 && strcmp(argv[1], "publish-sdk") == 0)
+        return cupidbuild_sdk_command(argc, argv, 1);
 #endif
     if (argc >= 2 && strcmp(argv[1], "publish-iso-fixture") == 0)
         return cupidbuild_iso_command(argc, argv);

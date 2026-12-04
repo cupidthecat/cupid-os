@@ -1041,7 +1041,7 @@ class DirectiveInventoryCases:
                 ACTIVE_BUILD_MANIFEST.read_text(encoding="utf-8")
             )
             contract = generated["contracts"]["c_preprocessor_line_directives"]
-            self.assertEqual(contract["source_files"], 794)
+            self.assertEqual(contract["source_files"], 795)
             self.assertEqual(contract["named_line_occurrences"], 0)
             self.assertEqual(contract["direct_line_occurrences"], 0)
             self.assertEqual(contract["pp_token_line_occurrences"], 0)
@@ -1418,9 +1418,9 @@ class DirectiveInventoryCases:
             contract = json.loads(output.read_text(encoding="utf-8"))[
                 "contracts"
             ]["c_preprocessor_conditionals"]
-            self.assertEqual(contract["if_occurrences"], 493)
-            self.assertEqual(contract["elif_occurrences"], 28)
-            self.assertEqual(contract["expression_occurrences"], 521)
+            self.assertEqual(contract["if_occurrences"], 507)
+            self.assertEqual(contract["elif_occurrences"], 29)
+            self.assertEqual(contract["expression_occurrences"], 536)
             self.assertEqual(contract["unique_expressions"], 64)
             self.assertEqual(contract["directive_expression_pairs"], 67)
             executable_contract = CUPIDC_PP_CONTRACT.with_name(

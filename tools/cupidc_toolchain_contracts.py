@@ -7,9 +7,11 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import struct
@@ -2316,15 +2318,91 @@ def _require_behavior_request_live(request):
             raise ContractError(f"behavior release changed before publication: {error}") from error
 
 
-def _verify_prepared_sdk(
-    root: Path, publication: Path, verifier: Path, release: Path, report: dict[str, object],
-) -> None:
-    observed = _run_clean(
-        ToolRunner(root), verifier,
-        ("verify-sdk", "--root", root, "--output", publication.relative_to(root).as_posix(),
-         "--seed-release", release.relative_to(root).as_posix()),
-        "CupidBuild for the staged SDK", 180, capture_stdout=True,
+def _windows_sdk_root(root: Path) -> str | None:
+    if os.name == "nt":
+        return str(root)
+    if sys.platform != "linux" or "microsoft" not in os.uname().release.lower():
+        return None
+    translator = shutil.which("wslpath")
+    if translator is None:
+        return None
+    translation = subprocess.run(
+        (translator, "-w", root), capture_output=True, encoding="utf-8", timeout=20,
     )
+    mapped = translation.stdout.strip()
+    if translation.returncode == 0 and re.match(r"^[A-Za-z]:[\\/]", mapped):
+        return mapped
+    return None
+
+
+def _freeze_windows_sdk_publisher(root: Path, workspace: Path, behavior_request) -> Path:
+    try:
+        from tools.bootstrap_stage_release import capture_seed_behavior_release
+    except ModuleNotFoundError:
+        from bootstrap_stage_release import capture_seed_behavior_release
+    windows = verify_seed_inputs(root / "bootstrap/seeds/i386-windows/manifest.json")
+    paired = capture_seed_behavior_release(behavior_request.path, behavior_request.linux_seed, windows)
+    if paired.payload != behavior_request.payload:
+        raise ContractError("the reviewed release changed before SDK publication")
+    contents = dict(windows.artifact_bytes)["cupidbuild"]
+    release = json.loads(paired.payload)
+    approved = next(row for row in release["artifacts"]
+                    if row["format"] == "pe32" and row["name"] == "cupidbuild")
+    if (len(contents), hashlib.sha256(contents).hexdigest()) != (approved["size"], approved["sha256"]):
+        raise ContractError("the Windows SDK publisher differs from the reviewed seed")
+    executable = workspace / "publish-sdk.exe"
+    with executable.open("xb") as stream:
+        stream.write(contents)
+    if os.name != "nt":
+        executable.chmod(0o700)
+    return executable
+
+
+def _publish_prepared_sdk(root: Path, publication: Path, output: Path,
+                          verifier: Path, behavior_request, report: dict[str, object]) -> bool:
+    backup = output.with_name(f".{output.name}.backup-{os.getpid()}").relative_to(root).as_posix()
+    try:
+        windows_root = _windows_sdk_root(root)
+        publisher = verifier
+        if windows_root is not None:
+            publisher = _freeze_windows_sdk_publisher(root, publication.parent, behavior_request)
+        arguments = ("publish-sdk", "--root", windows_root or root,
+                     "--candidate", publication.relative_to(root).as_posix(),
+                     "--output", output.relative_to(root).as_posix(), "--backup", backup,
+                     "--seed-release", behavior_request.path.relative_to(root).as_posix(),
+                     "--retire-backup")
+        if windows_root is not None and os.name != "nt":
+            try:
+                execution = subprocess.run((publisher, *arguments), cwd=root, text=True,
+                                           capture_output=True, timeout=360)
+            except OSError as error:
+                if error.errno not in (errno.ENOEXEC, errno.ENOSYS):
+                    raise
+                observed = _run_clean(
+                    ToolRunner(root), verifier,
+                    ("verify-sdk", "--root", root, "--output", publication.relative_to(root).as_posix(),
+                     "--seed-release", behavior_request.path.relative_to(root).as_posix()),
+                    "CupidBuild for the staged SDK", 180, capture_stdout=True,
+                )
+                _require_sdk_verification_report(observed, report)
+                publish_directory(publication, output, _expected_artifact_names() + ("manifest.json",),
+                                  root, behavior_request=behavior_request)
+                return False
+        else:
+            execution = ToolRunner(root).run(publisher, arguments, 360)
+    except (BootstrapError, OSError, subprocess.TimeoutExpired) as error:
+        raise ContractError(f"CupidBuild SDK publication could not run: {error}") from error
+    diagnostic = execution.stderr.strip()
+    backup_warning = f"Cupid SDK backup remains at {backup}"
+    if execution.returncode != 0 or (diagnostic and diagnostic != backup_warning):
+        raise ContractError(f"CupidBuild SDK publication failed: {diagnostic or execution.returncode}")
+    if diagnostic:
+        print(diagnostic, file=sys.stderr, flush=True)
+    _require_sdk_verification_report(execution.stdout, report)
+    return True
+
+
+def _require_sdk_verification_report(observed: str, report: dict[str, object]) -> None:
     artifacts = report["artifacts"]
     expected = {
         "artifact_count": len(artifacts),
@@ -2336,9 +2414,9 @@ def _verify_prepared_sdk(
     try:
         actual = json.loads(observed)
     except ValueError as error:
-        raise ContractError("CupidBuild returned an invalid staged SDK report") from error
+        raise ContractError("CupidBuild returned an invalid SDK publication report") from error
     if actual != expected:
-        raise ContractError("CupidBuild verified a different staged SDK")
+        raise ContractError("CupidBuild verified a different SDK cohort")
 
 
 def build_contracts(
@@ -2601,22 +2679,24 @@ def build_contracts(
         _require_inputs_unchanged(root, snapshot)
         report_path = publication / "manifest.json"
         report_path.write_bytes(authored_report)
+        _require_behavior_publication_tools(report, behavior_request)
+        _require_behavior_request_live(behavior_request)
         if include_sdk_verifier and behavior_request is not None:
-            _verify_prepared_sdk(
-                root, publication, bootstrap_output / CONVERGED_GENERATIONS[1] / "cupidbuild.elf",
-                behavior_request.path, report,
+            native_install = _publish_prepared_sdk(
+                root, publication, output,
+                bootstrap_output / CONVERGED_GENERATIONS[1] / "cupidbuild.elf",
+                behavior_request, report,
             )
-            _announce("CupidBuild verified the prepared SDK")
+            _announce("CupidBuild verified and installed the prepared SDK" if native_install
+                      else "CupidBuild verified the prepared SDK")
         else:
             verify_publication(publication)
             verify_publication_inputs(root, report)
-        _require_behavior_publication_tools(report, behavior_request)
-        _require_behavior_request_live(behavior_request)
-        required_names = _expected_artifact_names() + ("manifest.json",)
-        publish_directory(
-            publication, output, required_names, root,
-            **({"behavior_request": behavior_request} if behavior_request is not None else {}),
-        )
+            required_names = _expected_artifact_names() + ("manifest.json",)
+            publish_directory(
+                publication, output, required_names, root,
+                **({"behavior_request": behavior_request} if behavior_request is not None else {}),
+            )
         _announce("published the complete contract cohort")
         return report
 

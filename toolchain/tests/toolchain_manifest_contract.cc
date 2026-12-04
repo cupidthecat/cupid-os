@@ -720,7 +720,7 @@ static int manifest_input_count_valid(size_t count) {
 }
 
 static int manifest_expected_inventories_match(error_context_t *context,
-                                               const manifest_state_t *state) {
+                                               const manifest_state_t *state, int need_seed_authority) {
     size_t expected_index;
     size_t actual_index;
     int complete = manifest_complete_bootstrap(state);
@@ -760,7 +760,7 @@ static int manifest_expected_inventories_match(error_context_t *context,
             }
         }
     }
-    if ((complete || release_inputs) && !state->has_captured_seed) {
+    if (need_seed_authority && (complete || release_inputs) && !state->has_captured_seed) {
         return cupid_contract_set_error(context,
                                         "extended producer requires captured seed context");
     }
@@ -843,11 +843,11 @@ static int manifest_expected_inventories_match(error_context_t *context,
     }
     if (!cupid_contract_text_equals_literal(&state->seed_manifest_path,
                                             manifest_expected_seed_path) ||
-        (state->has_captured_seed
+        (need_seed_authority && (state->has_captured_seed
              ? cupid_contract_text_compare(&state->seed_manifest_sha256,
                                            &state->captured_seed_manifest_sha256) != 0
              : !cupid_contract_text_equals_literal(&state->seed_manifest_sha256,
-                                                   manifest_expected_seed_manifest_sha256)) ||
+                                                   manifest_expected_seed_manifest_sha256))) ||
         !cupid_contract_text_equals_literal(&state->build_plan_sha256,
                                             manifest_bootstrap_plan(state))) {
         return cupid_contract_set_error(context, "manifest bootstrap plan identity differs");
@@ -2362,7 +2362,7 @@ static int manifest_parse_fixed_point(error_context_t *context, json_reader_t *r
     return 1;
 }
 
-static int manifest_parse(error_context_t *context, byte_slice_t source, manifest_state_t *state) {
+static int manifest_parse(error_context_t *context, byte_slice_t source, manifest_state_t *state, int need_seed_authority) {
     json_reader_t reader = {source.bytes, source.size, 0u};
     unsigned int fields = 0u;
     if (!cupid_contract_json_take(context, &reader, (unsigned char)'{')) {
@@ -2444,7 +2444,7 @@ static int manifest_parse(error_context_t *context, byte_slice_t source, manifes
         return cupid_contract_set_error(context, "manifest input count differs from its inventory");
     }
     if (!manifest_bootstrap_count_valid(state->bootstrap_file_count) ||
-        !manifest_expected_inventories_match(context, state)) {
+        !manifest_expected_inventories_match(context, state, need_seed_authority)) {
         return 0;
     }
     if (state->declared_bootstrap_c_object_count !=
@@ -2487,7 +2487,7 @@ static int manifest_validate_request(error_context_t *context, const unsigned ch
     if (!cupid_contract_binary_read_slice(context, &reader, &manifest_source)) {
         return 0;
     }
-    if (!manifest_parse(context, manifest_source, state) ||
+    if (!manifest_parse(context, manifest_source, state, 1) ||
         !cupid_contract_binary_read_u32(context, &reader, &observation_count)) {
         return 0;
     }
@@ -2751,6 +2751,133 @@ static int manifest_live_file(error_context_t *context, cupidbuild_host_observer
     return 1;
 }
 
+static int manifest_parse_previous_v2(error_context_t *context, byte_slice_t source,
+                                      manifest_state_t *state) {
+    json_reader_t reader = {source.bytes, source.size, 0u};
+    unsigned int fields = 0u;
+    if (!cupid_contract_json_take(context, &reader, (unsigned char)'{')) {
+        return 0;
+    }
+    for (;;) {
+        text_t key = {NULL, 0u};
+        unsigned int field = 0u;
+        int ok = cupid_contract_json_parse_string(context, &reader, &key) &&
+                 cupid_contract_json_take(context, &reader, (unsigned char)':');
+        if (ok && cupid_contract_text_equals_literal(&key, "schema")) {
+            field = 1u;
+            ok = manifest_parse_string_literal(context, &reader, "cupid.toolchain-contracts.v2",
+                                               "previous Toolchain schema differs");
+        } else if (ok && cupid_contract_text_equals_literal(&key, "artifacts")) {
+            field = 2u;
+            ok = manifest_parse_artifacts(context, &reader, state);
+        } else if (ok) {
+            ok = cupid_contract_json_skip_value(context, &reader, 1u);
+        }
+        cupid_contract_text_release(&key);
+        if (!ok) {
+            return 0;
+        }
+        if ((fields & field) != 0u) {
+            return cupid_contract_set_error(context, "previous Toolchain field is duplicated");
+        }
+        fields |= field;
+        cupid_contract_json_skip_space(&reader);
+        if (reader.position < reader.size && reader.bytes[reader.position] == (unsigned char)'}') {
+            reader.position++;
+            break;
+        }
+        if (!cupid_contract_json_take(context, &reader, (unsigned char)',')) {
+            return 0;
+        }
+    }
+    if (fields != 3u) {
+        return cupid_contract_set_error(context, "previous Toolchain metadata is incomplete");
+    }
+    return cupid_contract_json_finish(context, &reader);
+}
+
+static int manifest_parse_previous(error_context_t *context, byte_slice_t source,
+                                   manifest_state_t *state) {
+    error_context_t current = {NULL, 0u, 0};
+    if (manifest_parse(&current, source, state, 0)) {
+        return 1;
+    }
+    manifest_state_release(state);
+    (void)memset(state, 0, sizeof(*state));
+    return manifest_parse_previous_v2(context, source, state);
+}
+
+static int manifest_live_publication(error_context_t *context,
+                                     cupidbuild_host_observer_t *observer,
+                                     const char *publication, unsigned char **manifest,
+                                     uint64_t *manifest_size) {
+    const char *members[MANIFEST_ARTIFACT_COUNT + 1u];
+    char path[MANIFEST_LIVE_PATH_SIZE];
+    size_t index;
+    for (index = 0u; index < MANIFEST_ARTIFACT_COUNT; index++) {
+        members[index] = manifest_artifact_names[index];
+    }
+    members[MANIFEST_ARTIFACT_COUNT] = "manifest.json";
+    if (!cupidbuild_host_observer_directory(observer, publication, members,
+                                             MANIFEST_ARTIFACT_COUNT + 1u)) {
+        return cupid_contract_set_error(context, "live Toolchain publication membership differs");
+    }
+    if (!manifest_live_join(context, publication, "manifest.json", path)) {
+        return 0;
+    }
+    if (!cupidbuild_host_observer_file(observer, path, MANIFEST_LIVE_METADATA_LIMIT,
+                                       manifest, manifest_size)) {
+        return cupid_contract_set_error(context, cupidbuild_host_observer_error(observer));
+    }
+    return 1;
+}
+
+static int manifest_live_artifacts(error_context_t *context, cupidbuild_host_observer_t *observer,
+                                   const char *publication, const manifest_state_t *state) {
+    size_t index;
+    for (index = 0u; index < state->artifact_count; index++) {
+        const manifest_artifact_t *file = &state->artifacts[index];
+        char path[MANIFEST_LIVE_PATH_SIZE];
+        if (!manifest_live_join(context, publication, (const char *)file->path.bytes, path) ||
+            !manifest_live_file(context, observer, path, file->size, &file->sha256,
+                                "artifact observation differs from the manifest")) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* A previous cohort may predate the current sources. It only authorizes
+   replacement once its own manifest and every member have been retained. */
+int cupid_toolchain_manifest_check_previous(cupidbuild_host_observer_t *observer,
+                                            const char *publication, char *error,
+                                            size_t error_capacity) {
+    error_context_t context = {error, error_capacity, 0};
+    manifest_state_t state;
+    unsigned char *manifest = NULL;
+    uint64_t manifest_size;
+    int ok = 0;
+    if (error != NULL && error_capacity != 0u) {
+        error[0] = '\0';
+    }
+    if (observer == NULL || publication == NULL ||
+        !cupid_contract_logical_path_valid((const unsigned char *)publication, strlen(publication))) {
+        return cupid_contract_set_error(&context, "previous Toolchain check arguments are invalid");
+    }
+    (void)memset(&state, 0, sizeof(state));
+    if (manifest_live_publication(&context, observer, publication, &manifest, &manifest_size)) {
+        byte_slice_t source = {manifest, (size_t)manifest_size};
+        ok = manifest_parse_previous(&context, source, &state) &&
+             manifest_live_artifacts(&context, observer, publication, &state);
+    }
+    if (ok && !cupidbuild_host_observer_require_unchanged(observer)) {
+        ok = cupid_contract_set_error(&context, cupidbuild_host_observer_error(observer));
+    }
+    free(manifest);
+    manifest_state_release(&state);
+    return ok;
+}
+
 static const manifest_artifact_t *manifest_live_find_file(const manifest_artifact_t *files,
                                                            size_t count, const char *path) {
     size_t index;
@@ -2911,14 +3038,8 @@ static int manifest_live_seed(error_context_t *context, cupidbuild_host_observer
 static int manifest_live_observe(error_context_t *context, cupidbuild_host_observer_t *observer,
                                  const char *publication, const manifest_state_t *state) {
     size_t index;
-    for (index = 0u; index < state->artifact_count; index++) {
-        const manifest_artifact_t *file = &state->artifacts[index];
-        char path[MANIFEST_LIVE_PATH_SIZE];
-        if (!manifest_live_join(context, publication, (const char *)file->path.bytes, path) ||
-            !manifest_live_file(context, observer, path, file->size, &file->sha256,
-                                "artifact observation differs from the manifest")) {
-            return 0;
-        }
+    if (!manifest_live_artifacts(context, observer, publication, state)) {
+        return 0;
     }
     for (index = 0u; index < state->input_count; index++) {
         const manifest_input_t *file = &state->inputs[index];
@@ -2944,19 +3065,15 @@ static int manifest_live_observe(error_context_t *context, cupidbuild_host_obser
     return 1;
 }
 
-int cupid_toolchain_manifest_check_live(const char *root, const char *publication,
-                                        const char *release,
-                                        cupid_toolchain_manifest_result_t *result,
-                                        char *error, size_t error_capacity) {
+static int manifest_check_live(const char *root, const char *publication, const char *release,
+                               cupid_toolchain_manifest_result_t *result,
+                               char *error, size_t error_capacity, unsigned char *digest) {
     error_context_t context = {error, error_capacity, 0};
     cupidbuild_host_observer_t *observer = NULL;
     manifest_state_t state;
     cupid_seed_manifest_result_t seed;
-    const char *members[MANIFEST_ARTIFACT_COUNT + 1u];
     unsigned char *manifest = NULL;
     uint64_t manifest_size;
-    char path[MANIFEST_LIVE_PATH_SIZE];
-    size_t index;
     int ok = 0;
     if (!manifest_begin_check(&context, result)) {
         return 0;
@@ -2974,32 +3091,29 @@ int cupid_toolchain_manifest_check_live(const char *root, const char *publicatio
         (void)cupid_contract_set_error(&context, "cannot retain the live Toolchain repository");
         goto cleanup;
     }
-    for (index = 0u; index < MANIFEST_ARTIFACT_COUNT; index++) {
-        members[index] = manifest_artifact_names[index];
-    }
-    members[MANIFEST_ARTIFACT_COUNT] = "manifest.json";
-    if (!cupidbuild_host_observer_directory(observer, publication, members,
-                                             MANIFEST_ARTIFACT_COUNT + 1u)) {
-        (void)cupid_contract_set_error(&context, "live Toolchain publication membership differs");
-        goto cleanup;
-    }
-    if (!manifest_live_join(&context, publication, "manifest.json", path)) {
-        goto cleanup;
-    }
-    if (!cupidbuild_host_observer_file(observer, path, MANIFEST_LIVE_METADATA_LIMIT,
-                                        &manifest, &manifest_size)) {
-        (void)cupid_contract_set_error(&context, cupidbuild_host_observer_error(observer));
+    if (!manifest_live_publication(&context, observer, publication, &manifest, &manifest_size)) {
         goto cleanup;
     }
     {
         byte_slice_t source = {manifest, (size_t)manifest_size};
         ok = manifest_live_read_seed(&context, observer, release, &state, &seed) &&
-             manifest_parse(&context, source, &state) &&
+             manifest_parse(&context, source, &state, 1) &&
              manifest_live_source_members(&context, observer, &state, "toolchain", 0) &&
              manifest_live_source_members(&context, observer, &state, "toolchain/tests", 1) &&
              manifest_live_source_members(&context, observer, &state, "toolchain/hosted/i386-linux/include", 0) &&
              manifest_live_seed(&context, observer, &seed) &&
              manifest_live_observe(&context, observer, publication, &state);
+    }
+    if (ok && digest != NULL) {
+        char logical[MANIFEST_LIVE_PATH_SIZE];
+        cupidbuild_host_stream_observation_t observed;
+        if (manifest_live_join(&context, publication, "manifest.json", logical) &&
+            cupidbuild_host_observer_file_stream(observer, logical, MANIFEST_LIVE_METADATA_LIMIT,
+                                                  NULL, NULL, &observed)) {
+            (void)memcpy(digest, observed.sha256, 32u);
+        } else {
+            ok = cupid_contract_set_error(&context, cupidbuild_host_observer_error(observer));
+        }
     }
     if (ok && !cupidbuild_host_observer_require_unchanged(observer)) {
         ok = cupid_contract_set_error(&context, cupidbuild_host_observer_error(observer));
@@ -3015,6 +3129,254 @@ cleanup:
     manifest_state_release(&state);
     return ok;
 }
+
+int cupid_toolchain_manifest_check_live(const char *root, const char *publication,
+                                        const char *release,
+                                        cupid_toolchain_manifest_result_t *result,
+                                        char *error, size_t error_capacity) {
+    return manifest_check_live(root, publication, release, result, error, error_capacity, NULL);
+}
+
+static int manifest_sdk_publication_paths(error_context_t *context, const char *candidate,
+                                           const char *output, const char *backup,
+                                           char lock[MANIFEST_LIVE_PATH_SIZE]) {
+    static const char stage_prefix[] = "/.cupidc-contracts-build-";
+    static const char backup_prefix[] = "/.cupidc-contracts.backup-";
+    const char *output_leaf;
+    const char *stage_leaf;
+    const char *backup_id;
+    size_t parent_size;
+    if (candidate == NULL || output == NULL || backup == NULL ||
+        !cupid_contract_logical_path_valid((const unsigned char *)candidate, strlen(candidate)) ||
+        !cupid_contract_logical_path_valid((const unsigned char *)output, strlen(output)) ||
+        !cupid_contract_logical_path_valid((const unsigned char *)backup, strlen(backup))) {
+        return cupid_contract_set_error(context, "SDK publication needs normalized relative directories");
+    }
+    output_leaf = strrchr(output, '/');
+    if (output_leaf == NULL || strcmp(output_leaf + 1, "cupidc-contracts") != 0) {
+        return cupid_contract_set_error(context, "SDK output must be a cupidc-contracts directory");
+    }
+    parent_size = (size_t)(output_leaf - output);
+    if (parent_size + sizeof("/.sdk-publication") > MANIFEST_LIVE_PATH_SIZE ||
+        strncmp(candidate, output, parent_size) != 0 ||
+        strncmp(backup, output, parent_size) != 0 ||
+        strncmp(candidate + parent_size, stage_prefix, sizeof(stage_prefix) - 1u) != 0 ||
+        strncmp(backup + parent_size, backup_prefix, sizeof(backup_prefix) - 1u) != 0) {
+        return cupid_contract_set_error(context, "SDK staging and backup must belong to the output parent");
+    }
+    stage_leaf = strchr(candidate + parent_size + sizeof(stage_prefix) - 1u, '/');
+    backup_id = backup + parent_size + sizeof(backup_prefix) - 1u;
+    if (stage_leaf == NULL || stage_leaf == candidate + parent_size + sizeof(stage_prefix) - 1u ||
+        strcmp(stage_leaf + 1, "publication") != 0 || *backup_id == '\0') {
+        return cupid_contract_set_error(context, "SDK candidate or backup name is invalid");
+    }
+    while (*backup_id >= '0' && *backup_id <= '9') {
+        backup_id++;
+    }
+    if (*backup_id != '\0') {
+        return cupid_contract_set_error(context, "SDK backup name is invalid");
+    }
+    (void)memcpy(lock, output, parent_size);
+    (void)strcpy(lock + parent_size, "/.sdk-publication");
+    return 1;
+}
+
+static int manifest_sdk_backup_is_absent(error_context_t *context, const char *root,
+                                          const char *backup) {
+    cupidbuild_host_observer_t *observer = NULL;
+    cupidbuild_host_entry_kind_t kind = CUPIDBUILD_ENTRY_NONE;
+    int ok = cupidbuild_host_observer_open(root, &observer) &&
+             cupidbuild_host_observer_path_kind(observer, backup, &kind) &&
+             kind == CUPIDBUILD_ENTRY_NONE && cupidbuild_host_observer_require_unchanged(observer);
+    if (!cupidbuild_host_observer_close(observer) || !ok) {
+        return cupid_contract_set_error(context, "SDK backup path is occupied or cannot be observed");
+    }
+    return 1;
+}
+
+static int manifest_sdk_previous(error_context_t *context, const char *root, const char *publication,
+                                  int allow_absent, int *present, unsigned char digest[32]) {
+    char logical[MANIFEST_LIVE_PATH_SIZE];
+    char diagnostic[512];
+    cupidbuild_host_observer_t *observer = NULL;
+    cupidbuild_host_entry_kind_t kind = CUPIDBUILD_ENTRY_NONE;
+    cupidbuild_host_stream_observation_t manifest;
+    int ok = 0;
+    *present = 0;
+    if (cupidbuild_host_observer_open(root, &observer) &&
+        cupidbuild_host_observer_path_kind(observer, publication, &kind)) {
+        if (kind == CUPIDBUILD_ENTRY_NONE && allow_absent) {
+            ok = cupidbuild_host_observer_require_unchanged(observer);
+        } else if (kind == CUPIDBUILD_ENTRY_DIRECTORY &&
+                   manifest_live_join(context, publication, "manifest.json", logical)) {
+            if (!cupid_toolchain_manifest_check_previous(observer, publication, diagnostic,
+                                                          sizeof(diagnostic))) {
+                (void)cupid_contract_set_error(context, diagnostic);
+            } else if (cupidbuild_host_observer_file_stream(observer, logical,
+                           MANIFEST_LIVE_METADATA_LIMIT, NULL, NULL, &manifest) &&
+                       cupidbuild_host_observer_require_unchanged(observer)) {
+                (void)memcpy(digest, manifest.sha256, 32u);
+                *present = 1;
+                ok = 1;
+            }
+        }
+    }
+    if (!cupidbuild_host_observer_close(observer) || !ok) {
+        return cupid_contract_set_error(context, "cannot verify the previous SDK cohort");
+    }
+    return 1;
+}
+
+static int manifest_sdk_candidate(error_context_t *context, const char *root, const char *candidate,
+                                  const char *release, cupid_toolchain_manifest_result_t *result,
+                                  unsigned char digest[32]) {
+    char diagnostic[512];
+    return manifest_check_live(root, candidate, release, result, diagnostic, sizeof(diagnostic),
+                               digest) ||
+           cupid_contract_set_error(context, diagnostic);
+}
+
+static int manifest_sdk_retire(error_context_t *context, const char *root, const char *backup,
+                              cupidbuild_host_transaction_t *guard,
+                              const cupidbuild_host_directory_identity_t *identity,
+                              const unsigned char expected[32]) {
+    cupidbuild_host_directory_member_t members[MANIFEST_ARTIFACT_COUNT + 1u];
+    cupidbuild_host_observer_t *observer = NULL;
+    cupidbuild_host_stream_observation_t observed;
+    manifest_state_t state;
+    unsigned char *manifest = NULL;
+    uint64_t size;
+    char path[MANIFEST_LIVE_PATH_SIZE];
+    int ok = 0;
+    (void)memset(&state, 0, sizeof(state));
+    if (cupidbuild_host_observer_open(root, &observer) &&
+        manifest_live_publication(context, observer, backup, &manifest, &size) &&
+        manifest_live_join(context, backup, "manifest.json", path) &&
+        cupidbuild_host_observer_file_stream(observer, path, size, NULL, NULL, &observed) &&
+        memcmp(observed.sha256, expected, sizeof(observed.sha256)) == 0) {
+        byte_slice_t source = {manifest, (size_t)size};
+        ok = manifest_parse_previous(context, source, &state) &&
+             cupidbuild_host_observer_require_unchanged(observer);
+    }
+    if (!cupidbuild_host_observer_close(observer)) {
+        ok = 0;
+    }
+    if (ok) {
+        size_t index;
+        for (index = 0u; index < state.artifact_count; index++) {
+            const manifest_artifact_t *artifact = &state.artifacts[index];
+            size_t byte;
+            members[index].name = (const char *)artifact->path.bytes;
+            members[index].size = artifact->size;
+            for (byte = 0u; byte < 32u; byte++) {
+                int high = cupid_contract_hex_value(artifact->sha256.bytes[byte * 2u]);
+                int low = cupid_contract_hex_value(artifact->sha256.bytes[byte * 2u + 1u]);
+                members[index].sha256[byte] = (unsigned char)((high << 4) | low);
+            }
+        }
+        members[index].name = "manifest.json";
+        members[index].size = size;
+        (void)memcpy(members[index].sha256, expected, 32u);
+        ok = cupidbuild_host_retire_publication_directory(guard, backup, identity, members,
+                                                         state.artifact_count + 1u);
+    }
+    free(manifest);
+    manifest_state_release(&state);
+    return ok;
+}
+
+int cupid_toolchain_manifest_publish_live(const char *root, const char *candidate,
+    const char *output, const char *backup, const char *release, int retire_backup,
+    cupid_toolchain_manifest_result_t *result, char *error, size_t error_capacity) {
+    error_context_t context = {error, error_capacity, 0};
+    cupidbuild_host_transaction_t *guard = NULL;
+    cupidbuild_host_directory_identity_t prepared, prior;
+    unsigned char previous_before[32], previous_after[32];
+    unsigned char candidate_before[32], candidate_after[32];
+    char lock[MANIFEST_LIVE_PATH_SIZE], message[512];
+    int present = 0, observed = 0, parked = 0, installed = 0, ok = 0;
+    if (error != NULL && error_capacity != 0u) {
+        error[0] = '\0';
+    }
+    if (result == NULL || root == NULL) {
+        return cupid_contract_set_error(&context, "SDK publication needs a repository root and result");
+    }
+    (void)memset(result, 0, sizeof(*result));
+    if (!manifest_sdk_publication_paths(&context, candidate, output, backup, lock)) {
+        return 0;
+    }
+    if (!cupidbuild_host_publication_transaction_open_bounded(root, lock, 1u, &guard)) {
+        (void)cupid_contract_set_error(&context, "cannot reserve the SDK publication lock");
+        goto cleanup;
+    }
+    if (!manifest_sdk_backup_is_absent(&context, root, backup) ||
+        !cupidbuild_host_publication_directory_identity(guard, candidate, &prepared) ||
+        !manifest_sdk_candidate(&context, root, candidate, release, result, candidate_before) ||
+        !manifest_sdk_previous(&context, root, output, 1, &present, previous_before)) {
+        if (!context.has_error) {
+            (void)cupid_contract_set_error(&context, "cannot retain the SDK publication directories");
+        }
+        goto cleanup;
+    }
+    if (present) {
+        cupidbuild_host_directory_move_t move;
+        if (!cupidbuild_host_publication_directory_identity(guard, output, &prior)) {
+            (void)cupid_contract_set_error(&context, "cannot retain the previous SDK directory");
+            goto cleanup;
+        }
+        move = cupidbuild_host_move_publication_directory(guard, output, backup, &prior);
+        parked = move != CUPIDBUILD_DIRECTORY_MOVE_FAILED;
+        if (move != CUPIDBUILD_DIRECTORY_MOVE_COMPLETE ||
+            !manifest_sdk_previous(&context, root, backup, 0, &observed, previous_after) ||
+            memcmp(previous_before, previous_after, sizeof(previous_before)) != 0) {
+            (void)cupid_contract_set_error(&context, "could not park the verified previous SDK");
+            goto cleanup;
+        }
+    }
+    {
+        cupidbuild_host_directory_move_t move =
+            cupidbuild_host_move_publication_directory(guard, candidate, output, &prepared);
+        installed = move != CUPIDBUILD_DIRECTORY_MOVE_FAILED;
+        if (move != CUPIDBUILD_DIRECTORY_MOVE_COMPLETE) {
+            (void)cupid_contract_set_error(&context, "could not install the prepared SDK");
+            goto cleanup;
+        }
+    }
+    if (!manifest_sdk_candidate(&context, root, output, release, result, candidate_after) ||
+        memcmp(candidate_before, candidate_after, sizeof(candidate_before)) != 0) {
+        (void)cupid_contract_set_error(&context, "the SDK manifest changed during publication");
+        goto cleanup;
+    }
+    ok = 1;
+    if (parked && retire_backup && !manifest_sdk_retire(&context, root, backup, guard, &prior,
+                                                        previous_after)) {
+        (void)snprintf(message, sizeof(message), "Cupid SDK backup remains at %s", backup);
+        (void)cupid_contract_set_error(&context, message);
+        ok = 2;
+    }
+cleanup:
+    if (!ok) {
+        int candidate_restored = !installed ||
+            cupidbuild_host_move_publication_directory(guard, output, candidate, &prepared) ==
+                CUPIDBUILD_DIRECTORY_MOVE_COMPLETE;
+        int previous_restored = !parked ||
+            cupidbuild_host_move_publication_directory(guard, backup, output, &prior) ==
+                CUPIDBUILD_DIRECTORY_MOVE_COMPLETE;
+        if (!candidate_restored || !previous_restored) {
+            (void)snprintf(message, sizeof(message), "SDK rollback could not finish. Check %s and %s.",
+                           output, backup);
+            context.has_error = 0;
+            (void)cupid_contract_set_error(&context, message);
+        }
+        (void)memset(result, 0, sizeof(*result));
+    }
+    if (!cupidbuild_host_transaction_close(guard)) {
+        (void)memset(result, 0, sizeof(*result));
+        return cupid_contract_set_error(&context, "cannot close the SDK publication guard");
+    }
+    return ok;
+}
+
 #endif
 
 int cupid_toolchain_manifest_format_report(const cupid_toolchain_manifest_result_t *result,
@@ -3460,7 +3822,7 @@ static int manifest_validate_author_request(error_context_t *context, const file
     if (reader.position != reader.size) {
         return cupid_contract_set_error(context, "manifest author request has trailing input");
     }
-    return manifest_expected_inventories_match(context, state);
+    return manifest_expected_inventories_match(context, state, 1);
 }
 
 static void manifest_write_text(const text_t *text) {

@@ -310,6 +310,7 @@ class RootGraphCases:
                     "operation": "generate_toolchain_manifest",
                     "tools": [
                         "cupid_assembler",
+                        "cupid_builder",
                         "cupid_c_compiler",
                         "cupid_c_contract",
                         "cupid_linker",
@@ -345,8 +346,8 @@ class RootGraphCases:
         transform = {
             "output": "toolchain/build/cupidc-contracts/manifest.json",
             "operation": "generate_toolchain_manifest",
-            "tools": ["cupid_assembler", "cupid_c_compiler", "cupid_c_contract",
-                      "cupid_linker", "host_python"],
+            "tools": ["cupid_assembler", "cupid_builder", "cupid_c_compiler",
+                      "cupid_c_contract", "cupid_linker", "host_python"],
             "inputs": inputs,
         }
         model = module.BuildModel(
@@ -432,6 +433,7 @@ class RootGraphCases:
                     "operation": "generate_toolchain_manifest",
                     "tools": [
                         "cupid_assembler",
+                        "cupid_builder",
                         "cupid_c_compiler",
                         "cupid_c_contract",
                         "cupid_linker",

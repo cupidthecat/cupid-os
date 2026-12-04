@@ -20,8 +20,9 @@ repository root and the SDK directory relative to it.
   cupidbuild verify-sdk --root "$PWD" --output toolchain/build/cupidc-contracts
 
 CupidBuild checks the published files, their source inputs and the
-reviewed Linux seed. It prints a JSON report on success. CupidBuild also
-bundles the SDK sources, builds the contracts and checks the i386 runtime.
+reviewed Linux seed. It prints a JSON report on success. During a rebuild,
+CupidBuild also bundles the sources, builds the contracts, runs the i386
+runtime check and installs the verified SDK. Python schedules the rebuild.
 
 >h2 Hosted tool allocator source
 The shared hosted runtime source now searches free blocks by size on Linux

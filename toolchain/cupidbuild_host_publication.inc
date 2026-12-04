@@ -834,3 +834,303 @@ const char *cupidbuild_host_error(const cupidbuild_host_transaction_t *transacti
     }
     return transaction->error;
 }
+
+#if defined(_WIN32)
+typedef HANDLE cupidbuild_directory_handle_t;
+#define CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID INVALID_HANDLE_VALUE
+#else
+typedef int cupidbuild_directory_handle_t;
+#define CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID (-1)
+#endif
+
+static int cupidbuild_host_directory_close_handle(cupidbuild_directory_handle_t handle) {
+#if defined(_WIN32)
+    return CloseHandle(handle) != 0;
+#elif defined(CUPIDBUILD_CUSTOM_LINUX)
+    return cupid_linux_syscall1(CUPIDBUILD_LINUX_SYS_CLOSE, (unsigned int)handle) == 0;
+#else
+    return close(handle) == 0;
+#endif
+}
+
+static int cupidbuild_host_directory_guard_current(cupidbuild_host_transaction_t *guard) {
+    return guard != NULL && guard->initial_output_snapshot.present == 0 &&
+           cupidbuild_host_require_public_binding(guard, &guard->initial_output_snapshot, 0);
+}
+
+static int cupidbuild_host_directory_logical_valid(const char *logical) {
+    if (!cupidbuild_host_path_is_relative_safe(logical) || strchr(logical, '\\') != NULL ||
+        strchr(logical, ':') != NULL || strstr(logical, "//") != NULL) {
+        return 0;
+    }
+    return logical[strlen(logical) - 1u] != '/';
+}
+
+static void cupidbuild_host_directory_identity_from_snapshot(
+    const cupidbuild_host_snapshot_t *snapshot, cupidbuild_host_directory_identity_t *identity) {
+    _Static_assert(sizeof(identity->identity) == sizeof(snapshot->identity),
+                   "directory observations retain the full native identity");
+    (void)memcpy(identity->identity, snapshot->identity, sizeof(identity->identity));
+}
+
+static int cupidbuild_host_directory_identity_matches(
+    const cupidbuild_host_snapshot_t *snapshot, const cupidbuild_host_directory_identity_t *expected) {
+    cupidbuild_host_directory_identity_t actual;
+    cupidbuild_host_directory_identity_from_snapshot(snapshot, &actual);
+    return memcmp(&actual, expected, sizeof(actual)) == 0;
+}
+
+#if defined(_WIN32)
+static cupidbuild_directory_handle_t cupidbuild_host_directory_open(
+    cupidbuild_host_transaction_t *guard, const char *logical) {
+    return cupidbuild_host_windows_open_relative_path_access(guard->repository_root_handle,
+        logical, 1, 0, FILE_ADD_SUBDIRECTORY | FILE_DELETE_CHILD);
+}
+
+static int cupidbuild_host_directory_snapshot_from_handle(cupidbuild_directory_handle_t directory,
+                                                           cupidbuild_host_snapshot_t *snapshot) {
+    return cupidbuild_host_windows_directory_handle_snapshot(directory, snapshot);
+}
+
+static cupidbuild_directory_handle_t cupidbuild_host_directory_open_named(
+    cupidbuild_directory_handle_t parent, const char *name, int moving) {
+    return cupidbuild_host_windows_open_relative_access_share_status(parent, name, 1, 0,
+        moving ? DELETE : 0u, FILE_SHARE_READ | FILE_SHARE_WRITE | (moving ? 0u : FILE_SHARE_DELETE),
+        NULL);
+}
+
+static int cupidbuild_host_directory_rename(cupidbuild_directory_handle_t directory,
+    cupidbuild_directory_handle_t source_parent, const char *source_name,
+    cupidbuild_directory_handle_t destination_parent, const char *destination_name) {
+    (void)source_parent;
+    (void)source_name;
+    return cupidbuild_host_windows_rename_handle(directory, destination_parent, destination_name, 0);
+}
+#else
+static cupidbuild_directory_handle_t cupidbuild_host_directory_open(
+    cupidbuild_host_transaction_t *guard, const char *logical) {
+#if defined(CUPIDBUILD_CUSTOM_LINUX)
+    return cupidbuild_linux_open_relative_path(guard->repository_root_descriptor, logical, 1);
+#else
+    return cupidbuild_native_open_relative_path(guard->repository_root_descriptor, logical, 1);
+#endif
+}
+
+static int cupidbuild_host_directory_snapshot_from_handle(cupidbuild_directory_handle_t directory,
+                                                           cupidbuild_host_snapshot_t *snapshot) {
+    return cupidbuild_host_directory_descriptor_snapshot(directory, snapshot);
+}
+
+static cupidbuild_directory_handle_t cupidbuild_host_directory_open_named(
+    cupidbuild_directory_handle_t parent, const char *name, int moving) {
+    (void)moving;
+    return cupidbuild_host_profile_parent_open_component(parent, name);
+}
+
+static int cupidbuild_host_directory_rename(cupidbuild_directory_handle_t directory,
+    cupidbuild_directory_handle_t source_parent, const char *source_name,
+    cupidbuild_directory_handle_t destination_parent, const char *destination_name) {
+    int status;
+    (void)directory;
+#if defined(CUPIDBUILD_CUSTOM_LINUX)
+    do {
+        status = cupid_linux_syscall5(CUPIDBUILD_LINUX_SYS_RENAMEAT2,
+            (unsigned int)source_parent, (unsigned int)source_name,
+            (unsigned int)destination_parent, (unsigned int)destination_name,
+            CUPIDBUILD_LINUX_RENAME_NOREPLACE);
+    } while (status == -CUPIDBUILD_LINUX_EINTR);
+#else
+    do {
+        status = renameat2(source_parent, source_name, destination_parent, destination_name,
+                           RENAME_NOREPLACE);
+    } while (status < 0 && errno == EINTR);
+#endif
+    return status == 0;
+}
+#endif
+
+static int cupidbuild_host_directory_binding_current(cupidbuild_host_transaction_t *guard,
+    const char *logical, cupidbuild_directory_handle_t retained) {
+    cupidbuild_directory_handle_t reopened = cupidbuild_host_directory_open(guard, logical);
+    cupidbuild_host_snapshot_t first, second;
+    int current = cupidbuild_host_directory_snapshot_from_handle(retained, &first) &&
+                  cupidbuild_host_directory_snapshot_from_handle(reopened, &second) &&
+                  cupidbuild_host_snapshot_identity_equal(&first, &second);
+    if (reopened != CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        current = cupidbuild_host_directory_close_handle(reopened) && current;
+    }
+    return current;
+}
+
+int cupidbuild_host_publication_directory_identity(cupidbuild_host_transaction_t *guard,
+    const char *logical, cupidbuild_host_directory_identity_t *identity) {
+    cupidbuild_host_snapshot_t snapshot;
+    cupidbuild_directory_handle_t directory;
+    int ok;
+    if (identity == NULL || !cupidbuild_host_directory_logical_valid(logical) ||
+        !cupidbuild_host_directory_guard_current(guard)) {
+        return 0;
+    }
+    directory = cupidbuild_host_directory_open(guard, logical);
+    if (directory == CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        return 0;
+    }
+    ok = cupidbuild_host_directory_snapshot_from_handle(directory, &snapshot) &&
+         cupidbuild_host_directory_binding_current(guard, logical, directory);
+    if (!cupidbuild_host_directory_close_handle(directory) || !ok) {
+        return 0;
+    }
+    cupidbuild_host_directory_identity_from_snapshot(&snapshot, identity);
+    return 1;
+}
+
+cupidbuild_host_directory_move_t cupidbuild_host_move_publication_directory(
+    cupidbuild_host_transaction_t *guard, const char *source, const char *destination,
+    const cupidbuild_host_directory_identity_t *expected) {
+    char source_path[CUPIDBUILD_HOST_PATH_BYTES], destination_path[CUPIDBUILD_HOST_PATH_BYTES];
+    char source_name[260], destination_name[260];
+    cupidbuild_host_snapshot_t snapshot;
+    cupidbuild_directory_handle_t source_parent, destination_parent;
+    cupidbuild_directory_handle_t directory = CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID;
+    cupidbuild_directory_handle_t named = CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID;
+    cupidbuild_host_directory_move_t moved = CUPIDBUILD_DIRECTORY_MOVE_FAILED;
+    if (expected == NULL || !cupidbuild_host_directory_logical_valid(source) ||
+        !cupidbuild_host_directory_logical_valid(destination) ||
+        !cupidbuild_host_parent(source_path, sizeof(source_path), source) ||
+        !cupidbuild_host_parent(destination_path, sizeof(destination_path), destination) ||
+        !cupidbuild_host_basename(source_name, sizeof(source_name), source) ||
+        !cupidbuild_host_basename(destination_name, sizeof(destination_name), destination) ||
+        !cupidbuild_host_directory_guard_current(guard)) {
+        return moved;
+    }
+    source_parent = cupidbuild_host_directory_open(guard, source_path);
+    destination_parent = cupidbuild_host_directory_open(guard, destination_path);
+    if (source_parent != CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID &&
+        destination_parent != CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        directory = cupidbuild_host_directory_open_named(source_parent, source_name, 1);
+    }
+    if (cupidbuild_host_directory_snapshot_from_handle(directory, &snapshot) &&
+        cupidbuild_host_directory_identity_matches(&snapshot, expected) &&
+        cupidbuild_host_directory_binding_current(guard, source_path, source_parent) &&
+        cupidbuild_host_directory_binding_current(guard, destination_path, destination_parent) &&
+        cupidbuild_host_directory_guard_current(guard) &&
+        cupidbuild_host_directory_rename(directory, source_parent, source_name,
+                                          destination_parent, destination_name)) {
+        moved = CUPIDBUILD_DIRECTORY_MOVE_CHANGED;
+        named = cupidbuild_host_directory_open_named(destination_parent, destination_name, 0);
+        if (cupidbuild_host_directory_snapshot_from_handle(named, &snapshot) &&
+            cupidbuild_host_directory_identity_matches(&snapshot, expected) &&
+            cupidbuild_host_directory_binding_current(guard, destination_path, destination_parent) &&
+            cupidbuild_host_directory_guard_current(guard)) {
+            moved = CUPIDBUILD_DIRECTORY_MOVE_COMPLETE;
+        }
+    }
+    if (named != CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        (void)cupidbuild_host_directory_close_handle(named);
+    }
+    if (directory != CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        (void)cupidbuild_host_directory_close_handle(directory);
+    }
+    if (destination_parent != CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        (void)cupidbuild_host_directory_close_handle(destination_parent);
+    }
+    if (source_parent != CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        (void)cupidbuild_host_directory_close_handle(source_parent);
+    }
+    return moved;
+}
+
+static int cupidbuild_host_directory_capture_member(cupidbuild_directory_handle_t directory,
+    const cupidbuild_host_directory_member_t *member, cupidbuild_host_snapshot_t *snapshot) {
+    if (!cupidbuild_host_directory_logical_valid(member->name) || strchr(member->name, '/') != NULL) {
+        return 0;
+    }
+#if defined(_WIN32)
+    if (!cupidbuild_host_windows_read_relative_regular(directory, member->name, 0, member->size,
+                                                       snapshot, NULL)) {
+#else
+    if (!cupidbuild_host_regular_snapshot_at_limit(directory, member->name, member->size,
+                                                    snapshot)) {
+#endif
+        return 0;
+    }
+    return snapshot->present != 0 && snapshot->size == member->size &&
+           memcmp(snapshot->sha256, member->sha256, sizeof(member->sha256)) == 0;
+}
+
+static int cupidbuild_host_directory_retire_member(cupidbuild_directory_handle_t directory,
+    const char *name, const cupidbuild_host_snapshot_t *expected) {
+#if defined(_WIN32)
+    HANDLE handle = cupidbuild_host_windows_open_relative_access_share_status(directory, name,
+        0, 1, DELETE, FILE_SHARE_READ, NULL);
+    cupidbuild_host_snapshot_t current;
+    if (handle == INVALID_HANDLE_VALUE) {
+        return 0;
+    }
+    if (!cupidbuild_host_windows_read_open_regular(handle, expected->size, &current, NULL) ||
+        !cupidbuild_host_snapshot_equal(&current, expected)) {
+        (void)CloseHandle(handle);
+        return 0;
+    }
+    return cupidbuild_host_windows_dispose_handle(handle);
+#else
+    return cupidbuild_host_delete_owned_regular_at(directory, name, expected);
+#endif
+}
+
+int cupidbuild_host_retire_publication_directory(cupidbuild_host_transaction_t *guard,
+    const char *logical, const cupidbuild_host_directory_identity_t *expected,
+    const cupidbuild_host_directory_member_t *members, size_t count) {
+    char parent_path[CUPIDBUILD_HOST_PATH_BYTES], name[260];
+    cupidbuild_host_snapshot_t expected_members[64];
+    cupidbuild_host_snapshot_t current;
+    cupidbuild_directory_handle_t parent, directory;
+    size_t index;
+    int ok;
+    if (expected == NULL || members == NULL || count == 0u ||
+        count > sizeof(expected_members) / sizeof(expected_members[0]) ||
+        !cupidbuild_host_directory_logical_valid(logical) ||
+        !cupidbuild_host_parent(parent_path, sizeof(parent_path), logical) ||
+        !cupidbuild_host_basename(name, sizeof(name), logical) ||
+        !cupidbuild_host_directory_guard_current(guard)) {
+        return 0;
+    }
+    parent = cupidbuild_host_directory_open(guard, parent_path);
+    if (parent == CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        return 0;
+    }
+    directory = cupidbuild_host_directory_open_named(parent, name, 1);
+    ok = cupidbuild_host_directory_snapshot_from_handle(directory, &current) &&
+         cupidbuild_host_directory_identity_matches(&current, expected);
+    for (index = 0u; ok && index < count; index++) {
+        ok = cupidbuild_host_directory_capture_member(directory, &members[index],
+                                                       &expected_members[index]);
+    }
+    for (index = 0u; ok && index < count; index++) {
+        ok = cupidbuild_host_directory_binding_current(guard, parent_path, parent) &&
+             cupidbuild_host_directory_guard_current(guard) &&
+             cupidbuild_host_directory_retire_member(directory, members[index].name,
+                                                      &expected_members[index]);
+    }
+    if (ok) {
+#if defined(_WIN32)
+        ok = cupidbuild_host_windows_dispose_handle(directory);
+        directory = CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID;
+#else
+        ok = cupidbuild_host_directory_entry_snapshot_at(parent, name, &current) &&
+             cupidbuild_host_directory_identity_matches(&current, expected);
+        if (ok) {
+#if defined(CUPIDBUILD_CUSTOM_LINUX)
+            ok = cupid_linux_syscall3(CUPIDBUILD_LINUX_SYS_UNLINKAT, (unsigned int)parent,
+                                      (unsigned int)name, CUPIDBUILD_LINUX_AT_REMOVEDIR) == 0;
+#else
+            ok = unlinkat(parent, name, AT_REMOVEDIR) == 0;
+#endif
+        }
+#endif
+    }
+    if (directory != CUPIDBUILD_PUBLICATION_DIRECTORY_INVALID) {
+        ok = cupidbuild_host_directory_close_handle(directory) && ok;
+    }
+    return cupidbuild_host_directory_close_handle(parent) && ok;
+}

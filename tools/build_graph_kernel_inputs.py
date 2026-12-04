@@ -1689,7 +1689,6 @@ KERNEL_INPUT_CLOSURES = {
         "drivers/serial.h",
         "drivers/timer.h",
         "kernel/core/kernel.h",
-        "kernel/core/panic.h",
         "kernel/core/ports.h",
         "kernel/core/types.h",
         "kernel/cpu/irq.h",

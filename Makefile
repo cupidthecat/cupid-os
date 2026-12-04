@@ -861,7 +861,7 @@ kernel/usb/uhci.o: kernel/usb/uhci.cc drivers/pci.h drivers/serial.h \
 
 # EHCI host controller init + BIOS handoff + port ops
 kernel/usb/ehci.o: kernel/usb/ehci.cc drivers/pci.h drivers/serial.h \
-	drivers/timer.h kernel/core/kernel.h kernel/core/panic.h \
+	drivers/timer.h kernel/core/kernel.h \
 	kernel/core/ports.h kernel/core/types.h kernel/cpu/irq.h \
 	kernel/cpu/isr.h kernel/mm/memory.h kernel/usb/usb.h kernel/usb/usb_hc.h \
 	Makefile $(PRODUCTION_SEED_INPUTS)

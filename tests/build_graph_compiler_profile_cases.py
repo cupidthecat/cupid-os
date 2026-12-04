@@ -74,7 +74,7 @@ class CompilerProfileCases:
 
         def contract_cohort_audit(
             *,
-            include_seed=True,
+            missing_seed=None,
             operation="generate_toolchain_manifest",
             tools=None,
             recipe=None,
@@ -82,6 +82,7 @@ class CompilerProfileCases:
             if tools is None:
                 tools = [
                     "cupid_assembler",
+                    "cupid_builder",
                     "cupid_c_compiler",
                     "cupid_c_contract",
                     "cupid_linker",
@@ -110,21 +111,16 @@ class CompilerProfileCases:
                     "toolchain/Makefile",
                     "tools/bootstrap_toolchain.py",
                     "tools/cupidc_toolchain_contracts.py",
+                    *module.TOOLCHAIN_MANIFEST_WINDOWS_SEED_INPUTS,
                 )
             )
             inputs.extend(
                 path
                 for path in module.TOOLCHAIN_CONTRACT_LINUX_INPUTS
                 if path not in inputs
-                and (
-                    include_seed
-                    or path != "bootstrap/seeds/i386-linux/cupidc.elf"
-                )
             )
-            if include_seed and (
-                "bootstrap/seeds/i386-linux/cupidc.elf" not in inputs
-            ):
-                inputs.append("bootstrap/seeds/i386-linux/cupidc.elf")
+            if missing_seed is not None:
+                inputs.remove(missing_seed)
             return {
                 "build": {"directory": ".", "transforms": []},
                 "supplemental_builds": [
@@ -371,6 +367,7 @@ class CompilerProfileCases:
                                     "inputs": ["toolchain/ctool.cc"],
                                     "tools": [
                                         "cupid_assembler",
+                                        "cupid_builder",
                                         "cupid_c_compiler",
                                         "cupid_c_contract",
                                         "cupid_linker",
@@ -389,8 +386,12 @@ class CompilerProfileCases:
                 r"toolchain contract closure changed; missing=",
             ),
             "contract cohort loses compiler seed": (
-                contract_cohort_audit(include_seed=False),
+                contract_cohort_audit(missing_seed="bootstrap/seeds/i386-linux/cupidc.elf"),
                 r"contract cohort lost checked inputs.*cupidc\.elf",
+            ),
+            "contract cohort loses Windows publisher": (
+                contract_cohort_audit(missing_seed="bootstrap/seeds/i386-windows/cupidbuild.exe"),
+                r"contract cohort lost checked inputs.*cupidbuild\.exe",
             ),
             "contract cohort changes subcommand": (
                 contract_cohort_audit(
@@ -1290,7 +1291,6 @@ class CompilerProfileCases:
                     "drivers/serial.h",
                     "drivers/timer.h",
                     "kernel/core/kernel.h",
-                    "kernel/core/panic.h",
                     "kernel/core/ports.h",
                     "kernel/core/types.h",
                     "kernel/cpu/irq.h",
@@ -1445,7 +1445,7 @@ class CompilerProfileCases:
                 {
                     "cupid_c_compiler": 248,
                     "cupid_assembler": 7,
-                    "cupid_builder": 454,
+                    "cupid_builder": 455,
                     "cupid_object": 196,
                     "cupid_linker": 7,
                     "cupid_disassembler": 10,
@@ -1696,6 +1696,7 @@ class CompilerProfileCases:
                 contract_manifest["tools"],
                 [
                     "cupid_assembler",
+                    "cupid_builder",
                     "cupid_c_compiler",
                     "cupid_c_contract",
                     "cupid_linker",
@@ -1719,6 +1720,7 @@ class CompilerProfileCases:
                 "tools/user_syscall_abi.py",
                 "user/cupid.h",
                 "bootstrap/seeds/i386-linux/cupidc.elf",
+                "bootstrap/seeds/i386-windows/cupidbuild.exe",
             ):
                 with self.subTest(contract_input=input_path):
                     self.assertIn(input_path, contract_manifest["inputs"])
