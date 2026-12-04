@@ -167,6 +167,7 @@ CUPIDC_HOSTED_I386_WINDOWS_RUNTIME := hosted/i386-windows/publication_runtime.cc
                                       hosted/i386-windows/utf8_tool_start.asm \
                                       hosted/i386-windows/utf8_long_path_start.asm \
                                       hosted/i386-windows/final_path_start.asm \
+                                      hosted/i386-windows/generation_clock.asm \
                                       hosted/i386-windows/observer_thread.asm \
                                       hosted/i386-windows/utf8_publication_start.asm \
                                       hosted/i386-windows/utf8_cupidbuild_start.asm \
@@ -181,6 +182,7 @@ CUPIDC_HOSTED_I386_WINDOWS_RUNTIME := hosted/i386-windows/publication_runtime.cc
 CUPIDOBJ_FRAGMENTS := cupidobj_install_sources.inc cupidobj_iso.inc cupidobj_profile_manifest.inc
 CUPIDBUILD_CORE_FRAGMENTS := cupidbuild_compile_inputs.inc cupidbuild_compile_profile.inc \
                              cupidbuild_disk_image.inc cupidbuild_kernel_image.inc \
+                             cupidbuild_sdk_generation_windows.inc \
                              cupidbuild_validation.inc
 CUPIDBUILD_HOST_FRAGMENTS := cupidbuild_host_candidate_store.inc \
                              cupidbuild_host_checked_process.inc \
@@ -490,7 +492,8 @@ override CPPFLAGS += -I.
 ifeq ($(OS),Windows_NT)
 # These modules bound their standard strcpy destinations before copying.
 # Microsoft's CRT deprecation is specific to the native oracle headers.
-$(BUILD_DIR)/cupidbuild_host.o $(BUILD_DIR)/cupidbuild_disk_options.o: override CPPFLAGS += -D_CRT_SECURE_NO_WARNINGS
+$(BUILD_DIR)/cupidbuild_host.o $(BUILD_DIR)/cupidbuild_disk_options.o \
+$(BUILD_DIR)/cupidbuild_sdk_manifest.o: override CPPFLAGS += -D_CRT_SECURE_NO_WARNINGS
 endif
 LDFLAGS ?=
 

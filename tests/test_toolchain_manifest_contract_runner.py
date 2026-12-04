@@ -1322,7 +1322,7 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.capture_fixture(aliases=True, long_paths=True, include_sdk_verifier=True)
         result = self.check_live()
         self.assertEqual((result.returncode, result.stderr), (0, ""))
-        self.assertEqual(json.loads(result.stdout)["bootstrap_source_input_count"], 142)
+        self.assertEqual(json.loads(result.stdout)["bootstrap_source_input_count"], 144)
         source = self.root / bootstrap_toolchain.CUPIDBUILD_SDK_SOURCE_PATH.lstrip("/")
         source.write_bytes(source.read_bytes() + b"\n")
         result = self.check_live()
@@ -1469,7 +1469,7 @@ class ToolchainManifestLiveCandidateTests(unittest.TestCase):
             with toolchain_manifest_contract.artifact_size_policy._PinnedRepository(REPO_ROOT) as reader:
                 inputs, bootstrap, _, seed_bytes, _, _ = REAL_CAPTURE_LIVE_CLOSURE(
                     reader, REPO_ROOT, manifest)
-                self.assertEqual(len(bootstrap), 142)
+                self.assertEqual(len(bootstrap), 144)
                 REAL_REQUIRE_LIVE_MEMBERSHIP(reader, inputs, bootstrap, seed_bytes, include_sdk_verifier=True)
                 with self.assertRaisesRegex(toolchain_manifest_contract.ToolchainManifestContractError,
                                             "input membership changed"):

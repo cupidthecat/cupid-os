@@ -477,11 +477,15 @@ def _bootstrap_input_logical_paths(
     windows_long_paths: bool = False,
     windows_user_link_aliases: bool = False,
     windows_observer_workers: bool = False,
+    windows_generation_scheduler: bool = False,
 ) -> tuple[str, ...]:
     if type(windows_user_link_aliases) is not bool:
         raise ToolchainManifestContractError("Windows user-link alias selection must be Boolean")
     if type(windows_observer_workers) is not bool:
         raise ToolchainManifestContractError("Windows observer-worker selection must be Boolean")
+    if type(windows_generation_scheduler) is not bool or (windows_generation_scheduler and not
+            (windows_long_paths and windows_user_link_aliases and windows_observer_workers)):
+        raise ToolchainManifestContractError("Windows generation scheduler requires the long-path SDK profile")
     raw_sources = plan.get("sources")
     startup = plan.get("startup")
     if not isinstance(raw_sources, list) or not isinstance(startup, str):
@@ -542,6 +546,9 @@ def _bootstrap_input_logical_paths(
         paths.append("toolchain/hosted/i386-windows/final_path_start.asm")
     if windows_observer_workers:
         paths.append("toolchain/hosted/i386-windows/observer_thread.asm")
+    if windows_generation_scheduler:
+        paths.extend(("toolchain/cupidbuild_sdk_generation_windows.inc",
+                      "toolchain/hosted/i386-windows/generation_clock.asm"))
     paths.extend(_directory_members_with_suffix(reader, "toolchain", ".h"))
     paths.extend(
         _directory_members_with_suffix(
@@ -618,6 +625,8 @@ def _capture_live_manifest_closure(
         windows_user_link_aliases=("toolchain/hosted/i386-windows/final_path_start.asm"
                                   in bootstrap["source_inputs"]["files"]),
         windows_observer_workers=True,
+        windows_generation_scheduler=("toolchain/hosted/i386-windows/generation_clock.asm"
+                                      in bootstrap["source_inputs"]["files"]),
     )
     bootstrap_observations, bootstrap_snapshots = (
         _capture_regular_observations(
@@ -734,6 +743,10 @@ def _require_live_closure_membership(
             for path, _kind, _size, _digest in bootstrap_observations
         ),
         windows_observer_workers=True,
+        windows_generation_scheduler=any(
+            path == "toolchain/hosted/i386-windows/generation_clock.asm"
+            for path, _kind, _size, _digest in bootstrap_observations
+        ),
     )
     expected_bootstrap = tuple(
         sorted(

@@ -4,7 +4,7 @@
 
 The normal OS and user builds use checked CupidC, CupidASM, CupidLD, CupidObj,
 CupidDis and CupidBuild seeds. GNU Make schedules the build. CupidBuild
-publishes the disk image. The checked Linux CupidBuild starts the SDK
+publishes the disk image. The checked Linux and Windows seeds start the SDK
 rebuild. Each generation uses the preceding generation's tools. CupidBuild
 also runs the contracts and runtime check and installs the SDK. Python
 checks the inputs and compares the fixed-point evidence. GCC and NASM are
@@ -14,7 +14,7 @@ See [CupidBuild](CupidBuild) for normal build commands and
 
 Hosted toolchain rebuilds have reached a fixed point on Linux and Windows.
 A fixed point means two consecutive stages produce identical checked objects
-and tools. The installed seeds come from the same 142-file source snapshot.
+and tools. The installed seeds come from the same 144-file source snapshot.
 Cold builds on Windows and WSL produced the same disk image and example
 programs. The [bootstrap records](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md)
 track the remaining work on building inside Cupid OS.

@@ -36,6 +36,7 @@ from tools.bootstrap_toolchain import (
     WINDOWS_CUPIDBUILD_IMPORT_PROFILES,
     WINDOWS_CUPIDBUILD_IMPORTS,
     WINDOWS_CUPIDBUILD_SEED_IMPORTS,
+    WINDOWS_GENERATION_PLAN_SHA256,
     WINDOWS_LINKER_IMPORTS,
     WINDOWS_LINKER_SEED_IMPORTS,
     WINDOWS_TOOL_IMPORTS,
@@ -850,6 +851,7 @@ class BootstrapSeedManifestCases:
                 name + ".exe": _windows_profile_imports(
                     name, utf8=True, observer_workers=observer_workers_for_seed(
                         PROMOTED_WINDOWS_PLAN_SHA256, PROMOTED_SOURCE_INPUT_COUNT),
+                    generation_scheduler=PROMOTED_WINDOWS_PLAN_SHA256 == WINDOWS_GENERATION_PLAN_SHA256,
                     **_promoted_windows_profile_flags(
                         PROMOTED_WINDOWS_PLAN_SHA256, PROMOTED_SOURCE_INPUT_COUNT
                     )
@@ -1247,6 +1249,7 @@ class BootstrapSeedManifestCases:
             name: _windows_profile_imports(
                 name, utf8=True, observer_workers=observer_workers_for_seed(
                     PROMOTED_WINDOWS_PLAN_SHA256, PROMOTED_SOURCE_INPUT_COUNT),
+                generation_scheduler=PROMOTED_WINDOWS_PLAN_SHA256 == WINDOWS_GENERATION_PLAN_SHA256,
                 **_promoted_windows_profile_flags(
                     PROMOTED_WINDOWS_PLAN_SHA256, PROMOTED_SOURCE_INPUT_COUNT
                 )

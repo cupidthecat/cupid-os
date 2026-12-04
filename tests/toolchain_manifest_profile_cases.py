@@ -357,7 +357,7 @@ class ManifestProfileCases:
 
     def test_sdk_producer_profiles_author_and_verify(self):
         for long_paths, aliases, count in (
-            (False, False, 140), (True, False, 141), (False, True, 141), (True, True, 142),
+            (False, False, 140), (True, False, 141), (False, True, 141), (True, True, 144),
         ):
             for sdk_seed in (False, True):
                 with self.subTest(long_paths=long_paths, aliases=aliases, sdk_seed=sdk_seed):
@@ -380,7 +380,7 @@ class ManifestProfileCases:
         self.assert_author_failure(request("author", changed))
         self.assert_author_failure(request("author", manifest, object_pairs=pairs[:-1]))
         crossed = copy.deepcopy(manifest)
-        crossed["bootstrap"]["build_plan_sha256"] = bootstrap.PROMOTED_LINUX_PLAN_SHA256
+        crossed["bootstrap"]["build_plan_sha256"] = BUILD_PLAN_SHA256
         self.assert_contract_failure(request("check", crossed))
         crossed = copy.deepcopy(manifest)
         crossed["tool_fixed_point"]["c_objects"] = 44

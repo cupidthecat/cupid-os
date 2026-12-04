@@ -1,5 +1,73 @@
 # Bootstrapping log
 
+## 2026-12-04 — Schedule native Windows SDK generations in CupidBuild
+
+The Windows long-path SDK plan now carries `CUPWIN1`. CupidBuild checks
+the job table and the four producer hashes before starting a child. Two
+compiler jobs can run at a time. CupidDis certifies each object before the
+next phase. Python still checks PE imports and compares the finished
+generations. An older seed can use Python to build the first scheduler.
+[Windows generation decision](../adr/0514-run-windows-sdk-generations-with-cupidbuild.md)
+
+The checked scheduler rejected a modified request and a substituted linker
+before writing any output. The native Windows runner collected a fast
+child while another was pending. It reaped the timed-out child and a second
+child whose owner closed the transaction. The existing runner passed on
+WSL. A test linker also reported success after writing a malformed PE.
+CupidBuild rejected the image before creating any peer objects. All five
+Windows generation checks passed.
+
+The first preparation omitted two Windows SDK source files from the
+verifier. The final preparation checks the compiler PE before compiling
+its peers. All three Windows generations matched across 62 files, and all
+three WSL generations matched across 52. The 144 source files matched Git
+revision `585df80e` byte for byte. The paired release has SHA-256
+`984858bd85cecfe5c71d3f7f60ccd8358c08f5e9e14a869adf896f795c8a6cf7`.
+
+Release qualification rebuilt and rechecked every stage file. It passed
+60 success, 54 rejection and seven help checks on Windows. WSL passed
+73 success, 66 rejection and seven help checks. Both installed seed
+manifests passed validation. Only the two CupidBuild images changed.
+
+The final Windows seed reran stage two from a path containing `é`.
+Python queried the protocol and made one scheduler call. All 62 files
+matched the stage built by the older seed. On Windows, 98 SDK tests
+and 50 size and staged-release tests ran. One test was skipped in the
+second group. Six additional checks passed against the projected pair,
+including the exact source snapshot and PE import profile. The native
+Clang verifier build now uses the same CRT flag as the other modules
+that check buffer sizes before calling `strcpy`. The wiki check covered
+all 32 tracked pages and assets. The build-graph audit rejected a copy
+of the Windows bootstrap that bypassed the scheduler. Three older
+mutation fixtures pointed to outdated calls. The repaired cases reject
+a dropped Windows import selection and two bypasses of the SDK plan check.
+The full mutation test passed on rerun.
+
+The public `make bootstrap-windows-from-seed` target reproduced all six
+installed tools in stage two. Its three stages matched across all 62
+files and passed all 121 behavior checks. The regenerated build audit
+passed `make check-bootstrap-audit`.
+
+Both host builds reused 417 objects whose digests matched the previous
+independent builds, then rebuilt the changed and missing objects with
+checked tools. The two kernel links and the 9,528,972-byte flat kernel
+matched. Both `make -j2 all` runs passed all 16 artifact size checks with
+the host compiler, assembler and linker commands set to fail. The flat
+kernel has SHA-256
+`06ddb8089e5c48b013e2d3c285f2bed90a4802f12c9083f1c49eec19c5f7acc7`.
+
+The published 200 MiB disks matched at SHA-256
+`863827dc9456aeafbc633c89e85396c2735b3e71c4a89ecdb81de2ef596e2791`.
+The kernel matched at sector 5. Four-CPU QEMU guests opened Terminal,
+mounted the ISO and read back all 22 bytes of the test file. Both
+original disk hashes held through the runtime checks.
+
+Cold SDK builds on both hosts produced the same 22 artifacts and
+manifest. The Cupid author and Python oracle agreed on 85 stage pairs
+on each host. The installed CupidBuild verified each publication with
+Python off `PATH`. The SDK manifest has SHA-256
+`5f3042bd6538a8a08a8170e424048b5755886e35c580995eec188a407421b63e`.
+
 ## 2026-12-04 — Stop boot clock calibration at PIT completion
 
 Boot calibration waited for an exact channel 0 count of `0` or `0xffff`.

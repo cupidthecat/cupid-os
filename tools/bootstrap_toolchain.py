@@ -118,18 +118,18 @@ WINDOWS_SEED_PARENT_MANIFEST_SHA256 = (
 WINDOWS_SEED_PARENT_SOURCE_REVISION = (
     "a17c9465911da41d59b7ada71733d36c39faa5ea"
 )
-PROMOTION_PARENT_LINUX_MANIFEST_SHA256 = '16cee85699ff52dc559bdef86241c3cfade4674ca343977fe856ef895dd23fbe'
-PROMOTION_PARENT_WINDOWS_MANIFEST_SHA256 = 'd8506651832c35082ebd8f68ec808a87061a91c07511dd673231f481d2689759'
-PROMOTION_PARENT_SOURCE_REVISION = '3d92e5d1f7207f100490ea4c41074023cd21e892'
-PROMOTED_SOURCE_INPUT_COUNT = 142
-PROMOTED_SOURCE_REVISION = 'b60e4cdd3a545a0a358b5e16197c0e9fd392a19a'
-PROMOTED_SOURCE_SNAPSHOT_SHA256 = 'd9913d22bd0e8fafb33ce49c768b6f1d64fb1c8ba2f26f8f75eb7012d8a63b0d'
-PROMOTED_LINUX_MANIFEST_SHA256 = 'af335070c38e8473cb4f378c24103da57c8b9a5360f18b3a5ee8c3fdf51a2782'
-PROMOTED_WINDOWS_MANIFEST_SHA256 = '32dc190cfb31b1cd73c3391dad3824471121b80b9dc6e6c4c0ae5f2211597260'
-PROMOTED_LINUX_ARTIFACT_IDENTITIES = {'cupidasm': (489664, '5e4e0eddd22e4de8fff53f7b3315eec976834e7283e89137c0917534a3cc3ae7'), 'cupiddis': (518968, '63a4c44c6c2df86bf7f10fba3ea8238fc1d3cddfcfc70bb498bb6aa778aae5bc'), 'cupidld': (297404, '54e768fcf371b4a23d522ae889405ed7639256f8f30401171708d02650cb8cb4'), 'cupidobj': (398284, '400b98b20bcee9b670e23bb77e670bdf4727d976aa471693e62ba71a39b36fce'), 'cupidc': (2557960, 'b828f7c70f0acd3c1f54e9f567ee180073fed2b42446cb737b851b2e7b5ff747'), 'cupidbuild': (1492104, 'fc675c46a4fec9c78e63abc2d808b064855b29ffcf20035d3cda1bb0468f5889')}
-PROMOTED_WINDOWS_ARTIFACT_IDENTITIES = {'cupidasm': (484352, '856079ed600a456d34f8395e992b98f8f90c73e20f14ae6efc3a8d2191e7b9a5'), 'cupiddis': (513536, '81835db09d39ac2d19f07c806535b790d954ebdd30e99b82014cc694dfd8b972'), 'cupidld': (300544, '0c07b2a8d4b206211d06369a7849dadefd9116d36688117bf5464de91bfaa9ff'), 'cupidobj': (394240, '525806f63ab2b2767330d1619eb63843d4e19ce601c9583527791a9d64361703'), 'cupidc': (2499584, '8b2bc7ce73ea2e70350cdcd5a5c69e179982fb0247d55b89f364387426b0d5d2'), 'cupidbuild': (1452032, '8cc6cffbcac789ef25b50d9d89fba4b988e8ce37e49539587061ddbde7ed957f')}
+PROMOTION_PARENT_LINUX_MANIFEST_SHA256 = 'af335070c38e8473cb4f378c24103da57c8b9a5360f18b3a5ee8c3fdf51a2782'
+PROMOTION_PARENT_WINDOWS_MANIFEST_SHA256 = '32dc190cfb31b1cd73c3391dad3824471121b80b9dc6e6c4c0ae5f2211597260'
+PROMOTION_PARENT_SOURCE_REVISION = 'b60e4cdd3a545a0a358b5e16197c0e9fd392a19a'
+PROMOTED_SOURCE_INPUT_COUNT = 144
+PROMOTED_SOURCE_REVISION = '585df80e92dd14c136c1c7c25ff142c34442921b'
+PROMOTED_SOURCE_SNAPSHOT_SHA256 = '22b56ea18c2afd75a7b69c88e5e6ec3d9d92c2a0a4a69e6e279afcb5c7d89bd7'
+PROMOTED_LINUX_MANIFEST_SHA256 = '208676105e2bfaab5e8c45ebb51aa781267eba2b2ae134fbc1a701f6c60972b7'
+PROMOTED_WINDOWS_MANIFEST_SHA256 = 'c9b73c25cf42f5acee285da34886c910fd3b240a8efcf631ad3531178b378c9c'
+PROMOTED_LINUX_ARTIFACT_IDENTITIES = {'cupidasm': (489664, '5e4e0eddd22e4de8fff53f7b3315eec976834e7283e89137c0917534a3cc3ae7'), 'cupiddis': (518968, '63a4c44c6c2df86bf7f10fba3ea8238fc1d3cddfcfc70bb498bb6aa778aae5bc'), 'cupidld': (297404, '54e768fcf371b4a23d522ae889405ed7639256f8f30401171708d02650cb8cb4'), 'cupidobj': (398284, '400b98b20bcee9b670e23bb77e670bdf4727d976aa471693e62ba71a39b36fce'), 'cupidc': (2557960, 'b828f7c70f0acd3c1f54e9f567ee180073fed2b42446cb737b851b2e7b5ff747'), 'cupidbuild': (1492252, 'ac47e7b86f56edfda759fa76bf69a9bb476f3c99775b2b986e88920b7079752b')}
+PROMOTED_WINDOWS_ARTIFACT_IDENTITIES = {'cupidasm': (484352, '856079ed600a456d34f8395e992b98f8f90c73e20f14ae6efc3a8d2191e7b9a5'), 'cupiddis': (513536, '81835db09d39ac2d19f07c806535b790d954ebdd30e99b82014cc694dfd8b972'), 'cupidld': (300544, '0c07b2a8d4b206211d06369a7849dadefd9116d36688117bf5464de91bfaa9ff'), 'cupidobj': (394240, '525806f63ab2b2767330d1619eb63843d4e19ce601c9583527791a9d64361703'), 'cupidc': (2499584, '8b2bc7ce73ea2e70350cdcd5a5c69e179982fb0247d55b89f364387426b0d5d2'), 'cupidbuild': (1473536, 'afdb073e613047b0b66610fe29e8e6004391f64688f389b9ffe70b5d9b64d645')}
 PROMOTED_LINUX_PLAN_SHA256 = 'f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be'
-PROMOTED_WINDOWS_PLAN_SHA256 = '3b7a9ab2b7b4cef021dbe31894955c44f8f798085e2023696b3d3f82bf37926a'
+PROMOTED_WINDOWS_PLAN_SHA256 = '2b2396821d32fb8eb69d3a3765a943a7825b16ea06732c0ae7a2eff06d4b4be2'
 WINDOWS_TOOL_SEED_IMPORTS = (
     (
         "KERNEL32.dll",
@@ -595,6 +595,12 @@ class WindowsPlanProfile:
     long_paths: bool
     user_link_aliases: bool
     observer_workers: bool
+    generation_scheduler: bool = False
+
+
+def _windows_generation_enabled(plan, utf8, long_paths, user_link_aliases, observer_workers):
+    return (utf8 and long_paths and user_link_aliases and observer_workers
+            and CUPIDBUILD_SDK_SOURCE_NAME in plan["links"].get("cupidbuild", ()))
 
 
 class ToolRunner:
@@ -1064,6 +1070,12 @@ def _source_input_paths(
         paths.append(source_root / "toolchain/hosted/i386-windows/final_path_start.asm")
     if windows_observer_workers:
         paths.append(source_root / "toolchain/hosted/i386-windows/observer_thread.asm")
+    if _windows_generation_enabled(plan, windows_utf8, windows_long_paths,
+                                   windows_user_link_aliases, windows_observer_workers):
+        paths.extend(source_root / name for name in (
+            "toolchain/cupidbuild_sdk_generation_windows.inc",
+            "toolchain/hosted/i386-windows/generation_clock.asm",
+        ))
     paths.extend(path for path in sorted((source_root / "toolchain").glob("*.h"))
                  if not (windows_utf8 and path.name == "path_encoding.h"))
     paths.extend(
@@ -2860,11 +2872,15 @@ def _sdk_generation_worker(
     worker = producers.get("cupidbuild")
     if worker is None or _build_plan_sha256(plan) != CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
         return None
+    return _sdk_generation_protocol_worker(runner, worker, "CUPGEN1\n")
+
+
+def _sdk_generation_protocol_worker(runner: ToolRunner, worker: Path, protocol: str) -> Path | None:
     try:
         probe = runner.run(worker, ("sdk-generation", "--protocol"), 30)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise BootstrapError(f"could not check the CupidBuild SDK generation protocol: {error}") from error
-    if (probe.returncode, probe.stdout, probe.stderr) == (0, "CUPGEN1\n", ""):
+    if (probe.returncode, probe.stdout, probe.stderr) == (0, protocol, ""):
         return worker
     if (probe.returncode == 2 and probe.stdout == ""
             and probe.stderr.startswith("usage: cupidbuild assemble-cupidasm-object ")):
@@ -3059,6 +3075,9 @@ def _promoted_windows_imports(
     if type(source_input_count) is not int:
         raise BootstrapError("promoted Windows import profile differs")
     profile = (plan_sha256, source_input_count)
+    if profile == (WINDOWS_GENERATION_PLAN_SHA256, 144):
+        return _windows_profile_imports(tool_name, utf8=True, long_paths=True,
+            user_link_aliases=True, observer_workers=True, generation_scheduler=True)
     owner_profiles = {
         ('0bf4abe248c229212b59293572a8437fc7fda357a642c550e334189a1be4332b', 108): (False, False, False),
         ('17664a10f3d08b88d57a0be8d2824859faa8cbc3503fcd9bae73a60e6b857ca1', 112): (True, False, False),
@@ -3108,7 +3127,8 @@ def _promoted_windows_imports(
 
 def _windows_profile_imports(tool_name: str, *, utf8: bool = False,
     long_paths: bool = False, user_link_aliases: bool = False,
-    observer_workers: bool = False) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    observer_workers: bool = False,
+    generation_scheduler: bool = False) -> tuple[tuple[str, tuple[str, ...]], ...]:
     if long_paths and not utf8:
         raise BootstrapError("Windows long-path imports require UTF-8")
     if type(user_link_aliases) is not bool:
@@ -3119,8 +3139,11 @@ def _windows_profile_imports(tool_name: str, *, utf8: bool = False,
         raise BootstrapError("Windows observer-worker import selection must be Boolean")
     imports = _windows_utf8_imports(tool_name, long_paths=long_paths,
         user_link_aliases=user_link_aliases) if utf8 else _windows_imports(tool_name)
+    if generation_scheduler and not (utf8 and long_paths and user_link_aliases and observer_workers):
+        raise BootstrapError("Windows generation scheduler requires the long-path SDK profile")
     if observer_workers and tool_name == "cupidbuild":
-        imports = tuple((library, tuple(sorted((*procedures, "CreateThread")))
+        worker_imports = ("CreateThread", "GetTickCount64", "Sleep") if generation_scheduler else ("CreateThread",)
+        imports = tuple((library, tuple(sorted((*procedures, *worker_imports)))
                          if library == "KERNEL32.dll" else procedures)
                         for library, procedures in imports)
     return imports
@@ -3128,9 +3151,10 @@ def _windows_profile_imports(tool_name: str, *, utf8: bool = False,
 
 def _windows_import_selectors(tool_name: str, *, utf8: bool = False,
     long_paths: bool = False, user_link_aliases: bool = False,
-    observer_workers: bool = False) -> tuple[str, ...]:
+    observer_workers: bool = False, generation_scheduler: bool = False) -> tuple[str, ...]:
     imports = _windows_profile_imports(tool_name, utf8=utf8, long_paths=long_paths,
-        user_link_aliases=user_link_aliases, observer_workers=observer_workers)
+        user_link_aliases=user_link_aliases, observer_workers=observer_workers,
+        generation_scheduler=generation_scheduler)
     return tuple(
         f"__imp_{procedure}={library}:{procedure}"
         for library, procedures in imports
@@ -3164,6 +3188,8 @@ def _windows_build_plan(
     sdk_verifier = CUPIDBUILD_SDK_SOURCE_NAME in _require_list(
         raw_links.get("cupidbuild", []), "build_plan.links.cupidbuild"
     )
+    generation_scheduler = _windows_generation_enabled(linux_plan, utf8, long_paths,
+                                                        user_link_aliases, observer_workers)
     sources: list[dict[str, object]] = []
     source_names: set[str] = set()
     for raw_source in raw_sources:
@@ -3173,7 +3199,8 @@ def _windows_build_plan(
             raise BootstrapError(
                 f"Linux build plan repeats a source name: {name}"
             )
-        if name in ("publication_runtime", "long_path_start", "final_path_start", "observer_thread", "windows_utf8",
+        if name in ("publication_runtime", "long_path_start", "final_path_start", "observer_thread",
+                    "generation_clock", "windows_utf8",
                     "windows_utf8_publication", "windows_utf8_build"):
             raise BootstrapError(
                 "Linux build plan uses the reserved Windows source name: "
@@ -3193,6 +3220,7 @@ def _windows_build_plan(
                 "definitions": [
                     *(["_WIN32=1"] if name in WINDOWS_COMPILE_DEFINES else []),
                     *_sdk_verifier_definitions(name, sdk_verifier),
+                    *(["CUPIDBUILD_WINDOWS_GENERATION=1"] if generation_scheduler and name == "cupidbuild" else []),
                 ],
                 "gnu_extensions": gnu_extensions,
                 "name": name,
@@ -3295,6 +3323,8 @@ def _windows_build_plan(
             native_order.insert(native_order.index("cupidbuild_start") + 1, "final_path_start")
         if observer_workers and tool_name == "cupidbuild":
             native_order.insert(native_order.index("cupidbuild_start") + 1, "observer_thread")
+        if generation_scheduler and tool_name == "cupidbuild":
+            native_order.insert(native_order.index("observer_thread") + 1, "generation_clock")
         links[tool_name] = native_order
 
     include_arguments = [
@@ -3343,6 +3373,9 @@ def _windows_build_plan(
     if observer_workers:
         assembly_sources.append({"name": "observer_thread",
             "path": "/toolchain/hosted/i386-windows/observer_thread.asm"})
+    if generation_scheduler:
+        assembly_sources.append({"name": "generation_clock",
+            "path": "/toolchain/hosted/i386-windows/generation_clock.asm"})
     return {
         "assembly_sources": assembly_sources,
         "include_arguments": include_arguments,
@@ -3355,7 +3388,7 @@ def _windows_build_plan(
                 }
                 for library, procedures in _windows_profile_imports(name, utf8=utf8,
                     long_paths=long_paths, user_link_aliases=user_link_aliases,
-                    observer_workers=observer_workers)
+                    observer_workers=observer_workers, generation_scheduler=generation_scheduler)
                 for procedure in procedures
             ]
             for name in tool_names
@@ -3377,6 +3410,7 @@ def _windows_link_arguments(
     long_paths: bool = False,
     user_link_aliases: bool = False,
     observer_workers: bool = False,
+    generation_scheduler: bool = False,
 ) -> list[str | Path]:
     arguments: list[str | Path] = [
         "-m",
@@ -3388,7 +3422,7 @@ def _windows_link_arguments(
     ]
     for selector in _windows_import_selectors(tool_name, utf8=utf8,
         long_paths=long_paths, user_link_aliases=user_link_aliases,
-        observer_workers=observer_workers):
+        observer_workers=observer_workers, generation_scheduler=generation_scheduler):
         arguments.extend(("--import", selector))
     arguments.extend(("-o", output))
     arguments.extend(objects[name] for name in link_order)
@@ -3401,13 +3435,15 @@ def _windows_plan_configuration(native_plan: dict[str, object]) -> WindowsPlanPr
     imports = _require_object(native_plan.get("imports"), "Windows build plan imports")
     profiles = ((False, False, False), (True, False, False), (True, True, False),
                 (True, False, True), (True, True, True))
-    for utf8, long_paths, user_link_aliases, observer_workers in (
-            (*profile, workers) for profile in profiles for workers in (False, True)):
+    options = [(*profile, workers, False) for profile in profiles for workers in (False, True)]
+    options.append((True, True, True, True, True))
+    for utf8, long_paths, user_link_aliases, observer_workers, generation_scheduler in options:
         expected = {
             name: [{"library": library, "procedure": procedure, "slot": "__imp_" + procedure}
                    for library, procedures in _windows_profile_imports(name, utf8=utf8,
                        long_paths=long_paths, user_link_aliases=user_link_aliases,
-                       observer_workers=observer_workers) for procedure in procedures]
+                       observer_workers=observer_workers,
+                       generation_scheduler=generation_scheduler) for procedure in procedures]
             for name in names
         }
         if imports == expected:
@@ -3416,7 +3452,8 @@ def _windows_plan_configuration(native_plan: dict[str, object]) -> WindowsPlanPr
                 raise BootstrapError("Windows observer-worker profile requires CupidBuild")
             for bridge_name, selected, label in (
                     ("final_path_start", user_link_aliases, "user-link"),
-                    ("observer_thread", observer_workers, "observer-worker")):
+                    ("observer_thread", observer_workers, "observer-worker"),
+                    ("generation_clock", generation_scheduler, "generation scheduler")):
                 bridge = [row for row in assembly
                           if _require_object(row, "Windows assembly source").get("name") == bridge_name]
                 if bridge != ([{"name": bridge_name,
@@ -3427,7 +3464,8 @@ def _windows_plan_configuration(native_plan: dict[str, object]) -> WindowsPlanPr
                     order = _require_list(links[name], "Windows link order")
                     if order.count(bridge_name) != int(selected and name == "cupidbuild"):
                         raise BootstrapError(f"Windows {label} bridge role differs from the import profile")
-            return WindowsPlanProfile(utf8, long_paths, user_link_aliases, observer_workers)
+            return WindowsPlanProfile(utf8, long_paths, user_link_aliases, observer_workers,
+                                      generation_scheduler)
     raise BootstrapError("Windows build plan imports differ from a complete ANSI or UTF-8 cohort")
 
 
@@ -3438,6 +3476,101 @@ def _windows_plan_profile(native_plan: dict[str, object]) -> tuple[bool, bool, b
 
 def _windows_plan_uses_utf8(native_plan: dict[str, object]) -> bool:
     return _windows_plan_profile(native_plan)[0]
+
+
+WINDOWS_GENERATION_PLAN_SHA256 = "2b2396821d32fb8eb69d3a3765a943a7825b16ea06732c0ae7a2eff06d4b4be2"
+WINDOWS_GENERATION_DEFINITIONS = (
+    "_WIN32=1", "CUPID_WINDOWS_UTF8=1", "CUPID_WINDOWS_BUILD=1",
+    "CUPID_WINDOWS_PUBLICATION=1", "CUPID_WINDOWS_LONG_PATHS=1",
+    "CUPIDBUILD_SDK_SEED_PROFILE=1", "CUPID_TOOLCHAIN_MANIFEST_LIVE=1",
+    "CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1", "CUPIDBUILD_WINDOWS_GENERATION=1",
+)
+
+
+def _windows_generation_jobs(native_plan: dict[str, object]) -> bytes:
+    """Encode source roles, dependency names, and PE imports for CupidBuild."""
+    raw_sources = native_plan["sources"]
+    assembly = native_plan["assembly_sources"]
+    links = native_plan["links"]
+    compiler, peers = _compiler_stage_sources(raw_sources, links, [row["name"] for row in assembly])
+    flags = {name: 2 << index for index, name in enumerate(WINDOWS_GENERATION_DEFINITIONS)}
+
+    def compile_job(row):
+        options = int(row["gnu_extensions"]) | sum(flags[name] for name in row["definitions"])
+        return f'{row["name"]}.o', options, (row["path"],), None
+
+    def link_job(name):
+        return (f"{name}.exe", 0, tuple(f"{role}.o" for role in links[name]), native_plan["imports"][name])
+
+    groups = (
+        [compile_job(row) for row in compiler],
+        [(f'{row["name"]}.o', 0, (row["path"],), None) for row in assembly],
+        [link_job("cupidc")],
+        [compile_job(row) for row in peers],
+        [link_job(name) for name in _plan_tool_names(links, "Windows build plan") if name != "cupidc"],
+    )
+    payload = bytearray(struct.pack("<I", native_plan["workers"]))
+
+    def text(value):
+        word = value.encode("ascii") + b"\0"
+        payload.extend(struct.pack("<I", len(word)))
+        payload.extend(word)
+
+    for jobs in groups:
+        payload.extend(struct.pack("<I", len(jobs)))
+        for output, options, inputs, imports in jobs:
+            text(output)
+            payload.extend(struct.pack("<II", options, len(inputs)))
+            for name in inputs:
+                text(name)
+            if imports is not None:
+                payload.extend(struct.pack("<I", len(imports)))
+                for entry in imports:
+                    text(entry["library"])
+                    text(entry["procedure"])
+    return bytes(payload)
+
+
+def _windows_generation_request(producers: dict[str, Path], native_plan: dict[str, object]) -> tuple[Path, bytes]:
+    if _build_plan_sha256(native_plan) != WINDOWS_GENERATION_PLAN_SHA256:
+        raise BootstrapError("native Windows SDK generation requires the checked Windows SDK plan")
+    producer_root = producers["cupidc"].parent
+    payload = bytearray(b"CUPWIN1\n")
+    for name in ("cupidc", "cupidasm", "cupidld", "cupiddis"):
+        executable = producers[name]
+        if executable.parent != producer_root or executable.name != f"{name}.exe":
+            raise BootstrapError("native SDK generation producers must share a stage directory")
+        payload.extend(bytes.fromhex(_sha256(executable)))
+    payload.extend(_windows_generation_jobs(native_plan))
+    return producer_root, bytes(payload)
+
+
+def _build_native_windows_generation(runner, worker, source_root, stage_directory, producers,
+                                     native_plan, stage_name, profile):
+    producer_root, payload = _windows_generation_request(producers, native_plan)
+    if worker != producer_root / "cupidbuild.exe":
+        raise BootstrapError("native SDK scheduler must come from the producer generation")
+    request = stage_directory.with_suffix(".request")
+    with request.open("xb") as stream:
+        stream.write(payload)
+    _run_clean(runner, worker, (
+        "sdk-generation", source_root, producer_root, stage_directory.name,
+        request.name, hashlib.sha256(payload).hexdigest(),
+    ), f"{stage_name} CupidBuild for the native Windows tool generation", 12600)
+    rows = (*native_plan["sources"], *native_plan["assembly_sources"])
+    objects = {row["name"]: stage_directory / f'{row["name"]}.o' for row in rows}
+    tools = {name: stage_directory / f"{name}.exe" for name in CANDIDATE_TOOL_NAMES}
+    expected = set(objects.values()) | set(tools.values())
+    if set(stage_directory.iterdir()) != expected or any(path.is_symlink() or not path.is_file() for path in expected):
+        raise BootstrapError(f"{stage_name} native SDK output inventory differs")
+    for path in objects.values():
+        _validate_i386_relocatable(path)
+    for name, path in tools.items():
+        _validate_static_i386_pe32(path, int(EXPECTED_WINDOWS_TARGET["entry"]),
+            _windows_profile_imports(name, utf8=profile.utf8, long_paths=profile.long_paths,
+                user_link_aliases=profile.user_link_aliases, observer_workers=profile.observer_workers,
+                generation_scheduler=profile.generation_scheduler))
+    return Stage(objects=objects, tools=tools)
 
 
 def _build_windows_stage(
@@ -3451,6 +3584,13 @@ def _build_windows_stage(
     profile = _windows_plan_configuration(native_plan)
     utf8, long_paths, user_link_aliases = profile.utf8, profile.long_paths, profile.user_link_aliases
     stage_directory.mkdir()
+    if profile.generation_scheduler:
+        worker = producers.get("cupidbuild")
+        if worker is not None and _sdk_generation_protocol_worker(runner, worker, "CUPWIN1\n") is not None:
+            return _build_native_windows_generation(runner, worker, source_root, stage_directory,
+                                                    producers, native_plan, stage_name, profile)
+        if stage_directory.name in ("stage-three", "stage-four"):
+            raise BootstrapError(f"{stage_name} predecessor lacks the Windows SDK generation scheduler")
     raw_sources = _require_list(
         native_plan.get("sources"), "Windows build plan sources"
     )
@@ -3551,7 +3691,8 @@ def _build_windows_stage(
             producers["cupidld"],
             _windows_link_arguments(
                 tool_name, executable, objects, link_order, utf8=utf8, long_paths=long_paths,
-                user_link_aliases=user_link_aliases, observer_workers=profile.observer_workers
+                user_link_aliases=user_link_aliases, observer_workers=profile.observer_workers,
+                generation_scheduler=profile.generation_scheduler,
             ),
             f"{stage_name} native CupidLD for {tool_name}",
             180,
@@ -3560,7 +3701,8 @@ def _build_windows_stage(
             executable,
             int(EXPECTED_WINDOWS_TARGET["entry"]),
             _windows_profile_imports(tool_name, utf8=utf8, long_paths=long_paths,
-                user_link_aliases=user_link_aliases, observer_workers=profile.observer_workers),
+                user_link_aliases=user_link_aliases, observer_workers=profile.observer_workers,
+                generation_scheduler=profile.generation_scheduler),
         )
         return executable
 
@@ -10278,7 +10420,7 @@ def _bootstrap_windows_from_frozen_seed(
         runner = ToolRunner(private_source_root)
         seed_producers = {
             name: seed_tools[name]
-            for name in (*PRODUCER_NAMES, "cupiddis")
+            for name in (*PRODUCER_NAMES, "cupiddis", "cupidbuild") if name in seed_tools
         }
         stage_two = _build_windows_stage(
             runner,
@@ -10292,10 +10434,7 @@ def _bootstrap_windows_from_frozen_seed(
             source_inputs, source_root, linux_plan
         )
         require_live_seed_inputs(seed_inputs, plan_inputs)
-        stage_two_producers = {
-            name: stage_two.tools[name]
-            for name in (*PRODUCER_NAMES, "cupiddis")
-        }
+        stage_two_producers = stage_two.tools
         stage_three = _build_windows_stage(
             runner,
             private_source_root,
@@ -10308,10 +10447,7 @@ def _bootstrap_windows_from_frozen_seed(
             source_inputs, source_root, linux_plan
         )
         require_live_seed_inputs(seed_inputs, plan_inputs)
-        stage_three_producers = {
-            name: stage_three.tools[name]
-            for name in (*PRODUCER_NAMES, "cupiddis")
-        }
+        stage_three_producers = stage_three.tools
         stage_four = _build_windows_stage(
             runner,
             private_source_root,

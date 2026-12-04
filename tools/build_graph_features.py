@@ -98,6 +98,7 @@ def source_language(path: str) -> str | None:
         "toolchain/cupidbuild_host_transaction_lifetime.inc",
         "toolchain/cupidbuild_host_windows.inc",
         "toolchain/cupidbuild_kernel_image.inc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidobj_install_sources.inc",
         "toolchain/cupidobj_iso.inc",

@@ -819,6 +819,38 @@ static int contract_test_working_directory(const char *base, const char *self) {
 }
 
 #if defined(CUPIDBUILD_HOST_WINDOWS_TERMINATION_TEST) && defined(_WIN32)
+static int contract_test_windows_concurrent_capture(const char *root, const char *self) {
+    static const char *const linger[] = {"--child-linger", "after-close.marker", NULL};
+    static const char *const streams[] = {"--child-stream-pair", NULL};
+    cupidbuild_host_transaction_t *slow = NULL;
+    cupidbuild_host_transaction_t *fast = NULL;
+    const char *slow_tool = NULL;
+    const char *fast_tool = NULL;
+    char marker[CONTRACT_PATH_BYTES];
+    int result = 99;
+    int ok = contract_join(marker, sizeof(marker), root, linger[1]) &&
+             contract_open_self_runner(root, self, &slow, &slow_tool) &&
+             cupidbuild_host_start_captured(slow, slow_tool, linger) &&
+             cupidbuild_host_poll_captured(slow, &result) == 0 && result == 99 &&
+             contract_open_self_runner(root, self, &fast, &fast_tool) &&
+             cupidbuild_host_start_captured(fast, fast_tool, streams) &&
+             cupidbuild_host_wait_captured(fast, 4000u) == 0 &&
+             !cupidbuild_host_captured_is_clean(fast) &&
+             cupidbuild_host_forward_captured(fast) &&
+             cupidbuild_host_wait_captured(slow, 10u) == -2;
+    if (!cupidbuild_host_transaction_close(fast))
+        ok = 0;
+    if (!cupidbuild_host_transaction_close(slow))
+        ok = 0;
+    slow = NULL;
+    ok = ok && contract_open_self_runner(root, self, &slow, &slow_tool) &&
+         cupidbuild_host_start_captured(slow, slow_tool, linger);
+    if (!cupidbuild_host_transaction_close(slow))
+        ok = 0;
+    Sleep(3000u);
+    return ok && !contract_file_exists(marker) && contract_expect_no_private_roots(root, "capture");
+}
+
 static int contract_test_windows_termination_failure(const char *root, const char *self) {
     static const char *const arguments[] = {"--child-linger", (const char *)0};
     cupidbuild_host_transaction_t *transaction = (cupidbuild_host_transaction_t *)0;
@@ -1143,17 +1175,20 @@ static int contract_child_marker(int argc) {
 }
 
 static int contract_child_linger(int argc) {
-    if (argc != 2) {
+#if defined(_WIN32)
+    if (argc != 2 && argc != 3) {
         return 237;
     }
-#if defined(_WIN32)
 #if defined(CUPIDBUILD_HOST_WINDOWS_TERMINATION_TEST)
     Sleep(2500u);
 #else
     Sleep(10000u);
 #endif
-    return 0;
+    return argc == 2 || contract_write_file("after-close.marker", "child\n", 6u) ? 0 : 236;
 #else
+    if (argc != 2) {
+        return 237;
+    }
     (void)sleep(10u);
     return 0;
 #endif
@@ -1198,7 +1233,8 @@ int main(int argc, char **argv) {
                       strcmp(argv[1], "native-posix-close-failure") != 0 &&
                       strcmp(argv[1], "native-posix-map-cleanup") != 0 &&
                       strcmp(argv[1], "native-posix-noreplace") != 0 &&
-                      strcmp(argv[1], "windows-termination-failure") != 0)) {
+                      strcmp(argv[1], "windows-termination-failure") != 0 &&
+                      strcmp(argv[1], "windows-concurrent-capture") != 0)) {
         (void)fprintf(stderr, "usage: cupidbuild-host-runner-contract "
                               "{all|capture-no-forward|stdout-4096-forward|"
                               "stream-pair-forward|stream-prefix-forward|"
@@ -1206,7 +1242,7 @@ int main(int argc, char **argv) {
                               "native-posix-close-failure|"
                               "native-posix-map-cleanup|"
                               "native-posix-noreplace|"
-                              "windows-termination-failure}\n");
+                              "windows-termination-failure|windows-concurrent-capture}\n");
         return 2;
     }
     if (!contract_self_path(argv[0], self, sizeof(self)) ||
@@ -1257,6 +1293,12 @@ int main(int argc, char **argv) {
     } else if (strcmp(argv[1], "windows-termination-failure") == 0) {
 #if defined(CUPIDBUILD_HOST_WINDOWS_TERMINATION_TEST) && defined(_WIN32)
         success = contract_test_windows_termination_failure(root, self);
+#else
+        success = 0;
+#endif
+    } else if (strcmp(argv[1], "windows-concurrent-capture") == 0) {
+#if defined(CUPIDBUILD_HOST_WINDOWS_TERMINATION_TEST) && defined(_WIN32)
+        success = contract_test_windows_concurrent_capture(root, self);
 #else
         success = 0;
 #endif

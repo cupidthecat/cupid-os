@@ -16,6 +16,7 @@ from tools.bootstrap_toolchain import (
     BootstrapError, CANDIDATE_TOOL_NAMES, ToolRunner, _build_native_sdk_generation,
     _candidate_build_plan, _compiler_stage_sources, _sdk_generation_request,
     _sdk_generation_worker, _validate_i386_relocatable, _validate_static_i386_elf,
+    _build_windows_stage, _windows_build_plan, _windows_generation_request, _windows_plan_configuration,
 )
 from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES,
@@ -27,6 +28,7 @@ from tools.cupidc_toolchain_contracts import (
 WORKER = os.environ.get("CUPID_SDK_LINK_WORKER")
 RUNTIME_WORKER = os.environ.get("CUPID_SDK_RUNTIME_WORKER")
 GENERATION_BUILDER = os.environ.get("CUPID_SDK_GENERATION_BUILDER")
+WINDOWS_GENERATION_BUILDER = os.environ.get("CUPID_SDK_WINDOWS_GENERATION_BUILDER")
 BOOTSTRAP_STAGE = os.environ.get("CUPID_SDK_LINK_BOOTSTRAP_STAGE")
 REFERENCE_STAGE = os.environ.get("CUPID_SDK_LINK_REFERENCE_STAGE")
 LINKER = "cupidld.exe" if os.name == "nt" else "cupidld.elf"
@@ -66,6 +68,131 @@ class SdkStagePlanTests(unittest.TestCase):
             gnu = "1" if source in GNU_CONTRACT_SOURCES else "0"
             expected.append((role, "/" + source, include, str(seconds * 1000), gnu))
         self.assertCountEqual(rows, expected)
+
+
+class WindowsSdkGenerationPlanTests(unittest.TestCase):
+    def setUp(self):
+        checkout = Path(__file__).resolve().parents[1]
+        seed = checkout / "bootstrap/seeds/i386-linux/manifest.json"
+        linux = _candidate_build_plan(json.loads(seed.read_bytes())["build_plan"], include_sdk_verifier=True)
+        self.plan = _windows_build_plan(linux, utf8=True, long_paths=True, user_link_aliases=True,
+                                        observer_workers=True)
+        temporary = tempfile.TemporaryDirectory(prefix="Cupid Windows generation ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.producer_root = self.root / "previous"
+        self.producer_root.mkdir()
+        self.producers = {}
+        for name in ("cupidc", "cupidasm", "cupidld", "cupiddis"):
+            path = self.producer_root / f"{name}.exe"
+            path.write_bytes(name.encode("ascii"))
+            self.producers[name] = path
+
+    def test_request_binds_the_reviewed_windows_jobs_and_four_producers(self):
+        directory, payload = _windows_generation_request(self.producers, self.plan)
+        self.assertTrue(_windows_plan_configuration(self.plan).generation_scheduler)
+        self.assertEqual(directory, self.producer_root)
+        self.assertEqual(payload[:8], b"CUPWIN1\n")
+        self.assertEqual(payload[8:136], b"".join(
+            hashlib.sha256(path.read_bytes()).digest() for path in self.producers.values()
+        ))
+        self.assertEqual(hashlib.sha256(payload[136:]).hexdigest(),
+                         "8d143a78c47f3bd81368ba5ec5421db2af89a426246286f4b9240547fc4c02d5")
+
+    def test_a_changed_link_order_and_a_foreign_producer_are_rejected(self):
+        links = self.plan["links"]["cupidbuild"]
+        links.reverse()
+        with self.assertRaisesRegex(BootstrapError, "requires the checked Windows SDK plan"):
+            _windows_generation_request(self.producers, self.plan)
+        links.reverse()
+        self.producers["cupiddis"] = self.root / "cupiddis.exe"
+        with self.assertRaisesRegex(BootstrapError, "must share a stage directory"):
+            _windows_generation_request(self.producers, self.plan)
+
+    def test_a_later_generation_requires_the_preceding_scheduler(self):
+        worker = self.producer_root / "cupidbuild.exe"
+        self.producers["cupidbuild"] = worker
+        runner = Mock(spec=ToolRunner)
+        arguments = ("sdk-generation", "--protocol")
+        runner.run.return_value = subprocess.CompletedProcess(
+            arguments, 2, "", "usage: cupidbuild assemble-cupidasm-object --seed-manifest MANIFEST\n",
+        )
+        output = self.root / "stage-three"
+        with self.assertRaisesRegex(BootstrapError, "predecessor lacks the Windows SDK generation scheduler"):
+            _build_windows_stage(runner, self.root, output, self.producers, self.plan, "stage three")
+        runner.run.assert_called_once_with(worker, arguments, 30)
+        self.assertEqual(list(output.iterdir()), [])
+
+    @unittest.skipUnless(WINDOWS_GENERATION_BUILDER, "requires a CupidBuild with the Windows SDK scheduler")
+    def test_checked_cli_rejects_changed_jobs_and_a_foreign_linker_before_output(self):
+        builder = Path(WINDOWS_GENERATION_BUILDER).resolve()
+        protocol = subprocess.run((builder, "sdk-generation", "--protocol"), cwd=self.root,
+                                  capture_output=True, timeout=30, check=True)
+        self.assertEqual(protocol.stdout.replace(b"\r\n", b"\n"), b"CUPWIN1\n")
+        self.assertEqual(protocol.stderr, b"")
+        directory, original = _windows_generation_request(self.producers, self.plan)
+        output = self.root / "stage-two"
+        output.mkdir()
+        request = self.root / "stage.request"
+        command = (builder, "sdk-generation", self.root, directory, output.name, request.name)
+        for data, diagnostic in (
+            (original + b"x", b"invalid frozen Windows build request"),
+            (original[:72] + bytes(32) + original[104:], b"producer digest differs for cupidld.exe"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                request.write_bytes(data)
+                result = subprocess.run((*command, hashlib.sha256(data).hexdigest()), cwd=self.root,
+                                        capture_output=True, timeout=30)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertEqual(list(output.iterdir()), [])
+
+    @unittest.skipUnless(WINDOWS_GENERATION_BUILDER, "requires a CupidBuild with the Windows SDK scheduler")
+    def test_checked_cli_rejects_a_bad_compiler_image_before_building_peers(self):
+        clang = shutil.which("clang")
+        if clang is None:
+            self.skipTest("the native fault fixture requires Clang")
+        source = self.root / "bad_link.c"
+        source.write_text(r'''
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc, char **argv) {
+    unsigned char object[52] = {0x7f, 'E', 'L', 'F', 1, 1, 1};
+    const char *output = NULL;
+    if (argc < 2) return 1;
+    if (strcmp(argv[1], "--require-known") == 0) return 0;
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (strcmp(argv[i], "-o") == 0) output = argv[i + 1];
+    }
+    if (!output) return 2;
+    FILE *file = fopen(output + (output[0] == '/'), "wb");
+    if (!file) return 3;
+    object[16] = 1;
+    object[18] = 3;
+    object[20] = 1;
+    if (strcmp(argv[1], "-m") == 0) fputs("malformed PE", file);
+    else fwrite(object, 1, sizeof(object), file);
+    return fclose(file) != 0;
+}
+''', encoding="ascii")
+        executable = self.root / "bad_link.exe"
+        subprocess.run((clang, "-D_CRT_SECURE_NO_WARNINGS", source, "-o", executable),
+                       capture_output=True, timeout=30, check=True)
+        for path in self.producers.values():
+            shutil.copyfile(executable, path)
+        directory, payload = _windows_generation_request(self.producers, self.plan)
+        request = self.root / "stage.request"
+        request.write_bytes(payload)
+        output = self.root / "stage-two"
+        output.mkdir()
+        command = (WINDOWS_GENERATION_BUILDER, "sdk-generation", self.root, directory,
+                   output.name, request.name, hashlib.sha256(payload).hexdigest())
+        result = subprocess.run(command, cwd=self.root, capture_output=True, timeout=90)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(b"invalid PE image cupidc.exe", result.stderr)
+        self.assertEqual((output / "cupidc.exe").read_bytes(), b"malformed PE")
+        self.assertFalse((output / "cupidbuild.o").exists())
 
 
 class SdkGenerationPlanTests(unittest.TestCase):

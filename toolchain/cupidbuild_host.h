@@ -663,6 +663,16 @@ int cupidbuild_host_run_captured(cupidbuild_host_transaction_t *transaction,
                                  const char *tool,
                                  const char *const *arguments,
                                  unsigned int timeout_milliseconds);
+#if defined(_WIN32)
+/* Start one frozen tool. Return 0 from the poll while it is still running.
+ * A final wait enforces its timeout and seals the captured streams. */
+int cupidbuild_host_start_captured(cupidbuild_host_transaction_t *transaction,
+                                   const char *tool, const char *const *arguments);
+int cupidbuild_host_poll_captured(cupidbuild_host_transaction_t *transaction, int *result);
+int cupidbuild_host_wait_captured(cupidbuild_host_transaction_t *transaction,
+                                  unsigned int timeout_milliseconds);
+#endif
+int cupidbuild_host_captured_is_clean(const cupidbuild_host_transaction_t *transaction);
 int cupidbuild_host_forward_captured(
     cupidbuild_host_transaction_t *transaction);
 /* Read and write up to 64 KiB at a time through the retained candidate.

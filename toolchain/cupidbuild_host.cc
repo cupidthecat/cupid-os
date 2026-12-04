@@ -160,6 +160,13 @@ typedef struct {
     int root_identity_only;
 } cupidbuild_host_external_observer_t;
 
+#if defined(_WIN32)
+typedef struct {
+    PROCESS_INFORMATION information;
+    int adapter_failed;
+} cupidbuild_host_windows_process_t;
+#endif
+
 struct cupidbuild_host_transaction {
     cupidbuild_host_output_parent_t *prepared_output_parent;
     cupidbuild_host_observer_t *borrowed_observer;
@@ -246,6 +253,7 @@ struct cupidbuild_host_transaction {
     int publication_committed;
     int namespace_interfered;
 #if defined(_WIN32)
+    cupidbuild_host_windows_process_t captured_child;
     HANDLE repository_root_handle;
     HANDLE output_parent_handle;
     HANDLE initial_output_handle;

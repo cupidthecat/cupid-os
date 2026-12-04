@@ -338,6 +338,7 @@ TOOLCHAIN_MANIFEST_BOOTSTRAP_INPUTS = (
     "toolchain/cupidbuild_jpeg.h",
     "toolchain/cupidbuild_kernel_image.inc",
     "toolchain/cupidbuild_main.cc",
+    "toolchain/cupidbuild_sdk_generation_windows.inc",
     "toolchain/cupidbuild_source_file.cc",
     "toolchain/cupidbuild_source_file.h",
     "toolchain/cupidbuild_source_path.cc",
@@ -394,6 +395,7 @@ TOOLCHAIN_MANIFEST_BOOTSTRAP_INPUTS = (
     "toolchain/hosted/i386-linux/start.asm",
     "toolchain/hosted/i386-windows/cupidbuild_start.asm",
     "toolchain/hosted/i386-windows/final_path_start.asm",
+    "toolchain/hosted/i386-windows/generation_clock.asm",
     "toolchain/hosted/i386-windows/observer_thread.asm",
     "toolchain/hosted/i386-windows/publication_runtime.cc",
     "toolchain/hosted/i386-windows/publication_start.asm",
@@ -743,6 +745,7 @@ USER_SYSCALL_ABI_BOOTSTRAP_SOURCE_INPUTS = (
     "toolchain/cupidbuild_jpeg.h",
     "toolchain/cupidbuild_kernel_image.inc",
     "toolchain/cupidbuild_main.cc",
+    "toolchain/cupidbuild_sdk_generation_windows.inc",
     "toolchain/cupidbuild_source_file.cc",
     "toolchain/cupidbuild_source_file.h",
     "toolchain/cupidbuild_source_path.cc",
@@ -799,6 +802,7 @@ USER_SYSCALL_ABI_BOOTSTRAP_SOURCE_INPUTS = (
     "toolchain/hosted/i386-linux/start.asm",
     "toolchain/hosted/i386-windows/cupidbuild_start.asm",
     "toolchain/hosted/i386-windows/final_path_start.asm",
+    "toolchain/hosted/i386-windows/generation_clock.asm",
     "toolchain/hosted/i386-windows/observer_thread.asm",
     "toolchain/hosted/i386-windows/publication_runtime.cc",
     "toolchain/hosted/i386-windows/publication_start.asm",
@@ -12241,6 +12245,12 @@ def _cupid_toolchain_fixed_point_contract(
         missing_bootstrap_fragments.append(
             "Windows driver: candidate plan must reach freezing and all stages"
         )
+    if not all(has_exact_live_expression_assignment(windows_bootstrap_function, role, predecessor)
+               for role, predecessor in (("stage_two_producers", "stage_two.tools"),
+                                         ("stage_three_producers", "stage_three.tools"))):
+        missing_bootstrap_fragments.append(
+            "Windows driver: the native scheduler must use each preceding stage's tools"
+        )
 
     candidate_helpers = [
         statement
@@ -12785,6 +12795,7 @@ def _cupid_toolchain_fixed_point_contract(
         "_windows_build_plan",
         "_windows_link_arguments",
         "_build_windows_stage",
+        "_build_native_windows_generation",
         "_compare_windows_stages",
         "_retarget_native_windows_behavior_seed",
         "_run_native_windows_behavior_checks",
@@ -12835,7 +12846,7 @@ def _cupid_toolchain_fixed_point_contract(
             '"i386pe"',
             '"0x00401000"',
             '"_start"',
-            'for selector in _windows_import_selectors(tool_name, utf8=utf8,\n        long_paths=long_paths, user_link_aliases=user_link_aliases,\n        observer_workers=observer_workers):',
+            'for selector in _windows_import_selectors(tool_name, utf8=utf8,\n        long_paths=long_paths, user_link_aliases=user_link_aliases,\n        observer_workers=observer_workers, generation_scheduler=generation_scheduler):',
             "objects[name] for name in link_order",
         ),
         "_build_windows_stage": (
@@ -12864,7 +12875,20 @@ def _cupid_toolchain_fixed_point_contract(
             "_validate_static_i386_pe32(",
             "profile = _windows_plan_configuration(native_plan)",
             "_windows_profile_imports(tool_name, utf8=utf8, long_paths=long_paths,\n"
-            "                user_link_aliases=user_link_aliases, observer_workers=profile.observer_workers)",
+            "                user_link_aliases=user_link_aliases, observer_workers=profile.observer_workers,\n"
+            "                generation_scheduler=profile.generation_scheduler)",
+            'if profile.generation_scheduler:',
+            '_sdk_generation_protocol_worker(runner, worker, "CUPWIN1\\n")',
+            'return _build_native_windows_generation(runner, worker, source_root, stage_directory,',
+            'if stage_directory.name in ("stage-three", "stage-four"):',
+        ),
+        "_build_native_windows_generation": (
+            '_windows_generation_request(producers, native_plan)',
+            'if worker != producer_root / "cupidbuild.exe":',
+            '"sdk-generation", source_root, producer_root, stage_directory.name,',
+            'if set(stage_directory.iterdir()) != expected',
+            '_validate_i386_relocatable(path)',
+            '_validate_static_i386_pe32(path, int(EXPECTED_WINDOWS_TARGET["entry"]),',
         ),
         "_compare_windows_stages": (
             "stage_three.objects[name].read_bytes()",
@@ -13191,7 +13215,9 @@ def _cupid_toolchain_fixed_point_contract(
     )
     windows_source_inputs_are_exact = all(
         source_input_strings.count(path) == 1
-        for path in required_windows_source_inputs
+        for path in (*required_windows_source_inputs,
+                     "toolchain/cupidbuild_sdk_generation_windows.inc",
+                     "toolchain/hosted/i386-windows/generation_clock.asm")
     )
     publisher_control_values: list[object] = []
     publisher_windows_values: list[object] = []

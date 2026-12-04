@@ -7,10 +7,10 @@ publisher to stage the ISO and selected WADs. WADs named in
 ## Current build
 
 GNU Make schedules the hosted build on Windows and Linux. Checked Cupid
-tools compile, assemble, link and publish the OS disk. The checked Linux
-CupidBuild schedules SDK stage two. Stages three and four each use their
-predecessor's CupidBuild. It also bundles the sources, schedules the
-contracts, runs the i386 runtime check and installs the SDK. Python checks
+tools compile, assemble, link and publish the OS disk. The checked
+CupidBuild schedules SDK stage two on both hosts. Stages three and four
+each use their predecessor's CupidBuild. It also bundles the sources,
+schedules the contracts, runs the i386 runtime check and installs the SDK. Python checks
 the inputs and runs an independent fixed-point check.
 GCC, Clang, NASM and GNU binutils serve as optional comparison tools.
 On Windows, the runner translates paths in one WSL request before it starts

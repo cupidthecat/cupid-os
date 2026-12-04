@@ -313,9 +313,12 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(provenance["parent_plan_seed_manifest_sha256"], linux.manifest_sha256)
         self.assertEqual(provenance["parent_execution_seed_source_revision"], windows.manifest["provenance"]["source_revision"])
         self.assertEqual(provenance["parent_plan_seed_source_revision"], linux.manifest["provenance"]["source_revision"])
-        profile = 10 if observer_workers_for_seed(
-            windows.manifest["provenance"]["native_build_plan_sha256"],
-            windows.manifest["provenance"]["source_input_count"]) else 5
+        installed_plan = windows.manifest["provenance"]["native_build_plan_sha256"]
+        if installed_plan == seed.WINDOWS_GENERATION_PLAN_SHA256:
+            profile = 11
+        else:
+            profile = 10 if observer_workers_for_seed(
+                installed_plan, windows.manifest["provenance"]["source_input_count"]) else 5
         self.check_release(installed_release(), windows.manifest, 2, expected=(6, profile))
         self.check(changed.manifest, 2, False)
         data = encode(changed.manifest)

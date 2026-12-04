@@ -3534,6 +3534,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -7029,6 +7030,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -7430,6 +7432,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -7831,6 +7834,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -8232,6 +8236,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -8633,6 +8638,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -9034,6 +9040,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -9435,6 +9442,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -9836,6 +9844,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -10237,6 +10246,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -10638,6 +10648,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -11039,6 +11050,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -11440,6 +11452,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -11841,6 +11854,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -12242,6 +12256,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -12643,6 +12658,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -13044,6 +13060,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -13445,6 +13462,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -13846,6 +13864,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -14247,6 +14266,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -14648,6 +14668,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -15049,6 +15070,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -15450,6 +15472,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -15851,6 +15874,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -16252,6 +16276,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -16653,6 +16678,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -17054,6 +17080,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -17455,6 +17482,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -17856,6 +17884,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -18257,6 +18286,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -18658,6 +18688,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -19059,6 +19090,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -19460,6 +19492,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -19861,6 +19894,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -20262,6 +20296,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -20663,6 +20698,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -21064,6 +21100,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -21465,6 +21502,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -21866,6 +21904,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -22267,6 +22306,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -22668,6 +22708,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -23069,6 +23110,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -23470,6 +23512,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -23871,6 +23914,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -24272,6 +24316,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -24673,6 +24718,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -25074,6 +25120,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -25475,6 +25522,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -25876,6 +25924,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -26277,6 +26326,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -26678,6 +26728,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -27079,6 +27130,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -27480,6 +27532,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -27881,6 +27934,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -28282,6 +28336,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -28683,6 +28738,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -29084,6 +29140,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -29485,6 +29542,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -29886,6 +29944,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -30287,6 +30346,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -30688,6 +30748,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -31089,6 +31150,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -31490,6 +31552,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -31891,6 +31954,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -32292,6 +32356,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -32693,6 +32758,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -33094,6 +33160,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -33495,6 +33562,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -33896,6 +33964,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -34297,6 +34366,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -34698,6 +34768,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -35099,6 +35170,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -35500,6 +35572,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -35901,6 +35974,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -36302,6 +36376,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -36703,6 +36778,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -37104,6 +37180,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -37505,6 +37582,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -37906,6 +37984,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -38307,6 +38386,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -38708,6 +38788,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -39109,6 +39190,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -39510,6 +39592,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -39911,6 +39994,7 @@
           "toolchain/cupidbuild_iso_publication.h",
           "toolchain/cupidbuild_jpeg.h",
           "toolchain/cupidbuild_kernel_image.inc",
+          "toolchain/cupidbuild_sdk_generation_windows.inc",
           "toolchain/cupidbuild_source_file.h",
           "toolchain/cupidbuild_source_path.h",
           "toolchain/cupidbuild_source_stage.h",
@@ -46151,13 +46235,13 @@
   },
   "contracts": {
     "assembly_source_ownership": {
-      "active_sources": 38,
-      "cupidasm_owned_sources": 38,
+      "active_sources": 39,
+      "cupidasm_owned_sources": 39,
       "explicit_classifications": [],
       "other_owned_sources": 0,
       "ownerless_sources": 0,
       "status": "pass",
-      "toolchain_startup_sources": 11
+      "toolchain_startup_sources": 12
     },
     "bootstrap_artifact_coverage": {
       "declared_artifacts": 440,
@@ -46166,9 +46250,9 @@
       "status": "pass"
     },
     "c_preprocessor_conditionals": {
-      "directive_expression_pairs": 69,
+      "directive_expression_pairs": 71,
       "elif_occurrences": 29,
-      "expression_occurrences": 541,
+      "expression_occurrences": 550,
       "expressions": [
         {
           "elif_occurrences": 0,
@@ -46221,7 +46305,7 @@
             },
             {
               "directive": "if",
-              "line": 854,
+              "line": 883,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if !defined(CUPID_HOSTED_I386_LINUX_ABI_H)"
             },
@@ -46379,31 +46463,31 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 299,
+              "line": 307,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if !defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 117,
+              "line": 102,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if !defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 192,
+              "line": 269,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if !defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 334,
+              "line": 411,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if !defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 519,
+              "line": 596,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if !defined(_WIN32)"
             },
@@ -46529,13 +46613,13 @@
             },
             {
               "directive": "if",
-              "line": 1101,
+              "line": 1110,
               "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
               "text": "#if !defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 1108,
+              "line": 1117,
               "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
               "text": "#if !defined(_WIN32)"
             },
@@ -46701,6 +46785,29 @@
           ],
           "if_occurrences": 1,
           "occurrences": 1
+        },
+        {
+          "elif_occurrences": 0,
+          "evidence": [
+            {
+              "directive": "if",
+              "line": 1248,
+              "path": "toolchain/cupidbuild.cc",
+              "text": "#if (defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)) || defined(CUPIDBUILD_WINDOWS_GENERATION)"
+            },
+            {
+              "directive": "if",
+              "line": 1588,
+              "path": "toolchain/cupidbuild.cc",
+              "text": "#if (defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)) || defined(CUPIDBUILD_WINDOWS_GENERATION)"
+            }
+          ],
+          "expression": "( defined ( CUPID_HOSTED_I386_LINUX_ABI_H ) && ! defined ( _WIN32 ) ) || defined ( CUPIDBUILD_WINDOWS_GENERATION )",
+          "files": [
+            "toolchain/cupidbuild.cc"
+          ],
+          "if_occurrences": 2,
+          "occurrences": 2
         },
         {
           "elif_occurrences": 0,
@@ -47254,13 +47361,13 @@
           "evidence": [
             {
               "directive": "elif",
-              "line": 566,
+              "line": 574,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#elif defined(CUPIDBUILD_CUSTOM_LINUX)"
             },
             {
               "directive": "if",
-              "line": 987,
+              "line": 995,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(CUPIDBUILD_CUSTOM_LINUX)"
             },
@@ -47658,7 +47765,7 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 727,
+              "line": 737,
               "path": "toolchain/cupidbuild_host.h",
               "text": "#if defined(CUPIDBUILD_HOST_CLOSE_FAILURE_TEST) && !defined(_WIN32)"
             }
@@ -47709,7 +47816,7 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 782,
+              "line": 790,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(CUPIDBUILD_HOST_WINDOWS_TERMINATION_TEST)"
             }
@@ -47772,7 +47879,7 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 240,
+              "line": 247,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(CUPIDBUILD_PROFILE_DIRECTORY_RACE_TEST) && !defined(CUPIDBUILD_CUSTOM_LINUX)"
             },
@@ -47802,13 +47909,13 @@
             },
             {
               "directive": "if",
-              "line": 1334,
+              "line": 1363,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(CUPIDBUILD_PROFILE_DIRECTORY_RACE_TEST) && !defined(CUPIDBUILD_CUSTOM_LINUX)"
             },
             {
               "directive": "if",
-              "line": 1405,
+              "line": 1434,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(CUPIDBUILD_PROFILE_DIRECTORY_RACE_TEST) && !defined(CUPIDBUILD_CUSTOM_LINUX)"
             }
@@ -47880,7 +47987,7 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 276,
+              "line": 353,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(CUPIDBUILD_PUBLICATION_RACE_TEST)"
             },
@@ -47898,25 +48005,25 @@
             },
             {
               "directive": "if",
-              "line": 774,
+              "line": 770,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(CUPIDBUILD_PUBLICATION_RACE_TEST)"
             },
             {
               "directive": "if",
-              "line": 1625,
+              "line": 1654,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(CUPIDBUILD_PUBLICATION_RACE_TEST)"
             },
             {
               "directive": "if",
-              "line": 1655,
+              "line": 1684,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(CUPIDBUILD_PUBLICATION_RACE_TEST)"
             },
             {
               "directive": "if",
-              "line": 1682,
+              "line": 1711,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(CUPIDBUILD_PUBLICATION_RACE_TEST)"
             }
@@ -47936,7 +48043,7 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 626,
+              "line": 634,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(CUPIDBUILD_PUBLICATION_RACE_TEST) && !defined(CUPIDBUILD_CUSTOM_LINUX)"
             },
@@ -47973,6 +48080,35 @@
           ],
           "if_occurrences": 5,
           "occurrences": 5
+        },
+        {
+          "elif_occurrences": 0,
+          "evidence": [
+            {
+              "directive": "if",
+              "line": 1583,
+              "path": "toolchain/cupidbuild.cc",
+              "text": "#if defined(CUPIDBUILD_WINDOWS_GENERATION)"
+            },
+            {
+              "directive": "if",
+              "line": 1591,
+              "path": "toolchain/cupidbuild.cc",
+              "text": "#if defined(CUPIDBUILD_WINDOWS_GENERATION)"
+            },
+            {
+              "directive": "if",
+              "line": 1601,
+              "path": "toolchain/cupidbuild.cc",
+              "text": "#if defined(CUPIDBUILD_WINDOWS_GENERATION)"
+            }
+          ],
+          "expression": "defined ( CUPIDBUILD_WINDOWS_GENERATION )",
+          "files": [
+            "toolchain/cupidbuild.cc"
+          ],
+          "if_occurrences": 3,
+          "occurrences": 3
         },
         {
           "elif_occurrences": 8,
@@ -48077,13 +48213,7 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 1248,
-              "path": "toolchain/cupidbuild.cc",
-              "text": "#if defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)"
-            },
-            {
-              "directive": "if",
-              "line": 1581,
+              "line": 1302,
               "path": "toolchain/cupidbuild.cc",
               "text": "#if defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)"
             }
@@ -48092,8 +48222,8 @@
           "files": [
             "toolchain/cupidbuild.cc"
           ],
-          "if_occurrences": 2,
-          "occurrences": 2
+          "if_occurrences": 1,
+          "occurrences": 1
         },
         {
           "elif_occurrences": 0,
@@ -48623,68 +48753,80 @@
             },
             {
               "directive": "if",
-              "line": 242,
+              "line": 163,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 248,
+              "line": 249,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 273,
+              "line": 255,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 319,
+              "line": 281,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 530,
+              "line": 327,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 540,
+              "line": 538,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 559,
+              "line": 548,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 653,
+              "line": 567,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 803,
+              "line": 661,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 838,
+              "line": 811,
               "path": "toolchain/cupidbuild_host.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 983,
+              "line": 846,
               "path": "toolchain/cupidbuild_host.cc",
+              "text": "#if defined(_WIN32)"
+            },
+            {
+              "directive": "if",
+              "line": 991,
+              "path": "toolchain/cupidbuild_host.cc",
+              "text": "#if defined(_WIN32)"
+            },
+            {
+              "directive": "if",
+              "line": 666,
+              "path": "toolchain/cupidbuild_host.h",
               "text": "#if defined(_WIN32)"
             },
             {
@@ -48761,7 +48903,13 @@
             },
             {
               "directive": "if",
-              "line": 46,
+              "line": 44,
+              "path": "toolchain/cupidbuild_host_checked_process.inc",
+              "text": "#if defined(_WIN32)"
+            },
+            {
+              "directive": "if",
+              "line": 52,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
@@ -48773,133 +48921,139 @@
             },
             {
               "directive": "if",
-              "line": 80,
+              "line": 89,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 86,
+              "line": 136,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 92,
+              "line": 180,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 104,
+              "line": 186,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 151,
+              "line": 192,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 225,
+              "line": 202,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 306,
+              "line": 302,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 322,
+              "line": 383,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 328,
+              "line": 399,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 340,
+              "line": 405,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 348,
+              "line": 417,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 358,
+              "line": 425,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 377,
+              "line": 435,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 385,
+              "line": 454,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 430,
+              "line": 462,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 487,
+              "line": 507,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 493,
+              "line": 564,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 498,
+              "line": 570,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 510,
+              "line": 575,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 532,
+              "line": 587,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 547,
+              "line": 609,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 556,
+              "line": 624,
+              "path": "toolchain/cupidbuild_host_checked_process.inc",
+              "text": "#if defined(_WIN32)"
+            },
+            {
+              "directive": "if",
+              "line": 633,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32)"
             },
@@ -49757,31 +49911,37 @@
             },
             {
               "directive": "if",
-              "line": 1001,
+              "line": 989,
               "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 1053,
+              "line": 1010,
               "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 1145,
+              "line": 1062,
               "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 1167,
+              "line": 1154,
               "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 1204,
+              "line": 1176,
+              "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
+              "text": "#if defined(_WIN32)"
+            },
+            {
+              "directive": "if",
+              "line": 1213,
               "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
               "text": "#if defined(_WIN32)"
             },
@@ -49793,7 +49953,7 @@
             },
             {
               "directive": "if",
-              "line": 697,
+              "line": 706,
               "path": "toolchain/cupidbuild_validation.inc",
               "text": "#if defined(_WIN32)"
             },
@@ -50026,6 +50186,7 @@
             "toolchain/cupidasm_main.cc",
             "toolchain/cupidbuild.cc",
             "toolchain/cupidbuild_host.cc",
+            "toolchain/cupidbuild_host.h",
             "toolchain/cupidbuild_host_candidate_store.inc",
             "toolchain/cupidbuild_host_checked_process.inc",
             "toolchain/cupidbuild_host_external_inputs.inc",
@@ -50050,15 +50211,15 @@
             "toolchain/hosted/sdk_stage_link.cc",
             "toolchain/tests/cupidc_object_contract.cc"
           ],
-          "if_occurrences": 253,
-          "occurrences": 253
+          "if_occurrences": 258,
+          "occurrences": 258
         },
         {
           "elif_occurrences": 0,
           "evidence": [
             {
               "directive": "if",
-              "line": 228,
+              "line": 305,
               "path": "toolchain/cupidbuild_host_checked_process.inc",
               "text": "#if defined(_WIN32) && !defined(CUPID_HOSTED_I386_WINDOWS_H)"
             }
@@ -50133,13 +50294,13 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 819,
+              "line": 848,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(_WIN64)"
             },
             {
               "directive": "if",
-              "line": 844,
+              "line": 873,
               "path": "toolchain/cupidbuild_host_windows.inc",
               "text": "#if defined(_WIN64)"
             }
@@ -50227,9 +50388,9 @@
           "occurrences": 1
         }
       ],
-      "if_occurrences": 512,
+      "if_occurrences": 521,
       "status": "pass",
-      "unique_expressions": 66
+      "unique_expressions": 68
     },
     "c_preprocessor_cupid_exe": {
       "block_occurrences": 1,
@@ -50260,12 +50421,12 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 351,
-      "direct_quoted_occurrences": 2367,
-      "include_occurrences": 2718,
+      "direct_quoted_occurrences": 2368,
+      "include_occurrences": 2719,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2718,
+      "ordinary_marker_occurrences": 2719,
       "pp_token_operand_occurrences": 0,
-      "source_files": 795,
+      "source_files": 796,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -50278,7 +50439,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 795,
+      "source_files": 796,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -51809,6 +51970,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -51819,7 +51981,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.addressing.memory",
-      "occurrences": 455
+      "occurrences": 458
     },
     {
       "category": "addressing",
@@ -51892,6 +52054,7 @@
         "kernel/core/context_switch.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -51902,7 +52065,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.addressing.size.dword",
-      "occurrences": 333
+      "occurrences": 336
     },
     {
       "category": "addressing",
@@ -52018,6 +52181,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -52028,7 +52192,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.directive.bits",
-      "occurrences": 19
+      "occurrences": 20
     },
     {
       "category": "directive",
@@ -52213,6 +52377,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -52223,7 +52388,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.directive.extern",
-      "occurrences": 92
+      "occurrences": 94
     },
     {
       "category": "directive",
@@ -52250,6 +52415,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -52260,7 +52426,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.directive.global",
-      "occurrences": 119
+      "occurrences": 121
     },
     {
       "category": "directive",
@@ -52439,6 +52605,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -52449,7 +52616,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.directive.section",
-      "occurrences": 55
+      "occurrences": 56
     },
     {
       "category": "directive",
@@ -52730,6 +52897,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -52740,7 +52908,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.call",
-      "occurrences": 280
+      "occurrences": 282
     },
     {
       "category": "instruction",
@@ -54061,6 +54229,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -54071,7 +54240,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.push",
-      "occurrences": 610
+      "occurrences": 611
     },
     {
       "category": "instruction",
@@ -54174,6 +54343,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -54184,7 +54354,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.ret",
-      "occurrences": 124
+      "occurrences": 126
     },
     {
       "category": "instruction",
@@ -54638,6 +54808,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -54648,7 +54819,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.label.global",
-      "occurrences": 199
+      "occurrences": 201
     },
     {
       "category": "label",
@@ -55384,6 +55555,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -55394,7 +55566,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.register.esp",
-      "occurrences": 361
+      "occurrences": 362
     },
     {
       "category": "register",
@@ -55628,6 +55800,7 @@
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
+        "toolchain/hosted/i386-windows/generation_clock.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/publication_start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -55638,7 +55811,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.relocation.pc_relative_external",
-      "occurrences": 95
+      "occurrences": 97
     },
     {
       "category": "control",
@@ -56155,6 +56328,7 @@
         "toolchain/cupidbuild_iso_publication.cc",
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
@@ -56184,7 +56358,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1347
+      "occurrences": 1348
     },
     {
       "category": "control",
@@ -56662,6 +56836,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_source_stage.cc",
         "toolchain/cupidbuild_user_abi.cc",
@@ -56711,7 +56886,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5835
+      "occurrences": 5844
     },
     {
       "category": "control",
@@ -56987,6 +57162,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
@@ -57040,7 +57216,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5011
+      "occurrences": 5023
     },
     {
       "category": "control",
@@ -57091,6 +57267,7 @@
         "toolchain/cupidbuild_iso_publication.cc",
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_main.cc",
@@ -57113,7 +57290,7 @@
         "toolchain/user_syscall_abi.cc"
       ],
       "id": "c.control.goto",
-      "occurrences": 3557
+      "occurrences": 3565
     },
     {
       "category": "control",
@@ -57514,6 +57691,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_source_stage.cc",
@@ -57574,7 +57752,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45921
+      "occurrences": 45985
     },
     {
       "category": "control",
@@ -57947,6 +58125,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_source_stage.cc",
@@ -58006,7 +58185,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28479
+      "occurrences": 28523
     },
     {
       "category": "control",
@@ -58399,6 +58578,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_user_abi.cc",
@@ -58445,7 +58625,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3131
+      "occurrences": 3132
     },
     {
       "category": "declaration",
@@ -58717,6 +58897,7 @@
         "toolchain/cupidbuild_iso_publication.cc",
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
         "toolchain/cupidc_frontend.cc",
@@ -58759,7 +58940,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.declarator.unsized_array",
-      "occurrences": 2800
+      "occurrences": 2804
     },
     {
       "category": "declarator",
@@ -59033,6 +59214,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_stage.cc",
         "toolchain/cupidbuild_user_abi.cc",
@@ -59086,7 +59268,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6819
+      "occurrences": 6835
     },
     {
       "category": "extension",
@@ -60122,6 +60304,7 @@
         "toolchain/cupidbuild_iso_publication.cc",
         "toolchain/cupidbuild_iso_publication.h",
         "toolchain/cupidbuild_jpeg.h",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_file.h",
         "toolchain/cupidbuild_source_path.cc",
@@ -60202,7 +60385,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3554
+      "occurrences": 3557
     },
     {
       "category": "preprocessor",
@@ -60310,7 +60493,7 @@
         "toolchain/tests/cupidc_object_contract.cc"
       ],
       "id": "c.preprocessor.else",
-      "occurrences": 318
+      "occurrences": 320
     },
     {
       "category": "preprocessor",
@@ -60721,7 +60904,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 992
+      "occurrences": 1001
     },
     {
       "category": "preprocessor",
@@ -60939,7 +61122,7 @@
         "toolchain/tests/cupidc_object_contract.cc"
       ],
       "id": "c.preprocessor.if",
-      "occurrences": 512
+      "occurrences": 521
     },
     {
       "category": "preprocessor",
@@ -61946,7 +62129,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2718
+      "occurrences": 2719
     },
     {
       "category": "preprocessor",
@@ -62514,6 +62697,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_file.h",
         "toolchain/cupidbuild_source_path.cc",
@@ -62607,7 +62791,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19100
+      "occurrences": 19172
     },
     {
       "category": "qualifier",
@@ -63149,6 +63333,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_source_stage.cc",
@@ -63213,7 +63398,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10741
+      "occurrences": 10758
     },
     {
       "category": "type",
@@ -63658,6 +63843,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_file.h",
         "toolchain/cupidbuild_source_path.cc",
@@ -63739,7 +63925,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12796
+      "occurrences": 12847
     },
     {
       "category": "type",
@@ -64538,6 +64724,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_file.h",
         "toolchain/cupidbuild_source_path.cc",
@@ -64604,7 +64791,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26665
+      "occurrences": 26720
     },
     {
       "category": "type",
@@ -65105,6 +65292,7 @@
         "toolchain/cupidbuild_iso_image.cc",
         "toolchain/cupidbuild_iso_image.h",
         "toolchain/cupidbuild_iso_publication.h",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_file.h",
         "toolchain/cupidbuild_source_stage.cc",
@@ -65171,7 +65359,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1207
+      "occurrences": 1212
     },
     {
       "category": "type",
@@ -65433,6 +65621,7 @@
         "toolchain/cupidbuild_iso_image.cc",
         "toolchain/cupidbuild_iso_image.h",
         "toolchain/cupidbuild_iso_publication.h",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.h",
         "toolchain/cupidbuild_source_stage.h",
         "toolchain/cupidc_emit.cc",
@@ -65503,7 +65692,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1261
+      "occurrences": 1266
     },
     {
       "category": "type",
@@ -65722,6 +65911,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_user_abi.cc",
@@ -65768,7 +65958,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4884
+      "occurrences": 4904
     },
     {
       "category": "type",
@@ -66369,6 +66559,7 @@
         "toolchain/cupidbuild_jpeg.h",
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_main.cc",
+        "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_source_stage.cc",
@@ -66441,7 +66632,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15896
+      "occurrences": 15903
     },
     {
       "category": "declaration",
@@ -67379,7 +67570,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "6845e4afd73e8731cf2636e3a123dae5240c90acfbf953e08e8e749bc9b78a34",
+    "active_source_digest": "c1d282e95a3fb766c13f0f4635c31e2bee6cc97ea537d88c471e7c81dcc866ff",
     "control_files": [
       {
         "path": "Makefile",
@@ -67391,7 +67582,7 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "52b407a9926a26e1a55b9f96dbc84d37413057714510eef49d9feaa2f4bbbc68"
+        "sha256": "7547559864915007263f40c1724b21956072d8b4bbd7c533f979a82ba39e575e"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
@@ -67415,15 +67606,15 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "8b9c1ad5f276d3162194b7a9575a725f1fd52afbe952121da0d755af57749f53"
+        "sha256": "98aa809c4b1de89406d196a8d05820e39a72ac0a11e7a6ce43caff658fd0b695"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
-        "sha256": "32dc190cfb31b1cd73c3391dad3824471121b80b9dc6e6c4c0ae5f2211597260"
+        "sha256": "c9b73c25cf42f5acee285da34886c910fd3b240a8efcf631ad3531178b378c9c"
       },
       {
         "path": "tools/build_graph_features.py",
-        "sha256": "44bb0f9a925da16ec2163ae39e5688bb2aa3d52d752242edc0792d4b9406c8d6"
+        "sha256": "a561acf399b52df2c2cace3091b1627cf0d61994f42acaf5343653963ad70897"
       },
       {
         "path": "tools/build_graph_preprocessor.py",
@@ -67440,7 +67631,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "607cc5841fe260418b7da1b3e48d771b2371d48dd557c4b407a397034f9df373"
+      "sha256": "4a9a52514329e6b8b7baaa88aca8627d2cb467b701bcb9df055ab49788417fe5"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -67474,7 +67665,7 @@
           "kernel/lang/cupidc_parse.cc",
           "kernel/lang/cupidc_runtime.h"
         ],
-        "source_count": 178,
+        "source_count": 180,
         "title": "Establish a host-runnable shared Cupid Toolchain core"
       },
       {
@@ -67649,7 +67840,7 @@
           "demos/fs_syscalls.asm",
           "demos/hello.asm"
         ],
-        "source_count": 79,
+        "source_count": 80,
         "title": "Share one i386 ABI and instruction model"
       },
       {
@@ -67678,7 +67869,7 @@
           "toolchain/hosted/i386-linux/start.asm",
           "toolchain/hosted/i386-windows/cupidbuild_start.asm"
         ],
-        "source_count": 21,
+        "source_count": 22,
         "title": "Make CupidDis inspect raw and ELF32 relocatable output"
       },
       {
@@ -67729,7 +67920,7 @@
           "demos/include_helper.asm",
           "demos/jcc_aliases.asm"
         ],
-        "source_count": 38,
+        "source_count": 39,
         "title": "Implement the active Cupid ASM directives and expression language"
       },
       {
@@ -67765,7 +67956,7 @@
           "demos/syscall_vfs_extended_demo.asm",
           "kernel/core/context_switch.asm"
         ],
-        "source_count": 26,
+        "source_count": 27,
         "title": "Reach byte parity for boot and trampoline binaries"
       },
       {
@@ -67787,14 +67978,14 @@
           "toolchain/hosted/i386-linux/start.asm",
           "toolchain/hosted/i386-windows/cupidbuild_start.asm",
           "toolchain/hosted/i386-windows/final_path_start.asm",
+          "toolchain/hosted/i386-windows/generation_clock.asm",
           "toolchain/hosted/i386-windows/observer_thread.asm",
           "toolchain/hosted/i386-windows/publication_start.asm",
           "toolchain/hosted/i386-windows/start.asm",
           "toolchain/hosted/i386-windows/tool_start.asm",
-          "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm",
-          "toolchain/hosted/i386-windows/utf8_long_path_start.asm"
+          "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm"
         ],
-        "source_count": 14,
+        "source_count": 15,
         "title": "Emit ELF32 sections, symbols, and i386 relocations"
       },
       {
@@ -67837,7 +68028,7 @@
           "bin/godsong.cc",
           "bin/godspeak.cc"
         ],
-        "source_count": 645,
+        "source_count": 646,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -67883,7 +68074,7 @@
           "bin/browser/input.cc",
           "bin/browser/js_dom.cc"
         ],
-        "source_count": 757,
+        "source_count": 758,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -68026,7 +68217,7 @@
           "kernel/lang/cupidc_parse.cc",
           "kernel/lang/cupidc_runtime.h"
         ],
-        "source_count": 178
+        "source_count": 180
       },
       {
         "cohorts": [
@@ -92601,12 +92792,12 @@
         "toolchain/seed_manifest.h"
       ],
       "language": "cupid_c",
-      "lines": 1597,
+      "lines": 1612,
       "origin": "tracked",
       "path": "toolchain/cupidbuild.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6f89929f61b845eb3f5868540d721cf3181240d87e7ccca9dd725e23e23b4c1a"
+      "sha256": "eb38f582922777d4603d5d964368f6faedd94c41ac09dc3a9ab051e143b0a105"
     },
     {
       "build_owners": [
@@ -93103,12 +93294,12 @@
         "toolchain/path_encoding.h"
       ],
       "language": "cupid_c",
-      "lines": 1023,
+      "lines": 1031,
       "origin": "tracked",
       "path": "toolchain/cupidbuild_host.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9580acb55c4753f36eb1cfd08ff0d31e9f9047a62ba15acc278f20c109e8db7d"
+      "sha256": "68e5bf8d0d98a48cf124bf41bafa6a9572c609c099358dd2b8f8e528dde4475b"
     },
     {
       "build_owners": [
@@ -93145,12 +93336,12 @@
         "kernel/doom/src/include_stubs/stdint.h"
       ],
       "language": "c_header",
-      "lines": 731,
+      "lines": 741,
       "origin": "tracked",
       "path": "toolchain/cupidbuild_host.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "bb1db2909819c1ddb370e358d473b9efbaccb3969c5edf9795a98177ccb27c3b"
+      "sha256": "4c5d5ecdbd02dafd618950307ed8815fc29b61df307ffef4ea12b3f488bdea41"
     },
     {
       "build_owners": [
@@ -93220,12 +93411,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 590,
+      "lines": 667,
       "origin": "tracked",
       "path": "toolchain/cupidbuild_host_checked_process.inc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "3577bc940adec8617a3887fba5f1c4b819190e8dda5afe23094c3649b06890c2"
+      "sha256": "8a51f751421561ad3c78041986ee7659d4ee6c6ab0f19226774ff1b7aed7fdd9"
     },
     {
       "build_owners": [
@@ -93847,12 +94038,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 1251,
+      "lines": 1260,
       "origin": "tracked",
       "path": "toolchain/cupidbuild_host_transaction_lifetime.inc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a3d4ac13bbdb05c43c9a5b706bbb43ecde45388869f7532d8eeadc72c46ba106"
+      "sha256": "2d99391775e640c317c1eba5b6df0d8d5ecc790c4593e694926498685252d87d"
     },
     {
       "build_owners": [
@@ -93891,12 +94082,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 1733,
+      "lines": 1762,
       "origin": "tracked",
       "path": "toolchain/cupidbuild_host_windows.inc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "59004941dc9813d9ad7b4469c673e10cece7c3899b8da6fd7c64663763fb9bad"
+      "sha256": "8bd50b7140c65586cb7be40d1cc83bf1d30be630b91cff6e9b31dbf0baac36df"
     },
     {
       "build_owners": [
@@ -94325,6 +94516,45 @@
     },
     {
       "build_owners": [
+        "cupid_builder",
+        "cupid_c_compiler",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.goto",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.int",
+        "c.type.struct",
+        "c.type.typedef",
+        "c.type.unsigned",
+        "c.type.void"
+      ],
+      "includes": [],
+      "language": "c_header",
+      "lines": 381,
+      "origin": "tracked",
+      "path": "toolchain/cupidbuild_sdk_generation_windows.inc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "6b944c70e49a8e85e458dbfa122595b647091e46d14c5a2910d27e75ca383c55"
+    },
+    {
+      "build_owners": [
         "cupid_c_contract"
       ],
       "builds": [
@@ -94631,12 +94861,12 @@
         "toolchain/cupidbuild_jpeg.h"
       ],
       "language": "c_header",
-      "lines": 705,
+      "lines": 714,
       "origin": "tracked",
       "path": "toolchain/cupidbuild_validation.inc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6a4767db2f9969dca03411b967421aaeb18d0273a7556858774b1d1e03275576"
+      "sha256": "0cc9dc4bd0ecb0626cc515dd8f93f0ae33d08a8283baa52daec27bbf68b70be6"
     },
     {
       "build_owners": [
@@ -96423,6 +96653,37 @@
         "asm.directive.extern",
         "asm.directive.global",
         "asm.directive.section",
+        "asm.instruction.call",
+        "asm.instruction.push",
+        "asm.instruction.ret",
+        "asm.label.global",
+        "asm.register.esp",
+        "asm.relocation.pc_relative_external"
+      ],
+      "includes": [],
+      "language": "assembly",
+      "lines": 17,
+      "origin": "tracked",
+      "path": "toolchain/hosted/i386-windows/generation_clock.asm",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidASM",
+      "sha256": "c3927fa0d5fda65f0546b34b6cd6c0730d8cb31684467dd52068d4b61dd56305"
+    },
+    {
+      "build_owners": [
+        "cupid_assembler"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "asm.addressing.memory",
+        "asm.addressing.size.dword",
+        "asm.directive.bits",
+        "asm.directive.extern",
+        "asm.directive.global",
+        "asm.directive.section",
         "asm.instruction.add",
         "asm.instruction.call",
         "asm.instruction.cmp",
@@ -97138,12 +97399,12 @@
         "toolchain/seed_release.h"
       ],
       "language": "cupid_c",
-      "lines": 1823,
+      "lines": 1825,
       "origin": "tracked",
       "path": "toolchain/seed_manifest.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b8891189c8485f741cf145ec5f5fb151860804f81b5df7d9ca39146656109d4c"
+      "sha256": "0aef4e6f812ee426c870f466e18e0cdf55625327dc1ea30db783f5321d9c4021"
     },
     {
       "build_owners": [
@@ -98206,12 +98467,12 @@
         "toolchain/seed_release.h"
       ],
       "language": "cupid_c",
-      "lines": 4024,
+      "lines": 4030,
       "origin": "tracked",
       "path": "toolchain/tests/toolchain_manifest_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "953f6b7b64ade6ea3383b88a55cbe7aec91cfbca0a9c376e54c445cd76ec475b"
+      "sha256": "1fdeece983f0242e410dbeaf0a20f8cec647eedf94581497df02365670dfe7b5"
     },
     {
       "build_owners": [
@@ -98592,7 +98853,7 @@
     }
   ],
   "summary": {
-    "active_sources": 837,
+    "active_sources": 839,
     "features": 257,
     "transforms": 456,
     "unreachable_sources": 112
@@ -98905,6 +99166,7 @@
             "toolchain/hosted/i386-windows/utf8_tool_start.asm",
             "toolchain/hosted/i386-windows/utf8_long_path_start.asm",
             "toolchain/hosted/i386-windows/final_path_start.asm",
+            "toolchain/hosted/i386-windows/generation_clock.asm",
             "toolchain/hosted/i386-windows/observer_thread.asm",
             "toolchain/hosted/i386-windows/utf8_publication_start.asm",
             "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm",
@@ -98987,6 +99249,7 @@
             "toolchain/cupidbuild_compile_profile.inc",
             "toolchain/cupidbuild_disk_image.inc",
             "toolchain/cupidbuild_kernel_image.inc",
+            "toolchain/cupidbuild_sdk_generation_windows.inc",
             "toolchain/cupidbuild_validation.inc",
             "toolchain/cupidbuild_artifacts.cc",
             "toolchain/cupidbuild_user_abi.cc",
@@ -99120,6 +99383,7 @@
             "toolchain/hosted/i386-windows/utf8_tool_start.asm",
             "toolchain/hosted/i386-windows/utf8_long_path_start.asm",
             "toolchain/hosted/i386-windows/final_path_start.asm",
+            "toolchain/hosted/i386-windows/generation_clock.asm",
             "toolchain/hosted/i386-windows/observer_thread.asm",
             "toolchain/hosted/i386-windows/utf8_publication_start.asm",
             "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm",
@@ -99203,6 +99467,7 @@
             "toolchain/cupidbuild_compile_profile.inc",
             "toolchain/cupidbuild_disk_image.inc",
             "toolchain/cupidbuild_kernel_image.inc",
+            "toolchain/cupidbuild_sdk_generation_windows.inc",
             "toolchain/cupidbuild_validation.inc",
             "toolchain/cupidbuild_artifacts.cc",
             "toolchain/cupidbuild_user_abi.cc",
@@ -99999,11 +100264,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 1297,
+      "lines": 1339,
       "path": "toolchain/tests/cupidbuild_host_runner_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "4e5dd9e615effdd99869926f5aaf5e93f0a6e4247ce4aac7ad2cf33f10bf4b46"
+      "sha256": "ee0ecf8957f82cc1a607cbb24e16286154061ae32e7af0d9dfe217f3e7ea2987"
     },
     {
       "classification": "not_reached",

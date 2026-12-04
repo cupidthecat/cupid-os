@@ -352,7 +352,7 @@ def bootstrap_mutations(native_build_loop_feature):
             "bootstrap",
             'for selector in _windows_import_selectors(tool_name, utf8=utf8,\n'
             '        long_paths=long_paths, user_link_aliases=user_link_aliases,\n'
-            '        observer_workers=observer_workers):',
+            '        observer_workers=observer_workers, generation_scheduler=generation_scheduler):',
             "for selector in _windows_import_selectors(tool_name):",
             r"native Windows fixed-point behavior differs",
         ),
@@ -1657,6 +1657,12 @@ def bootstrap_mutations(native_build_loop_feature):
             "bootstrap",
             "        _validate_static_i386_pe32(\n            executable,\n",
             "        _skip_static_i386_pe32_validation(\n            executable,\n",
+            r"native Windows fixed-point behavior differs",
+        ),
+        "native Windows stage skips the checked scheduler": (
+            "bootstrap",
+            "    if profile.generation_scheduler:\n",
+            "    if False:\n",
             r"native Windows fixed-point behavior differs",
         ),
         "native Windows failure runs one stage": (

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.bootstrap_seed_fixture_profiles import OWNER_SOURCE_NAMES
+from tests.bootstrap_seed_fixture_profiles import OWNER_SOURCE_NAMES, historical_disk_manifest
 from tools.bootstrap_toolchain import (
     BootstrapError,
     CANDIDATE_TOOL_NAMES,
@@ -49,9 +49,10 @@ from tests.bootstrap_seed_suite_fixtures import (
 
 class BootstrapSeedReconstructionCases:
     def test_native_windows_candidate_plan_has_exact_cupidbuild_profile(self):
-        checked_plan = json.loads(
+        checked_manifest = json.loads(
             SEED_MANIFEST.read_text(encoding="utf-8")
-        )["build_plan"]
+        )
+        checked_plan = historical_disk_manifest(checked_manifest)["build_plan"]
 
         native_plan = _windows_build_plan(
             _candidate_build_plan(checked_plan)

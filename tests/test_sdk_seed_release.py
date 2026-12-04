@@ -60,7 +60,7 @@ class SdkSeedReleaseTests(unittest.TestCase):
     def test_explicit_release_admits_only_the_matching_candidate_profile(self):
         for long_paths, aliases, count, profile in (
             (False, False, 140, 7), (True, False, 141, 8),
-            (False, True, 141, 9), (True, True, 142, 10),
+            (False, True, 141, 9), (True, True, 144, 11),
         ):
             with self.subTest(long_paths=long_paths, aliases=aliases):
                 record, linux, windows = self.pair(long_paths, aliases)

@@ -963,16 +963,18 @@ _Avoid_: every generated C file, Python-free generation, kernel source cohort
 CupidBuild verifies and freezes the six-tool seed before running each
 checked command. It checks the live seed and source inputs again before
 publishing. Windows uses native PE seed tools. Linux uses static ELF seed
-tools. The seed pair comes from the same reviewed 142-file source snapshot.
+tools. The seed pair comes from the same reviewed 144-file source snapshot.
 
 The audited Make graph has 456 transforms. CupidBuild participates in all
 of them, including installation and verification of the hosted SDK. The
-checked Linux CupidBuild schedules stage two, and each later Linux
-generation runs its predecessor's CupidBuild. The i386 SDK worker
+checked CupidBuild schedules stage two on both hosts. Each later generation
+runs its predecessor's CupidBuild. The i386 SDK worker
 schedules the contract compiles and links. Python checks source and seed
-inputs at each boundary and compares the fixed-point evidence. The native
-Windows fixed-point driver schedules its PE builds through Python.
+inputs at each boundary and compares the fixed-point evidence.
 The installed seed and rebuilt SDK have separate source inventories.
+
+The [Windows generation decision](docs/adr/0514-run-windows-sdk-generations-with-cupidbuild.md)
+describes the PE job request and older-seed handoff.
 
 ADR 0190 records the root tool handoff, ADR 0246 records the checked invocation
 boundary and ADR 0272 records native Windows execution. The latest counts

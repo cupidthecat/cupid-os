@@ -147,6 +147,12 @@ class CupidBuildHostRunnerContractTests(unittest.TestCase):
             ),
         )
 
+    @unittest.skipUnless(os.name == "nt", "requires the Windows asynchronous runner")
+    def test_windows_collects_a_fast_child_and_reaps_pending_children(self):
+        result = self._run_contract("windows-concurrent-capture")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((result.stdout, result.stderr), ("runner stdout\n", "runner stderr\n"))
+
     @unittest.skipIf(os.name == "nt", "requires native POSIX fault injection")
     def test_native_posix_launch_protocol_retries_eintr(self):
         result = self._run_contract("native-posix-eintr")

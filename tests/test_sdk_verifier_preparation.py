@@ -49,14 +49,21 @@ class SdkVerifierPreparationTests(unittest.TestCase):
         sdk = next(row for row in windows["sources"] if row["name"] == SDK_ROLE)
         self.assertEqual(main["definitions"], [*legacy_main["definitions"], LIVE])
         self.assertEqual(sdk["definitions"], [LIVE, CHECK_ONLY])
-        self.assertEqual(windows["imports"], legacy_windows["imports"])
+        generation_profile = bootstrap._windows_plan_configuration(windows)
+        self.assertTrue(generation_profile.generation_scheduler)
+        for role, imports in windows["imports"].items():
+            additions = {row["procedure"] for row in imports if row not in legacy_windows["imports"][role]}
+            self.assertEqual(additions, {"GetTickCount64", "Sleep"} if role == "cupidbuild" else set())
+            self.assertTrue(all(row in imports for row in legacy_windows["imports"][role]))
         self.assertEqual(windows["links"]["cupidbuild"].count(SDK_ROLE), 1)
 
         snapshot_options = dict(windows_utf8=True, windows_long_paths=True,
                                 windows_user_link_aliases=True, windows_observer_workers=True)
         default_inputs = bootstrap._source_input_paths(ROOT, default, **snapshot_options)
         selected_inputs = bootstrap._source_input_paths(ROOT, selected, **snapshot_options)
-        self.assertEqual(selected_inputs, {**default_inputs, SDK_SOURCE: ROOT / SDK_SOURCE})
+        additions = (SDK_SOURCE, "toolchain/cupidbuild_sdk_generation_windows.inc",
+                     "toolchain/hosted/i386-windows/generation_clock.asm")
+        self.assertEqual(selected_inputs, {**default_inputs, **{name: ROOT / name for name in additions}})
 
     def test_rebuilding_a_checked_sdk_plan_preserves_the_verifier(self):
         selected = bootstrap._candidate_build_plan(self.parent_plan, include_sdk_verifier=True)
@@ -92,7 +99,7 @@ class SdkVerifierPreparationTests(unittest.TestCase):
     def test_windows_imports_require_the_exact_sdk_plan_and_input_count(self):
         selected = bootstrap._candidate_build_plan(self.parent_plan, include_sdk_verifier=True)
         for long_paths, aliases, count in (
-            (False, False, 140), (True, False, 141), (False, True, 141), (True, True, 142),
+            (False, False, 140), (True, False, 141), (False, True, 141), (True, True, 144),
         ):
             options = dict(utf8=True, long_paths=long_paths, user_link_aliases=aliases,
                            observer_workers=True)
@@ -100,7 +107,8 @@ class SdkVerifierPreparationTests(unittest.TestCase):
             for role in bootstrap.CANDIDATE_TOOL_NAMES:
                 with self.subTest(role=role, aliases=aliases, long_paths=long_paths):
                     self.assertEqual(bootstrap._promoted_windows_imports(role, plan_digest, count),
-                                     bootstrap._windows_profile_imports(role, **options))
+                                     bootstrap._windows_profile_imports(
+                                         role, **options, generation_scheduler=long_paths and aliases))
             with self.assertRaisesRegex(bootstrap.BootstrapError, "import profile differs"):
                 bootstrap._promoted_windows_imports("cupidbuild", plan_digest, count - 1)
 

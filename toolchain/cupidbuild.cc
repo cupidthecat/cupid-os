@@ -1245,7 +1245,7 @@ int cupidbuild_run_checked_tool(const cupidbuild_run_request_t *request) {
 
 #include "cupidbuild_disk_image.inc"
 
-#if defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)
+#if (defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)) || defined(CUPIDBUILD_WINDOWS_GENERATION)
 #include "contract_parse_internal.h"
 
 static int sdk_path(char *path, size_t capacity, const char *parent, const char *name) {
@@ -1266,12 +1266,42 @@ static int sdk_relative_path_valid(const char *path) {
 
 enum { GENERATION_C, GENERATION_ASM, GENERATION_LINK, GENERATION_DIS };
 
-static const char *const sdk_generation_tools[] = {
-    "cupidc.elf", "cupidasm.elf", "cupidld.elf", "cupiddis.elf",
-};
 static const unsigned int sdk_generation_deadlines[] = {360000u, 120000u, 180000u, 120000u};
 static const unsigned int sdk_generation_phases[] = {
     GENERATION_C, GENERATION_ASM, GENERATION_LINK, GENERATION_C, GENERATION_LINK,
+};
+
+static const char *sdk_generation_string(error_context_t *error, binary_reader_t *reader,
+                                          size_t limit) {
+    byte_slice_t slice;
+    if (!cupid_contract_binary_read_slice(error, reader, &slice) || slice.size < 2u ||
+        slice.size > limit || slice.bytes[slice.size - 1u] != 0u ||
+        memchr(slice.bytes, 0, slice.size - 1u) != NULL) {
+        return NULL;
+    }
+    return (const char *)slice.bytes;
+}
+
+static int sdk_generation_is_object(const char *root, const char *logical) {
+    static const unsigned char magic[] = {0x7fu, 'E', 'L', 'F', 1u, 1u, 1u};
+    unsigned char header[52];
+    char path[CUPIDBUILD_PATH_BYTES];
+    FILE *file;
+    int ok;
+    if (!sdk_path(path, sizeof(path), root, logical) || (file = fopen(path, "rb")) == NULL) {
+        return 0;
+    }
+    ok = fread(header, 1u, sizeof(header), file) == sizeof(header) &&
+         memcmp(header, magic, sizeof(magic)) == 0 && header[16] == 1u && header[17] == 0u &&
+         header[18] == 3u && header[19] == 0u && header[20] == 1u &&
+         header[21] == 0u && header[22] == 0u && header[23] == 0u;
+    return fclose(file) == 0 && ok;
+}
+#endif
+
+#if defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)
+static const char *const sdk_generation_tools[] = {
+    "cupidc.elf", "cupidasm.elf", "cupidld.elf", "cupiddis.elf",
 };
 static const char *const sdk_generation_peers[] = {
     "cupidasm.elf", "cupiddis.elf", "cupidld.elf", "cupidobj.elf", "cupidbuild.elf",
@@ -1293,17 +1323,6 @@ typedef struct {
     uint32_t phase_counts[SDK_GENERATION_PHASES];
     uint32_t workers;
 } sdk_generation_t;
-
-static const char *sdk_generation_string(error_context_t *error, binary_reader_t *reader,
-                                          size_t limit) {
-    byte_slice_t slice;
-    if (!cupid_contract_binary_read_slice(error, reader, &slice) || slice.size < 2u ||
-        slice.size > limit || slice.bytes[slice.size - 1u] != 0u ||
-        memchr(slice.bytes, 0, slice.size - 1u) != NULL) {
-        return NULL;
-    }
-    return (const char *)slice.bytes;
-}
 
 static int sdk_generation_has_suffix(const char *text, const char *suffix) {
     const size_t size = strlen(text);
@@ -1441,22 +1460,6 @@ done:
     return cupidbuild_host_transaction_close(transaction) && ok;
 }
 
-static int sdk_generation_is_object(const sdk_generation_t *request, const char *logical) {
-    static const unsigned char magic[] = {0x7fu, 'E', 'L', 'F', 1u, 1u, 1u};
-    unsigned char header[52];
-    char path[CUPIDBUILD_PATH_BYTES];
-    FILE *file;
-    int ok;
-    if (!sdk_path(path, sizeof(path), request->root, logical) || (file = fopen(path, "rb")) == NULL) {
-        return 0;
-    }
-    ok = fread(header, 1u, sizeof(header), file) == sizeof(header) &&
-         memcmp(header, magic, sizeof(magic)) == 0 && header[16] == 1u && header[17] == 0u &&
-         header[18] == 3u && header[19] == 0u && header[20] == 1u &&
-         header[21] == 0u && header[22] == 0u && header[23] == 0u;
-    return fclose(file) == 0 && ok;
-}
-
 typedef struct {
     const sdk_generation_t *request;
     size_t first;
@@ -1527,7 +1530,7 @@ static int sdk_generation_job(const void *context, size_t index) {
     }
     arguments[count] = NULL;
     if (!sdk_generation_run(request, batch->tool, arguments) ||
-        (batch->tool != GENERATION_LINK && (!sdk_generation_is_object(request, output + 1) ||
+        (batch->tool != GENERATION_LINK && (!sdk_generation_is_object(request->root, output + 1) ||
                                            !sdk_generation_run(request, GENERATION_DIS, inspect)))) {
         fprintf(stderr, "SDK generation: could not build %s\n", output + 1);
         return 0;
@@ -1577,17 +1580,29 @@ done:
 }
 #endif
 
+#if defined(CUPIDBUILD_WINDOWS_GENERATION)
+#include "cupidbuild_sdk_generation_windows.inc"
+#endif
+
 int cupidbuild_sdk_generation_command(int argc, char **argv) {
-#if defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)
+#if (defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)) || defined(CUPIDBUILD_WINDOWS_GENERATION)
     if (argc >= 2 && strcmp(argv[1], "sdk-generation") == 0) {
         if (argc == 3 && strcmp(argv[2], "--protocol") == 0) {
+#if defined(CUPIDBUILD_WINDOWS_GENERATION)
+            return fputs("CUPWIN1\n", stdout) < 0 ? 1 : 0;
+#else
             return fputs("CUPGEN1\n", stdout) < 0 ? 1 : 0;
+#endif
         }
         if (argc != 7) {
             (void)fprintf(stderr, "usage: cupidbuild sdk-generation ROOT PRODUCERS STAGE PLAN SHA256\n");
             return 2;
         }
+#if defined(CUPIDBUILD_WINDOWS_GENERATION)
+        return sdk_windows_generation(argv[2], argv[3], argv[4], argv[5], argv[6]) ? 0 : 1;
+#else
         return cupidbuild_build_sdk_generation(argv[2], argv[3], argv[4], argv[5], argv[6]) ? 0 : 1;
+#endif
     }
 #else
     (void)argc;

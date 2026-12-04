@@ -32,7 +32,9 @@ class FixedPointGraphCases:
             "toolchain/x86.cc",
             module.USER_SYSCALL_ABI_PUBLICATION_INPUTS,
         )
-        self.assertEqual(len(module.TOOLCHAIN_CONTRACT_LINUX_INPUTS), 203)
+        self.assertEqual(len(module.TOOLCHAIN_CONTRACT_LINUX_INPUTS), 205)
+        self.assertIn("toolchain/cupidbuild_sdk_generation_windows.inc", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)
+        self.assertIn("toolchain/hosted/i386-windows/generation_clock.asm", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)
         self.assertIn("toolchain/tests/cupidld_pe32_cases.inc", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)
         self.assertTrue(
             set(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS).issubset(
@@ -331,18 +333,17 @@ class FixedPointGraphCases:
             **bootstrap_mutations(native_build_loop_feature),
             "publication recaptures the checked plan": (
                 "contract_publisher",
-                "            root, _candidate_build_plan(build_plan), windows_utf8=True,\n",
-                "            root, build_plan, windows_utf8=True,\n",
+                "        live_plan = _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)\n",
+                "        live_plan = build_plan\n",
                 r"manifest author decision order differs",
             ),
             "publication candidate call is hidden in a false conditional": (
                 "contract_publisher",
-                "            root, _candidate_build_plan(build_plan), windows_utf8=True,\n",
-                "            root, (\n"
-                "                _candidate_build_plan(build_plan)\n"
-                "                if False\n"
-                "                else build_plan\n"
-                "            ), windows_utf8=True,\n",
+                "        live_plan = _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)\n",
+                "        live_plan = (\n"
+                "            _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)\n"
+                "            if False else build_plan\n"
+                "        )\n",
                 r"manifest author decision order differs",
             ),
             "PE32 Windows startup leaves the contract manifest": (
@@ -966,13 +967,14 @@ class FixedPointGraphCases:
                     self.assertNotEqual(test_payload, test)
                 elif target_name == "bootstrap":
                     bootstrap_payload = bootstrap_payload.replace(old, new, 1)
-                    self.assertNotEqual(bootstrap_payload, bootstrap)
+                    self.assertTrue(bootstrap_payload != bootstrap, "bootstrap mutation did not match")
                 elif target_name == "contract_publisher":
                     contract_publisher_payload = (
                         contract_publisher_payload.replace(old, new, 1)
                     )
-                    self.assertNotEqual(
-                        contract_publisher_payload, contract_publisher
+                    self.assertTrue(
+                        contract_publisher_payload != contract_publisher,
+                        "publication mutation did not match",
                     )
                 elif target_name == "windows_runtime_contract":
                     windows_runtime_contract_payload = (

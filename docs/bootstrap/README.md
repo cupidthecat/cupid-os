@@ -9,12 +9,12 @@ all 384 MiB of its starting work disk from source.
 ## Build on a host
 
 GNU Make schedules the normal OS and user builds. CupidBuild participates
-in all 456 supported build steps. The checked Linux seed schedules SDK
-stage two. Each later generation uses its predecessor's CupidBuild.
+in all 456 supported build steps. On both hosts, the checked seed schedules
+SDK stage two and each later generation uses its predecessor's CupidBuild.
 CupidBuild also prepares the source bundle, schedules the contracts, runs
 the i386 runtime check and installs the SDK. Python checks the inputs and
 independently compares the fixed-point evidence.
-The Linux and Windows seeds come from the same 142-file source snapshot.
+The Linux and Windows seeds come from the same 144-file source snapshot.
 Cold builds on both hosts matched the kernel and user programs. Ubuntu 24.04
 also reproduced the disk and passed the four-CPU shell and ISO checks.
 A WSL build passed all sixteen size checks with GCC, NASM, Clang and GNU
