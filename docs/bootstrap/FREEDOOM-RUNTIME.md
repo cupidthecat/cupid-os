@@ -33,6 +33,10 @@ AC97 capture at 44.1 kHz. The source disk hashes matched before and after.
 
 ## Capture AC97 playback
 
+Doom's sound converter preserves the last sample and scales the interpolated
+value without overflowing. The Windows and WSL decoder checks matched every
+sample in the 69 bundled sound effects against an independent reference.
+
 Build an image with the pinned Freedoom WAD and run the release check
 with QEMU's WAV backend.
 

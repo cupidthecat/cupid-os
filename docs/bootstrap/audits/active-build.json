@@ -57519,7 +57519,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45871
+      "occurrences": 45868
     },
     {
       "category": "control",
@@ -57951,7 +57951,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28413
+      "occurrences": 28414
     },
     {
       "category": "control",
@@ -59029,7 +59029,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6794
+      "occurrences": 6795
     },
     {
       "category": "extension",
@@ -67316,7 +67316,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "05ccc279004169a99095a9777b60533a34b8ced9be7a28391b429cb7eb962810",
+    "active_source_digest": "3b7f2b63949690c7ed7c608642931116a5fe6a008c3df1d7ea33312060df3a1d",
     "control_files": [
       {
         "path": "Makefile",
@@ -77465,12 +77465,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 883,
+      "lines": 871,
       "origin": "tracked",
       "path": "kernel/doom/i_sound_cupidos.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "851b09c852876c740ecd91052ece26fd95bf89c2ef681d5f2653b4a6c98f7816"
+      "sha256": "166fb2a9db87569024df73813d8f2848183e75d052da706f6145924f4a46bddf"
     },
     {
       "build_owners": [

@@ -1,5 +1,26 @@
 # Bootstrapping log
 
+## 2026-12-04 — Correct Doom sound interpolation
+
+A one-sample sound used the byte after its last sample. A large step between
+two samples also overflowed before scaling. The converter now keeps the
+last sample in range, interpolates the eight-bit sample difference and checks
+the output allocation size. It keeps the existing padding and rate fallback.
+
+Seven focused cases passed on Windows and WSL. Every one of the 1,705,334
+output samples from the 69 Freedoom sounds matched an independent integer
+reference. The old converter differed at 43 samples across 32 sounds.
+Checked CupidC built identical sound objects and both kernel builds matched
+across all 433 measured objects. The raw kernel is 9,525,684 bytes.
+
+Both 200 MiB images passed all 16 size checks and carried the checked raw
+kernel. Their SHA-256 is
+`251c14fa9d3e82eeb3212cb6d26d509e3838677b8984abac747ebf9bc2f325ba`.
+Four-CPU guests on Windows and WSL entered E1M1 and returned to Terminal.
+Both captured non-silent stereo AC97 at 44.1 kHz with a peak of 8,192.
+The first WSL run stopped before the setup `ls` completed. A retry gave
+Terminal more time before typing. Both source images kept their hashes.
+
 ## 2026-12-04 — Install the verified hosted SDK with CupidBuild
 
 CupidBuild locks the output, checks the candidate against the live checkout

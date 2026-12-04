@@ -43,12 +43,12 @@ static int cache_sfx(sfxinfo_t *sfx) {
 
     int len = W_LumpLength((unsigned int)lumpnum);
     uint8_t *raw = (uint8_t *)W_CacheLumpNum(lumpnum, 1); /* PU_STATIC = 1 */
-    if (!raw || len < 8) {
+    if (!raw || len < 8 || raw[0] != 3u || raw[1] != 0u) {
         return -1;
     }
 
     /* DOOM DMX SFX header layout:
-     *   bytes 0-1: format word (should be 3)
+     *   bytes 0-1: format word (3 for PCM)
      *   bytes 2-3: sample rate (little-endian u16)
      *   bytes 4-7: sample count (little-endian u32)
      *   bytes 8..: raw u8 PCM samples (0=min, 255=max, 128=silence)
@@ -67,7 +67,7 @@ static int cache_sfx(sfxinfo_t *sfx) {
      * SFX start cleanly without a flat 16-byte step that resamples to
      * a faint pop. Chocolate-doom does the same.*/
     uint32_t pcm_off = 8u;
-    if (samples + 8u > (uint32_t)len) {
+    if (samples > (uint32_t)len - 8u) {
         samples = (uint32_t)len - 8u;
     }
     if (samples >= 32u) {
@@ -79,10 +79,11 @@ static int cache_sfx(sfxinfo_t *sfx) {
     }
 
     /* Linear resample to mixer rate (22050 Hz) */
-    uint32_t out_frames = (uint32_t)(((uint64_t)samples * 22050u) / rate);
-    if (out_frames == 0) {
-        out_frames = 1;
+    uint64_t frames = ((uint64_t)samples * 22050u) / rate;
+    if (frames > 0xffffffffu / sizeof(int16_t)) {
+        return -1;
     }
+    uint32_t out_frames = frames ? (uint32_t)frames : 1u;
 
     int16_t *out = (int16_t *)kmalloc(out_frames * sizeof(int16_t));
     if (!out) {
@@ -95,24 +96,11 @@ static int cache_sfx(sfxinfo_t *sfx) {
         uint32_t si = (uint32_t)(src_q16 >> 16);
         uint32_t fr = (uint32_t)(src_q16 & 0xFFFFu);
 
-        /* Guard against overrun at the last frame */
-        if (si + 1u >= samples) {
-            si = (samples > 1u) ? samples - 2u : 0u;
-        }
-
-        /* u8 -> s16: centre at 128, scale to s16 range */
-        int32_t s0 = ((int32_t)raw[pcm_off + si] - 128) * 256;
-        int32_t s1 = ((int32_t)raw[pcm_off + si + 1u] - 128) * 256;
-        int32_t v = s0 + (((s1 - s0) * (int32_t)fr) >> 16);
-
-        /* Clamp to s16 */
-        if (v > 32767) {
-            v = 32767;
-        }
-        if (v < -32768) {
-            v = -32768;
-        }
-        out[i] = (int16_t)v;
+        /* Keep the final sample in range and interpolate before scaling. */
+        uint32_t next = si + 1u < samples ? si + 1u : si;
+        int32_t s0 = (int32_t)raw[pcm_off + si] - 128;
+        int32_t s1 = (int32_t)raw[pcm_off + next] - 128;
+        out[i] = (int16_t)(s0 * 256 + (((s1 - s0) * (int32_t)fr) >> 8));
     }
 
     e->pcm = out;
