@@ -1208,8 +1208,8 @@ static int run_conditional_active_cases(void) {
             probe_count++;
         }
     }
-    if ((ctool_u32)(sizeof(cases) / sizeof(cases[0])) != 65u || if_occurrences != 510u ||
-        elif_occurrences != 29u || probe_count != 68u) {
+    if ((ctool_u32)(sizeof(cases) / sizeof(cases[0])) != 66u || if_occurrences != 512u ||
+        elif_occurrences != 29u || probe_count != 69u) {
         (void)fprintf(stderr, "conditional-active: checked manifest totals differ\n");
         return 1;
     }

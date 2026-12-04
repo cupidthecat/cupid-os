@@ -851,9 +851,17 @@ def bootstrap_mutations(native_build_loop_feature):
         ),
         "Linux generation worker stops reaching stage three": (
             "bootstrap",
-            '            "stage three",\n'
-            '            **({"generation_worker": generation_worker} if generation_worker is not None else {}),\n',
-            '            "stage three",\n',
+            "        stage_two_producers = stage_two.tools\n",
+            "        stage_two_producers = dict(stage_two.tools)\n"
+            "        stage_two_producers.pop('cupidbuild', None)\n",
+            r"fixed-point source freeze differs.*generation worker and producer stage order differ",
+        ),
+        "Linux checked seed does not schedule stage two": (
+            "bootstrap",
+            '        if "cupidbuild" in seed_tools:\n'
+            '            seed_producers["cupidbuild"] = seed_tools["cupidbuild"]\n',
+            '        if False:\n'
+            '            seed_producers["cupidbuild"] = seed_tools["cupidbuild"]\n',
             r"fixed-point source freeze differs.*generation worker and producer stage order differ",
         ),
         "Linux generation dispatcher is disabled": (

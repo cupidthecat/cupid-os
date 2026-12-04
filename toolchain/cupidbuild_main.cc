@@ -360,6 +360,10 @@ int main(int argc, char **argv) {
     const char *seed_release = (const char *)0;
     int operation = 0;
     int index;
+    int sdk_status = cupidbuild_sdk_generation_command(argc, argv);
+    if (sdk_status >= 0) {
+        return sdk_status;
+    }
     if (argc == 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
         cupidbuild_usage(stdout);
         return 0;

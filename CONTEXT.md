@@ -967,10 +967,11 @@ tools. The seed pair comes from the same reviewed 142-file source snapshot.
 
 The audited Make graph has 456 transforms. CupidBuild participates in all
 of them, including installation and verification of the hosted SDK. The
-i386 SDK worker schedules the stage-three and stage-four Linux tool jobs
-and the contract compiles and links. Python builds stage two, checks the
-source and seed at each generation boundary, and compares the fixed-point
-evidence. The standalone fixed-point drivers keep their Python schedulers.
+checked Linux CupidBuild schedules stage two, and each later Linux
+generation runs its predecessor's CupidBuild. The i386 SDK worker
+schedules the contract compiles and links. Python checks source and seed
+inputs at each boundary and compares the fixed-point evidence. The native
+Windows fixed-point driver schedules its PE builds through Python.
 The installed seed and rebuilt SDK have separate source inventories.
 
 ADR 0190 records the root tool handoff, ADR 0246 records the checked invocation

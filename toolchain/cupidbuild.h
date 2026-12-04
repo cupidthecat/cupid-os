@@ -168,6 +168,12 @@ int cupidbuild_validate_jpeg_object_bytes(
     const unsigned char *jpeg_bytes, size_t jpeg_size,
     const char *source_identity);
 int cupidbuild_run_checked_tool(const cupidbuild_run_request_t *request);
+
+/* Private entry point for a frozen hosted SDK generation on i386 Linux. */
+int cupidbuild_build_sdk_generation(const char *root, const char *producers,
+                                    const char *stage, const char *plan, const char *digest);
+/* Return -1 when the SDK generation command does not apply. */
+int cupidbuild_sdk_generation_command(int argc, char **argv);
 /* Explicit release authority for a promoted checked-tool seed. The request ABI
  * is unchanged. The caller authorizes the release record; both files and the
  * six tool images are frozen and retained through launch and final validation.

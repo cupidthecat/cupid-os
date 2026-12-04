@@ -1244,3 +1244,354 @@ int cupidbuild_run_checked_tool(const cupidbuild_run_request_t *request) {
 }
 
 #include "cupidbuild_disk_image.inc"
+
+#if defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)
+#include "contract_parse_internal.h"
+
+static int sdk_path(char *path, size_t capacity, const char *parent, const char *name) {
+    int count = snprintf(path, capacity, "%s/%s", parent, name);
+    return count > 0 && (size_t)count < capacity;
+}
+
+static int sdk_relative_path_valid(const char *path) {
+    return cupid_contract_logical_path_valid((const unsigned char *)path, strlen(path));
+}
+
+#define SDK_GENERATION_PHASES 5u
+#define SDK_GENERATION_JOBS 128u
+#define SDK_GENERATION_INPUTS 64u
+#define SDK_GENERATION_REQUEST_BYTES 65536u
+#define SDK_GENERATION_NAME_BYTES 64u
+#define SDK_GENERATION_OUTPUT_BYTES 96u
+
+enum { GENERATION_C, GENERATION_ASM, GENERATION_LINK, GENERATION_DIS };
+
+static const char *const sdk_generation_tools[] = {
+    "cupidc.elf", "cupidasm.elf", "cupidld.elf", "cupiddis.elf",
+};
+static const unsigned int sdk_generation_deadlines[] = {360000u, 120000u, 180000u, 120000u};
+static const unsigned int sdk_generation_phases[] = {
+    GENERATION_C, GENERATION_ASM, GENERATION_LINK, GENERATION_C, GENERATION_LINK,
+};
+static const char *const sdk_generation_peers[] = {
+    "cupidasm.elf", "cupiddis.elf", "cupidld.elf", "cupidobj.elf", "cupidbuild.elf",
+};
+
+typedef struct {
+    const char *output;
+    const char *inputs[SDK_GENERATION_INPUTS];
+    uint32_t input_count;
+    uint32_t gnu;
+} sdk_generation_job_t;
+
+typedef struct {
+    const char *root;
+    const char *producers;
+    const char *stage;
+    const unsigned char *producer_digests;
+    sdk_generation_job_t jobs[SDK_GENERATION_JOBS];
+    uint32_t phase_counts[SDK_GENERATION_PHASES];
+    uint32_t workers;
+} sdk_generation_t;
+
+static const char *sdk_generation_string(error_context_t *error, binary_reader_t *reader,
+                                          size_t limit) {
+    byte_slice_t slice;
+    if (!cupid_contract_binary_read_slice(error, reader, &slice) || slice.size < 2u ||
+        slice.size > limit || slice.bytes[slice.size - 1u] != 0u ||
+        memchr(slice.bytes, 0, slice.size - 1u) != NULL) {
+        return NULL;
+    }
+    return (const char *)slice.bytes;
+}
+
+static int sdk_generation_has_suffix(const char *text, const char *suffix) {
+    const size_t size = strlen(text);
+    const size_t suffix_size = strlen(suffix);
+    return size > suffix_size && strcmp(text + size - suffix_size, suffix) == 0;
+}
+
+static int sdk_generation_read_job(error_context_t *error, binary_reader_t *reader,
+                                   sdk_generation_t *request, size_t phase,
+                                   size_t phase_start, size_t index) {
+    sdk_generation_job_t *job = &request->jobs[index];
+    const unsigned int kind = sdk_generation_phases[phase];
+    size_t input_index;
+    size_t prior;
+    job->output = sdk_generation_string(error, reader, SDK_GENERATION_NAME_BYTES);
+    if (job->output == NULL || strchr(job->output, '/') != NULL ||
+        !sdk_relative_path_valid(job->output) ||
+        !cupid_contract_binary_read_u32(error, reader, &job->gnu) ||
+        !cupid_contract_binary_read_u32(error, reader, &job->input_count) ||
+        job->input_count == 0u || job->input_count > SDK_GENERATION_INPUTS) {
+        return 0;
+    }
+    for (prior = 0u; prior < index; prior++) {
+        if (strcmp(job->output, request->jobs[prior].output) == 0) {
+            return 0;
+        }
+    }
+    if (kind != GENERATION_LINK) {
+        job->inputs[0] = sdk_generation_string(error, reader, CUPIDBUILD_PATH_BYTES);
+        if (job->input_count != 1u || job->inputs[0] == NULL) {
+            return 0;
+        }
+        if (kind == GENERATION_ASM) {
+            return job->gnu == 0u && strcmp(job->output, "start.o") == 0 &&
+                   strcmp(job->inputs[0], "toolchain/hosted/i386-linux/start.asm") == 0;
+        }
+        return job->gnu <= 1u && sdk_generation_has_suffix(job->output, ".o") &&
+               job->inputs[0][0] == '/' && sdk_relative_path_valid(job->inputs[0] + 1) &&
+               sdk_generation_has_suffix(job->inputs[0], ".cc");
+    }
+    if (job->gnu != 0u || strcmp(job->output, phase == 2u ? "cupidc.elf" :
+                                       sdk_generation_peers[index - phase_start]) != 0) {
+        return 0;
+    }
+    for (input_index = 0u; input_index < job->input_count; input_index++) {
+        const char *input = sdk_generation_string(error, reader, SDK_GENERATION_NAME_BYTES);
+        if (input == NULL || !sdk_generation_has_suffix(input, ".o")) {
+            return 0;
+        }
+        for (prior = 0u; prior < phase_start; prior++) {
+            if (strcmp(input, request->jobs[prior].output) == 0) {
+                break;
+            }
+        }
+        if (prior == phase_start) {
+            return 0;
+        }
+        for (prior = 0u; prior < input_index; prior++) {
+            if (strcmp(input, job->inputs[prior]) == 0) {
+                return 0;
+            }
+        }
+        job->inputs[input_index] = input;
+    }
+    return 1;
+}
+
+static int sdk_generation_read(sdk_generation_t *request, const unsigned char *data, size_t size) {
+    static const char magic[] = "CUPGEN1\n";
+    const size_t header = sizeof(magic) - 1u + sizeof(sdk_generation_tools) / sizeof(char *) * 32u;
+    error_context_t error = {NULL, 0u, 0};
+    binary_reader_t reader = {data, size, header};
+    size_t phase;
+    size_t total = 0u;
+    if (size < header || memcmp(data, magic, sizeof(magic) - 1u) != 0) {
+        return 0;
+    }
+    request->producer_digests = data + sizeof(magic) - 1u;
+    if (!cupid_contract_binary_read_u32(&error, &reader, &request->workers) ||
+        request->workers < 1u || request->workers > CUPIDBUILD_HOST_BATCH_MAX_WORKERS) {
+        return 0;
+    }
+    for (phase = 0u; phase < SDK_GENERATION_PHASES; phase++) {
+        uint32_t count;
+        size_t index;
+        if (!cupid_contract_binary_read_u32(&error, &reader, &count) || count == 0u ||
+            count > SDK_GENERATION_JOBS - total || ((phase == 1u || phase == 2u) && count != 1u) ||
+            (phase == 4u && count != sizeof(sdk_generation_peers) / sizeof(char *))) {
+            return 0;
+        }
+        request->phase_counts[phase] = count;
+        for (index = total; index < total + count; index++) {
+            if (!sdk_generation_read_job(&error, &reader, request, phase, total, index)) {
+                return 0;
+            }
+        }
+        total += count;
+    }
+    return reader.position == reader.size;
+}
+
+static int sdk_generation_run(const sdk_generation_t *request, unsigned int tool,
+                              const char *const *arguments) {
+    cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_snapshot_t snapshot;
+    char path[CUPIDBUILD_PATH_BYTES];
+    const char *frozen;
+    int status = -1;
+    int forwarded = 0;
+    int ok = 0;
+    if (!sdk_path(path, sizeof(path), request->producers, sdk_generation_tools[tool]) ||
+        !cupidbuild_host_runner_open(request->root, &transaction) ||
+        !cupidbuild_host_freeze_input(transaction, path, sdk_generation_tools[tool],
+                                       &frozen, &snapshot)) {
+        goto done;
+    }
+    if (memcmp(snapshot.sha256, request->producer_digests + tool * 32u, 32u) != 0) {
+        fprintf(stderr, "SDK generation: producer digest differs for %s\n", sdk_generation_tools[tool]);
+        goto done;
+    }
+    if (!cupidbuild_host_make_input_executable(transaction, frozen)) {
+        goto done;
+    }
+    status = cupidbuild_host_run_captured(transaction, frozen, arguments,
+                                          sdk_generation_deadlines[tool]);
+    if (status >= 0) {
+        forwarded = cupidbuild_host_forward_captured(transaction);
+    }
+    ok = status == 0 && forwarded && cupidbuild_host_require_frozen_inputs(transaction);
+done:
+    if (!ok) {
+        fprintf(stderr, "SDK generation: %s failed (%d): %s\n", sdk_generation_tools[tool],
+                status, cupidbuild_host_error(transaction));
+    }
+    return cupidbuild_host_transaction_close(transaction) && ok;
+}
+
+static int sdk_generation_is_object(const sdk_generation_t *request, const char *logical) {
+    static const unsigned char magic[] = {0x7fu, 'E', 'L', 'F', 1u, 1u, 1u};
+    unsigned char header[52];
+    char path[CUPIDBUILD_PATH_BYTES];
+    FILE *file;
+    int ok;
+    if (!sdk_path(path, sizeof(path), request->root, logical) || (file = fopen(path, "rb")) == NULL) {
+        return 0;
+    }
+    ok = fread(header, 1u, sizeof(header), file) == sizeof(header) &&
+         memcmp(header, magic, sizeof(magic)) == 0 && header[16] == 1u && header[17] == 0u &&
+         header[18] == 3u && header[19] == 0u && header[20] == 1u &&
+         header[21] == 0u && header[22] == 0u && header[23] == 0u;
+    return fclose(file) == 0 && ok;
+}
+
+typedef struct {
+    const sdk_generation_t *request;
+    size_t first;
+    unsigned int tool;
+} sdk_generation_batch_t;
+
+static int sdk_generation_job(const void *context, size_t index) {
+    const sdk_generation_batch_t *batch = (const sdk_generation_batch_t *)context;
+    const sdk_generation_t *request = batch->request;
+    const sdk_generation_job_t *job = &request->jobs[batch->first + index];
+    char output[SDK_GENERATION_OUTPUT_BYTES];
+    char inputs[SDK_GENERATION_INPUTS][SDK_GENERATION_OUTPUT_BYTES];
+    const char *arguments[SDK_GENERATION_INPUTS + 12u];
+    const char *inspect[] = {"--require-known", "--require-local-targets",
+                             "--require-code-anchors", output + 1, NULL};
+    size_t count = 0u;
+    size_t input;
+    output[0] = '/';
+    if (!sdk_path(output + 1, sizeof(output) - 1u, request->stage, job->output)) {
+        return 0;
+    }
+    if (batch->tool == GENERATION_C) {
+        arguments[count++] = "--root";
+        arguments[count++] = request->root;
+        arguments[count++] = "-c";
+        arguments[count++] = job->inputs[0];
+        arguments[count++] = "-I";
+        arguments[count++] = "/toolchain";
+        arguments[count++] = "--include-angle";
+        arguments[count++] = "/toolchain/hosted/i386-linux/include";
+        if (job->gnu) {
+            arguments[count++] = "--gnu";
+        }
+        if (strcmp(job->output, "cupidbuild_main.o") == 0 ||
+            strcmp(job->output, "cupidbuild_sdk_manifest.o") == 0) {
+            arguments[count++] = "-D";
+            arguments[count++] = "CUPID_TOOLCHAIN_MANIFEST_LIVE=1";
+        }
+        if (strcmp(job->output, "cupidbuild_sdk_manifest.o") == 0) {
+            arguments[count++] = "-D";
+            arguments[count++] = "CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1";
+        }
+        if (strcmp(job->output, "seed_manifest.o") == 0) {
+            arguments[count++] = "-D";
+            arguments[count++] = "CUPIDBUILD_SDK_SEED_PROFILE=1";
+        }
+    } else if (batch->tool == GENERATION_ASM) {
+        arguments[count++] = "-f";
+        arguments[count++] = "elf32";
+        arguments[count++] = job->inputs[0];
+    } else {
+        arguments[count++] = "-m";
+        arguments[count++] = "elf_i386";
+        arguments[count++] = "--text-address";
+        arguments[count++] = "0x08048000";
+        arguments[count++] = "--entry";
+        arguments[count++] = "_start";
+    }
+    arguments[count++] = "-o";
+    arguments[count++] = batch->tool == GENERATION_C ? output : output + 1;
+    if (batch->tool == GENERATION_LINK) {
+        for (input = 0u; input < job->input_count; input++) {
+            if (!sdk_path(inputs[input], sizeof(inputs[input]), request->stage, job->inputs[input])) {
+                return 0;
+            }
+            arguments[count++] = inputs[input];
+        }
+    }
+    arguments[count] = NULL;
+    if (!sdk_generation_run(request, batch->tool, arguments) ||
+        (batch->tool != GENERATION_LINK && (!sdk_generation_is_object(request, output + 1) ||
+                                           !sdk_generation_run(request, GENERATION_DIS, inspect)))) {
+        fprintf(stderr, "SDK generation: could not build %s\n", output + 1);
+        return 0;
+    }
+    return 1;
+}
+
+int cupidbuild_build_sdk_generation(const char *root, const char *producers, const char *stage,
+                                const char *plan, const char *digest) {
+    sdk_generation_t *request = (sdk_generation_t *)calloc(1u, sizeof(*request));
+    cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_snapshot_t snapshot;
+    unsigned char *bytes = NULL;
+    size_t size = 0u;
+    size_t phase;
+    size_t first = 0u;
+    const char *frozen;
+    char path[CUPIDBUILD_PATH_BYTES];
+    int ok = 0;
+    if (request == NULL || !sdk_relative_path_valid(stage) || strchr(stage, '/') != NULL ||
+        !sdk_relative_path_valid(plan) || !sdk_path(path, sizeof(path), root, plan) ||
+        !cupidbuild_host_runner_open(root, &transaction) ||
+        !cupidbuild_host_freeze_input(transaction, path, "generation.plan", &frozen, &snapshot) ||
+        strlen(digest) != 64u || !cupidbuild_digest_matches_hex(snapshot.sha256, digest) ||
+        (bytes = cupidbuild_host_read_frozen_input(transaction, frozen,
+                                                  SDK_GENERATION_REQUEST_BYTES, &size)) == NULL ||
+        !sdk_generation_read(request, bytes, size)) {
+        fprintf(stderr, "SDK generation: invalid frozen build request\n");
+        goto done;
+    }
+    request->root = root;
+    request->producers = producers;
+    request->stage = stage;
+    for (phase = 0u; phase < SDK_GENERATION_PHASES; phase++) {
+        const sdk_generation_batch_t batch = {request, first, sdk_generation_phases[phase]};
+        const unsigned int workers = batch.tool == GENERATION_C ? request->workers : 1u;
+        if (!cupidbuild_host_run_batch(sdk_generation_job, &batch, request->phase_counts[phase], workers)) {
+            goto done;
+        }
+        first += request->phase_counts[phase];
+    }
+    ok = cupidbuild_host_require_frozen_inputs(transaction);
+done:
+    free(bytes);
+    free(request);
+    return cupidbuild_host_transaction_close(transaction) && ok;
+}
+#endif
+
+int cupidbuild_sdk_generation_command(int argc, char **argv) {
+#if defined(CUPID_HOSTED_I386_LINUX_ABI_H) && !defined(_WIN32)
+    if (argc >= 2 && strcmp(argv[1], "sdk-generation") == 0) {
+        if (argc == 3 && strcmp(argv[2], "--protocol") == 0) {
+            return fputs("CUPGEN1\n", stdout) < 0 ? 1 : 0;
+        }
+        if (argc != 7) {
+            (void)fprintf(stderr, "usage: cupidbuild sdk-generation ROOT PRODUCERS STAGE PLAN SHA256\n");
+            return 2;
+        }
+        return cupidbuild_build_sdk_generation(argv[2], argv[3], argv[4], argv[5], argv[6]) ? 0 : 1;
+    }
+#else
+    (void)argc;
+    (void)argv;
+#endif
+    return -1;
+}

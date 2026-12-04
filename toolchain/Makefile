@@ -611,7 +611,7 @@ $(BUILD_DIR)/seed_manifest.o: seed_manifest.cc seed_manifest.h seed_release.h \
 $(BUILD_DIR)/cupidbuild.o: cupidbuild.cc cupidbuild.h cupidbuild_host.h cupidbuild_jpeg.h seed_manifest.h \
                           $(CUPIDBUILD_CORE_FRAGMENTS) $(CUPIDBUILD_SOURCE_OWNER_HEADERS) \
                           disk_image.h fat16_names.h fat16_stage.h \
-                          ctool.h ctool_host.h elf32.h pe32.h pe32_impl.h | $(BUILD_DIR)
+                          contract_parse_internal.h ctool.h ctool_host.h elf32.h pe32.h pe32_impl.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidbuild_artifacts.o: cupidbuild_artifacts.cc cupidbuild_artifacts.h \

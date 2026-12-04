@@ -118,16 +118,16 @@ WINDOWS_SEED_PARENT_MANIFEST_SHA256 = (
 WINDOWS_SEED_PARENT_SOURCE_REVISION = (
     "a17c9465911da41d59b7ada71733d36c39faa5ea"
 )
-PROMOTION_PARENT_LINUX_MANIFEST_SHA256 = 'eddaf809c4ff54e6175c1c7aea59b9a937332c02486351dc697bf87e1c5d26e6'
-PROMOTION_PARENT_WINDOWS_MANIFEST_SHA256 = 'e110f5c0de8cfeaded6b251eda0a085f34bb291d0d5e05da61256bb7199a2c52'
-PROMOTION_PARENT_SOURCE_REVISION = '9a3181c4792778e1cae66aeb79c64f80edbe9add'
+PROMOTION_PARENT_LINUX_MANIFEST_SHA256 = '16cee85699ff52dc559bdef86241c3cfade4674ca343977fe856ef895dd23fbe'
+PROMOTION_PARENT_WINDOWS_MANIFEST_SHA256 = 'd8506651832c35082ebd8f68ec808a87061a91c07511dd673231f481d2689759'
+PROMOTION_PARENT_SOURCE_REVISION = '3d92e5d1f7207f100490ea4c41074023cd21e892'
 PROMOTED_SOURCE_INPUT_COUNT = 142
-PROMOTED_SOURCE_REVISION = '3d92e5d1f7207f100490ea4c41074023cd21e892'
-PROMOTED_SOURCE_SNAPSHOT_SHA256 = '85a6fb63c74d7a679dfc3ad673204653e1c179670b64e9a29a609cc16b99e8dc'
-PROMOTED_LINUX_MANIFEST_SHA256 = '16cee85699ff52dc559bdef86241c3cfade4674ca343977fe856ef895dd23fbe'
-PROMOTED_WINDOWS_MANIFEST_SHA256 = 'd8506651832c35082ebd8f68ec808a87061a91c07511dd673231f481d2689759'
-PROMOTED_LINUX_ARTIFACT_IDENTITIES = {'cupidasm': (489664, '5e4e0eddd22e4de8fff53f7b3315eec976834e7283e89137c0917534a3cc3ae7'), 'cupiddis': (518968, '63a4c44c6c2df86bf7f10fba3ea8238fc1d3cddfcfc70bb498bb6aa778aae5bc'), 'cupidld': (297404, '54e768fcf371b4a23d522ae889405ed7639256f8f30401171708d02650cb8cb4'), 'cupidobj': (398284, '400b98b20bcee9b670e23bb77e670bdf4727d976aa471693e62ba71a39b36fce'), 'cupidc': (2557960, 'b828f7c70f0acd3c1f54e9f567ee180073fed2b42446cb737b851b2e7b5ff747'), 'cupidbuild': (1475248, 'e56b6fce9a2dc3ff635229bb70a295152986c0c69617f765221c73bd3ed2f644')}
-PROMOTED_WINDOWS_ARTIFACT_IDENTITIES = {'cupidasm': (484352, '856079ed600a456d34f8395e992b98f8f90c73e20f14ae6efc3a8d2191e7b9a5'), 'cupiddis': (513536, '81835db09d39ac2d19f07c806535b790d954ebdd30e99b82014cc694dfd8b972'), 'cupidld': (300544, '0c07b2a8d4b206211d06369a7849dadefd9116d36688117bf5464de91bfaa9ff'), 'cupidobj': (394240, '525806f63ab2b2767330d1619eb63843d4e19ce601c9583527791a9d64361703'), 'cupidc': (2499584, '8b2bc7ce73ea2e70350cdcd5a5c69e179982fb0247d55b89f364387426b0d5d2'), 'cupidbuild': (1453056, '76144b6614662927f27ca63cf2642fded9122fc5c71d666c47ea94ce3ab43604')}
+PROMOTED_SOURCE_REVISION = 'b60e4cdd3a545a0a358b5e16197c0e9fd392a19a'
+PROMOTED_SOURCE_SNAPSHOT_SHA256 = 'd9913d22bd0e8fafb33ce49c768b6f1d64fb1c8ba2f26f8f75eb7012d8a63b0d'
+PROMOTED_LINUX_MANIFEST_SHA256 = 'af335070c38e8473cb4f378c24103da57c8b9a5360f18b3a5ee8c3fdf51a2782'
+PROMOTED_WINDOWS_MANIFEST_SHA256 = '32dc190cfb31b1cd73c3391dad3824471121b80b9dc6e6c4c0ae5f2211597260'
+PROMOTED_LINUX_ARTIFACT_IDENTITIES = {'cupidasm': (489664, '5e4e0eddd22e4de8fff53f7b3315eec976834e7283e89137c0917534a3cc3ae7'), 'cupiddis': (518968, '63a4c44c6c2df86bf7f10fba3ea8238fc1d3cddfcfc70bb498bb6aa778aae5bc'), 'cupidld': (297404, '54e768fcf371b4a23d522ae889405ed7639256f8f30401171708d02650cb8cb4'), 'cupidobj': (398284, '400b98b20bcee9b670e23bb77e670bdf4727d976aa471693e62ba71a39b36fce'), 'cupidc': (2557960, 'b828f7c70f0acd3c1f54e9f567ee180073fed2b42446cb737b851b2e7b5ff747'), 'cupidbuild': (1492104, 'fc675c46a4fec9c78e63abc2d808b064855b29ffcf20035d3cda1bb0468f5889')}
+PROMOTED_WINDOWS_ARTIFACT_IDENTITIES = {'cupidasm': (484352, '856079ed600a456d34f8395e992b98f8f90c73e20f14ae6efc3a8d2191e7b9a5'), 'cupiddis': (513536, '81835db09d39ac2d19f07c806535b790d954ebdd30e99b82014cc694dfd8b972'), 'cupidld': (300544, '0c07b2a8d4b206211d06369a7849dadefd9116d36688117bf5464de91bfaa9ff'), 'cupidobj': (394240, '525806f63ab2b2767330d1619eb63843d4e19ce601c9583527791a9d64361703'), 'cupidc': (2499584, '8b2bc7ce73ea2e70350cdcd5a5c69e179982fb0247d55b89f364387426b0d5d2'), 'cupidbuild': (1452032, '8cc6cffbcac789ef25b50d9d89fba4b988e8ce37e49539587061ddbde7ed957f')}
 PROMOTED_LINUX_PLAN_SHA256 = 'f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be'
 PROMOTED_WINDOWS_PLAN_SHA256 = '3b7a9ab2b7b4cef021dbe31894955c44f8f798085e2023696b3d3f82bf37926a'
 WINDOWS_TOOL_SEED_IMPORTS = (
@@ -2827,12 +2827,14 @@ def _build_native_sdk_generation(
     peer_sources: list[object],
 ) -> Stage:
     producer_root, payload = _sdk_generation_request(producers, plan, compiler_sources, peer_sources)
+    if worker != producer_root / "cupidbuild.elf":
+        raise BootstrapError("native SDK scheduler must come from the producer generation")
     request_path = stage_directory.with_suffix(".request")
     with request_path.open("xb") as stream:
         stream.write(payload)
     _run_clean(
         runner, worker,
-        ("generation", source_root, producer_root, stage_directory.name,
+        ("sdk-generation", source_root, producer_root, stage_directory.name,
          request_path.name, hashlib.sha256(payload).hexdigest()),
         f"{stage_name} CupidBuild for the hosted tool generation", 12600,
     )
@@ -2852,6 +2854,24 @@ def _build_native_sdk_generation(
     return Stage(objects=objects, tools=tools)
 
 
+def _sdk_generation_worker(
+    runner: ToolRunner, producers: dict[str, Path], plan: dict[str, object],
+) -> Path | None:
+    worker = producers.get("cupidbuild")
+    if worker is None or _build_plan_sha256(plan) != CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
+        return None
+    try:
+        probe = runner.run(worker, ("sdk-generation", "--protocol"), 30)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise BootstrapError(f"could not check the CupidBuild SDK generation protocol: {error}") from error
+    if (probe.returncode, probe.stdout, probe.stderr) == (0, "CUPGEN1\n", ""):
+        return worker
+    if (probe.returncode == 2 and probe.stdout == ""
+            and probe.stderr.startswith("usage: cupidbuild assemble-cupidasm-object ")):
+        return None
+    raise BootstrapError("CupidBuild returned an unexpected SDK generation protocol response")
+
+
 def _build_stage(
     runner: ToolRunner,
     source_root: Path,
@@ -2859,8 +2879,6 @@ def _build_stage(
     producers: dict[str, Path],
     plan: dict[str, object],
     stage_name: str,
-    *,
-    generation_worker: Path | None = None,
 ) -> Stage:
     stage_directory.mkdir()
     raw_sources = _require_list(plan.get("sources"), "build_plan.sources")
@@ -2870,6 +2888,7 @@ def _build_stage(
         raw_links.get("cupidbuild", []), "build_plan.links.cupidbuild"
     )
     compiler_sources, peer_sources = _compiler_stage_sources(raw_sources, raw_links, ("start",))
+    generation_worker = _sdk_generation_worker(runner, producers, plan)
     if generation_worker is not None:
         return _build_native_sdk_generation(
             runner, generation_worker, source_root, stage_directory,
@@ -9913,7 +9932,6 @@ def _bootstrap_from_frozen_seed(
     prepare_stages: bool = False,
     release_request: object | None = None,
     include_sdk_verifier: bool = False,
-    generation_source: bytes | None = None,
 ) -> dict[str, object]:
     if type(prepare_stages) is not bool:
         raise BootstrapError("stage preparation selection must be Boolean")
@@ -9973,6 +9991,8 @@ def _bootstrap_from_frozen_seed(
         seed_producers = {
             name: seed_tools[name] for name in (*PRODUCER_NAMES, "cupiddis")
         }
+        if "cupidbuild" in seed_tools:
+            seed_producers["cupidbuild"] = seed_tools["cupidbuild"]
         stage_two = _build_stage(
             runner,
             private_source_root,
@@ -9983,25 +10003,7 @@ def _bootstrap_from_frozen_seed(
         )
         require_source_closures(source_inputs, source_root, plan)
         require_live_seed_inputs(seed_inputs)
-        generation_worker = None
-        if generation_source is not None and _build_plan_sha256(plan) == CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
-            from tools.cupidc_toolchain_contracts import (
-                SDK_STAGE_LINK_SOURCE, _build_sdk_stage_link_worker,
-            )
-
-            worker_source = private_source_root / SDK_STAGE_LINK_SOURCE
-            with worker_source.open("xb") as stream:
-                stream.write(generation_source)
-            generation_worker = _build_sdk_stage_link_worker(
-                private_source_root, private_source_root / "stage-two",
-                private_source_root / "generation-worker",
-            )
-            if worker_source.read_bytes() != generation_source:
-                raise BootstrapError("private SDK generation worker source changed during build")
-        stage_two_producers = {
-            name: stage_two.tools[name]
-            for name in (*PRODUCER_NAMES, "cupiddis")
-        }
+        stage_two_producers = stage_two.tools
         stage_three = _build_stage(
             runner,
             private_source_root,
@@ -10009,14 +10011,10 @@ def _bootstrap_from_frozen_seed(
             stage_two_producers,
             plan,
             "stage three",
-            **({"generation_worker": generation_worker} if generation_worker is not None else {}),
         )
         require_source_closures(source_inputs, source_root, plan)
         require_live_seed_inputs(seed_inputs)
-        stage_three_producers = {
-            name: stage_three.tools[name]
-            for name in (*PRODUCER_NAMES, "cupiddis")
-        }
+        stage_three_producers = stage_three.tools
         stage_four = _build_stage(
             runner,
             private_source_root,
@@ -10024,7 +10022,6 @@ def _bootstrap_from_frozen_seed(
             stage_three_producers,
             plan,
             "stage four",
-            **({"generation_worker": generation_worker} if generation_worker is not None else {}),
         )
         require_source_closures(source_inputs, source_root, plan)
         require_live_seed_inputs(seed_inputs)
@@ -10532,7 +10529,6 @@ def _bootstrap_from_seed_with_policy(
     windows_user_link_aliases: bool = True,
     release_request: object | None = None,
     seed_release_path: Path | None = None,
-    generation_source: bytes | None = None,
 ) -> dict[str, object]:
     if type(windows_user_link_aliases) is not bool:
         raise BootstrapError("Windows user-link alias selection must be Boolean")
@@ -10565,7 +10561,6 @@ def _bootstrap_from_seed_with_policy(
             windows_long_paths=windows_long_paths,
             windows_user_link_aliases=windows_user_link_aliases,
             **({"release_request": release_request} if release_request is not None else {}),
-            **({"generation_source": generation_source} if generation_source is not None else {}),
         )
 
 
@@ -10602,7 +10597,6 @@ def _bootstrap_for_manifest_author(
     windows_long_paths: bool = False,
     windows_user_link_aliases: bool = True,
     release_request: object | None = None,
-    generation_source: bytes | None = None,
 ) -> dict[str, object]:
     if type(windows_user_link_aliases) is not bool:
         raise BootstrapError("Windows user-link alias selection must be Boolean")
@@ -10616,7 +10610,6 @@ def _bootstrap_for_manifest_author(
         windows_user_link_aliases=windows_user_link_aliases,
         compare_fixed_point=False,
         **({"release_request": release_request} if release_request is not None else {}),
-        **({"generation_source": generation_source} if generation_source is not None else {}),
     )
 
 

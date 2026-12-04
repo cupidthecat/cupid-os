@@ -1,5 +1,70 @@
 # Bootstrapping log
 
+## 2026-12-04 — Run Linux SDK stage two with the checked CupidBuild seed
+
+CupidBuild reads the same frozen tool-job request for each Linux SDK
+generation. It runs the checked compiler, assembler, linker and
+disassembler from the preceding generation. Stage two uses the installed
+seed. The contract worker and CupidBuild use the same bounded Linux process
+runner. Python still checks the source and seed inputs and independently
+compares the finished stages.
+
+The first native Windows candidate reached the CupidBuild link and had an
+unresolved Linux batch-runner symbol. The shared declarations also define
+the i386 ABI macro during a Windows build. The next link showed that the
+CLI source and the core source receive different target definitions. The
+CLI now calls the common dispatcher. The core selects the Linux
+scheduler using its target definitions. A checked PE object probe found
+the shared dispatcher in the core and no Linux scheduler references in
+either PE object. The Linux preparation restarted after the source changed.
+
+The first converged pair used the short-path Windows profile and captured
+141 source files. The installed pair uses the long-path profile. Its
+preparation keeps the extra Windows startup source in the reviewed input
+set. The scheduler probe still accepts the old CLI usage response from
+checked seeds that predate `CUPGEN1`.
+
+The long-path preparation matched 52 Linux and 61 Windows stage pairs.
+Only CupidBuild changed in each six-tool seed. All 142 inputs matched
+Git revision `b60e4cdd`, with source snapshot SHA-256
+`d9913d22bd0e8fafb33ce49c768b6f1d64fb1c8ba2f26f8f75eb7012d8a63b0d`.
+Qualification passed 146 Linux and 121 native Windows behavior cases.
+The qualified seed package matched the SDK and OS trial package byte for
+byte. The paired release has SHA-256
+`a67f73df8f57cf2620b56814342bf5bc3e6897ee5eb035ab98db7e08de697f60`.
+
+Nine focused scheduler and plan tests passed on Windows and WSL. The
+graph audit rejects a missing seed or predecessor scheduler and a disabled
+native dispatch. The regenerated audit passed `make check-bootstrap-audit`
+with the new seeds. The broader Windows suite passed 133 tests and skipped
+one. A separate stage-two replay made one protocol query and one scheduler
+call from Python. All 46 objects and six tool images matched the legacy
+stage-two build byte for byte.
+
+In both cold SDK builds, the candidate seed ran stage two and each
+successor ran the next stage. Each generation's 52 files matched the
+independent long-path preparation.
+The public Linux and native Windows bootstrap targets passed with failing
+host compiler, assembler, and linker commands. They matched all 52 Linux
+and 61 Windows stage pairs. All six installed tools in each cohort also
+matched the rebuilt stage-two images.
+
+Both cold SDK builds passed the hosted runtime check. CupidBuild and the
+Python checker agreed on all 85 stage pairs and published the same 22
+artifacts. Both installed seeds verified their SDK without Python on
+`PATH`. The manifest records 126 SDK inputs and 141 bootstrap inputs, all
+checked against the live tree. Its SHA-256 is
+`ccbf9779fb22b66d9dd6e720fab2999c984ff3b369d0335adaa60a5bb04a5894`.
+The published preprocessor passed `conditional-errors`,
+`conditional-active`, and `conditional-scale` on both hosts.
+
+Windows and WSL rebuilt the same kernel with the candidate seeds and
+passed all 16 size checks. The 100 MiB disks matched at SHA-256
+`a5f773be24773c058c8f6d1afba94b7ee32b183f627d9e1bda361ce4379a8c50`.
+Both guests read the new SDK guide from `/docs` and kept the disk hashes.
+The normal user build passed its syscall ABI check on both hosts. The
+three objects and executables for `hello`, `ls`, and `cat` matched.
+
 ## 2026-12-04 — Play Doom MIDI events together at the render boundary
 
 The MIDI clock returned as soon as the first event used the rest of its

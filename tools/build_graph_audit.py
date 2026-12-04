@@ -12385,27 +12385,31 @@ def _cupid_toolchain_fixed_point_contract(
             "disk name source must explicitly capture its Unicode table"
         )
     linux_stage_calls = sorted(live_calls(linux_bootstrap_function, "_build_stage"), key=lambda node: node.lineno)
-    generation_worker_calls = live_calls(linux_bootstrap_function, "_build_sdk_stage_link_worker")
     expected_stage_calls = []
     for stage, producers in (
         ("two", "seed_producers"), ("three", "stage_two_producers"), ("four", "stage_three_producers"),
     ):
-        worker = (', **({"generation_worker": generation_worker} if generation_worker is not None else {})'
-                  if stage != "two" else "")
         expected_stage_calls.append(ast.parse(
             f'_build_stage(runner, private_source_root, private_source_root / "stage-{stage}", '
-            f'{producers}, plan, "stage {stage}"{worker})', mode="eval",
+            f'{producers}, plan, "stage {stage}")', mode="eval",
         ).body)
-    expected_worker_call = ast.parse(
-        '_build_sdk_stage_link_worker(private_source_root, private_source_root / "stage-two", '
-        'private_source_root / "generation-worker")', mode="eval",
-    ).body
+    scheduled_seed = ast.parse(
+        'if "cupidbuild" in seed_tools:\n'
+        '    seed_producers["cupidbuild"] = seed_tools["cupidbuild"]\n'
+    ).body[0]
+    linux_nodes, _linux_parents = live_function_nodes(linux_bootstrap_function)
+    seed_scheduler_bindings = [
+        node for node in linux_nodes if isinstance(node, ast.If)
+        and ast.dump(node, include_attributes=False) == ast.dump(scheduled_seed, include_attributes=False)
+    ]
     if ([ast.dump(call, include_attributes=False) for call in linux_stage_calls]
             != [ast.dump(call, include_attributes=False) for call in expected_stage_calls]
-            or len(generation_worker_calls) != 1
-            or ast.dump(generation_worker_calls[0], include_attributes=False)
-            != ast.dump(expected_worker_call, include_attributes=False)
-            or not linux_stage_calls[0].lineno < generation_worker_calls[0].lineno < linux_stage_calls[1].lineno):
+            or len(seed_scheduler_bindings) != 1
+            or seed_scheduler_bindings[0].lineno >= linux_stage_calls[0].lineno
+            or not has_exact_live_expression_assignment(linux_bootstrap_function,
+                                                        "stage_two_producers", "stage_two.tools")
+            or not has_exact_live_expression_assignment(linux_bootstrap_function,
+                                                        "stage_three_producers", "stage_three.tools")):
         missing_bootstrap_fragments.append("Linux driver: generation worker and producer stage order differ")
 
     linux_stage_builder = next((node for node in bootstrap_tree.body
@@ -12415,7 +12419,9 @@ def _cupid_toolchain_fixed_point_contract(
     dispatch_return = stage_parents.get(native_dispatch[0]) if len(native_dispatch) == 1 else None
     dispatch_guard = stage_parents.get(dispatch_return)
     if (not isinstance(dispatch_return, ast.Return) or not isinstance(dispatch_guard, ast.If)
-            or ast.unparse(dispatch_guard.test) != "generation_worker is not None"):
+            or ast.unparse(dispatch_guard.test) != "generation_worker is not None"
+            or not has_exact_live_expression_assignment(linux_stage_builder, "generation_worker",
+                                                        "_sdk_generation_worker(runner, producers, plan)")):
         missing_bootstrap_fragments.append("Linux driver: native generation dispatch differs")
 
     required_linux_bootstrap_fragments = (
@@ -12427,7 +12433,6 @@ def _cupid_toolchain_fixed_point_contract(
         "source_inputs = freeze_source_inputs(",
         "private_source_root = source_inputs.root",
         "runner = ToolRunner(private_source_root)",
-        "stage_three_producers = {",
         "comparisons = (\n"
         "            _compare_stages(stage_three, stage_four, source_names)\n"
         "            if compare_fixed_point\n"

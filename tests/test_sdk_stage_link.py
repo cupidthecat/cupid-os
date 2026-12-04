@@ -10,11 +10,12 @@ import struct
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import Mock
 
 from tools.bootstrap_toolchain import (
-    BootstrapError, CANDIDATE_TOOL_NAMES, ToolRunner, _candidate_build_plan,
-    _compiler_stage_sources, _sdk_generation_request, _validate_i386_relocatable,
-    _validate_static_i386_elf,
+    BootstrapError, CANDIDATE_TOOL_NAMES, ToolRunner, _build_native_sdk_generation,
+    _candidate_build_plan, _compiler_stage_sources, _sdk_generation_request,
+    _sdk_generation_worker, _validate_i386_relocatable, _validate_static_i386_elf,
 )
 from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES,
@@ -25,6 +26,7 @@ from tools.cupidc_toolchain_contracts import (
 
 WORKER = os.environ.get("CUPID_SDK_LINK_WORKER")
 RUNTIME_WORKER = os.environ.get("CUPID_SDK_RUNTIME_WORKER")
+GENERATION_BUILDER = os.environ.get("CUPID_SDK_GENERATION_BUILDER")
 BOOTSTRAP_STAGE = os.environ.get("CUPID_SDK_LINK_BOOTSTRAP_STAGE")
 REFERENCE_STAGE = os.environ.get("CUPID_SDK_LINK_REFERENCE_STAGE")
 LINKER = "cupidld.exe" if os.name == "nt" else "cupidld.elf"
@@ -138,28 +140,78 @@ class SdkGenerationPlanTests(unittest.TestCase):
         self.plan["include_arguments"].reverse()
         with self.assertRaisesRegex(BootstrapError, "requires the checked Linux SDK plan"):
             self._request()
+        self.producers["cupidbuild"] = self.producer_root / "cupidbuild.elf"
+        runner = Mock(spec=ToolRunner)
+        self.assertIsNone(_sdk_generation_worker(runner, self.producers, self.plan))
+        runner.run.assert_not_called()
 
     def test_producers_must_come_from_the_same_generation_directory(self):
         self.producers["cupiddis"] = self.root / "cupiddis.elf"
         with self.assertRaisesRegex(BootstrapError, "must share a stage directory"):
             self._request()
 
-    @unittest.skipUnless(RUNTIME_WORKER, "requires an i386 Linux SDK worker")
+    def test_generation_scheduler_must_come_from_the_same_predecessor(self):
+        output = self.root / "stage-three"
+        with self.assertRaisesRegex(BootstrapError, "must come from the producer generation"):
+            _build_native_sdk_generation(
+                Mock(spec=ToolRunner), self.root / "cupidbuild.elf", self.root, output,
+                self.producers, self.plan, "stage three", self.compiler, self.peers,
+            )
+        self.assertFalse(output.with_suffix(".request").exists())
+
+    def test_scheduler_probe_accepts_current_and_legacy_responses(self):
+        worker = self.producer_root / "cupidbuild.elf"
+        self.producers["cupidbuild"] = worker
+        runner = Mock(spec=ToolRunner)
+        arguments = ("sdk-generation", "--protocol")
+        for status, stdout, stderr, expected in (
+            (0, "CUPGEN1\n", "", worker),
+            (2, "", "usage: cupidbuild assemble-cupidasm-object --seed-manifest MANIFEST\n", None),
+        ):
+            with self.subTest(status=status):
+                runner.run.return_value = subprocess.CompletedProcess(arguments, status, stdout, stderr)
+                self.assertEqual(_sdk_generation_worker(runner, self.producers, self.plan), expected)
+                runner.run.assert_called_with(worker, arguments, 30)
+
+    def test_scheduler_probe_reports_failures_and_unknown_protocols(self):
+        self.producers["cupidbuild"] = self.producer_root / "cupidbuild.elf"
+        runner = Mock(spec=ToolRunner)
+        arguments = ("sdk-generation", "--protocol")
+        for status, output in ((0, "CUPGEN2\n"), (1, "")):
+            runner.run.return_value = subprocess.CompletedProcess(arguments, status, output, "")
+            with self.assertRaisesRegex(BootstrapError, "unexpected SDK generation protocol"):
+                _sdk_generation_worker(runner, self.producers, self.plan)
+        runner.run.side_effect = subprocess.TimeoutExpired(arguments, 30)
+        with self.assertRaisesRegex(BootstrapError, "could not check the CupidBuild SDK generation protocol"):
+            _sdk_generation_worker(runner, self.producers, self.plan)
+
+    @unittest.skipUnless(GENERATION_BUILDER, "requires a CupidBuild with the Linux SDK scheduler")
+    def test_cupidbuild_reports_its_protocol_without_opening_a_workspace(self):
+        builder = Path(GENERATION_BUILDER).resolve()
+        self.producers["cupidbuild"] = builder
+        self.assertEqual(_sdk_generation_worker(ToolRunner(self.root), self.producers, self.plan), builder)
+        self.assertEqual(list(self.root.iterdir()), [self.producer_root])
+
+    @unittest.skipUnless(GENERATION_BUILDER or RUNTIME_WORKER, "requires an i386 Linux SDK scheduler")
     def test_worker_rejects_bad_framing_and_producer_drift_before_output(self):
         producer_root, payload = self._request()
-        worker = Path(RUNTIME_WORKER).resolve()
+        worker = Path(GENERATION_BUILDER or RUNTIME_WORKER).resolve()
+        command = "sdk-generation" if GENERATION_BUILDER else "generation"
         output = self.root / "stage-four"
         output.mkdir()
         request_path = self.root / "stage.request"
+        worker_word = len(b"CUPGEN1\n") + 32 * len(self.tools)
+        zero_workers = payload[:worker_word] + bytes(4) + payload[worker_word + 4:]
         for request, diagnostic in (
             (payload + b"x", "invalid frozen build request"),
             (payload[:-1], "invalid frozen build request"),
+            (zero_workers, "invalid frozen build request"),
             (payload[:8] + bytes(32) + payload[40:], "producer digest differs for cupidc.elf"),
         ):
             with self.subTest(diagnostic=diagnostic, length=len(request)):
                 request_path.write_bytes(request)
                 result = ToolRunner(self.root).run(
-                    worker, ("generation", self.root, producer_root, output.name,
+                    worker, (command, self.root, producer_root, output.name,
                              request_path.name, hashlib.sha256(request).hexdigest()), 30,
                 )
                 self.assertEqual(result.returncode, 1, result.stderr)

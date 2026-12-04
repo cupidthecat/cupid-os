@@ -4,10 +4,11 @@
 
 The normal OS and user builds use checked CupidC, CupidASM, CupidLD, CupidObj,
 CupidDis and CupidBuild seeds. GNU Make schedules the build. CupidBuild
-publishes the disk image. It schedules the Linux SDK tool jobs in stages
-three and four, runs the contract and runtime jobs, and installs the SDK.
-Python builds SDK stage two and compares the fixed-point evidence. GCC and
-NASM are optional comparison tools.
+publishes the disk image. The checked Linux CupidBuild starts the SDK
+rebuild. Each generation uses the preceding generation's tools. CupidBuild
+also runs the contracts and runtime check and installs the SDK. Python
+checks the inputs and compares the fixed-point evidence. GCC and NASM are
+optional comparison tools.
 See [CupidBuild](CupidBuild) for normal build commands and
 [Getting Started](Getting-Started) for host setup.
 
