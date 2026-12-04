@@ -1,19 +1,21 @@
 /**
  * @file fat16_allocation_contract.cc
- * @brief Check the production allocator with controlled sector callbacks.
+ * @brief Check production allocation and file reads with controlled sectors.
  */
-/* The include contains the allocator and accessors from fat16.cc. */
+/* The include contains the allocator and file reader from fat16.cc. */
 /* The Windows native oracle has a compiler-provided size_t. The kernel's
  * unrelated typedef is unused here and keeps a private name in this caller. */
 #define size_t cupid_fat_size_t
 #include "fat16.h"
 #undef size_t
+#include <string.h>
 extern int printf(const char *, ...);
 
 static fat16_fs_t fs;
 static uint16_t tables[2][65536];
 static uint32_t reads, writes, failed_read, failed_write;
 static uint32_t outside_reads;
+static int file_read_case;
 
 static void print(const char *text) {
     (void)text;
@@ -27,6 +29,13 @@ static int blockcache_read(uint32_t lba, void *buffer) {
     unsigned char *out = (unsigned char *)buffer;
     const unsigned char *in;
     uint32_t i;
+    if (file_read_case && lba >= fs.data_start) {
+        uint32_t sector = lba - fs.data_start;
+        uint16_t cluster = (uint16_t)(2u + sector / fs.sectors_per_cluster);
+        for (i = 0u; i < 512u; i++)
+            out[i] = (unsigned char)((cluster >> 8u) + cluster + (sector & 7u) + i);
+        return 0;
+    }
     reads++;
     if (failed_read == reads)
         return -1;
@@ -126,13 +135,68 @@ static int rejected_geometry(uint32_t mode) {
     return allocate_first() == 0u && reads == 0u && writes == 0u;
 }
 
+static uint16_t fixture_cluster(uint32_t index) {
+    return (uint16_t)(2u + (index * 73u & 8191u));
+}
+
+static int seek_byte(fat16_file_t *file, uint32_t index) {
+    unsigned char byte;
+    uint16_t cluster = fixture_cluster(index);
+    uint32_t offset = index * 4096u + 511u;
+    file->position = offset;
+    return fat16_read(file, &byte, 1u) == 1 && file->position == offset + 1u &&
+           byte == (unsigned char)((cluster >> 8u) + cluster + 511u);
+}
+
+static int file_reader_case(char mode) {
+    fat16_file_t file = {0};
+    uint32_t before;
+    unsigned char byte;
+    file_read_case = 1;
+    fs.data_start = fs.fat_start + (uint32_t)fs.num_fats * fs.sectors_per_fat + 32u;
+    for (uint32_t i = 0u; i < 8191u; i++)
+        tables[0][fixture_cluster(i)] = fixture_cluster(i + 1u);
+    tables[0][fixture_cluster(8191u)] = FAT16_EOC_MAX;
+    file.first_cluster = 2u;
+    file.file_size = 8192u * 4096u;
+    file.is_open = 1;
+    if (mode == 's') {
+        if (!seek_byte(&file, 8191u)) return 0;
+        before = reads;
+        return seek_byte(&file, 4875u) && reads - before < 256u &&
+               seek_byte(&file, 2478u) && reads - before < 512u &&
+               seek_byte(&file, 7812u) && reads - before < 768u;
+    }
+    if (mode == 't') {
+        file.position = 4096u;
+        failed_read = reads + 1u;
+        if (fat16_read(&file, &byte, 1u) != -1 || file.position != 4096u) return 0;
+        failed_read = 0u;
+        tables[0][2] = FAT16_EOC_MAX;
+        if (fat16_read(&file, &byte, 1u) != 0 || file.position != 4096u) return 0;
+        tables[0][2] = fixture_cluster(1u);
+        return seek_byte(&file, 1u) && outside_reads == 0u;
+    }
+    fat16_file_t other = {0};
+    other.is_open = 1;
+    other.first_cluster = fixture_cluster(1u);
+    other.file_size = file.file_size - 4096u;
+    if (!seek_byte(&file, 8191u) || fat16_close(&file) != 0 || fat16_read(&file, &byte, 1u) != -1)
+        return 0;
+    other.position = 1024u * 4096u;
+    uint16_t cluster = fixture_cluster(1025u);
+    return fat16_read(&other, &byte, 1u) == 1 && byte == (unsigned char)((cluster >> 8u) + cluster);
+}
+
 int main(int argc, char **argv) {
     uint32_t mode, i, copy, hash = 2166136261u;
     int ok = 0;
-    if (argc != 2 || argv[1][0] < 'a' || argv[1][0] > 'r' || argv[1][1] != 0)
+    if (argc != 2 || argv[1][0] < 'a' || argv[1][0] > 'u' || argv[1][1] != 0)
         return 1;
     mode = (uint32_t)(argv[1][0] - 'a');
     prepare(7049u, 15000u);
+    if (argv[1][0] >= 's')
+        return file_reader_case(argv[1][0]) ? 0 : 2;
     if (mode == 0u) {
         ok = 1;
         for (i = 0u; i < 317u; i++)

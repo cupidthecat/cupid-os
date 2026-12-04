@@ -45,7 +45,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_core` | 17 | 4346 |
 | `kernel_cpu` | 19 | 3230 |
 | `kernel_crypto` | 40 | 5431 |
-| `kernel_fs` | 27 | 7998 |
+| `kernel_fs` | 27 | 8027 |
 | `kernel_gfx` | 29 | 14225 |
 | `kernel_gui` | 28 | 12525 |
 | `kernel_lang` | 20 | 11160 |
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1533 |
 | `asm.relocation` | 1 | 95 |
-| `c.control` | 12 | 97524 |
+| `c.control` | 12 | 97527 |
 | `c.declaration` | 1 | 34 |
 | `c.declarator` | 4 | 3887 |
-| `c.expression` | 2 | 6794 |
+| `c.expression` | 2 | 6796 |
 | `c.extension` | 20 | 428 |
 | `c.initializer` | 1 | 664 |
-| `c.preprocessor` | 18 | 8939 |
+| `c.preprocessor` | 18 | 8940 |
 | `c.qualifier` | 2 | 19215 |
-| `c.storage` | 4 | 11508 |
-| `c.type` | 15 | 65130 |
+| `c.storage` | 4 | 11509 |
+| `c.type` | 15 | 65131 |
 | `cupid_c.declaration` | 1 | 3 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -268,7 +268,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/tests/disk_image_contract.cc` | `cupid_c` | `not_reached` | 142 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/disk_stage_contract.cc` | `cupid_c` | `not_reached` | 208 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/elf32_oracle.cc` | `cupid_c` | `host_oracle` | 8 | optional host compiler input for ELF32 reader comparison |
-| `toolchain/tests/fat16_allocation_contract.cc` | `cupid_c` | `not_reached` | 233 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/fat16_allocation_contract.cc` | `cupid_c` | `not_reached` | 297 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/fat16_names_contract.cc` | `cupid_c` | `not_reached` | 87 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/fat16_stage_contract.cc` | `cupid_c` | `not_reached` | 156 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/hosted_fgets_contract.cc` | `cupid_c` | `not_reached` | 126 | not reachable from the supported Make target or include closure |

@@ -484,6 +484,7 @@ int fat16_open_checked(const char *filename, fat16_file_t **out_file) {
                                     open_files[j].cached_cluster = entries[i].first_cluster;
                                     open_files[j].cached_cluster_index = 0;
                                     open_files[j].cache_valid = 1;
+                                    open_files[j].read_checkpoint_count = 0;
                                     *out_file = &open_files[j];
                                     return FAT16_OPEN_OK;
                                 }
@@ -552,6 +553,7 @@ int fat16_open_checked(const char *filename, fat16_file_t **out_file) {
                         open_files[j].cached_cluster = entries[i].first_cluster;
                         open_files[j].cached_cluster_index = 0;
                         open_files[j].cache_valid = 1;
+                        open_files[j].read_checkpoint_count = 0;
                         *out_file = &open_files[j];
                         return FAT16_OPEN_OK;
                     }
@@ -571,6 +573,21 @@ fat16_file_t *fat16_open(const char *filename) {
         return NULL;
     }
     return file;
+}
+
+/* A checkpoint every 256 links covers the FAT16 cluster index space.
+ * A handle's open-directory entry protects the chain from replacement. */
+#define FAT16_READ_CHECKPOINT_STRIDE 256u
+
+static void fat16_remember_read_cluster(fat16_file_t *file, uint32_t index, uint16_t cluster) {
+    uint32_t checkpoint = index / FAT16_READ_CHECKPOINT_STRIDE;
+    if (!(index % FAT16_READ_CHECKPOINT_STRIDE) &&
+        checkpoint < sizeof(file->read_checkpoints) / sizeof(file->read_checkpoints[0]) &&
+        checkpoint == (uint32_t)file->read_checkpoint_count + 1u &&
+        cluster >= 2 && cluster < FAT16_EOC_MIN) {
+        file->read_checkpoints[checkpoint] = cluster;
+        file->read_checkpoint_count = (uint8_t)checkpoint;
+    }
 }
 
 /**
@@ -611,6 +628,14 @@ int fat16_read(fat16_file_t *file, void *buffer, uint32_t count) {
         current_cluster = file->cached_cluster;
         current_cluster_index = file->cached_cluster_index;
     }
+    uint32_t checkpoint = target_cluster_index / FAT16_READ_CHECKPOINT_STRIDE;
+    if (checkpoint > file->read_checkpoint_count)
+        checkpoint = file->read_checkpoint_count;
+    uint32_t checkpoint_index = checkpoint * FAT16_READ_CHECKPOINT_STRIDE;
+    if (checkpoint_index > current_cluster_index) {
+        current_cluster = file->read_checkpoints[checkpoint];
+        current_cluster_index = checkpoint_index;
+    }
 
     while (current_cluster_index < target_cluster_index) {
         uint16_t next_cluster = FAT16_EOC_MAX;
@@ -621,6 +646,7 @@ int fat16_read(fat16_file_t *file, void *buffer, uint32_t count) {
         }
         current_cluster = next_cluster;
         current_cluster_index++;
+        fat16_remember_read_cluster(file, current_cluster_index, current_cluster);
     }
 
     // Read data
@@ -652,6 +678,7 @@ int fat16_read(fat16_file_t *file, void *buffer, uint32_t count) {
                 return -1;
             current_cluster = next_cluster;
             current_cluster_index++;
+            fat16_remember_read_cluster(file, current_cluster_index, current_cluster);
             if (current_cluster >= FAT16_EOC_MIN) {
                 break;
             }

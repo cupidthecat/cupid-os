@@ -1,5 +1,29 @@
 # Bootstrapping log
 
+## 2026-12-04 — Reuse FAT16 cluster positions on backward seeks
+
+FAT16 now remembers one cluster every 256 links for each open file. A read
+can start at the nearest saved cluster. Reopening the handle clears its
+checkpoints, and the open file already blocks directory-entry replacement.
+
+The CupidC replay used 1,045 patch reads from the pinned Freedoom IWAD on
+a fragmented test chain. FAT lookups fell from 7,203,885 to 99,256. The
+data-sector count stayed at 20,713, and the returned bytes matched. Native
+tests passed on Windows and WSL. The Cupid-built contract passed all 21
+cases covering allocation, backward seeks, read failures and handle lifetime.
+
+The normal kernel builds matched across 433 measured objects and all three
+kernel products. The size policy records 9,521,240 bytes for the raw kernel,
+9,752,288 for the linked ELF and 9,621,216 for the pass-one ELF.
+
+Both hosts passed all 16 size checks and produced the same 200 MiB image
+with the pinned IWAD. Its SHA-256 is
+`397c5edf45f0436375c16c8a1a577716f60a3930eb3be1f9ebcba14968c8fb30`.
+Four-CPU guests returned from interactive Freedoom with valid AC97 output.
+The source images kept their hashes. The first general boot check used the
+IWAD image and stopped at its expected missing-WAD case. The general check
+uses a separate image without an IWAD.
+
 ## 2026-12-04 — Verify the prepared SDK with CupidBuild
 
 The publisher now asks the rebuilt CupidBuild to verify the staged

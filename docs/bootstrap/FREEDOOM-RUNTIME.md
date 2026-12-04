@@ -1,5 +1,23 @@
 # Freedoom runtime handoff
 
+## Seeking through the IWAD
+
+Freedoom's texture setup reads patches from across the IWAD. FAT16 used to
+restart at the start of the file whenever a read went behind its last cached
+cluster. The driver now keeps one checkpoint every 256 links per open file.
+The next read starts at the closest known cluster, and reopening a file clears
+the checkpoints.
+
+A CupidC-built test ran the real FAT16 reader against a fragmented test chain
+using the 1,045 distinct patch reads from the pinned IWAD. FAT reads dropped
+from 7,203,885 to 99,256. Both versions made 20,713 data reads and returned
+identical bytes. The tests also cover short chains, I/O errors and independent
+read handles.
+
+Windows and WSL built the same 200 MiB release with the checkpoints. Both
+four-CPU guests ran Freedoom and returned to the shell with valid stereo
+AC97 capture at 44.1 kHz. The source disk hashes matched before and after.
+
 ## Capture AC97 playback
 
 Build an image with the pinned Freedoom WAD and run the release check

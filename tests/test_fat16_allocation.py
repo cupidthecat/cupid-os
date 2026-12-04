@@ -1,6 +1,6 @@
 ## @file
 #  @brief Exercise the kernel FAT16 allocator with controlled sector callbacks.
-"""Run the active static FAT allocator against controlled sector callbacks."""
+"""Run the active FAT allocator and file reader against controlled sectors."""
 import hashlib
 import os
 from pathlib import Path
@@ -12,14 +12,18 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 FUNCTIONS = ('fat16_read_fat_entry_checked', 'fat16_read_fat_entry',
-             'fat16_write_fat_entry', 'fat16_alloc_cluster')
+             'fat16_write_fat_entry', 'fat16_alloc_cluster', 'fat16_cluster_to_lba',
+             'fat16_remember_read_cluster', 'fat16_read', 'fat16_close')
 TOKENS = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]', re.S)
 
 def capture_allocator(root, destination):
     source = (root / 'kernel/fs/fat16.cc').read_text(encoding='utf-8')
-    captured = []
+    checkpoint = re.search(r'^#define FAT16_READ_CHECKPOINT_STRIDE .+$', source, re.M)
+    if checkpoint is None:
+        raise AssertionError('Active FAT read checkpoint stride is missing')
+    captured = [checkpoint.group()]
     for name in FUNCTIONS:
-        match = re.search(r'^static [^\n]*\b' + re.escape(name) + r'\(', source, re.M)
+        match = re.search(r'^(?:static )?[a-z_0-9]+[ \t]+\b' + re.escape(name) + r'\(', source, re.M)
         if match is None:
             raise AssertionError('Active FAT helper is missing: ' + name)
         depth = 0
@@ -94,6 +98,9 @@ class Fat16AllocationTests(unittest.TestCase):
     def test_large_chain_keeps_scan_progress(self): self.check('p')
     def test_full_suffix_wraps_once_without_skipping_an_earlier_hole(self): self.check('q')
     def test_failed_mark_stops_before_the_cursor_wraps(self): self.check('r')
+    def test_fragmented_backward_seeks_keep_the_file_bytes_and_bound_fat_reads(self): self.check('s')
+    def test_fat_read_failure_and_short_chain_leave_the_seek_position_for_retry(self): self.check('t')
+    def test_a_second_handle_uses_its_own_chain_and_closed_reads_fail(self): self.check('u')
 
 if __name__ == '__main__':
     unittest.main()

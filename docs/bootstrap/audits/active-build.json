@@ -57458,7 +57458,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45771
+      "occurrences": 45774
     },
     {
       "category": "control",
@@ -58967,7 +58967,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6760
+      "occurrences": 6762
     },
     {
       "category": "extension",
@@ -59828,6 +59828,7 @@
         "kernel/fs/blockcache.h",
         "kernel/fs/blockdev.h",
         "kernel/fs/devfs.h",
+        "kernel/fs/fat16.cc",
         "kernel/fs/fat16.h",
         "kernel/fs/fat16_control.h",
         "kernel/fs/fat16_vfs.cc",
@@ -60080,7 +60081,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3539
+      "occurrences": 3540
     },
     {
       "category": "preprocessor",
@@ -63086,7 +63087,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10669
+      "occurrences": 10670
     },
     {
       "category": "type",
@@ -66310,7 +66311,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15840
+      "occurrences": 15841
     },
     {
       "category": "declaration",
@@ -67248,7 +67249,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "2139f8e5c307bbb1c41c684a0221e4b2a7ac2d89cd198e6e3cf5ebede2b8b49a",
+    "active_source_digest": "9e5f9322c787a6573b0f0a9dd37d58fc14e948b78440f7c0e7ee1503371ce970",
     "control_files": [
       {
         "path": "Makefile",
@@ -84756,6 +84757,7 @@
         "c.control.while",
         "c.declarator.function_pointer",
         "c.expression.sizeof",
+        "c.preprocessor.define",
         "c.preprocessor.include",
         "c.qualifier.const",
         "c.storage.static",
@@ -84775,12 +84777,12 @@
         "kernel/fs/fat16_control.h"
       ],
       "language": "cupid_c",
-      "lines": 2006,
+      "lines": 2033,
       "origin": "tracked",
       "path": "kernel/fs/fat16.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "bab2b2e04c3cc17a25379ea1fdcee0a616e3ba8c8a43224585e1967da74c441d"
+      "sha256": "861e3f6e591573640dfd931bf9de6c8873d7db6b1c459e2ae5ac8643a469803d"
     },
     {
       "build_owners": [
@@ -84812,12 +84814,12 @@
         "kernel/fs/blockdev.h"
       ],
       "language": "c_header",
-      "lines": 128,
+      "lines": 130,
       "origin": "tracked",
       "path": "kernel/fs/fat16.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "cc7259661997b0a67cc66bf9160c20fc4d8cc6602299ddbd6d53b7fc124dbad6"
+      "sha256": "4aa51cf9299adcb74fe8ca37904173b3bc4dc943b81a49d4659bf74f6d4cf2e1"
     },
     {
       "build_owners": [
@@ -100086,11 +100088,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 233,
+      "lines": 297,
       "path": "toolchain/tests/fat16_allocation_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "37db4a569f770db7c1748ce6568504f44c20f5d8212f72d280926a824aeb5985"
+      "sha256": "8fa62db2ce4626a933cd35850857a38f86062433c7c8836c40160bb105882d0d"
     },
     {
       "classification": "not_reached",

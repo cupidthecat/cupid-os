@@ -1445,6 +1445,11 @@ marking an entry, excludes reserved entries and tail padding, and retains the
 existing FAT-copy marking and HomeFS publication ordering. ADR 0425 records
 the bounded scan and its native/Cupid-built fault contracts.
 
+An open FAT16 file remembers the cluster reached every 256 links. A backward
+seek can resume from the nearest remembered cluster. The driver clears the
+checkpoints when it reuses the handle, and the open directory entry prevents
+replacement or deletion from invalidating the recorded chain.
+
 **Represented GNU x87 round-down memory assembly**:
 The exact volatile statement in `str_floor()` that loads one `double`, saves the x87 control word below ESP, selects round toward negative infinity, executes `frndint`, restores the saved word, and stores the result. It requires one modifiable `double` `=m` output, one addressable `double` `m` input, and the exact `ax` plus `memory` clobber set. Linear IR evaluates the output address before the input address. The emitter reuses the consumed input-address slot for the two control-word values without touching the pending output address. The checked seed emits the complete helper and the later double-to-`uint64_t` casts, so unchanged `kernel/core/string.cc` compiles completely and deterministically through its production recipe.
 _Avoid_: general AX clobber, arbitrary x87 control-word template, frame scratch that changes the active offsets

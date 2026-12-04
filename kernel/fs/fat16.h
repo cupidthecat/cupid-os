@@ -98,6 +98,8 @@ typedef struct {
     uint16_t cached_cluster;
     uint32_t cached_cluster_index;
     uint8_t cache_valid;
+    uint8_t read_checkpoint_count;
+    uint16_t read_checkpoints[256];
 } fat16_file_t;
 
 // Callback for enumerating directory entries
