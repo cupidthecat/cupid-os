@@ -19,16 +19,21 @@
 
 mouse_state_t mouse = {320, 240, 0, 0, 0, false};
 static bool has_scroll_wheel = false;
+#define MOUSE_RELATIVE_REPORTS 16u
+
 static bool relative_input_active;
-static bool relative_input_pending;
-static mouse_relative_input_t relative_input;
+static unsigned int relative_input_head;
+static unsigned int relative_input_count;
+static uint8_t relative_buttons;
+static mouse_relative_input_t relative_reports[MOUSE_RELATIVE_REPORTS];
 
 bool mouse_begin_relative_input(void) {
     bkl_lock();
     bool available = !relative_input_active;
     if (available) {
-        relative_input = (mouse_relative_input_t){0, 0, 0};
-        relative_input_pending = false;
+        relative_input_head = 0;
+        relative_input_count = 0;
+        relative_buttons = 0;
         relative_input_active = true;
     }
     bkl_unlock();
@@ -38,32 +43,50 @@ bool mouse_begin_relative_input(void) {
 void mouse_end_relative_input(void) {
     bkl_lock();
     relative_input_active = false;
-    relative_input_pending = false;
+    relative_input_count = 0;
     bkl_unlock();
 }
 
 bool mouse_read_relative_input(mouse_relative_input_t *input) {
     bkl_lock();
-    bool ready = input && relative_input_active && relative_input_pending;
+    bool ready = input && relative_input_active && relative_input_count != 0u;
     if (ready) {
-        *input = relative_input;
-        relative_input.dx = 0;
-        relative_input.dy = 0;
-        relative_input_pending = false;
+        *input = relative_reports[relative_input_head];
+        relative_input_head = (relative_input_head + 1u) % MOUSE_RELATIVE_REPORTS;
+        relative_input_count--;
     }
     bkl_unlock();
     return ready;
 }
 
+static void mouse_capture_packet(uint8_t buttons, int dx, int dy) {
+    if (!relative_input_active || (!dx && !dy && relative_buttons == buttons)) {
+        return;
+    }
+    bool append = relative_input_count == 0u ||
+                  (relative_buttons != buttons && relative_input_count < MOUSE_RELATIVE_REPORTS);
+    unsigned int index = relative_input_head + relative_input_count;
+    if (append) {
+        relative_input_count++;
+    } else {
+        index--;
+    }
+    mouse_relative_input_t *report = &relative_reports[index % MOUSE_RELATIVE_REPORTS];
+    if (append) {
+        report->dx = 0;
+        report->dy = 0;
+    }
+    /* Keep the final button state if the consumer falls behind. */
+    report->dx = (int16_t)CLAMP((int)report->dx + dx, -32768, 32767);
+    report->dy = (int16_t)CLAMP((int)report->dy + dy, -32768, 32767);
+    report->buttons = buttons;
+    relative_buttons = buttons;
+}
+
 static void mouse_update_packet(uint8_t buttons, int dx, int dy, int wheel) {
     bkl_lock();
     buttons &= 0x07u;
-    if (relative_input_active && (dx || dy || relative_input.buttons != buttons)) {
-        relative_input.dx = (int16_t)CLAMP((int)relative_input.dx + dx, -32768, 32767);
-        relative_input.dy = (int16_t)CLAMP((int)relative_input.dy + dy, -32768, 32767);
-        relative_input.buttons = buttons;
-        relative_input_pending = true;
-    }
+    mouse_capture_packet(buttons, dx, dy);
     mouse.prev_buttons = mouse.buttons;
     mouse.buttons = buttons;
     mouse.x = (int16_t)CLAMP(mouse.x + dx, 0, VGA_GFX_WIDTH - 1);

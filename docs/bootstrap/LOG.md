@@ -1,5 +1,34 @@
 # Bootstrapping log
 
+## 2026-12-04 — Carry short mouse clicks into Doom commands
+
+The driver queues up to 16 relative reports. Motion with the same button
+state shares a report. If the queue fills, its last report keeps the most
+recent button state so a release still reaches Doom. The engine carries each
+press and pending motion into the next game command, then clears that input.
+A held button stays active until release.
+
+A Windows PS/2 probe reproduced the lost click with the first mouse-enabled
+release. The driver received both states in one game tick and the pistol
+still had 50 rounds. The queue alone let that run fire, but the same USB
+probe in WSL still missed the shot. Doom can process events more than once
+while waiting to build a game command. The engine now keeps the press until
+it builds that command.
+
+Both host builds match across all 433 measured objects. The raw kernel is
+9,525,384 bytes. The linked ELF is 9,756,744 bytes and the pass-one ELF is
+9,621,576 bytes. The focused driver and engine suite passed 16 tests on
+Windows and WSL. It checks a short press, a held button, the final release
+of a burst and movement that reaches the next command.
+
+Both normal builds passed all 16 size checks and produced the same 200 MiB
+disk with SHA-256
+`047a59f45a541ef06b18a30dacaba72dbeda78bf656ebd2bd5073e594582b749`.
+Windows with PS/2 and WSL with USB turned the camera and fired once after
+receiving both button states in the same game tick. The pistol went from 50
+to 49 rounds on each host. Both guests returned to the shell and the source
+disk hashes stayed the same.
+
 ## 2026-12-04 — Check Doom saves with RTL8139
 
 The guest release checker accepts `--nic rtl8139`. Both boots use the

@@ -9,8 +9,9 @@ to play with the keyboard. Doom releases mouse capture when the game exits.
 The four-CPU test turned the view in E1M1 with both devices and returned
 to the shell on Windows and WSL. A driver test also checked that motion
 reports continue at the right edge of the screen. With `-nomouse`, the
-guest still received four USB reports and the camera stayed fixed. Rapid
-press-and-release pairs between engine polls can still lose the press.
+guest still received four USB reports and the camera stayed fixed. Doom
+keeps a quick press until the next game command, even when the player has
+already released the button.
 
 ## Seeking through the IWAD
 

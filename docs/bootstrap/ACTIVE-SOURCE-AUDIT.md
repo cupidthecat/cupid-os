@@ -37,7 +37,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupidc` | 8 | 20053 |
 | `cupiddis` | 5 | 5949 |
 | `doom_port` | 7 | 3474 |
-| `driver` | 22 | 4224 |
+| `driver` | 22 | 4247 |
 | `generated_install_table` | 3 | 0 |
 | `generated_symbol_table` | 1 | 0 |
 | `kernel_assembly` | 3 | 536 |
@@ -62,7 +62,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `toolchain_kernel_adapter` | 2 | 579 |
 | `user_program` | 3 | 139 |
 | `user_runtime_interface` | 1 | 360 |
-| `vendored_doom` | 201 | 59561 |
+| `vendored_doom` | 201 | 59575 |
 
 ## Supported build roots
 
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1533 |
 | `asm.relocation` | 1 | 95 |
-| `c.control` | 12 | 97542 |
+| `c.control` | 12 | 97553 |
 | `c.declaration` | 1 | 34 |
 | `c.declarator` | 4 | 3887 |
-| `c.expression` | 2 | 6797 |
+| `c.expression` | 2 | 6795 |
 | `c.extension` | 20 | 428 |
 | `c.initializer` | 1 | 664 |
-| `c.preprocessor` | 18 | 8943 |
+| `c.preprocessor` | 18 | 8944 |
 | `c.qualifier` | 2 | 19215 |
-| `c.storage` | 4 | 11517 |
-| `c.type` | 15 | 65161 |
+| `c.storage` | 4 | 11522 |
+| `c.type` | 15 | 65179 |
 | `cupid_c.declaration` | 1 | 3 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |

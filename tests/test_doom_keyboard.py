@@ -24,13 +24,13 @@ MOUSE_STUBS = r'''
 int usemouse = 1;
 static float mouse_acceleration = 2.0f;
 static int mouse_threshold = 10;
-static int mouse_pending, mouse_buttons, mouse_dx, mouse_dy, mouse_events;
+static int mouse_pending, mouse_packet_buttons, mouse_dx, mouse_dy, mouse_events;
 static event_t last_mouse;
 
 static int DG_GetMouse(int *buttons, int *dx, int *dy) {
     if (!mouse_pending) return 0;
     mouse_pending = 0;
-    *buttons = mouse_buttons;
+    *buttons = mouse_packet_buttons;
     *dx = mouse_dx;
     *dy = mouse_dy;
     return 1;
@@ -45,6 +45,34 @@ void D_PostEvent(event_t *event) {
         mouse_events++;
     }
 }
+'''
+
+
+GAME_MOUSE_STUBS = r'''
+#define NUMKEYS 256
+#define MAX_JOY_BUTTONS 20
+#define MAX_MOUSE_BUTTONS 8
+#define BACKUPTICS 128
+#define SLOWTURNTICS 6
+#define MAXPLMOVE (forwardmove[1])
+static boolean gamekeydown[NUMKEYS], joyarray[MAX_JOY_BUTTONS + 1];
+static boolean *joybuttons = &joyarray[1];
+static int consistancy[1][BACKUPTICS], consoleplayer, ticdup = 1, turnheld;
+static int mousex, mousey, joyxmove, joyymove, joystrafemove;
+static int testcontrols_mousespeed, dclick_use, dclicktime, dclicks, dclicktime2, dclicks2;
+static boolean dclickstate, dclickstate2, sendpause, sendsave, lowres_turn;
+static int savegameslot, gamestate, next_weapon;
+static int mouseSensitivity = 5;
+static int key_strafe, key_speed, key_right, key_left, key_up, key_down;
+static int key_strafeleft, key_straferight, key_fire, key_use, weapon_key;
+static int joybstrafe, joybspeed, joybstrafeleft, joybstraferight, joybfire, joybuse;
+static int mousebfire, mousebstrafe = -1, mousebuse = -1, mousebforward = -1;
+static int mousebbackward = -1, mousebstrafeleft = -1, mousebstraferight = -1;
+static int mousebprevweapon = -1, mousebnextweapon = -1;
+static int *weapon_keys[] = {&weapon_key};
+static int forwardmove[] = {25, 50}, sidemove[] = {24, 40}, angleturn[] = {640, 1280, 320};
+static int G_NextWeapon(int direction) { return direction > 0; }
+char HU_dequeueChatChar(void) { return 0; }
 '''
 
 HARNESS = r'''
@@ -197,7 +225,7 @@ static void mouse_events_reach_engine(void) {
     require(!mouse_events, "idle input posted a mouse event");
 
     mouse_pending = 1;
-    mouse_buttons = 1;
+    mouse_packet_buttons = 1;
     mouse_dx = 9;
     mouse_dy = -2;
     I_GetEvent();
@@ -212,7 +240,7 @@ static void mouse_events_reach_engine(void) {
             "accelerated movement lost its sign");
 
     mouse_pending = 1;
-    mouse_buttons = mouse_dx = mouse_dy = 0;
+    mouse_packet_buttons = mouse_dx = mouse_dy = 0;
     I_GetEvent();
     require(mouse_events == 3 && !last_mouse.data1 && !last_mouse.data2 && !last_mouse.data3,
             "button release without motion did not reach Doom");
@@ -221,6 +249,35 @@ static void mouse_events_reach_engine(void) {
     mouse_pending = 1;
     I_GetEvent();
     require(mouse_events == 3 && mouse_pending, "disabled mouse input posted an event");
+}
+
+static void game_mouse_short_click(void) {
+    ticcmd_t command;
+    event_t pressed = { .type = ev_mouse, .data1 = 1, .data2 = 12, .data3 = 3 };
+    event_t released = { .type = ev_mouse };
+    game_mouse_event(&pressed);
+    game_mouse_event(&released);
+    require(!MouseButtonDown(-1) && !MouseButtonDown(MAX_MOUSE_BUTTONS),
+            "an unmapped button was active");
+    G_BuildTiccmd(&command, 0);
+    require(command.buttons == BT_ATTACK, "press and release before a game command lost the shot");
+    require(command.angleturn == -96 && command.forwardmove == 3,
+            "button release discarded pending movement");
+    G_BuildTiccmd(&command, 1);
+    require(command.buttons == 0 && command.angleturn == 0 && command.forwardmove == 0,
+            "the transient press or movement repeated");
+
+    game_mouse_event(&pressed);
+    G_BuildTiccmd(&command, 2);
+    require(command.buttons == BT_ATTACK, "held mouse button did not fire");
+    G_BuildTiccmd(&command, 3);
+    require(command.buttons == BT_ATTACK, "held button was cleared with transient presses");
+    game_mouse_event(&released);
+    G_BuildTiccmd(&command, 4);
+    require(command.buttons == 0, "released button continued firing");
+    mouseSensitivity = INT_MAX;
+    require(AddMouseMotion(65535, 65535) == 65535 && AddMouseMotion(-65535, -65535) == -65535,
+            "large mouse movement or sensitivity wrapped");
 }
 
 int main(int argc, char **argv) {
@@ -233,6 +290,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[1], "ring")) ring();
     else if (!strcmp(argv[1], "save")) save_name();
     else if (!strcmp(argv[1], "mouse")) mouse_events_reach_engine();
+    else if (!strcmp(argv[1], "short-click")) game_mouse_short_click();
     else require(0, "unknown contract");
     puts("doom-keyboard-ok");
     return 0;
@@ -249,15 +307,25 @@ def keyboard_contract_source(root=ROOT):
     typed = engine[engine.index("static const char shiftxform[]"):engine.index(shift_status)]
     typed += function(engine, shift_status)
     mouse_engine = function(engine, "static int accelerate_mouse_axis(") + function(engine, "void I_GetEvent(")
+    game = (root / "kernel/doom/src/g_game.cc").read_text(encoding="utf-8")
+    mouse_state = game[game.index("static unsigned int mouse_buttons;"):
+                       game.index("// mouse values are used once")]
+    mouse_case = game[game.index("        case ev_mouse:"):
+                      game.index("            return true; // eat events", game.index("        case ev_mouse:"))]
+    mouse_case = mouse_case.removeprefix("        case ev_mouse:\n")
+    mouse_game = (mouse_state + function(game, "static void SetMouseButtons(")
+                  + function(game, "static int AddMouseMotion(") + function(game, "void G_BuildTiccmd(")
+                  + "static void game_mouse_event(event_t *ev) {\n" + mouse_case + "}\n")
     menu = (root / "kernel/doom/src/m_menu.cc").read_text(encoding="utf-8")
     save_input = menu[menu.index("    if (saveStringEnter)", menu.index("    // Save Game string input")):menu.index("    // Take care of any messages")]
     save_function = "static int menu_save_event(int key, int ch) {\n" + save_input + "return 0;\n}\n"
     return ('#include <stdint.h>\n#include <stdbool.h>\n#include <stdio.h>\n'
             '#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include "doomtype.h"\n'
-            '#include "hu_stuff.h"\n#include "p_saveg.h"\n'
+            '#include "hu_stuff.h"\n#include "p_saveg.h"\n#include "doomdef.h"\n#include "d_ticcmd.h"\n'
             '#include "doomkeys.h"\n#include "d_event.h"\nstatic int shiftdown = 0;\n'
             + ring + get_key + typed + "static void require(int value, const char *message);\n"
-            + MENU_STUBS + MOUSE_STUBS + mouse_engine + save_function + HARNESS)
+            + MENU_STUBS + MOUSE_STUBS + mouse_engine + GAME_MOUSE_STUBS + mouse_game
+            + save_function + HARNESS)
 
 
 class DoomKeyboardTests(unittest.TestCase):
@@ -306,6 +374,9 @@ class DoomKeyboardTests(unittest.TestCase):
 
     def test_mouse_events_report_movement_buttons_and_disabled_input(self):
         self.run_contract("mouse")
+
+    def test_short_click_reaches_one_game_command_and_retains_motion(self):
+        self.run_contract("short-click")
 
 
 if __name__ == "__main__":

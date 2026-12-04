@@ -175,8 +175,13 @@ static const struct {
 static boolean gamekeydown[NUMKEYS];
 static int turnheld; // for accelerative turning
 
-static boolean mousearray[MAX_MOUSE_BUTTONS + 1];
-static boolean *mousebuttons = &mousearray[1]; // allow [-1]
+static unsigned int mouse_buttons;
+static unsigned int mouse_presses; // Retained until the next game command.
+
+static boolean MouseButtonDown(int button) {
+    return button >= 0 && button < MAX_MOUSE_BUTTONS &&
+           ((mouse_buttons | mouse_presses) & (1u << button)) != 0;
+}
 
 // mouse values are used once
 int mousex;
@@ -294,7 +299,7 @@ void G_BuildTiccmd(ticcmd_t *cmd, int maketic) {
 
     cmd->consistancy = consistancy[consoleplayer][maketic % BACKUPTICS];
 
-    strafe = gamekeydown[key_strafe] || mousebuttons[mousebstrafe] || joybuttons[joybstrafe];
+    strafe = gamekeydown[key_strafe] || MouseButtonDown(mousebstrafe) || joybuttons[joybstrafe];
 
     // fraggle: support the old "joyb_speed = 31" hack which
     // allowed an autorun effect
@@ -357,22 +362,22 @@ void G_BuildTiccmd(ticcmd_t *cmd, int maketic) {
         forward -= forwardmove[speed];
 
     if (gamekeydown[key_strafeleft] || joybuttons[joybstrafeleft] ||
-        mousebuttons[mousebstrafeleft] || joystrafemove < 0) {
+        MouseButtonDown(mousebstrafeleft) || joystrafemove < 0) {
         side -= sidemove[speed];
     }
 
     if (gamekeydown[key_straferight] || joybuttons[joybstraferight] ||
-        mousebuttons[mousebstraferight] || joystrafemove > 0) {
+        MouseButtonDown(mousebstraferight) || joystrafemove > 0) {
         side += sidemove[speed];
     }
 
     // buttons
     cmd->chatchar = HU_dequeueChatChar();
 
-    if (gamekeydown[key_fire] || mousebuttons[mousebfire] || joybuttons[joybfire])
+    if (gamekeydown[key_fire] || MouseButtonDown(mousebfire) || joybuttons[joybfire])
         cmd->buttons |= BT_ATTACK;
 
-    if (gamekeydown[key_use] || joybuttons[joybuse] || mousebuttons[mousebuse]) {
+    if (gamekeydown[key_use] || joybuttons[joybuse] || MouseButtonDown(mousebuse)) {
         cmd->buttons |= BT_USE;
         // clear double clicks if hit use button
         dclicks = 0;
@@ -403,17 +408,17 @@ void G_BuildTiccmd(ticcmd_t *cmd, int maketic) {
     next_weapon = 0;
 
     // mouse
-    if (mousebuttons[mousebforward]) {
+    if (MouseButtonDown(mousebforward)) {
         forward += forwardmove[speed];
     }
-    if (mousebuttons[mousebbackward]) {
+    if (MouseButtonDown(mousebbackward)) {
         forward -= forwardmove[speed];
     }
 
     if (dclick_use) {
         // forward double click
-        if (mousebuttons[mousebforward] != dclickstate && dclicktime > 1) {
-            dclickstate = mousebuttons[mousebforward];
+        if (MouseButtonDown(mousebforward) != dclickstate && dclicktime > 1) {
+            dclickstate = MouseButtonDown(mousebforward);
             if (dclickstate)
                 dclicks++;
             if (dclicks == 2) {
@@ -430,7 +435,7 @@ void G_BuildTiccmd(ticcmd_t *cmd, int maketic) {
         }
 
         // strafe double click
-        bstrafe = mousebuttons[mousebstrafe] || joybuttons[joybstrafe];
+        bstrafe = MouseButtonDown(mousebstrafe) || joybuttons[joybstrafe];
         if (bstrafe != dclickstate2 && dclicktime2 > 1) {
             dclickstate2 = bstrafe;
             if (dclickstate2)
@@ -463,6 +468,7 @@ void G_BuildTiccmd(ticcmd_t *cmd, int maketic) {
     }
 
     mousex = mousey = 0;
+    mouse_presses = 0u;
 
     if (forward > MAXPLMOVE)
         forward = MAXPLMOVE;
@@ -564,7 +570,7 @@ void G_DoLoadLevel(void) {
     joyxmove = joyymove = joystrafemove = 0;
     mousex = mousey = 0;
     sendpause = sendsave = paused = false;
-    memset(mousearray, 0, sizeof(mousearray));
+    mouse_buttons = mouse_presses = 0u;
     memset(joyarray, 0, sizeof(joyarray));
 
     if (testcontrols) {
@@ -594,24 +600,32 @@ static void SetJoyButtons(unsigned int buttons_mask) {
     }
 }
 
-static void SetMouseButtons(unsigned int buttons_mask) {
-    int i;
-
-    for (i = 0; i < MAX_MOUSE_BUTTONS; ++i) {
-        unsigned int button_on = (buttons_mask & (1 << i)) != 0;
-
-        // Detect button press:
-
-        if (!mousebuttons[i] && button_on) {
-            if (i == mousebprevweapon) {
-                next_weapon = -1;
-            } else if (i == mousebnextweapon) {
-                next_weapon = 1;
-            }
+static void SetMouseButtons(unsigned int buttons) {
+    unsigned int presses = buttons & ~mouse_buttons;
+    mouse_buttons = buttons;
+    mouse_presses |= presses;
+    for (int button = 0; button < MAX_MOUSE_BUTTONS; ++button) {
+        if ((presses & (1u << button)) == 0u) {
+            continue;
         }
-
-        mousebuttons[i] = button_on;
+        if (button == mousebprevweapon) {
+            next_weapon = -1;
+        } else if (button == mousebnextweapon) {
+            next_weapon = 1;
+        }
     }
+}
+
+static int AddMouseMotion(int pending, int movement) {
+    int64_t scale = (int64_t)mouseSensitivity + 5;
+    int64_t motion = pending + (int64_t)movement * scale / 10;
+    if (motion < -65535) {
+        return -65535;
+    }
+    if (motion > 65535) {
+        return 65535;
+    }
+    return (int)motion;
 }
 
 //
@@ -697,8 +711,8 @@ boolean G_Responder(event_t *ev) {
 
         case ev_mouse:
             SetMouseButtons(ev->data1);
-            mousex = ev->data2 * (mouseSensitivity + 5) / 10;
-            mousey = ev->data3 * (mouseSensitivity + 5) / 10;
+            mousex = AddMouseMotion(mousex, ev->data2);
+            mousey = AddMouseMotion(mousey, ev->data3);
             return true; // eat events
 
         case ev_joystick:

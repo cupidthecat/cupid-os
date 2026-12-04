@@ -45,7 +45,8 @@ disk booted on four CPUs and passed the shell, ISO, and Notepad checks
 on Windows and WSL. [Replay and results](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
 
 FAT16 keeps checkpoints for backward seeks through the Freedoom WAD.
-Freedoom supports USB and PS/2 mice. Use `doom -nomouse` to disable mouse input.
+Freedoom supports USB and PS/2 mice, including clicks between game updates.
+Use `doom -nomouse` to disable mouse input.
 The release checker can run the Freedoom timedemo, capture AC97 playback,
 or check a menu save and reload across two boots with e1000 or RTL8139.
 [Freedoom runtime checks](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREEDOOM-RUNTIME.md)

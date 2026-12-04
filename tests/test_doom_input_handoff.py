@@ -139,6 +139,28 @@ int main(int argc, char **argv) {
         require(mouse_read_relative_input(&report) && report.dx == 32767 && report.dy == -32768,
                 "motion overflow wrapped into the opposite direction");
         mouse_end_relative_input();
+    } else if (!strcmp(argv[1], "short-mouse-click")) {
+        mouse_relative_input_t report;
+        require(mouse_begin_relative_input(), "fixture capture failed");
+        mouse_inject_event(0, 5, 0);
+        mouse_inject_event(1, 0, 0);
+        mouse_inject_event(1, 2, 0);
+        mouse_inject_event(0, 0, 0);
+        require(mouse_read_relative_input(&report) && report.buttons == 0 && report.dx == 5,
+                "motion ahead of the click was lost");
+        require(mouse_read_relative_input(&report) && report.buttons == 1 && report.dx == 2,
+                "mouse press was lost before polling");
+        require(mouse_read_relative_input(&report) && report.buttons == 0 && report.dx == 0,
+                "mouse release was lost before polling");
+        for (int click = 0; click < 32; click++) {
+            mouse_inject_event(1, 0, 0);
+            mouse_inject_event(0, 0, 0);
+        }
+        int reports = 0;
+        while (mouse_read_relative_input(&report)) reports++;
+        require(reports == MOUSE_RELATIVE_REPORTS && report.buttons == 0,
+                "burst lost the final release or exceeded capacity");
+        mouse_end_relative_input();
     } else require(0,"unknown case");
     puts("doom-input-handoff-ok"); return 0;
 }
@@ -160,7 +182,7 @@ def contract_source():
     mouse = (ROOT / "drivers/mouse.cc").read_text(encoding="utf-8")
     mouse_state = mouse[mouse.index("mouse_state_t mouse ="):
                         mouse.index("static bool has_scroll_wheel")]
-    mouse_capture = mouse[mouse.index("static bool relative_input_active"):
+    mouse_capture = mouse[mouse.index("#define MOUSE_RELATIVE_REPORTS"):
                           mouse.index("#define CURSOR_W")]
     mouse_driver = mouse_state + mouse_capture + function(mouse, "void mouse_inject_event(")
     subscriber = function(driver,"int keyboard_subscribe(").replace("keyboard_subscribe(","driver_subscribe(")
@@ -215,6 +237,9 @@ class DoomInputHandoffTests(unittest.TestCase):
 
     def test_relative_mouse_captures_clipped_motion_and_button_release(self):
         self.run_case("mouse-edge")
+
+    def test_short_mouse_click_preserves_both_transitions(self):
+        self.run_case("short-mouse-click")
 
 
 if __name__ == "__main__":

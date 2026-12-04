@@ -46714,7 +46714,7 @@
             },
             {
               "directive": "if",
-              "line": 645,
+              "line": 659,
               "path": "kernel/doom/src/g_game.cc",
               "text": "#if 0"
             },
@@ -55931,6 +55931,7 @@
         "kernel/doom/src/d_iwad.cc",
         "kernel/doom/src/d_main.cc",
         "kernel/doom/src/f_finale.cc",
+        "kernel/doom/src/g_game.cc",
         "kernel/doom/src/hu_stuff.cc",
         "kernel/doom/src/m_config.cc",
         "kernel/doom/src/m_menu.cc",
@@ -56068,7 +56069,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1350
+      "occurrences": 1351
     },
     {
       "category": "control",
@@ -56596,7 +56597,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5817
+      "occurrences": 5818
     },
     {
       "category": "control",
@@ -57459,7 +57460,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45782
+      "occurrences": 45786
     },
     {
       "category": "control",
@@ -57891,7 +57892,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28341
+      "occurrences": 28346
     },
     {
       "category": "control",
@@ -58696,11 +58697,6 @@
       "category": "expression",
       "examples": [
         {
-          "line": 30,
-          "path": "drivers/mouse.cc",
-          "text": "relative_input = (mouse_relative_input_t){0, 0, 0};"
-        },
-        {
           "line": 406,
           "path": "kernel/fs/homefs.cc",
           "text": "snapshot->entries[index] = (homefs_snapshot_entry_t){node, parent_index};"
@@ -58709,10 +58705,14 @@
           "line": 452,
           "path": "kernel/fs/homefs.cc",
           "text": "snapshot->header = (homefs_disk_header_t){HOMEFS_MAGIC,"
+        },
+        {
+          "line": 466,
+          "path": "kernel/fs/homefs.cc",
+          "text": "snapshot->record.metadata = (homefs_disk_node_t){entry->parent_index, node->type,"
         }
       ],
       "files": [
-        "drivers/mouse.cc",
         "kernel/fs/homefs.cc",
         "toolchain/cupidc_pp.cc",
         "toolchain/tests/cupidc_frontend_contract.cc",
@@ -58720,7 +58720,7 @@
         "toolchain/tests/cupidc_type_contract.cc"
       ],
       "id": "c.expression.compound_literal",
-      "occurrences": 35
+      "occurrences": 34
     },
     {
       "category": "expression",
@@ -58969,7 +58969,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6762
+      "occurrences": 6761
     },
     {
       "category": "extension",
@@ -60083,7 +60083,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3540
+      "occurrences": 3541
     },
     {
       "category": "preprocessor",
@@ -63090,7 +63090,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10677
+      "occurrences": 10682
     },
     {
       "category": "type",
@@ -64479,7 +64479,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26539
+      "occurrences": 26551
     },
     {
       "category": "type",
@@ -65642,7 +65642,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4827
+      "occurrences": 4832
     },
     {
       "category": "type",
@@ -66315,7 +66315,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15850
+      "occurrences": 15851
     },
     {
       "category": "declaration",
@@ -67253,7 +67253,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "60ed4f261723327678fb9248bfe77e91008f490f8f370cc0fb5ddd03823e0815",
+    "active_source_digest": "be299db79acb375202ff89976a14de3dec875981720c1ba28d377388301989ee",
     "control_files": [
       {
         "path": "Makefile",
@@ -67289,7 +67289,7 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "b113a2c2a7f4434035b7e3980d0ec0c4b864cef6977a77d7b828701aa7de4b41"
+        "sha256": "58c1c5593a1b9e7dfc6140321bb95d8dcbfa96eb0020059fa31dfbe9cd3e0a45"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
@@ -73074,7 +73074,6 @@
         "c.control.if",
         "c.control.return",
         "c.control.while",
-        "c.expression.compound_literal",
         "c.expression.sizeof",
         "c.preprocessor.define",
         "c.preprocessor.include",
@@ -73098,12 +73097,12 @@
         "kernel/smp/bkl.h"
       ],
       "language": "cupid_c",
-      "lines": 439,
+      "lines": 462,
       "origin": "tracked",
       "path": "drivers/mouse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d4ad3f71c55a0a5d03d31152910ff498744e1c1455957521bbb1e76db481a67d"
+      "sha256": "1b0adba666432d06e0972f1cdc78b0faa14a594d140385bf868144f341bb9369"
     },
     {
       "build_owners": [
@@ -78901,6 +78900,7 @@
       "features": [
         "c.control.break",
         "c.control.case",
+        "c.control.continue",
         "c.control.default",
         "c.control.do",
         "c.control.else",
@@ -78967,12 +78967,12 @@
         "kernel/doom/src/z_zone.h"
       ],
       "language": "cupid_c",
-      "lines": 1994,
+      "lines": 2008,
       "origin": "tracked",
       "path": "kernel/doom/src/g_game.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "04831ef3b795b59651b089563af457b9a52cfce862f7b01641ff1c1cc5e4ccd4"
+      "sha256": "af04121bc8cada88e3459022221ab1d110853b23ea4ba6f8a0c5cd7e9ee9f403"
     },
     {
       "build_owners": [
