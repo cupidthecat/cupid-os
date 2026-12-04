@@ -62,8 +62,8 @@ typed native calls. It can inspect raw files with CupidDis. The
 The full installed-tree release finished all 7,117 ticks of Freedoom's
 `demo1` and returned to the shell on Windows and WSL. Both hosts also
 captured AC97 audio during interactive runs of the same 200 MiB release
-with four CPUs. Smooth playback, save and load, and reboot persistence
-still need checks.
+with four CPUs. A separate check saved and reloaded a game on both hosts
+across two boots. Smooth playback and mouse input still need checks.
 [Freedoom results by disk](FREEDOOM-RUNTIME.md)
 
 The [ownership audit](ACTIVE-SOURCE-AUDIT.md) excludes the read-only

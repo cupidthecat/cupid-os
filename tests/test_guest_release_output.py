@@ -274,6 +274,93 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
         self.assertRegex(completed, re.compile(success, re.S))
         self.assertNotRegex(completed, failure)
 
+    def test_doom_save_reuses_one_private_disk_across_two_boots(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            image = root / "release.img"
+            image.write_bytes(b"checked release")
+            boots = []
+
+            def run_smoke(args, *, followup_driver):
+                self.assertTrue(callable(followup_driver))
+                self.assertNotEqual(args.image, image)
+                self.assertFalse(args.private_image)
+                boots.append(args)
+                args.image.write_bytes(args.image.read_bytes() + b" saved")
+                return 0
+
+            def read_saved(disk, slot, description):
+                self.assertEqual(disk, boots[0].image)
+                self.assertTrue(disk.read_bytes().endswith(b" saved"))
+                return {0: b"original slot", 1: b"reloaded slot"}[slot]
+
+            argv = ("check_guest_release_runtime.py", str(image), "--logs", str(root), "--doom-save")
+            with (patch.object(sys, "argv", argv), patch.object(runtime.terminal, "run", side_effect=run_smoke),
+                  patch.object(runtime, "doom_saved_slot", side_effect=read_saved) as saved):
+                runtime.main()
+
+            self.assertEqual(image.read_bytes(), b"checked release")
+            self.assertEqual([boot.image for boot in boots], [boots[0].image] * 2)
+            self.assertEqual([boot.command for boot in boots], ["doom -warp 1 1", "doom -warp 1 2"])
+            self.assertEqual([boot.followup_key[:2] for boot in boots], [["f2", "ret"], ["f3", "ret"]])
+            self.assertEqual([call.args[1:] for call in saved.call_args_list],
+                             [(0, b"SAVE"), (0, b"SAVE"), (1, b"LOAD")])
+
+    def test_doom_save_requires_the_expected_description_map_and_end_marker(self):
+        name = "doom/doomsav1.dsg"
+        saved = (b"LOAD".ljust(24, b"\0") + b"version 109".ljust(16, b"\0")
+                 + b"\2\1\1\1\0\0\0\0\0\1" + b"archived state\x1d")
+        for payload, error in (
+            (saved, None),
+            (b"NOPE" + saved[4:], "invalid Doom save"),
+            (saved[:42] + b"\2" + saved[43:], "did not capture the single-player game on E1M1"),
+            (saved[:-1] + b"\0", "invalid Doom save"),
+        ):
+            with (self.subTest(payload=payload), patch.object(runtime, "read_homefs"),
+                  patch.object(runtime, "homefs_files",
+                               return_value={name: (memoryview(payload), len(payload))})):
+                if error is None:
+                    self.assertEqual(runtime.doom_saved_slot(Path("release.img"), 1, b"LOAD"), saved)
+                else:
+                    with self.assertRaisesRegex(ValueError, error):
+                        runtime.doom_saved_slot(Path("release.img"), 1, b"LOAD")
+
+    def test_doom_save_retries_a_missed_command_before_opening_the_wad(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "save.log"
+            for wad_opened in (False, True):
+                with self.subTest(wad_opened=wad_opened):
+                    attempts = []
+
+                    def run_smoke(args, *, followup_driver):
+                        attempts.append(args.log)
+                        if len(attempts) > 1:
+                            return 0
+                        text = "doom: using IWAD /disk/wads/freedo~1.wad\n" if wad_opened else ""
+                        args.log.write_text(text + runtime.DOOM_COMMAND_MISSED, encoding="ascii")
+                        return 1
+
+                    with patch.object(runtime.terminal, "run", side_effect=run_smoke):
+                        if wad_opened:
+                            with self.assertRaisesRegex(RuntimeError, "Doom menu check failed"):
+                                runtime.boot_doom_save(Path("private.img"), ("smoke",), log, 1, ("f2", "ret"))
+                            self.assertEqual(attempts, [log])
+                        else:
+                            runtime.boot_doom_save(Path("private.img"), ("smoke",), log, 1, ("f2", "ret"))
+                            self.assertEqual(attempts, [log, log.with_name("save-retry.log")])
+
+    def test_doom_save_waits_for_the_menu_title_after_an_unrelated_redraw(self):
+        title = bytes((160, 0, 0, 0, 0, 0))
+        background_changed = bytes((200, 85, 96, 0, 0, 0))
+        monitor = object()
+        screen = Path("screen.ppm")
+        with (patch.dict(runtime.DOOM_MENU_TITLES, f2=runtime.doom_menu_title_digest(title)),
+              patch.object(runtime, "doom_menu_frame", side_effect=(background_changed, title)) as frame,
+              patch.object(runtime.terminal, "send_key") as send, patch.object(runtime.time, "sleep")):
+            runtime.open_doom_menu(monitor, screen, "f2", 3, runtime.time.monotonic() + 60)
+        send.assert_called_once_with(monitor, "f2", 3)
+        self.assertEqual(frame.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,6 +22,7 @@ import tempfile
 import time
 import wave
 from array import array
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
@@ -46,6 +47,7 @@ KEY_HOLD_MILLISECONDS = 300
 KEY_PAUSE_SECONDS = 0.35
 COMMAND_SETTLE_SECONDS = 1.0
 MIN_CHANGED_PIXELS = 16
+FollowupDriver = Callable[[socket.socket, Path, list[str], float, float], None]
 
 
 class SmpRuntimeContractError(RuntimeError):
@@ -703,6 +705,7 @@ def run_terminal_command(
     require_completion: bool = False,
     failure_pattern: str | None = None,
     interaction: tuple[str, list[str]] | None = None,
+    followup_driver: FollowupDriver | None = None,
 ) -> tuple[bool, str]:
     """Type one command and require one new matching serial event."""
     re.compile(success_pattern, re.S | re.M)
@@ -727,8 +730,11 @@ def run_terminal_command(
         if not opened or PANIC_RE.search(data):
             return False, data
         time.sleep(max(COMMAND_SETTLE_SECONDS, 2 * key_pause))
-        for key in followup_keys:
-            send_key(mon, key, key_pause)
+        if followup_driver is None:
+            for key in followup_keys:
+                send_key(mon, key, key_pause)
+        else:
+            followup_driver(mon, log, followup_keys, key_pause, deadline)
         timeout = max(0.0, deadline - time.monotonic())
     ok, data = wait_log_success_count(
         proc,
@@ -1692,7 +1698,7 @@ def copy_terminal_image(
     return private_args
 
 
-def run(args: argparse.Namespace) -> int:
+def run(args: argparse.Namespace, *, followup_driver: FollowupDriver | None = None) -> int:
     if not args.image.exists():
         print(f"image not found: {args.image}", file=sys.stderr)
         return 2
@@ -1747,12 +1753,14 @@ def run(args: argparse.Namespace) -> int:
         # the AC97 check. Only the AC97 recording is a requested output.
         with tempfile.TemporaryDirectory(prefix=".cupid-audio-", dir=audio.parent) as scratch:
             working = Path(scratch)
-            return run_terminal_smoke(args, (working / "ac97.wav", working / "speaker.wav"))
-    return run_terminal_smoke(args)
+            return run_terminal_smoke(args, (working / "ac97.wav", working / "speaker.wav"),
+                                      followup_driver=followup_driver)
+    return run_terminal_smoke(args, followup_driver=followup_driver)
 
 
 def run_terminal_smoke(
     args: argparse.Namespace, audio_paths: tuple[Path, Path] | tuple[()] = (),
+    *, followup_driver: FollowupDriver | None = None,
 ) -> int:
     for pattern in (
         args.success_pattern,
@@ -1850,6 +1858,7 @@ def run_terminal_smoke(
                 require_completion=args.require_command_completion,
                 failure_pattern=args.failure_pattern,
                 interaction=interaction,
+                followup_driver=followup_driver,
             )
             if not ok:
                 print(

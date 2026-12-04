@@ -44,9 +44,9 @@ build, including the 200 MiB disk with `hello.iso` and Freedoom. That
 disk booted on four CPUs and passed the shell, ISO, and Notepad checks
 on Windows and WSL. [Replay and results](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#full-installed-tree-release)
 
-The release checker can run the complete Freedoom timedemo or an
-interactive startup and quit with AC97 capture.
-[Freedoom playback checks](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREEDOOM-RUNTIME.md#capture-ac97-playback)
+The release checker can run the Freedoom timedemo, capture AC97 playback,
+or check a menu save and reload across two boots.
+[Freedoom runtime checks](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREEDOOM-RUNTIME.md)
 
 ## Freestanding compiler engine
 

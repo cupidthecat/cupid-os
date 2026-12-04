@@ -34,6 +34,34 @@ smoke runner takes the same `--capture-ac97` option with that command.
 Add `--private-image` to keep the source disk unchanged.
 Windows and WSL both captured the tone at 44,100 Hz in two channels.
 
+## Check saves across boots
+
+Run this on an image with the pinned Freedoom WAD.
+
+```sh
+python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img \
+  --doom-save --key-pause 3 --timeout 1200
+```
+
+The check boots a private disk copy, saves E1M1 through the game menu and
+reads the slot back from HomeFS. The second boot starts on E1M2, loads
+the saved slot through the menu and saves again in a different slot.
+The first slot must keep its exact bytes and the new slot must contain
+E1M1. The checker waits for the Save and Load menu titles and each slot
+redraw. It waits for HomeFS to flush the save before sending the quit keys.
+
+Windows and WSL exercised the save and reload on four CPUs with e1000.
+Both wrote 61,342 bytes per slot and kept the first slot byte-identical
+through the second boot. Each slot also matched across hosts. All 93
+release and terminal-smoke tests passed on each host. The source disk had SHA-256
+`496a93c790c598ddc062779d3f6dc39e53fbc5db1cd5f07bbd31ec40fa676467`.
+
+The first scripted run sent save keys while the display was still black.
+Frame captures showed a partly entered name and no saved slot on disk.
+Waiting for the rendered menu and the HomeFS flush made the save visible
+to the host readback. The checker retries once if the shell rejects a
+command with an undefined-variable error before Doom opens the WAD.
+
 ## Matched release audio, 2026-12-03
 
 Windows QEMU 10.2.50 and WSL QEMU 10.2.1 used four emulated CPUs and
@@ -404,21 +432,11 @@ input, audio-quality, save/load, or reboot-persistence acceptance.
 
 ## Runtime work still open
 
-The first implementation slice should add a repeatable guest gate that starts
-the pinned IWAD and proves a rendered gameplay frame without a panic. Extend
-that gate in small steps to cover:
-
-1. keyboard and mouse input that changes player or menu state;
-2. AC97 and PC-speaker output during an IWAD-backed session;
-3. menu-driven save and load through `/home/doom`;
-4. shutdown, reboot, and successful reload of the saved game;
-5. both e1000 and RTL8139 four-vCPU configurations used by the existing Doom
-   recovery frontier.
-
-Keep the existing missing-IWAD and return-to-shell checks. A successful manual
-launch is useful diagnosis, but it does not close any runtime acceptance item.
-Update issue #29 and the bootstrap capability, migration, dependency, and log
-records with each executed boundary.
+The release checker opens the pinned IWAD, waits for game graphics and
+returns to the shell. It checks keyboard-driven saves and loads through
+`/home/doom` across two boots on e1000. The remaining checks are mouse input
+that changes gameplay state, smooth AC97 playback, PC-speaker output during
+an IWAD-backed session and the same save check with RTL8139.
 
 
 ## Current producer integration

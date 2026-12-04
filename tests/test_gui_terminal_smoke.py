@@ -569,6 +569,30 @@ class GuiTerminalInputTests(unittest.TestCase):
         self.assertEqual(monitor.sent[-1], b"sendkey ret 300\n")
         self.assertNotIn(b"sendkey ctrl-a 300\n", monitor.sent)
 
+    def test_followup_driver_runs_after_the_current_command_opens_its_window(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            log = Path(temporary) / "serial.log"
+            log.write_text("boot complete\n", encoding="utf-8")
+            monitor = SequencedMonitorSocket(log, ["window open\n"])
+
+            def followup(socket, serial, keys, pause, deadline):
+                self.assertIs(socket, monitor)
+                self.assertEqual(serial, log)
+                self.assertEqual((keys, pause), (["f2", "ret"], 0.35))
+                self.assertIn("window open", serial.read_text(encoding="utf-8"))
+                with serial.open("a", encoding="utf-8") as stream:
+                    stream.write("file saved\n[terminal] command complete\n")
+
+            with mock.patch("tools.gui_terminal_smoke.time.sleep"):
+                ok, _ = gui_terminal_smoke.run_terminal_command(
+                    mock.Mock(), monitor, log, "edit", "file saved", 1.0, 0.35,
+                    require_completion=True, interaction=("window open", ["f2", "ret"]),
+                    followup_driver=followup,
+                )
+        self.assertTrue(ok)
+        self.assertEqual(monitor.sent[-1], b"sendkey ret 300\n")
+        self.assertNotIn(b"sendkey f2 300\n", monitor.sent)
+
     def test_terminal_command_ignores_an_earlier_worker_rejection(self):
         with tempfile.TemporaryDirectory() as temporary:
             log = Path(temporary) / "serial.log"
