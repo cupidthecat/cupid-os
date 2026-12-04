@@ -635,8 +635,133 @@ done:
     return ok;
 }
 
+#if defined(CUPID_SDK_STAGE_I386)
+#define SDK_STAGE_MAX_WORKERS 8u
+#define SDK_LINUX_EXIT 1
+#define SDK_LINUX_FORK 2
+#define SDK_LINUX_WAITPID 7
+#define SDK_LINUX_EINTR 4
+
+int cupid_linux_syscall0(int number);
+int cupid_linux_syscall1(int number, unsigned int first);
+int cupid_linux_syscall3(int number, unsigned int first, unsigned int second, unsigned int third);
+
+typedef struct {
+    const char *root;
+    const char *stage;
+    const char *contracts;
+    const char *bundle;
+    const char *digest;
+} sdk_stage_request_t;
+
+typedef struct {
+    const sdk_contract_compile_t *compile;
+    const sdk_contract_link_t *link;
+} sdk_stage_task_t;
+
+static int sdk_stage_task(const sdk_stage_request_t *request, const sdk_stage_task_t *task) {
+    if (task->compile != NULL) {
+        return sdk_compile_contract(request->root, request->stage, request->contracts,
+                                    request->bundle, request->digest, task->compile);
+    }
+    return sdk_link_contract(request->root, request->stage, request->contracts, task->link);
+}
+
+static int sdk_stage_parallel(const sdk_stage_request_t *request, const sdk_stage_task_t *tasks,
+                              size_t count, unsigned int workers) {
+    size_t next = 0u;
+    size_t running = 0u;
+    int ok = 1;
+    while ((ok && next < count) || running > 0u) {
+        while (ok && next < count && running < workers) {
+            int child = cupid_linux_syscall0(SDK_LINUX_FORK);
+            if (child == 0) {
+                int success = sdk_stage_task(request, &tasks[next]);
+                if (fflush(stderr) != 0) {
+                    success = 0;
+                }
+                (void)cupid_linux_syscall1(SDK_LINUX_EXIT, success ? 0u : 1u);
+                return 0;
+            }
+            if (child < 0) {
+                fprintf(stderr, "SDK stage: cannot start worker\n");
+                ok = 0;
+                break;
+            }
+            next++;
+            running++;
+        }
+        if (running != 0u) {
+            int child, status = 0;
+            do {
+                child = cupid_linux_syscall3(SDK_LINUX_WAITPID, (unsigned int)-1,
+                                              (unsigned int)&status, 0u);
+            } while (child == -SDK_LINUX_EINTR);
+            if (child <= 0) {
+                fprintf(stderr, "SDK stage: cannot collect worker status\n");
+                return 0;
+            }
+            running--;
+            if (status != 0) {
+                if ((status & 0x7f) != 0) {
+                    fprintf(stderr, "SDK stage: worker terminated by signal %d\n", status & 0x7f);
+                }
+                ok = 0;
+            }
+        }
+    }
+    return ok;
+}
+
+static int sdk_build_stage(const sdk_stage_request_t *request, unsigned int workers) {
+    sdk_stage_task_t tasks[sizeof(sdk_contract_compiles) / sizeof(sdk_contract_compiles[0])];
+    sdk_stage_task_t shared = {sdk_find_compile("as_elf"), NULL};
+    sdk_stage_task_t exclusive = {sdk_find_compile("cupidc-object"), NULL};
+    sdk_stage_task_t runtime = {sdk_find_compile("runtime"), NULL};
+    size_t index;
+    size_t count = 0u;
+    if (shared.compile == NULL || exclusive.compile == NULL || runtime.compile == NULL) {
+        fprintf(stderr, "SDK stage: required compile role is missing\n");
+        return 0;
+    }
+    for (index = 0u; index < sizeof(sdk_contract_compiles) / sizeof(sdk_contract_compiles[0]); index++) {
+        const sdk_contract_compile_t *compile = &sdk_contract_compiles[index];
+        if (compile != shared.compile && compile != exclusive.compile && compile != runtime.compile) {
+            tasks[count].compile = compile;
+            tasks[count].link = NULL;
+            count++;
+        }
+    }
+    /* The object contract needs its full memory budget after ordinary compiles drain. */
+    if (!sdk_stage_parallel(request, &shared, 1u, 1u) ||
+        !sdk_stage_parallel(request, tasks, count, workers) ||
+        !sdk_stage_parallel(request, &exclusive, 1u, 1u) ||
+        !sdk_stage_parallel(request, &runtime, 1u, 1u)) {
+        return 0;
+    }
+    for (index = 0u; index < sizeof(sdk_contract_links) / sizeof(sdk_contract_links[0]); index++) {
+        tasks[index].compile = NULL;
+        tasks[index].link = &sdk_contract_links[index];
+    }
+    return sdk_stage_parallel(request, tasks, index, workers);
+}
+#endif
+
 int main(int argc, char **argv) {
     const sdk_contract_link_t *plan;
+#if defined(CUPID_SDK_STAGE_I386)
+    if (argc == 8 && strcmp(argv[1], "build") == 0) {
+        sdk_stage_request_t request = {argv[2], argv[3], argv[4], argv[5], argv[6]};
+        unsigned int workers = (unsigned int)(argv[7][0] - '0');
+        if (!sdk_relative_path_valid(request.stage) || !sdk_relative_path_valid(request.contracts) ||
+            !sdk_relative_path_valid(request.bundle) || workers < 1u || workers > SDK_STAGE_MAX_WORKERS ||
+            argv[7][1] != '\0') {
+            fprintf(stderr, "SDK stage: invalid relative path or worker count\n");
+            return 2;
+        }
+        return sdk_build_stage(&request, workers) ? 0 : 1;
+    }
+#endif
     if (argc == 4 && strcmp(argv[1], "bundle") == 0) {
         return sdk_make_source_bundle(argv[2], argv[3]) ? 0 : 1;
     }
@@ -662,6 +787,9 @@ int main(int argc, char **argv) {
         return sdk_compile_contract(argv[2], argv[3], argv[4], argv[5], argv[6], compile) ? 0 : 1;
     }
     if (argc != 5) {
+#if defined(CUPID_SDK_STAGE_I386)
+        fprintf(stderr, "usage: sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n");
+#endif
         fprintf(stderr, "usage: sdk-stage-link ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY ROLE\n"
                         "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n"
                         "       sdk-stage-link bundle ROOT SHA256\n"

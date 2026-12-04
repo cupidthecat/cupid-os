@@ -833,6 +833,7 @@ def _build_sdk_stage_link_worker(source_root: Path, stage: Path, output: Path) -
     _compile_source(
         runner, stage / "cupidc.elf", source_root, SDK_STAGE_LINK_SOURCE, object_path,
         "CupidC for the SDK stage worker", ORDINARY_COMPILE_TIMEOUT,
+        definitions=("CUPID_SDK_STAGE_I386=1",),
     )
     executable = output / "sdk-stage-link.elf"
     objects = tuple(
@@ -914,9 +915,39 @@ def _build_contract_stage(
     link_worker: Path | None = None,
     source_bundle: tuple[Path, str] | None = None,
 ) -> tuple[dict[str, Path], dict[str, Path]]:
+    if (link_worker is None) != (source_bundle is None):
+        raise ContractError(f"{stage_name} needs both the SDK worker and source bundle")
     _announce(f"{stage_name} compile started")
     output.mkdir()
     runner = ToolRunner(source_root)
+    if link_worker is not None and source_bundle is not None:
+        workspace = source_root.parent
+        bundle, digest = source_bundle
+        ordinary = sum(not plan.exclusive_compile for plan in CONTRACT_PLANS)
+        compile_waves = (ordinary + workers - 1) // workers
+        link_waves = (len(CONTRACT_PLANS) + workers) // workers
+        exclusive = sum(plan.compile_timeout for plan in CONTRACT_PLANS if plan.exclusive_compile)
+        # Allow each wave its full tool budget plus the former per-call overhead.
+        timeout = 2 * 420 + compile_waves * (ORDINARY_COMPILE_TIMEOUT + 60)
+        timeout += exclusive + 60 + link_waves * 420
+        _run_clean(
+            runner, link_worker,
+            ("build", workspace, bootstrap_stage.relative_to(workspace).as_posix(),
+             output.relative_to(workspace).as_posix(), bundle.relative_to(workspace).as_posix(),
+             digest, str(workers)),
+            f"{stage_name} hosted SDK build through CupidBuild", timeout,
+        )
+        objects = {plan.name: output / f"{plan.name}-contract.o" for plan in CONTRACT_PLANS}
+        objects.update(as_elf=output / "as_elf.o", runtime=output / "runtime-contract.o")
+        executables = {plan.name: output / plan.artifact for plan in CONTRACT_PLANS}
+        executables["runtime"] = output / "cupidc-runtime-contract.elf"
+        for path in objects.values():
+            _validate_i386_relocatable(path)
+        for path in executables.values():
+            _validate_static_i386_elf(path, TARGET_ENTRY)
+        _announce(f"{stage_name} completed")
+        return objects, executables
+
     compiler = bootstrap_stage / "cupidc.elf"
     linker = bootstrap_stage / "cupidld.elf"
     shared = {
@@ -926,26 +957,9 @@ def _build_contract_stage(
     if "start" not in shared or "runtime" not in shared:
         raise ContractError(f"{stage_name} bootstrap objects are incomplete")
 
-    def compile_object(role: str, source: str, target: Path, label: str, timeout: int) -> None:
-        if source_bundle is None:
-            _compile_source(runner, compiler, source_root, source, target, label, timeout)
-            return
-        if link_worker is None:
-            raise ContractError(f"{stage_name} SDK stage worker is missing")
-        workspace = source_root.parent
-        bundle, digest = source_bundle
-        _run_clean(
-            runner, link_worker,
-            ("compile", workspace, bootstrap_stage.relative_to(workspace).as_posix(),
-             output.relative_to(workspace).as_posix(), bundle.relative_to(workspace).as_posix(),
-             digest, role),
-            f"{label} through CupidBuild ({timeout}-second compile limit)", timeout + 60,
-        )
-        _validate_i386_relocatable(target)
-
     as_elf = output / "as_elf.o"
-    compile_object(
-        "as_elf",
+    _compile_source(
+        runner, compiler, source_root,
         "kernel/lang/as_elf.cc",
         as_elf,
         f"{stage_name} CupidC for as_elf.cc",
@@ -956,8 +970,8 @@ def _build_contract_stage(
 
     def compile_contract(plan: ContractPlan) -> tuple[str, Path]:
         contract_object = output / f"{plan.name}-contract.o"
-        compile_object(
-            plan.name,
+        _compile_source(
+            runner, compiler, source_root,
             plan.source,
             contract_object,
             f"{stage_name} CupidC for {plan.source}",
@@ -986,8 +1000,8 @@ def _build_contract_stage(
     contract_objects[exclusive_name] = exclusive_object
 
     runtime_contract = output / "runtime-contract.o"
-    compile_object(
-        "runtime",
+    _compile_source(
+        runner, compiler, source_root,
         "toolchain/tests/hosted_i386_runtime_contract.cc",
         runtime_contract,
         f"{stage_name} CupidC for hosted runtime contract",
@@ -1002,21 +1016,9 @@ def _build_contract_stage(
     }
     executables: dict[str, Path] = {}
 
-    def link_with_worker(role: str) -> None:
-        workspace = source_root.parent
-        _run_clean(
-            runner, link_worker,
-            (workspace, bootstrap_stage.relative_to(workspace).as_posix(),
-             output.relative_to(workspace).as_posix(), role),
-            f"{stage_name} CupidBuild for {role}", 420,
-        )
-
     def link_contract(plan: ContractPlan) -> tuple[str, Path]:
         executable = output / plan.artifact
-        if link_worker is not None:
-            link_with_worker(plan.name)
-        else:
-            link_legacy_contract(plan, executable)
+        link_legacy_contract(plan, executable)
         _validate_static_i386_elf(executable, TARGET_ENTRY)
         _announce(f"{stage_name} linked {plan.artifact}")
         return plan.name, executable
@@ -1054,28 +1056,25 @@ def _build_contract_stage(
         executables.update(executor.map(link_contract, CONTRACT_PLANS))
 
     runtime_executable = output / "cupidc-runtime-contract.elf"
-    if link_worker is not None:
-        link_with_worker("runtime")
-    else:
-        _run_clean(
-            runner,
-            linker,
-            (
-                "-m",
-                "elf_i386",
-                "--text-address",
-                "0x08048000",
-                "--entry",
-                "_start",
-                "-o",
-                runtime_executable,
-                shared["start"],
-                runtime_contract,
-                shared["runtime"],
-            ),
-            f"{stage_name} CupidLD for hosted runtime contract",
-            360,
-        )
+    _run_clean(
+        runner,
+        linker,
+        (
+            "-m",
+            "elf_i386",
+            "--text-address",
+            "0x08048000",
+            "--entry",
+            "_start",
+            "-o",
+            runtime_executable,
+            shared["start"],
+            runtime_contract,
+            shared["runtime"],
+        ),
+        f"{stage_name} CupidLD for hosted runtime contract",
+        360,
+    )
     _validate_static_i386_elf(runtime_executable, TARGET_ENTRY)
     _announce(f"{stage_name} linked {runtime_executable.name}")
     executables["runtime"] = runtime_executable

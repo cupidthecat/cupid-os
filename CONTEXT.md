@@ -967,8 +967,10 @@ tools. The seed pair comes from the same reviewed 142-file source snapshot.
 
 The audited Make graph has 456 transforms. CupidBuild participates in all
 of them, including installation and verification of the hosted SDK. Python
-still schedules the hosted SDK rebuild and compares the fixed-point evidence.
-The installed seed and rebuilt SDK have separate source inventories.
+still schedules the hosted tool generations and compares the fixed-point
+evidence. The i386 SDK worker schedules the contract compiles and links
+within each generation. The installed seed and rebuilt SDK have separate
+source inventories.
 
 ADR 0190 records the root tool handoff, ADR 0246 records the checked invocation
 boundary and ADR 0272 records native Windows execution. The latest counts

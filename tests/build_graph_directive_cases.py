@@ -1418,11 +1418,11 @@ class DirectiveInventoryCases:
             contract = json.loads(output.read_text(encoding="utf-8"))[
                 "contracts"
             ]["c_preprocessor_conditionals"]
-            self.assertEqual(contract["if_occurrences"], 507)
+            self.assertEqual(contract["if_occurrences"], 510)
             self.assertEqual(contract["elif_occurrences"], 29)
-            self.assertEqual(contract["expression_occurrences"], 536)
-            self.assertEqual(contract["unique_expressions"], 64)
-            self.assertEqual(contract["directive_expression_pairs"], 67)
+            self.assertEqual(contract["expression_occurrences"], 539)
+            self.assertEqual(contract["unique_expressions"], 65)
+            self.assertEqual(contract["directive_expression_pairs"], 68)
             executable_contract = CUPIDC_PP_CONTRACT.with_name(
                 "cupidc_pp_directive_contract.inc"
             ).read_text(encoding="utf-8")
@@ -1521,6 +1521,7 @@ class DirectiveInventoryCases:
                     "defined ( CUPIDASM_PUBLICATION_TESTING )": 0,
                     "defined ( CUPIDBUILD_HOST_NATIVE_EINTR_TEST )": 0,
                     "defined ( CUPID_RUNTIME_WINDOWS )": 0,
+                    "defined ( CUPID_SDK_STAGE_I386 )": 0,
                     "defined ( CUPIDBUILD_CUSTOM_LINUX )": 0,
                     "defined ( CUPIDBUILD_DIRECTORY_SNAPSHOT_TEST )": 0,
                     "defined ( CUPID_HOSTED_I386_WINDOWS_H )": 0,

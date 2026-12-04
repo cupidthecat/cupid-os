@@ -15,7 +15,7 @@ disk byte for byte. You can also carry an edited checkout onto the next disk.
 ## Build and run
 
 Install GNU Make and QEMU (`qemu-system-i386`) to build and boot the disk image.
-Python schedules hosted SDK rebuilds and runs optional host checks and helpers.
+Python coordinates hosted SDK tool rebuilds and runs optional host checks.
 See the [getting started guide](wiki/Getting-Started.md) for platform setup.
 
 ```sh

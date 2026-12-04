@@ -214,6 +214,90 @@ class SdkRuntimeWorkerTests(unittest.TestCase):
                 path.unlink()
 
 
+@unittest.skipUnless(RUNTIME_WORKER and BOOTSTRAP_STAGE,
+                     "requires an i386 Linux SDK worker and bootstrap stage")
+class SdkStageBuildTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cupid SDK build ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.stage = self.root / "bootstrap stage"
+        self.contracts = self.root / "contracts"
+        self.stage.mkdir()
+        self.contracts.mkdir()
+        self.worker = Path(RUNTIME_WORKER).resolve()
+        self.runner = ToolRunner(self.root)
+        for name in (*sorted(DEPENDENCY_OBJECTS), "cupidc.elf", "cupidld.elf"):
+            shutil.copyfile(Path(BOOTSTRAP_STAGE) / name, self.stage / name)
+
+    def make_bundle(self, *, omit=None):
+        shared = "kernel/lang/as_elf.cc"
+        sources = [shared, "toolchain/tests/hosted_i386_runtime_contract.cc"]
+        sources.extend(plan.source for plan in CONTRACT_PLANS)
+        inputs = []
+        for logical in sources:
+            if logical == omit:
+                continue
+            path = self.root / logical
+            path.parent.mkdir(parents=True, exist_ok=True)
+            function = "shared_fixture" if logical == shared else "main"
+            path.write_bytes(f"int {function}(void) {{ return 0; }}\n".encode("ascii"))
+            inputs.append(path)
+        name = "partial.cupsrc" if omit else "full.cupsrc"
+        return _write_contract_bundle(
+            self.root, self.root / name, _snapshot_contract_inputs(self.root, inputs),
+        )
+
+    def run_build(self, bundle, digest, workers, stage=None):
+        return self.runner.run(
+            self.worker,
+            ("build", self.root, stage or self.stage.name, self.contracts.name,
+             bundle.name, digest, workers),
+            180,
+        )
+
+    def test_invalid_paths_and_worker_counts_leave_the_stage_empty(self):
+        bundle, digest = self.make_bundle()
+        for workers in ("", "0", "9", "02", "two"):
+            with self.subTest(workers=workers):
+                result = self.run_build(bundle, digest, workers)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("invalid relative path or worker count", result.stderr)
+        result = self.run_build(bundle, digest, "2", stage="../bootstrap")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertEqual(list(self.contracts.iterdir()), [])
+
+    def test_bundle_mismatch_stops_before_the_first_object(self):
+        bundle, _ = self.make_bundle()
+        result = self.run_build(bundle, "0" * 64, "2")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("frozen source bundle digest changed", result.stderr)
+        self.assertEqual(list(self.contracts.iterdir()), [])
+
+    def test_failed_ordinary_compile_drains_workers_and_can_be_retried(self):
+        bundle, digest = self.make_bundle(omit="toolchain/tests/core_contract.cc")
+        result = self.run_build(bundle, digest, "2")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("core_contract.cc", result.stderr)
+        shared = self.contracts / "as_elf.o"
+        original = shared.read_bytes(), shared.stat().st_mtime_ns
+        self.assertFalse((self.contracts / "cupidc-object-contract.o").exists())
+        self.assertFalse((self.contracts / "runtime-contract.o").exists())
+        self.assertTrue(all(path.suffix == ".o" for path in self.contracts.iterdir()))
+
+        bundle, digest = self.make_bundle()
+        result = self.run_build(bundle, digest, "2")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual((shared.read_bytes(), shared.stat().st_mtime_ns), original)
+        objects = {shared.name, *(f"{role}-contract.o" for role, _ in CONTRACT_IMAGES)}
+        images = {name for _, name in CONTRACT_IMAGES}
+        self.assertEqual({path.name for path in self.contracts.iterdir()}, objects | images)
+        for name in objects:
+            _validate_i386_relocatable(self.contracts / name)
+        for name in images:
+            _validate_static_i386_elf(self.contracts / name, TARGET_ENTRY)
+
+
 @unittest.skipUnless(WORKER and BOOTSTRAP_STAGE and REFERENCE_STAGE,
                      "requires a Cupid-built SDK worker and a reference stage")
 class SdkStageLinkTests(unittest.TestCase):

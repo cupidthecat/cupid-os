@@ -1,5 +1,42 @@
 # Bootstrapping log
 
+## 2026-12-04 — Schedule SDK contracts in CupidBuild
+
+The i386 SDK worker takes one build request per contract stage. It builds
+the shared assembler bridge, runs ordinary compiles with one to eight
+workers, and waits for them before starting the memory-heavy object
+contract. It then compiles the runtime check and links the contract
+executables. Each tool gets its existing deadline. A failed job stops
+dispatch and the worker waits for jobs already in flight before returning.
+
+One launch now replaces 33 per-role launches per stage. On Windows that
+also replaces 33 WSL path translations with one. The worker uses the
+existing checked compile and link transactions. Python still builds the
+tool generations, validates the returned files, and compares the manifest
+against its independent fixed-point check.
+
+The stage tests passed on WSL and through the Windows launcher. They
+reject a changed source bundle and invalid worker counts, and retry after
+a missing compile input. The retry produced 17 objects and 16 executables
+and preserved the earlier shared object. The 89-test SDK model suite
+passed on each host. The WSL run with the rebuilt worker also passed all
+108 SDK tests. The complete stage-four replay matched all 17 object and
+16 executable digests from the per-role build in 1,192.7 seconds. Its
+runtime check also passed. That replay used the previous preprocessor
+fixture, so both stages rebuilt the updated fixture separately.
+
+The preprocessor fixture covers 510 `#if` and 29 `#elif` expressions,
+including the worker's build profile. Stage three and stage four built
+identical preprocessing objects and executables. Both passed the active
+conditional, scaling, directive error and limit checks.
+
+Windows and WSL reused 431 verified objects, rebuilt the embedded manual
+and kernel symbol object, linked both kernel passes and published the
+same disk. Both passed all 16 size checks. The packed kernel contains the
+updated manual bytes. The 200 MiB disk has SHA-256
+`7aaf13fdb7fc75f8a3b7681cd65f0b121fe228a92e7b853096d02e8addc51548`.
+Four-CPU guests passed the shell and ISO readback on both hosts.
+
 ## 2026-12-04 — Correct Doom sound interpolation
 
 A one-sample sound used the byte after its last sample. A large step between

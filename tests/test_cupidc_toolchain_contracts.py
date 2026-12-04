@@ -470,44 +470,54 @@ class CupidCToolchainContractPlanTests(
             ),
         )
 
-    def test_contract_stage_submits_all_roles_to_the_frozen_worker(self):
+    def test_contract_stage_submits_one_build_to_the_frozen_worker(self):
         with tempfile.TemporaryDirectory(prefix="cupid-sdk-stage-worker-") as temporary:
             root = Path(temporary)
             source_root = root / "source"
             source_root.mkdir()
             bootstrap_stage = root / "bootstrap" / "stage-three"
             bootstrap_stage.mkdir(parents=True)
-            for name in ("start", "runtime"):
-                (bootstrap_stage / f"{name}.o").write_bytes(b"checked")
             worker = source_root / "sdk-stage-link" / "sdk-stage-link.elf"
             bundle = root / "sources.cupsrc"
             digest = "c0" * 32
-            runner = _ContractStageRunner(source_root)
+            output = source_root / "contract-stage"
+            roles = EXPECTED_CONTRACTS | {"runtime"}
+            runner = mock.Mock()
+
+            def run(executable, arguments, timeout):
+                self.assertEqual(executable, worker)
+                self.assertEqual(arguments, (
+                    "build", root, "bootstrap/stage-three", "source/contract-stage",
+                    "sources.cupsrc", digest, "2",
+                ))
+                self.assertGreater(timeout, 1800)
+                (output / "as_elf.o").touch()
+                for plan in cupidc_toolchain_contracts.CONTRACT_PLANS:
+                    (output / f"{plan.name}-contract.o").touch()
+                    (output / plan.artifact).touch()
+                (output / "runtime-contract.o").touch()
+                (output / "cupidc-runtime-contract.elf").touch()
+                return subprocess.CompletedProcess([], 0, "", "")
+
+            runner.run.side_effect = run
             with (
                 mock.patch.object(cupidc_toolchain_contracts, "ToolRunner", return_value=runner),
                 mock.patch.object(cupidc_toolchain_contracts, "_compile_source",
                                   side_effect=AssertionError("SDK work bypassed its worker")),
+                mock.patch.object(cupidc_toolchain_contracts, "_validate_i386_relocatable") as validate_object,
+                mock.patch.object(cupidc_toolchain_contracts, "_validate_static_i386_elf") as validate_image,
             ):
                 objects, executables = cupidc_toolchain_contracts._build_contract_stage(
-                    source_root, bootstrap_stage, source_root / "contract-stage",
+                    source_root, bootstrap_stage, output,
                     "stage three", 2, link_worker=worker, source_bundle=(bundle, digest),
                 )
-            roles = EXPECTED_CONTRACTS | {"runtime"}
+            runner.run.assert_called_once()
             self.assertEqual(set(executables), roles)
             self.assertEqual(set(objects), roles | {"as_elf"})
-            limits = {plan.name: plan.compile_timeout for plan in cupidc_toolchain_contracts.CONTRACT_PLANS}
-            limits.update(as_elf=360, runtime=360)
-            self.assertCountEqual(
-                runner.compile_worker_calls,
-                [(worker, ("compile", root, "bootstrap/stage-three", "source/contract-stage",
-                           "sources.cupsrc", digest, role), seconds + 60)
-                 for role, seconds in limits.items()],
-            )
-            self.assertTrue(runner.heavy_started_after_normal_cohort)
-            self.assertCountEqual(
-                runner.link_worker_calls,
-                [(worker, (root, "bootstrap/stage-three", "source/contract-stage", role), 420)
-                 for role in roles],
+            validate_object.assert_has_calls([mock.call(path) for path in objects.values()], any_order=True)
+            validate_image.assert_has_calls(
+                [mock.call(path, cupidc_toolchain_contracts.TARGET_ENTRY)
+                 for path in executables.values()], any_order=True,
             )
 
     def test_sdk_source_bundle_rejects_input_drift(self):
