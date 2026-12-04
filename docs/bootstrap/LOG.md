@@ -1,5 +1,13 @@
 # Bootstrapping log
 
+## 2026-12-04 — Record the native SDK publisher sources
+
+CupidBuild verifies a staged SDK, moves the previous cohort aside, checks
+the installed bytes and retires only the verified backup members. It
+restores the previous directory if publication fails and the paths still
+belong to the transaction. This source snapshot also removes the unused
+panic header from the EHCI compile profile.
+
 ## 2026-12-04 — Batch Windows paths for the Linux tools
 
 The Windows bootstrap runner now translates the executable, working directory

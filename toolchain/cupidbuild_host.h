@@ -502,6 +502,37 @@ int cupidbuild_host_profile_transaction_open(
 int cupidbuild_host_publication_transaction_open_bounded(
     const char *root, const char *output, unsigned long long capacity,
     cupidbuild_host_transaction_t **transaction_out);
+typedef struct {
+    unsigned int identity[4];
+} cupidbuild_host_directory_identity_t;
+
+typedef enum {
+    CUPIDBUILD_DIRECTORY_MOVE_FAILED = 0,
+    CUPIDBUILD_DIRECTORY_MOVE_COMPLETE = 1,
+    CUPIDBUILD_DIRECTORY_MOVE_CHANGED = 2
+} cupidbuild_host_directory_move_t;
+
+/* Capture a directory relative to the root of a held publication guard. */
+int cupidbuild_host_publication_directory_identity(cupidbuild_host_transaction_t *guard,
+    const char *logical, cupidbuild_host_directory_identity_t *identity);
+/* Move that directory to a vacant name, keeping an existing entry intact.
+ * CHANGED means the rename completed but the destination no longer matches. */
+cupidbuild_host_directory_move_t cupidbuild_host_move_publication_directory(
+    cupidbuild_host_transaction_t *guard, const char *source, const char *destination,
+    const cupidbuild_host_directory_identity_t *expected);
+
+typedef struct {
+    const char *name;
+    uint64_t size;
+    unsigned char sha256[32];
+} cupidbuild_host_directory_member_t;
+
+/* Retire only members with their recorded size and hash. A foreign entry is
+ * never removed. Failure can leave part of the previous cohort for inspection. */
+int cupidbuild_host_retire_publication_directory(cupidbuild_host_transaction_t *guard,
+    const char *logical, const cupidbuild_host_directory_identity_t *expected,
+    const cupidbuild_host_directory_member_t *members, size_t count);
+
 int cupidbuild_host_runner_open(
     const char *working_directory,
     cupidbuild_host_transaction_t **transaction_out);
