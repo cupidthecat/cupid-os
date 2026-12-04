@@ -7,7 +7,7 @@ This file is generated deterministically by `tools/build_graph_audit.py` from th
 - Root Make target: `all`
 - Supplemental builds: `user:all`, `toolchain:all`
 - Active source inputs: 837
-- Unreachable source-like files: 111
+- Unreachable source-like files: 112
 - Reachable output transforms: 456
 - Distinct feature requirements: 257
 - Make conditionals use the canonical `OS=Windows_NT` graph and the C locale fixes wildcard order on every host. Direct Linux build tests cover the Linux execution branch.
@@ -53,7 +53,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_network` | 20 | 4057 |
 | `kernel_smp` | 14 | 1287 |
 | `kernel_tls` | 13 | 5866 |
-| `kernel_usb` | 8 | 3177 |
+| `kernel_usb` | 8 | 3166 |
 | `kernel_util` | 2 | 692 |
 | `project_source` | 1 | 5 |
 | `toolchain_contract` | 25 | 138571 |
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1533 |
 | `asm.relocation` | 1 | 95 |
-| `c.control` | 12 | 97765 |
+| `c.control` | 12 | 97759 |
 | `c.declaration` | 1 | 35 |
 | `c.declarator` | 4 | 3889 |
 | `c.expression` | 2 | 6835 |
 | `c.extension` | 20 | 428 |
 | `c.initializer` | 1 | 664 |
 | `c.preprocessor` | 18 | 8985 |
-| `c.qualifier` | 2 | 19305 |
-| `c.storage` | 4 | 11553 |
-| `c.type` | 15 | 65450 |
+| `c.qualifier` | 2 | 19308 |
+| `c.storage` | 4 | 11554 |
+| `c.type` | 15 | 65451 |
 | `cupid_c.declaration` | 1 | 3 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -171,7 +171,7 @@ It is also a declared Make prerequisite.
 | `dormant` | 1 |
 | `explicitly_excluded` | 2 |
 | `historical_copy` | 7 |
-| `host_fixture` | 12 |
+| `host_fixture` | 13 |
 | `host_oracle` | 2 |
 | `not_reached` | 83 |
 | `superseded` | 4 |
@@ -229,10 +229,11 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `tests/kernel_process_contract.cc` | `cupid_c` | `host_fixture` | 1148 | native kernel behavior fixture compiled by the host test harness |
 | `tests/support/windows_i386_oracle.cc` | `cupid_c` | `not_reached` | 181 | not reachable from the supported Make target or include closure |
 | `tests/support/windows_i386_stack.S` | `assembly` | `not_reached` | 19 | not reachable from the supported Make target or include closure |
-| `tests/usb_ehci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 212 | native EHCI shutdown fixture compiled by the host test harness |
+| `tests/usb_ehci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 234 | native EHCI shutdown fixture compiled by the host test harness |
 | `tests/usb_interrupt_ownership_contract.cc` | `cupid_c` | `host_fixture` | 50 | native USB behavior fixture compiled by the host test harness |
 | `tests/usb_msc_lifetime_contract.cc` | `cupid_c` | `host_fixture` | 150 | native USB behavior fixture compiled by the host test harness |
 | `tests/usb_reconciliation_runtime.cc` | `cupid_c` | `host_fixture` | 728 | native USB behavior fixture compiled by the host test harness |
+| `tests/usb_uhci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 144 | native UHCI shutdown fixture compiled by the host test harness |
 | `toolchain/native_utf8.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |
 | `toolchain/native_utf8_entry.cc` | `cupid_c` | `not_reached` | 28 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/artifact_size_policy_contract.cc` | `cupid_c` | `not_reached` | 97 | not reachable from the supported Make target or include closure |
@@ -304,7 +305,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 795 source files; max conditional depth 0 |
 | `c_preprocessor_pragmas` | `pass` | 6 pragmas (2 once, 2 pack pushes, 2 pack pops); pack balanced: yes; max pack depth 1 |
 | `c_preprocessor_translation_units` | `pass` | 429 tracked + 4 generated translation units (KERNEL_I386=156, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=108, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=60, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 24 include-only, 4 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |
-| `c_source_ownership` | `pass` | 0 tracked .c sources; 0 active; 0 owned by CupidC; 0 unreachable; 533 tracked .cc sources; 435 active with independent CupidC evidence; 98 unreachable |
+| `c_source_ownership` | `pass` | 0 tracked .c sources; 0 active; 0 owned by CupidC; 0 unreachable; 534 tracked .cc sources; 435 active with independent CupidC evidence; 99 unreachable |
 | `cupid_toolchain_fixed_point` | `pass` | 44 tool C sources (43 strict, 1 GNU); 6 tools (cupidasm=8, cupiddis=8, cupidld=7, cupidobj=8, cupidc=12, cupidbuild=30); 44 C objects and 1 startup object compared across stages; 6 tool images; 73 success and 66 failure cases; i386-linux |
 
 ## Interpretation limits

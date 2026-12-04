@@ -30,7 +30,10 @@ typedef struct {
     void *driver_data;
 } usb_hc_t;
 
+enum completion { COMPLETE_ON_START, COMPLETE_ON_STOP, STAY_ACTIVE };
+
 typedef struct {
+    enum completion completion;
     uint32_t command;
     uint32_t status;
     uint32_t elapsed_us;
@@ -99,7 +102,7 @@ static void ehci_op_write(ehci_ctrl_t *c, uint32_t reg, uint32_t value) {
     c->command = value;
     if ((value & (EHCI_CMD_RUN | EHCI_CMD_ASYNC_EN)) == (EHCI_CMD_RUN | EHCI_CMD_ASYNC_EN)) {
         c->status = EHCI_STS_ASYNC;
-        if (c->transfer_selected)
+        if (c->transfer_selected && c->completion == COMPLETE_ON_START)
             complete_request(c);
     }
 }
@@ -109,6 +112,8 @@ static void timer_delay_us(uint32_t delay) {
     if (controller->halt_requests && controller->elapsed_us >= controller->halt_at_us) {
         controller->status = EHCI_STS_HALTED;
     } else if (controller->stop_async_normally && !(controller->command & EHCI_CMD_ASYNC_EN)) {
+        if (controller->transfer_selected && controller->completion == COMPLETE_ON_STOP)
+            complete_request(controller);
         controller->status &= ~EHCI_STS_ASYNC;
     }
 }
@@ -199,8 +204,25 @@ static bool check_transfer_storage(void) {
         return false;
     }
 
+    transfer.data_toggle = 0u;
+    state.completion = STAY_ACTIVE;
+    caller[0] = 0xb7u;
+    if (ehci_submit_sync(&hc, &transfer, 2u) != -1 || state.locked ||
+        caller[0] != 0xb7u || transfer.data_toggle != 0u || state.submissions != 3u) {
+        (void)fprintf(stderr, "an active descriptor changed caller state\n");
+        return false;
+    }
+
+    state.completion = COMPLETE_ON_STOP;
+    if (ehci_submit_sync(&hc, &transfer, 2u) != 0 || state.locked ||
+        caller[0] != 0x25u || caller[1] != 0x51u || caller[2] != 15u ||
+        transfer.data_toggle != 1u || state.submissions != 4u) {
+        (void)fprintf(stderr, "a transfer that completed while stopping was lost\n");
+        return false;
+    }
+
     transfer.length = sizeof(dma.data) + 1u;
-    if (ehci_submit_sync(&hc, &transfer, 2u) != -1 || state.submissions != 3u) {
+    if (ehci_submit_sync(&hc, &transfer, 2u) != -1 || state.submissions != 4u) {
         (void)fprintf(stderr, "an overlong request reached the hardware\n");
         return false;
     }

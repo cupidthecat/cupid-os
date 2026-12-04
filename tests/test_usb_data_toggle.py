@@ -20,6 +20,27 @@ class UsbDataToggleContractTests(unittest.TestCase):
             encoding="utf-8"
         )
 
+    def _run_controller_fixture(self, controller, layout, quiescence, submit):
+        compiler = shlex.split(os.environ.get("CC", "clang" if os.name == "nt" else "cc"))
+        fixture = ROOT / "tests" / f"usb_{controller}_quiescence_contract.cc"
+        with tempfile.TemporaryDirectory(prefix=f"cupid-{controller}-quiescence-") as temp:
+            build = Path(temp)
+            for name, source in (
+                ("layout", layout), ("quiescence", quiescence), ("submit", submit),
+            ):
+                (build / f"{controller}_{name}.inc").write_text(source, encoding="utf-8")
+            executable = build / ("quiescence.exe" if os.name == "nt" else "quiescence")
+            built = subprocess.run(
+                [*compiler, "-std=c11", "-x", "c", "-Wall", "-Wextra", "-Werror",
+                 "-Wno-pointer-to-int-cast", "-I", str(build), str(fixture), "-o", str(executable)],
+                text=True, capture_output=True, timeout=30,
+            )
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            checked = subprocess.run(
+                [str(executable)], text=True, capture_output=True, timeout=10,
+            )
+            self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+
     def test_ehci_uses_the_completed_packet_toggle(self):
         self.assertNotIn("t->data_toggle ^ 1u", self.ehci)
         success = re.search(
@@ -103,26 +124,10 @@ class UsbDataToggleContractTests(unittest.TestCase):
         end = self.ehci.index("\nstatic int ehci_submit_sync(", start)
         submit = self.ehci.index("static uint32_t ehci_make_token(")
         after_submit = self.ehci.index("\nstatic int ehci_submit_interrupt(", submit)
-        compiler = shlex.split(os.environ.get("CC", "clang" if os.name == "nt" else "cc"))
-        fixture = ROOT / "tests" / "usb_ehci_quiescence_contract.cc"
-        with tempfile.TemporaryDirectory(prefix="cupid-ehci-quiescence-") as temp:
-            build = Path(temp)
-            (build / "ehci_layout.inc").write_text(
-                "\n".join(definitions) + "\n" + self.ehci[types:state], encoding="utf-8"
-            )
-            (build / "ehci_quiescence.inc").write_text(self.ehci[start:end], encoding="utf-8")
-            (build / "ehci_submit.inc").write_text(self.ehci[submit:after_submit], encoding="utf-8")
-            executable = build / ("quiescence.exe" if os.name == "nt" else "quiescence")
-            built = subprocess.run(
-                [*compiler, "-std=c11", "-x", "c", "-Wall", "-Wextra", "-Werror",
-                 "-Wno-pointer-to-int-cast", "-I", str(build), str(fixture), "-o", str(executable)],
-                text=True, capture_output=True, timeout=30,
-            )
-            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
-            checked = subprocess.run(
-                [str(executable)], text=True, capture_output=True, timeout=10,
-            )
-            self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self._run_controller_fixture(
+            "ehci", "\n".join(definitions) + "\n" + self.ehci[types:state],
+            self.ehci[start:end], self.ehci[submit:after_submit],
+        )
 
     def test_interrupt_pollers_persist_successful_toggles(self):
         self.assertIn(
@@ -159,6 +164,18 @@ class UsbDataToggleContractTests(unittest.TestCase):
                 body.rindex(mutation),
                 body.rindex(f"{prefix}_submit_unlock(c);"),
             )
+
+    def test_uhci_observes_completions_before_releasing_stopped_descriptors(self):
+        types = self.uhci.index("typedef struct __attribute__((packed, aligned(16)))")
+        layout = self.uhci[self.uhci.index("#define UHCI_USBCMD"):
+                           self.uhci.index("#define UHCI_INT_SLOTS", types)]
+        stop = self.uhci.index("static bool uhci_stop_schedule(")
+        reset = self.uhci.index("\nstatic void uhci_global_reset(", stop)
+        submit = self.uhci.index("static uint32_t uhci_make_token(")
+        after_submit = self.uhci.index("\nstatic int uhci_submit_interrupt(", submit)
+        self._run_controller_fixture(
+            "uhci", layout, self.uhci[stop:reset], self.uhci[submit:after_submit],
+        )
 
     def test_uhci_halts_before_every_scheduled_descriptor_free(self):
         stop = re.search(

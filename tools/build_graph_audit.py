@@ -937,6 +937,10 @@ KNOWN_UNREACHABLE_SOURCE_POLICIES = {
         "host_fixture",
         "native USB behavior fixture compiled by the host test harness",
     ),
+    "tests/usb_uhci_quiescence_contract.cc": (
+        "host_fixture",
+        "native UHCI shutdown fixture compiled by the host test harness",
+    ),
     "bootstrap/guest/cupidc_guest_linux_contract.cc": (
         "host_fixture",
         "Linux syscall fixture for the opt-in toolchain workers",

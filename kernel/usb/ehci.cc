@@ -454,19 +454,9 @@ static int ehci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms
 
     uint32_t timeout_us = timeout_ms > 4294967u ? 0xFFFFFFFFu : timeout_ms * 1000u;
     uint32_t waited_us = 0;
-    int status = -1;
-    for (;;) {
-        /*
-         * The inactive overlay is not completion evidence before hardware
-         * loads q. qTD status write-back is the reliable retirement signal.
-         */
-        uint32_t tok = *(volatile uint32_t *)&q->token;
-        if (!(tok & EHCI_QTD_STATUS_ACTIVE)) {
-            status = (tok & EHCI_QTD_STATUS_HALTED) ? -2 : 0;
-            break;
-        }
-        if (waited_us >= timeout_us)
-            break;
+    /* The controller writes back the qTD status when it retires the transfer. */
+    while (waited_us < timeout_us &&
+           (*(volatile uint32_t *)&q->token & EHCI_QTD_STATUS_ACTIVE)) {
         uint32_t delay_us = timeout_us - waited_us;
         if (delay_us > EHCI_POLL_STEP_US)
             delay_us = EHCI_POLL_STEP_US;
@@ -485,14 +475,19 @@ static int ehci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms
     }
 
     __asm__ volatile("" ::: "memory");
+    /* Retirement can occur after the final poll and before the async stop. */
+    uint32_t retired_token = *(volatile uint32_t *)&q->token;
     uint32_t completion_token = *(volatile uint32_t *)&qh->overlay_token;
+    int status = -1;
+    if (!(retired_token & EHCI_QTD_STATUS_ACTIVE))
+        status = (retired_token & EHCI_QTD_STATUS_HALTED) ? -2 : 0;
     if (completion_token & EHCI_QTD_STATUS_HALTED)
         status = -2;
 
     ehci_op_write(c, EHCI_OP_ASYNCLISTADDR, (uint32_t)c->async_head);
     ehci_op_write(c, EHCI_OP_USBCMD, usbcmd_save);
     if (status == 0) {
-        uint32_t remaining = (*(volatile uint32_t *)&q->token >> 16u) & EHCI_QTD_REMAINING_MASK;
+        uint32_t remaining = (retired_token >> 16u) & EHCI_QTD_REMAINING_MASK;
         if (remaining > t->length) {
             ehci_submit_unlock(c);
             return -2;

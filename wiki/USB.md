@@ -357,8 +357,8 @@ that bit only after the core accepts the work, so queue pressure cannot
 discard the edge.
 
 Synchronous and interrupt transfers mutate the schedule under the controller
-submit lock. Before descriptor storage is released, UHCI stops the schedule
-and observes the halted state. Interrupt slots carry a generation and an
+submit lock. UHCI stops the schedule, checks the final transfer status
+and releases the descriptors. Interrupt slots carry a generation and an
 in-flight claim. Cancellation waits until the matching generation has
 finished DMA and returned from its callback.
 
@@ -368,7 +368,9 @@ finished DMA and returned from its callback.
 
 The EHCI driver serves USB 2.0 high-speed devices and sends low-speed
 ports to a companion controller when the hardware allows it.
-The implementation is in `kernel/usb/ehci.cc`.
+EHCI reads the retired descriptor after the asynchronous schedule stops.
+This preserves completions that arrive during the stop. The implementation
+is in `kernel/usb/ehci.cc`.
 
 ### MMIO mapping
 

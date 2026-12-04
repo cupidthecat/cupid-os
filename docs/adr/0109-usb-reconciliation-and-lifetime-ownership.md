@@ -25,12 +25,16 @@ Driver probes return a typed result. `NOT_SUPPORTED` lets the next driver try, `
 
 EHCI and UHCI own fixed controller-local interrupt slots. A slot carries its active state, cancellation request, in-flight claim, and generation. The submit lock covers publication, claims, and cancellation requests. Pollers copy a claimed transfer and call callbacks outside the lock. Cancellation waits for the same generation's DMA and callback to finish, then retires that generation. A callback may not cancel its own registration.
 
-Both controllers prove that hardware no longer owns synchronous-transfer DMA before they free it. UHCI stops the schedule and observes halt. EHCI quiesces the asynchronous schedule or halts the controller and verifies the relevant state. A failed revocation leaves submission failed and takes the panic path rather than releasing memory still visible to hardware. EHCI only bypasses reset for a low-speed K-state attachment with no quarantined address. J-state proceeds through reset because it can also describe a high-speed-capable device. The controller verifies reset assertion and clearing, then checks that companion ownership latched before it reports handoff.
+Both controllers prove that hardware no longer owns synchronous-transfer DMA before they free it. UHCI stops the schedule and observes halt. EHCI quiesces the asynchronous schedule or halts the controller and verifies the relevant state. UHCI panics if it cannot revoke DMA ownership. EHCI keeps its private DMA storage and rejects requests until it can verify a stop. EHCI only bypasses reset for a low-speed K-state attachment with no quarantined address. J-state proceeds through reset because it can also describe a high-speed-capable device. The controller verifies reset assertion and clearing, then checks that companion ownership latched before it reports handoff.
 
 The UHCI interrupt handler acknowledges only the five write-clear interrupt
 status bits. It never writes the read-only HCHalted bit back to USBSTS. This
 preserves the schedule-stop proof when an interrupt races transfer teardown
 on another CPU.
+
+After UHCI halts or EHCI stops its asynchronous schedule, the driver reads
+the final descriptor status. This preserves transfers that complete between
+the last poll and the stop. Pending and failed transfers still report errors.
 
 The block registry reuses its first vacant slot and shortens the scan bound when trailing entries become vacant. `blkdev_count()` reports live registrations, while `blkdev_index_limit()` reports the exclusive sparse scan bound. A numeric index is a registration-scoped lease.
 

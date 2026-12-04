@@ -235,10 +235,9 @@ usb_port_change(hc, port). It clears the change only after the work ring
 accepts the request.
 
 Synchronous and interrupt transfers use the controller submit lock. UHCI
-stops the schedule and observes the halted state before it releases
-descriptor storage. Interrupt slots carry a generation and an in-flight
-claim. Cancellation waits for the matching generation's DMA and callback
-work to finish.
+stops the schedule before it reads the final transfer status and frees
+descriptors. Interrupt slots carry a generation and an in-flight claim.
+Cancellation waits for the matching generation's DMA and callback.
 >endtree
 
 >h2 EHCI Driver
@@ -319,8 +318,8 @@ EHCI IRQ handling records changed root ports in an atomic pending bitmap.
 ehci_poll_ports() clears a bit only after the serialized USB core accepts the
 work. Before changing ASYNCLISTADDR or releasing a QH and qTD, EHCI disables
 the asynchronous schedule and verifies its state. It halts the controller if
-the schedule stalls, then waits up to 100 ms for proof of halt. A failed
-teardown keeps the DMA buffers live and panics.
+the schedule stalls. Once the schedule stops, EHCI reads the final transfer
+status. If it cannot prove a stop, it keeps the DMA buffers for recovery.
 
 Interrupt slots carry active and cancellation state, an in-flight claim, and
 a generation. Pollers release the submit lock before DMA and callback

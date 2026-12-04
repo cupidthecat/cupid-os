@@ -55,7 +55,7 @@
 
 typedef struct __attribute__((packed, aligned(16))) {
     uint32_t link;
-    uint32_t ctrl_sts;
+    volatile uint32_t ctrl_sts;
     uint32_t token;
     uint32_t buffer;
     uint32_t sw[4];
@@ -63,7 +63,7 @@ typedef struct __attribute__((packed, aligned(16))) {
 
 typedef struct __attribute__((packed, aligned(16))) {
     uint32_t head_link;
-    uint32_t elem_link;
+    volatile uint32_t elem_link;
 } uhci_qh_t;
 
 #define UHCI_INT_SLOTS 16
@@ -256,6 +256,14 @@ static inline uhci_td_t *td_align16(void *raw) {
     return (uhci_td_t *)((char *)raw + (a - (uint32_t)raw));
 }
 
+static bool uhci_transfer_pending(uhci_td_t *const *tds, int count) {
+    for (int i = 0; i < count; i++) {
+        if (tds[i]->ctrl_sts & UHCI_TD_ACTIVE)
+            return true;
+    }
+    return false;
+}
+
 static int uhci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms) {
     uhci_ctrl_t *c = hc->driver_data;
 
@@ -318,31 +326,13 @@ static int uhci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms
 
     uint32_t timeout_us = timeout_ms > 4294967u ? 0xFFFFFFFFu : timeout_ms * 1000u;
     uint32_t waited_us = 0;
-    int status = -1;
-    for (;;) {
-        bool done = true;
-        for (int i = 0; i < td_count; i++) {
-            if (tds[i]->ctrl_sts & UHCI_TD_ACTIVE) {
-                done = false;
-                break;
-            }
-        }
-        if (done) {
-            status = 0;
-            break;
-        }
-        if (waited_us >= timeout_us)
-            break;
+    while (waited_us < timeout_us && uhci_transfer_pending(tds, td_count)) {
         uint32_t delay_us = timeout_us - waited_us;
         if (delay_us > UHCI_POLL_STEP_US)
             delay_us = UHCI_POLL_STEP_US;
         timer_delay_us(delay_us);
         waited_us += delay_us;
     }
-    uint32_t s = tds[td_count - 1]->ctrl_sts;
-    if (s & (0x7Eu << 16))
-        status = -2;
-
     c->skel_qh->elem_link = UHCI_TD_TERMINATE;
     /*
      * UHCI may prefetch a queue element before software unlinks it. Prove the
@@ -355,6 +345,10 @@ static int uhci_submit_sync(usb_hc_t *hc, usb_transfer_t *t, uint32_t timeout_ms
         uhci_submit_unlock(c);
         kernel_panic("uhci: DMA ownership could not be revoked after transfer");
     }
+    /* A prefetched TD can finish after the last poll but before the halt. */
+    int status = uhci_transfer_pending(tds, td_count) ? -1 : 0;
+    if (tds[td_count - 1]->ctrl_sts & (0x7Eu << 16))
+        status = -2;
     for (int i = 0; i < td_count; i++)
         kfree(td_raw[i]);
     uhci_restore_schedule(c, saved_command);

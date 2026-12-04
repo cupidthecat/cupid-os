@@ -1,5 +1,39 @@
 # Bootstrapping log
 
+## 2026-12-04 — Keep USB transfers that finish during schedule stop
+
+UHCI and EHCI now read final descriptor status after the controller
+stops the schedule. A transfer can still complete between the last poll
+and that stop. The drivers keep that completion, including its data and
+next packet toggle. Active descriptors still time out. DMA storage stays
+owned by the controller until the stop is verified.
+
+The hosted fixtures retire descriptors while each schedule stops. Both
+failed before the change. They now verify late success, pending transfers,
+transfer errors and data-toggle state. All 47 USB tests passed on Windows
+and WSL.
+
+During a Windows Notepad replay, the USB capture included all 81 edit
+keystrokes. The saved file held 80 bytes and missed the `4` in
+`0123456789`. WSL saved the same edit intact. The capture locates the
+loss after the emulator sent the report. The hosted fixtures reproduce a
+driver race in that path.
+
+Windows and WSL verified and reused 428 earlier objects. Checked CupidC
+and CupidObj rebuilt the other five objects. Both CupidLD passes and the
+flattened kernels matched. The raw kernel is 9,525,852 bytes. The linked
+ELFs are 9,625,708 bytes for pass one and 9,756,780 bytes for the final
+link. Both builds passed all 16 exact size checks and published the same
+200 MiB image with SHA-256
+`6bb8be093779c0423f838e647c1d131025ae669fc04d3bf01f03f5009f2d6480`.
+
+Both four-CPU guests saved all 81 bytes and matched the keyboard capture.
+Both reattached the USB keyboard and mouse, received fresh input and
+recognized FAT16 after five EHCI storage reattachments. The source
+disks kept their hashes. An earlier replug started right after the
+Terminal shortcut and left Ctrl held. The retry completed an `ls` before
+starting the detach sequence.
+
 ## 2026-12-04 — Report Notepad save mismatches promptly
 
 A Windows release check saved `edit sved 42` after sending the keys for
@@ -106,6 +140,12 @@ the normal Make target. Both matched all 85 stage comparisons, retired the
 prior SDK and verified the new one with Python unavailable. These runs
 used the earlier preprocessor fixtures. Their 51,617-byte manifest has
 SHA-256 `2aefc5d0c98051cbf1d53f8e851789c7aedea28d2e216e7d1462abe608e88195`.
+
+A later cold replay used the regenerated 507-`#if` fixture with the same
+per-role launcher. Windows and WSL still matched 85 stage pairs and 22
+artifacts. The installed SDK verified on each host with Python unavailable.
+Both manifests had SHA-256
+`fd03c0777e6618f61739ded16db71cb8586810506ee73048702fdb353fc51058`.
 
 The EHCI compile profile dropped its unused panic header. The rebuilt object
 matches the previous bytes. Paired kernel readback matches all 433 measured

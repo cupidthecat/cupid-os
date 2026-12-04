@@ -177,6 +177,7 @@
     "tests/usb_interrupt_ownership_contract.cc": "host_fixture",
     "tests/usb_msc_lifetime_contract.cc": "host_fixture",
     "tests/usb_reconciliation_runtime.cc": "host_fixture",
+    "tests/usb_uhci_quiescence_contract.cc": "host_fixture",
     "toolchain/native_utf8.cc": "not_reached",
     "toolchain/native_utf8_entry.cc": "not_reached",
     "toolchain/tests/artifact_size_policy_contract.cc": "not_reached",

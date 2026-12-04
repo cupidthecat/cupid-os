@@ -51112,13 +51112,13 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "8007fe0cf406c88fe2976ba38b2242e41a16694e076840ed9a6fced22aa8efde",
-        "unreachable_cupid_c_sources": 98
+        "sha256": "8b972e5bde4c4f36d7365a0ca3eeba16fd3a1837527e4b6b639185e9f9ea7e57",
+        "unreachable_cupid_c_sources": 99
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 435,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 533,
+      "tracked_cupid_c_sources": 534,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -51324,6 +51324,11 @@
         {
           "classification": "host_fixture",
           "path": "tests/usb_reconciliation_runtime.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/usb_uhci_quiescence_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -51613,7 +51618,7 @@
         }
       ],
       "unreachable_tracked_c_sources": 0,
-      "unreachable_tracked_cupid_c_sources": 98
+      "unreachable_tracked_cupid_c_sources": 99
     },
     "cupid_toolchain_fixed_point": {
       "checked_seed_publication": "complete-bundle",
@@ -55855,7 +55860,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2248
+      "occurrences": 2243
     },
     {
       "category": "control",
@@ -57016,7 +57021,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5002
+      "occurrences": 5000
     },
     {
       "category": "control",
@@ -57550,7 +57555,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45884
+      "occurrences": 45881
     },
     {
       "category": "control",
@@ -57982,7 +57987,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28424
+      "occurrences": 28426
     },
     {
       "category": "control",
@@ -58421,7 +58426,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3130
+      "occurrences": 3132
     },
     {
       "category": "declaration",
@@ -62426,6 +62431,7 @@
         "kernel/tls/tls_record.h",
         "kernel/tls/tls_selftest.cc",
         "kernel/usb/ehci.cc",
+        "kernel/usb/uhci.cc",
         "kernel/usb/usb.cc",
         "kernel/usb/usb.h",
         "kernel/usb/usb_hc.h",
@@ -62581,7 +62587,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19029
+      "occurrences": 19030
     },
     {
       "category": "qualifier",
@@ -62664,7 +62670,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.qualifier.volatile",
-      "occurrences": 276
+      "occurrences": 278
     },
     {
       "category": "storage",
@@ -63184,7 +63190,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10713
+      "occurrences": 10714
     },
     {
       "category": "type",
@@ -64573,7 +64579,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26639
+      "occurrences": 26640
     },
     {
       "category": "type",
@@ -67348,7 +67354,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "2ba47a6829628d3128634cfbbabd0f7c5edece0520d26c659d99816cb22ce004",
+    "active_source_digest": "c00fc8d4ac8072c8cf7b939345c28c895da0649f14ee468fe8fe789da3072825",
     "control_files": [
       {
         "path": "Makefile",
@@ -67364,7 +67370,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "8007fe0cf406c88fe2976ba38b2242e41a16694e076840ed9a6fced22aa8efde"
+        "sha256": "8b972e5bde4c4f36d7365a0ca3eeba16fd3a1837527e4b6b639185e9f9ea7e57"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -67409,7 +67415,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "d7f64c6baa59b8257f9d2ce4094fac47184fb812d883164dfb113d8e61f58830"
+      "sha256": "6f8bced626b5250f9fc8ae9cafceaff697c05162c303993264decc9117a3392c"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -91588,12 +91594,12 @@
         "kernel/usb/usb_hc.h"
       ],
       "language": "cupid_c",
-      "lines": 728,
+      "lines": 723,
       "origin": "tracked",
       "path": "kernel/usb/ehci.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "892babdeb79cb62556b2eca150882d724fedb19cb899d3a00dd87d02303827b1"
+      "sha256": "2ddd688d0a967cf34953106f934396136d43c02607233cb0e7740b726b6dc923"
     },
     {
       "build_owners": [
@@ -91619,6 +91625,7 @@
         "c.preprocessor.define",
         "c.preprocessor.function_macro",
         "c.preprocessor.include",
+        "c.qualifier.const",
         "c.qualifier.volatile",
         "c.storage.inline",
         "c.storage.static",
@@ -91642,12 +91649,12 @@
         "kernel/usb/usb_hc.h"
       ],
       "language": "cupid_c",
-      "lines": 537,
+      "lines": 531,
       "origin": "tracked",
       "path": "kernel/usb/uhci.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "c59cc2e47ef278c00f8ec91129d991da0925526bfa66b49e3d5f8dd824f79842"
+      "sha256": "6eb054f8bcf18b3b7190193ec9b474701bd646599f089621a8dfa6a9e95fe428"
     },
     {
       "build_owners": [
@@ -98560,7 +98567,7 @@
     "active_sources": 837,
     "features": 257,
     "transforms": 456,
-    "unreachable_sources": 111
+    "unreachable_sources": 112
   },
   "supplemental_builds": [
     {
@@ -99824,11 +99831,11 @@
       "classification": "host_fixture",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 212,
+      "lines": 234,
       "path": "tests/usb_ehci_quiescence_contract.cc",
       "reason": "native EHCI shutdown fixture compiled by the host test harness",
       "relations": [],
-      "sha256": "a899e34b9f028d841663c0e33e4dadf70874c021bbbeaa149e599e1bea55ef54"
+      "sha256": "b61c57b999c47a801561c07d9224d00dfef65c701b7cd9cf482a0e95b92d979f"
     },
     {
       "classification": "host_fixture",
@@ -99859,6 +99866,16 @@
       "reason": "native USB behavior fixture compiled by the host test harness",
       "relations": [],
       "sha256": "53c9ac323b48e4f5180af9f4af2a4eec4a7a3e9d571f83c5417f4513ef9afc31"
+    },
+    {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 144,
+      "path": "tests/usb_uhci_quiescence_contract.cc",
+      "reason": "native UHCI shutdown fixture compiled by the host test harness",
+      "relations": [],
+      "sha256": "a928cc3f1035dd941daa869b2036123d43fa93e9a7e0f5b0d4efc6f9f2a041fb"
     },
     {
       "classification": "not_reached",
