@@ -2316,6 +2316,31 @@ def _require_behavior_request_live(request):
             raise ContractError(f"behavior release changed before publication: {error}") from error
 
 
+def _verify_prepared_sdk(
+    root: Path, publication: Path, verifier: Path, release: Path, report: dict[str, object],
+) -> None:
+    observed = _run_clean(
+        ToolRunner(root), verifier,
+        ("verify-sdk", "--root", root, "--output", publication.relative_to(root).as_posix(),
+         "--seed-release", release.relative_to(root).as_posix()),
+        "CupidBuild for the staged SDK", 180, capture_stdout=True,
+    )
+    artifacts = report["artifacts"]
+    expected = {
+        "artifact_count": len(artifacts),
+        "artifact_total_bytes": sum(artifact["size"] for artifact in artifacts),
+        "bootstrap_source_input_count": report["bootstrap"]["source_inputs"]["count"],
+        "input_count": report["input_count"],
+        "schema": "cupid.toolchain-manifest-verification.v1",
+    }
+    try:
+        actual = json.loads(observed)
+    except ValueError as error:
+        raise ContractError("CupidBuild returned an invalid staged SDK report") from error
+    if actual != expected:
+        raise ContractError("CupidBuild verified a different staged SDK")
+
+
 def build_contracts(
     root: Path,
     manifest: Path,
@@ -2576,8 +2601,15 @@ def build_contracts(
         _require_inputs_unchanged(root, snapshot)
         report_path = publication / "manifest.json"
         report_path.write_bytes(authored_report)
-        verify_publication(publication)
-        verify_publication_inputs(root, report)
+        if include_sdk_verifier and behavior_request is not None:
+            _verify_prepared_sdk(
+                root, publication, bootstrap_output / CONVERGED_GENERATIONS[1] / "cupidbuild.elf",
+                behavior_request.path, report,
+            )
+            _announce("CupidBuild verified the prepared SDK")
+        else:
+            verify_publication(publication)
+            verify_publication_inputs(root, report)
         _require_behavior_publication_tools(report, behavior_request)
         _require_behavior_request_live(behavior_request)
         required_names = _expected_artifact_names() + ("manifest.json",)

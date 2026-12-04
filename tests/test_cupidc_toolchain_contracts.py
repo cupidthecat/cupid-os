@@ -30,6 +30,38 @@ from tools.bootstrap_toolchain import _build_plan_sha256, _candidate_build_plan
 class CupidCToolchainContractPlanTests(
     CupidCContractABICases, CupidCContractPublicationCases, unittest.TestCase
 ):
+    def test_prepared_sdk_verification_uses_the_reviewed_release_and_private_cohort(self):
+        root = Path("source checkout").resolve()
+        workspace = root / "toolchain/build/.sdk staging"
+        publication = workspace / "publication"
+        verifier = workspace / "bootstrap/stage-four/cupidbuild.elf"
+        release = root / "bootstrap/seeds/release.json"
+        report = {
+            "artifacts": [{"size": 100}, {"size": 42}],
+            "bootstrap": {"source_inputs": {"count": 141}}, "input_count": 126,
+        }
+        verification = {
+            "artifact_count": 2, "artifact_total_bytes": 142,
+            "bootstrap_source_input_count": 141, "input_count": 126,
+            "schema": "cupid.toolchain-manifest-verification.v1",
+        }
+        with mock.patch.object(cupidc_toolchain_contracts, "_run_clean", return_value=json.dumps(verification)) as run:
+            cupidc_toolchain_contracts._verify_prepared_sdk(root, publication, verifier, release, report)
+        self.assertEqual(run.call_args.args[1:3], (
+            verifier, ("verify-sdk", "--root", root, "--output", "toolchain/build/.sdk staging/publication",
+                       "--seed-release", "bootstrap/seeds/release.json"),
+        ))
+        self.assertTrue(run.call_args.kwargs["capture_stdout"])
+
+        for response, diagnostic in (
+            ("partial JSON", "invalid staged SDK report"),
+            (json.dumps({**verification, "input_count": 125}), "different staged SDK"),
+        ):
+            with (self.subTest(response=response),
+                  mock.patch.object(cupidc_toolchain_contracts, "_run_clean", return_value=response),
+                  self.assertRaisesRegex(cupidc_toolchain_contracts.ContractError, diagnostic)):
+                cupidc_toolchain_contracts._verify_prepared_sdk(root, publication, verifier, release, report)
+
     def test_active_manifest_matches_checked_runtime_profile_guards(self):
         import re
         from collections import Counter

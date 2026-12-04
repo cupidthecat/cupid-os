@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-04 — Verify the prepared SDK with CupidBuild
+
+The publisher now asks the rebuilt CupidBuild to verify the staged
+SDK directory before installing it. The verifier checks the reviewed
+Linux seed, the source snapshot and each published file. Python checks
+the verifier's report and still replaces the directory. Builds that
+allow older seed plans keep their existing verification path.
+
+Both hosts verified a complete 22-file SDK in a private directory and
+rejected a same-size change to the runtime ELF. Windows passes the
+repository-relative publication path with forward slashes, as the
+native verifier requires. The SDK publisher and syscall ABI suite
+passed 108 tests on each host.
+
+Cold builds on Windows and WSL completed all 85 stage comparisons and
+published 22 artifacts after CupidBuild verified the prepared directories.
+The artifacts matched the previous SDK byte for byte. Both Make verification
+targets passed with Python unavailable. The shared 51,617-byte manifest has SHA-256
+`70e434b9c0902b58fab6e0467d4b1420b8b0cff066e9b0cbf1d8560efbee4f12`.
+
 ## 2026-12-03 — Bundle SDK sources and check the runtime with CupidBuild
 
 CupidBuild writes the `CUPSRC1` bundle from the frozen sources. It checks
