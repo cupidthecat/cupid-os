@@ -13,7 +13,7 @@ For the build commands and seed release process, see [Toolchain Bootstrap](Toolc
 ```
 BIOS loads boot.asm at 0x7C00 (real mode, 16-bit)
     │
-    ├── Set up stack at 0x7C00
+    ├── Set up stack at 0x9000 and load stage 2 at 0x7E00
     ├── Read kernel chunks through the 0x10000 real-mode bounce buffer
     ├── Copy each chunk to its final 0x00100000+ address with unreal mode
     ├── Set 640x480x32bpp via Bochs VBE I/O ports (0x01CE/0x01CF)

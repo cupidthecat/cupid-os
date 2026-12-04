@@ -7,7 +7,7 @@ and run in ring 0.
 ## Start here
 
 - [Getting Started](Getting-Started): dependencies, building and running in QEMU.
-- [Real Hardware](Real-Hardware): BIOS/CSM boot and installation on physical disks.
+- [Real Hardware](Real-Hardware) covers disk preparation for BIOS boot experiments.
 - [Architecture](Architecture): boot sequence, memory, processes and the toolchain.
 
 On Ubuntu or Debian:
