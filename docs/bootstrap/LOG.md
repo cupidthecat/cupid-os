@@ -1,5 +1,12 @@
 # Bootstrapping log
 
+## 2026-12-04 — Add the kernel lock header to the mouse compile profile
+
+The prepared CupidBuild includes `kernel/smp/bkl.h` when it compiles the mouse driver.
+The mouse driver needs the lock declarations to share input with Doom on
+multiple CPUs. The Linux and Windows preparations captured the same 142
+source files and matched stages three and four on each host.
+
 ## 2026-12-04 — Verify the prepared SDK with CupidBuild
 
 The publisher now asks the rebuilt CupidBuild to verify the staged
