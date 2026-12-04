@@ -18,6 +18,7 @@
  *  - <inttypes.h> in nuked_opl3.h replaced with "../types.h".
  *  - Added typedef uint32_t uint_fast32_t (not in kernel types.h).
  *  - Added #define UINT64_C(c) (c##ULL) - <stdint.h> macro not in kernel types.h.
+ *  - Skip rate updates for key-off envelopes at the release floor.
  */
 
 /* Nuked OPL3
@@ -330,6 +331,15 @@ static void OPL3_EnvelopeCalc(opl3_slot *slot) {
     uint8_t reset = 0;
     slot->eg_out = slot->eg_rout + (slot->reg_tl << 2) + (slot->eg_ksl >> kslshift[slot->reg_ksl]) +
                    *slot->trem;
+
+    /* A released envelope already at the floor can only settle at 0x1ff. */
+    if (slot->eg_gen == envelope_gen_num_release && !slot->key &&
+        (slot->eg_rout & 0x1f8) == 0x1f8) {
+        slot->pg_reset = 0;
+        slot->eg_rout = 0x1ff;
+        return;
+    }
+
     if (slot->key && slot->eg_gen == envelope_gen_num_release) {
         reset = 1;
         reg_rate = slot->reg_ar;

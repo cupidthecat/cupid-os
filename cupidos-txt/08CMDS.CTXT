@@ -264,6 +264,7 @@ Media/runtime commands:
 - doom                run DOOM with auto-discovered Freedoom WAD
 - doom -iwad <path>   choose an IWAD manually
 - doom -nomouse       play with mouse input disabled
+- doom -timedemo demo1   replay the IWAD demo and report its frame rate
 
 If DOOM is silent, run audiotest sine to check the mixer on its own.
 

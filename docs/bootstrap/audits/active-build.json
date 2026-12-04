@@ -46963,55 +46963,55 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 176,
+              "line": 177,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 817,
+              "line": 827,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 825,
+              "line": 835,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 931,
+              "line": 941,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 961,
+              "line": 971,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 1104,
+              "line": 1114,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 1116,
+              "line": 1126,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 1139,
+              "line": 1149,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 1206,
+              "line": 1216,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
@@ -47041,7 +47041,7 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 66,
+              "line": 67,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT && !defined OPL_SIN"
             }
@@ -47058,25 +47058,25 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 917,
+              "line": 927,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_QUIRK_CHANNELSAMPLEDELAY"
             },
             {
               "directive": "if",
-              "line": 941,
+              "line": 951,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_QUIRK_CHANNELSAMPLEDELAY"
             },
             {
               "directive": "if",
-              "line": 950,
+              "line": 960,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_QUIRK_CHANNELSAMPLEDELAY"
             },
             {
               "directive": "if",
-              "line": 971,
+              "line": 981,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_QUIRK_CHANNELSAMPLEDELAY"
             }
@@ -57752,7 +57752,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45985
+      "occurrences": 45986
     },
     {
       "category": "control",
@@ -58185,7 +58185,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28523
+      "occurrences": 28524
     },
     {
       "category": "control",
@@ -60431,12 +60431,12 @@
           "text": "#else"
         },
         {
-          "line": 919,
+          "line": 929,
           "path": "kernel/audio/nuked_opl3.cc",
           "text": "#else"
         },
         {
-          "line": 933,
+          "line": 943,
           "path": "kernel/audio/nuked_opl3.cc",
           "text": "#else"
         }
@@ -61039,17 +61039,17 @@
       "category": "preprocessor",
       "examples": [
         {
-          "line": 66,
+          "line": 67,
           "path": "kernel/audio/nuked_opl3.cc",
           "text": "#if OPL_ENABLE_STEREOEXT && !defined OPL_SIN"
         },
         {
-          "line": 176,
+          "line": 177,
           "path": "kernel/audio/nuked_opl3.cc",
           "text": "#if OPL_ENABLE_STEREOEXT"
         },
         {
-          "line": 817,
+          "line": 827,
           "path": "kernel/audio/nuked_opl3.cc",
           "text": "#if OPL_ENABLE_STEREOEXT"
         }
@@ -67570,7 +67570,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "c1d282e95a3fb766c13f0f4635c31e2bee6cc97ea537d88c471e7c81dcc866ff",
+    "active_source_digest": "9080a8f446dea45b7e414ae10884e9927751b176344414518c9cdbdef1e4718e",
     "control_files": [
       {
         "path": "Makefile",
@@ -74445,12 +74445,12 @@
         "kernel/core/string.h"
       ],
       "language": "cupid_c",
-      "lines": 1268,
+      "lines": 1278,
       "origin": "tracked",
       "path": "kernel/audio/nuked_opl3.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "4d2d6d525735898d24c4d44ad149dfd8cfcd8b959fde0c1ec43b202c2386bfca"
+      "sha256": "d7a7a21b9a229fec225517500e3b5beb4cee832b71b1b13969c40052cf9b3057"
     },
     {
       "build_owners": [

@@ -1,5 +1,23 @@
 # Bootstrapping log
 
+## 2026-12-04 — Skip rate calculation for fully released OPL3 envelopes
+
+The Doom profile spent 79 of 90 samples in OPL3 synthesis. A key-off
+envelope at the release floor now settles without calculating another
+rate. The current sample still uses the original attenuation. An active
+key can still restart the attack.
+
+Five paired runs of the CupidC-built 441,000-frame fixture kept the same
+PCM checksum. Median host time dropped from 4.37 to 3.37 seconds. The
+envelope and PCM contract passed on Windows and WSL. Removing the key
+check made the instant-attack case fail.
+
+The paired probe disks matched before boot. Both hosts ran the
+four-CPU Doom interactive check and captured stereo AC97 output. The
+source build with the shell manual measures 9,529,268 bytes for the flat
+kernel and passes all sixteen artifact size checks.
+[Profile and runtime record](FREEDOOM-RUNTIME.md#opl3-envelope-cost)
+
 ## 2026-12-04 — Bring the build audit in line with the Windows SDK
 
 The Windows generation handoff added a clock assembly file, Windows

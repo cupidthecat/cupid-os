@@ -83,6 +83,41 @@ with SHA-256
 `f623278aa6a8fd629d4ac19d92a391b9a083f696b57101c897a92f4cbd1520f1`.
 The backends can capture different amounts of silence before and after the tone.
 
+## OPL3 envelope cost
+
+On WSL QEMU 10.2.1, 79 of 90 CPU samples during `demo1` were in OPL3
+synthesis. The envelope update accounted for 35 samples. Cupid OS now
+skips rate calculation once a key-off envelope has reached the release
+floor. It still updates attenuation for the current sample, settles the
+envelope at `0x1ff`, and clears the phase reset flag. A new key press
+takes the normal attack path.
+
+In five alternating runs of ten seconds of CupidC-built synthesis,
+median host time fell from 4.37 to 3.37 seconds. Both versions produced
+the same checksum across 441,000 stereo frames. The contract checks the
+release floor, the value below it, and an instant attack after a key
+press. Windows and WSL passed `python -m unittest tests.test_doom_opl3`.
+Allowing the shortcut on key press made the attack check fail.
+
+Windows and WSL built the same 200 MiB test disk. Both four-CPU guests
+ran `ls` through CupidC, opened the first Freedoom level, and returned to
+Terminal. Windows captured 2,935,933 AC97 frames and WSL captured
+3,149,963. Both recordings contain stereo audio at 44.1 kHz. The disk had
+SHA-256 `f5485a44b8a286f733d201ba06eee023e56813b5087ba7e7ec5cb6667ae0c7dd`.
+
+The WSL source build with the new `doom -timedemo demo1` help line also
+passed the four-CPU check. Its disk had SHA-256
+`5e34285b51c779b8fe525cf8dec40195c2c1b54933703a3577a8f945c26058a3`
+and captured 3,410,327 stereo AC97 frames.
+
+For the legacy comparison, GCC 15.2.0 built `0333208e` with the original
+Makefile. The four-CPU legacy guest stopped with an invalid opcode, so
+the comparison uses one CPU on WSL QEMU 10.2.1 with the WAV backend.
+Both 200 MiB disks contain the pinned Freedoom 1 IWAD. The legacy run
+reached graphics in 20.26 seconds, finished 7,117 game ticks in 99.31
+host seconds, and returned to Terminal. The guest reported 3,476 real
+ticks, which gives 71.66 fps at 35 ticks per second.
+
 ## Check saves across boots
 
 Run this on an image with the pinned Freedoom WAD.
