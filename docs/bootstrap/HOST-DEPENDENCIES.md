@@ -11,6 +11,8 @@ tools compile, assemble, link and publish the OS disk. CupidBuild bundles
 the SDK sources, builds and runs the hosted runtime check and verifies
 the published SDK on both hosts. Python coordinates SDK publication.
 GCC, Clang, NASM and GNU binutils serve as optional comparison tools.
+On Windows, the runner translates paths in one WSL request before it starts
+each checked Linux tool. Native Windows recipes run directly.
 
 Inside Cupid OS, the editable projects build the guest tools, user
 programs, kernel and disks. The host prepares the first work disk.

@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-04 — Batch Windows paths for the Linux tools
+
+The Windows bootstrap runner now translates the executable, working directory
+and host arguments in one WSL call. It sends each distinct path once, keeps
+argument order and retries once if WSL exits without a result or diagnostic.
+An invalid translation stops before the checked tool starts.
+
+Three earlier cold SDK attempts stopped when separate `wslpath` processes
+returned no usable translation. In a ten-path replay, the median fell from
+3.52 seconds to 0.30 seconds over five runs. A checked CupidDis run opened a
+file with spaces and Unicode in its path. The runner suite passed 20 tests
+on Windows and 18 on WSL, with two Windows-only tests skipped there.
+
 ## 2026-12-04 — Send USB and PS/2 mouse input to Doom
 
 The mouse driver captures relative movement before clipping the desktop

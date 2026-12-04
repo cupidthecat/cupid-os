@@ -553,6 +553,14 @@ WSL_PRIVATE_RUN_SCRIPT = (
     'shift 2; "$probe" "$@"'
 )
 
+WSL_PATH_BATCH_SCRIPT = r"""for source do
+    if ! translated=$(wslpath -a "$source") || [ -z "$translated" ]; then
+        printf 'WSL could not translate %s\n' "$source" >&2
+        exit 1
+    fi
+    printf '%s\000' "$translated"
+done"""
+
 
 @dataclass(frozen=True)
 class Stage:
@@ -635,12 +643,43 @@ class ToolRunner:
             )
         return result.stdout.strip()
 
-    def _wsl_argument(self, argument: str | Path) -> str:
+    @staticmethod
+    def _wsl_host_path(argument: str | Path) -> Path | None:
         if isinstance(argument, Path):
-            return self._wsl_path(argument)
+            return argument
         if re.match(r"^[A-Za-z]:[\\/]", argument):
-            return self._wsl_path(Path(argument))
-        return argument
+            return Path(argument)
+        return None
+
+    def _wsl_argument(self, argument: str | Path) -> str:
+        path = self._wsl_host_path(argument)
+        return self._wsl_path(path) if path is not None else str(argument)
+
+    def _wsl_invocation(
+        self, executable: Path, arguments: Sequence[str | Path], timeout: int,
+    ) -> tuple[str, str, list[str]]:
+        invocation = (self.working_directory, executable, *arguments)
+        host_paths = [self._wsl_host_path(argument) for argument in invocation]
+        resolved = [path.resolve() if path is not None else None for path in host_paths]
+        unique = tuple(dict.fromkeys(path for path in resolved if path is not None))
+        command = [self._wsl_command(), "-e", "sh", "-c", WSL_PATH_BATCH_SCRIPT,
+                   "sh", *(str(path) for path in unique)]
+        result = subprocess.run(command, encoding="utf-8", capture_output=True, timeout=timeout)
+        if result.returncode != 0 and not result.stdout and not result.stderr:
+            result = subprocess.run(command, encoding="utf-8", capture_output=True, timeout=timeout)
+        if result.returncode != 0:
+            detail = result.stderr.strip() or f"wsl.exe exited with status {result.returncode}"
+            raise BootstrapError(f"WSL could not translate checked tool paths: {detail}")
+        translated = result.stdout.split("\0")
+        if (len(translated) != len(unique) + 1 or translated[-1] != "" or
+                any(not path.startswith("/") for path in translated[:-1])):
+            raise BootstrapError("WSL returned an incomplete checked tool path list")
+        linux_paths = dict(zip(unique, translated[:-1], strict=True))
+        working_directory, tool, *linux_arguments = [
+            linux_paths[path] if path is not None else str(argument)
+            for argument, path in zip(invocation, resolved)
+        ]
+        return working_directory, tool, linux_arguments
 
     @staticmethod
     def _read_executable_signature(executable: Path) -> bytes:
@@ -681,13 +720,9 @@ class ToolRunner:
             )
         if os.name == "nt" and is_linux_elf:
             wsl_command = self._wsl_command()
-            linux_executable = self._wsl_path(executable)
-            linux_working_directory = self._wsl_path(
-                self.working_directory
+            linux_working_directory, linux_executable, linux_arguments = self._wsl_invocation(
+                executable, arguments, timeout,
             )
-            linux_arguments = [
-                self._wsl_argument(argument) for argument in arguments
-            ]
             return subprocess.run(
                 [
                     wsl_command,

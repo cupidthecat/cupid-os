@@ -594,6 +594,45 @@ class BootstrapSeedRunnerCases:
         self.assertEqual(stdout.getvalue(), "tool stdout\n")
         self.assertEqual(stderr.getvalue(), "tool stderr\n")
 
+    def test_wsl_batch_preserves_order_and_translates_each_host_path_once(self):
+        runner = ToolRunner(REPO_ROOT)
+        executable = REPO_ROOT / "tool.elf"
+        source = REPO_ROOT / "caf\u00e9 with spaces.cc"
+        result = subprocess.CompletedProcess([], 0, "/work\0/tool\0/caf\u00e9 with spaces.cc\0", "")
+        with (mock.patch.object(ToolRunner, "_wsl_command", return_value="wsl"),
+              mock.patch.object(subprocess, "run", return_value=result) as run):
+            self.assertEqual(
+                runner._wsl_invocation(executable, ("-I", "/guest", source, source), 30),
+                ("/work", "/tool", ["-I", "/guest", "/caf\u00e9 with spaces.cc", "/caf\u00e9 with spaces.cc"]),
+            )
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0][6:], [str(path.resolve()) for path in
+                                                    (REPO_ROOT, executable, source)])
+        self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
+
+    def test_wsl_batch_retries_only_a_silent_startup_failure(self):
+        runner = ToolRunner(REPO_ROOT)
+        executable = REPO_ROOT / "tool.elf"
+        silent = subprocess.CompletedProcess([], 1, "", "")
+        success = subprocess.CompletedProcess([], 0, "/work\0/tool\0", "")
+        with (mock.patch.object(ToolRunner, "_wsl_command", return_value="wsl"),
+              mock.patch.object(subprocess, "run", side_effect=(silent, success)) as run):
+            self.assertEqual(runner._wsl_invocation(executable, (), 30), ("/work", "/tool", []))
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+
+        for result, error in (
+            (subprocess.CompletedProcess([], 1, "", "invalid source"), "invalid source"),
+            (subprocess.CompletedProcess([], 0, "/work\0", ""), "incomplete"),
+            (subprocess.CompletedProcess([], 0, "/work\0relative-tool\0", ""), "incomplete"),
+        ):
+            with (self.subTest(result=result),
+                  mock.patch.object(ToolRunner, "_wsl_command", return_value="wsl"),
+                  mock.patch.object(subprocess, "run", return_value=result) as run,
+                  self.assertRaisesRegex(BootstrapError, error)):
+                runner._wsl_invocation(executable, (), 30)
+            self.assertEqual(run.call_count, 1)
+
     def test_wsl_path_preserves_utf8_with_a_non_utf8_host_default(self):
         expected = "/mnt/c/caf\u00e9-\u65e5\u672c\u8a9e-\U0001f600"
 

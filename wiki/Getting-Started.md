@@ -68,6 +68,7 @@ normal OS build passed the exact artifact checks and a four-CPU boot. Run
 `make bootstrap-windows-from-seed`; a successful proof publishes under
 `build/bootstrap/checked-windows-seed`. Python still coordinates this path,
 and the remaining Linux-seed contract work on Windows still uses WSL.
+The runner sends the host paths together before starting each Linux tool.
 Install LLVM only for the explicit native
 Toolchain contracts and native Windows comparison targets:
 
