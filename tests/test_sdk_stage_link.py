@@ -1,23 +1,25 @@
-"""Check private SDK compilation and compare links with a complete reference stage."""
+"""Check the private SDK worker against the reference bundle, objects and programs."""
 
 import hashlib
 import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 import unittest
 
-from tools.bootstrap_toolchain import _validate_i386_relocatable, _validate_static_i386_elf
+from tools.bootstrap_toolchain import ToolRunner, _validate_i386_relocatable, _validate_static_i386_elf
 from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES,
     KERNEL_LANG_SOURCES, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY,
-    _snapshot_contract_inputs, _write_contract_bundle,
+    _build_sdk_source_bundle, _snapshot_contract_inputs, _write_contract_bundle,
 )
 
 
 WORKER = os.environ.get("CUPID_SDK_LINK_WORKER")
+RUNTIME_WORKER = os.environ.get("CUPID_SDK_RUNTIME_WORKER")
 BOOTSTRAP_STAGE = os.environ.get("CUPID_SDK_LINK_BOOTSTRAP_STAGE")
 REFERENCE_STAGE = os.environ.get("CUPID_SDK_LINK_REFERENCE_STAGE")
 LINKER = "cupidld.exe" if os.name == "nt" else "cupidld.elf"
@@ -57,6 +59,159 @@ class SdkStagePlanTests(unittest.TestCase):
             gnu = "1" if source in GNU_CONTRACT_SOURCES else "0"
             expected.append((role, "/" + source, include, str(seconds * 1000), gnu))
         self.assertCountEqual(rows, expected)
+
+
+@unittest.skipUnless(RUNTIME_WORKER, "requires an i386 Linux SDK worker")
+class SdkBundleWorkerTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cupid SDK bundle ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.worker = Path(RUNTIME_WORKER).resolve()
+        self.source = self.root / "source"
+        nested = self.source / "contract headers"
+        nested.mkdir(parents=True)
+        self.empty = nested / "empty.h"
+        self.payload = self.source / "data.h"
+        self.empty.write_bytes(b"")
+        self.payload.write_bytes(bytes(range(256)) * 300)
+        self.snapshot = _snapshot_contract_inputs(self.source, (self.payload, self.empty))
+        self.request = self.root / "sdk-contracts.request"
+        self.bundle, self.digest = _build_sdk_source_bundle(self.root, self.worker, self.snapshot)
+        self.previous = self.bundle.read_bytes(), self.bundle.stat().st_mtime_ns
+
+    def run_worker(self, digest=None):
+        if digest is None:
+            digest = hashlib.sha256(self.request.read_bytes()).hexdigest()
+        return ToolRunner(self.root).run(self.worker, ("bundle", self.root, digest), 120)
+
+    def assert_bundle_preserved(self):
+        self.assertEqual((self.bundle.read_bytes(), self.bundle.stat().st_mtime_ns), self.previous)
+
+    def test_matches_the_legacy_bundle_for_nested_empty_and_multichunk_sources(self):
+        expected, digest = _write_contract_bundle(self.source, self.root / "legacy", self.snapshot)
+        self.assertEqual(self.bundle.read_bytes(), expected.read_bytes())
+        self.assertEqual(self.digest, digest)
+        result = self.run_worker()
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, self.digest + "\n", ""))
+        self.assert_bundle_preserved()
+        self.assertCountEqual(self.root.iterdir(), (self.source, self.request, self.bundle, expected))
+
+    def test_same_size_content_drift_and_missing_source_keep_the_previous_bundle(self):
+        original = self.payload.read_bytes()
+        self.payload.write_bytes(b"X" + original[1:])
+        result = self.run_worker()
+        self.assertIn("cannot capture expected input data.h", result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_bundle_preserved()
+        self.payload.unlink()
+        result = self.run_worker()
+        self.assertIn("cannot capture expected input data.h", result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_bundle_preserved()
+        self.payload.write_bytes(original)
+        result = self.run_worker()
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, self.digest + "\n", ""))
+        self.assert_bundle_preserved()
+
+    def test_rejects_a_replaced_request_before_using_it(self):
+        digest = hashlib.sha256(self.request.read_bytes()).hexdigest()
+        replacement = {self.payload.name: self.snapshot[self.payload.name]}
+        self.request.unlink()
+        _build_sdk_source_bundle(self.root, self.worker, replacement)
+        self.previous = self.bundle.read_bytes(), self.bundle.stat().st_mtime_ns
+        result = self.run_worker(digest)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("frozen source bundle request digest changed", result.stderr)
+        self.assert_bundle_preserved()
+
+    def test_malformed_request_keeps_the_previous_bundle(self):
+        original = self.request.read_bytes()
+        first_path_size = struct.unpack_from("<I", original, 12)[0]
+        first_row_end = 12 + 4 + first_path_size + 4 + 4 + 32
+        for request, diagnostic in (
+            (original + b"extra", "request has trailing input"),
+            (original[:first_row_end] + original[12:first_row_end], "must be sorted and unique"),
+            (original[:12] + struct.pack("<I", 2) + b".." + original[16 + first_path_size:],
+             "invalid source path or digest"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                self.request.write_bytes(request)
+                result = self.run_worker()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stderr)
+                self.assert_bundle_preserved()
+
+    @unittest.skipIf(os.name == "nt", "Windows may restrict symlink creation")
+    def test_rejects_a_symlinked_source_directory_even_with_matching_bytes(self):
+        original = self.empty.parent
+        moved = self.root / "external"
+        original.rename(moved)
+        original.symlink_to(moved, target_is_directory=True)
+        result = self.run_worker()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot capture expected input contract headers/empty.h", result.stderr)
+        self.assert_bundle_preserved()
+
+
+@unittest.skipUnless(RUNTIME_WORKER and REFERENCE_STAGE,
+                     "requires an i386 Linux SDK worker and a reference stage")
+class SdkRuntimeWorkerTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cupid SDK runtime ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.contracts = self.root / "contract stage"
+        self.contracts.mkdir()
+        self.runtime = self.contracts / "cupidc-runtime-contract.elf"
+        shutil.copyfile(Path(REFERENCE_STAGE) / self.runtime.name, self.runtime)
+        self.output = self.root / "runtime-contract.txt"
+        self.missing = self.root / "missing.txt"
+
+    def run_worker(self, digest=None):
+        if digest is None:
+            digest = hashlib.sha256(self.runtime.read_bytes()).hexdigest()
+        return ToolRunner(self.root).run(
+            Path(RUNTIME_WORKER).resolve(),
+            ("runtime", self.root, self.contracts.name, digest), 120,
+        )
+
+    def test_checks_the_actual_runtime_and_retains_no_transaction_files(self):
+        result = self.run_worker()
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual(self.output.read_bytes(), b"ok -12 0000002A\n")
+        self.assertFalse(self.missing.exists())
+        self.assertCountEqual(self.contracts.iterdir(), (self.runtime,))
+        self.assertCountEqual(self.root.iterdir(), (self.contracts, self.output))
+
+    def test_rejects_digest_drift_before_the_runtime_can_write(self):
+        result = self.run_worker("0" * 64)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("staged runtime digest changed", result.stderr)
+        self.assertFalse(self.output.exists())
+        self.assertCountEqual(self.contracts.iterdir(), (self.runtime,))
+
+    def test_rejects_different_stdout_at_the_correct_digest(self):
+        data = self.runtime.read_bytes()
+        self.assertEqual(data.count(b"runtime-ok\n\0"), 1)
+        self.runtime.write_bytes(data.replace(b"runtime-ok\n\0", b"runtime-no\n\0"))
+        result = self.run_worker()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("runtime output differs from the contract", result.stderr)
+        self.assertEqual(self.output.read_bytes(), b"ok -12 0000002A\n")
+        self.assertCountEqual(self.contracts.iterdir(), (self.runtime,))
+
+    def test_rejects_present_runtime_fixtures_without_overwriting_them(self):
+        for path in (self.missing, self.output):
+            with self.subTest(path=path.name):
+                path.write_bytes(b"existing fixture")
+                result = self.run_worker()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("fixture must be absent", result.stderr)
+                self.assertEqual(path.read_bytes(), b"existing fixture")
+                self.assertCountEqual(self.contracts.iterdir(), (self.runtime,))
+                path.unlink()
 
 
 @unittest.skipUnless(WORKER and BOOTSTRAP_STAGE and REFERENCE_STAGE,

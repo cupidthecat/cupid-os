@@ -15,8 +15,9 @@ make -C user
 ```
 
 GNU Make schedules the build graph. CupidBuild owns 455 of its 456 steps.
-It publishes the disk, builds the hosted SDK contracts and verifies
-the published SDK. Python coordinates SDK publication.
+It publishes the OS disk. For the hosted SDK, it bundles the contract
+sources, builds the contracts, runs the runtime check and verifies the
+published SDK. Python coordinates SDK publication.
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 
 The [toolchain reference](Cupid-Toolchain-Reference) shows how to compile,

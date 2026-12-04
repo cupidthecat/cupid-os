@@ -1,4 +1,4 @@
-/* Private compile and link worker for a hosted SDK contract stage. */
+/* Private worker for the hosted SDK contract stages. */
 #include "contract_parse_internal.h"
 #include "cupidbuild.h"
 #include "cupidbuild_host.h"
@@ -11,6 +11,12 @@
 #define SDK_IMAGE_BYTES 67108864u
 #define SDK_LINK_TIMEOUT 360000u
 #define SDK_LINK_DEPENDENCIES 11u
+#define SDK_BUNDLE_INPUTS 512u
+#define SDK_BUNDLE_PATH_BYTES 4094u
+#define SDK_BUNDLE_HEADER_BYTES 12u
+/* Request rows hold a length-prefixed path, a size, and a length-prefixed SHA-256. */
+#define SDK_BUNDLE_REQUEST_BYTES \
+    (SDK_BUNDLE_HEADER_BYTES + SDK_BUNDLE_INPUTS * (SDK_BUNDLE_PATH_BYTES + 44u))
 
 /* Tool indexes use the checked seed artifact order. */
 enum {
@@ -159,6 +165,307 @@ static int sdk_snapshot_matches_digest(const cupidbuild_host_snapshot_t *snapsho
     }
     return 1;
 }
+
+typedef struct {
+    cupidbuild_host_transaction_t *transaction;
+    uint64_t offset;
+} sdk_bundle_writer_t;
+
+static void sdk_bundle_put_u32(unsigned char *bytes, uint32_t value) {
+    bytes[0] = (unsigned char)value;
+    bytes[1] = (unsigned char)(value >> 8u);
+    bytes[2] = (unsigned char)(value >> 16u);
+    bytes[3] = (unsigned char)(value >> 24u);
+}
+
+static int sdk_bundle_write(sdk_bundle_writer_t *writer, const unsigned char *bytes, size_t size) {
+    if (!cupidbuild_host_candidate_store_write(writer->transaction, writer->offset, bytes, size)) {
+        return 0;
+    }
+    writer->offset += size;
+    return 1;
+}
+
+static int sdk_bundle_copy_source(void *context, uint64_t offset, const unsigned char *bytes,
+                                  size_t size) {
+    const sdk_bundle_writer_t *writer = (const sdk_bundle_writer_t *)context;
+    return cupidbuild_host_candidate_store_write(writer->transaction, writer->offset + offset,
+                                                 bytes, size);
+}
+
+static int sdk_bundle_read_row(error_context_t *error, binary_reader_t *reader, byte_slice_t *path,
+                               uint32_t *size, byte_slice_t *sha256) {
+    return cupid_contract_binary_read_slice(error, reader, path) &&
+           cupid_contract_binary_read_u32(error, reader, size) &&
+           cupid_contract_binary_read_slice(error, reader, sha256);
+}
+
+static int sdk_bundle_measure(binary_reader_t reader, uint32_t count, uint32_t *extent,
+                              error_context_t *error) {
+    char previous[SDK_BUNDLE_PATH_BYTES + 1u] = "";
+    char logical[sizeof(previous)];
+    uint32_t index;
+    uint32_t total = SDK_BUNDLE_HEADER_BYTES;
+    for (index = 0u; index < count; index++) {
+        byte_slice_t path;
+        byte_slice_t sha256;
+        uint32_t size;
+        size_t position;
+        if (!sdk_bundle_read_row(error, &reader, &path, &size, &sha256)) {
+            return 0;
+        }
+        if (sha256.size != 32u || path.size > SDK_BUNDLE_PATH_BYTES ||
+            !cupid_contract_logical_path_valid(path.bytes, path.size)) {
+            return cupid_contract_set_error(error, "invalid source path or digest");
+        }
+        for (position = 0u; position < path.size; position++) {
+            unsigned char byte = path.bytes[position];
+            if (byte < 32u || byte >= 127u || byte == (unsigned char)':') {
+                return cupid_contract_set_error(error, "invalid source path character");
+            }
+        }
+        (void)memcpy(logical, path.bytes, path.size);
+        logical[path.size] = '\0';
+        if (strcmp(previous, logical) >= 0) {
+            return cupid_contract_set_error(error, "source paths must be sorted and unique");
+        }
+        (void)memcpy(previous, logical, path.size + 1u);
+        if (9u + path.size > SDK_IMAGE_BYTES - total ||
+            size > SDK_IMAGE_BYTES - total - 9u - path.size) {
+            return cupid_contract_set_error(error, "source bundle exceeds its byte limit");
+        }
+        total += 9u + (uint32_t)path.size + size;
+    }
+    if (reader.position != reader.size) {
+        return cupid_contract_set_error(error, "source bundle request has trailing input");
+    }
+    *extent = total;
+    return 1;
+}
+
+static int sdk_bundle_capture_sources(binary_reader_t *reader, uint32_t count,
+                                      cupidbuild_host_observer_t *observer,
+                                      sdk_bundle_writer_t *writer, error_context_t *error) {
+    unsigned char header[SDK_BUNDLE_HEADER_BYTES] = "CUPSRC1\n";
+    unsigned char row[9u];
+    char observed_path[sizeof("source/") + SDK_BUNDLE_PATH_BYTES] = "source/";
+    uint32_t index;
+    sdk_bundle_put_u32(header + 8u, count);
+    if (!sdk_bundle_write(writer, header, sizeof(header))) {
+        return 0;
+    }
+    row[8] = '/';
+    for (index = 0u; index < count; index++) {
+        byte_slice_t path;
+        byte_slice_t sha256;
+        uint32_t size;
+        cupidbuild_host_stream_observation_t observed;
+        char *logical = observed_path + sizeof("source/") - 1u;
+        if (!sdk_bundle_read_row(error, reader, &path, &size, &sha256)) {
+            return 0;
+        }
+        (void)memcpy(logical, path.bytes, path.size);
+        logical[path.size] = '\0';
+        sdk_bundle_put_u32(row, (uint32_t)path.size + 1u);
+        sdk_bundle_put_u32(row + 4u, size);
+        if (!sdk_bundle_write(writer, row, sizeof(row)) ||
+            !sdk_bundle_write(writer, path.bytes, path.size)) {
+            return 0;
+        }
+        if (!cupidbuild_host_observer_file_stream(observer, observed_path, size,
+                                                  sdk_bundle_copy_source, writer, &observed) ||
+            observed.size != size || memcmp(observed.sha256, sha256.bytes, sha256.size) != 0) {
+            fprintf(stderr, "SDK source bundle: cannot capture expected input %s\n", logical);
+            return 0;
+        }
+        writer->offset += size;
+    }
+    return 1;
+}
+
+static int sdk_make_source_bundle(const char *root, const char *request_digest) {
+    char request_path[SDK_PATH_BYTES];
+    char message[128] = "";
+    error_context_t error = {message, sizeof(message), 0};
+    cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_observer_t *observer = NULL;
+    cupidbuild_host_snapshot_t request;
+    cupidbuild_host_snapshot_t candidate;
+    sdk_bundle_writer_t writer;
+    binary_reader_t reader;
+    const char *frozen;
+    unsigned char *bytes = NULL;
+    size_t size = 0u;
+    uint32_t count;
+    uint32_t extent;
+    int changed = 0;
+    int ok = 0;
+    int transaction_closed;
+    int observer_closed;
+    size_t index;
+    if (!sdk_path(request_path, sizeof(request_path), root, "sdk-contracts.request") ||
+        !cupidbuild_host_publication_transaction_open_bounded(root, "sdk-contracts.cupsrc",
+                                                              SDK_IMAGE_BYTES, &transaction) ||
+        !cupidbuild_host_freeze_input_bounded(transaction, request_path, "sources.request",
+                                              SDK_BUNDLE_REQUEST_BYTES, &frozen, &request)) {
+        goto done;
+    }
+    if (!sdk_snapshot_matches_digest(&request, request_digest)) {
+        (void)cupid_contract_set_error(&error, "frozen source bundle request digest changed");
+        goto done;
+    }
+    bytes = cupidbuild_host_read_frozen_input(transaction, frozen, SDK_BUNDLE_REQUEST_BYTES, &size);
+    if (bytes == NULL || size < SDK_BUNDLE_HEADER_BYTES || memcmp(bytes, "CUPSRQ1\n", 8u) != 0) {
+        (void)cupid_contract_set_error(&error, "invalid source bundle request header");
+        goto done;
+    }
+    reader.bytes = bytes;
+    reader.size = size;
+    reader.position = 8u;
+    if (!cupid_contract_binary_read_u32(&error, &reader, &count) ||
+        count == 0u || count > SDK_BUNDLE_INPUTS) {
+        (void)cupid_contract_set_error(&error, "source bundle input count is out of range");
+        goto done;
+    }
+    if (!sdk_bundle_measure(reader, count, &extent, &error) ||
+        !cupidbuild_host_candidate_store_open(transaction, extent) ||
+        !cupidbuild_host_observer_open(root, &observer)) {
+        goto done;
+    }
+    writer.transaction = transaction;
+    writer.offset = 0u;
+    ok = sdk_bundle_capture_sources(&reader, count, observer, &writer, &error) &&
+         writer.offset == extent &&
+         cupidbuild_host_transaction_borrow_observer(transaction, observer) &&
+         cupidbuild_host_candidate_store_finish(transaction, &candidate) &&
+         cupidbuild_host_require_candidate(transaction, &candidate) &&
+         cupidbuild_host_publish_if_changed(transaction, &changed);
+done:
+    if (!ok) {
+        fprintf(stderr, "SDK source bundle: %s\n",
+                error.has_error ? message : cupidbuild_host_error(transaction));
+    }
+    free(bytes);
+    transaction_closed = cupidbuild_host_transaction_close(transaction);
+    observer_closed = cupidbuild_host_observer_close(observer);
+    if (!transaction_closed || !observer_closed) {
+        fprintf(stderr, "SDK source bundle: cleanup failed\n");
+        return 0;
+    }
+    if (!ok) {
+        return 0;
+    }
+    for (index = 0u; index < sizeof(candidate.sha256); index++) {
+        if (printf("%02x", (unsigned int)candidate.sha256[index]) < 0) {
+            return 0;
+        }
+    }
+    return putchar('\n') != EOF && fflush(stdout) == 0;
+}
+
+#if !defined(_WIN32)
+static int sdk_check_runtime(const char *root, const char *contracts, const char *digest) {
+    static const char expected_stdout[] = "printf-ok 7\nputs-ok\nfputs-ok\nruntime-ok\n";
+    static const char expected_file[] = "ok -12 0000002A\n";
+    static const char output_name[] = "runtime-contract.txt";
+    static const char missing_name[] = "missing.txt";
+    char program[SDK_PATH_BYTES];
+    char anchor[SDK_PATH_BYTES];
+    char output[SDK_PATH_BYTES];
+    char missing[SDK_PATH_BYTES];
+    cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_observer_t *observer = NULL;
+    cupidbuild_host_observer_t *output_observer = NULL;
+    cupidbuild_host_entry_kind_t kind;
+    cupidbuild_host_snapshot_t tool_snapshot;
+    cupidbuild_host_snapshot_t stdout_snapshot;
+    const char *tool;
+    const char *arguments[3];
+    unsigned char *bytes = NULL;
+    unsigned char *stdout_bytes = NULL;
+    unsigned char *file_bytes = NULL;
+    uint64_t file_size = 0u;
+    size_t size = 0u;
+    int written = snprintf(program, sizeof(program), "%s/%s/cupidc-runtime-contract.elf", root, contracts);
+    const char *error = "cannot prepare the checked runtime invocation";
+    int ok = 0;
+    int observer_closed;
+    int output_observer_closed;
+    int transaction_closed;
+    if (written <= 0 || (size_t)written >= sizeof(program) ||
+        !sdk_path(anchor, sizeof(anchor), contracts, "runtime.check") ||
+        !sdk_path(output, sizeof(output), root, output_name) ||
+        !sdk_path(missing, sizeof(missing), root, missing_name) ||
+        !cupidbuild_host_publication_transaction_open_bounded(root, anchor, 64u, &transaction) ||
+        !cupidbuild_host_freeze_input(transaction, program, "runtime.elf", &tool, &tool_snapshot) ||
+        !cupidbuild_host_observer_open(root, &observer)) {
+        goto done;
+    }
+    error = "the missing-file fixture must be absent";
+    if (!cupidbuild_host_observer_source_path_kind(observer, missing_name, &kind)) {
+        error = cupidbuild_host_observer_error(observer);
+        goto done;
+    }
+    if (kind != CUPIDBUILD_ENTRY_NONE) {
+        goto done;
+    }
+    error = "the runtime output fixture must be absent";
+    if (!cupidbuild_host_source_missing(output)) {
+        goto done;
+    }
+    error = "the staged runtime digest changed";
+    if (!sdk_snapshot_matches_digest(&tool_snapshot, digest)) {
+        goto done;
+    }
+    error = "invalid staged i386 runtime executable";
+    bytes = cupidbuild_host_read_frozen_input(transaction, tool, SDK_IMAGE_BYTES, &size);
+    if (!cupidbuild_validate_seed_image_bytes(bytes, size, CUPIDBUILD_SEED_ELF32, 0u, 1, 0) ||
+        !cupidbuild_host_make_input_executable(transaction, tool)) {
+        goto done;
+    }
+    /* Give the runtime an ordinary file in the caller's private workspace. */
+    arguments[0] = output;
+    arguments[1] = missing;
+    arguments[2] = NULL;
+    error = "the runtime invocation did not complete cleanly";
+    if (!cupidbuild_host_observer_require_source_unchanged(observer) ||
+        !cupidbuild_host_require_publication_boundary(transaction) ||
+        cupidbuild_host_run_to_private_output(transaction, tool, arguments, 60000u) != 0 ||
+        !cupidbuild_host_capture_private_output(transaction, &stdout_snapshot, &stdout_bytes)) {
+        goto done;
+    }
+    error = "the runtime output differs from the contract";
+    if (stdout_snapshot.size != sizeof(expected_stdout) - 1u ||
+        memcmp(stdout_bytes, expected_stdout, sizeof(expected_stdout) - 1u) != 0 ||
+        !cupidbuild_host_observer_open(root, &output_observer) ||
+        !cupidbuild_host_observer_file(output_observer, output_name, sizeof(expected_file) - 1u,
+                                      &file_bytes, &file_size) ||
+        file_size != sizeof(expected_file) - 1u ||
+        memcmp(file_bytes, expected_file, sizeof(expected_file) - 1u) != 0) {
+        goto done;
+    }
+    error = "the runtime invocation changed its checked boundary";
+    ok = cupidbuild_host_observer_require_source_unchanged(observer) &&
+         cupidbuild_host_observer_require_unchanged(output_observer) &&
+         cupidbuild_host_require_private_output(transaction, &stdout_snapshot) &&
+         cupidbuild_host_require_publication_boundary(transaction);
+done:
+    free(file_bytes);
+    free(stdout_bytes);
+    free(bytes);
+    if (!ok) {
+        fprintf(stderr, "SDK runtime check: %s (%s)\n", error, cupidbuild_host_error(transaction));
+    }
+    output_observer_closed = cupidbuild_host_observer_close(output_observer);
+    observer_closed = cupidbuild_host_observer_close(observer);
+    transaction_closed = cupidbuild_host_transaction_close(transaction);
+    if (!output_observer_closed || !observer_closed || !transaction_closed) {
+        fprintf(stderr, "SDK runtime check: cannot close the checked invocation\n");
+        return 0;
+    }
+    return ok;
+}
+#endif
 
 static int sdk_compile_contract(const char *root, const char *stage, const char *contracts,
                                 const char *bundle, const char *digest,
@@ -330,6 +637,21 @@ done:
 
 int main(int argc, char **argv) {
     const sdk_contract_link_t *plan;
+    if (argc == 4 && strcmp(argv[1], "bundle") == 0) {
+        return sdk_make_source_bundle(argv[2], argv[3]) ? 0 : 1;
+    }
+    if (argc == 5 && strcmp(argv[1], "runtime") == 0) {
+        if (!sdk_relative_path_valid(argv[3])) {
+            fprintf(stderr, "SDK runtime check: invalid relative stage directory\n");
+            return 2;
+        }
+#if defined(_WIN32)
+        fprintf(stderr, "SDK runtime check requires the Linux i386 worker\n");
+        return 2;
+#else
+        return sdk_check_runtime(argv[2], argv[3], argv[4]) ? 0 : 1;
+#endif
+    }
     if (argc == 8 && strcmp(argv[1], "compile") == 0) {
         const sdk_contract_compile_t *compile = sdk_find_compile(argv[7]);
         if (compile == NULL || !sdk_relative_path_valid(argv[3]) ||
@@ -341,7 +663,9 @@ int main(int argc, char **argv) {
     }
     if (argc != 5) {
         fprintf(stderr, "usage: sdk-stage-link ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY ROLE\n"
-                        "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n");
+                        "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n"
+                        "       sdk-stage-link bundle ROOT SHA256\n"
+                        "       sdk-stage-link runtime ROOT CONTRACT-DIRECTORY SHA256\n");
         return 2;
     }
     if (!sdk_relative_path_valid(argv[2]) || !sdk_relative_path_valid(argv[3])) {

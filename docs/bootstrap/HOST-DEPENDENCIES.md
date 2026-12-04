@@ -7,8 +7,9 @@ publisher to stage the ISO and selected WADs. WADs named in
 ## Current build
 
 GNU Make schedules the hosted build on Windows and Linux. Checked Cupid
-tools compile, assemble, link and publish the OS disk. CupidBuild also
-verifies the hosted SDK on both hosts. Python coordinates SDK publication.
+tools compile, assemble, link and publish the OS disk. CupidBuild bundles
+the SDK sources, builds and runs the hosted runtime check and verifies
+the published SDK on both hosts. Python coordinates SDK publication.
 GCC, Clang, NASM and GNU binutils serve as optional comparison tools.
 
 Inside Cupid OS, the editable projects build the guest tools, user

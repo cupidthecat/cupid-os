@@ -745,7 +745,9 @@ def _run_clean(
     arguments: Sequence[str | Path],
     label: str,
     timeout: int,
-) -> None:
+    *,
+    capture_stdout: bool = False,
+) -> str:
     try:
         result = runner.run(executable, arguments, timeout)
     except (BootstrapError, OSError) as error:
@@ -754,12 +756,13 @@ def _run_clean(
         raise ContractError(
             f"{label} timed out after {timeout} seconds"
         ) from error
-    if result.returncode != 0 or result.stdout or result.stderr:
+    if result.returncode != 0 or (result.stdout and not capture_stdout) or result.stderr:
         detail = result.stderr.strip() or result.stdout.strip()
         suffix = f": {detail}" if detail else ""
         raise ContractError(
             f"{label} failed with status {result.returncode}{suffix}"
         )
+    return result.stdout
 
 
 def _compile_include_arguments(logical_source: str) -> tuple[str, ...]:
@@ -874,6 +877,29 @@ def _write_contract_bundle(
     with output.open("xb") as destination:
         destination.write(payload)
     return output, hashlib.sha256(payload).hexdigest()
+
+
+def _build_sdk_source_bundle(
+    workspace: Path, worker: Path, snapshot: dict[str, dict[str, object]],
+) -> tuple[Path, str]:
+    request = bytearray(b"CUPSRQ1\n" + struct.pack("<I", len(snapshot)))
+    for logical, identity in sorted(snapshot.items()):
+        path = logical.encode("ascii")
+        digest = bytes.fromhex(identity["sha256"])
+        request.extend(struct.pack("<I", len(path)))
+        request.extend(path)
+        request.extend(struct.pack("<II", identity["size"], len(digest)))
+        request.extend(digest)
+    with (workspace / "sdk-contracts.request").open("xb") as destination:
+        destination.write(request)
+    report = _run_clean(
+        ToolRunner(workspace), worker, ("bundle", workspace, hashlib.sha256(request).hexdigest()),
+        "CupidBuild for the SDK source bundle", 360, capture_stdout=True,
+    )
+    digest = report.removesuffix("\n")
+    if report != digest + "\n" or not _valid_sha256(digest):
+        raise ContractError("CupidBuild returned an invalid SDK source bundle digest")
+    return workspace / "sdk-contracts.cupsrc", digest
 
 
 def _build_contract_stage(
@@ -2384,8 +2410,8 @@ def build_contracts(
                 private_root, bootstrap_output / CONVERGED_GENERATIONS[1],
                 private_root / "sdk-stage-link",
             )
-            stage_options["source_bundle"] = _write_contract_bundle(
-                private_root, workspace / "sdk-contracts.cupsrc",
+            stage_options["source_bundle"] = _build_sdk_source_bundle(
+                workspace, stage_options["link_worker"],
                 {**bootstrap_inputs["files"], **snapshot},
             )
         stage_three_objects, stage_three_executables = _build_contract_stage(
@@ -2415,9 +2441,18 @@ def build_contracts(
             name: _sha256(path)
             for name, path in sorted(stage_four_executables.items())
         }
-        _run_runtime_contract(
-            private_root, stage_four_executables["runtime"], workspace
-        )
+        if include_sdk_verifier:
+            _run_clean(
+                ToolRunner(private_root), stage_options["link_worker"],
+                ("runtime", workspace,
+                 stage_four_executables["runtime"].parent.relative_to(workspace).as_posix(),
+                 comparisons["runtime"]),
+                "CupidBuild for the hosted runtime contract", 120,
+            )
+        else:
+            _run_runtime_contract(
+                private_root, stage_four_executables["runtime"], workspace
+            )
         _announce("hosted runtime contract passed")
         _require_inputs_unchanged(root, snapshot)
         _announce("live inputs still match the frozen build")

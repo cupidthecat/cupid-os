@@ -1,5 +1,52 @@
 # Bootstrapping log
 
+## 2026-12-03 — Bundle SDK sources and check the runtime with CupidBuild
+
+CupidBuild writes the `CUPSRC1` bundle from the frozen sources. It checks
+each file's size and SHA-256 as it copies the bytes and keeps the source
+files under observation until publication. Python captures the source
+snapshot and sends the worker its sorted paths, sizes and digests.
+The worker verifies the request digest and returns the digest of the
+published bundle. Each compile checks that digest before launching CupidC.
+
+The same worker runs the compared i386 runtime executable and checks
+stdout, empty stderr, the exact bytes in `runtime-contract.txt` and the
+absence of `missing.txt`. Windows runs this Linux executable through WSL.
+Python still schedules the stages, compares their products and replaces
+the complete SDK directory.
+
+An early runtime probe budgeted four observer entries and ran out while
+opening the root. The worker now uses the ordinary observer quota. The
+runtime's fixture is a separate file from its captured stdout. A second
+observer reads it after the runtime exits.
+
+The focused WSL suite passed all ten checks. Windows passed the nine
+applicable checks. The tests compare the native bundle with the former
+writer and cover replaced or malformed requests, missing or changed
+sources, and a symlinked directory on WSL. The runtime checks reject
+digest drift, changed stdout and preexisting fixtures. The Windows SDK
+publisher and syscall ABI suite passed 107 tests, as did WSL.
+The native bundle matched the former writer on both hosts across all 197
+inputs. Each bundle was 14,600,419 bytes.
+
+The published SDK carries executable ELF files. To check linking, the
+probe rebuilt `core-contract.o` and checked it against the manifest's
+object digest. The six focused compile and link checks passed on WSL and
+native Windows. The native PE worker also passed its four bundle checks.
+
+Cold SDK builds on Windows and WSL checked all 85 stage pairs and
+published the same 22 files as the previous SDK. Both makes verified the
+new SDK with Python unavailable. The shared manifest has SHA-256
+`dc0c7adaff3c4d041a15ef263b9e4b2178f9f5a952158696612955ed28349928`.
+
+The embedded help adds 12 bytes to the packed kernel. Windows and WSL
+both measured 9,520,292 bytes and passed all 16 size checks. The
+bootloader, both kernel links, packed kernel and 200 MiB disk match.
+The disk SHA-256 is
+`32e443208a5c12a023c801e94f62a790105fbb806ea80b25013d8e0439e2f1b7`.
+Both disks passed the private four-CPU USB, graphics and audio checks.
+The bootloader, kernels and published disks kept their hashes after boot.
+
 ## 2026-12-03 — Refresh the SDK help in the guest
 
 The embedded help now explains that CupidBuild links the SDK contracts.
