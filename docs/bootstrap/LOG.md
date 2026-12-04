@@ -1,5 +1,48 @@
 # Bootstrapping log
 
+## 2026-12-04 — Schedule the Linux SDK tool jobs with CupidBuild
+
+Stage two builds the private i386 SDK worker. The worker reads one frozen
+request for each later generation. It builds the compiler objects and
+startup, links CupidC, builds the other objects, and links the remaining
+tools. Each generation uses its predecessor's tools. The request binds
+their digests and the reviewed link order. Wrong producer bytes or invalid
+request framing fail before publication.
+
+Python still prepares the Linux SDK plan and stage two, checks the frozen
+and live inputs at each generation boundary, and compares the finished
+artifacts. The standalone Linux and native Windows fixed-point drivers
+keep their Python schedulers.
+
+The WSL worker replay matched all 46 objects and six tools in each of
+stages three and four against the earlier build. The cold Windows and WSL
+runs also matched those 52 files in each of stages two, three and four.
+In a separate replay, the worker used the checked Linux seed and matched
+all 52 stage-two files. The SDK still builds the worker after stage two.
+Truncated requests, trailing data, and a changed producer digest failed
+before any object was written. The first graph audit flagged the extra
+stage-two reference to the worker's link inputs. The audit now checks the
+live calls, their order, and the native dispatch. It rejects a disabled
+dispatch and a missing worker handoff to stage three. The regenerated
+graph passes `make check-bootstrap-audit`. Windows passed 142 focused
+checks, including the SDK, network harness and wiki. The native worker
+and plan tests passed on WSL and when launched from Windows through WSL.
+
+The cold Windows and WSL builds ran the i386 runtime contract. The Cupid
+author and Python checker agreed on all 85 stage pairs. The 22 published
+SDK artifacts matched byte for byte, and native CupidBuild verified both
+installations without Python on `PATH`. The manifest records 126 SDK
+inputs and 141 bootstrap source inputs. Its SHA-256 is
+`cc43c0a6a94f22fa5fb3fce6abcae3a9897bb75cb626be7598e1db58d3f37499`.
+
+Windows and WSL reused 429 verified objects and matched the rebuilt
+kernel, the manual objects and both kernel links. Both `make -j2 all`
+builds passed all 16 artifact size checks with failing host compiler,
+assembler and linker commands. The 100 MiB disks matched at SHA-256
+`d05464371d679b40df4010af5f618081b9ecd28e18e043f475db4227245bae93`.
+Both guests ran `pwd` and read the updated guide from `/docs`. The
+QEMU runs preserved the disk hashes.
+
 ## 2026-12-04 — Save the BIOS boot drive after setting DS
 
 The first boot stage saved `DL` before setting the data segment. A QEMU

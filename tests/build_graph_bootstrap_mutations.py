@@ -849,6 +849,19 @@ def bootstrap_mutations(native_build_loop_feature):
             "    plan = _candidate_build_plan(checked_plan)\n",
             r"fixed-point source freeze differs",
         ),
+        "Linux generation worker stops reaching stage three": (
+            "bootstrap",
+            '            "stage three",\n'
+            '            **({"generation_worker": generation_worker} if generation_worker is not None else {}),\n',
+            '            "stage three",\n',
+            r"fixed-point source freeze differs.*generation worker and producer stage order differ",
+        ),
+        "Linux generation dispatcher is disabled": (
+            "bootstrap",
+            "    if generation_worker is not None:\n        return _build_native_sdk_generation(\n",
+            "    if False:\n        return _build_native_sdk_generation(\n",
+            r"fixed-point source freeze differs.*native generation dispatch differs",
+        ),
         "SDK verifier can bypass the staged release path": (
             "bootstrap",
             "    if include_sdk_verifier and not prepare_stages and release_request is None:\n",

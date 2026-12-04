@@ -12384,6 +12384,40 @@ def _cupid_toolchain_fixed_point_contract(
         missing_bootstrap_fragments.append(
             "disk name source must explicitly capture its Unicode table"
         )
+    linux_stage_calls = sorted(live_calls(linux_bootstrap_function, "_build_stage"), key=lambda node: node.lineno)
+    generation_worker_calls = live_calls(linux_bootstrap_function, "_build_sdk_stage_link_worker")
+    expected_stage_calls = []
+    for stage, producers in (
+        ("two", "seed_producers"), ("three", "stage_two_producers"), ("four", "stage_three_producers"),
+    ):
+        worker = (', **({"generation_worker": generation_worker} if generation_worker is not None else {})'
+                  if stage != "two" else "")
+        expected_stage_calls.append(ast.parse(
+            f'_build_stage(runner, private_source_root, private_source_root / "stage-{stage}", '
+            f'{producers}, plan, "stage {stage}"{worker})', mode="eval",
+        ).body)
+    expected_worker_call = ast.parse(
+        '_build_sdk_stage_link_worker(private_source_root, private_source_root / "stage-two", '
+        'private_source_root / "generation-worker")', mode="eval",
+    ).body
+    if ([ast.dump(call, include_attributes=False) for call in linux_stage_calls]
+            != [ast.dump(call, include_attributes=False) for call in expected_stage_calls]
+            or len(generation_worker_calls) != 1
+            or ast.dump(generation_worker_calls[0], include_attributes=False)
+            != ast.dump(expected_worker_call, include_attributes=False)
+            or not linux_stage_calls[0].lineno < generation_worker_calls[0].lineno < linux_stage_calls[1].lineno):
+        missing_bootstrap_fragments.append("Linux driver: generation worker and producer stage order differ")
+
+    linux_stage_builder = next((node for node in bootstrap_tree.body
+                                if isinstance(node, ast.FunctionDef) and node.name == "_build_stage"), None)
+    native_dispatch = live_calls(linux_stage_builder, "_build_native_sdk_generation")
+    _nodes, stage_parents = live_function_nodes(linux_stage_builder)
+    dispatch_return = stage_parents.get(native_dispatch[0]) if len(native_dispatch) == 1 else None
+    dispatch_guard = stage_parents.get(dispatch_return)
+    if (not isinstance(dispatch_return, ast.Return) or not isinstance(dispatch_guard, ast.If)
+            or ast.unparse(dispatch_guard.test) != "generation_worker is not None"):
+        missing_bootstrap_fragments.append("Linux driver: native generation dispatch differs")
+
     required_linux_bootstrap_fragments = (
         "windows_utf8=True,",
         "windows_long_paths=windows_long_paths,",
@@ -12393,18 +12427,7 @@ def _cupid_toolchain_fixed_point_contract(
         "source_inputs = freeze_source_inputs(",
         "private_source_root = source_inputs.root",
         "runner = ToolRunner(private_source_root)",
-        'private_source_root / "stage-two",',
-        'private_source_root / "stage-three",',
-        'private_source_root / "stage-four",',
         "stage_three_producers = {",
-        "stage_four = _build_stage(\n"
-        "            runner,\n"
-        "            private_source_root,\n"
-        '            private_source_root / "stage-four",\n'
-        "            stage_three_producers,\n"
-        "            plan,\n"
-        '            "stage four",\n'
-        "        )",
         "comparisons = (\n"
         "            _compare_stages(stage_three, stage_four, source_names)\n"
         "            if compare_fixed_point\n"

@@ -1,6 +1,7 @@
 """Check the private SDK worker against the reference bundle, objects and programs."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -10,7 +11,11 @@ import subprocess
 import tempfile
 import unittest
 
-from tools.bootstrap_toolchain import ToolRunner, _validate_i386_relocatable, _validate_static_i386_elf
+from tools.bootstrap_toolchain import (
+    BootstrapError, CANDIDATE_TOOL_NAMES, ToolRunner, _candidate_build_plan,
+    _compiler_stage_sources, _sdk_generation_request, _validate_i386_relocatable,
+    _validate_static_i386_elf,
+)
 from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES,
     KERNEL_LANG_SOURCES, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY,
@@ -59,6 +64,107 @@ class SdkStagePlanTests(unittest.TestCase):
             gnu = "1" if source in GNU_CONTRACT_SOURCES else "0"
             expected.append((role, "/" + source, include, str(seconds * 1000), gnu))
         self.assertCountEqual(rows, expected)
+
+
+class SdkGenerationPlanTests(unittest.TestCase):
+    def setUp(self):
+        checkout = Path(__file__).resolve().parents[1]
+        manifest = checkout / "bootstrap/seeds/i386-linux/manifest.json"
+        self.plan = _candidate_build_plan(json.loads(manifest.read_bytes())["build_plan"])
+        self.compiler, self.peers = _compiler_stage_sources(
+            self.plan["sources"], self.plan["links"], ("start",),
+        )
+        temporary = tempfile.TemporaryDirectory(prefix="cupid SDK generation ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.producer_root = self.root / "previous"
+        self.producer_root.mkdir()
+        self.tools = ("cupidc", "cupidasm", "cupidld", "cupiddis")
+        self.producers = {name: self.producer_root / f"{name}.elf" for name in self.tools}
+        for name, path in self.producers.items():
+            path.write_bytes(name.encode("ascii"))
+
+    def _request(self):
+        return _sdk_generation_request(self.producers, self.plan, self.compiler, self.peers)
+
+    def test_request_preserves_compile_groups_and_the_reviewed_link_order(self):
+        producer_root, data = self._request()
+        self.assertEqual(producer_root, self.producer_root)
+        self.assertEqual(data[:8], b"CUPGEN1\n")
+        self.assertEqual(data[8:136], b"".join(
+            hashlib.sha256(self.producers[name].read_bytes()).digest() for name in self.tools
+        ))
+        offset = 136
+
+        def word():
+            nonlocal offset
+            value = struct.unpack_from("<I", data, offset)[0]
+            offset += 4
+            return value
+
+        def text():
+            nonlocal offset
+            size = word()
+            value = data[offset:offset + size]
+            offset += size
+            self.assertEqual(value[-1:], b"\0")
+            return value[:-1].decode("ascii")
+
+        def group():
+            result = []
+            for _ in range(word()):
+                output = text()
+                gnu = word()
+                result.append((output, gnu, tuple(text() for _ in range(word()))))
+            return result
+
+        self.assertEqual(word(), self.plan["workers"])
+        for rows in (self.compiler, None, "cupidc", self.peers, "peers"):
+            if rows is None:
+                expected = [("start.o", 0, (self.plan["startup"].removeprefix("/"),))]
+            elif isinstance(rows, str):
+                names = ["cupidc"] if rows == "cupidc" else [
+                    name for name in CANDIDATE_TOOL_NAMES if name != "cupidc"
+                ]
+                expected = [(f"{name}.elf", 0, tuple(f"{role}.o" for role in self.plan["links"][name]))
+                            for name in names]
+            else:
+                expected = [(row["name"] + ".o", int(row["gnu_extensions"]), (row["path"],))
+                            for row in rows]
+            self.assertEqual(group(), expected)
+        self.assertEqual(offset, len(data))
+
+    def test_a_modified_plan_cannot_enter_the_native_scheduler(self):
+        self.plan["include_arguments"].reverse()
+        with self.assertRaisesRegex(BootstrapError, "requires the checked Linux SDK plan"):
+            self._request()
+
+    def test_producers_must_come_from_the_same_generation_directory(self):
+        self.producers["cupiddis"] = self.root / "cupiddis.elf"
+        with self.assertRaisesRegex(BootstrapError, "must share a stage directory"):
+            self._request()
+
+    @unittest.skipUnless(RUNTIME_WORKER, "requires an i386 Linux SDK worker")
+    def test_worker_rejects_bad_framing_and_producer_drift_before_output(self):
+        producer_root, payload = self._request()
+        worker = Path(RUNTIME_WORKER).resolve()
+        output = self.root / "stage-four"
+        output.mkdir()
+        request_path = self.root / "stage.request"
+        for request, diagnostic in (
+            (payload + b"x", "invalid frozen build request"),
+            (payload[:-1], "invalid frozen build request"),
+            (payload[:8] + bytes(32) + payload[40:], "producer digest differs for cupidc.elf"),
+        ):
+            with self.subTest(diagnostic=diagnostic, length=len(request)):
+                request_path.write_bytes(request)
+                result = ToolRunner(self.root).run(
+                    worker, ("generation", self.root, producer_root, output.name,
+                             request_path.name, hashlib.sha256(request).hexdigest()), 30,
+                )
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertEqual(list(output.iterdir()), [])
 
 
 @unittest.skipUnless(RUNTIME_WORKER, "requires an i386 Linux SDK worker")
