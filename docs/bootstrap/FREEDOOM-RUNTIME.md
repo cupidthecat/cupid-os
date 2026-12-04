@@ -67,7 +67,11 @@ earlier recording at the same path.
 To check the guest mixer on its own, run `audiotest sine`. The QEMU
 smoke runner takes the same `--capture-ac97` option with that command.
 Add `--private-image` to keep the source disk unchanged.
-Windows and WSL both captured the tone at 44,100 Hz in two channels.
+Windows and WSL captured the same stereo PCM at 44,100 Hz. After trimming
+leading and trailing silent frames, each recording contained 88,065 frames
+with SHA-256
+`f623278aa6a8fd629d4ac19d92a391b9a083f696b57101c897a92f4cbd1520f1`.
+The backends can capture different amounts of silence before and after the tone.
 
 ## Check saves across boots
 
