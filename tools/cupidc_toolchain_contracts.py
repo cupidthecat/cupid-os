@@ -125,6 +125,8 @@ CONTRACT_CONTROL_INPUTS = (
 )
 
 SDK_STAGE_LINK_SOURCE = "toolchain/hosted/sdk_stage_link.cc"
+CONTRACT_BUNDLE_MAX_INPUTS = 512
+CONTRACT_BUNDLE_MAX_BYTES = 64 * 1024 * 1024
 MANIFEST_AUTHOR_SOURCE = "toolchain/tests/toolchain_manifest_contract.cc"
 MANIFEST_AUTHOR_MAGIC = b"CUPMAN4\0"
 MANIFEST_CAPTURED_AUTHOR_MAGIC = b"CUPMAN5\0"
@@ -825,7 +827,7 @@ def _build_sdk_stage_link_worker(source_root: Path, stage: Path, output: Path) -
     object_path = output / "sdk_stage_link.o"
     _compile_source(
         runner, stage / "cupidc.elf", source_root, SDK_STAGE_LINK_SOURCE, object_path,
-        "CupidC for the SDK stage link worker", ORDINARY_COMPILE_TIMEOUT,
+        "CupidC for the SDK stage worker", ORDINARY_COMPILE_TIMEOUT,
     )
     executable = output / "sdk-stage-link.elf"
     objects = tuple(
@@ -836,10 +838,42 @@ def _build_sdk_stage_link_worker(source_root: Path, stage: Path, output: Path) -
         runner, stage / "cupidld.elf",
         ("-m", "elf_i386", "--text-address", "0x08048000", "--entry", "_start",
          "-o", executable, *objects),
-        "CupidLD for the SDK stage link worker", 360,
+        "CupidLD for the SDK stage worker", 360,
     )
     _validate_static_i386_elf(executable, TARGET_ENTRY)
     return executable
+
+
+def _write_contract_bundle(
+    source_root: Path, output: Path, snapshot: dict[str, dict[str, object]],
+) -> tuple[Path, str]:
+    if not 0 < len(snapshot) <= CONTRACT_BUNDLE_MAX_INPUTS:
+        raise ContractError("SDK contract source bundle input count is out of range")
+    payload = bytearray(b"CUPSRC1\n" + struct.pack("<I", len(snapshot)))
+    for logical, identity in sorted(snapshot.items()):
+        if (not _valid_logical_path(logical) or len(logical) >= 4095 or ":" in logical
+                or any(not 32 <= ord(character) < 127 for character in logical)):
+            raise ContractError(f"SDK contract source bundle path is invalid: {logical}")
+        path = ("/" + logical).encode("ascii")
+        source = source_root / logical
+        size = identity["size"]
+        if len(payload) + 8 + len(path) + size > CONTRACT_BUNDLE_MAX_BYTES:
+            raise ContractError("SDK contract source bundle exceeds its byte limit")
+        if source.is_symlink():
+            raise ContractError(f"SDK contract source bundle input is a symlink: {logical}")
+        try:
+            with source.open("rb") as captured:
+                contents = captured.read(size + 1)
+        except OSError as error:
+            raise ContractError(f"SDK contract source bundle input is unavailable: {logical}") from error
+        if len(contents) != size or hashlib.sha256(contents).hexdigest() != identity["sha256"]:
+            raise ContractError(f"SDK contract source bundle input changed: {logical}")
+        payload.extend(struct.pack("<II", len(path), size))
+        payload.extend(path)
+        payload.extend(contents)
+    with output.open("xb") as destination:
+        destination.write(payload)
+    return output, hashlib.sha256(payload).hexdigest()
 
 
 def _build_contract_stage(
@@ -850,6 +884,7 @@ def _build_contract_stage(
     workers: int,
     *,
     link_worker: Path | None = None,
+    source_bundle: tuple[Path, str] | None = None,
 ) -> tuple[dict[str, Path], dict[str, Path]]:
     _announce(f"{stage_name} compile started")
     output.mkdir()
@@ -863,11 +898,26 @@ def _build_contract_stage(
     if "start" not in shared or "runtime" not in shared:
         raise ContractError(f"{stage_name} bootstrap objects are incomplete")
 
+    def compile_object(role: str, source: str, target: Path, label: str, timeout: int) -> None:
+        if source_bundle is None:
+            _compile_source(runner, compiler, source_root, source, target, label, timeout)
+            return
+        if link_worker is None:
+            raise ContractError(f"{stage_name} SDK stage worker is missing")
+        workspace = source_root.parent
+        bundle, digest = source_bundle
+        _run_clean(
+            runner, link_worker,
+            ("compile", workspace, bootstrap_stage.relative_to(workspace).as_posix(),
+             output.relative_to(workspace).as_posix(), bundle.relative_to(workspace).as_posix(),
+             digest, role),
+            f"{label} through CupidBuild ({timeout}-second compile limit)", timeout + 60,
+        )
+        _validate_i386_relocatable(target)
+
     as_elf = output / "as_elf.o"
-    _compile_source(
-        runner,
-        compiler,
-        source_root,
+    compile_object(
+        "as_elf",
         "kernel/lang/as_elf.cc",
         as_elf,
         f"{stage_name} CupidC for as_elf.cc",
@@ -878,10 +928,8 @@ def _build_contract_stage(
 
     def compile_contract(plan: ContractPlan) -> tuple[str, Path]:
         contract_object = output / f"{plan.name}-contract.o"
-        _compile_source(
-            runner,
-            compiler,
-            source_root,
+        compile_object(
+            plan.name,
             plan.source,
             contract_object,
             f"{stage_name} CupidC for {plan.source}",
@@ -910,10 +958,8 @@ def _build_contract_stage(
     contract_objects[exclusive_name] = exclusive_object
 
     runtime_contract = output / "runtime-contract.o"
-    _compile_source(
-        runner,
-        compiler,
-        source_root,
+    compile_object(
+        "runtime",
         "toolchain/tests/hosted_i386_runtime_contract.cc",
         runtime_contract,
         f"{stage_name} CupidC for hosted runtime contract",
@@ -2332,11 +2378,15 @@ def build_contracts(
             snapshot,
             bootstrap_inputs["files"],
         )
-        stage_link_options = {}
+        stage_options = {}
         if include_sdk_verifier:
-            stage_link_options["link_worker"] = _build_sdk_stage_link_worker(
+            stage_options["link_worker"] = _build_sdk_stage_link_worker(
                 private_root, bootstrap_output / CONVERGED_GENERATIONS[1],
                 private_root / "sdk-stage-link",
+            )
+            stage_options["source_bundle"] = _write_contract_bundle(
+                private_root, workspace / "sdk-contracts.cupsrc",
+                {**bootstrap_inputs["files"], **snapshot},
             )
         stage_three_objects, stage_three_executables = _build_contract_stage(
             private_root,
@@ -2344,7 +2394,7 @@ def build_contracts(
             private_root / "contract-stage-three",
             "stage three",
             workers,
-            **stage_link_options,
+            **stage_options,
         )
         stage_four_objects, stage_four_executables = _build_contract_stage(
             private_root,
@@ -2352,7 +2402,7 @@ def build_contracts(
             private_root / "contract-stage-four",
             "stage four",
             workers,
-            **stage_link_options,
+            **stage_options,
         )
         object_comparisons = {
             name: {

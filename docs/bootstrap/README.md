@@ -9,8 +9,8 @@ all 384 MiB of its starting work disk from source.
 ## Build on a host
 
 GNU Make schedules the normal OS and user builds. CupidBuild owns 455 of
-456 supported build steps. It also links the hosted SDK contracts with
-CupidLD and verifies the published SDK. Python coordinates SDK publication.
+456 supported build steps. CupidBuild compiles and links the hosted SDK
+contracts and verifies the published SDK. Python coordinates SDK publication.
 The Linux and Windows seeds come from the same 142-file source snapshot.
 Cold builds on both hosts matched the kernel and user programs. Ubuntu 24.04
 also reproduced the disk and passed the four-CPU shell and ISO checks.

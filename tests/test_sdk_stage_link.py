@@ -1,5 +1,6 @@
-"""Compare the private CupidBuild SDK linker with a complete Python-built stage."""
+"""Check private SDK compilation and compare links with a complete reference stage."""
 
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -7,14 +8,17 @@ import subprocess
 import tempfile
 import unittest
 
-from tools.bootstrap_toolchain import _validate_static_i386_elf
-from tools.cupidc_toolchain_contracts import CONTRACT_PLANS, TARGET_ENTRY
+from tools.bootstrap_toolchain import _validate_i386_relocatable, _validate_static_i386_elf
+from tools.cupidc_toolchain_contracts import (
+    CONTRACT_PLANS, TARGET_ENTRY, _snapshot_contract_inputs, _write_contract_bundle,
+)
 
 
 WORKER = os.environ.get("CUPID_SDK_LINK_WORKER")
 BOOTSTRAP_STAGE = os.environ.get("CUPID_SDK_LINK_BOOTSTRAP_STAGE")
 REFERENCE_STAGE = os.environ.get("CUPID_SDK_LINK_REFERENCE_STAGE")
 LINKER = "cupidld.exe" if os.name == "nt" else "cupidld.elf"
+COMPILER = "cupidc.exe" if os.name == "nt" else "cupidc.elf"
 DEPENDENCY_OBJECTS = (
     {name + ".o" for plan in CONTRACT_PLANS for name in plan.link_objects}
     - {"as_elf.o", "contract.o"}
@@ -56,6 +60,58 @@ class SdkStageLinkTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
         self.assertEqual(result.stderr, "")
+
+    def prepare_compile(self):
+        shutil.copy(Path(BOOTSTRAP_STAGE) / COMPILER, self.stage / COMPILER)
+        source = self.root / "toolchain/tests/core_contract.cc"
+        source.parent.mkdir(parents=True)
+        header = source.with_name("contract_value.h")
+        header.write_bytes(b"#define CONTRACT_VALUE 37\n")
+        source.write_bytes(b'#include "contract_value.h"\nint result(void) { return CONTRACT_VALUE; }\n')
+        snapshot = _snapshot_contract_inputs(self.root, (source, header))
+        return _write_contract_bundle(self.root, self.root / "sources.cupsrc", snapshot)
+
+    def run_compile(self, bundle, digest):
+        return subprocess.run(
+            [self.worker, "compile", self.root, self.stage.name, self.contracts.name,
+             bundle.name, digest, "core"],
+            capture_output=True, text=True, timeout=120,
+        )
+
+    def test_compile_uses_the_frozen_source_and_preserves_equal_output(self):
+        bundle, digest = self.prepare_compile()
+        direct = subprocess.run(
+            [self.stage / COMPILER, "--root", self.root, "-c", "/toolchain/tests/core_contract.cc",
+             "-I", "/toolchain", "--include-angle", "/toolchain/hosted/i386-linux/include",
+             "-o", "/direct.o"],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assert_success(direct)
+        (self.root / "toolchain/tests/contract_value.h").write_bytes(b"#error live source was read\n")
+        self.assert_success(self.run_compile(bundle, digest))
+        output = self.contracts / "core-contract.o"
+        _validate_i386_relocatable(output)
+        previous = output.read_bytes(), output.stat().st_mtime_ns
+        self.assertEqual(previous[0], (self.root / "direct.o").read_bytes())
+        self.assert_success(self.run_compile(bundle, digest))
+        self.assertEqual((output.read_bytes(), output.stat().st_mtime_ns), previous)
+
+    def test_bad_bundles_keep_the_previous_object(self):
+        bundle, digest = self.prepare_compile()
+        self.assert_success(self.run_compile(bundle, digest))
+        output = self.contracts / "core-contract.o"
+        previous = output.read_bytes(), output.stat().st_mtime_ns
+        invalid = b"not a source bundle"
+        bundle.write_bytes(invalid)
+        for bundle_digest, message in (
+            (digest, "frozen source bundle digest changed"),
+            (hashlib.sha256(invalid).hexdigest(), "invalid or unreadable CUPSRC1"),
+        ):
+            with self.subTest(message=message):
+                result = self.run_compile(bundle, bundle_digest)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(message, result.stderr)
+                self.assertEqual((output.read_bytes(), output.stat().st_mtime_ns), previous)
 
     def test_links_all_contract_images_with_the_same_order_and_bytes(self):
         self.copy_inputs(all_roles=True)

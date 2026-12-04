@@ -411,20 +411,48 @@ class CupidCToolchainContractPlanTests(
             for name in ("start", "runtime"):
                 (bootstrap_stage / f"{name}.o").write_bytes(b"checked")
             worker = source_root / "sdk-stage-link" / "sdk-stage-link.elf"
+            bundle = root / "sources.cupsrc"
+            digest = "c0" * 32
             runner = _ContractStageRunner(source_root)
-            with mock.patch.object(cupidc_toolchain_contracts, "ToolRunner", return_value=runner):
+            with (
+                mock.patch.object(cupidc_toolchain_contracts, "ToolRunner", return_value=runner),
+                mock.patch.object(cupidc_toolchain_contracts, "_compile_source",
+                                  side_effect=AssertionError("SDK work bypassed its worker")),
+            ):
                 objects, executables = cupidc_toolchain_contracts._build_contract_stage(
                     source_root, bootstrap_stage, source_root / "contract-stage",
-                    "stage three", 2, link_worker=worker,
+                    "stage three", 2, link_worker=worker, source_bundle=(bundle, digest),
                 )
             roles = EXPECTED_CONTRACTS | {"runtime"}
             self.assertEqual(set(executables), roles)
             self.assertEqual(set(objects), roles | {"as_elf"})
+            limits = {plan.name: plan.compile_timeout for plan in cupidc_toolchain_contracts.CONTRACT_PLANS}
+            limits.update(as_elf=360, runtime=360)
+            self.assertCountEqual(
+                runner.compile_worker_calls,
+                [(worker, ("compile", root, "bootstrap/stage-three", "source/contract-stage",
+                           "sources.cupsrc", digest, role), seconds + 60)
+                 for role, seconds in limits.items()],
+            )
+            self.assertTrue(runner.heavy_started_after_normal_cohort)
             self.assertCountEqual(
                 runner.link_worker_calls,
                 [(worker, (root, "bootstrap/stage-three", "source/contract-stage", role), 420)
                  for role in roles],
             )
+
+    def test_sdk_source_bundle_rejects_input_drift(self):
+        with tempfile.TemporaryDirectory(prefix="cupid-sdk-source-bundle-") as temporary:
+            root = Path(temporary)
+            source = root / "source.cc"
+            output = root / "sources.cupsrc"
+            source.write_bytes(b"void f(void) {}\n")
+            snapshot = cupidc_toolchain_contracts._snapshot_contract_inputs(root, (source,))
+            source.write_bytes(b"void g(void) {}\n")
+            with self.assertRaisesRegex(cupidc_toolchain_contracts.ContractError,
+                                        "source bundle input changed: source.cc"):
+                cupidc_toolchain_contracts._write_contract_bundle(root, output, snapshot)
+            self.assertFalse(output.exists())
 
     def test_contract_stage_uses_each_plan_compile_timeout(self):
         with tempfile.TemporaryDirectory(

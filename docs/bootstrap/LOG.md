@@ -1,5 +1,22 @@
 # Bootstrapping log
 
+## 2026-12-03 — Compile the SDK contracts with CupidBuild
+
+The SDK publisher uses the same CupidBuild worker to compile and link both
+contract stages. Each compile freezes the staged CupidC and checks the
+digest of the captured `CUPSRC1` bundle. It publishes only a valid i386
+relocatable object. Equal bytes keep the previous timestamp. Python still
+captures the source bundle, schedules the workers and publishes the cohort.
+The ordinary compiles keep their worker pool. The heavyweight CupidC object
+contract runs after that pool finishes and keeps its 1,800-second limit.
+
+The full worker stage matched all 17 objects and 16 executables from the
+current SDK build. The hosted runtime contract passed. The first comparison
+used an archive whose contract sources had since changed. The native Windows
+probe also needed the exact long-path compiler import profile. Both hosts
+passed the frozen-source and failed-publication checks, and the publisher
+and ABI suite passed 107 tests on each host.
+
 ## 2026-12-03 — Qualify the SDK-link seed pair
 
 The installed pair comes from `8a0f141d`. Both hosts reproduced the same

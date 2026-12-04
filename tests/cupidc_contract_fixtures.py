@@ -88,6 +88,7 @@ class _ContractStageRunner:
         self.hold_normal_compiles = hold_normal_compiles
         self.timeout_source = timeout_source
         self.contract_compile_timeouts: dict[str, int] = {}
+        self.compile_worker_calls: list[tuple[Path, tuple[str | Path, ...], int]] = []
         self.link_worker_calls: list[tuple[Path, tuple[str | Path, ...], int]] = []
         self.normal_cohort_ready = threading.Event()
         self.release_normal_cohort = threading.Event()
@@ -113,17 +114,27 @@ class _ContractStageRunner:
         timeout: int,
     ) -> subprocess.CompletedProcess[str]:
         arguments = tuple(arguments)
+        logical_source = None
         if executable.name == "sdk-stage-link.elf":
-            workspace, _bootstrap, contracts, role = arguments
-            self.link_worker_calls.append((executable, arguments, timeout))
-            name = "cupidc-runtime-contract.elf" if role == "runtime" else f"{role}-contract.elf"
+            if arguments[0] == "compile":
+                _, workspace, _bootstrap, contracts, _bundle, _digest, role = arguments
+                self.compile_worker_calls.append((executable, arguments, timeout))
+                sources = {plan.name: plan.source for plan in cupidc_toolchain_contracts.CONTRACT_PLANS}
+                sources.update(as_elf="kernel/lang/as_elf.cc",
+                               runtime="toolchain/tests/hosted_i386_runtime_contract.cc")
+                logical_source = sources[role]
+                name = "as_elf.o" if role == "as_elf" else f"{role}-contract.o"
+            else:
+                workspace, _bootstrap, contracts, role = arguments
+                self.link_worker_calls.append((executable, arguments, timeout))
+                name = "cupidc-runtime-contract.elf" if role == "runtime" else f"{role}-contract.elf"
             output = Path(workspace) / contracts / name
         else:
             output = self._output_path(arguments[arguments.index("-o") + 1])
+            if "-c" in arguments:
+                logical_source = str(arguments[arguments.index("-c") + 1]).removeprefix("/")
         output.parent.mkdir(parents=True, exist_ok=True)
-        if "-c" in arguments:
-            logical_source = str(arguments[arguments.index("-c") + 1])
-            logical_source = logical_source.removeprefix("/")
+        if logical_source is not None:
             contract_sources = {
                 plan.source
                 for plan in cupidc_toolchain_contracts.CONTRACT_PLANS
