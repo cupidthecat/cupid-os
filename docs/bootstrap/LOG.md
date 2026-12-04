@@ -1,5 +1,20 @@
 # Bootstrapping log
 
+## 2026-12-03 — Refresh the SDK help in the guest
+
+The embedded help now explains that CupidBuild links the SDK contracts.
+The first exact-size check caught the 80-byte increase in the packed
+kernel. Updating that one policy row to 9,520,280 bytes restored all
+16 size checks. The bootloader, both linked kernels, the packed kernel
+and the 200 MiB disk match on Windows and WSL.
+
+The first boot attempts timed out with the default CPU and deadline.
+The Windows scratch boot wrote FAT data, which the disk writer preserved
+on the first retry. A fresh Windows output restored byte parity. Both
+hosts passed the four-CPU runtime suite using private copies, including
+the USB, graphics and audio checks. The published images retained SHA-256
+`87cdf545babc98c7caf3d3c4b2bc97b2bf233989f5cb1cfd38a26df448cad319`.
+
 ## 2026-12-03 — Compile the SDK contracts with CupidBuild
 
 The SDK publisher uses the same CupidBuild worker to compile and link both
