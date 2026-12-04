@@ -1,5 +1,44 @@
 # Bootstrapping log
 
+## 2026-12-04 — Stop boot clock calibration at PIT completion
+
+Boot calibration waited for an exact channel 0 count of `0` or `0xffff`.
+A poll could miss both values and wait through another 16-bit cycle. The
+regression replay measured a 2.8 GHz clock at 5.876 GHz after one missed
+count. Earlier QEMU logs contain 5.895 and 8.979 GHz readings. Four fresh
+baseline boots per host stayed between 2.805 and 2.814 GHz.
+
+The CPU clock now uses a 50 ms channel 2 one-shot. Its output stays high
+after the interval ends, so the poll can observe completion after the
+counter rolls over. The speaker stays muted during the measurement.
+[Intel 8254 mode 0](https://www.cs.umb.edu/cs341/Intel8254/I8254PIT.pdf#page=10)
+
+The first candidate measured setup and cleanup I/O as part of the interval.
+Its QEMU boots reported 2.847 to 2.891 GHz. The regression then added delays
+to the modeled register writes and reproduced the bias. The final driver
+reads the timestamp counter after opening the gate and before restoring
+the speaker register. Both the normal and late-poll tests pass.
+
+Windows and WSL passed 14 tests for calibration, Doom timing and PCM.
+Both checked builds emitted the same clock objects, both kernel links and
+the 9,528,972-byte flat kernel. `make -j2 all` passed all 16 artifact size
+checks with failing host compiler, assembler and linker commands. The
+200 MiB images matched byte for byte at SHA-256
+`74c1488c5870a621e2c92ae13fd5e50e04d462d4b34d457ab121dbd5a32da434`.
+The regenerated source audit passed `make check-bootstrap-audit`.
+
+Four single-CPU Windows boots measured 2,807, 2,807, 2,806 and 2,806 MHz.
+WSL measured 2,809, 2,805, 2,806 and 2,808 MHz. All eight reached the shell
+and ran `pwd`. Both original disk hashes held through the runtime checks.
+
+Four-CPU `audiotest sine` captured 87,041 active frames on Windows and
+88,065 on WSL at 44.1 kHz. The first 87,040 frames matched. The longest
+silent gap within either tone was one frame. Freedoom returned to Terminal
+on both hosts and captured 3,353,327 stereo frames on Windows and
+4,158,785 on WSL. The recordings included gaps of up to 3.09 and 4.93
+seconds between active frames. The smoke covers menus and gameplay, so
+the source of those gaps remains open.
+
 ## 2026-12-04 — Apply Doom MIDI tempo changes to queued notes
 
 Doom converted each pending track delta to microseconds as soon as it read

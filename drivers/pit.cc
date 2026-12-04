@@ -51,7 +51,7 @@ void pit_set_frequency(uint32_t channel, uint32_t frequency) {
         return; // Invalid channel or bad freq
 
     // Calculate divisor from base PIT frequency
-    uint32_t divisor = 1193182 / frequency;
+    uint32_t divisor = PIT_BASE_HZ / frequency;
 
     // Set up command byte for square wave mode
     uint8_t command = 0;
@@ -71,6 +71,33 @@ void pit_set_frequency(uint32_t channel, uint32_t frequency) {
     outb(PIT_COMMAND, command);
     outb((uint16_t)(PIT_CHANNEL0 + channel), (uint8_t)(divisor & 0xFF));        // Low byte
     outb((uint16_t)(PIT_CHANNEL0 + channel), (uint8_t)((divisor >> 8) & 0xFF)); // High byte
+}
+
+static inline uint64_t rdtsc(void) {
+    uint32_t low, high;
+    __asm__ volatile("rdtsc" : "=a"(low), "=d"(high));
+    return ((uint64_t)high << 32) | low;
+}
+
+/* Use channel 2 before the PC speaker starts. OUT stays high after the
+ * one-shot completes, so a delayed poll cannot miss the terminal count. */
+uint64_t pit_measure_tsc(uint16_t count) {
+    enum { SPEAKER_PORT = 0x61u, GATE2 = 1u, SPEAKER_DATA = 2u, OUT2 = 0x20u };
+    uint8_t saved = inb(SPEAKER_PORT);
+    uint8_t muted = (uint8_t)(saved & ~(GATE2 | SPEAKER_DATA));
+    outb(SPEAKER_PORT, muted);
+
+    /* Channel 2, low then high byte, interrupt on terminal count. */
+    outb(PIT_COMMAND, PIT_CHANNEL2_SELECT | PIT_LOBYTE_HIBYTE);
+    outb(PIT_CHANNEL2, (uint8_t)count);
+    outb(PIT_CHANNEL2, (uint8_t)(count >> 8));
+    outb(SPEAKER_PORT, (uint8_t)(muted | GATE2));
+    uint64_t start = rdtsc();
+    while ((inb(SPEAKER_PORT) & OUT2) == 0u)
+        __asm__ volatile("pause");
+    uint64_t elapsed = rdtsc() - start;
+    outb(SPEAKER_PORT, (uint8_t)(saved & ~GATE2));
+    return elapsed;
 }
 
 /**

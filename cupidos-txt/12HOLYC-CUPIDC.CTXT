@@ -1402,6 +1402,9 @@ copies ready samples from that ring.
 MIDI tempo changes apply to queued notes in every track. Notes due together
 reach the synthesizer before the same audio slice.
 
+At boot, the system calibrates its timestamp clock from the PIT output.
+The output stays high after the interval ends, even if a poll arrives late.
+
 >h2 Seed Parent Validation
 The shared manifest reader accepts the conditional-assembly release as an
 exact parent generation. Windows binds both parent manifests and revisions

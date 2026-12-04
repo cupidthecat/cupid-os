@@ -73,9 +73,6 @@
 #include "vfs.h"
 #include "vga.h"
 
-#define PIT_FREQUENCY 1193180 // Base PIT frequency in Hz
-#define CALIBRATION_MS 250    // Time to calibrate over (in milliseconds)
-
 static uint64_t tsc_freq = 0;         // Stores CPU timestamp frequency
 static uint32_t pit_ticks_per_ms = 0; // Stores PIT ticks per millisecond
 static bool serial_shell;
@@ -479,108 +476,21 @@ void _start(void) {
     kmain();
 }
 
-/**
- * rdtsc - Read the CPU's Time Stamp Counter
- *
- * Uses the RDTSC instruction to read the CPU's internal timestamp counter,
- * which increments at the CPU's frequency. The counter value is returned
- * as a 64-bit number combining the high and low 32-bit parts.
- *
- * Used for high-precision timing and CPU frequency calibration.
- *
- * @return: 64-bit TSC value
- */
-static inline uint64_t rdtsc(void) {
-    uint32_t low, high;
-    __asm__ volatile("rdtsc" : "=a"(low), "=d"(high));
-    return ((uint64_t)high << 32) | low;
-}
-
-/**
- * calibrate_timer - Calibrate system timer using CPU timestamp counter
- *
- * This function calibrates the system timer by:
- * 1. Configuring PIT channel 0 in one-shot mode
- * 2. Using the CPU's timestamp counter (TSC) to measure elapsed time
- * 3. Calculating the CPU frequency based on TSC measurements
- * 4. Computing PIT ticks per millisecond for timing calculations
- *
- * The calibration process:
- * - Sets PIT to maximum count and waits for CALIBRATION_MS milliseconds
- * - Measures TSC values before and after to determine CPU frequency
- * - Handles both high and low frequency CPUs by adjusting calculation method
- * - Resets PIT to normal operation when complete
- * - Prints calibration results showing CPU frequency in MHz
- *
- * Results are stored in global variables:
- * - tsc_freq: CPU frequency in Hz
- * - pit_ticks_per_ms: PIT ticks per millisecond for timing
- */
+/* Measure the timestamp counter against a 50 ms PIT one-shot, then start
+ * the periodic system timer on channel 0. */
 void calibrate_timer(void) {
-    // Configure PIT channel 0 for one-shot mode
-    outb(0x43, 0x30); // Channel 0, one-shot mode, binary
-
-    // Calculate maximum safe duration for one-shot mode (55ms)
-    uint32_t max_ticks = 0xFFFF;
-    uint32_t actual_ms = (max_ticks * 1000) / PIT_FREQUENCY;
-    if (actual_ms == 0)
-        actual_ms = 1; // Avoid divide-by-zero
-    if (actual_ms > 50)
-        actual_ms = 50; // Clamp to 50ms max
-
-    // Set initial count to maximum safe value
-    uint16_t initial_count = (uint16_t)((PIT_FREQUENCY * actual_ms) / 1000);
-    if (initial_count == 0)
-        initial_count = 1; // Ensure non-zero reload
-    outb(0x40, (uint8_t)(initial_count & 0xFF));
-    outb(0x40, (uint8_t)((initial_count >> 8) & 0xFF));
-
-    // Get starting TSC value
-    uint64_t start_tsc = rdtsc();
-
-    // Wait for PIT to count down
-    uint32_t count;
-    do {
-        outb(0x43, 0x00); // Latch counter
-        count = inb(0x40);
-        count |= inb(0x40) << 8;
-    } while (count > 0 && count < 0xFFFF);
-
-    // Get ending TSC value
-    uint64_t end_tsc = rdtsc();
-
-    // Calculate CPU frequency with 128-bit intermediate
-    uint64_t tsc_diff = end_tsc - start_tsc;
-    uint64_t freq_hz = (tsc_diff * 1000) / actual_ms;
-
-    // Fallback checks
-    if (freq_hz < 1000000) {  // Below 1MHz is impossible for modern CPUs
-        freq_hz = 1000000000; // Default to 1GHz
-    }
-
+    const uint16_t count = (uint16_t)(PIT_BASE_HZ / 20u);
+    uint64_t elapsed = pit_measure_tsc(count);
+    uint64_t freq_hz = elapsed * PIT_BASE_HZ / count;
+    if (freq_hz < 1000000u)
+        freq_hz = 1000000000u;
     tsc_freq = freq_hz;
-    pit_ticks_per_ms = PIT_FREQUENCY / 1000;
-
-    // Reset PIT to normal operation
+    pit_ticks_per_ms = PIT_BASE_HZ / 1000u;
     timer_init(100);
-
-    // Register channel 0 callback for preemptive scheduling
     timer_configure_channel(0, 100, timer_callback_channel0);
-
-    // print("Timer calibration complete:\n");
-    // debug_print_int("Calibration Window (ms): ", actual_ms);
-    // debug_print_int("CPU Frequency (MHz): ", (uint32_t)(tsc_freq / 1000000));
 }
 
-/**
- * get_cpu_freq - Get the calibrated CPU frequency
- *
- * Returns the CPU frequency in Hz that was measured during timer calibration.
- * This value represents the number of CPU cycles per second and is used for
- * precise timing calculations.
- *
- * @return: The CPU frequency in Hz as measured by the TSC during calibration
- */
+/* Return the calibrated timestamp-counter frequency in Hz. */
 uint64_t get_cpu_freq(void) {
     return tsc_freq;
 }

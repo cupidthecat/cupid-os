@@ -56295,7 +56295,6 @@
         "drivers/rtc.cc",
         "kernel/audio/ac97.cc",
         "kernel/core/assert.h",
-        "kernel/core/kernel.cc",
         "kernel/core/panic.h",
         "kernel/crypto/chacha20.cc",
         "kernel/doom/dglibc.cc",
@@ -56353,7 +56352,7 @@
         "toolchain/user_syscall_abi.cc"
       ],
       "id": "c.control.do",
-      "occurrences": 134
+      "occurrences": 133
     },
     {
       "category": "control",
@@ -57575,7 +57574,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45924
+      "occurrences": 45921
     },
     {
       "category": "control",
@@ -58007,7 +58006,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28478
+      "occurrences": 28479
     },
     {
       "category": "control",
@@ -58211,6 +58210,7 @@
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
         "drivers/mouse.cc",
+        "drivers/pit.cc",
         "drivers/rtc.cc",
         "drivers/rtl8139.cc",
         "drivers/serial.cc",
@@ -59259,7 +59259,7 @@
       "category": "extension",
       "examples": [
         {
-          "line": 84,
+          "line": 81,
           "path": "kernel/core/kernel.cc",
           "text": "void _start(void) __attribute__((section(\".text.start\")));"
         },
@@ -59585,6 +59585,7 @@
         "bin/fp_drill.cc",
         "bin/reboot.cc",
         "drivers/e1000.cc",
+        "drivers/pit.cc",
         "drivers/rtl8139.cc",
         "drivers/serial.cc",
         "drivers/timer.cc",
@@ -59625,7 +59626,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.extension.inline_assembly",
-      "occurrences": 232
+      "occurrences": 233
     },
     {
       "category": "extension",
@@ -60201,7 +60202,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3555
+      "occurrences": 3554
     },
     {
       "category": "preprocessor",
@@ -62606,7 +62607,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19099
+      "occurrences": 19100
     },
     {
       "category": "qualifier",
@@ -62631,6 +62632,7 @@
         "bin/cupidc_test5.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
+        "drivers/pit.cc",
         "drivers/rtl8139.cc",
         "drivers/serial.cc",
         "drivers/timer.cc",
@@ -62690,7 +62692,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.qualifier.volatile",
-      "occurrences": 282
+      "occurrences": 283
     },
     {
       "category": "storage",
@@ -62829,23 +62831,23 @@
           "text": "inline int square_inline(int x) {"
         },
         {
-          "line": 90,
-          "path": "drivers/timer.cc",
+          "line": 76,
+          "path": "drivers/pit.cc",
           "text": "static inline uint64_t rdtsc(void) {"
         },
         {
-          "line": 24,
-          "path": "drivers/vga.cc",
-          "text": "static inline void vbe_write(uint16_t idx, uint16_t val) {"
+          "line": 90,
+          "path": "drivers/timer.cc",
+          "text": "static inline uint64_t rdtsc(void) {"
         }
       ],
       "files": [
         "bin/feature24_widetypes.cc",
+        "drivers/pit.cc",
         "drivers/timer.cc",
         "drivers/vga.cc",
         "kernel/audio/nuked_opl3.cc",
         "kernel/core/debug.h",
-        "kernel/core/kernel.cc",
         "kernel/core/ports.h",
         "kernel/cpu/cpu.h",
         "kernel/cpu/fpu.cc",
@@ -62921,6 +62923,7 @@
         "drivers/keyboard.cc",
         "drivers/mouse.cc",
         "drivers/pci.cc",
+        "drivers/pit.cc",
         "drivers/rtc.cc",
         "drivers/rtl8139.cc",
         "drivers/serial.cc",
@@ -63826,6 +63829,7 @@
         "bin/touch.cc",
         "bin/wget.cc",
         "drivers/keyboard.cc",
+        "drivers/pit.cc",
         "drivers/serial.h",
         "kernel/audio/memio.cc",
         "kernel/audio/memio.h",
@@ -63931,7 +63935,7 @@
         "toolchain/x86.h"
       ],
       "id": "c.type.enum",
-      "occurrences": 269
+      "occurrences": 270
     },
     {
       "category": "type",
@@ -67375,7 +67379,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "55f719ed712a8b4931abdf63526feec1cfe5c5c4bc2e0579ff38464e384dbfc7",
+    "active_source_digest": "6845e4afd73e8731cf2636e3a123dae5240c90acfbf953e08e8e749bc9b78a34",
     "control_files": [
       {
         "path": "Makefile",
@@ -67645,7 +67649,7 @@
           "demos/fs_syscalls.asm",
           "demos/hello.asm"
         ],
-        "source_count": 78,
+        "source_count": 79,
         "title": "Share one i386 ABI and instruction model"
       },
       {
@@ -67907,15 +67911,15 @@
           "bin/fp_drill.cc",
           "bin/reboot.cc",
           "drivers/e1000.cc",
+          "drivers/pit.cc",
           "drivers/rtl8139.cc",
           "drivers/serial.cc",
           "drivers/timer.cc",
           "kernel/audio/ac97.cc",
           "kernel/audio/mus2midi.h",
-          "kernel/core/kernel.cc",
-          "kernel/core/panic.cc"
+          "kernel/core/kernel.cc"
         ],
-        "source_count": 60,
+        "source_count": 61,
         "title": "Implement required GNU attributes and extended inline assembly"
       },
       {
@@ -73341,7 +73345,13 @@
         "c.control.if",
         "c.control.return",
         "c.control.switch",
+        "c.control.while",
+        "c.extension.inline_assembly",
         "c.preprocessor.include",
+        "c.qualifier.volatile",
+        "c.storage.inline",
+        "c.storage.static",
+        "c.type.enum",
         "c.type.void",
         "cupid_c.output.elf32_relocatable"
       ],
@@ -73350,12 +73360,12 @@
         "kernel/core/ports.h"
       ],
       "language": "cupid_c",
-      "lines": 84,
+      "lines": 111,
       "origin": "tracked",
       "path": "drivers/pit.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9dff3aff000ff23e08a7482fc2e955de27c52567f975b5540e3c65217363fcf2"
+      "sha256": "462bbebfd9466ecc9bffcd1dc509d01b2ef59b6bb93e9990dd7643f088bb0ad3"
     },
     {
       "build_owners": [
@@ -73378,12 +73388,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 31,
+      "lines": 35,
       "origin": "tracked",
       "path": "drivers/pit.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "c5e78993fa192b0d21ff078eb688461e4dfcb8a5255bcf9fbde650eecb9e50bc"
+      "sha256": "ccc77d19c1901272c5e3ff5e2c9465146c514974771010348e431eb17929987d"
     },
     {
       "build_owners": [
@@ -74560,7 +74570,6 @@
       ],
       "cohort": "kernel_core",
       "features": [
-        "c.control.do",
         "c.control.else",
         "c.control.for",
         "c.control.if",
@@ -74577,7 +74586,6 @@
         "c.qualifier.const",
         "c.qualifier.volatile",
         "c.storage.extern",
-        "c.storage.inline",
         "c.storage.static",
         "c.type.char",
         "c.type.int",
@@ -74647,12 +74655,12 @@
         "kernel/usb/usb.h"
       ],
       "language": "cupid_c",
-      "lines": 1011,
+      "lines": 921,
       "origin": "tracked",
       "path": "kernel/core/kernel.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8845bd78a4fd930641f78c95e58faa71e703276b9caf967eebb9047f47675ef3"
+      "sha256": "da1d4ace89a884075ef0ecc596185a4daaadf8664d73ac26c10f3f16d2eff8de"
     },
     {
       "build_owners": [

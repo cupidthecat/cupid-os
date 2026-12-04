@@ -184,6 +184,10 @@ lapic_write(0xF0, svr);
 
 ### Timer calibration (PIT channel 2)
 
+The boot CPU clock uses a 50 ms interval on PIT channel 2. The output stays
+high after the interval ends, so calibration still sees completion after a
+late poll. The LAPIC uses its own 10 ms interval.
+
 1. Program PIT channel 2 for a 10 ms one-shot count using the 1.193182 MHz
    clock (count = 11932).
 2. Read the LAPIC timer current count register (0x390) before and after.

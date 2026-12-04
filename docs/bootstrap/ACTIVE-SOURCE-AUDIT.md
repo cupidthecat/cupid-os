@@ -37,12 +37,12 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupidc` | 8 | 20053 |
 | `cupiddis` | 5 | 5949 |
 | `doom_port` | 7 | 3455 |
-| `driver` | 22 | 4264 |
+| `driver` | 22 | 4295 |
 | `generated_install_table` | 3 | 0 |
 | `generated_symbol_table` | 1 | 0 |
 | `kernel_assembly` | 3 | 536 |
 | `kernel_audio` | 14 | 4164 |
-| `kernel_core` | 17 | 4389 |
+| `kernel_core` | 17 | 4299 |
 | `kernel_cpu` | 19 | 3230 |
 | `kernel_crypto` | 40 | 5431 |
 | `kernel_fs` | 27 | 8027 |
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1533 |
 | `asm.relocation` | 1 | 95 |
-| `c.control` | 12 | 97873 |
+| `c.control` | 12 | 97870 |
 | `c.declaration` | 1 | 35 |
 | `c.declarator` | 4 | 3900 |
 | `c.expression` | 2 | 6853 |
-| `c.extension` | 20 | 428 |
+| `c.extension` | 20 | 429 |
 | `c.initializer` | 1 | 664 |
-| `c.preprocessor` | 18 | 8993 |
-| `c.qualifier` | 2 | 19381 |
+| `c.preprocessor` | 18 | 8992 |
+| `c.qualifier` | 2 | 19383 |
 | `c.storage` | 4 | 11581 |
-| `c.type` | 15 | 65563 |
+| `c.type` | 15 | 65564 |
 | `cupid_c.declaration` | 1 | 3 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -142,14 +142,14 @@ It is also a declared Make prerequisite.
 | ---: | --- | ---: |
 | 1 | `host_runnable_toolchain_core` - Establish a host-runnable shared Cupid Toolchain core | 178 |
 | 2 | `elf32_relocatable_interchange` - Emit and consume deterministic ELF32 relocatable objects | 248 |
-| 3 | `shared_i386_abi_and_instruction_model` - Share one i386 ABI and instruction model | 78 |
+| 3 | `shared_i386_abi_and_instruction_model` - Share one i386 ABI and instruction model | 79 |
 | 4 | `cupiddis_object_inspection` - Make CupidDis inspect raw and ELF32 relocatable output | 21 |
 | 5 | `cupidasm_source_controls_and_expressions` - Implement the active Cupid ASM directives and expression language | 38 |
 | 6 | `cupidasm_encoding_and_raw_parity` - Reach byte parity for boot and trampoline binaries | 26 |
 | 7 | `cupidasm_symbols_and_relocations` - Emit ELF32 sections, symbols, and i386 relocations | 14 |
 | 8 | `cupidc_preprocessor` - Implement the active C and Cupid C preprocessing contract | 645 |
 | 9 | `cupidc_c11_types_initializers_and_abi` - Implement freestanding C11 type, initializer, and cdecl semantics | 757 |
-| 10 | `cupidc_platform_extensions` - Implement required GNU attributes and extended inline assembly | 60 |
+| 10 | `cupidc_platform_extensions` - Implement required GNU attributes and extended inline assembly | 61 |
 | 11 | `cupidc_doom_compatibility` - Compile the complete Doom and compatibility cohort | 208 |
 | 12 | `cupid_mode_production_and_extensions` - Scale Cupid mode across embedded programs and browser fragments | 386 |
 
