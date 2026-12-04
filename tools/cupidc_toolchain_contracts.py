@@ -2447,12 +2447,6 @@ def build_contracts(
         root, include_sdk_link_worker=link_source.exists() or link_source.is_symlink(),
     )
     snapshot = _snapshot_contract_inputs(root, inputs)
-    generation_source = None
-    if SDK_STAGE_LINK_SOURCE in snapshot:
-        _, generation_source = _capture_regular_stage_file(link_source, "SDK worker", SDK_STAGE_LINK_SOURCE)
-        if ({"size": len(generation_source), "sha256": hashlib.sha256(generation_source).hexdigest()}
-                != snapshot[SDK_STAGE_LINK_SOURCE]):
-            raise ContractError("SDK generation worker source changed after capture")
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
         prefix=f".{output.name}-build-", dir=output.parent
@@ -2468,7 +2462,6 @@ def build_contracts(
                 **({"windows_long_paths": True} if windows_long_paths else {}),
                 windows_user_link_aliases=windows_user_link_aliases,
                 **({"release_request": behavior_request} if behavior_request is not None else {}),
-                **({"generation_source": generation_source} if generation_source is not None else {}),
             )
         except BootstrapError as error:
             raise ContractError(

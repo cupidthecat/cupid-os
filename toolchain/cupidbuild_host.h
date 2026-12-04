@@ -652,6 +652,13 @@ int cupidbuild_host_run_in_private(
 int cupidbuild_host_run_to_private_output(
     cupidbuild_host_transaction_t *transaction, const char *tool,
     const char *const *arguments, unsigned int timeout_milliseconds);
+#define CUPIDBUILD_HOST_BATCH_MAX_WORKERS 8u
+typedef int (*cupidbuild_host_batch_job_t)(const void *context, size_t index);
+
+/* Run a bounded batch in a dedicated Linux launcher that owns its children. */
+int cupidbuild_host_run_batch(cupidbuild_host_batch_job_t run, const void *context,
+                              size_t count, unsigned int workers);
+
 int cupidbuild_host_run_captured(cupidbuild_host_transaction_t *transaction,
                                  const char *tool,
                                  const char *const *arguments,

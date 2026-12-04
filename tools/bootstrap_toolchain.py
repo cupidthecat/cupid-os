@@ -2827,12 +2827,14 @@ def _build_native_sdk_generation(
     peer_sources: list[object],
 ) -> Stage:
     producer_root, payload = _sdk_generation_request(producers, plan, compiler_sources, peer_sources)
+    if worker != producer_root / "cupidbuild.elf":
+        raise BootstrapError("native SDK scheduler must come from the producer generation")
     request_path = stage_directory.with_suffix(".request")
     with request_path.open("xb") as stream:
         stream.write(payload)
     _run_clean(
         runner, worker,
-        ("generation", source_root, producer_root, stage_directory.name,
+        ("sdk-generation", source_root, producer_root, stage_directory.name,
          request_path.name, hashlib.sha256(payload).hexdigest()),
         f"{stage_name} CupidBuild for the hosted tool generation", 12600,
     )
@@ -2852,6 +2854,24 @@ def _build_native_sdk_generation(
     return Stage(objects=objects, tools=tools)
 
 
+def _sdk_generation_worker(
+    runner: ToolRunner, producers: dict[str, Path], plan: dict[str, object],
+) -> Path | None:
+    worker = producers.get("cupidbuild")
+    if worker is None or _build_plan_sha256(plan) != CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
+        return None
+    try:
+        probe = runner.run(worker, ("sdk-generation", "--protocol"), 30)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise BootstrapError(f"could not check the CupidBuild SDK generation protocol: {error}") from error
+    if (probe.returncode, probe.stdout, probe.stderr) == (0, "CUPGEN1\n", ""):
+        return worker
+    if (probe.returncode == 2 and probe.stdout == ""
+            and probe.stderr.startswith("usage: cupidbuild assemble-cupidasm-object ")):
+        return None
+    raise BootstrapError("CupidBuild returned an unexpected SDK generation protocol response")
+
+
 def _build_stage(
     runner: ToolRunner,
     source_root: Path,
@@ -2859,8 +2879,6 @@ def _build_stage(
     producers: dict[str, Path],
     plan: dict[str, object],
     stage_name: str,
-    *,
-    generation_worker: Path | None = None,
 ) -> Stage:
     stage_directory.mkdir()
     raw_sources = _require_list(plan.get("sources"), "build_plan.sources")
@@ -2870,6 +2888,7 @@ def _build_stage(
         raw_links.get("cupidbuild", []), "build_plan.links.cupidbuild"
     )
     compiler_sources, peer_sources = _compiler_stage_sources(raw_sources, raw_links, ("start",))
+    generation_worker = _sdk_generation_worker(runner, producers, plan)
     if generation_worker is not None:
         return _build_native_sdk_generation(
             runner, generation_worker, source_root, stage_directory,
@@ -9913,7 +9932,6 @@ def _bootstrap_from_frozen_seed(
     prepare_stages: bool = False,
     release_request: object | None = None,
     include_sdk_verifier: bool = False,
-    generation_source: bytes | None = None,
 ) -> dict[str, object]:
     if type(prepare_stages) is not bool:
         raise BootstrapError("stage preparation selection must be Boolean")
@@ -9973,6 +9991,8 @@ def _bootstrap_from_frozen_seed(
         seed_producers = {
             name: seed_tools[name] for name in (*PRODUCER_NAMES, "cupiddis")
         }
+        if "cupidbuild" in seed_tools:
+            seed_producers["cupidbuild"] = seed_tools["cupidbuild"]
         stage_two = _build_stage(
             runner,
             private_source_root,
@@ -9983,25 +10003,7 @@ def _bootstrap_from_frozen_seed(
         )
         require_source_closures(source_inputs, source_root, plan)
         require_live_seed_inputs(seed_inputs)
-        generation_worker = None
-        if generation_source is not None and _build_plan_sha256(plan) == CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
-            from tools.cupidc_toolchain_contracts import (
-                SDK_STAGE_LINK_SOURCE, _build_sdk_stage_link_worker,
-            )
-
-            worker_source = private_source_root / SDK_STAGE_LINK_SOURCE
-            with worker_source.open("xb") as stream:
-                stream.write(generation_source)
-            generation_worker = _build_sdk_stage_link_worker(
-                private_source_root, private_source_root / "stage-two",
-                private_source_root / "generation-worker",
-            )
-            if worker_source.read_bytes() != generation_source:
-                raise BootstrapError("private SDK generation worker source changed during build")
-        stage_two_producers = {
-            name: stage_two.tools[name]
-            for name in (*PRODUCER_NAMES, "cupiddis")
-        }
+        stage_two_producers = stage_two.tools
         stage_three = _build_stage(
             runner,
             private_source_root,
@@ -10009,14 +10011,10 @@ def _bootstrap_from_frozen_seed(
             stage_two_producers,
             plan,
             "stage three",
-            **({"generation_worker": generation_worker} if generation_worker is not None else {}),
         )
         require_source_closures(source_inputs, source_root, plan)
         require_live_seed_inputs(seed_inputs)
-        stage_three_producers = {
-            name: stage_three.tools[name]
-            for name in (*PRODUCER_NAMES, "cupiddis")
-        }
+        stage_three_producers = stage_three.tools
         stage_four = _build_stage(
             runner,
             private_source_root,
@@ -10024,7 +10022,6 @@ def _bootstrap_from_frozen_seed(
             stage_three_producers,
             plan,
             "stage four",
-            **({"generation_worker": generation_worker} if generation_worker is not None else {}),
         )
         require_source_closures(source_inputs, source_root, plan)
         require_live_seed_inputs(seed_inputs)
@@ -10532,7 +10529,6 @@ def _bootstrap_from_seed_with_policy(
     windows_user_link_aliases: bool = True,
     release_request: object | None = None,
     seed_release_path: Path | None = None,
-    generation_source: bytes | None = None,
 ) -> dict[str, object]:
     if type(windows_user_link_aliases) is not bool:
         raise BootstrapError("Windows user-link alias selection must be Boolean")
@@ -10565,7 +10561,6 @@ def _bootstrap_from_seed_with_policy(
             windows_long_paths=windows_long_paths,
             windows_user_link_aliases=windows_user_link_aliases,
             **({"release_request": release_request} if release_request is not None else {}),
-            **({"generation_source": generation_source} if generation_source is not None else {}),
         )
 
 
@@ -10602,7 +10597,6 @@ def _bootstrap_for_manifest_author(
     windows_long_paths: bool = False,
     windows_user_link_aliases: bool = True,
     release_request: object | None = None,
-    generation_source: bytes | None = None,
 ) -> dict[str, object]:
     if type(windows_user_link_aliases) is not bool:
         raise BootstrapError("Windows user-link alias selection must be Boolean")
@@ -10616,7 +10610,6 @@ def _bootstrap_for_manifest_author(
         windows_user_link_aliases=windows_user_link_aliases,
         compare_fixed_point=False,
         **({"release_request": release_request} if release_request is not None else {}),
-        **({"generation_source": generation_source} if generation_source is not None else {}),
     )
 
 

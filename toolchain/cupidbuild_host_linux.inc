@@ -1269,3 +1269,52 @@ static int cupidbuild_host_close_directory(int descriptor) {
 static int cupidbuild_host_atomic_replace(cupidbuild_host_transaction_t *transaction) {
     return cupidbuild_host_posix_atomic_replace(transaction);
 }
+
+int cupidbuild_host_run_batch(cupidbuild_host_batch_job_t run, const void *context,
+                              size_t count, unsigned int workers) {
+    size_t next = 0u;
+    size_t running = 0u;
+    int ok = 1;
+    if (run == NULL || workers == 0u || workers > CUPIDBUILD_HOST_BATCH_MAX_WORKERS) {
+        return 0;
+    }
+    while ((ok && next < count) || running > 0u) {
+        while (ok && next < count && running < workers) {
+            int child = cupid_linux_syscall0(CUPIDBUILD_LINUX_SYS_FORK);
+            if (child == 0) {
+                int success = run(context, next);
+                if (fflush(stderr) != 0) {
+                    success = 0;
+                }
+                (void)cupid_linux_syscall1(CUPIDBUILD_LINUX_SYS_EXIT, success ? 0u : 1u);
+                return 0;
+            }
+            if (child < 0) {
+                fprintf(stderr, "cupidbuild: cannot start worker\n");
+                ok = 0;
+                break;
+            }
+            next++;
+            running++;
+        }
+        if (running != 0u) {
+            int child, status = 0;
+            do {
+                child = cupid_linux_syscall3(CUPIDBUILD_LINUX_SYS_WAITPID, (unsigned int)-1,
+                                              (unsigned int)&status, 0u);
+            } while (child == -CUPIDBUILD_LINUX_EINTR);
+            if (child <= 0) {
+                fprintf(stderr, "cupidbuild: cannot collect worker status\n");
+                return 0;
+            }
+            running--;
+            if (status != 0) {
+                if ((status & 0x7f) != 0) {
+                    fprintf(stderr, "cupidbuild: worker terminated by signal %d\n", status & 0x7f);
+                }
+                ok = 0;
+            }
+        }
+    }
+    return ok;
+}
