@@ -73,6 +73,8 @@ python3 bootstrap/guest/check_guest_release_runtime.py cupidos.img \
   --doom-save --key-pause 3 --timeout 1200
 ```
 
+Add `--nic rtl8139` to use RTL8139 for both boots. The default is e1000.
+
 The check boots a private disk copy, saves E1M1 through the game menu and
 reads the slot back from HomeFS. The second boot starts on E1M2, loads
 the saved slot through the menu and saves again in a different slot.
@@ -85,6 +87,12 @@ Both wrote 61,342 bytes per slot and kept the first slot byte-identical
 through the second boot. Each slot also matched across hosts. All 93
 release and terminal-smoke tests passed on each host. The source disk had SHA-256
 `496a93c790c598ddc062779d3f6dc39e53fbc5db1cd5f07bbd31ec40fa676467`.
+
+The RTL8139 check also passed on Windows and WSL. It used the mouse-enabled
+200 MiB disk and saved 61,342 bytes to each slot. After reboot, the first slot
+still matched its original bytes and the new slot recorded E1M1. The source
+disk kept SHA-256
+`7c715dc34ff2a9bb28304b01c41c4167328fe176bff4e8232fefed813e39bfae`.
 
 The first scripted run sent save keys while the display was still black.
 Frame captures showed a partly entered name and no saved slot on disk.
@@ -464,9 +472,9 @@ input, audio-quality, save/load, or reboot-persistence acceptance.
 
 The release checker opens the pinned IWAD, waits for game graphics and
 returns to the shell. It checks keyboard-driven saves and loads through
-`/home/doom` across two boots on e1000. Relative USB and PS/2 input also
-turns the camera. The remaining checks are smooth AC97 playback, PC-speaker
-output during an IWAD-backed session and the same save check with RTL8139.
+`/home/doom` across two boots with e1000 and RTL8139. Relative USB and PS/2
+input also turns the camera. Smooth AC97 playback and PC-speaker output
+during an IWAD-backed session still need checks.
 
 
 ## Current producer integration

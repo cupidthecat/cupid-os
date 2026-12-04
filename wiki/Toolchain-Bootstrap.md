@@ -47,7 +47,7 @@ on Windows and WSL. [Replay and results](https://github.com/cupidthecat/cupid-os
 FAT16 keeps checkpoints for backward seeks through the Freedoom WAD.
 Freedoom supports USB and PS/2 mice. Use `doom -nomouse` to disable mouse input.
 The release checker can run the Freedoom timedemo, capture AC97 playback,
-or check a menu save and reload across two boots.
+or check a menu save and reload across two boots with e1000 or RTL8139.
 [Freedoom runtime checks](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREEDOOM-RUNTIME.md)
 
 ## Freestanding compiler engine

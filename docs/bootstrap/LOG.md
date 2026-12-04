@@ -1,5 +1,15 @@
 # Bootstrapping log
 
+## 2026-12-04 — Check Doom saves with RTL8139
+
+The guest release checker accepts `--nic rtl8139`. Both boots use the
+selected adapter, and the default remains e1000. Windows and WSL each
+saved E1M1, rebooted into E1M2, loaded the first slot and saved E1M1 in
+another slot. Each slot had 61,342 bytes. The first slot kept its exact
+bytes across the second boot, and both source disks kept SHA-256
+`7c715dc34ff2a9bb28304b01c41c4167328fe176bff4e8232fefed813e39bfae`.
+All 95 release and terminal-smoke tests passed on both hosts.
+
 ## 2026-12-04 — Batch Windows paths for the Linux tools
 
 The Windows bootstrap runner now translates the executable, working directory

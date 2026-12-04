@@ -268,6 +268,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, help="published disk with the checked ISO and Freedoom")
     parser.add_argument("--qemu", default="qemu-system-i386")
+    parser.add_argument("--nic", choices=("e1000", "rtl8139"), default="e1000")
     parser.add_argument("--logs", type=Path, default=BUILD)
     parser.add_argument("--timeout", type=float, default=3600)
     parser.add_argument("--key-pause", type=float, default=0.75, help="seconds between emulated key reports")
@@ -294,7 +295,7 @@ def main() -> None:
     logs = args.logs.resolve()
     setup_timeout = args.timeout if args.notepad_source or args.ed_source else 180
     smoke = ("tools/gui_terminal_smoke.py", "--qemu", args.qemu, "--cpu", "max", "--smp", "4",
-             "--nic", "e1000", "--timeout", str(args.timeout), "--setup-timeout", str(setup_timeout),
+             "--nic", args.nic, "--timeout", str(args.timeout), "--setup-timeout", str(setup_timeout),
              "--key-pause", str(args.key_pause), "--require-command-completion", "--verify-smp-runtime")
     if args.capture_ac97:
         smoke += ("--capture-ac97", str(args.capture_ac97.resolve()))

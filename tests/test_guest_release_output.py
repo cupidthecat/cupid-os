@@ -135,6 +135,29 @@ class GuestReleaseInputsTests(unittest.TestCase):
 
 
 class GuestReleaseRuntimeTests(unittest.TestCase):
+    def test_doom_save_uses_the_selected_network_adapter_on_both_boots(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            image = root / "release.img"
+            image.write_bytes(b"checked release")
+            for adapter, options in (("e1000", ()), ("rtl8139", ("--nic", "rtl8139"))):
+                with self.subTest(adapter=adapter):
+                    arguments = (str(runtime.__file__), str(image), "--logs", str(root),
+                                 "--doom-save", *options)
+                    with (patch.object(sys, "argv", arguments),
+                          patch.object(runtime, "check_doom_save") as check):
+                        runtime.main()
+                    check.assert_called_once()
+                    selected, smoke, logs = check.call_args.args
+                    self.assertEqual((selected, logs), (image, root))
+                    self.assertEqual(smoke[smoke.index("--nic") + 1], adapter)
+
+    def test_release_rejects_an_unknown_network_adapter(self):
+        result = subprocess.run([sys.executable, runtime.__file__, "release.img", "--nic", "other"],
+                                capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("invalid choice", result.stderr)
+
     def test_notepad_reads_back_the_edited_file_on_a_private_copy(self):
         with tempfile.TemporaryDirectory() as directory:
             scratch = Path(directory)
