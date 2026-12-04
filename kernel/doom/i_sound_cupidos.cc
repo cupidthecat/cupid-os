@@ -321,16 +321,14 @@ static int s_music_loop = 0;
  * lots of meta events, zero notes.
  *
  * This player handles SMF format 0 and 1 by maintaining a per-track
- * cursor with its own delta-time wait counter. Tempo (set by track 0
- * meta events in format 1) is global. On each music_pull we step
- * every cursor forward in real time and fire the earliest pending
- * event(s) until pull_us is exhausted, then render audio.*/
+ * cursor with its own wait in MIDI ticks. Tempo is global. Before each
+ * audio slice we fire events through the end of its time window.*/
 #define SMF_MAX_TRACKS 32
 
 typedef struct {
     uint32_t pos;     /* offset into s_midi_buf of next byte */
     uint32_t end;     /* exclusive end of this MTrk */
-    uint32_t wait_us; /* us remaining until this track's next event */
+    uint32_t wait_ticks;
     uint8_t running_status;
     uint8_t ended;
 } smf_track_t;
@@ -339,7 +337,8 @@ typedef struct {
     smf_track_t tracks[SMF_MAX_TRACKS];
     uint16_t n_tracks;
     uint16_t division; /* ticks per quarter note */
-    uint32_t us_per_tick;
+    uint32_t tempo_us; /* microseconds per quarter note */
+    uint64_t elapsed_since_event; /* microseconds times division */
     uint8_t all_ended;
 } smf_player_t;
 
@@ -390,7 +389,8 @@ static int smf_init(void) {
         /* SMPTE divisions: not used by DOOM music; fall back to 96. */
         s_smf.division = 96;
     }
-    s_smf.us_per_tick = 500000u / s_smf.division; /* default 120 BPM */
+    s_smf.tempo_us = 500000u; /* default 120 BPM */
+    s_smf.elapsed_since_event = 0u;
 
     /* Walk every MTrk chunk, install a cursor per track. */
     uint32_t off = 8 + mthd_len;
@@ -406,8 +406,7 @@ static int smf_init(void) {
             t->end = after;
             t->running_status = 0;
             t->ended = 0;
-            uint32_t delta = smf_vlq(s_midi_buf, &t->pos, t->end);
-            t->wait_us = delta * s_smf.us_per_tick;
+            t->wait_ticks = smf_vlq(s_midi_buf, &t->pos, t->end);
         }
         off = after;
     }
@@ -450,9 +449,7 @@ static int smf_track_fire(smf_track_t *t) {
             uint32_t tempo = ((uint32_t)s_midi_buf[p] << 16) | ((uint32_t)s_midi_buf[p + 1] << 8) |
                              (uint32_t)s_midi_buf[p + 2];
             if (tempo > 0) {
-                s_smf.us_per_tick = tempo / s_smf.division;
-                if (s_smf.us_per_tick == 0)
-                    s_smf.us_per_tick = 1;
+                s_smf.tempo_us = tempo;
             }
         }
         t->pos = p + mlen;
@@ -507,20 +504,20 @@ static int smf_track_fire(smf_track_t *t) {
     return 0;
 }
 
-/* Advance the SMF clock by `pull_us` microseconds, firing every event
- * whose delta has elapsed. Returns with all live tracks' wait_us
- * decremented by exactly `pull_us` (or zero if the song ended).*/
+/* Advance through complete event intervals. Scale the time budget by the
+ * MIDI division so a tick costs exactly tempo_us without rounding. */
 static void smf_advance(uint32_t pull_us) {
-    /* All events due at the end of this window belong to this slice. */
+    uint64_t budget = (uint64_t)pull_us * s_smf.division + s_smf.elapsed_since_event;
+    s_smf.elapsed_since_event = 0u;
     for (;;) {
-        uint32_t min_wait = 0xFFFFFFFFu;
+        uint32_t min_ticks = 0xFFFFFFFFu;
         int min_idx = -1;
         for (int i = 0; i < s_smf.n_tracks; i++) {
             smf_track_t *t = &s_smf.tracks[i];
             if (t->ended)
                 continue;
-            if (t->wait_us < min_wait) {
-                min_wait = t->wait_us;
+            if (t->wait_ticks < min_ticks) {
+                min_ticks = t->wait_ticks;
                 min_idx = i;
             }
         }
@@ -528,24 +525,19 @@ static void smf_advance(uint32_t pull_us) {
             s_smf.all_ended = 1;
             return;
         }
-        if (min_wait > pull_us) {
-            for (int i = 0; i < s_smf.n_tracks; i++) {
-                if (!s_smf.tracks[i].ended)
-                    s_smf.tracks[i].wait_us -= pull_us;
-            }
+        uint64_t interval = (uint64_t)min_ticks * s_smf.tempo_us;
+        if (interval > budget) {
+            s_smf.elapsed_since_event = budget;
             return;
         }
         for (int i = 0; i < s_smf.n_tracks; i++) {
             if (!s_smf.tracks[i].ended)
-                s_smf.tracks[i].wait_us -= min_wait;
+                s_smf.tracks[i].wait_ticks -= min_ticks;
         }
-        pull_us -= min_wait;
+        budget -= interval;
         smf_track_t *t = &s_smf.tracks[min_idx];
-        if (smf_track_fire(t) != 0)
-            continue;
-        if (!t->ended) {
-            uint32_t delta = smf_vlq(s_midi_buf, &t->pos, t->end);
-            t->wait_us = delta * s_smf.us_per_tick;
+        if (smf_track_fire(t) == 0) {
+            t->wait_ticks = smf_vlq(s_midi_buf, &t->pos, t->end);
         }
     }
 }

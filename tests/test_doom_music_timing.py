@@ -18,7 +18,7 @@ HARNESS = r"""
 static uint8_t *s_midi_buf;
 static uint32_t s_midi_len;
 static int s_music_loop;
-static unsigned int slices, notes, notes_at_render[2];
+static unsigned int slices, notes, notes_at_render[4];
 
 static void midiopl_reset(void) {}
 
@@ -31,7 +31,7 @@ static void midiopl_feed(const uint8_t *message, uint32_t size) {
 static void midiopl_render(int16_t *out, uint32_t frames) {
     (void)out;
     (void)frames;
-    if (slices < 2) {
+    if (slices < sizeof(notes_at_render) / sizeof(notes_at_render[0])) {
         notes_at_render[slices] = notes;
     }
     slices++;
@@ -40,30 +40,42 @@ static void midiopl_render(int16_t *out, uint32_t frames) {
 
 CASES = r"""
 int main(int argc, char **argv) {
-    if (argc != 2 || argv[1][0] < '0' || argv[1][0] > '2') {
+    static const struct {
+        unsigned int count;
+        unsigned int notes[4];
+    } expected[] = {
+        {2, {2, 2}}, {2, {1, 2}}, {2, {2, 2}},
+        {2, {0, 1}}, {4, {0, 0, 0, 1}}, {2, {0, 1}},
+    };
+    if (argc != 2 || argv[1][0] < '0' || argv[1][0] > '5') {
         return 2;
     }
     unsigned int test = (unsigned int)(argv[1][0] - '0');
     int16_t out[MUS_BUF_FRAMES * 2];
-    unsigned int expected_first = test == 1 ? 1 : 2;
+    unsigned int count = expected[test].count;
     s_midi_buf = scores[test].bytes;
     s_midi_len = scores[test].size;
     if (smf_init() != 0) {
         return 2;
     }
     render_one_buffer(out);
-    if (slices < 2 || notes_at_render[0] != expected_first || notes_at_render[1] != 2) {
-        fprintf(stderr, "first two slices saw %u/%u notes; expected %u/2\n",
-                notes_at_render[0], notes_at_render[1], expected_first);
-        return 1;
+    if (slices < count) {
+        return 2;
+    }
+    for (unsigned int slice = 0; slice < count; slice++) {
+        if (notes_at_render[slice] != expected[test].notes[slice]) {
+            fprintf(stderr, "slice %u saw %u notes; expected %u\n",
+                    slice + 1, notes_at_render[slice], expected[test].notes[slice]);
+            return 1;
+        }
     }
     return 0;
 }
 """
 
 
-def score(*tracks):
-    header = b"MThd" + struct.pack(">IHHH", 6, 1 if len(tracks) > 1 else 0, len(tracks), 1)
+def score(*tracks, division=1):
+    header = b"MThd" + struct.pack(">IHHH", 6, 1 if len(tracks) > 1 else 0, len(tracks), division)
     chunks = (b"MTrk" + struct.pack(">I", len(track)) + track for track in tracks)
     return header + b"".join(chunks)
 
@@ -79,10 +91,17 @@ class DoomMusicTimingTests(unittest.TestCase):
         note = bytes((1, 0x90, 60, 100))
         end = bytes((1, 0xff, 0x2f, 0))
         second_track = bytes((0, 0xc1, 0))
+        # The note track has a pending event when the conductor changes tempo.
+        faster = bytes((1, 0xff, 0x51, 3, 0x00, 0x03, 0xe8))
+        slower = bytes((1, 0xff, 0x51, 3, 0x00, 0x17, 0x70))
+        fractional = bytes((0, 0xff, 0x51, 3, 0x00, 0x22, 0x04))
         inputs = (
             score(tempo + note + end, second_track + bytes((1, 0x91, 64, 100)) + end),
             score(tempo + note + end, second_track + bytes((2, 0x91, 64, 100)) + end),
             score(tempo + note + bytes((0, 0x90, 64, 100)) + end),
+            score(tempo + faster + end, second_track + bytes((3, 0x91, 64, 100)) + end),
+            score(tempo + slower + end, second_track + bytes((2, 0x91, 64, 100)) + end),
+            score(fractional + note + end, division=3),
         )
         records = [f"static uint8_t score_{index}[] = {{{', '.join(map(str, data))}}};"
                    for index, data in enumerate(inputs)]
@@ -108,7 +127,10 @@ class DoomMusicTimingTests(unittest.TestCase):
             raise AssertionError(built.stdout + built.stderr)
 
     def test_events_at_the_render_boundary(self):
-        for index, name in enumerate(("events in two tracks", "event due in the next slice", "same-track chord")):
+        cases = ("events in two tracks", "event due in the next slice", "same-track chord",
+                 "faster tempo advances a queued note", "slower tempo delays a queued note",
+                 "fractional tick keeps the note in the next slice")
+        for index, name in enumerate(cases):
             with self.subTest(case=name):
                 result = subprocess.run((self.program, str(index)), capture_output=True, text=True, timeout=5)
                 self.assertEqual(result.returncode, 0, result.stderr)

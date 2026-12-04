@@ -40,6 +40,9 @@ sample in the 69 bundled sound effects against an independent reference.
 Doom also processes every MIDI event due at a render boundary before it
 synthesizes the next slice. The timing check covers events in separate
 tracks, chords in one track, and a note due one slice later.
+Tempo changes also apply to notes already queued in other tracks. The clock
+keeps fractional ticks across slices. The event traces for Freedoom's
+`D_E1M1`, `D_E1M2`, `D_E4M4`, and `D_E4M9` match an independent tempo calculation.
 
 Build an image with the pinned Freedoom WAD and run the release check
 with QEMU's WAV backend.
@@ -126,7 +129,7 @@ Both captures had two channels at 44,100 Hz and a peak sample of 8,192.
 Windows recorded 12,525,854 frames and WSL recorded 15,116,294. Each had
 nonzero samples in 105 windows of 100 ms. The longest silence between
 nonzero windows was 25.8 seconds on Windows and 27.4 seconds on WSL.
-Smooth playback, save and load, and reboot persistence remain open.
+Smooth playback still needs a check.
 
 ## Interactive audio, 2026-12-02
 

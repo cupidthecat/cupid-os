@@ -56184,7 +56184,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1348
+      "occurrences": 1347
     },
     {
       "category": "control",
@@ -57041,7 +57041,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5012
+      "occurrences": 5011
     },
     {
       "category": "control",
@@ -57575,7 +57575,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45927
+      "occurrences": 45924
     },
     {
       "category": "control",
@@ -64600,7 +64600,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26666
+      "occurrences": 26665
     },
     {
       "category": "type",
@@ -67375,7 +67375,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "658cf2bbd71992662ae3286e4f53333f561fd0964aecd332832678ca20def0f1",
+    "active_source_digest": "55f719ed712a8b4931abdf63526feec1cfe5c5c4bc2e0579ff38464e384dbfc7",
     "control_files": [
       {
         "path": "Makefile",
@@ -77525,12 +77525,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 872,
+      "lines": 864,
       "origin": "tracked",
       "path": "kernel/doom/i_sound_cupidos.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "4618501d13c12782c0b76fdf0e9517343ea1501fad28381570f728217c2074a9"
+      "sha256": "903f6d9fc7006cd726493c5462505e9824c2353f00f7c2a05b16a884418d9bfa"
     },
     {
       "build_owners": [

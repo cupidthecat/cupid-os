@@ -50,6 +50,7 @@ FAT16 keeps checkpoints for backward seeks through the Freedoom WAD.
 Freedoom supports USB and PS/2 mice, including clicks between game updates.
 The PCM decoder was checked against every sound effect in the bundled IWAD.
 Doom renders MIDI notes due at the same clock time in the same audio slice.
+Tempo changes apply to queued notes in every track.
 Use `doom -nomouse` to disable mouse input.
 The release checker can run the Freedoom timedemo, capture AC97 playback,
 or check a menu save and reload across two boots with e1000 or RTL8139.

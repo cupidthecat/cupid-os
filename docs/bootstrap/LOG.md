@@ -1,5 +1,38 @@
 # Bootstrapping log
 
+## 2026-12-04 — Apply Doom MIDI tempo changes to queued notes
+
+Doom converted each pending track delta to microseconds as soon as it read
+it. When the tempo changed, notes already queued in other tracks kept the
+old timing. The music player now keeps pending deltas in MIDI ticks and
+applies the current tempo when it advances to the next event. It carries
+fractions across render slices.
+
+The old player failed tests for a faster tempo, a slower tempo, and a note
+due just after a fractional tick boundary. The repaired player passed all
+six timing cases and the existing music producer and PCM tests on Windows
+and WSL. A trace built by checked CupidC matched an independent tempo
+calculation for all 21,912 note events across four bundled Freedoom tracks.
+The old player disagreed on three of those tracks.
+
+Both hosts emitted the same 21,344-byte sound object and matched both
+kernel links and the 9,528,752-byte flat kernel. WSL's first size check
+reported a changed observation during a concurrent user build. The rerun
+passed. Both `make -j2 all` builds passed all 16 size checks with failing
+host compiler, assembler, and linker commands. The 200 MiB images matched
+at SHA-256 `f0b127e68a532a5702ede09d87b78d875fad624be6823be543b52c0d34b3432e`.
+The regenerated source audit passed `make check-bootstrap-audit`.
+
+Windows QEMU 10.2.50 and WSL QEMU 10.2.1 ran Freedoom on four CPUs and
+returned to Terminal. Windows captured 3,528,711 stereo AC97 frames at
+44.1 kHz and WSL captured 3,943,606. The original images kept their hashes.
+
+`audiotest sine` also played on both hosts. The first WSL run reached the
+boot deadline during the self-tests. With more time, it captured the same
+88,065 tone frames as the earlier reference. Two Windows recordings matched
+the first 88,064 frames. After trimming surrounding silence, they contained
+89,089 and 185,345 frames. Smooth playback still needs a separate check.
+
 ## 2026-12-04 — Run Linux SDK stage two with the checked CupidBuild seed
 
 CupidBuild reads the same frozen tool-job request for each Linux SDK
