@@ -1,5 +1,23 @@
 # Bootstrapping log
 
+## 2026-12-03 — Qualify the SDK-link seed pair
+
+The installed pair comes from `8a0f141d`. Both hosts reproduced the same
+142-file source snapshot. WSL passed 146 behavior checks and native
+Windows passed 121. An independent reread matched all 339 staged artifacts
+and 113 final-stage pairs against the prepared outputs.
+
+The Linux CupidBuild image is 1,449,300 bytes and the Windows image is
+1,428,480 bytes. The other ten seed images match the previous release.
+The new verifier binds the SDK link worker's source digest as the 126th
+publication input while accepting the earlier 125-input profile.
+
+Both installed manifests passed their Make verification targets, and
+the generated build audit passed. A cold WSL build passed all 16 exact
+size checks and ran `ls` in a four-CPU guest. The boot preserved the
+200 MiB image with SHA-256
+`8995ae27bde933fa8adef1ad769cf73e71cf2ebb823d4c1a3fb76c6a7f4bd48c`.
+
 ## 2026-12-03 — Use the CupidBuild worker in SDK publication
 
 The publisher now builds the link worker with stage-four CupidC and the
