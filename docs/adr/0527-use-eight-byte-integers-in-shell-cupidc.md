@@ -20,11 +20,11 @@ widen only the selected arm. A right shift takes signedness from its left
 operand, and an unsigned word widens to a signed wide value without
 sign-extension.
 
-Wide division, remainder, compound assignments and increment or decrement
-still need support. The private evaluator for array bounds and enumerators
-still expects a word-sized constant. Floating conversions involving a
-wide integer remain open.
-[ADR 0528](0528-divide-and-update-wide-integers-in-shell-cupidc.md) adds division and updates.
+The private evaluator for array bounds and enumerators still expects a
+word-sized constant.
+[ADR 0528](0528-divide-and-update-wide-integers-in-shell-cupidc.md) adds
+division and updates. [ADR 0529](0529-convert-wide-shell-integers-and-floating-values.md)
+adds floating conversions.
 
 ## Verification
 

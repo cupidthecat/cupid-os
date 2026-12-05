@@ -769,7 +769,9 @@ Expressions use the low 64 bits of XMM0. Object addresses remain in EAX.
 An i386 cdecl call uses two consecutive stack words, and the callee returns
 the low word in EAX and the high word in EDX. Compound assignment
 computes at the promoted width, then converts to the destination type.
-A postfix update preserves all eight bytes of the old value.
+A postfix update preserves all eight bytes of the old value. Conversion
+to floating point rounds at the declared width. Floating input truncates
+toward zero when converted back to an integer.
 _Avoid_: private unsigned word, hosted Linear IR snapshot
 
 **Private constant integer array initializer**:

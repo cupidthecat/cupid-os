@@ -6,6 +6,207 @@
 from .harness import (Path, tempfile)
 
 class Floating1Cases:
+    def test_wide_integers_round_directly_to_each_floating_width(self):
+        source = """
+            float return_float(U64 value) { return value; }
+            double take_double(double value) { return value; }
+
+            int main() {
+                I64 minimum = (I64)0x8000000000000000ULL;
+                U64 maximum = 0xffffffffffffffffULL;
+                U64 above_halfway = 0x8000008000000001ULL;
+                float rounded = return_float(above_halfway);
+                double exact_minimum = (double)minimum;
+                double rounded_maximum = take_double(maximum);
+                float negative = 0.0f;
+                float *target = &negative;
+                *target = minimum;
+
+                if (*(U32 *)&rounded != 0x5f000001u) return 1;
+                if (exact_minimum != -9223372036854775808.0) return 2;
+                if (rounded_maximum != 18446744073709551616.0) return 3;
+                if (*(U32 *)&negative != 0xdf000000u) return 4;
+                return 0;
+            }
+        """
+        for mode in ("jit", "aot"):
+            with self.subTest(mode=mode):
+                result = self._compile_and_run(source, aot=mode == "aot")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_floating_values_truncate_into_signed_and_unsigned_wide_objects(self):
+        source = """
+            U64 take_unsigned(U64 value) { return value; }
+            I64 return_signed(double value) { return value; }
+
+            int main() {
+                double negative = -4294967297.75;
+                double maximum = 18446744073709549568.0;
+                float below_zero = -0.75f;
+                float above_sign = 9223373136366403584.0f;
+                I64 signed_value = return_signed(negative);
+                U64 unsigned_value = 0ULL;
+                U64 *destination = &unsigned_value;
+                *destination = maximum;
+
+                if (signed_value != -4294967297LL) return 1;
+                if (unsigned_value != 0xfffffffffffff800ULL) return 2;
+                if (take_unsigned(above_sign) != 0x8000010000000000ULL) return 3;
+                if ((U64)below_zero != 0ULL) return 4;
+                if ((I64)-9223372036854775808.0 != (I64)0x8000000000000000ULL) return 5;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_mixed_wide_arithmetic_comparisons_and_conditionals(self):
+        source = """
+            int calls;
+            U64 wide_arm() { calls++; return 0x100000001ULL; }
+            double double_arm() { calls++; return 0.5; }
+
+            int main() {
+                I64 negative = -4294967297LL;
+                U64 positive = 0x100000001ULL;
+                if (negative + 0.25 != -4294967296.75) return 1;
+                if (0.5 - negative != 4294967297.5) return 2;
+                if (positive * 2.0 != 8589934594.0) return 3;
+                if (8589934594.0 / positive != 2.0) return 4;
+                if (!(negative < 0.0f && 0.0f <= positive && positive == 4294967296.0f))
+                    return 5;
+                if (!(positive > 0.0 && 0.0 >= negative && 4294967296.0 != positive))
+                    return 6;
+
+                int choose_wide = 1;
+                double left_wide = choose_wide ? wide_arm() : double_arm();
+                double right_wide = choose_wide ? double_arm() : wide_arm();
+                choose_wide--;
+                double other_left = choose_wide ? wide_arm() : double_arm();
+                double other_right = choose_wide ? double_arm() : wide_arm();
+                if (left_wide != 4294967297.0 || other_right != 4294967297.0) return 7;
+                if (right_wide != 0.5 || other_left != 0.5 || calls != 4) return 8;
+                if (sizeof(choose_wide ? positive : 1.0f) != 4) return 9;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_mixed_wide_compound_assignments_convert_after_the_operation(self):
+        source = """
+            int accesses;
+            int index() { accesses++; return 0; }
+
+            int main() {
+                I64 signed_value = -4294967297LL;
+                signed_value += 1.75;
+                if (signed_value != -4294967295LL) return 1;
+                signed_value -= 2.5;
+                if (signed_value != -4294967297LL) return 2;
+
+                U64 values[1];
+                values[0] = 0x8000000000000000ULL;
+                values[index()] *= 1.5;
+                if (values[0] != 0xc000000000000000ULL || accesses != 1) return 3;
+                U64 *address = &values[0];
+                *address /= 3.0f;
+                if (values[0] != 0x4000000000000000ULL) return 4;
+
+                double total = 8589934594.5;
+                I64 operand = 4294967297LL;
+                total -= operand;
+                float parts[1];
+                parts[0] = 3.0f;
+                parts[index()] *= 0x100000000ULL;
+                if (total != 4294967297.5 || parts[0] != 12884901888.0f || accesses != 2)
+                    return 5;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_file_scope_numeric_literals_keep_exact_wide_conversions(self):
+        source = """
+            float above_halfway = 0x8000008000000001ULL;
+            float halfway = 0x8000008000000000ULL;
+            static double signed_double = -4294967297LL;
+            double one_past_unsigned = 0xffffffffffffffffULL;
+            I64 signed_value = -4294967297.75;
+            static U64 unsigned_value = 18446744073709549568.0;
+            U64 near_zero = -0.75f;
+
+            int main() {
+                if (*(U32 *)&above_halfway != 0x5f000001u) return 1;
+                if (*(U32 *)&halfway != 0x5f000000u) return 2;
+                if (signed_double != -4294967297.0) return 3;
+                if (one_past_unsigned != 18446744073709551616.0) return 4;
+                if (signed_value != -4294967297LL) return 5;
+                if (unsigned_value != 0xfffffffffffff800ULL || near_zero != 0ULL) return 6;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integers_convert_to_simd_lane_widths(self):
+        source = """
+            int main() {
+                U64 above_halfway = 0x8000008000000001ULL;
+                I64 negative = -4294967297LL;
+                float4 floats = {above_halfway, negative, 0, 1};
+                double2 doubles = {negative, above_halfway};
+                float4 float_broadcast; float_broadcast = _mm_set1_ps(above_halfway);
+                double2 double_broadcast; double_broadcast = _mm_set1_pd(negative);
+                if (floats.x != 9223373136366403584.0f) return 1;
+                if (float_broadcast.w != 9223373136366403584.0f) return 2;
+                if (doubles.x != -4294967297.0) return 3;
+                if (double_broadcast.y != -4294967297.0) return 4;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_floating_conversions_reject_invalid_forms_and_recover(self):
+        cases = (
+            ("U64 outside = -1.0;", "out of range for wide integer initializer"),
+            ("U64 outside = 18446744073709551616.0;", "out of range for wide integer initializer"),
+            ("I64 outside = 9223372036854775808.0;", "out of range for wide integer initializer"),
+            ("I64 outside = 1e400;", "out of range for wide integer initializer"),
+            ("int main() { U64 value = 1; value %= 2.0; }", "requires +=, -=, *=, or /="),
+            ("int main() { U64 value = (U64)(int *)0; }", "requires an arithmetic scalar operand"),
+            ("int main() { I64 value = 1; int *address = (int *)value; }",
+             "requires an arithmetic scalar destination"),
+        )
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
+            root = Path(temporary)
+            for source, expected in cases:
+                for aot in (False, True):
+                    with self.subTest(source=source, aot=aot):
+                        failure, _, _ = self._compile(root, source, aot=aot)
+                        self.assertEqual(failure.returncode, 2, failure.stdout + failure.stderr)
+                        self.assertIn(expected, failure.stderr)
+
+            recovery, _, _ = self._compile_after_failure(
+                root, cases[0][0],
+                "int main() { U64 value = 4294967299.75; return value != 4294967299ULL; }",
+            )
+            self.assertEqual(recovery.returncode, 0, recovery.stdout + recovery.stderr)
+            result = self._run_i386(root, int(recovery.stdout.strip()))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_halfword_initializers_and_float_assignments_convert(self):
         self._assert_halfword_runtime('''
             int main() {

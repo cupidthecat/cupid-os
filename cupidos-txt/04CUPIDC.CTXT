@@ -64,7 +64,9 @@ Shell cc and ccc use eight bytes for long long, I64 and U64. Use LL or
 ULL on integer literals when you need an explicit 64-bit type. Wide
 values work in arithmetic, shifts, comparisons, conditions, pointers
 and calls. Division, remainder, compound assignment, ++ and -- keep
-both words. Run feature24_widetypes to check the shell compiler.
+both words. Wide integers mix with float and double in arithmetic,
+comparisons, assignments and calls. Conversion back to an integer
+truncates toward zero. Run feature24_widetypes to check both paths.
 
 Global, block-static and persistent REPL integer arrays accept constant brace
 lists. Elements use their declared one-, two- or four-byte widths. Omitted

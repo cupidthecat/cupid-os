@@ -35,4 +35,6 @@ The embedded wide-integer demo checks division, remainder, updates, and
 a class method in JIT and saved ELF execution.
 
 The private constant evaluator for array bounds and enumerators still
-expects a word-sized value. Wide floating conversions remain open.
+expects a word-sized value.
+[ADR 0529](0529-convert-wide-shell-integers-and-floating-values.md) adds
+conversions between wide integers and floating values.

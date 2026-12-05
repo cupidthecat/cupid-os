@@ -56316,7 +56316,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2267
+      "occurrences": 2265
     },
     {
       "category": "control",
@@ -56413,7 +56413,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.case",
-      "occurrences": 1849
+      "occurrences": 1853
     },
     {
       "category": "control",
@@ -56703,7 +56703,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.default",
-      "occurrences": 172
+      "occurrences": 173
     },
     {
       "category": "control",
@@ -57148,7 +57148,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5910
+      "occurrences": 5913
     },
     {
       "category": "control",
@@ -57478,13 +57478,13 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5045
+      "occurrences": 5046
     },
     {
       "category": "control",
       "examples": [
         {
-          "line": 54,
+          "line": 55,
           "path": "bin/feature24_widetypes.cc",
           "text": "goto again;"
         },
@@ -58014,7 +58014,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46256
+      "occurrences": 46273
     },
     {
       "category": "control",
@@ -58447,7 +58447,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28684
+      "occurrences": 28700
     },
     {
       "category": "control",
@@ -58544,7 +58544,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.switch",
-      "occurrences": 242
+      "occurrences": 243
     },
     {
       "category": "control",
@@ -59745,19 +59745,19 @@
       "category": "extension",
       "examples": [
         {
-          "line": 13,
+          "line": 14,
           "path": "bin/feature24_widetypes.cc",
           "text": "register int __attribute__((unused)) maybe_reg;"
         },
         {
-          "line": 651,
-          "path": "kernel/lang/cupidc_parse.cc",
-          "text": "__attribute__((unused)) static void emit_movups_local_xmm(cc_state_t *cc, int xmm, int32_t offset) {"
-        },
-        {
-          "line": 1983,
+          "line": 21,
           "path": "kernel/lang/cupidc_parse.cc",
           "text": "__attribute__((unused)) static int cc_last_xmm = 0;"
+        },
+        {
+          "line": 656,
+          "path": "kernel/lang/cupidc_parse.cc",
+          "text": "__attribute__((unused)) static void emit_movups_local_xmm(cc_state_t *cc, int xmm, int32_t offset) {"
         }
       ],
       "files": [
@@ -63074,7 +63074,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19302
+      "occurrences": 19305
     },
     {
       "category": "qualifier",
@@ -63293,7 +63293,7 @@
       "category": "storage",
       "examples": [
         {
-          "line": 9,
+          "line": 10,
           "path": "bin/feature24_widetypes.cc",
           "text": "inline int square_inline(int x) {"
         },
@@ -63339,7 +63339,7 @@
       "category": "storage",
       "examples": [
         {
-          "line": 13,
+          "line": 14,
           "path": "bin/feature24_widetypes.cc",
           "text": "register int __attribute__((unused)) maybe_reg;"
         },
@@ -63385,6 +63385,7 @@
         "bin/cupidc_test5.cc",
         "bin/feature14_simd.cc",
         "bin/feature23_full_access.cc",
+        "bin/feature24_widetypes.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -63681,7 +63682,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10864
+      "occurrences": 10877
     },
     {
       "category": "type",
@@ -64243,6 +64244,7 @@
         "bin/feature17_iso.cc",
         "bin/feature18_swap.cc",
         "bin/feature23_full_access.cc",
+        "bin/feature24_widetypes.cc",
         "bin/test_fpaug.cc",
         "drivers/serial.cc",
         "kernel/core/string.cc",
@@ -64263,7 +64265,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.type.double",
-      "occurrences": 575
+      "occurrences": 576
     },
     {
       "category": "type",
@@ -64431,6 +64433,7 @@
         "bin/feature13_double.cc",
         "bin/feature14_simd.cc",
         "bin/feature16_asm_fpu.cc",
+        "bin/feature24_widetypes.cc",
         "bin/fp_drill.cc",
         "bin/test_fpaug.cc",
         "kernel/cpu/fpu.cc",
@@ -64455,7 +64458,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.type.float",
-      "occurrences": 432
+      "occurrences": 433
     },
     {
       "category": "type",
@@ -65076,23 +65079,23 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26822
+      "occurrences": 26848
     },
     {
       "category": "type",
       "examples": [
         {
-          "line": 30,
+          "line": 31,
           "path": "bin/feature24_widetypes.cc",
           "text": "long b = 2;"
         },
         {
-          "line": 31,
+          "line": 32,
           "path": "bin/feature24_widetypes.cc",
           "text": "long int c = 3;"
         },
         {
-          "line": 38,
+          "line": 39,
           "path": "bin/feature24_widetypes.cc",
           "text": "long long h = 8;"
         }
@@ -65163,12 +65166,12 @@
       "category": "type",
       "examples": [
         {
-          "line": 38,
+          "line": 39,
           "path": "bin/feature24_widetypes.cc",
           "text": "long long h = 8;"
         },
         {
-          "line": 39,
+          "line": 40,
           "path": "bin/feature24_widetypes.cc",
           "text": "long long int i = 9;"
         },
@@ -65220,12 +65223,12 @@
       "category": "type",
       "examples": [
         {
-          "line": 32,
+          "line": 33,
           "path": "bin/feature24_widetypes.cc",
           "text": "short d = 4;"
         },
         {
-          "line": 33,
+          "line": 34,
           "path": "bin/feature24_widetypes.cc",
           "text": "short int e = 5;"
         },
@@ -65287,7 +65290,7 @@
       "category": "type",
       "examples": [
         {
-          "line": 34,
+          "line": 35,
           "path": "bin/feature24_widetypes.cc",
           "text": "signed int f = 6;"
         },
@@ -66923,7 +66926,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15983
+      "occurrences": 15989
     },
     {
       "category": "declaration",
@@ -66934,7 +66937,7 @@
           "text": "class Feature14CallbackInvoker {"
         },
         {
-          "line": 19,
+          "line": 20,
           "path": "bin/feature24_widetypes.cc",
           "text": "class WideCounter {"
         },
@@ -67683,17 +67686,17 @@
       "category": "type",
       "examples": [
         {
-          "line": 42,
+          "line": 43,
           "path": "bin/feature24_widetypes.cc",
           "text": "I64 m = 12;"
         },
         {
-          "line": 61,
+          "line": 62,
           "path": "bin/feature24_widetypes.cc",
           "text": "I64 negative = -0x100000003LL;"
         },
         {
-          "line": 67,
+          "line": 68,
           "path": "bin/feature24_widetypes.cc",
           "text": "I64 signed_remainder = -0x100000004LL;"
         }
@@ -67702,7 +67705,7 @@
         "bin/feature24_widetypes.cc"
       ],
       "id": "cupid_c.type.i64",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "category": "type",
@@ -67812,6 +67815,7 @@
         "bin/feature21_net.cc",
         "bin/feature22_net_server.cc",
         "bin/feature23_full_access.cc",
+        "bin/feature24_widetypes.cc",
         "bin/feature5_print_builtin.cc",
         "bin/feature7_new_del.cc",
         "bin/feature8_reg_noreg.cc",
@@ -67823,23 +67827,23 @@
         "bin/wget.cc"
       ],
       "id": "cupid_c.type.u32",
-      "occurrences": 59
+      "occurrences": 61
     },
     {
       "category": "type",
       "examples": [
         {
-          "line": 15,
+          "line": 16,
           "path": "bin/feature24_widetypes.cc",
           "text": "U64 add_wide(U64 value, int increment) {"
         },
         {
-          "line": 20,
+          "line": 21,
           "path": "bin/feature24_widetypes.cc",
           "text": "U64 value;"
         },
         {
-          "line": 22,
+          "line": 23,
           "path": "bin/feature24_widetypes.cc",
           "text": "U64 Add(U64 amount) {"
         }
@@ -67848,7 +67852,7 @@
         "bin/feature24_widetypes.cc"
       ],
       "id": "cupid_c.type.u64",
-      "occurrences": 12
+      "occurrences": 13
     },
     {
       "category": "type",
@@ -67883,7 +67887,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "d3dca8a0e3fabb8c9cfc4e299dd5d878d169e5cd4c5e4f07c38cce02c22d4166",
+    "active_source_digest": "64f80d784495ba6f8dade6a4794279bd027cc3801fd81db3998d3e23377b34b6",
     "control_files": [
       {
         "path": "Makefile",
@@ -70651,6 +70655,9 @@
         "c.storage.extern",
         "c.storage.inline",
         "c.storage.register",
+        "c.storage.static",
+        "c.type.double",
+        "c.type.float",
         "c.type.int",
         "c.type.long",
         "c.type.long_long",
@@ -70661,16 +70668,17 @@
         "cupid_c.declaration.class",
         "cupid_c.delivery.embedded_source",
         "cupid_c.type.i64",
+        "cupid_c.type.u32",
         "cupid_c.type.u64"
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 84,
+      "lines": 94,
       "origin": "tracked",
       "path": "bin/feature24_widetypes.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "65404f430505b034b56647d16666875fa4e3613389cb6c5e17efdd67d38cc669"
+      "sha256": "8c89381ad96f2f8f477ceb8de1995397414d60d14b347c4bcb02d9b37182fd02"
     },
     {
       "build_owners": [
@@ -89089,12 +89097,12 @@
         "kernel/lang/cupidc.h"
       ],
       "language": "cupid_c",
-      "lines": 14035,
+      "lines": 14214,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "83c019511280c6da86cb453f242a95c27056b0709730bb015745549978755885"
+      "sha256": "b198d20e39ac50fb9446d442120d484a096a68e24ae41c836d7e9778453a6126"
     },
     {
       "build_owners": [

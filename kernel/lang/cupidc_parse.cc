@@ -18,6 +18,7 @@
 #include "string.h"
 
 static cc_type_t cc_last_expr_type;
+__attribute__((unused)) static int cc_last_xmm = 0;
 
 /* x86 Machine Code Emission Helpers */
 
@@ -221,6 +222,10 @@ static int cc_is_integer_scalar_type(cc_type_t type) {
  * transport leaves EAX available for derived object addresses. */
 static int cc_is_wide_integer_type(cc_type_t type) {
     return type == TYPE_I64 || type == TYPE_U64;
+}
+
+static int cc_is_floating_scalar_type(cc_type_t type) {
+    return type == TYPE_FLOAT || type == TYPE_DOUBLE;
 }
 
 static int cc_is_wide_pointer_type(cc_type_t type) {
@@ -667,6 +672,16 @@ static void emit_sse_scalar_op(cc_state_t *cc, int is_double, uint8_t op_byte, i
     emit8(cc, (uint8_t)(0xC0 | ((xmm_dst & 7) << 3) | (xmm_src & 7)));
 }
 
+static uint8_t cc_fp_arithmetic_opcode(cc_token_type_t op) {
+    switch (op) {
+        case CC_TOK_PLUS: return 0x58; /* add */
+        case CC_TOK_MINUS: return 0x5C; /* sub */
+        case CC_TOK_STAR: return 0x59; /* mul */
+        case CC_TOK_SLASH: return 0x5E; /* div */
+        default: return 0;
+    }
+}
+
 /* Compare the scalar left operand in XMM1 with the right operand in XMM0.
  * UCOMISS and UCOMISD report an unordered comparison by setting PF, ZF, and
  * CF. The parity checks below keep NaN unequal to every value, including
@@ -912,9 +927,111 @@ static void emit_cvtui32_to_ss(cc_state_t *cc, int xmm_dst) {
     emit_cvtsd2ss(cc, xmm_dst, xmm_dst);
 }
 
+static void emit_x87_stack_operand(cc_state_t *cc, uint8_t opcode, int operation,
+                                    uint8_t offset) {
+    emit8(cc, opcode);
+    emit8(cc, (uint8_t)((offset ? 0x44 : 0x04) | (operation << 3)));
+    emit8(cc, 0x24);
+    if (offset)
+        emit8(cc, offset);
+}
+
+/* The low half of the scratch word retains the caller's control word. */
+static void emit_set_x87_control_bits(cc_state_t *cc, uint16_t bits) {
+    emit_sub_esp(cc, 4);
+    emit_x87_stack_operand(cc, 0xD9, 7, 0); /* fnstcw [esp] */
+    emit8(cc, 0x66); /* mov ax, [esp] */
+    emit8(cc, 0x8B);
+    emit8(cc, 0x04);
+    emit8(cc, 0x24);
+    emit8(cc, 0x66); /* or ax, bits */
+    emit8(cc, 0x0D);
+    emit8(cc, (uint8_t)bits);
+    emit8(cc, (uint8_t)(bits >> 8));
+    emit8(cc, 0x66); /* mov [esp+2], ax */
+    emit8(cc, 0x89);
+    emit8(cc, 0x44);
+    emit8(cc, 0x24);
+    emit8(cc, 2);
+    emit_x87_stack_operand(cc, 0xD9, 5, 2); /* fldcw [esp+2] */
+}
+
+static void emit_restore_x87_control(cc_state_t *cc) {
+    emit_x87_stack_operand(cc, 0xD9, 5, 0); /* fldcw [esp] */
+    emit_add_esp(cc, 4);
+}
+
+/* FILD loads all 64 bits exactly. Correct an unsigned input in extended
+ * precision, then round once at the destination width. */
+static void emit_wide_to_fp(cc_state_t *cc, int is_unsigned, int is_double, int xmm) {
+    emit_push_xmm_double(cc, xmm);
+    emit_x87_stack_operand(cc, 0xDF, 5, 0); /* fild qword [esp] */
+    if (is_unsigned) {
+        emit8(cc, 0x83); /* cmp dword [esp+4], 0 */
+        emit8(cc, 0x7C);
+        emit8(cc, 0x24);
+        emit8(cc, 4);
+        emit8(cc, 0);
+        uint32_t corrected = emit_jcc_placeholder(cc, 0x89); /* jns */
+        emit_set_x87_control_bits(cc, 0x0300); /* 64-bit significand */
+        emit_push_imm(cc, 0x43f00000u); /* high word of binary64 2^64 */
+        emit_push_imm(cc, 0);
+        emit_x87_stack_operand(cc, 0xDC, 0, 0); /* fadd qword [esp] */
+        emit_add_esp(cc, 8);
+        emit_restore_x87_control(cc);
+        patch_jump(cc, corrected);
+    }
+    emit_x87_stack_operand(cc, is_double ? 0xDD : 0xD9, 3, 0); /* fstp [esp] */
+    if (is_double)
+        emit_movsd_xmm_esp(cc, xmm);
+    else
+        emit_movss_xmm_esp(cc, xmm);
+    emit_add_esp(cc, 8);
+}
+
+/* Split unsigned results at 2^63 so signed FISTP can truncate either half. */
+static void emit_fp_to_wide(cc_state_t *cc, int is_unsigned, int is_double) {
+    if (is_unsigned) {
+        emit_mov_eax_imm(cc, is_double ? 0x43e00000u : 0x5f000000u); /* 2^63 */
+        emit_integer_xmm_op(cc, 0x6E, 1, 0); /* movd xmm1, eax */
+        if (is_double) {
+            emit_integer_xmm_op(cc, 0x73, 6, 1); /* psllq xmm1, 32 */
+            emit8(cc, 32);
+        }
+        emit8(cc, 0x31); /* xor edx, edx */
+        emit8(cc, 0xD2);
+        if (is_double)
+            emit8(cc, 0x66);
+        emit8(cc, 0x0F); /* ucomiss/ucomisd xmm0, xmm1 */
+        emit8(cc, 0x2E);
+        emit8(cc, 0xC1);
+        uint32_t lower_half = emit_jcc_placeholder(cc, 0x82); /* jb */
+        emit_sse_scalar_op(cc, is_double, 0x5C, 0, 1); /* subtract 2^63 exactly */
+        emit8(cc, 0xBA); /* mov edx, 0x80000000 */
+        emit32(cc, 0x80000000u);
+        patch_jump(cc, lower_half);
+    }
+
+    emit_push_xmm_double(cc, 0); /* eight bytes for either input and the result */
+    emit_x87_stack_operand(cc, is_double ? 0xDD : 0xD9, 0, 0); /* fld [esp] */
+    emit_set_x87_control_bits(cc, 0x0c00); /* truncate toward zero */
+    emit_x87_stack_operand(cc, 0xDF, 7, 4); /* fistp qword [esp+4] */
+    emit_restore_x87_control(cc);
+    if (is_unsigned) {
+        emit8(cc, 0x09); /* or [esp+4], edx */
+        emit8(cc, 0x54);
+        emit8(cc, 0x24);
+        emit8(cc, 4);
+    }
+    emit_movsd_xmm_esp(cc, 0);
+    emit_add_esp(cc, 8);
+}
+
 static void cc_emit_integer_to_fp(cc_state_t *cc, cc_type_t source_type, cc_type_t target_type,
                                   int xmm_dst) {
-    if (source_type == TYPE_UINT) {
+    if (cc_is_wide_integer_type(source_type)) {
+        emit_wide_to_fp(cc, source_type == TYPE_U64, target_type == TYPE_DOUBLE, xmm_dst);
+    } else if (source_type == TYPE_UINT) {
         if (target_type == TYPE_DOUBLE)
             emit_cvtui32_to_sd(cc, xmm_dst);
         else
@@ -924,6 +1041,18 @@ static void cc_emit_integer_to_fp(cc_state_t *cc, cc_type_t source_type, cc_type
     } else {
         emit_cvtsi2ss(cc, xmm_dst);
     }
+}
+
+static void emit_convert_scalar_to_fp(cc_state_t *cc, cc_type_t source, cc_type_t target,
+                                      int xmm) {
+    if (source == target)
+        return;
+    if (source == TYPE_FLOAT)
+        emit_cvtss2sd(cc, xmm, xmm);
+    else if (source == TYPE_DOUBLE)
+        emit_cvtsd2ss(cc, xmm, xmm);
+    else
+        cc_emit_integer_to_fp(cc, source, target, xmm);
 }
 
 static double cc_numeric_initializer_value(cc_token_t token, int negate) {
@@ -1025,13 +1154,101 @@ static int cc_patch_data32(cc_state_t *cc, uint32_t offset, uint32_t value) {
     return 1;
 }
 
-static int cc_write_wide_initializer(cc_state_t *cc, uint32_t offset,
+static uint64_t cc_wide_literal_value(const cc_token_t *token, int negate) {
+    uint64_t value = ((uint64_t)token->int_high << 32) | (uint32_t)token->int_value;
+    return negate ? 0ULL - value : value;
+}
+
+/* Pack a wide literal directly into its IEEE payload, using nearest-even
+ * rounding. An intermediate binary64 value can lose a binary32 tie bit. */
+static uint64_t cc_wide_literal_fp_bits(const cc_token_t *token, int negate, int is_double) {
+    uint64_t magnitude = cc_wide_literal_value(token, negate);
+    int negative = !token->int_is_unsigned && (magnitude >> 63) != 0;
+    if (negative)
+        magnitude = 0ULL - magnitude;
+    if (!magnitude)
+        return 0;
+
+    int fraction_bits = is_double ? 52 : 23;
+    int leading_bit = 0;
+    for (uint64_t remaining = magnitude; remaining > 1; remaining >>= 1)
+        leading_bit++;
+
+    uint64_t hidden_bit = 1ULL << fraction_bits;
+    uint64_t significand;
+    if (leading_bit > fraction_bits) {
+        int discarded_bits = leading_bit - fraction_bits;
+        significand = magnitude >> discarded_bits;
+        uint64_t discarded = magnitude - (significand << discarded_bits);
+        uint64_t halfway = 1ULL << (discarded_bits - 1);
+        if (discarded > halfway || (discarded == halfway && (significand & 1ULL)))
+            significand++;
+        if (significand == (hidden_bit << 1)) {
+            significand = hidden_bit;
+            leading_bit++;
+        }
+    } else {
+        significand = magnitude << (fraction_bits - leading_bit);
+    }
+
+    int biased_exponent = leading_bit + (is_double ? 1023 : 127);
+    uint64_t sign = (uint64_t)negative << (is_double ? 63 : 31);
+    return sign | ((uint64_t)biased_exponent << fraction_bits) | (significand - hidden_bit);
+}
+
+static int cc_write_scalar_fp_initializer(cc_state_t *cc, uint32_t offset, cc_type_t type,
+                                          const cc_token_t *token, int negate) {
+    int is_double = type == TYPE_DOUBLE;
+    if (token->type == CC_TOK_WIDE_NUMBER) {
+        uint64_t bits = cc_wide_literal_fp_bits(token, negate, is_double);
+        return cc_patch_data32(cc, offset, (uint32_t)bits) &&
+               (!is_double || cc_patch_data32(cc, offset + 4u, (uint32_t)(bits >> 32)));
+    }
+    double number = cc_numeric_initializer_value(*token, negate);
+    if (is_double) {
+        memcpy(cc->data + offset, &number, 8);
+    } else {
+        float narrowed = (float)number;
+        memcpy(cc->data + offset, &narrowed, 4);
+    }
+    return 1;
+}
+
+/* The lexer supplies binary64 bits even for a token rounded to binary32.
+ * Recover the integral magnitude before testing the destination range. */
+static int cc_fp_literal_wide_value(double number, int negate, int is_unsigned, uint64_t *value) {
+    uint64_t bits;
+    memcpy(&bits, &number, 8);
+    int exponent = (int)((bits >> 52) & 0x7ffu) - 1023;
+    if (exponent >= 64)
+        return 0;
+    if (exponent < 0) {
+        *value = 0;
+        return 1;
+    }
+
+    uint64_t significand = (bits & 0xfffffffffffffULL) | (1ULL << 52);
+    uint64_t magnitude = exponent >= 52 ? significand << (exponent - 52)
+                                         : significand >> (52 - exponent);
+    int negative = (int)(bits >> 63) != negate;
+    uint64_t signed_limit = 0x8000000000000000ULL;
+    if (is_unsigned ? negative : magnitude > signed_limit ||
+                                  (!negative && magnitude == signed_limit))
+        return 0;
+    *value = negative ? 0ULL - magnitude : magnitude;
+    return 1;
+}
+
+static int cc_write_wide_initializer(cc_state_t *cc, uint32_t offset, cc_type_t type,
                                      const cc_token_t *token, int negate) {
     uint64_t value;
     if (token->type == CC_TOK_WIDE_NUMBER) {
-        value = ((uint64_t)token->int_high << 32) | (uint32_t)token->int_value;
-        if (negate)
-            value = 0ULL - value;
+        value = cc_wide_literal_value(token, negate);
+    } else if (token->type == CC_TOK_FLIT) {
+        if (!cc_fp_literal_wide_value(token->fval, negate, type == TYPE_U64, &value)) {
+            cc_error(cc, "floating literal is out of range for wide integer initializer");
+            return 0;
+        }
     } else if (token->type == CC_TOK_NUMBER || token->type == CC_TOK_CHAR_LIT) {
         if (token->int_is_unsigned) {
             uint32_t word = (uint32_t)token->int_value;
@@ -1042,7 +1259,7 @@ static int cc_write_wide_initializer(cc_state_t *cc, uint32_t offset,
                 value = 0ULL - value;
         }
     } else {
-        cc_error(cc, "wide integer initializer requires an integer literal");
+        cc_error(cc, "wide integer initializer requires an arithmetic literal");
         return 0;
     }
     return cc_patch_data32(cc, offset, (uint32_t)value) &&
@@ -1055,10 +1272,15 @@ static int cc_coerce_wide_integer(cc_state_t *cc, cc_type_t target, cc_type_t so
     if (cc_is_wide_integer_type(target)) {
         if (cc_is_integer_scalar_type(source))
             emit_widen_word(cc, source, 0);
+        else if (source == TYPE_FLOAT || source == TYPE_DOUBLE)
+            emit_fp_to_wide(cc, target == TYPE_U64, source == TYPE_DOUBLE);
         else if (!cc_is_wide_integer_type(source)) {
-            cc_error(cc, "wide integer conversion requires an integer operand");
+            cc_error(cc, "wide integer conversion requires an arithmetic scalar operand");
             return 0;
         }
+    } else if (target == TYPE_FLOAT || target == TYPE_DOUBLE) {
+        cc_emit_integer_to_fp(cc, source, target, 0);
+        cc_last_xmm = 0;
     } else if (cc_is_integer_scalar_type(target)) {
         emit_movd_from_xmm(cc, 0, 0);
         if (cc_is_halfword_type(target))
@@ -1066,7 +1288,7 @@ static int cc_coerce_wide_integer(cc_state_t *cc, cc_type_t target, cc_type_t so
         else if (target == TYPE_CHAR)
             emit_movzx_eax_al(cc);
     } else {
-        cc_error(cc, "wide integer conversion requires an integer destination");
+        cc_error(cc, "wide integer conversion requires an arithmetic scalar destination");
         return 0;
     }
     cc_last_expr_type = target;
@@ -1980,7 +2202,6 @@ static void cc_seed_pointer_subscript_metadata(cc_state_t *cc, cc_type_t type, i
 static uint8_t cc_xmm_inuse = 0;
 /* Which XMM register holds the current FP expression result (mirrors EAX).
  * Generally XMM0 in scalar codegen. Kept for SIMD.*/
-__attribute__((unused)) static int cc_last_xmm = 0;
 
 /* Currently unused in scalar codegen (all FP ops run through XMM0/XMM1
  * with spill-to-stack) but exist for SIMD codegen.*/
@@ -3040,7 +3261,8 @@ static int cc_bind_cdecl_parameter(cc_state_t *cc, const char *name, cc_type_t t
 }
 
 static int cc_is_arithmetic_scalar_type(cc_type_t type) {
-    return cc_is_integer_scalar_type(type) || type == TYPE_FLOAT || type == TYPE_DOUBLE;
+    return cc_is_integer_scalar_type(type) || cc_is_wide_integer_type(type) ||
+           cc_is_floating_scalar_type(type);
 }
 
 static int cc_is_scalar_truth_type(cc_type_t type) {
@@ -4734,54 +4956,20 @@ static void cc_emit_intrinsic(cc_state_t *cc, const cc_intrin_t *intr) {
     /* _mm_set1_{ps,pd} takes a scalar float/int/double and broadcasts;
      * everything else takes a vector (float4/double2) first argument.*/
     if (intr->flags & CC_INTR_SET1) {
-        if (is_pd) {
-            /* _mm_set1_pd - broadcast a scalar double into both 64-bit lanes. */
-            if (cc_is_integer_scalar_type(cc_last_expr_type)) {
-                cc_emit_integer_to_fp(cc, cc_last_expr_type, TYPE_DOUBLE, 0);
-                cc_last_expr_type = TYPE_DOUBLE;
-            }
-            if (cc_last_expr_type == TYPE_FLOAT) {
-                /* Widen float to double: CVTSS2SD xmm0, xmm0. */
-                emit_cvtss2sd(cc, 0, 0);
-                cc_last_expr_type = TYPE_DOUBLE;
-            }
-            if (cc_last_expr_type != TYPE_DOUBLE) {
-                cc_error(cc, "_mm_set1_pd requires a double/float/integer scalar argument");
-                return;
-            }
-            /* SHUFPD xmm0, xmm0, 0x00 : 66 0F C6 C0 00 - imm8=0 replicates the
-             * low 64-bit lane into both slots.*/
+        if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
+            cc_error(cc, is_pd ? "_mm_set1_pd requires a double/float/integer scalar argument"
+                               : "_mm_set1_ps requires a float/integer scalar argument");
+            return;
+        }
+        emit_convert_scalar_to_fp(cc, cc_last_expr_type, is_pd ? TYPE_DOUBLE : TYPE_FLOAT, 0);
+        if (is_pd)
             emit8(cc, 0x66);
-            emit8(cc, 0x0F);
-            emit8(cc, 0xC6); /* SHUFPD */
-            emit8(cc, 0xC0); /* mod=11, reg=xmm0, r/m=xmm0 */
-            emit8(cc, 0x00);
-            cc_expect(cc, CC_TOK_RPAREN);
-            cc_last_expr_type = TYPE_DOUBLE2;
-            cc_last_xmm = 0;
-            return;
-        }
-        /* _mm_set1_ps */
-        if (cc_is_integer_scalar_type(cc_last_expr_type)) {
-            cc_emit_integer_to_fp(cc, cc_last_expr_type, TYPE_FLOAT, 0);
-            cc_last_expr_type = TYPE_FLOAT;
-        }
-        if (cc_last_expr_type != TYPE_FLOAT && cc_last_expr_type != TYPE_DOUBLE) {
-            cc_error(cc, "_mm_set1_ps requires a float/integer scalar argument");
-            return;
-        }
-        if (cc_last_expr_type == TYPE_DOUBLE) {
-            /* Narrow double->float: CVTSD2SS xmm0, xmm0 */
-            emit_cvtsd2ss(cc, 0, 0);
-        }
-        /* Broadcast lane 0 to all four lanes: SHUFPS xmm0, xmm0, 0x00
-         * (imm=0 replicates lane 0 into all four 32-bit slots).*/
         emit8(cc, 0x0F);
-        emit8(cc, 0xC6); /* SHUFPS */
-        emit8(cc, 0xC0); /* mod=11, reg=xmm0, r/m=xmm0 */
+        emit8(cc, 0xC6); /* shufps/shufpd xmm0, xmm0, 0 */
+        emit8(cc, 0xC0);
         emit8(cc, 0x00);
         cc_expect(cc, CC_TOK_RPAREN);
-        cc_last_expr_type = TYPE_FLOAT4;
+        cc_last_expr_type = vec_type;
         cc_last_xmm = 0;
         return;
     }
@@ -6657,7 +6845,8 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
             cc_reset_expr_subscript_metadata();
             continue;
         }
-        if (cc_is_wide_integer_type(left_type) || cc_is_wide_integer_type(right_type)) {
+        if (!left_is_fp && !right_is_fp &&
+            (cc_is_wide_integer_type(left_type) || cc_is_wide_integer_type(right_type))) {
             cc_emit_wide_binary(cc, op.type, left_type, right_type);
             if (cc->error)
                 return;
@@ -6682,8 +6871,8 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
              * after which the common SSE-op emit below applies unchanged.
              *
              * Spill-slot layout:
-             *    left_is_fp  -> sub esp,8; movs{s,d} [esp], xmm0  (8 bytes)
-             *    !left_is_fp -> push eax                         (4 bytes)
+             *    floating or wide integer left operand -> 8 bytes in [esp]
+             *    word-sized left operand              -> 4 bytes in [esp]
              */
             cc_type_t fp_result_type = cc_promote(cc, left_type, right_type);
             int is_double = (fp_result_type == TYPE_DOUBLE);
@@ -6692,17 +6881,11 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
             int ok = 1;
             switch (op.type) {
                 case CC_TOK_PLUS:
-                    op_byte = 0x58;
-                    break; /* ADDSS/ADDSD */
                 case CC_TOK_MINUS:
-                    op_byte = 0x5C;
-                    break; /* SUBSS/SUBSD */
                 case CC_TOK_STAR:
-                    op_byte = 0x59;
-                    break; /* MULSS/MULSD */
                 case CC_TOK_SLASH:
-                    op_byte = 0x5E;
-                    break; /* DIVSS/DIVSD */
+                    op_byte = cc_fp_arithmetic_opcode(op.type);
+                    break;
                 case CC_TOK_EQEQ:
                 case CC_TOK_NE:
                 case CC_TOK_LT:
@@ -6721,22 +6904,18 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
             if (ok && left_type != right_type) {
                 /* Mismatched types - need at least one conversion. */
                 if (!left_is_fp) {
-                    /* Case A/B: LHS int on stack (4 bytes via push eax),
-                     * RHS FP in XMM0.  Pop LHS, convert to promoted FP into XMM1.
-                     * Promoted type == RHS type here (int + float -> float,
-                     * int + double -> double).*/
-                    emit_pop_eax(cc);
+                    /* Load the left integer without disturbing the right XMM0 value. */
+                    if (cc_is_wide_integer_type(left_type)) {
+                        emit_movsd_xmm_esp(cc, 1);
+                        emit_add_esp(cc, 8);
+                    } else {
+                        emit_pop_eax(cc);
+                    }
                     cc_emit_integer_to_fp(cc, left_type, fp_result_type, 1);
                     need_default_reload = 0;
                 } else if (!right_is_fp) {
-                    /* Case C/D: LHS FP on stack (8-byte slot), RHS int in EAX.
-                     * Convert RHS int in EAX -> promoted FP in XMM0, then reload
-                     * LHS from stack into XMM1.  LHS was spilled as its original
-                     * FP type (float=4 bytes, double=8 bytes); if LHS is float
-                     * but the promoted type is double (can't occur: result is
-                     * driven by LHS being float with int RHS -> float), we'd
-                     * need to widen.  In practice LHS-FP + RHS-int always
-                     * promotes to LHS's FP type.*/
+                    /* Convert the right integer to the left operand's floating
+                     * type before restoring the left operand to XMM1. */
                     cc_emit_integer_to_fp(cc, right_type, fp_result_type, 0);
                     if (is_double) {
                         emit_movsd_xmm_esp(cc, 1);
@@ -6979,9 +7158,23 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         cc_last_expr_direct_lvalue_sym = NULL;
         cc_last_expr_indirect_lvalue = 0;
 
-        /* A branch skips its sibling's conversion. When the true arm
-         * needs widening, emit that conversion after the false arm. */
-        if (cc_is_wide_integer_type(true_type) || cc_is_wide_integer_type(false_type)) {
+        /* Branches skip their sibling's conversion. Emit any true-arm
+         * conversion after the false arm, then join the two value paths. */
+        if (cc_is_arithmetic_scalar_type(true_type) && cc_is_arithmetic_scalar_type(false_type) &&
+            (cc_is_floating_scalar_type(true_type) || cc_is_floating_scalar_type(false_type))) {
+            cc_type_t result = cc_promote(cc, true_type, false_type);
+            emit_convert_scalar_to_fp(cc, false_type, result, 0);
+            if (true_type != result) {
+                uint32_t false_done = emit_jmp_placeholder(cc);
+                patch_jump(cc, jmp_off + 1);
+                emit_convert_scalar_to_fp(cc, true_type, result, 0);
+                patch_jump(cc, false_done);
+            } else {
+                patch_jump(cc, jmp_off + 1);
+            }
+            cc_last_expr_type = result;
+            cc_last_xmm = 0;
+        } else if (cc_is_wide_integer_type(true_type) || cc_is_wide_integer_type(false_type)) {
             if ((!cc_is_wide_integer_type(true_type) && !cc_is_integer_scalar_type(true_type)) ||
                 (!cc_is_wide_integer_type(false_type) && !cc_is_integer_scalar_type(false_type))) {
                 cc_error(cc, "wide conditional requires integer arms");
@@ -7199,21 +7392,12 @@ static void cc_emit_compound_from_rhs_old(cc_state_t *cc, cc_token_type_t op,
 }
 
 static int cc_coerce_fp_assignment(cc_state_t *cc, cc_type_t target_type) {
-    if (cc_last_expr_type == target_type)
-        return 1;
-    if ((cc_is_integer_scalar_type(cc_last_expr_type)) && target_type == TYPE_FLOAT) {
-        cc_emit_integer_to_fp(cc, cc_last_expr_type, target_type, 0);
-    } else if ((cc_is_integer_scalar_type(cc_last_expr_type)) && target_type == TYPE_DOUBLE) {
-        cc_emit_integer_to_fp(cc, cc_last_expr_type, target_type, 0);
-    } else if (cc_last_expr_type == TYPE_FLOAT && target_type == TYPE_DOUBLE) {
-        emit_cvtss2sd(cc, 0, 0);
-    } else if (cc_last_expr_type == TYPE_DOUBLE && target_type == TYPE_FLOAT) {
-        emit_cvtsd2ss(cc, 0, 0);
-    } else {
+    if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
         cc_error(cc, "FP assignment type mismatch"
                      " (no implicit conversion from this source type)");
         return 0;
     }
+    emit_convert_scalar_to_fp(cc, cc_last_expr_type, target_type, 0);
     cc_last_xmm = 0;
     cc_last_expr_type = target_type;
     return 1;
@@ -7326,7 +7510,20 @@ static cc_token_type_t cc_compound_binary_operator(cc_token_type_t op) {
 
 static int cc_finish_wide_compound(cc_state_t *cc, cc_token_type_t op,
                                    cc_type_t object_type, cc_type_t rhs) {
-    cc_emit_wide_xmm_binary(cc, cc_compound_binary_operator(op), object_type, rhs);
+    cc_token_type_t operator_type = cc_compound_binary_operator(op);
+    if (cc_is_floating_scalar_type(rhs)) {
+        uint8_t opcode = cc_fp_arithmetic_opcode(operator_type);
+        if (!opcode) {
+            cc_error(cc, "wide integer compound with a floating operand requires +=, -=, *=, or /=");
+            return 0;
+        }
+        cc_emit_integer_to_fp(cc, object_type, rhs, 1);
+        emit_sse_scalar_op(cc, rhs == TYPE_DOUBLE, opcode, 1, 0);
+        emit_movaps_xmm_xmm(cc, 0, 1);
+        cc_last_expr_type = rhs;
+    } else {
+        cc_emit_wide_xmm_binary(cc, operator_type, object_type, rhs);
+    }
     return !cc->error && cc_coerce_wide_integer(cc, object_type, cc_last_expr_type);
 }
 
@@ -7356,7 +7553,7 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
             if (!cc_coerce_wide_integer(cc, object_type, rhs))
                 return 0;
         } else {
-            if (!cc_prepare_wide_rhs(cc, object_type, rhs))
+            if (!cc_is_floating_scalar_type(rhs) && !cc_prepare_wide_rhs(cc, object_type, rhs))
                 return 0;
             emit_peek_saved_address(cc);
             emit_movsd_xmm_eax(cc, 1);
@@ -7512,7 +7709,7 @@ static void cc_emit_wide_symbol_compound(cc_state_t *cc, cc_symbol_t *sym,
         cc_error(cc, "wide integer assignment requires an object");
         return;
     }
-    if (!cc_prepare_wide_rhs(cc, sym->type, rhs))
+    if (!cc_is_floating_scalar_type(rhs) && !cc_prepare_wide_rhs(cc, sym->type, rhs))
         return;
     if (cc_is_wide_integer_type(sym->type)) {
         if (frame_object)
@@ -7559,8 +7756,12 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
             return;
         }
         if (op.type != CC_TOK_EQ) {
-            cc_emit_wide_symbol_compound(cc, sym, op.type, cc_last_expr_type);
-            return;
+            if (!cc_is_floating_scalar_type(sym->type)) {
+                cc_emit_wide_symbol_compound(cc, sym, op.type, cc_last_expr_type);
+                return;
+            }
+            if (!cc_coerce_fp_assignment(cc, sym->type))
+                return;
         }
     }
     if (!cc_coerce_unsigned_assignment(cc, sym->type, cc_last_expr_type, op.type))
@@ -9351,30 +9552,18 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
             cc_expect(cc, CC_TOK_LBRACE);
             for (int i = 0; i < expected_count && !cc->error; i++) {
                 cc_parse_expression(cc, 1);
-                /* Coerce element into the lane's scalar FP type. */
-                if (elem_type == TYPE_FLOAT) {
-                    if (cc_is_integer_scalar_type(cc_last_expr_type)) {
-                        cc_emit_integer_to_fp(cc, cc_last_expr_type, TYPE_FLOAT, 0);
-                    } else if (cc_last_expr_type == TYPE_DOUBLE) {
-                        emit_cvtsd2ss(cc, 0, 0);
-                    } else if (cc_last_expr_type != TYPE_FLOAT) {
-                        cc_error(cc, "float4 initializer element must be an arithmetic scalar");
-                        return;
-                    }
-                    cc_last_xmm = 0;
-                    emit_movss_local_xmm(cc, 0, local_slot + i * elem_size);
-                } else {
-                    if (cc_is_integer_scalar_type(cc_last_expr_type)) {
-                        cc_emit_integer_to_fp(cc, cc_last_expr_type, TYPE_DOUBLE, 0);
-                    } else if (cc_last_expr_type == TYPE_FLOAT) {
-                        emit_cvtss2sd(cc, 0, 0);
-                    } else if (cc_last_expr_type != TYPE_DOUBLE) {
-                        cc_error(cc, "double2 initializer element must be an arithmetic scalar");
-                        return;
-                    }
-                    cc_last_xmm = 0;
-                    emit_movsd_local_xmm(cc, 0, local_slot + i * elem_size);
+                if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
+                    cc_error(cc, elem_type == TYPE_FLOAT
+                                     ? "float4 initializer element must be an arithmetic scalar"
+                                     : "double2 initializer element must be an arithmetic scalar");
+                    return;
                 }
+                emit_convert_scalar_to_fp(cc, cc_last_expr_type, elem_type, 0);
+                cc_last_xmm = 0;
+                if (elem_type == TYPE_FLOAT)
+                    emit_movss_local_xmm(cc, 0, local_slot + i * elem_size);
+                else
+                    emit_movsd_local_xmm(cc, 0, local_slot + i * elem_size);
                 if (i < expected_count - 1)
                     cc_expect(cc, CC_TOK_COMMA);
             }
@@ -13160,7 +13349,7 @@ void cc_parse_program(cc_state_t *cc) {
                                 val = cc_next(cc);
                             }
                             if (cc_is_wide_integer_type(gtype)) {
-                                if (!cc_write_wide_initializer(cc, addr_off, &val, negate))
+                                if (!cc_write_wide_initializer(cc, addr_off, gtype, &val, negate))
                                     break;
                             } else if (gtype == TYPE_UINT && val.type == CC_TOK_FLIT) {
                                 uint32_t v = cc_numeric_initializer_unsigned_value(val, negate);
@@ -13170,14 +13359,9 @@ void cc_parse_program(cc_state_t *cc) {
                                 cc->data[addr_off + 3] = (uint8_t)((v >> 24) & 0xFF);
                             } else if ((gtype == TYPE_FLOAT || gtype == TYPE_DOUBLE) &&
                                        (val.type == CC_TOK_NUMBER || val.type == CC_TOK_CHAR_LIT ||
-                                        val.type == CC_TOK_FLIT)) {
-                                double number = cc_numeric_initializer_value(val, negate);
-                                if (gtype == TYPE_FLOAT) {
-                                    float narrowed = (float)number;
-                                    memcpy(cc->data + addr_off, &narrowed, 4);
-                                } else {
-                                    memcpy(cc->data + addr_off, &number, 8);
-                                }
+                                        val.type == CC_TOK_WIDE_NUMBER || val.type == CC_TOK_FLIT)) {
+                                if (!cc_write_scalar_fp_initializer(cc, addr_off, gtype, &val, negate))
+                                    break;
                             } else if (val.type == CC_TOK_NUMBER || val.type == CC_TOK_CHAR_LIT) {
                                 int32_t sv = negate ? -val.int_value : val.int_value;
                                 uint32_t v = (uint32_t)sv;
@@ -13916,7 +14100,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                         val = cc_next(cc);
                     }
                     if (cc_is_wide_integer_type(gtype)) {
-                        if (!cc_write_wide_initializer(cc, addr_off, &val, negate))
+                        if (!cc_write_wide_initializer(cc, addr_off, gtype, &val, negate))
                             return;
                     } else if (gtype == TYPE_UINT && val.type == CC_TOK_FLIT) {
                         uint32_t v = cc_numeric_initializer_unsigned_value(val, negate);
@@ -13926,14 +14110,9 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                         cc->data[addr_off + 3] = (uint8_t)((v >> 24) & 0xFF);
                     } else if ((gtype == TYPE_FLOAT || gtype == TYPE_DOUBLE) &&
                                (val.type == CC_TOK_NUMBER || val.type == CC_TOK_CHAR_LIT ||
-                                val.type == CC_TOK_FLIT)) {
-                        double number = cc_numeric_initializer_value(val, negate);
-                        if (gtype == TYPE_FLOAT) {
-                            float narrowed = (float)number;
-                            memcpy(cc->data + addr_off, &narrowed, 4);
-                        } else {
-                            memcpy(cc->data + addr_off, &number, 8);
-                        }
+                                val.type == CC_TOK_WIDE_NUMBER || val.type == CC_TOK_FLIT)) {
+                        if (!cc_write_scalar_fp_initializer(cc, addr_off, gtype, &val, negate))
+                            return;
                     } else if (val.type == CC_TOK_NUMBER || val.type == CC_TOK_CHAR_LIT) {
                         int32_t sv = negate ? -val.int_value : val.int_value;
                         uint32_t v = (uint32_t)sv;

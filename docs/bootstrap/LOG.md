@@ -1,5 +1,64 @@
 # Bootstrapping log
 
+## 2026-12-05 — Convert wide shell integers and floating values
+
+The first JIT and AOT fixtures rejected floating conversions, mixed
+arithmetic and literal initializers. The compiler now converts both ways
+through casts, assignments, calls and returns. Mixed expressions use the
+floating width, and file-scope literals use explicit target payloads.
+SIMD constructors use the same scalar path.
+[ADR 0529](../adr/0529-convert-wide-shell-integers-and-floating-values.md)
+
+The wide integer-to-float probe checks the bit just above a halfway
+boundary. A conversion through binary64 would lose that bit and choose
+the lower binary32 result. Both modes also reject invalid casts, invalid
+compound operators and out-of-range static initializers. Each host passed
+449 private compiler and guest-plan tests, 111 frontend and kernel compile
+tests, and the checked build audit.
+
+An independent i386 caller selected single-precision x87 arithmetic and
+upward rounding. Under that control word, repeated JIT and AOT conversions
+rounded unsigned inputs, truncated floating inputs, and preserved ESP,
+the x87 stack depth and the caller's control word.
+
+The checked Windows and WSL seeds produced the same 533,284-byte parser
+object with SHA-256
+`ef64c96bdd1a3c612e08682534f4009ff027baf658624490b4fb8c92a4a17433`.
+
+The normal WSL build linked and inspected the kernel. Its 9,576,764-byte
+raw image passed all sixteen exact size checks. The raw kernel has SHA-256
+`06b290b5e1a165c42b00566e1dcae6ab632bc6a7f79881f3bc81da0ee7353013`.
+CupidBuild published the normal 200 MiB release. A four-CPU guest booted
+it and ran the wide conversion demo. The release disk has SHA-256
+`3e2b2e3f79b80473ab38494517f9ede69628063105a87dcb7e0dab65e527613c`.
+
+The 384 MiB work disk matched all 1,457 checkout files and the pinned
+Freedoom WAD. A four-CPU guest compiled and ran the updated demo directly
+from `/home/project/bin/feature24_widetypes.cc`. The disk has SHA-256
+`66abac5a8b9ff21659529f598b437fd3d55ce2e77e3a5038dd02c95cee1ec88e`.
+Freedoom completed all 7,117 demo ticks on a copy of the work disk and
+returned to Terminal. AC97 produced nonzero stereo audio at 44,100 Hz.
+
+The four-CPU corpus verified 107 saved programs, the Notepad fragment and
+24 Browser fragments. It ran ten JIT demos and five saved ELF demos,
+including the wide conversion demo in both modes. Both `mv` runs preserved
+the file contents.
+
+The checked Windows user build reproduced the 2,765-byte code total for
+`hello`, `ls` and `cat`. The same GCC 15.2 i386 profile emitted 963 bytes.
+The three CupidC objects contain 427 decoded pushes and pops, compared
+with 39 in the GCC objects. Seventy-five adjacent pairs push and pop the
+same register. Those pairs account for 150 code bytes. The size gate
+remains open.
+
+The separate REPL probe compiled `feature13_double.cc` with `ccc` and ran
+the saved ELF. Its numeric checks passed, but the valid `repl_eval` after
+the intentional type error hit `JIT start rejected busy executable arena`.
+The saved ELF still holds the region that the REPL asks to run in.
+The constant evaluator also rejected an array bound of
+`0x100000001ULL - 0x100000000ULL` and a switch case whose low word matches
+another case. Both failed before the compiler published output.
+
 ## 2026-12-05 — Divide and update wide shell integers
 
 The first JIT and AOT tests reproduced missing division and remainder,

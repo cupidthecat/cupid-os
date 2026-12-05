@@ -70,8 +70,12 @@ casts, addition, subtraction, multiplication, bitwise operations, shifts,
 comparisons and conditional selection. Division and remainder use the
 usual integer conversions. Compound assignment and increment or decrement
 evaluate the destination once and keep its declared width. Class methods
-receive both result words. Wide floating conversions remain open.
-[ADR 0527](../adr/0527-use-eight-byte-integers-in-shell-cupidc.md) · [ADR 0528](../adr/0528-divide-and-update-wide-integers-in-shell-cupidc.md)
+receive both result words. Conversions to and from `float` and `double`
+work in casts, initializers, assignments, fixed calls and returns. Mixed
+arithmetic, comparisons, conditional arms and arithmetic compound
+assignments use the floating width. Vector constructors convert each lane.
+The constant evaluator for array bounds and enumerators still uses one word.
+[ADR 0527](../adr/0527-use-eight-byte-integers-in-shell-cupidc.md) · [ADR 0528](../adr/0528-divide-and-update-wide-integers-in-shell-cupidc.md) · [ADR 0529](../adr/0529-convert-wide-shell-integers-and-floating-values.md)
 
 ## Private integer updates, 2026-11-08
 

@@ -5,6 +5,7 @@
  * above one word to check wide storage, arithmetic, and calls. */
 
 extern int unused_extern_var;
+static float wide_float_initializer = 0x8000008000000001ULL;
 
 inline int square_inline(int x) {
     return x * x;
@@ -70,11 +71,20 @@ again:
     counter.value = values[0];
     U64 counted = counter.Add(0x200000001ULL);
 
+    float wide_float = (float)0x8000008000000001ULL;
+    I64 from_double = -4294967297.75;
+    double converted = loop == 3 ? counted : 0.0;
+    U64 upper = 18446744073709549568.0;
+    from_double += 1.75;
+
     if (sizeof(h) == 8 && sizeof(n) == 8 && sizeof(values) == 16 &&
         old == 0x100000001ULL && values[0] == 0x100000002ULL &&
         values[1] == 0x300000003ULL && counted == 0x300000003ULL &&
         dividend == 0xfedcba95ULL && remainder == 0x79be0251ULL &&
-        signed_remainder == -1 && (negative >> 32) == -2LL && total == 91 && loop == 3) {
+        signed_remainder == -1 && (negative >> 32) == -2LL && total == 91 && loop == 3 &&
+        *(U32 *)&wide_float == 0x5f000001u && *(U32 *)&wide_float_initializer == 0x5f000001u &&
+        from_double == -4294967295LL && converted == 12884901891.0 &&
+        upper == 0xfffffffffffff800ULL) {
         serial_printf("PASS feature24_widetypes\n");
         println("PASS feature24_widetypes");
     } else {
