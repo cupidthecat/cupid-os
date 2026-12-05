@@ -31,10 +31,10 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `boot_assembly` | 1 | 298 |
 | `cupid_asm_demo` | 22 | 1470 |
 | `cupid_c_browser_fragment` | 24 | 19538 |
-| `cupid_c_program` | 108 | 22376 |
+| `cupid_c_program` | 108 | 22398 |
 | `cupid_c_runtime_header` | 4 | 731 |
 | `cupidasm` | 7 | 10320 |
-| `cupidc` | 8 | 20425 |
+| `cupidc` | 8 | 20689 |
 | `cupiddis` | 5 | 5949 |
 | `doom_port` | 9 | 3712 |
 | `driver` | 22 | 4299 |
@@ -100,7 +100,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1679 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98546 |
+| `c.control` | 12 | 98633 |
 | `c.declaration` | 1 | 35 |
 | `c.declarator` | 4 | 3928 |
 | `c.expression` | 2 | 6931 |
@@ -108,16 +108,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `c.initializer` | 1 | 664 |
 | `c.preprocessor` | 18 | 9089 |
 | `c.qualifier` | 2 | 19593 |
-| `c.storage` | 4 | 11694 |
-| `c.type` | 15 | 66035 |
-| `cupid_c.declaration` | 1 | 3 |
+| `c.storage` | 4 | 11705 |
+| `c.type` | 15 | 66054 |
+| `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
 | `cupid_c.expression` | 2 | 4 |
 | `cupid_c.extension` | 1 | 9 |
 | `cupid_c.output` | 1 | 246 |
 | `cupid_c.storage` | 2 | 362 |
-| `cupid_c.type` | 12 | 318 |
+| `cupid_c.type` | 12 | 327 |
 
 The JSON companion records stable feature IDs, occurrence counts, files, and representative source locations.
 

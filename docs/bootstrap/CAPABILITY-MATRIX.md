@@ -67,10 +67,11 @@ source-owner integration and image publication remain open. See the
 Shell JIT and AOT support eight-byte integer objects and cdecl calls.
 The core expression path covers decimal and hexadecimal literals, integer
 casts, addition, subtraction, multiplication, bitwise operations, shifts,
-comparisons and conditional selection. Pointer, array and record access
-keeps the complete value. Wide division, remainder, compound updates and
-floating conversions remain open.
-[ADR 0527](../adr/0527-use-eight-byte-integers-in-shell-cupidc.md)
+comparisons and conditional selection. Division and remainder use the
+usual integer conversions. Compound assignment and increment or decrement
+evaluate the destination once and keep its declared width. Class methods
+receive both result words. Wide floating conversions remain open.
+[ADR 0527](../adr/0527-use-eight-byte-integers-in-shell-cupidc.md) · [ADR 0528](../adr/0528-divide-and-update-wide-integers-in-shell-cupidc.md)
 
 ## Private integer updates, 2026-11-08
 

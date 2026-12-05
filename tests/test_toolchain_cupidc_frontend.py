@@ -377,7 +377,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.return"
         )
-        self.assertEqual(feature["occurrences"], 28656)
+        self.assertEqual(feature["occurrences"], 28684)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_for_statement_inventory_is_drift_gated(self):
@@ -412,20 +412,20 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
-        self.assertEqual(features["c.control.switch"]["occurrences"], 241)
+        self.assertEqual(features["c.control.switch"]["occurrences"], 242)
         self.assertEqual(len(features["c.control.switch"]["files"]), 73)
-        self.assertEqual(features["c.control.case"]["occurrences"], 1837)
+        self.assertEqual(features["c.control.case"]["occurrences"], 1849)
         self.assertEqual(len(features["c.control.case"]["files"]), 73)
-        self.assertEqual(features["c.control.default"]["occurrences"], 171)
+        self.assertEqual(features["c.control.default"]["occurrences"], 172)
         self.assertEqual(len(features["c.control.default"]["files"]), 60)
 
     def test_active_if_else_inventory_is_drift_gated(self):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
-        self.assertEqual(features["c.control.if"]["occurrences"], 46223)
+        self.assertEqual(features["c.control.if"]["occurrences"], 46256)
         self.assertEqual(len(features["c.control.if"]["files"]), 438)
-        self.assertEqual(features["c.control.else"]["occurrences"], 5898)
+        self.assertEqual(features["c.control.else"]["occurrences"], 5910)
         self.assertEqual(len(features["c.control.else"]["files"]), 337)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.if"]["files"])
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.else"]["files"])

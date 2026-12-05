@@ -1014,6 +1014,260 @@ class Integers1Cases:
                 """, aot=aot)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_wide_integer_division_and_remainder_preserve_both_words(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    int main() {
+                        U64 numerator = 0xfedcba9876543210ULL;
+                        U64 denominator = 0x100000003ULL;
+                        if (numerator / denominator != 0xfedcba95ULL ||
+                            numerator % denominator != 0x79be0251ULL)
+                            return 1;
+                        I64 negative = -0x100000003LL;
+                        if (negative / 7 != -613566757LL || negative % 7 != -0)
+                            return 2;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_division_matches_an_independent_oracle(self):
+        from random import Random
+
+        pairs = Random(37)
+        maximum = (1 << 64) - 1
+        minimum = -(1 << 63)
+        unsigned = [(0, 7), (maximum, 1), (maximum, 0xffffffff),
+                    (maximum, 0x100000000), (maximum, maximum), (17, maximum)]
+        unsigned += [(pairs.getrandbits(64), pairs.getrandbits(bits) or 1)
+                     for bits in (32, 64) for _ in range(12)]
+        signed = [(minimum, 1), (minimum, -3), (minimum, minimum),
+                  (minimum, 0x100000001), (37, -9), (-37, 9), (-37, -9),
+                  (0, -1), (-1, -2), ((1 << 63) - 1, -0x100000003)]
+        signed += [(pairs.randrange(minimum, 1 << 63),
+                    pairs.randrange(-(1 << bits), 1 << bits) or 1)
+                   for bits in (31, 63) for _ in range(12)]
+
+        def signed_literal(value):
+            if value == minimum:
+                return "(-9223372036854775807LL - 1LL)"
+            return f"({value}LL)"
+
+        def unsigned_literal(value):
+            return f"0x{value:x}ULL"
+
+        source = [
+            "int unsigned_matches(U64 n, U64 d, U64 q, U64 r) {"
+            " return n / d == q && n % d == r; }",
+            "int signed_matches(I64 n, I64 d, I64 q, I64 r) {"
+            " return n / d == q && n % d == r; }",
+            "int main() {",
+        ]
+        cases = []
+        for n, d in unsigned:
+            q, r = divmod(n, d)
+            cases.append(("unsigned_matches", map(unsigned_literal, (n, d, q, r))))
+        for n, d in signed:
+            q = abs(n) // abs(d)
+            if (n < 0) != (d < 0):
+                q = -q
+            cases.append(("signed_matches", map(signed_literal, (n, d, q, n - q * d))))
+        for number, (function, arguments) in enumerate(cases, 1):
+            source.append(f"if (!{function}({', '.join(arguments)})) return {number};")
+        source.append("return 0; }")
+
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("\n".join(source), aot=aot)
+                detail = result.stdout + result.stderr
+                if 1 <= result.returncode <= len(unsigned) + len(signed):
+                    detail += f" division case {result.returncode}"
+                self.assertEqual(result.returncode, 0, detail)
+
+    def test_wide_integer_division_rejects_a_pointer_operand(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot), tempfile.TemporaryDirectory() as folder:
+                source = "int main() { U64 n = 0x100000001ULL; U64 *p; return n / p; }"
+                result, output, _ = self._compile(Path(folder), source, aot=aot)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("wide binary operator requires integer operands", result.stderr)
+                self.assertFalse(output.exists())
+
+    def test_wide_integer_compound_assignments_compute_at_wide_width(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    int main() {
+                        U64 value = 0xffffffffu;
+                        value += 2;
+                        if (value != 0x100000001ULL) return 1;
+                        value *= 3;
+                        value -= 2u;
+                        if (value != 0x300000001ULL) return 2;
+                        value /= 0x100000000ULL;
+                        if (value != 3) return 3;
+                        value %= 2;
+                        if (value != 1) return 4;
+                        value <<= 63;
+                        value |= 0x3ULL;
+                        value ^= 0x1ULL;
+                        value &= 0xfffffffffffffffeULL;
+                        value >>= 63;
+                        if (value != 1) return 5;
+                        I64 signed_value = -0x100000003LL;
+                        signed_value >>= 32ULL;
+                        if (signed_value != -2) return 6;
+                        int word = 7;
+                        word /= 0x100000000ULL;
+                        if (word != 0) return 7;
+                        word = -8;
+                        word >>= 1ULL;
+                        if (word != -4) return 8;
+                        I16 half = -12345;
+                        half %= 0x100000000LL;
+                        if (half != -12345) return 9;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_compound_assignments_keep_the_derived_address(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    struct Slot { U64 count; int guard; };
+                    int calls;
+                    U64 *select_slot(U64 *p) {
+                        calls++;
+                        return p;
+                    }
+                    int main() {
+                        U64 values[2];
+                        values[0] = 0x500000013ULL;
+                        values[1] = 0x600000019ULL;
+                        *select_slot(values) /= 0x100000000ULL;
+                        if (calls != 1 || values[0] != 5 || values[1] != 0x600000019ULL)
+                            return 1;
+                        int index = 0;
+                        values[index++] += 0x100000003ULL;
+                        if (index != 1 || values[0] != 0x100000008ULL)
+                            return 2;
+                        struct Slot slot;
+                        slot.guard = 41;
+                        slot.count = values[0];
+                        slot.count %= 0x100000005ULL;
+                        if (slot.count != 3 || slot.guard != 41)
+                            return 3;
+                        int words[2];
+                        words[0] = 123;
+                        words[1] = 45;
+                        index = 0;
+                        words[index++] /= 0x100000000ULL;
+                        if (index != 1 || words[0] != 0 || words[1] != 45)
+                            return 4;
+                        I16 shorts[2];
+                        shorts[0] = -321;
+                        shorts[1] = 82;
+                        shorts[0] %= 0x100000000LL;
+                        if (shorts[0] != -321 || shorts[1] != 82)
+                            return 5;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_updates_preserve_the_exact_postfix_value(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    struct Slot { U64 count; int guard; };
+                    U64 global = 0xffffffffffffffffULL;
+                    int calls;
+                    I64 advance(I64 n) { return ++n; }
+                    U64 *pick(U64 *p) {
+                        calls++;
+                        return p;
+                    }
+                    int main() {
+                        U64 value = 0xffffffffu;
+                        if (value++ != 0xffffffffu || value != 0x100000000ULL)
+                            return 1;
+                        if (++global != 0 || global-- != 0 || global != 0xffffffffffffffffULL)
+                            return 2;
+                        if (advance(-0x100000002LL) != -0x100000001LL)
+                            return 3;
+                        U64 values[2];
+                        values[0] = 0x1100000000ULL;
+                        values[1] = 0x2500000000ULL;
+                        int i = 0;
+                        if (values[i++]-- != 0x1100000000ULL || i != 1 ||
+                            values[0] != 0x10ffffffffULL || values[1] != 0x2500000000ULL)
+                            return 4;
+                        if ((*pick(values))++ != 0x10ffffffffULL || calls != 1 ||
+                            values[0] != 0x1100000000ULL)
+                            return 5;
+                        U64 *pointer = values;
+                        if (pointer++ != values || pointer != &values[1])
+                            return 6;
+                        struct Slot slot;
+                        slot.count = 0x200000003ULL;
+                        slot.guard = 71;
+                        slot.count--;
+                        if (--slot.count != 0x200000001ULL || slot.guard != 71)
+                            return 7;
+                        struct Slot slots[2];
+                        slots[0].count = 0x100000000ULL;
+                        slots[1].count = 0x200000000ULL;
+                        i = 0;
+                        slots[i++].count--;
+                        if (i != 1 || slots[0].count != 0xffffffffULL ||
+                            slots[1].count != 0x200000000ULL)
+                            return 8;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_class_methods_use_the_cdecl_result_pair(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    class Counter {
+                        U64 value;
+                        U64 Add(U64 amount, int offset) {
+                            self->value += amount;
+                            return self->value + offset;
+                        }
+                    };
+                    int main() {
+                        Counter counter;
+                        counter.value = 0x200000001ULL;
+                        if (counter.Add(0x100000005ULL, 2) != 0x300000008ULL)
+                            return 1;
+                        if (counter.value != 0x300000006ULL)
+                            return 2;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_const_wide_destinations_reject_mutation(self):
+        cases = (
+            "const U64 x = 0xffffffffu; x++;",
+            "const U64 x = 0xffffffffu; x += 2;",
+            "const U64 values[1]; values[0] /= 2;",
+            "const U64 *p; *p %= 2;",
+            "const struct Slot slot; slot.value -= 2;",
+        )
+        for aot in (False, True):
+            for statement in cases:
+                with self.subTest(aot=aot, statement=statement), tempfile.TemporaryDirectory() as folder:
+                    source = "struct Slot { U64 value; }; void main() {" + statement + "}"
+                    result, _, _ = self._compile(Path(folder), source, aot=aot)
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn("requires a modifiable scalar lvalue", result.stderr)
+
     def test_wide_integer_arithmetic_preserves_sign_and_cross_products(self):
         for aot in (False, True):
             with self.subTest(aot=aot):

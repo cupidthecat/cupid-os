@@ -767,7 +767,9 @@ _Avoid_: word alias, sixteen-bit argument slot
 An eight-byte signed or unsigned value in the shell JIT and AOT compiler.
 Expressions use the low 64 bits of XMM0. Object addresses remain in EAX.
 An i386 cdecl call uses two consecutive stack words, and the callee returns
-the low word in EAX and the high word in EDX.
+the low word in EAX and the high word in EDX. Compound assignment
+computes at the promoted width, then converts to the destination type.
+A postfix update preserves all eight bytes of the old value.
 _Avoid_: private unsigned word, hosted Linear IR snapshot
 
 **Private constant integer array initializer**:

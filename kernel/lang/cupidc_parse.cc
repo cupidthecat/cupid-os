@@ -3078,7 +3078,8 @@ static int cc_is_simd_value_type(cc_type_t type) {
 }
 
 static int cc_is_direct_update_type(cc_type_t type) {
-    return cc_is_integer_scalar_type(type) || type == TYPE_PTR || type == TYPE_INT_PTR ||
+    return cc_is_integer_scalar_type(type) || cc_is_wide_integer_type(type) ||
+           cc_is_wide_pointer_type(type) || type == TYPE_PTR || type == TYPE_INT_PTR ||
            type == TYPE_UINT_PTR || type == TYPE_SHORT_PTR || type == TYPE_USHORT_PTR ||
            type == TYPE_CHAR_PTR || type == TYPE_STRUCT_PTR || type == TYPE_FLOAT_PTR ||
            type == TYPE_DOUBLE_PTR || type == TYPE_FLOAT || type == TYPE_DOUBLE ||
@@ -3115,7 +3116,7 @@ static int32_t cc_variable_update_step(cc_state_t *cc, cc_symbol_t *sym) {
         return 1;
     if (sym->type == TYPE_INT_PTR || sym->type == TYPE_UINT_PTR || sym->type == TYPE_FLOAT_PTR)
         return 4;
-    if (sym->type == TYPE_DOUBLE_PTR)
+    if (sym->type == TYPE_DOUBLE_PTR || cc_is_wide_pointer_type(sym->type))
         return 8;
     if (sym->type == TYPE_STRUCT_PTR) {
         if (sym->struct_index < 0 || sym->struct_index >= cc->struct_count ||
@@ -3165,6 +3166,8 @@ static void emit_update_xmm0_vector(cc_state_t *cc, cc_type_t vector_type, int d
 }
 
 static int cc_emit_indirect_scalar_store(cc_state_t *cc, cc_type_t object_type);
+static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int decrement,
+                                   int preserve_old);
 
 /* Update a direct local, parameter, or global variable. A postfix floating or
  * SIMD expression keeps its original payload in XMM2 while XMM0 is updated
@@ -3173,6 +3176,16 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
                                    int preserve_old) {
     if (!cc_validate_variable_update(cc, sym))
         return 0;
+
+    if (cc_is_wide_integer_type(sym->type)) {
+        if (sym->kind == SYM_GLOBAL)
+            emit_mov_eax_imm(cc, sym->address);
+        else
+            emit_lea_local(cc, sym->offset);
+        emit_movsd_xmm_eax(cc, 0);
+        cc_last_expr_const_lvalue = sym->is_const_qualified;
+        return cc_emit_indirect_update(cc, sym->type, decrement, preserve_old);
+    }
 
     if (cc_is_simd_value_type(sym->type)) {
         if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM)
@@ -3263,20 +3276,21 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
     return 1;
 }
 
-/* Integer loads retain the evaluated address in EDX and the value in EAX.
- * Floating and SIMD loads retain the address in EAX and the value in XMM0.
- * Each path stores once and preserves the original value for postfix. */
+/* Word-sized integer loads retain the address in EDX and the value in EAX.
+ * Wide integer, floating and SIMD loads keep the address in EAX and the value
+ * in XMM0. Each path stores once and preserves the original value for postfix. */
 static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int decrement,
                                    int preserve_old) {
     if (cc_last_expr_const_lvalue && cc_is_simd_value_type(object_type)) {
         cc_error_simd_update_target(cc);
         return 0;
     }
+    if (cc_last_expr_const_lvalue &&
+        (cc_is_integer_scalar_type(object_type) || cc_is_wide_integer_type(object_type))) {
+        cc_error(cc, "increment or decrement requires a modifiable scalar lvalue");
+        return 0;
+    }
     if (cc_is_integer_scalar_type(object_type)) {
-        if (cc_last_expr_const_lvalue) {
-            cc_error(cc, "increment or decrement requires a modifiable scalar lvalue");
-            return 0;
-        }
         /* The scalar load retained the evaluated destination in EDX. EAX is the
          * already loaded integer, so postfix saves its exact normalized value. */
         if (preserve_old)
@@ -3306,7 +3320,7 @@ static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int de
         return 1;
     }
     if (object_type != TYPE_FLOAT && object_type != TYPE_DOUBLE &&
-        !cc_is_simd_value_type(object_type)) {
+        !cc_is_simd_value_type(object_type) && !cc_is_wide_integer_type(object_type)) {
         cc_error(cc, "indirect increment or decrement is not supported");
         return 0;
     }
@@ -3316,6 +3330,10 @@ static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int de
         emit_movaps_xmm_xmm(cc, 2, 0);
     if (cc_is_simd_value_type(object_type)) {
         emit_update_xmm0_vector(cc, object_type, decrement);
+    } else if (cc_is_wide_integer_type(object_type)) {
+        emit_mov_eax_imm(cc, 1);
+        emit_integer_xmm_op(cc, 0x6E, 1, 0); /* movd xmm1, eax */
+        emit_integer_xmm_op(cc, decrement ? 0xFB : 0xD4, 0, 1); /* psubq/paddq */
     } else {
         emit_update_xmm0_scalar(cc, object_type == TYPE_DOUBLE, decrement);
     }
@@ -3985,6 +4003,21 @@ static void emit_wide_multiply(cc_state_t *cc) {
     emit_integer_xmm_op(cc, 0xD4, 1, 2);
 }
 
+static void emit_wide_sign_mask(cc_state_t *cc, int dest, int src) {
+    emit_movaps_xmm_xmm(cc, dest, src);
+    emit_integer_xmm_op(cc, 0x72, 4, dest); /* psrad dest, 31 */
+    emit8(cc, 31);
+    emit_integer_xmm_op(cc, 0x70, dest, dest); /* pshufd dest, dest, 0x55 */
+    emit8(cc, 0x55);
+}
+
+/* With an all-zero or all-one mask, (value XOR mask) - mask changes the
+ * sign exactly when needed. INT64_MIN has a valid unsigned magnitude. */
+static void emit_wide_apply_sign(cc_state_t *cc, int value, int mask) {
+    emit_integer_xmm_op(cc, 0xEF, value, mask); /* pxor */
+    emit_integer_xmm_op(cc, 0xFB, value, mask); /* psubq */
+}
+
 static void emit_wide_shift(cc_state_t *cc, cc_token_type_t op, int is_unsigned) {
     if (op == CC_TOK_SHL) {
         emit_integer_xmm_op(cc, 0xF3, 1, 0); /* psllq xmm1, xmm0 */
@@ -3993,27 +4026,136 @@ static void emit_wide_shift(cc_state_t *cc, cc_token_type_t op, int is_unsigned)
     } else {
         /* Complement a negative value around the logical shift. XMM2
          * repeats the sign bit of the high word across both words. */
-        emit_movaps_xmm_xmm(cc, 2, 1);
-        emit_integer_xmm_op(cc, 0x72, 4, 2); /* psrad xmm2, 31 */
-        emit8(cc, 31);
-        emit_integer_xmm_op(cc, 0x70, 2, 2); /* pshufd xmm2, xmm2, 0x55 */
-        emit8(cc, 0x55);
+        emit_wide_sign_mask(cc, 2, 1);
         emit_integer_xmm_op(cc, 0xEF, 1, 2);
         emit_integer_xmm_op(cc, 0xD3, 1, 0);
         emit_integer_xmm_op(cc, 0xEF, 1, 2);
     }
 }
 
-static void cc_emit_wide_binary(cc_state_t *cc, cc_token_type_t op,
-                                cc_type_t left, cc_type_t right) {
-    int left_wide = cc_is_wide_integer_type(left);
-    int right_wide = cc_is_wide_integer_type(right);
-    if ((!left_wide && !cc_is_integer_scalar_type(left)) ||
-        (!right_wide && !cc_is_integer_scalar_type(right))) {
-        cc_error(cc, "wide binary operator requires integer operands");
-        return;
+/* XMM1 holds the dividend and XMM0 the divisor. Compute unsigned magnitudes
+ * in registers, then restore the quotient or remainder sign on the result. */
+static void emit_wide_division(cc_state_t *cc, int remainder, int is_unsigned) {
+    if (!is_unsigned) {
+        emit_wide_sign_mask(cc, 4, 1);
+        emit_wide_sign_mask(cc, 3, 0);
+        emit_wide_apply_sign(cc, 1, 4);
+        emit_wide_apply_sign(cc, 0, 3);
+        if (!remainder)
+            emit_integer_xmm_op(cc, 0xEF, 4, 3); /* quotient sign is the XOR */
     }
 
+    emit8(cc, 0x53); /* push ebx */
+    emit8(cc, 0x56); /* push esi */
+    emit_push_xmm_double(cc, 0); /* divisor at [esp] and [esp+4] */
+    emit_movd_from_xmm(cc, 3, 1); /* dividend low word in EBX */
+    emit_shift_right_wide_immediate(cc, 1, 32);
+    emit_movd_from_xmm(cc, 0, 1); /* dividend high word in EAX */
+
+    emit8(cc, 0x83); /* cmp dword [esp+4], 0 */
+    emit8(cc, 0x7C);
+    emit8(cc, 0x24);
+    emit8(cc, 0x04);
+    emit8(cc, 0);
+    uint32_t wide_divisor = emit_jcc_placeholder(cc, 0x85);
+    emit8(cc, 0x31); /* xor edx, edx */
+    emit8(cc, 0xD2);
+    emit8(cc, 0xF7); /* div dword [esp]: quotient high and partial remainder */
+    emit8(cc, 0x34);
+    emit8(cc, 0x24);
+    if (!remainder) {
+        emit8(cc, 0x89); /* mov ecx, eax */
+        emit8(cc, 0xC1);
+    }
+    emit8(cc, 0x89); /* mov eax, ebx */
+    emit8(cc, 0xD8);
+    emit8(cc, 0xF7); /* div dword [esp]: quotient low and remainder */
+    emit8(cc, 0x34);
+    emit8(cc, 0x24);
+    if (remainder) {
+        emit8(cc, 0x89); /* mov eax, edx */
+        emit8(cc, 0xD0);
+        emit8(cc, 0x31); /* xor edx, edx */
+        emit8(cc, 0xD2);
+    } else {
+        emit8(cc, 0x89); /* mov edx, ecx */
+        emit8(cc, 0xCA);
+    }
+    uint32_t done = emit_jmp_placeholder(cc);
+
+    /* A divisor with a high word exceeds the dividend's first 32 bits.
+     * Start the restoring loop with those bits as its initial remainder;
+     * the remaining 32 rounds then build the entire one-word quotient. */
+    patch_jump(cc, wide_divisor);
+    emit8(cc, 0x31); /* xor edx, edx */
+    emit8(cc, 0xD2);
+    emit8(cc, 0xBE); /* mov esi, 32 */
+    emit32(cc, 32);
+    uint32_t next_bit = cc->code_pos;
+    emit8(cc, 0x01); /* add ebx, ebx */
+    emit8(cc, 0xDB);
+    emit8(cc, 0x11); /* adc eax, eax */
+    emit8(cc, 0xC0);
+    emit8(cc, 0x11); /* adc edx, edx */
+    emit8(cc, 0xD2);
+
+    emit8(cc, 0x3B); /* cmp edx, [esp+4] */
+    emit8(cc, 0x54);
+    emit8(cc, 0x24);
+    emit8(cc, 0x04);
+    uint32_t high_above = emit_jcc_placeholder(cc, 0x87);
+    uint32_t high_below = emit_jcc_placeholder(cc, 0x82);
+    emit8(cc, 0x3B); /* cmp eax, [esp] */
+    emit8(cc, 0x04);
+    emit8(cc, 0x24);
+    uint32_t low_below = emit_jcc_placeholder(cc, 0x82);
+    patch_jump(cc, high_above);
+    emit8(cc, 0x2B); /* sub eax, [esp] */
+    emit8(cc, 0x04);
+    emit8(cc, 0x24);
+    emit8(cc, 0x1B); /* sbb edx, [esp+4] */
+    emit8(cc, 0x54);
+    emit8(cc, 0x24);
+    emit8(cc, 0x04);
+    emit8(cc, 0x43); /* inc ebx */
+    patch_jump(cc, high_below);
+    patch_jump(cc, low_below);
+    emit8(cc, 0x4E); /* dec esi */
+    emit8(cc, 0x0F); /* jnz next_bit */
+    emit8(cc, 0x85);
+    emit32(cc, next_bit - (cc->code_pos + 4u));
+
+    if (!remainder) {
+        emit8(cc, 0x89); /* mov eax, ebx */
+        emit8(cc, 0xD8);
+        emit8(cc, 0x31); /* xor edx, edx */
+        emit8(cc, 0xD2);
+    }
+    patch_jump(cc, done);
+    emit_add_esp(cc, 8);
+    emit8(cc, 0x5E); /* pop esi */
+    emit8(cc, 0x5B); /* pop ebx */
+    emit_accept_wide_result(cc);
+    if (!is_unsigned)
+        emit_wide_apply_sign(cc, 0, 4);
+    emit_movaps_xmm_xmm(cc, 1, 0);
+}
+
+static int cc_prepare_wide_rhs(cc_state_t *cc, cc_type_t left, cc_type_t right) {
+    if ((!cc_is_wide_integer_type(left) && !cc_is_integer_scalar_type(left)) ||
+        (!cc_is_wide_integer_type(right) && !cc_is_integer_scalar_type(right))) {
+        cc_error(cc, "wide binary operator requires integer operands");
+        return 0;
+    }
+    if (!cc_is_wide_integer_type(right))
+        emit_widen_word(cc, right, 0);
+    return 1;
+}
+
+/* Both operands are ready in XMM1 (left) and XMM0 (right). The original
+ * types determine signedness after promotion. */
+static void cc_emit_wide_xmm_binary(cc_state_t *cc, cc_token_type_t op,
+                                    cc_type_t left, cc_type_t right) {
     uint8_t arithmetic = 0;
     uint8_t comparison = 0;
     switch (op) {
@@ -4023,6 +4165,8 @@ static void cc_emit_wide_binary(cc_state_t *cc, cc_token_type_t op,
         case CC_TOK_BOR: arithmetic = 0xEB; break; /* por */
         case CC_TOK_BXOR: arithmetic = 0xEF; break; /* pxor */
         case CC_TOK_STAR:
+        case CC_TOK_SLASH:
+        case CC_TOK_PERCENT:
         case CC_TOK_SHL:
         case CC_TOK_SHR:
             break;
@@ -4037,23 +4181,17 @@ static void cc_emit_wide_binary(cc_state_t *cc, cc_token_type_t op,
             return;
     }
 
-    if (!right_wide)
-        emit_widen_word(cc, right, 0);
-    if (left_wide) {
-        emit_movsd_xmm_esp(cc, 1);
-        emit_add_esp(cc, 8);
-    } else {
-        emit_pop_eax(cc);
-        emit_widen_word(cc, left, 1);
-    }
     int shift = op == CC_TOK_SHL || op == CC_TOK_SHR;
-    int is_unsigned = shift ? left == TYPE_U64 : left == TYPE_U64 || right == TYPE_U64;
+    int is_unsigned = shift ? left == TYPE_U64 || left == TYPE_UINT
+                            : left == TYPE_U64 || right == TYPE_U64;
     if (comparison) {
         emit_wide_comparison(cc, comparison, is_unsigned);
         cc_last_expr_type = TYPE_INT;
     } else {
         if (op == CC_TOK_STAR)
             emit_wide_multiply(cc);
+        else if (op == CC_TOK_SLASH || op == CC_TOK_PERCENT)
+            emit_wide_division(cc, op == CC_TOK_PERCENT, is_unsigned);
         else if (shift)
             emit_wide_shift(cc, op, is_unsigned);
         else
@@ -4063,6 +4201,20 @@ static void cc_emit_wide_binary(cc_state_t *cc, cc_token_type_t op,
         cc_last_xmm = 0;
     }
     cc_reset_expr_subscript_metadata();
+}
+
+static void cc_emit_wide_binary(cc_state_t *cc, cc_token_type_t op,
+                                cc_type_t left, cc_type_t right) {
+    if (!cc_prepare_wide_rhs(cc, left, right))
+        return;
+    if (cc_is_wide_integer_type(left)) {
+        emit_movsd_xmm_esp(cc, 1);
+        emit_add_esp(cc, 8);
+    } else {
+        emit_pop_eax(cc);
+        emit_widen_word(cc, left, 1);
+    }
+    cc_emit_wide_xmm_binary(cc, op, left, right);
 }
 
 static void cc_parse_expression_impl(cc_state_t *cc, int min_prec);
@@ -5864,8 +6016,8 @@ static void cc_parse_primary(cc_state_t *cc) {
 
         case CC_TOK_PLUSPLUS: {
             /* Prefix update parses one complete primary designator. Direct variables
-             * use their symbol path. Derived integer addresses remain in EDX;
-             * floating and SIMD addresses remain in EAX until the helper saves them. */
+             * use their symbol path. Derived word addresses stay in EDX.
+             * The XMM value paths keep their addresses in EAX. */
             cc_parse_primary(cc);
             if (cc->error)
                 return;
@@ -6051,6 +6203,8 @@ static void cc_parse_primary(cc_state_t *cc) {
                     cc_last_expr_type = mret;
                     if (cc_is_halfword_type(mret))
                         emit_normalize_halfword(cc, mret);
+                    else if (cc_is_wide_integer_type(mret))
+                        emit_accept_wide_result(cc);
                     if (mret == TYPE_FLOAT || mret == TYPE_DOUBLE || mret == TYPE_FLOAT4 ||
                         mret == TYPE_DOUBLE2) {
                         cc_last_xmm = 0;
@@ -6119,7 +6273,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                 if (field->type == TYPE_FUNC_PTR && field->function_pointer_signature_handle >= 0)
                     cc_set_expr_function_signature_handle(field->function_pointer_signature_handle);
                 if (field->type == TYPE_FLOAT || field->type == TYPE_DOUBLE ||
-                    cc_is_integer_scalar_type(field->type))
+                    cc_is_integer_scalar_type(field->type) || cc_is_wide_integer_type(field->type))
                     cc_last_expr_indirect_lvalue = 1;
             }
             continue;
@@ -6321,7 +6475,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                 if (cc_is_halfword_type(selected_type) || selected_type == TYPE_CHAR ||
                     selected_type == TYPE_INT || selected_type == TYPE_UINT ||
                     selected_type == TYPE_FLOAT || selected_type == TYPE_DOUBLE ||
-                    selected_type == TYPE_STRUCT) {
+                    cc_is_wide_integer_type(selected_type) || selected_type == TYPE_STRUCT) {
                     cc_last_expr_type = cc_object_pointer_type(selected_type);
                     cc_seed_pointer_subscript_metadata(cc, cc_last_expr_type,
                                                        selected_struct_index);
@@ -6343,6 +6497,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             if (!cc_last_expr_direct_lvalue_sym && cc_last_expr_indirect_lvalue &&
                 (cc_last_expr_type == TYPE_FLOAT || cc_last_expr_type == TYPE_DOUBLE ||
                  cc_is_integer_scalar_type(cc_last_expr_type) ||
+                 cc_is_wide_integer_type(cc_last_expr_type) ||
                  cc_is_simd_value_type(cc_last_expr_type))) {
                 if (!cc_emit_indirect_update(cc, cc_last_expr_type, 0, 1))
                     return;
@@ -6366,6 +6521,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             if (!cc_last_expr_direct_lvalue_sym && cc_last_expr_indirect_lvalue &&
                 (cc_last_expr_type == TYPE_FLOAT || cc_last_expr_type == TYPE_DOUBLE ||
                  cc_is_integer_scalar_type(cc_last_expr_type) ||
+                 cc_is_wide_integer_type(cc_last_expr_type) ||
                  cc_is_simd_value_type(cc_last_expr_type))) {
                 if (!cc_emit_indirect_update(cc, cc_last_expr_type, 1, 1))
                     return;
@@ -7152,15 +7308,61 @@ static int cc_emit_indirect_scalar_store(cc_state_t *cc, cc_type_t object_type) 
     return 1;
 }
 
+static cc_token_type_t cc_compound_binary_operator(cc_token_type_t op) {
+    switch (op) {
+        case CC_TOK_PLUSEQ: return CC_TOK_PLUS;
+        case CC_TOK_MINUSEQ: return CC_TOK_MINUS;
+        case CC_TOK_STAREQ: return CC_TOK_STAR;
+        case CC_TOK_SLASHEQ: return CC_TOK_SLASH;
+        case CC_TOK_PERCENTEQ: return CC_TOK_PERCENT;
+        case CC_TOK_ANDEQ: return CC_TOK_AMP;
+        case CC_TOK_OREQ: return CC_TOK_BOR;
+        case CC_TOK_XOREQ: return CC_TOK_BXOR;
+        case CC_TOK_SHLEQ: return CC_TOK_SHL;
+        case CC_TOK_SHREQ: return CC_TOK_SHR;
+        default: return CC_TOK_ERROR;
+    }
+}
+
+static int cc_finish_wide_compound(cc_state_t *cc, cc_token_type_t op,
+                                   cc_type_t object_type, cc_type_t rhs) {
+    cc_emit_wide_xmm_binary(cc, cc_compound_binary_operator(op), object_type, rhs);
+    return !cc->error && cc_coerce_wide_integer(cc, object_type, cc_last_expr_type);
+}
+
+/* Load the destination address without releasing its slot. */
+static void emit_peek_saved_address(cc_state_t *cc) {
+    emit8(cc, 0x8B);
+    emit8(cc, 0x04);
+    emit8(cc, 0x24); /* mov eax, [esp] */
+}
+
 /* Finish an assignment whose destination address is already saved on the
  * stack. The address is evaluated once, including for compound assignment. */
 static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, cc_token_type_t op,
                                          const char *fp_operator_error,
                                          int function_pointer_signature_handle) {
+    int const_destination = cc_last_expr_const_lvalue;
     if (cc_is_wide_integer_type(object_type)) {
-        cc_parse_expression(cc, 1);
-        if (cc->error || !cc_coerce_unsigned_assignment(cc, object_type, cc_last_expr_type, op))
+        if (const_destination) {
+            cc_error(cc, "wide integer assignment requires a modifiable scalar lvalue");
             return 0;
+        }
+        cc_parse_expression(cc, 1);
+        if (cc->error)
+            return 0;
+        cc_type_t rhs = cc_last_expr_type;
+        if (op == CC_TOK_EQ) {
+            if (!cc_coerce_wide_integer(cc, object_type, rhs))
+                return 0;
+        } else {
+            if (!cc_prepare_wide_rhs(cc, object_type, rhs))
+                return 0;
+            emit_peek_saved_address(cc);
+            emit_movsd_xmm_eax(cc, 1);
+            if (!cc_finish_wide_compound(cc, op, object_type, rhs))
+                return 0;
+        }
         emit_pop_eax(cc);
         return cc_emit_indirect_scalar_store(cc, object_type);
     }
@@ -7231,17 +7433,30 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
     }
 
     if (op != CC_TOK_EQ) {
-        emit8(cc, 0x8B);
-        emit8(cc, 0x04);
-        emit8(cc, 0x24); /* mov eax, [esp] */
+        emit_peek_saved_address(cc);
         if (!cc_emit_indirect_scalar_load(cc, object_type))
             return 0;
         emit_push_eax(cc);
     }
 
     cc_parse_expression(cc, 1);
-    if (!cc_coerce_unsigned_assignment(cc, object_type, cc_last_expr_type, op))
+    if (cc->error)
         return 0;
+    cc_type_t rhs = cc_last_expr_type;
+    int wide_compound = op != CC_TOK_EQ && cc_is_integer_scalar_type(object_type) &&
+                        cc_is_wide_integer_type(rhs);
+    if (wide_compound) {
+        if (const_destination) {
+            cc_error(cc, "wide integer assignment requires a modifiable scalar lvalue");
+            return 0;
+        }
+        emit_pop_eax(cc);
+        emit_widen_word(cc, object_type, 1);
+        if (!cc_finish_wide_compound(cc, op, object_type, rhs))
+            return 0;
+    } else if (!cc_coerce_unsigned_assignment(cc, object_type, rhs, op)) {
+        return 0;
+    }
     if (object_type == TYPE_FUNC_PTR && function_pointer_signature_handle >= 0) {
         if (op != CC_TOK_EQ) {
             cc_error(cc, "function-pointer assignment requires plain =");
@@ -7251,7 +7466,7 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
                 cc, function_pointer_signature_handle))
             return 0;
     }
-    if (op != CC_TOK_EQ) {
+    if (op != CC_TOK_EQ && !wide_compound) {
         if (cc_is_halfword_type(object_type) &&
             (cc_last_expr_type == TYPE_FLOAT || cc_last_expr_type == TYPE_DOUBLE)) {
             cc_type_t source_type = cc_last_expr_type;
@@ -7272,6 +7487,53 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
     return cc_emit_indirect_scalar_store(cc, object_type);
 }
 
+static void cc_store_integer_symbol(cc_state_t *cc, cc_symbol_t *sym) {
+    if (cc_is_wide_integer_type(sym->type)) {
+        if (sym->kind == SYM_GLOBAL)
+            emit_movsd_disp32_xmm(cc, 0, sym->address);
+        else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM)
+            emit_movsd_local_xmm(cc, 0, sym->offset);
+        else
+            cc_error(cc, "wide integer assignment requires an object");
+    } else if (cc_is_halfword_type(sym->type)) {
+        emit_store_halfword_symbol(cc, sym);
+    } else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
+        emit_store_local(cc, sym->offset);
+    } else if (sym->kind == SYM_GLOBAL) {
+        emit8(cc, 0xA3); /* mov [addr], eax */
+        emit32(cc, sym->address);
+    }
+}
+
+static void cc_emit_wide_symbol_compound(cc_state_t *cc, cc_symbol_t *sym,
+                                        cc_token_type_t op, cc_type_t rhs) {
+    int frame_object = sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM;
+    if (sym->is_array || (!frame_object && sym->kind != SYM_GLOBAL)) {
+        cc_error(cc, "wide integer assignment requires an object");
+        return;
+    }
+    if (!cc_prepare_wide_rhs(cc, sym->type, rhs))
+        return;
+    if (cc_is_wide_integer_type(sym->type)) {
+        if (frame_object)
+            emit_movsd_xmm_local(cc, 1, sym->offset);
+        else
+            emit_movsd_xmm_disp32(cc, 1, sym->address);
+    } else {
+        if (cc_is_halfword_type(sym->type))
+            emit_load_halfword_symbol(cc, sym);
+        else if (frame_object)
+            emit_load_local(cc, sym->offset);
+        else {
+            emit8(cc, 0xA1); /* mov eax, [addr] */
+            emit32(cc, sym->address);
+        }
+        emit_widen_word(cc, sym->type, 1);
+    }
+    if (cc_finish_wide_compound(cc, op, sym->type, rhs))
+        cc_store_integer_symbol(cc, sym);
+}
+
 /* Parse assignment: var = expr, var += expr, *ptr = expr, arr[i] = expr */
 static void cc_parse_assignment(cc_state_t *cc, const char *name) {
     cc_symbol_t *sym = cc_sym_find(cc, name);
@@ -7289,15 +7551,22 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
     cc_token_t op = cc_next(cc); /* consume =, +=, etc. */
 
     cc_parse_expression(cc, 1);
+    if (cc->error)
+        return;
+    if (cc_is_wide_integer_type(sym->type) || cc_is_wide_integer_type(cc_last_expr_type)) {
+        if (sym->is_const_qualified) {
+            cc_error(cc, "wide integer assignment requires a modifiable scalar lvalue");
+            return;
+        }
+        if (op.type != CC_TOK_EQ) {
+            cc_emit_wide_symbol_compound(cc, sym, op.type, cc_last_expr_type);
+            return;
+        }
+    }
     if (!cc_coerce_unsigned_assignment(cc, sym->type, cc_last_expr_type, op.type))
         return;
     if (cc_is_wide_integer_type(sym->type)) {
-        if (sym->kind == SYM_GLOBAL)
-            emit_movsd_disp32_xmm(cc, 0, sym->address);
-        else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM)
-            emit_movsd_local_xmm(cc, 0, sym->offset);
-        else
-            cc_error(cc, "wide integer assignment requires an object");
+        cc_store_integer_symbol(cc, sym);
         return;
     }
 
@@ -7555,15 +7824,7 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
         cc_emit_compound_from_rhs_old(cc, op.type, operation_type);
     }
 
-    /* Store result */
-    if (cc_is_halfword_type(sym->type)) {
-        emit_store_halfword_symbol(cc, sym);
-    } else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
-        emit_store_local(cc, sym->offset);
-    } else if (sym->kind == SYM_GLOBAL) {
-        emit8(cc, 0xA3);
-        emit32(cc, sym->address);
-    }
+    cc_store_integer_symbol(cc, sym);
     if (assignment_target_count > 0)
         (void)cc_apply_function_pointer_initializer_candidates(cc, sym, assignment_targets,
                                                                assignment_target_count);
@@ -7968,7 +8229,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
 
     if (cc_peek(cc).type == CC_TOK_PLUSPLUS || cc_peek(cc).type == CC_TOK_MINUSMINUS) {
         int decrement = cc_next(cc).type == CC_TOK_MINUSMINUS;
-        if (!is_fp && !is_simd && !cc_is_integer_scalar_type(elem_type)) {
+        if (!is_fp && !is_simd && !cc_is_integer_scalar_type(elem_type) &&
+            !cc_is_wide_integer_type(elem_type)) {
             cc_error(cc, "indirect increment or decrement is not supported");
             return;
         }
@@ -8048,7 +8310,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         return;
     }
 
-    if (is_fp || cc_is_halfword_type(elem_type) || cc_is_wide_integer_type(elem_type)) {
+    if (is_fp || cc_is_integer_scalar_type(elem_type) || cc_is_wide_integer_type(elem_type)) {
+        cc_last_expr_const_lvalue = sym->is_const_qualified;
         (void)cc_finish_indirect_assignment(
             cc, elem_type, assign_op.type,
             "bitwise/shift compound assignment not valid on FP arrays", -1);
@@ -11420,7 +11683,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 if (assign_op.type == CC_TOK_PLUSPLUS || assign_op.type == CC_TOK_MINUSMINUS) {
                     int decrement = cc_next(cc).type == CC_TOK_MINUSMINUS;
                     if (ftype != TYPE_FLOAT && ftype != TYPE_DOUBLE &&
-                        !cc_is_integer_scalar_type(ftype)) {
+                        !cc_is_integer_scalar_type(ftype) && !cc_is_wide_integer_type(ftype)) {
                         cc_error(cc, "indirect increment or decrement is not supported");
                         break;
                     }
@@ -11443,6 +11706,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 }
                 cc_next(cc);       /* consume assignment op */
                 emit_push_eax(cc); /* save field address */
+                cc_last_expr_const_lvalue = sym->is_const_qualified;
                 (void)cc_finish_indirect_assignment(
                     cc, ftype, assign_op.type,
                     "bitwise or shift compound assignment requires an integer lvalue",

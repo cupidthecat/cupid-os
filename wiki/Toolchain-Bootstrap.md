@@ -68,8 +68,8 @@ SIMD and inline CupidASM demos in both JIT and saved ELF form. The JIT runs
 the full double demo, and a dedicated ELF checks floating-point pointer and
 record updates.
 Shell `cc` and `ccc` use eight bytes for `long long`, `I64` and `U64`.
-The corpus runs the wide-integer demo in both modes. Wide division,
-remainder and compound updates remain open.
+The corpus runs the wide-integer demo in both modes. It checks division,
+remainder, updates and a class method with a wide return value.
 [Corpus check](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md#remaining-checks)
 
 The standalone and hosted compiler pass C structs and unions through fixed

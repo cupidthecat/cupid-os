@@ -1,5 +1,49 @@
 # Bootstrapping log
 
+## 2026-12-05 — Divide and update wide shell integers
+
+The first JIT and AOT tests reproduced missing division and remainder,
+rejected compound operations, and lost high words in class method returns.
+CupidC now uses two hardware divides for a one-word divisor and a
+32-round restoring loop for a larger one. Compound assignments share
+the ordinary binary emitters. Prefix and postfix updates retain one
+destination address and keep the stored and returned values distinct.
+[ADR 0528](../adr/0528-divide-and-update-wide-integers-in-shell-cupidc.md)
+
+The compiler contracts compare 64 signed and unsigned divisions against
+an independent arithmetic oracle. They also check all ten compound
+operators, narrowed stores, modifier expressions evaluated once, and
+diagnostics for const destinations and invalid operands. Windows and WSL
+each passed all 442 private compiler and guest-plan tests. A separate
+native i386 caller checked the EDX:EAX result, nonvolatile registers and
+stack balance for each divisor path. Both hosts also passed 136
+frontend and kernel compile tests and the active-source audit.
+
+The parser object built by the checked Windows and WSL tools matches
+byte for byte. It has 523,096 bytes and SHA-256
+`ff87ed9a8d758be95bb03507dcff81814012037444a13ef892ad48508daea449`.
+
+WSL rebuilt the normal kernel with the checked tools. The 9,566,668-byte
+raw kernel has SHA-256
+`fe69d8f822746cc760cac245ac775785965806b835d0fa62c981c24d56361a49`.
+All sixteen exact size checks passed. CupidBuild published the 200 MiB
+release disk, and a four-CPU guest booted it and ran the wide-integer
+demo. The release disk has SHA-256
+`fa55e71cf6e38fe704102e67a8defefd77130cf8111731f428d8539bcde61e48`.
+
+The refreshed 384 MiB work disk matched all 1,457 checkout files and the
+pinned Freedoom WAD. A four-CPU guest compiled and ran the demo directly
+from `/home/project/bin/feature24_widetypes.cc`. The work disk has SHA-256
+`06373f979647470c045ce36d655954e2fc3abef06c12e5ccef9d367e90f18d4b`.
+Freedoom completed all 7,117 demo ticks on a copy of that disk and
+returned to Terminal. The guest produced nonzero stereo AC97 audio at
+44,100 Hz.
+
+The four-CPU corpus verified 107 saved programs, the Notepad fragment and
+24 Browser fragments. It ran ten JIT demos and five saved ELF demos.
+Both modes ran the expanded wide-integer demo and preserved the file
+contents in the `mv` checks.
+
 ## 2026-12-05 — Use eight-byte integers in shell CupidC
 
 The first JIT and AOT probes reported four-byte wide types and rejected

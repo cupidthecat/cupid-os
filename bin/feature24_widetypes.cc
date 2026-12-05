@@ -16,6 +16,15 @@ U64 add_wide(U64 value, int increment) {
     return value + increment;
 }
 
+class WideCounter {
+    U64 value;
+
+    U64 Add(U64 amount) {
+        self->value += amount;
+        return self->value;
+    }
+};
+
 void main() {
     int a = 1;
     long b = 2;
@@ -50,9 +59,22 @@ again:
     values[0] = add_wide(0xffffffffu, 2);
     values[1] = values[0] * 3ULL;
     I64 negative = -0x100000003LL;
+    U64 old = values[0]++;
+    U64 dividend = 0xfedcba9876543210ULL;
+    U64 divisor = 0x100000003ULL;
+    U64 remainder = dividend % divisor;
+    dividend /= divisor;
+    I64 signed_remainder = -0x100000004LL;
+    signed_remainder %= 7;
+    WideCounter counter;
+    counter.value = values[0];
+    U64 counted = counter.Add(0x200000001ULL);
+
     if (sizeof(h) == 8 && sizeof(n) == 8 && sizeof(values) == 16 &&
-        values[0] == 0x100000001ULL && values[1] == 0x300000003ULL &&
-        (negative >> 32) == -2LL && total == 91 && loop == 3) {
+        old == 0x100000001ULL && values[0] == 0x100000002ULL &&
+        values[1] == 0x300000003ULL && counted == 0x300000003ULL &&
+        dividend == 0xfedcba95ULL && remainder == 0x79be0251ULL &&
+        signed_remainder == -1 && (negative >> 32) == -2LL && total == 91 && loop == 3) {
         serial_printf("PASS feature24_widetypes\n");
         println("PASS feature24_widetypes");
     } else {
