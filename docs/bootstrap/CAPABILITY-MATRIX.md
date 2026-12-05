@@ -6,6 +6,10 @@ A saved CupidC ELF can call the REPL while it owns its image lease.
 Shell JIT and REPL code use a separate memory region.
 [JIT and saved image regions](../adr/0531-separate-shell-jit-from-saved-cupidc-images.md)
 
+The parser reads the cached token kind for lookahead checks that need
+only the kind. This reduces the fixed REPL parser frame by 15,840 bytes.
+[Token lookahead](../adr/0533-read-token-kinds-without-copying-lookahead.md)
+
 The private JIT and AOT preprocessor handles `#undef` across includes.
 It rejects malformed operands, embedded null bytes and incomplete reads.
 The parser accepts writes through indexed pointer fields such as

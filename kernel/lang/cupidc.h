@@ -472,6 +472,7 @@ void cupidc_dis(const char *src_path, dis_output_fn out_fn);
 void cc_lex_init(cc_state_t *cc, const char *source);
 cc_token_t cc_lex_next(cc_state_t *cc);
 cc_token_t cc_lex_peek(cc_state_t *cc);
+cc_token_type_t cc_lex_peek_type(cc_state_t *cc);
 
 void cc_parse_program(cc_state_t *cc);
 

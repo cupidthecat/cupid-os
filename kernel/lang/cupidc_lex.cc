@@ -1287,14 +1287,22 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
     return tok;
 }
 
-cc_token_t cc_lex_peek(cc_state_t *cc) {
-    if (cc->has_peek) {
-        return cc->peek_buf;
-    }
+static void cc_lex_fill_peek(cc_state_t *cc) {
+    if (cc->has_peek)
+        return;
     /* Save current token, lex next, restore */
     cc_token_t saved = cc->cur;
     cc->peek_buf = cc_lex_next(cc);
     cc->cur = saved;
     cc->has_peek = 1;
+}
+
+cc_token_t cc_lex_peek(cc_state_t *cc) {
+    cc_lex_fill_peek(cc);
     return cc->peek_buf;
+}
+
+cc_token_type_t cc_lex_peek_type(cc_state_t *cc) {
+    cc_lex_fill_peek(cc);
+    return cc->peek_buf.type;
 }

@@ -1,5 +1,42 @@
 # Bootstrapping log
 
+## 2026-12-05 — Read token kinds from the shell lexer cache
+
+The parser used to return a full token to read its kind at 171 call sites.
+It now reads the kind directly from the same lexer cache. Full token
+reads still provide the spelling and value for the parser's checkpoints.
+The checked compiler reduced the fixed REPL frame from 71,100 to 55,260
+bytes and the program parser frame from 89,524 to 75,796 bytes. The lexer
+and parser together emit 6,314 fewer bytes of i386 code. Windows and WSL
+each passed 422 compiler tests.
+[Token lookahead](../adr/0533-read-token-kinds-without-copying-lookahead.md)
+
+The checked Windows and Linux seeds emitted identical lexer and parser
+objects. A cold WSL build produced a 9,581,540-byte raw kernel and passed
+all 16 exact size checks. The first audit used an older loader test from
+the trial checkout. Regenerating from the bootstrap branch captured the
+current test and the audit passed.
+
+WSL also rebuilt the SDK worker with retained stage-four tools. Its
+21 checks covered source bundles, both contract generations, runtime
+output and publication staging.
+
+The 384 MiB work disk contains that kernel, all 1,457 checkout files,
+the checked ISO and the pinned Freedoom WAD. Its SHA-256 is
+`f4c14aee2768ffc90f3a2ce5fe4bafb0dda464ca700dc74839dc8b4b91fb34da`.
+A four-CPU guest loaded it and ran the double demo directly from
+`/home/project`.
+
+The four-CPU corpus compiled all 107 programs, the Notepad fragment
+and 24 Browser fragments. All 11 JIT demos and six saved CupidC demos
+passed, along with both file moves. The separate CupidASM check passed
+in JIT mode and on both saved ELF launches.
+
+CupidBuild published the 200 MiB release with SHA-256
+`37da104c6279d5570a605f20a7c0187ac9b5c2e0dedfce33a42af99bfd3b7857`.
+Freedoom finished all 7,117 demo ticks, returned to Terminal and
+produced stereo AC97 audio at 44,100 Hz.
+
 ## 2026-12-05 — Run REPL calls from saved CupidASM
 
 CupidASM exposes the REPL in both shell modes. The loader now gives

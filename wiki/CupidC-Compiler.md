@@ -27,6 +27,9 @@ Select either `cupid` or `doom` for each job. Ordinary jobs use C11.
 The [language reference](#language-reference), [kernel bindings](#kernel-bindings)
 and [shell examples](#examples) cover the interactive compiler.
 
+The shell REPL reads the next token's kind from cached lookahead. Its
+parser uses about 15 KiB less stack for its fixed frame.
+
 ## Hosted flexible-array members
 
 Hosted CupidC can address and decay a final flexible-array member such as
