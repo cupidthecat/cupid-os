@@ -232,6 +232,38 @@ The four-CPU Windows guest reached the desktop in 18.2 seconds, and the
 WSL guest took 21.8 seconds. The single-CPU WSL fallback took 41.3 seconds.
 Each run reported all 62 checks before networking registered the interface.
 
+## AdLib music in QEMU
+
+Graphical QEMU launches start four virtual CPUs and attach AdLib chips
+at I/O ports `0x220` and `0x240`. Cupid OS tests each chip's timer.
+A single AdLib chip can still use the standard `0x388` address. QEMU
+synthesizes the music, and Doom sends sound effects through AC97.
+Set `QEMU_MUSIC_DEVICE=` to boot with software OPL3, or set
+`QEMU_CPUS=1` to test single-CPU startup.
+
+E1M1 uses 955 pitch-bend events and sets a 12-semitone bend range.
+The synth applies that range to held notes and both layers of a patch.
+It also uses each fixed-pitch drum's GENMIDI note and applies live
+channel volume to both audible operators in additive patches. The
+register tests check these cases, note release, and the one- and
+two-chip paths.
+
+A replay of the pinned E1M1 score tracked the 5,259 note-ons supported
+by the GENMIDI bank. With one chip and the previous allocation, 2,549
+main voices were interrupted. With two chips and priority for primary
+voices, every main voice held until note-off. When voices ran out,
+511 secondary layers were skipped at note-on. The extra percussion
+keys beyond the bank's 35–81 range still have no GENMIDI patch.
+AdLib uses mono OPL2 waveforms. Recordings made with a SoundFont can
+sound different.
+
+The same Cupid-built image detected both chips on Windows and WSL
+QEMU. Interactive E1M1 reached graphics in 7.3 seconds on Windows and
+8.0 seconds on WSL. Both ran at 35 game ticks per second and rendered
+about 40 frames per second. The 29-second recordings had no clipping
+or digital-silence gaps of 20 ms or longer. Live listening confirmed
+that the music sounded better on both hosts.
+
 ## Matched release audio, 2026-12-03
 
 Windows QEMU 10.2.50 and WSL QEMU 10.2.1 used four emulated CPUs and

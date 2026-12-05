@@ -1996,11 +1996,15 @@ QEMU_COMMON = -m 512M -boot c \
 	-device piix3-usb-uhci -device usb-ehci \
 	-device usb-kbd -device usb-mouse
 
+QEMU_CPUS ?= 4
+QEMU_MUSIC_DEVICE ?= -device adlib,iobase=0x220,audiodev=speaker -device adlib,iobase=0x240,audiodev=speaker
+QEMU_GUI = $(QEMU_COMMON) -smp cpus=$(QEMU_CPUS) $(QEMU_MUSIC_DEVICE)
+
 run: $(OS_IMAGE)
-	$(QEMU) $(QEMU_COMMON) -serial stdio
+	$(QEMU) $(QEMU_GUI) -serial stdio
 
 run-log: $(OS_IMAGE)
-	$(QEMU) $(QEMU_COMMON) -serial file:debug.log
+	$(QEMU) $(QEMU_GUI) -serial file:debug.log
 
 # The regular image can boot straight into the serial shell in QEMU.
 .PHONY: headless-image headless-net-image run-headless test-net-quick test-net
@@ -2016,7 +2020,7 @@ run-usb: $(OS_IMAGE) test_usb_partitioned.img
 	$(QEMU) $(QEMU_COMMON) -drive if=none,id=ustick,file=test_usb_partitioned.img,format=raw -device usb-storage,drive=ustick -serial stdio
 
 run-smp: $(OS_IMAGE)
-	$(QEMU) $(QEMU_COMMON) -smp cpus=4 -serial stdio
+	$(QEMU) $(QEMU_COMMON) -smp cpus=4 $(QEMU_MUSIC_DEVICE) -serial stdio
 
 run-net: $(OS_IMAGE)
 	$(QEMU) $(QEMU_COMMON) -netdev user,id=n0,hostfwd=tcp::8080-:80 -device rtl8139,netdev=n0 -serial stdio

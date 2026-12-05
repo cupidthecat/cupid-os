@@ -3,8 +3,7 @@
  * @brief Render MIDI music with the OPL3 synthesizer.
  *
  * Parses a DOOM-format GENMIDI lump (175 patches x 36 bytes), maintains
- * a MIDI running-status parser, allocates 9 OPL3 melodic channels via
- * round-robin / LRU steal, and renders s16 stereo @ 22050 Hz.
+ * a MIDI running-status parser, and programs up to 18 FM voices.
  *
  * Internal OPL3 rate: 49716 Hz (Nuked-OPL3 native).  midiopl_render
  * generates at 49716 then linear-resamples to 22050.
@@ -16,29 +15,6 @@
 #include "nuked_opl3.h"
 #include "serial.h"
 #include "string.h"
-
-/* GENMIDI lump structures (DMX format)
- *
- * Header:  8 bytes - "#OPL_II#"
- * 175 patches x 36 bytes (128 melodic + 47 percussion)
- * 175 x 32 bytes patch names (after the patch data)
- *
- * Each 36-byte patch:
- *   [0..1]  uint16  flags
- *   [2]     int8    finetune
- *   [3]     uint8   note (percussion note override)
- *   [4..19] 16-byte voice0: mod(6B) + car(6B) + feedback_conn(1B) + pad(3B)
- *   [20..35] 16-byte voice1: same layout (4-op; ignored in v1)
- *
- * The 6-byte operator layout inside each voice:
- *   [0] mult        (AM/VIB/EG/KSR/MULT)
- *   [1] atk_dec     (ATTACK/DECAY)
- *   [2] sus_rel     (SUSTAIN/RELEASE)
- *   [3] waveform    (WS)
- *   [4] ksl_lvl     (KSL/TL - total level)
- *   [5] ksr_eg_vib_am (flags byte)
- *   [6] feedback_conn (for the voice, after both ops)
- */
 
 /* OPL operator. Field names match chocolate-doom's genmidi_op_t - these
  * are the *bytes* read from the GENMIDI lump, not the OPL3 register
@@ -66,8 +42,8 @@ typedef struct {
 
 typedef struct {
     uint16_t flags;
-    int8_t finetune;    /* signed; voice 1 detune amount */
-    uint8_t fixed_note; /* used for percussion / GM_FLAG_FIXED */
+    uint8_t finetune;   /* voice 1 detune, centered on 128 */
+    uint8_t fixed_note; /* used when GM_FLAG_FIXED is set */
     opl_voice_t voices[2];
 } genmidi_patch_t;
 
@@ -87,6 +63,21 @@ static opl3_chip g_chip;
  * same midi_ch + midi_note so note-off frees them together.
  */
 #define NUM_OPL_CH 18
+static void (*s_opl2_write)(uint16_t, uint8_t);
+static int s_opl_voice_count = NUM_OPL_CH;
+
+void midiopl_set_opl2(void (*write_register)(uint16_t, uint8_t), bool second_chip) {
+    s_opl2_write = write_register;
+    s_opl_voice_count = write_register && !second_chip ? 9 : NUM_OPL_CH;
+}
+
+static void write_opl_register(uint16_t reg, uint8_t value) {
+    if (!s_opl2_write) {
+        OPL3_WriteRegBuffered(&g_chip, reg, value);
+    } else if (reg < 0x100u || s_opl_voice_count == NUM_OPL_CH) {
+        s_opl2_write(reg, value);
+    }
+}
 
 typedef struct {
     int in_use;
@@ -96,6 +87,7 @@ typedef struct {
     uint8_t prog;        /* patch number used (for level updates) */
     uint8_t velocity;    /* note-on velocity (0..127) - kept so that
                           * I_SetMusicVolume can rescale live voices*/
+    uint16_t frequency;  /* packed F-number and block */
     uint32_t age;        /* monotonic counter - smaller = older = steal first */
 } opl_ch_state_t;
 
@@ -110,6 +102,10 @@ typedef struct {
     uint8_t pan;         /* CC 10 - pan 0..127 (64=centre) */
     uint8_t sustain;     /* CC 64 - 0..63 off, 64..127 on (release deferred) */
     uint16_t pitch_bend; /* 0..16383 (0x2000=centre) */
+    uint8_t rpn_msb;
+    uint8_t rpn_lsb;
+    uint8_t bend_semitones;
+    uint8_t bend_cents;
 } midi_ch_state_t;
 
 static midi_ch_state_t s_midi[16];
@@ -244,16 +240,33 @@ static void program_voice(int oplv, const opl_voice_t *vc);
 static void set_voice_volume(int oplv, const opl_voice_t *vc, uint8_t channel_volume,
                              uint8_t velocity);
 static void set_voice_pan(int oplv, const opl_voice_t *vc, uint8_t pan);
+static void update_voice_pitch(int oplv);
 static void key_on_freq(int oplv, uint32_t freq);
 static void key_off(int oplv);
 static uint32_t freq_for_note(int note, int bend, int finetune);
+
+static void reset_midi_channels(void) {
+    for (int i = 0; i < 16; i++) {
+        s_midi[i].program = 0u;
+        s_midi[i].volume = 100u;
+        s_midi[i].pan = 64u;
+        s_midi[i].sustain = 0u;
+        s_midi[i].pitch_bend = 0x2000u;
+        s_midi[i].rpn_msb = 127u;
+        s_midi[i].rpn_lsb = 127u;
+        s_midi[i].bend_semitones = 2u;
+        s_midi[i].bend_cents = 0u;
+    }
+    s_running_status = 0u;
+    s_msg_have = 0u;
+    s_msg_need = 0u;
+    s_age = 0u;
+}
 
 /* Public API
  */
 
 int midiopl_init(const uint8_t *genmidi_lump, uint32_t lump_len) {
-    int i;
-
     /* Reset the chip with our final output rate (22050 Hz). Nuked-OPL3
      * runs its DSP at 49716 Hz internally and uses a continuous linear
      * resampler (`rateratio` = samplerate/49716, applied per output
@@ -262,30 +275,17 @@ int midiopl_init(const uint8_t *genmidi_lump, uint32_t lump_len) {
      * then linear-resampled in midiopl_render - same interpolation
      * but with a phase reset at every buffer boundary, which produced
      * audible buzz at the music-pull cadence.*/
-    OPL3_Reset(&g_chip, 22050u);
-    /* Enable OPL3 mode (new-register access + bank 1 + CHA/CHB stereo) */
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)0x105u, (uint8_t)0x01u);
+    if (s_opl2_write) {
+        write_opl_register(1u, 0x20u); /* Enable waveform selection. */
+        if (s_opl_voice_count == NUM_OPL_CH)
+            write_opl_register(0x101u, 0x20u);
+    } else {
+        OPL3_Reset(&g_chip, 22050u);
+        write_opl_register(0x105u, 1u); /* Enable bank 1 and stereo. */
+    }
 
-    for (i = 0; i < NUM_OPL_CH; i++) {
-        s_opl_ch[i].in_use = 0;
-        s_opl_ch[i].midi_ch = 0u;
-        s_opl_ch[i].midi_note = 0u;
-        s_opl_ch[i].voice_index = 0u;
-        s_opl_ch[i].prog = 0u;
-        s_opl_ch[i].velocity = 0u;
-        s_opl_ch[i].age = 0u;
-    }
-    for (i = 0; i < 16; i++) {
-        s_midi[i].program = 0u;
-        s_midi[i].volume = 100u;
-        s_midi[i].pan = 64u;
-        s_midi[i].sustain = 0u;
-        s_midi[i].pitch_bend = 0x2000u;
-    }
-    s_running_status = 0u;
-    s_msg_have = 0u;
-    s_msg_need = 0u;
-    s_age = 0u;
+    memset(s_opl_ch, 0, sizeof(s_opl_ch));
+    reset_midi_channels();
 
     if (midiopl_load_genmidi(genmidi_lump, lump_len) != 0) {
         serial_write_string("[midiopl] WARN: GENMIDI parse failed; using defaults\n");
@@ -301,9 +301,7 @@ void midiopl_reset(void) {
             free_opl_ch(i);
         }
     }
-    s_running_status = 0u;
-    s_msg_have = 0u;
-    s_msg_need = 0u;
+    reset_midi_channels();
 }
 
 void midiopl_set_volume(uint8_t vol_0_127) {
@@ -338,8 +336,8 @@ void midiopl_set_volume(uint8_t vol_0_127) {
  *
  * 36-byte record:
  *   [0..1]  flags (LE16)
- *   [2]     finetune (signed)
- *   [3]     note_offset (unsigned)
+ *   [2]     finetune (unsigned, centered on 128)
+ *   [3]     fixed note
  *   [4..19] voice0 (16 bytes):
  *             [0]  mod.mult
  *             [1]  mod.atk_dec
@@ -380,7 +378,7 @@ static int midiopl_load_genmidi(const uint8_t *lump, uint32_t len) {
         int v;
 
         s_patches[i].flags = (uint16_t)((uint16_t)p[0] | (uint16_t)((uint16_t)p[1] << 8));
-        s_patches[i].finetune = (int8_t)p[2];
+        s_patches[i].finetune = p[2];
         s_patches[i].fixed_note = p[3];
 
         /* DOOM GENMIDI voice layout (16 bytes), repeated for voice 0
@@ -561,49 +559,33 @@ static const uint8_t s_vmt[128] = {
     111, 112, 112, 113, 113, 114, 114, 115, 115, 116, 117, 117, 118, 118, 119, 119, 120, 120, 121,
     121, 122, 122, 123, 123, 123, 124, 124, 125, 125, 126, 126, 127, 127};
 
-/* Program one OPL3 voice from a GENMIDI voice descriptor. Modulator
- * gets its real level if the voice is in FM (modulating) mode; in
- * additive mode the modulator is silenced so only the carrier is
- * audible. Carrier level is silenced here and applied later in
- * set_voice_volume after velocity + channel volume scaling. Matches
- * chocolate-doom's LoadOperatorData / LoadVoiceData.*/
+/* Apply the patch's fixed operator settings. Attenuation for audible
+ * operators is applied by set_voice_volume before key-on. */
 static void program_voice(int oplv, const opl_voice_t *vc) {
     uint16_t bank = voice_bank(oplv);
     uint8_t mod_off = voice_op_mod(oplv);
     uint8_t car_off = voice_op_car(oplv);
-    uint8_t ch = voice_ch(oplv);
-    uint8_t fb = vc->feedback;
-    int modulating = ((fb & 0x01u) == 0u);
-    uint8_t mod_lvl;
 
-    mod_lvl = (uint8_t)((vc->mod.scale & 0xC0u) | ((modulating ? vc->mod.level : 0x3Fu) & 0x3Fu));
-
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x20u + (uint16_t)mod_off)), vc->mod.tremolo);
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x40u + (uint16_t)mod_off)), mod_lvl);
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x60u + (uint16_t)mod_off)), vc->mod.attack);
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x80u + (uint16_t)mod_off)), vc->mod.sustain);
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0xE0u + (uint16_t)mod_off)),
+    write_opl_register((uint16_t)(bank | (0x20u + (uint16_t)mod_off)), vc->mod.tremolo);
+    if ((vc->feedback & 0x01u) == 0u) {
+        write_opl_register((uint16_t)(bank | (0x40u + (uint16_t)mod_off)),
+                           (uint8_t)((vc->mod.scale & 0xC0u) | (vc->mod.level & 0x3Fu)));
+    }
+    write_opl_register((uint16_t)(bank | (0x60u + (uint16_t)mod_off)), vc->mod.attack);
+    write_opl_register((uint16_t)(bank | (0x80u + (uint16_t)mod_off)), vc->mod.sustain);
+    write_opl_register((uint16_t)(bank | (0xE0u + (uint16_t)mod_off)),
                           vc->mod.waveform);
 
-    /* Carrier - silence first; set_voice_volume applies velocity-scaled
-     * volume after.*/
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x20u + (uint16_t)car_off)), vc->car.tremolo);
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x40u + (uint16_t)car_off)),
-                          (uint8_t)((vc->car.scale & 0xC0u) | 0x3Fu));
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x60u + (uint16_t)car_off)), vc->car.attack);
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x80u + (uint16_t)car_off)), vc->car.sustain);
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0xE0u + (uint16_t)car_off)),
+    write_opl_register((uint16_t)(bank | (0x20u + (uint16_t)car_off)), vc->car.tremolo);
+    write_opl_register((uint16_t)(bank | (0x60u + (uint16_t)car_off)), vc->car.attack);
+    write_opl_register((uint16_t)(bank | (0x80u + (uint16_t)car_off)), vc->car.sustain);
+    write_opl_register((uint16_t)(bank | (0xE0u + (uint16_t)car_off)),
                           vc->car.waveform);
 
-    /* Feedback / connection. OR 0x30 = both L+R output enable (OPL3
-     * stereo). set_voice_pan rewrites this register if the MIDI
-     * channel pan CC has biased the note off-centre.*/
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0xC0u + (uint16_t)ch)),
-                          (uint8_t)((fb & 0x0Fu) | 0x30u));
 }
 
 /* Apply velocity + channel-volume + master-volume scaled carrier
- * level. Mirrors chocolate-doom's SetVoiceVolume formula:
+ * level, including the patch's carrier attenuation:
  *
  *   op_vol     = 0x3F - patch_carrier_level                       (0..63)
  *   full_vol   = vmt[vel] * vmt[ch_vol] * vmt[music_vol] / 127^2  (0..127)
@@ -641,7 +623,17 @@ static void set_voice_volume(int oplv, const opl_voice_t *vc, uint8_t channel_vo
         reg_vol = 0x3Fu;
 
     reg = (uint8_t)((vc->car.scale & 0xC0u) | ((0x3Fu - reg_vol) & 0x3Fu));
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0x40u + (uint16_t)car_off)), reg);
+    write_opl_register((uint16_t)(bank | (0x40u + (uint16_t)car_off)), reg);
+    if (vc->feedback & 0x01u) {
+        /* The modulator is also audible in additive mode. Preserve its
+         * patch level and attenuate it along with the carrier. */
+        unsigned level = vc->mod.level & 0x3Fu;
+        unsigned attenuation = 0x3Fu - ((63u * full_vol) >> 7u);
+        if (level < attenuation)
+            level = attenuation;
+        write_opl_register((uint16_t)(bank | (0x40u + voice_op_mod(oplv))),
+                           (uint8_t)((vc->mod.scale & 0xC0u) | level));
+    }
 }
 
 /* Apply pan: write the channel's $C0 register with CHA / CHB output
@@ -653,14 +645,16 @@ static void set_voice_pan(int oplv, const opl_voice_t *vc, uint8_t pan) {
     uint8_t ch = voice_ch(oplv);
     uint8_t cha_chb;
 
-    if (pan < 32u)
+    if (s_opl2_write)
+        cha_chb = 0u; /* OPL2 is mono. */
+    else if (pan < 32u)
         cha_chb = 0x10u; /* hard left  (CHA only) */
     else if (pan > 96u)
         cha_chb = 0x20u; /* hard right (CHB only) */
     else
         cha_chb = 0x30u; /* centred (both) */
 
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0xC0u + (uint16_t)ch)),
+    write_opl_register((uint16_t)(bank | (0xC0u + (uint16_t)ch)),
                           (uint8_t)((vc->feedback & 0x0Fu) | cha_chb));
 }
 
@@ -670,10 +664,10 @@ static void key_on_freq(int oplv, uint32_t freq) {
     uint16_t bank = voice_bank(oplv);
     uint8_t ch = voice_ch(oplv);
 
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0xA0u + (uint16_t)ch)),
+    write_opl_register((uint16_t)(bank | (0xA0u + (uint16_t)ch)),
                           (uint8_t)(freq & 0xFFu));
     /* $B0: bit 5 = key-on, bits 4..2 = block, bits 1..0 = FNUM upper. */
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0xB0u + (uint16_t)ch)),
+    write_opl_register((uint16_t)(bank | (0xB0u + (uint16_t)ch)),
                           (uint8_t)(((freq >> 8) & 0x1Fu) | 0x20u));
 }
 
@@ -681,7 +675,8 @@ static void key_off(int oplv) {
     uint16_t bank = voice_bank(oplv);
     uint8_t ch = voice_ch(oplv);
 
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(bank | (0xB0u + (uint16_t)ch)), (uint8_t)0x00u);
+    write_opl_register((uint16_t)(bank | (0xB0u + (uint16_t)ch)),
+                       (uint8_t)(s_opl_ch[oplv].frequency >> 8));
 }
 
 /* Frequency lookup matching chocolate-doom FrequencyForVoice. Returns
@@ -693,19 +688,12 @@ static uint32_t freq_for_note(int note, int bend, int finetune_voice2) {
     int sub_index;
     int octave;
 
-    if (note < 0)
-        note = 0;
-    if (note > 95)
-        note = 95;
     while (note < 0)
         note += 12;
     while (note > 95)
         note -= 12;
 
-    freq_index = 64 + 32 * note + bend;
-    if (finetune_voice2) {
-        freq_index += (finetune_voice2 / 2) - 64;
-    }
+    freq_index = 32 * note + bend + finetune_voice2 / 2;
     if (freq_index < 0)
         freq_index = 0;
 
@@ -721,40 +709,35 @@ static uint32_t freq_for_note(int note, int bend, int finetune_voice2) {
 
 /* OPL3 voice allocator (18 voices: bank0 0..8, bank1 9..17)
  *
- * Returns a voice index 0..17 to use for the new note. If all voices
- * are busy, steals the LRU one (oldest age). voice_index encodes
- * whether this is the primary (0) or secondary (1) layer of a
- * 2-voice patch - both share the same midi_ch + midi_note so that
- * note-off can release them as a unit.
+ * When full, a new primary voice replaces a secondary layer before
+ * it interrupts a primary voice. New secondary layers use free slots.
  */
 static int alloc_opl_voice(uint8_t midi_ch, uint8_t note, uint8_t voice_idx) {
     int i;
-    int oldest;
+    int oldest = 0;
 
-    for (i = 0; i < NUM_OPL_CH; i++) {
-        if (!s_opl_ch[i].in_use) {
-            s_opl_ch[i].in_use = 1;
-            s_opl_ch[i].midi_ch = midi_ch;
-            s_opl_ch[i].midi_note = note;
-            s_opl_ch[i].voice_index = voice_idx;
-            s_opl_ch[i].age = ++s_age;
-            return i;
-        }
-    }
-
-    oldest = 0;
-    for (i = 1; i < NUM_OPL_CH; i++) {
-        if (s_opl_ch[i].age < s_opl_ch[oldest].age) {
+    for (i = 0; i < s_opl_voice_count; i++) {
+        if (!s_opl_ch[i].in_use)
+            break;
+        if (s_opl_ch[i].voice_index == s_opl_ch[oldest].voice_index) {
+            if (s_opl_ch[i].age < s_opl_ch[oldest].age)
+                oldest = i;
+        } else if (s_opl_ch[i].voice_index != 0u) {
             oldest = i;
         }
     }
-    free_opl_ch(oldest);
-    s_opl_ch[oldest].in_use = 1;
-    s_opl_ch[oldest].midi_ch = midi_ch;
-    s_opl_ch[oldest].midi_note = note;
-    s_opl_ch[oldest].voice_index = voice_idx;
-    s_opl_ch[oldest].age = ++s_age;
-    return oldest;
+    if (i == s_opl_voice_count) {
+        if (voice_idx != 0u)
+            return -1;
+        i = oldest;
+        free_opl_ch(i);
+    }
+    s_opl_ch[i].in_use = 1;
+    s_opl_ch[i].midi_ch = midi_ch;
+    s_opl_ch[i].midi_note = note;
+    s_opl_ch[i].voice_index = voice_idx;
+    s_opl_ch[i].age = ++s_age;
+    return i;
 }
 
 static void free_opl_ch(int v) {
@@ -766,42 +749,49 @@ static void free_opl_ch(int v) {
  */
 /* Allocate, program, freq + level + pan, key-on a single OPL voice
  * for one layer of a note. Used twice when a patch has GM_FLAG_2VOICE.*/
-static void start_one_layer(const genmidi_patch_t *p, int prog, int patch_voice_idx, uint8_t ch,
-                            uint8_t key, int base_note, int bend, uint8_t vel) {
-    const opl_voice_t *vc = &p->voices[patch_voice_idx];
-    int oplv;
-    int eff_note;
-    int finetune;
-    uint32_t freq;
-    uint8_t pan;
+static void update_voice_pitch(int oplv) {
+    opl_ch_state_t *voice = &s_opl_ch[oplv];
+    const genmidi_patch_t *p = &s_patches[voice->prog];
+    const midi_ch_state_t *channel = &s_midi[voice->midi_ch];
+    int note;
+    int bend = 0;
+    int finetune = voice->voice_index == 0u ? 128 : (int)p->finetune;
+    uint16_t freq;
 
-    oplv = alloc_opl_voice(ch, key, (uint8_t)patch_voice_idx);
+    if (p->flags & GM_FLAG_FIXED) {
+        note = (int)p->fixed_note;
+    } else {
+        note = voice->midi_ch == 9u ? 60 : (int)voice->midi_note;
+        note += (int)p->voices[voice->voice_index].base_note_offset;
+    }
+    if (voice->midi_ch != 9u) {
+        int range = 32 * (int)channel->bend_semitones + (32 * (int)channel->bend_cents + 50) / 100;
+        bend = ((int)channel->pitch_bend - 0x2000) * range / 0x2000;
+    }
+    freq = (uint16_t)freq_for_note(note, bend, finetune);
+    if (freq != voice->frequency) {
+        voice->frequency = freq;
+        key_on_freq(oplv, freq);
+    }
+}
+
+static void start_one_layer(const genmidi_patch_t *p, int prog, int patch_voice_idx, uint8_t ch,
+                            uint8_t key, uint8_t vel) {
+    const opl_voice_t *vc = &p->voices[patch_voice_idx];
+    int oplv = alloc_opl_voice(ch, key, (uint8_t)patch_voice_idx);
+    if (oplv < 0)
+        return;
     s_opl_ch[oplv].prog = (uint8_t)prog;
     s_opl_ch[oplv].velocity = vel;
+    s_opl_ch[oplv].frequency = 0xffffu; /* Force key-on even for the same pitch. */
     program_voice(oplv, vc);
-
-    eff_note = base_note + (int)vc->base_note_offset;
-
-    /* Voice 1 of a 2-voice patch is detuned by the patch's `finetune`
-     * byte (signed offset around 0x80 = neutral) so it produces a
-     * subtle chorus when layered with voice 0. Voice 0 itself is
-     * never detuned.*/
-    finetune = (patch_voice_idx == 1) ? (int)p->finetune : 0;
-
-    freq = freq_for_note(eff_note, bend, finetune);
-
-    /* Order: level + pan before key-on so the envelope starts at the
-     * right amplitude / output enable, not ramping from silence.*/
     set_voice_volume(oplv, vc, s_midi[ch].volume, vel);
-    pan = (ch == 9u) ? 64u : s_midi[ch].pan;
-    set_voice_pan(oplv, vc, pan);
-    key_on_freq(oplv, freq);
+    set_voice_pan(oplv, vc, s_midi[ch].pan);
+    update_voice_pitch(oplv);
 }
 
 static void note_on(uint8_t ch, uint8_t note, uint8_t vel) {
     int prog;
-    int base_note;
-    int bend;
     const genmidi_patch_t *p;
 
     if (!s_patches_loaded)
@@ -822,36 +812,9 @@ static void note_on(uint8_t ch, uint8_t note, uint8_t vel) {
     }
     p = &s_patches[prog];
 
-    /* Pick the *played* note. Percussion and any patch flagged FIXED
-     * use the patch's hard-coded fixed_note (e.g. a snare always plays
-     * at one specific frequency, independent of the MIDI key that
-     * triggered it). All other notes follow the MIDI key.*/
-    if (ch == 9u || (p->flags & GM_FLAG_FIXED)) {
-        base_note = (int)p->fixed_note;
-    } else {
-        base_note = (int)note;
-    }
-
-    /* Pitch-bend: 14-bit unsigned, 0x2000 = neutral. Frequency table
-     * indexes 1/32-semitone steps, so divide bend delta by 64 for
-     * ±2-semitone bend at full deflection. Percussion ignores pitch
-     * bend (drums are always fixed pitch).*/
-    if (ch == 9u) {
-        bend = 0;
-    } else {
-        bend = (int)s_midi[ch].pitch_bend - 0x2000;
-        bend /= 64;
-    }
-
-    /* Voice 0 - always present. */
-    start_one_layer(p, prog, 0, ch, note, base_note, bend, vel);
-
-    /* Voice 1 - only if the patch is a 2-voice instrument (flag 0x04).
-     * Adds chorus / fullness; ~30% of the vanilla GENMIDI bank uses
-     * this. The two layers share (midi_ch, midi_note) so note-off
-     * releases them together.*/
+    start_one_layer(p, prog, 0, ch, note, vel);
     if (p->flags & GM_FLAG_2VOICE) {
-        start_one_layer(p, prog, 1, ch, note, base_note, bend, vel);
+        start_one_layer(p, prog, 1, ch, note, vel);
     }
 }
 
@@ -860,7 +823,7 @@ static void note_off(uint8_t ch, uint8_t note) {
 
     /* Sustain pedal held: defer the actual key-off until the pedal is
      * released. We mark the voice ended-but-sustained by setting age
-     * to 0 so it's the first stolen if all voices fill up. Channels
+     * to 0 so it's the first stolen among voices of the same layer. Channels
      * with sustain off release immediately.*/
     if (s_midi[ch].sustain >= 64u) {
         for (i = 0; i < NUM_OPL_CH; i++) {
@@ -896,21 +859,68 @@ static void release_sustained(uint8_t ch) {
     }
 }
 
+static void update_channel_mix(uint8_t ch, bool volume, bool pan) {
+    for (int i = 0; i < s_opl_voice_count; i++) {
+        const opl_ch_state_t *voice = &s_opl_ch[i];
+        if (!voice->in_use || voice->midi_ch != ch)
+            continue;
+        const opl_voice_t *patch = &s_patches[voice->prog].voices[voice->voice_index];
+        if (volume)
+            set_voice_volume(i, patch, s_midi[ch].volume, voice->velocity);
+        if (pan && !s_opl2_write)
+            set_voice_pan(i, patch, s_midi[ch].pan);
+    }
+}
+
+static void update_channel_pitch(uint8_t ch) {
+    if (ch == 9u)
+        return;
+    for (int i = 0; i < s_opl_voice_count; i++) {
+        if (s_opl_ch[i].in_use && s_opl_ch[i].midi_ch == ch)
+            update_voice_pitch(i);
+    }
+}
+
 static void controller(uint8_t ch, uint8_t cc, uint8_t v) {
+    midi_ch_state_t *channel = &s_midi[ch];
     int i;
 
     switch (cc) {
+        case 6u: /* RPN data entry MSB (semitones for pitch bend sensitivity) */
+        case 38u: /* RPN data entry LSB (cents) */
+            if (channel->rpn_msb == 0u && channel->rpn_lsb == 0u) {
+                if (cc == 6u)
+                    channel->bend_semitones = v;
+                else
+                    channel->bend_cents = v < 100u ? v : 99u;
+                update_channel_pitch(ch);
+            }
+            break;
         case 7u: /* Channel volume MSB */
-            s_midi[ch].volume = v;
+            channel->volume = v;
+            update_channel_mix(ch, true, false);
             break;
         case 10u: /* Pan */
-            s_midi[ch].pan = v;
+            channel->pan = v;
+            if (!s_opl2_write)
+                update_channel_mix(ch, false, true);
             break;
         case 64u: /* Sustain pedal */
             s_midi[ch].sustain = v;
             if (v < 64u) {
                 release_sustained(ch);
             }
+            break;
+        case 98u: /* Selecting an NRPN deselects the RPN. */
+        case 99u:
+            channel->rpn_msb = 127u;
+            channel->rpn_lsb = 127u;
+            break;
+        case 100u: /* RPN LSB */
+            channel->rpn_lsb = v;
+            break;
+        case 101u: /* RPN MSB */
+            channel->rpn_msb = v;
             break;
         case 120u: /* All sound off - kill all voices on this channel now */
         case 123u: /* All notes off */
@@ -921,10 +931,14 @@ static void controller(uint8_t ch, uint8_t cc, uint8_t v) {
             }
             break;
         case 121u: /* Reset all controllers */
-            s_midi[ch].volume = 100u;
-            s_midi[ch].pan = 64u;
-            s_midi[ch].sustain = 0u;
-            s_midi[ch].pitch_bend = 0x2000u;
+            channel->volume = 100u;
+            channel->pan = 64u;
+            channel->sustain = 0u;
+            channel->rpn_msb = 127u;
+            channel->rpn_lsb = 127u;
+            release_sustained(ch);
+            update_channel_mix(ch, true, true);
+            pitch_bend_change(ch, 0x2000u);
             break;
         default:
             break;
@@ -932,10 +946,10 @@ static void controller(uint8_t ch, uint8_t cc, uint8_t v) {
 }
 
 static void pitch_bend_change(uint8_t ch, uint16_t bend) {
-    s_midi[ch].pitch_bend = bend;
-    /* TODO: re-key ringing notes on this channel with detuned fnum.
-     * Most DOOM songs only use bend at note-on, so this is rarely
-     * audible in practice.*/
+    if (bend != s_midi[ch].pitch_bend) {
+        s_midi[ch].pitch_bend = bend;
+        update_channel_pitch(ch);
+    }
 }
 
 /* midiopl_render - pull stereo s16 @ 22050 Hz

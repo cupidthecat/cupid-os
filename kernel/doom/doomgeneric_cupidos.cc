@@ -275,7 +275,7 @@ static void cup_clock_init(void) {
     s_tsc_origin = cup_rdtsc();
 }
 
-static uint32_t cup_get_ticks_ms(void) {
+uint32_t cup_doom_ticks_ms(void) {
     cup_clock_init();
     uint64_t now = cup_rdtsc() - s_tsc_origin;
     return (uint32_t)(now / s_tsc_per_ms);
@@ -299,18 +299,18 @@ void DG_SleepMs(uint32_t ms) {
      * mail server.*/
     cup_clock_init();
     uint64_t target = cup_rdtsc() + (uint64_t)ms * s_tsc_per_ms;
-    cup_pump_usb_throttled(cup_get_ticks_ms());
+    cup_pump_usb_throttled(cup_doom_ticks_ms());
     cup_music_pump();
     while (cup_rdtsc() < target) {
         cup_music_pump();
-        cup_pump_usb_throttled(cup_get_ticks_ms());
+        cup_pump_usb_throttled(cup_doom_ticks_ms());
         __asm__ volatile("pause");
     }
 }
 
 uint32_t DG_GetTicksMs(void) {
     __asm__ volatile("sti");
-    uint32_t now = cup_get_ticks_ms();
+    uint32_t now = cup_doom_ticks_ms();
     cup_pump_usb_throttled(now);
     cup_music_pump();
     return now;

@@ -5,8 +5,10 @@
  * symbols are included explicitly.
  */
 
+#include "doomgeneric_cupidos.h"
 #include "memory.h"
 #include "mixer.h"
+#include "ports.h"
 #include "process.h"
 #include "serial.h"
 #include "smp.h"
@@ -275,27 +277,9 @@ void I_PrecacheSounds(sfxinfo_t *sounds, int num_sounds) {
 
 /* Music path: MUS -> MIDI -> OPL3 -> mixer slot 8
  *
- * Status: SMF (format 0/1) parser + multi-track timeline merge work,
- * tempo + delta-time + meta events handled, midiopl gets correctly
- * paced channel events. Synthesis is partially correct: events fire,
- * frequencies use chocolate-doom's freq table, GENMIDI patch operator
- * registers are programmed in the right order, velocity + channel
- * volume scale carrier TL.
- *
- * Known gaps that keep music from sounding right (vs vanilla DOOM):
- *   - Percussion (MIDI ch 9) not handled. Drum hits play as wrong-
- *     pitched melody notes. Need GENMIDI percussion bank (slots
- *     175..302) and per-note fixed_note byte from each patch.
- *   - 2-voice instruments (GENMIDI flag 0x04) only program voice 0;
- *     vanilla layers voice 0 + voice 1 with finetune offset.
- *   - Voice priority/stealing is plain LRU; vanilla scores by
- *     attack+sustain rates so noisy patches don't evict pads.
- *   - OPL3 stereo / second 9-voice bank not used (we only allocate 9).
- *   - Channel pan, modulation wheel, sustain pedal CCs ignored.
- *
- * TODO: full port of chocolate-doom's i_oplmusic.c (~1900 lines) to
- * close these. Until then DOOM music will play but won't sound like
- * the original. SFX is unaffected: that path is 100% of vanilla.
+ * Merge the SMF tracks by time and send channel events to midiopl.
+ * QEMU can synthesize the music through AdLib. The PCM mixer still
+ * handles sound effects and the software OPL fallback.
  */
 #include "midiopl.h"
 /* Forward-declare mus2midi_convert directly to avoid the boolean typedef
@@ -586,6 +570,70 @@ static uint32_t s_music_worker;
 static volatile uint32_t s_music_streaming;
 static volatile uint32_t s_music_rendering;
 static volatile uint32_t s_music_reading;
+static bool s_music_opl2;
+static uint8_t s_music_volume = 127u;
+static uint32_t s_opl2_last_ms;
+
+#define OPL2_LEGACY_PORT 0x388u
+#define OPL2_PRIMARY_PORT 0x220u
+#define OPL2_SECONDARY_PORT 0x240u
+static uint16_t s_opl2_primary_port;
+
+static void opl2_write_port(uint16_t port, uint8_t reg, uint8_t value) {
+    outb(port, reg);
+    timer_delay_us(4u);
+    outb((uint16_t)(port + 1u), value);
+    timer_delay_us(24u);
+}
+
+static void opl2_write(uint16_t reg, uint8_t value) {
+    uint16_t port = reg < 0x100u ? s_opl2_primary_port : OPL2_SECONDARY_PORT;
+    opl2_write_port(port, (uint8_t)reg, value);
+}
+
+static bool opl2_present(uint16_t port) {
+    if (inb(port) == 0xffu)
+        return false;
+    opl2_write_port(port, 4u, 0x60u);
+    opl2_write_port(port, 4u, 0x80u);
+    uint8_t initial = inb(port) & 0xe0u;
+    opl2_write_port(port, 2u, 0xffu);
+    opl2_write_port(port, 4u, 0x21u);
+    timer_delay_us(100u);
+    uint8_t expired = inb(port) & 0xe0u;
+    opl2_write_port(port, 4u, 0x60u);
+    opl2_write_port(port, 4u, 0x80u);
+    return initial == 0u && expired == 0xc0u;
+}
+
+static bool select_opl2(void) {
+    /* Each QEMU AdLib chip also responds at 0x388. Use its configured
+     * base address to distinguish two chips from one aliased chip. */
+    if (opl2_present(OPL2_PRIMARY_PORT)) {
+        s_opl2_primary_port = OPL2_PRIMARY_PORT;
+    } else if (opl2_present(OPL2_LEGACY_PORT)) {
+        s_opl2_primary_port = OPL2_LEGACY_PORT;
+    } else {
+        midiopl_set_opl2(0, false);
+        return false;
+    }
+    bool second_chip = s_opl2_primary_port == OPL2_PRIMARY_PORT && opl2_present(OPL2_SECONDARY_PORT);
+    midiopl_set_opl2(opl2_write, second_chip);
+    serial_write_string(second_chip ? "[i_music] using AdLib OPL2 (two chips)\n"
+                                    : "[i_music] using AdLib OPL2 (one chip)\n");
+    return true;
+}
+
+static void advance_opl2_music(void) {
+    uint32_t now = cup_doom_ticks_ms();
+    uint32_t elapsed = now - s_opl2_last_ms;
+    s_opl2_last_ms = now;
+    if (!s_midi_buf || s_smf.all_ended)
+        return;
+    smf_advance(elapsed * 1000u);
+    if (s_smf.all_ended && s_music_loop)
+        smf_reset();
+}
 
 /* Keep MIDI events at their existing slice boundaries and loop songs after
  * the same 512-frame block as before. */
@@ -643,8 +691,12 @@ static bool pump_music_slice(void) {
         return false;
     lock_music_producer();
     bool produced = false;
-    if (__atomic_load_n(&s_music_streaming, __ATOMIC_ACQUIRE))
-        produced = fill_music_slices(1u);
+    if (__atomic_load_n(&s_music_streaming, __ATOMIC_ACQUIRE)) {
+        if (s_music_opl2)
+            advance_opl2_music();
+        else
+            produced = fill_music_slices(1u);
+    }
     unlock_music_producer();
     return produced;
 }
@@ -722,6 +774,7 @@ static int load_genmidi_from_wad(void) {
     if (!gm || len <= 0) {
         return -1;
     }
+    s_music_opl2 = select_opl2();
     midiopl_init(gm, (uint32_t)len);
     return 0;
 }
@@ -742,6 +795,10 @@ static boolean cup_music_init(void) {
 static void cup_music_shutdown(void) {
     stop_music_producer();
     mixer_stop(8);
+    if (s_music_opl2) {
+        midiopl_set_volume(0u);
+        midiopl_reset();
+    }
 }
 
 static void cup_music_set_volume(int volume) {
@@ -753,17 +810,26 @@ static void cup_music_set_volume(int volume) {
         volume = 127;
     }
     lock_music_producer();
-    midiopl_set_volume((uint8_t)volume);
+    s_music_volume = (uint8_t)volume;
+    if (!s_music_opl2 || __atomic_load_n(&s_music_streaming, __ATOMIC_ACQUIRE))
+        midiopl_set_volume(s_music_volume);
     unlock_music_producer();
 }
 
 static void cup_music_pause(void) {
     stop_music_producer();
     mixer_stop(8);
+    if (s_music_opl2)
+        midiopl_set_volume(0u);
 }
 
 static void cup_music_resume(void) {
-    mixer_play_stream(8, music_pull, 0, 100, 100);
+    if (s_music_opl2) {
+        s_opl2_last_ms = cup_doom_ticks_ms();
+        midiopl_set_volume(s_music_volume);
+    } else {
+        mixer_play_stream(8, music_pull, 0, 100, 100);
+    }
     __atomic_store_n(&s_music_streaming, 1u, __ATOMIC_RELEASE);
 }
 
@@ -816,13 +882,12 @@ static void *cup_music_register(void *data, int len) {
 
 static void cup_music_unregister(void *handle) {
     (void)handle;
-    stop_music_producer();
+    cup_music_shutdown();
     if (s_midi_buf) {
         kfree(s_midi_buf);
         s_midi_buf = 0;
         s_midi_len = 0;
     }
-    mixer_stop(8);
 }
 
 static void cup_music_play(void *handle, boolean looping) {
@@ -830,20 +895,22 @@ static void cup_music_play(void *handle, boolean looping) {
     s_music_loop = looping ? 1 : 0;
     s_music_loop_pending = false;
     smf_reset();
-    /* A single complete block lets the mixer start while the game loop
-     * fills the rest of the ring in bounded slices. */
-    mus_ring_reset();
-    fill_music_slices(MUS_BUF_FRAMES / MUSIC_SUBCHUNK);
-    mixer_play_stream(8, music_pull, 0, 100, 100);
-    __atomic_store_n(&s_music_streaming, 1u, __ATOMIC_RELEASE);
+    if (!s_music_opl2) {
+        /* One complete block lets the mixer start while the game loop fills
+         * the rest of the ring in bounded slices. */
+        mus_ring_reset();
+        fill_music_slices(MUS_BUF_FRAMES / MUSIC_SUBCHUNK);
+    }
+    cup_music_resume();
 }
 
 static void cup_music_stop(void) {
-    stop_music_producer();
-    mixer_stop(8);
+    cup_music_shutdown();
 }
 
 static boolean cup_music_is_playing(void) {
+    if (s_music_opl2)
+        return __atomic_load_n(&s_music_streaming, __ATOMIC_ACQUIRE) != 0u;
     return mixer_active(8) ? true : false;
 }
 

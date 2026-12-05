@@ -20,14 +20,20 @@ static int s_music_inited = 1;
 static volatile uint32_t s_music_streaming = 1u;
 static volatile uint32_t s_music_rendering;
 static uint32_t s_music_worker;
+static bool s_music_opl2;
 static volatile uint32_t s_mus_w;
 static volatile uint32_t s_mus_r;
 static int16_t s_mus_ring[MUS_RING_FRAMES * 2u];
 static unsigned int calls;
+static unsigned int hardware_calls;
 static int draining;
 
 static void process_yield(void) {
     abort();
+}
+
+static void advance_opl2_music(void) {
+    hardware_calls++;
 }
 
 static void require(int condition, const char *message) {
@@ -118,6 +124,7 @@ int main(int argc, char **argv) {
             expected_calls = prefill_slices;
             break;
         case 12: s_music_worker = 42u; break;
+        case 13: s_music_opl2 = true; break;
         default: require(0, "unknown case");
     }
     uint32_t initial_write = s_mus_w;
@@ -139,6 +146,7 @@ int main(int argc, char **argv) {
     else
         cup_music_pump();
     require(calls == expected_calls, "entry-space work budget changed");
+    require(hardware_calls == (mode == 13u), "wrong music synthesis backend");
     require(s_mus_w == initial_write + expected_calls * MUSIC_SUBCHUNK,
             "producer publication count changed");
     if (initial_used <= MUS_RING_FRAMES) {
@@ -232,6 +240,9 @@ class DoomMusicPumpTests(unittest.TestCase):
 
     def test_game_clock_leaves_synthesis_to_live_worker(self):
         self.run_case(12)
+
+    def test_adlib_advances_music_without_rendering_pcm(self):
+        self.run_case(13)
 
 
 if __name__ == "__main__":
