@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-05 — Check compact immediate pushes against cdecl
+
+A compiler trial used the short x86 push for sign-extended byte
+immediates. Both the installed compiler and the trial passed the same
+i386 executable checks for -129, -128, -1, 0, 127 and 128, plus a
+64-bit argument with different high and low words. The fixture's
+text shrank from 293 to 281 bytes. The three user examples went from
+2,765 to 2,624 bytes.
+
+Rotate and narrow-value object contracts passed with the trial.
+Switch, integer mutation, automatic object and pointer comparison
+contracts reported inventory differences. The seed qualification and
+byte-layout checks for the trial remain open.
+
 ## 2026-12-05 — Capture SDK stage pairs in CupidBuild
 
 The SDK worker now reads retained stage files and streams the raw pairs
