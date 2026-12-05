@@ -64,6 +64,9 @@ The older `as -o` form still writes a linked executable:
 > exec hello
 ```
 
+The saved program gets a 4 MiB stack. It can call `repl_eval` and read
+the result with `repl_consume_prompt_result`.
+
 Or using the dedicated `cupidasm` command:
 
 ```

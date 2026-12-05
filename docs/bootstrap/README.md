@@ -74,6 +74,9 @@ The full double demo runs in both modes, including its REPL calls from a
 saved ELF. A second saved ELF exercises updates through floating-point
 pointers and record members.
 [JIT and saved image regions](../adr/0531-separate-shell-jit-from-saved-cupidc-images.md)
+The assembly runtime check calls the REPL from both shell CupidASM
+modes and runs the saved program twice to check lease release.
+[Saved CupidASM stack](../adr/0532-size-saved-cupidasm-stacks-for-repl-calls.md)
 Shell JIT and AOT require each conditional group to close in its own file.
 Both shell modes use eight bytes for `long long`, `I64` and `U64`.
 The wide-integer demo checks storage, division, updates, calls and

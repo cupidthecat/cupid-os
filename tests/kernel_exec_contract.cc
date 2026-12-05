@@ -453,7 +453,7 @@ static int run_valid_legacy(void) {
                                      PROCESS_IMAGE_CUPIDC_LEASE, 4u * 1024u * 1024u);
     if (status != 0) return status;
     return run_valid_legacy_at(CUPIDASM_EXEC_ARENA_START, CUPIDASM_EXEC_ARENA_END,
-                               PROCESS_IMAGE_CUPIDASM_LEASE, DEFAULT_STACK_SIZE);
+                               PROCESS_IMAGE_CUPIDASM_LEASE, 4u * 1024u * 1024u);
 }
 
 static int run_busy_at(uint32_t address) {

@@ -1,5 +1,23 @@
 # Bootstrapping log
 
+## 2026-12-05 — Run REPL calls from saved CupidASM
+
+CupidASM exposes the REPL in both shell modes. The loader now gives
+both shell ELF formats the 4 MiB stack used by Terminal. The native
+loader test reproduced the old 32 KiB choice and passed with the new
+one. The loader and process suites passed all 60 tests on Windows and
+WSL. Windows also passed 43 guest plan tests.
+[Stack decision](../adr/0532-size-saved-cupidasm-stacks-for-repl-calls.md)
+
+The checked Windows and WSL seeds emitted the same loader object. The
+WSL kernel build used Cupid tools and passed all 16 exact size checks.
+Its 9,587,796-byte raw kernel has SHA-256
+`f7150084eee4766bcdcef462795861348b1f6857215df88a74d7b54a6c5603a2`.
+
+The four-CPU guest ran the assembly fixture through JIT and twice as a
+saved ELF. Each run rejected a nonnumeric expression and then returned
+42. The two saved runs released their image leases in order.
+
 ## 2026-12-05 — Run the REPL from a saved CupidC program
 
 A saved CupidC program held the same arena the REPL needed. Shell JIT

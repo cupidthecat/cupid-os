@@ -23,7 +23,7 @@ gives saved shell CupidC programs the same 4 MiB stack as Terminal and
 hosted shell CupidC apps. The compiler worker gets 2 MiB. Ordinary
 external ELF and CupidASM use the 32 KiB default. The full double demo
 checks that a saved CupidC program can recover from a rejected REPL line
-and exit. The CupidASM REPL binding still needs a larger stack or a
-separate compiler stack.
+and exit. [ADR 0532](0532-size-saved-cupidasm-stacks-for-repl-calls.md)
+extends the stack rule to saved CupidASM.
 
 [Implementation and test evidence](../bootstrap/LOG.md)

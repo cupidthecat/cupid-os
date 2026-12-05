@@ -100,7 +100,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1679 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98659 |
+| `c.control` | 12 | 98658 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3930 |
 | `c.expression` | 2 | 6933 |

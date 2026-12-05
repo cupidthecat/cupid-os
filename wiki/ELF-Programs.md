@@ -1062,7 +1062,7 @@ The BSS section (uninitialized global data) is handled implicitly: the loader `m
 | Max concurrent external ELF images | 1 |
 | Max concurrent processes | 32 |
 | Default process stack | 32 KiB |
-| Saved CupidC program stack | 4 MiB |
+| Saved shell CupidC and CupidASM stack | 4 MiB |
 | Total managed memory | 512 MB |
 | Disk filename format | VFS paths, with FAT16 constraints visible under `/disk` |
 

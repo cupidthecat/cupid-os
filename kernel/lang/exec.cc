@@ -420,8 +420,8 @@ int elf_exec(const char *path, const char *proc_name) {
             serial_printf("[elf] %s executable arena is busy for %s\n", plan.region->name, path);
             return VFS_ENOSPC;
         }
-        if (ownership == PROCESS_IMAGE_CUPIDC_LEASE)
-            stack_size = CUPIDC_RUNTIME_STACK_SIZE;
+        /* Both shell-produced ELF formats can call the CupidC REPL. */
+        stack_size = CUPIDC_RUNTIME_STACK_SIZE;
     }
 
     memcpy((void *)plan.page_base, staging, plan.page_size);

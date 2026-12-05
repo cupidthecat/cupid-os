@@ -779,8 +779,9 @@ _Avoid_: private unsigned word, hosted Linear IR snapshot
 
 **Private compiler JIT region**:
 Reserved physical memory for executing shell CupidC and REPL code.
-A saved CupidC ELF keeps its own image lease while its REPL call runs
-in this region. It uses the shell CupidC runtime stack for compilation.
+A saved CupidC or CupidASM ELF keeps its image lease while its REPL
+call runs in this region. It uses the shell CupidC runtime stack for
+compilation.
 _Avoid_: saved CupidC image arena
 
 **Private integer constant expression**:

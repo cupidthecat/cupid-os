@@ -58017,7 +58017,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46265
+      "occurrences": 46264
     },
     {
       "category": "control",
@@ -67893,7 +67893,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "6205b09f815474bd4518b22b8e0de690e742710b199a805a4cc6d9399a26d5c0",
+    "active_source_digest": "3ba3b9502fc1f2697d3da84ec7138c61c30c7401c560b800297fc6706966a1f5",
     "control_files": [
       {
         "path": "Makefile",
@@ -89841,7 +89841,7 @@
       "path": "kernel/lang/exec.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a0d0f64ad96662ab433232f768bd80f5d56e7ef3564ea038d5d12094303928f1"
+      "sha256": "899df1681e3d125bba27b8ff6c7535081d886b9d89e856f857e2710bdf89f09d"
     },
     {
       "build_owners": [
@@ -100559,7 +100559,7 @@
       "path": "tests/kernel_exec_contract.cc",
       "reason": "native kernel behavior fixture compiled by the host test harness",
       "relations": [],
-      "sha256": "9c33818905ec27075af366fbcc0e5bf65bccbde328bf0377980016d57f16f8e8"
+      "sha256": "fa74abf7f0c23d9de266bee24670b1e6232a9bcdf57785332460a722f477d45e"
     },
     {
       "classification": "host_fixture",
