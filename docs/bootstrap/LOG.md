@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-04 — Test the physical linker with the current seed profile
+
+The native release test now builds its physical linker caller with the
+same SDK seed profile as CupidBuild. The old caller rejected a valid
+release on the installed seed as well as the proposed release. The
+fixed caller accepts the explicit release and still rejects null or
+missing authority for the current profile. Linux can use its native
+`cc` for this fixture when Clang is absent.
+
+The focused test passed against the installed Windows seeds. All
+16 typed operations tests passed with the proposed pair on both hosts.
+
 ## 2026-12-04 — Save the first guest tool generation
 
 The toolchain check can stop after the first guest build and save its

@@ -50,8 +50,12 @@ class CupidBuildSeedReleaseOperationsTests(unittest.TestCase):
         modules = ('seed_manifest', 'seed_release', 'contract_parse_internal', 'ctool',
                    'ctool_host', 'elf32', 'cupidbuild_host', 'cupidbuild', 'path_encoding',
                    *CUPIDBUILD_DISK_MODULES)
-        command = [shutil.which('clang') or 'clang', '-std=c11', '-O2', '-Wall', '-Wextra',
-                   '-Werror', '-D_CRT_SECURE_NO_WARNINGS', '-I', str(ROOT / 'toolchain'),
+        compiler = shutil.which('clang') or shutil.which('cc')
+        if compiler is None:
+            raise unittest.SkipTest("a native C compiler is required for the physical caller")
+        command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+                   '-D_CRT_SECURE_NO_WARNINGS', '-DCUPIDBUILD_SDK_SEED_PROFILE=1',
+                   '-I', str(ROOT / 'toolchain'),
                    '-x', 'c', str(caller), *[str(ROOT / ('toolchain/' + name + '.cc')) for name in modules]]
         if os.name == 'nt':
             command += ['-DNATIVE_USER_LINK_WINDOWS', '-DCUPID_NATIVE_UTF8_ENABLE',
