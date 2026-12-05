@@ -28,6 +28,7 @@ class FixedPointGraphCases:
         self.assertEqual(contract["windows_failure_behavior_cases"], 54)
         self.assertEqual(contract["contract_manifest_inputs"], 125)
         self.assertEqual(contract["sdk_contract_generation_owner"], "CupidBuild")
+        self.assertEqual(contract["sdk_publication_staging_owner"], "CupidBuild")
         self.assertEqual(len(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS), 125)
         self.assertIn(
             "toolchain/x86.cc",
@@ -343,6 +344,19 @@ class FixedPointGraphCases:
                 '("build-cohort", workspace, bundle.relative_to(workspace).as_posix()',
                 '("build", workspace, bundle.relative_to(workspace).as_posix()',
                 r"must build both contract generations through one CupidBuild worker",
+            ),
+            "publication staging bypasses the native worker": (
+                "contract_publisher",
+                '("stage-publication", workspace)',
+                '("bundle", workspace)',
+                r"must stage publication through CupidBuild before authoring",
+            ),
+            "current SDK copies a publication artifact through Python": (
+                "contract_publisher",
+                "        artifacts = [publication / name for name in _expected_artifact_names()]",
+                '        shutil.copyfile(stage_four_executables["runtime"], publication / "extra.elf")\n'
+                "        artifacts = [publication / name for name in _expected_artifact_names()]",
+                r"must stage publication through CupidBuild before authoring",
             ),
             "publication recaptures the checked plan": (
                 "contract_publisher",

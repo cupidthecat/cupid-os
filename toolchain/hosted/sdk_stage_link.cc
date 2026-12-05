@@ -640,6 +640,110 @@ done:
     return ok;
 }
 
+static int sdk_stage_artifact(const char *root, const char *directory, const char *source,
+                              const char *name) {
+    char live[SDK_PATH_BYTES];
+    char output[96];
+    const char *frozen;
+    cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_snapshot_t previous;
+    cupidbuild_host_snapshot_t input;
+    cupidbuild_host_snapshot_t candidate;
+    unsigned char *block = NULL;
+    const char *error = NULL;
+    unsigned long long offset = 0u;
+    int ok = 0;
+    int count = snprintf(live, sizeof(live), "%s/%s/%s", root, directory, source);
+    if (count <= 0 || (size_t)count >= sizeof(live) ||
+        !sdk_path(output, sizeof(output), "publication", name)) {
+        fprintf(stderr, "SDK publication staging: path is too long for %s\n", name);
+        return 0;
+    }
+    if (!cupidbuild_host_publication_transaction_open_bounded(root, output,
+                                                              SDK_IMAGE_BYTES, &transaction) ||
+        !cupidbuild_host_freeze_previous_output(transaction, "previous", NULL, &previous)) {
+        goto done;
+    }
+    if (previous.present) {
+        error = "destination already exists";
+        goto done;
+    }
+    if (!cupidbuild_host_freeze_input_bounded(transaction, live, "artifact",
+                                              SDK_IMAGE_BYTES, &frozen, &input)) {
+        goto done;
+    }
+    if (input.size == 0u) {
+        error = "source is empty";
+        goto done;
+    }
+    block = (unsigned char *)malloc(65536u);
+    if (block == NULL) {
+        error = "cannot allocate the copy buffer";
+        goto done;
+    }
+    if (!cupidbuild_host_candidate_store_open(transaction, input.size)) {
+        goto done;
+    }
+    while (offset < input.size) {
+        unsigned long long remaining = input.size - offset;
+        size_t size = remaining > 65536u ? 65536u : (size_t)remaining;
+        if (!cupidbuild_host_read_frozen_input_range(transaction, frozen, offset, block, size) ||
+            !cupidbuild_host_candidate_store_write(transaction, offset, block, size)) {
+            goto done;
+        }
+        offset += size;
+    }
+    if (!cupidbuild_host_candidate_store_finish(transaction, &candidate)) {
+        goto done;
+    }
+    if (candidate.size != input.size || memcmp(candidate.sha256, input.sha256, sizeof(input.sha256))) {
+        error = "staged bytes differ from the source";
+        goto done;
+    }
+    ok = cupidbuild_host_publish(transaction);
+done:
+    free(block);
+    if (!ok) {
+        fprintf(stderr, "SDK publication staging: %s: %s\n", name,
+                error != NULL ? error : cupidbuild_host_error(transaction));
+    }
+    if (!cupidbuild_host_transaction_close(transaction)) {
+        fprintf(stderr, "SDK publication staging: cannot close the copy for %s\n", name);
+        ok = 0;
+    }
+    return ok;
+}
+
+static int sdk_stage_publication(const char *root) {
+    static const char *const tools[] = {
+        "cupidasm.elf", "cupiddis.elf", "cupidld.elf", "cupidobj.elf", "cupidc.elf", "cupidbuild.elf",
+    };
+    cupidbuild_host_observer_t *observer = NULL;
+    size_t index;
+    int empty = cupidbuild_host_observer_open(root, &observer) &&
+                cupidbuild_host_observer_directory(observer, "publication", NULL, 0u);
+    if (!cupidbuild_host_observer_close(observer) || !empty) {
+        fprintf(stderr, "SDK publication staging requires an empty private publication directory\n");
+        return 0;
+    }
+    /* The caller discards this private directory if any copy fails. */
+    for (index = 0u; index < sizeof(sdk_contract_links) / sizeof(sdk_contract_links[0]); index++) {
+        const char *image = sdk_contract_links[index].image;
+        if (!sdk_stage_artifact(root, "source/contract-stage-four", image, image)) {
+            return 0;
+        }
+    }
+    for (index = 0u; index < sizeof(tools) / sizeof(tools[0]); index++) {
+        char name[64];
+        int count = snprintf(name, sizeof(name), "cupidc-%s", tools[index]);
+        if (count <= 0 || (size_t)count >= sizeof(name) ||
+            !sdk_stage_artifact(root, "bootstrap/stage-four", tools[index], name)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 #if defined(CUPID_SDK_STAGE_I386)
 typedef struct {
     const char *root;
@@ -762,6 +866,9 @@ int main(int argc, char **argv) {
     if (argc == 4 && strcmp(argv[1], "bundle") == 0) {
         return sdk_make_source_bundle(argv[2], argv[3]) ? 0 : 1;
     }
+    if (argc == 3 && strcmp(argv[1], "stage-publication") == 0) {
+        return sdk_stage_publication(argv[2]) ? 0 : 1;
+    }
     if (argc == 5 && strcmp(argv[1], "runtime") == 0) {
         if (!sdk_relative_path_valid(argv[3])) {
             fprintf(stderr, "SDK runtime check: invalid relative stage directory\n");
@@ -791,6 +898,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: sdk-stage-link ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY ROLE\n"
                         "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n"
                         "       sdk-stage-link bundle ROOT SHA256\n"
+                        "       sdk-stage-link stage-publication ROOT\n"
                         "       sdk-stage-link runtime ROOT CONTRACT-DIRECTORY SHA256\n");
         return 2;
     }

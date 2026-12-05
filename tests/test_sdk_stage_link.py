@@ -20,7 +20,7 @@ from tools.bootstrap_toolchain import (
 )
 from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES,
-    KERNEL_LANG_SOURCES, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY,
+    KERNEL_LANG_SOURCES, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY, TOOL_PUBLIC_NAMES,
     _build_sdk_source_bundle, _snapshot_contract_inputs, _write_contract_bundle,
 )
 
@@ -40,6 +40,71 @@ DEPENDENCY_OBJECTS = (
 CONTRACT_IMAGES = tuple((plan.name, plan.artifact) for plan in CONTRACT_PLANS) + (
     ("runtime", "cupidc-runtime-contract.elf"),
 )
+
+
+@unittest.skipUnless(RUNTIME_WORKER or WORKER, "requires an SDK worker")
+class SdkPublicationStagingTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cupid SDK publication ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.worker = Path(RUNTIME_WORKER or WORKER).resolve()
+        self.publication = self.root / "publication"
+        self.publication.mkdir()
+        self.contracts = self.root / "source/contract-stage-four"
+        self.contracts.mkdir(parents=True)
+        stage = self.root / "bootstrap/stage-four"
+        stage.mkdir(parents=True)
+        self.inputs = {image: self.contracts / image for _, image in CONTRACT_IMAGES}
+        self.inputs.update({name: stage / f"{role}.elf" for role, name in TOOL_PUBLIC_NAMES.items()})
+        for name, source in self.inputs.items():
+            source.write_bytes((name + "\n").encode("ascii") * 4500)
+
+    def run_staging(self):
+        return ToolRunner(self.root).run(self.worker, ("stage-publication", self.root), 60)
+
+    def test_stages_every_named_artifact_with_exact_bytes_and_no_transaction_files(self):
+        result = self.run_staging()
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual({path.name for path in self.publication.iterdir()}, self.inputs.keys())
+        for name, source in self.inputs.items():
+            expected = (name + "\n").encode("ascii") * 4500
+            self.assertEqual((self.publication / name).read_bytes(), expected, name)
+            self.assertEqual(source.read_bytes(), expected, name)
+
+    def test_missing_or_empty_source_stops_staging(self):
+        source = self.contracts / "core-contract.elf"
+        source.unlink()
+        for contents, diagnostic in ((None, "core-contract.elf"), (b"", "source is empty")):
+            with self.subTest(contents=contents):
+                if contents is not None:
+                    source.write_bytes(contents)
+                result = self.run_staging()
+                self.assertEqual((result.returncode, result.stdout), (1, ""))
+                self.assertIn(diagnostic, result.stderr)
+                self.assertEqual(list(self.publication.iterdir()), [])
+
+    def test_a_preexisting_destination_is_kept_even_when_empty(self):
+        existing = self.publication / "core-contract.elf"
+        existing.touch()
+        result = self.run_staging()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("empty private publication directory", result.stderr)
+        self.assertEqual(list(self.publication.iterdir()), [existing])
+        self.assertEqual(existing.read_bytes(), b"")
+
+    def test_rejects_a_symlink_with_the_correct_source_bytes(self):
+        source = self.contracts / "core-contract.elf"
+        target = self.root / "other.elf"
+        source.rename(target)
+        try:
+            source.symlink_to(target)
+        except OSError as error:
+            self.skipTest(f"cannot make a file symlink: {error}")
+        result = self.run_staging()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("core-contract.elf", result.stderr)
+        self.assertEqual(list(self.publication.iterdir()), [])
 
 
 class SdkStagePlanTests(unittest.TestCase):

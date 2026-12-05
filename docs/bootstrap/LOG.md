@@ -1,5 +1,27 @@
 # Bootstrapping log
 
+## 2026-12-05 — Stage the hosted SDK in CupidBuild
+
+The checked worker copies 16 contract executables and six tools from
+stage four into a private directory. It uses guarded file transactions,
+copies in 64 KiB blocks and compares each candidate digest with the source.
+The manifest author runs after staging succeeds. A copy failure discards
+the private workspace before the installed SDK can change.
+
+The Cupid-built Windows and WSL workers passed all four staging tests.
+They checked exact copies, missing and empty sources, symlinks, and an
+existing destination. A WSL replay also matched all 22 real SDK artifacts
+against their stage-four files. The graph auditor rejected a bypass of
+the worker and a Python copy in the current staging path. All 100 Python
+SDK and release-authority tests passed.
+
+The first cold SDK command used an invalid output directory name. The
+rerun uses `build/cupidc-contracts`. The 384 MiB work disk contains all
+1,452 checked inventory entries across 1,467 project files. A four-CPU
+Windows guest compiled `mv.cc` from that checkout and ran `ls` through
+the JIT. The disk's SHA-256 is
+`4b38a0970b02b8aa2cd9e2392cf847632e502183a31e628425e20aeb45762607`.
+
 ## 2026-12-05 — Skip redundant reads on whole-sector writes
 
 A cache write supplies all 512 bytes. On a miss, the cache validates the

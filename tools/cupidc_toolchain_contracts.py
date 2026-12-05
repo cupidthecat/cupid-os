@@ -2568,23 +2568,23 @@ def build_contracts(
 
         publication = workspace / "publication"
         publication.mkdir()
-        artifacts: list[Path] = []
-        for plan in CONTRACT_PLANS:
-            target = publication / plan.artifact
-            shutil.copyfile(stage_four_executables[plan.name], target)
-            artifacts.append(target)
-        runtime_target = publication / "cupidc-runtime-contract.elf"
-        shutil.copyfile(stage_four_executables["runtime"], runtime_target)
-        artifacts.append(runtime_target)
-        for tool_name in TOOL_NAMES:
-            target = publication / TOOL_PUBLIC_NAMES[tool_name]
-            shutil.copyfile(
-                bootstrap_output
-                / CONVERGED_GENERATIONS[1]
-                / f"{tool_name}.elf",
-                target,
+        if include_sdk_verifier:
+            _run_clean(
+                ToolRunner(workspace), worker, ("stage-publication", workspace),
+                "CupidBuild for SDK publication staging", 360,
             )
-            artifacts.append(target)
+        else:
+            for plan in CONTRACT_PLANS:
+                shutil.copyfile(stage_four_executables[plan.name], publication / plan.artifact)
+            shutil.copyfile(
+                stage_four_executables["runtime"], publication / "cupidc-runtime-contract.elf",
+            )
+            for tool_name in TOOL_NAMES:
+                shutil.copyfile(
+                    bootstrap_output / CONVERGED_GENERATIONS[1] / f"{tool_name}.elf",
+                    publication / TOOL_PUBLIC_NAMES[tool_name],
+                )
+        artifacts = [publication / name for name in _expected_artifact_names()]
 
         report: dict[str, object] = {
             "artifacts": [

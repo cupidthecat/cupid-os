@@ -13454,6 +13454,34 @@ return tuple(
             "_require_behavior_publication_tools"
         )
         release_author_calls = live_build_calls("_checked_manifest_author_bytes")
+        staging_calls = [
+            call for call in live_build_calls("_run_clean")
+            if len(call.args) >= 3
+            and [ast.unparse(argument) for argument in call.args[:3]]
+            == ["ToolRunner(workspace)", "worker", "('stage-publication', workspace)"]
+        ]
+        stage_statement = build_parents.get(staging_calls[0]) if len(staging_calls) == 1 else None
+        stage_choice = build_parents.get(stage_statement) if stage_statement else None
+        copy_calls = {
+            node for node in ast.walk(build_function)
+            if isinstance(node, ast.Call) and ast.unparse(node.func) == "shutil.copyfile"
+            and not _ast_node_is_statically_dead(node, build_function, build_parents)
+        }
+        legacy_staging = (
+            {node for statement in stage_choice.orelse for node in ast.walk(statement)}
+            if isinstance(stage_choice, ast.If) else set()
+        )
+        if not (
+            isinstance(stage_choice, ast.If)
+            and ast.unparse(stage_choice.test) == "include_sdk_verifier"
+            and stage_statement in stage_choice.body
+            and len(live_release_calls) == 3 and len(release_author_calls) == 1
+            and live_release_calls[1].lineno < stage_choice.lineno < release_author_calls[0].lineno
+            and copy_calls <= legacy_staging
+        ):
+            publisher_protocol_errors.append(
+                "the current SDK must stage publication through CupidBuild before authoring"
+            )
         capture_values = live_name_assignment_values(
             build_function, "behavior_request"
         )
@@ -13927,6 +13955,7 @@ return tuple(
         "user_abi_failure_cases": 11,
         "contract_manifest_inputs": len(publication_inputs),
         "sdk_contract_generation_owner": "CupidBuild",
+        "sdk_publication_staging_owner": "CupidBuild",
         "source_head_capabilities": [
             "cupid.cupidbuild_native_user_abi",
             "cupid.cupidbuild_checked_cupidc_runner",

@@ -18,9 +18,10 @@ GNU Make schedules the build graph. CupidBuild participates in all 457 steps.
 It publishes the OS disk and the hosted SDK. The checked Linux and Windows
 seeds start the SDK rebuild. Each later generation runs its predecessor's
 CupidBuild.
-CupidBuild bundles the sources, builds both contract generations in one
-worker and checks the stage-four i386 runtime. It also verifies the
-installation. Python checks the inputs and compares the fixed-point evidence.
+CupidBuild bundles the sources, builds both contract generations and checks
+the stage-four i386 runtime. It stages the tools and contract executables
+for manifest verification before installing the SDK. Python checks the
+inputs and independently compares the fixed-point evidence.
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 
 The [toolchain reference](Cupid-Toolchain-Reference) shows how to compile,
