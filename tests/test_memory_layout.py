@@ -66,6 +66,27 @@ class MemoryLayoutContractTests(unittest.TestCase):
         ):
             self.assertEqual(address % 4096, 0)
 
+    def test_cupidc_jit_and_saved_images_use_distinct_arenas(self):
+        memory = (REPO_ROOT / "kernel/mm/memory.h").read_text(encoding="utf-8")
+        parser = (REPO_ROOT / "kernel/lang/cupidc.h").read_text(encoding="utf-8")
+        allocator = (REPO_ROOT / "kernel/mm/memory.cc").read_text(encoding="utf-8")
+        code = _macro_value(parser, "CC_JIT_CODE_BASE")
+        data = _macro_value(parser, "CC_JIT_DATA_BASE")
+        aot_end = _macro_value(memory, "CUPIDC_EXEC_ARENA_END")
+
+        self.assertGreaterEqual(code, aot_end)
+        self.assertEqual(code, _macro_value(memory, "COMPILER_EXEC_ARENA_END"))
+        self.assertEqual(code, _macro_value(memory, "CUPIDC_JIT_ARENA_START"))
+        self.assertEqual(data - code, 1024 * 1024)
+        self.assertEqual(
+            _macro_value(memory, "CUPIDC_JIT_ARENA_END") - data,
+            8 * 1024 * 1024,
+        )
+        self.assertIn(
+            "pmm_mark_region(CUPIDC_JIT_ARENA_START, CUPIDC_JIT_ARENA_END, 1);",
+            allocator,
+        )
+
     def test_link_boot_kernel_and_user_build_use_the_same_boundaries(self):
         linker = (REPO_ROOT / "link.ld").read_text(encoding="utf-8")
         boot = (REPO_ROOT / "boot/boot.asm").read_text(encoding="utf-8")
@@ -91,8 +112,6 @@ class MemoryLayoutContractTests(unittest.TestCase):
         )
         self.assertRegex(boot, r"(?m)^\s*mov esp, 0x1100000\s+;")
         self.assertIn('"mov $0x1100000, %%esp\\n"', kernel)
-        self.assertIn("#define CC_JIT_CODE_BASE 0x01100000u", cupidc)
-        self.assertIn("#define CC_JIT_DATA_BASE 0x01200000u", cupidc)
         self.assertIn("#define CC_AOT_CODE_BASE 0x01100000u", cupidc)
         self.assertIn("#define CC_AOT_DATA_BASE 0x01200000u", cupidc)
         self.assertIn("FAT_START_LBA ?= 20480", root_makefile)

@@ -22,6 +22,9 @@
 #define DEFAULT_STACK_SIZE  32768     /* 32KB per process */
 #define PROCESS_NAME_LEN    32
 
+/* Shell CupidC compiles and runs on the calling process's stack. */
+#define CUPIDC_RUNTIME_STACK_SIZE (4u * 1024u * 1024u)
+
 #define STACK_CANARY        0xDEADC0DE
 
 typedef enum {

@@ -23,6 +23,20 @@ PARSER_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc_parse.cc"
 ELF_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc_elf.cc"
 KERNEL_LANG = REPO_ROOT / "kernel" / "lang"
 
+
+def _jit_address(name):
+    header = (KERNEL_LANG / "cupidc.h").read_text(encoding="utf-8")
+    match = re.search(rf"(?m)^#define {name} (0x[0-9A-Fa-f]+)u$", header)
+    if match is None:
+        raise AssertionError(f"missing private compiler JIT address {name}")
+    return int(match[1], 16)
+
+
+JIT_CODE_BASE = _jit_address("CC_JIT_CODE_BASE")
+JIT_DATA_BASE = _jit_address("CC_JIT_DATA_BASE")
+AOT_CODE_BASE = 0x01100000
+AOT_DATA_BASE = 0x01200000
+
 STORAGE_BINDING_NAMES = (
     "vfs_open", "vfs_close", "vfs_read", "vfs_write", "vfs_seek",
     "vfs_mkdir", "vfs_unlink", "vfs_rename",
@@ -1258,7 +1272,10 @@ class PrivateCupidCHarness(unittest.TestCase):
         )
         return result, code_path, data_path
 
-    def _run_i386(self, root, entry_offset):
+    def _run_i386(self, root, entry_offset, *, aot=False):
+        code_base, data_base = (
+            (AOT_CODE_BASE, AOT_DATA_BASE) if aot else (JIT_CODE_BASE, JIT_DATA_BASE)
+        )
         (root / "runner.S").write_text(
             textwrap.dedent(
                 f"""
@@ -1418,19 +1435,19 @@ class PrivateCupidCHarness(unittest.TestCase):
         )
         (root / "runner.ld").write_text(
             textwrap.dedent(
-                """
+                f"""
                 ENTRY(_start)
-                SECTIONS {
+                SECTIONS {{
                   . = 0x01000000;
-                  .text : { *(.text) }
+                  .text : {{ *(.text) }}
                   . = 0x01008000;
-                  .testruntime : { *(.testruntime) }
-                  . = 0x01100000;
-                  .cupidcode : { *(.cupidcode) }
-                  . = 0x01200000;
-                  .cupiddata : { *(.cupiddata) }
-                  /DISCARD/ : { *(.note*) *(.comment*) }
-                }
+                  .testruntime : {{ *(.testruntime) }}
+                  . = {code_base:#x};
+                  .cupidcode : {{ *(.cupidcode) }}
+                  . = {data_base:#x};
+                  .cupiddata : {{ *(.cupiddata) }}
+                  /DISCARD/ : {{ *(.note*) *(.comment*) }}
+                }}
                 """
             ),
             encoding="utf-8",
@@ -1441,7 +1458,7 @@ class PrivateCupidCHarness(unittest.TestCase):
             "./runner"
         )
         if os.name == "nt":
-            return self.windows_oracle.run(root, entry_offset)
+            return self.windows_oracle.run(root, code_base + entry_offset)
         invocation = ["sh", "-c", command]
         return subprocess.run(
             invocation,
@@ -1460,7 +1477,7 @@ class PrivateCupidCHarness(unittest.TestCase):
         header = struct.unpack_from(header_format, image)
         self.assertEqual(header[0][:4], b"\x7fELF")
         self.assertEqual(header[1:3], (2, 3))
-        self.assertEqual(header[4], 0x01100000 + entry_offset)
+        self.assertEqual(header[4], AOT_CODE_BASE + entry_offset)
         program_header_offset = header[5]
         program_header_size = header[9]
         program_header_count = header[10]
@@ -1485,11 +1502,11 @@ class PrivateCupidCHarness(unittest.TestCase):
                 file_offset : file_offset + file_size
             ]
 
-        self.assertIn(0x01100000, segments)
+        self.assertIn(AOT_CODE_BASE, segments)
         code_path = root / "code.bin"
         data_path = root / "data.bin"
-        code_path.write_bytes(segments[0x01100000])
-        data_path.write_bytes(segments.get(0x01200000, b""))
+        code_path.write_bytes(segments[AOT_CODE_BASE])
+        data_path.write_bytes(segments.get(AOT_DATA_BASE, b""))
         return code_path, data_path
 
     def _compile_and_run(self, source, repl=False, *, aot=False):
@@ -1508,7 +1525,7 @@ class PrivateCupidCHarness(unittest.TestCase):
             entry_offset = int(compile_result.stdout.strip())
             if aot:
                 self._extract_aot_segments(root, code_path, entry_offset)
-            return self._run_i386(root, entry_offset)
+            return self._run_i386(root, entry_offset, aot=aot)
 
     def _compile_repl_and_run(self, units):
         with tempfile.TemporaryDirectory(

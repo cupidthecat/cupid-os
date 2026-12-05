@@ -33,9 +33,9 @@ typedef struct heap_block {
 #define STACK_GUARD_SIZE 16           /* Guard zone at bottom (bytes) */
 
 /* Fixed executable arenas are identity-mapped and permanently reserved.
- * CupidC and CupidASM keep their existing bases. External CupidLD programs
- * use the two mebibytes immediately after CupidASM. The standalone compiler
- * uses the following four mebibytes, with a separately allocated stack. */
+ * Saved CupidC and CupidASM images keep their existing bases. External
+ * programs and the compiler worker keep their own leases. CupidC JIT and
+ * REPL executions use a separate nine-MiB reservation. */
 #define CUPIDC_EXEC_ARENA_START   0x01100000u
 #define CUPIDC_EXEC_ARENA_END     0x01A00000u
 #define CUPIDASM_EXEC_ARENA_START 0x01A00000u
@@ -44,6 +44,8 @@ typedef struct heap_block {
 #define EXTERNAL_EXEC_ARENA_END   0x01E00000u
 #define COMPILER_EXEC_ARENA_START EXTERNAL_EXEC_ARENA_END
 #define COMPILER_EXEC_ARENA_END   0x02200000u
+#define CUPIDC_JIT_ARENA_START   0x02200000u
+#define CUPIDC_JIT_ARENA_END     0x02B00000u
 #define COMPILER_EXEC_STACK_SIZE  (2u * 1024u * 1024u)
 
 _Static_assert(STACK_SIZE == 2u * 1024u * 1024u,
@@ -55,6 +57,9 @@ _Static_assert(EXTERNAL_EXEC_ARENA_END - EXTERNAL_EXEC_ARENA_START ==
                "external ELF arena must remain 2 MiB");
 _Static_assert(COMPILER_EXEC_ARENA_END - COMPILER_EXEC_ARENA_START == 4u * 1024u * 1024u,
                "standalone compiler arena must remain 4 MiB");
+_Static_assert(COMPILER_EXEC_ARENA_END == CUPIDC_JIT_ARENA_START &&
+                   CUPIDC_JIT_ARENA_END <= IDENTITY_MAP_SIZE,
+               "CupidC JIT arena must follow the standalone compiler");
 _Static_assert(CUPIDC_EXEC_ARENA_END == CUPIDASM_EXEC_ARENA_START,
                "CupidC and CupidASM arenas must be adjacent");
 _Static_assert(CUPIDASM_EXEC_ARENA_END == EXTERNAL_EXEC_ARENA_START,

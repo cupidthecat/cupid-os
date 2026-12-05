@@ -3,7 +3,7 @@
 
 """Private compiler repl execution cases."""
 
-from .harness import (KERNEL_LANG, Path, tempfile)
+from .harness import (JIT_DATA_BASE, KERNEL_LANG, Path, tempfile)
 
 class Repl1Cases:
     def test_repl_rolls_back_raw_signature_after_unresolved_patch(self):
@@ -117,7 +117,7 @@ class Repl1Cases:
                 result.stdout + result.stderr,
             )
             data = data_path.read_bytes()
-        string_offset = int.from_bytes(data[:4], "little") - 0x01200000
+        string_offset = int.from_bytes(data[:4], "little") - JIT_DATA_BASE
         self.assertEqual(data[string_offset : string_offset + 700], b"e" * 700)
         self.assertEqual(
             data[string_offset + 700 : string_offset + 1400],

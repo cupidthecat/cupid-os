@@ -55,7 +55,7 @@ class Language1Cases:
             self.assertEqual(program_header[1], 0x80)
             self.assertEqual(program_header[2], 0x01100000)
             self._extract_aot_segments(root, elf_path, entry_offset)
-            runtime = self._run_i386(root, entry_offset)
+            runtime = self._run_i386(root, entry_offset, aot=True)
             self.assertEqual(
                 runtime.returncode,
                 17,
@@ -91,7 +91,7 @@ class Language1Cases:
             self.assertEqual(header[9], 32)
             self.assertEqual(header[10], 2)
             self._extract_aot_segments(root, elf_path, entry_offset)
-            runtime = self._run_i386(root, entry_offset)
+            runtime = self._run_i386(root, entry_offset, aot=True)
             self.assertEqual(
                 runtime.returncode,
                 17,

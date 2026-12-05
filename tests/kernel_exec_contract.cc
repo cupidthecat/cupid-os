@@ -391,6 +391,7 @@ static int run_valid_external(void) {
         test_created_image.ownership != PROCESS_IMAGE_EXTERNAL_LEASE ||
         test_created_image.lease_generation != 7u) return 4;
     if (test_compiler_claim_calls != 0u ||
+        test_started_stack != DEFAULT_STACK_SIZE ||
         test_started_arg != (uint32_t)syscall_get_table()) return 6;
     if (loaded[0] != 0x90u || loaded[1] != 0x90u ||
         loaded[2] != 0xC3u || loaded[3] != 0xCCu || loaded[4] != 0u) return 5;
@@ -429,7 +430,7 @@ static int run_busy_compiler(void) {
 }
 
 static int run_valid_legacy_at(uint32_t address, uint32_t end,
-                               process_image_ownership_t ownership) {
+                               process_image_ownership_t ownership, uint32_t stack_size) {
     initialize_valid_elf(address);
     int status = prepare_arena(address);
     if (status != 0) return status;
@@ -437,6 +438,7 @@ static int run_valid_legacy_at(uint32_t address, uint32_t end,
     int result = elf_exec("/legacy", "legacy");
     if (result != 77 || test_claim_calls != 1u || test_create_calls != 1u ||
         test_fixed_copy_calls != 1u || test_yield_calls != 1u ||
+        test_started_stack != stack_size ||
         test_created_image.base != address ||
         test_created_image.size != end - address ||
         test_created_image.ownership != ownership ||
@@ -448,10 +450,10 @@ static int run_valid_legacy_at(uint32_t address, uint32_t end,
 
 static int run_valid_legacy(void) {
     int status = run_valid_legacy_at(CUPIDC_EXEC_ARENA_START, CUPIDC_EXEC_ARENA_END,
-                                     PROCESS_IMAGE_CUPIDC_LEASE);
+                                     PROCESS_IMAGE_CUPIDC_LEASE, 4u * 1024u * 1024u);
     if (status != 0) return status;
     return run_valid_legacy_at(CUPIDASM_EXEC_ARENA_START, CUPIDASM_EXEC_ARENA_END,
-                               PROCESS_IMAGE_CUPIDASM_LEASE);
+                               PROCESS_IMAGE_CUPIDASM_LEASE, DEFAULT_STACK_SIZE);
 }
 
 static int run_busy_at(uint32_t address) {
@@ -512,6 +514,13 @@ static int run_former_external_base(void) {
     int status = prepare_arena(EXTERNAL_EXEC_ARENA_START);
     if (status != 0) return status;
     status = prepare_arena(TEST_OLD_EXTERNAL_BASE);
+    if (status != 0) return status;
+    return expect_rejected(VFS_EINVAL);
+}
+
+static int run_jit_arena(void) {
+    initialize_valid_elf(CUPIDC_JIT_ARENA_START);
+    int status = prepare_arena(EXTERNAL_EXEC_ARENA_START);
     if (status != 0) return status;
     return expect_rejected(VFS_EINVAL);
 }
@@ -636,6 +645,7 @@ static int __attribute__((used)) contract_main(int argc, char **argv) {
     if (strings_equal(argv[1], "former-external-base")) {
         return run_former_external_base();
     }
+    if (strings_equal(argv[1], "jit-arena")) return run_jit_arena();
     if (strings_equal(argv[1], "overlapping-segments")) {
         return run_overlapping_segments();
     }

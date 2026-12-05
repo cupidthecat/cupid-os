@@ -64,9 +64,9 @@ or check a menu save and reload across two boots with e1000 or RTL8139.
 [Freedoom runtime checks](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREEDOOM-RUNTIME.md)
 
 The guest corpus compiles the embedded CupidC programs. It runs the float,
-SIMD and inline CupidASM demos in both JIT and saved ELF form. The JIT runs
-the full double demo, and a dedicated ELF checks floating-point pointer and
-record updates.
+SIMD and inline CupidASM demos in both JIT and saved ELF form. Both modes
+run the full double demo, including its REPL calls. A dedicated ELF
+checks floating-point pointer and record updates.
 Shell `cc` and `ccc` use eight bytes for `long long`, `I64` and `U64`.
 The corpus runs the wide-integer demo in both modes. It checks division,
 remainder, updates, wide returns and conversions to and from `float`

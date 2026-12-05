@@ -21,6 +21,7 @@ SHARED_EXTENSION_RESULTS = (
     ("/bin/feature24_widetypes.cc", r"^PASS feature24_widetypes\r?$"),
 )
 FLOAT_RESULT = ("/bin/feature12_float.cc", r"^PASS feature12_float\r?$")
+DOUBLE_RESULT = ("/bin/feature13_double.cc", r"^PASS feature13_double\r?$")
 JIT_EXTENSION_RESULTS = (
     ("/bin/feature2_top_level.cc", r"\[print_int\] num=42 .*?\[print_int\] num=42 "),
     ("/bin/feature3_class.cc", r"\[print_int\] num=25 "),
@@ -28,14 +29,14 @@ JIT_EXTENSION_RESULTS = (
     ("/bin/feature7_new_del.cc", r"^feature7_new_del: PASS\r?$"),
     ("/bin/feature8_reg_noreg.cc", r"\[print_int\] num=42 "),
     FLOAT_RESULT,
-    ("/bin/feature13_double.cc", r"^PASS feature13_double\r?$"),
+    DOUBLE_RESULT,
     ("/bin/feature25.cc", r"^\[feature25\] PASS .*\r?$"),
     *SHARED_EXTENSION_RESULTS,
 )
-# The full double demo calls repl_eval, which needs the arena held by an external CupidC ELF.
 AOT_EXTENSION_RESULTS = (
     FLOAT_RESULT,
     ("/bin/feature13_derived_aot.cc", r"^\[feature13-derived-aot\] PASS score=41 once=2 zero=0x80000000\r?$"),
+    DOUBLE_RESULT,
     *SHARED_EXTENSION_RESULTS,
 )
 MOVE_FIXTURE = b"move contents\n"

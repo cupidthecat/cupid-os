@@ -354,12 +354,13 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             for item in audit["features"]
             if item["id"] == "c.declaration.static_assert"
         )
-        self.assertEqual(feature["occurrences"], 35)
+        self.assertEqual(feature["occurrences"], 38)
         self.assertEqual(
             feature["files"],
             [
                 "kernel/core/process.cc",
                 "kernel/core/syscall.cc",
+                "kernel/lang/cupidc.cc",
                 "kernel/lang/exec.cc",
                 "kernel/mm/memory.h",
                 "kernel/smp/percpu.h",
@@ -423,7 +424,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
-        self.assertEqual(features["c.control.if"]["occurrences"], 46264)
+        self.assertEqual(features["c.control.if"]["occurrences"], 46265)
         self.assertEqual(len(features["c.control.if"]["files"]), 438)
         self.assertEqual(features["c.control.else"]["occurrences"], 5897)
         self.assertEqual(len(features["c.control.else"]["files"]), 337)

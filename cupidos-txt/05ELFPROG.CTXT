@@ -269,7 +269,9 @@ kernel/lang/exec.cc applies these loader checks:
 - at least one PT_LOAD segment (max ELF_MAX_PHDRS = 16)
 - ordinary external ELF images must fit the exclusive 0x01C00000-0x01E00000
   arena, so their maximum span is 2 MB
-- CupidC AOT images remain accepted in 0x01100000-0x01A00000
+- CupidC AOT images load in 0x01100000-0x01A00000 with a 4 MiB stack
+- CupidC JIT and the REPL use 0x02200000-0x02B00000, so a saved CupidC
+  program can use the REPL while its own image stays loaded
 - CupidASM AOT images remain accepted in 0x01A00000-0x01C00000
 - the complete PT_LOAD range must stay inside one accepted arena
 - the entry point must be inside file-backed bytes of a PF_X PT_LOAD segment

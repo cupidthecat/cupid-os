@@ -1,5 +1,51 @@
 # Bootstrapping log
 
+## 2026-12-05 — Run the REPL from a saved CupidC program
+
+A saved CupidC program held the same arena the REPL needed. Shell JIT
+and the REPL now run in a reserved 34–43 MiB region while saved ELF
+images keep their existing addresses and leases. The host oracle uses
+the new JIT bases, and the loader rejects an ELF targeting those pages.
+[ADR 0531](../adr/0531-separate-shell-jit-from-saved-cupidc-images.md)
+
+Separating the arenas let the saved double demo recover from a rejected
+REPL line. The combined guest run still hit an invalid opcode, even on
+one CPU. The checked REPL parser reserves 71,100 bytes in its fixed frame.
+That exceeds the loader's 32 KiB stack. Saved shell CupidC now gets
+the 4 MiB stack used by Terminal and hosted CupidC apps. The loader
+regression failed before the change and passed with the full 60-test
+suite on Windows and WSL. The checked seeds on both hosts produced
+identical loader objects.
+
+WSL passed 522 private CupidC, frontend and kernel compile tests.
+Windows passed the same 411 private and 111 frontend and compile tests.
+Windows also passed 214 type, IR and object tests, including the hosted
+toolchain fixed-point test.
+The first kernel linked with the earlier ELF manual because its object
+had already built when the manual changed. The second build rebuilt the
+manual and picked up eight more bytes. The raw kernel is 9,587,812 bytes
+with SHA-256
+`8f07523983d6b3559b0b9616eb1bff3d69dc641e64f9dc6294de1b3f8c84f2c4`.
+The root Makefile uses `FORCE` to protect against stale objects when
+source and object timestamps coincide.
+
+The four-CPU corpus compiled 107 programs, the Notepad fragment and 24
+Browser fragments. It ran 11 JIT demos and six saved ELF demos. Both
+file moves preserved their contents.
+
+The final work disk contains the checked kernel, all 1,457 checkout files
+and the pinned Freedoom WAD. Its SHA-256 is
+`ee2265cb838936828aaf7ea6f504e541de89a22b0805939e6d0cfe00d9386c92`.
+A four-CPU guest compiled the double demo from `/home/project` and ran
+it through JIT and as a saved ELF. Both runs recovered from the rejected
+REPL line, and the saved program released its lease on exit.
+
+CupidBuild passed all 16 artifact size checks and published the 200 MiB
+release with the checked ISO and Freedoom WAD. Its SHA-256 is
+`29b1132d5c712346d19c863b01a0f5962162deb72e86ad24c5f5687175c2668f`.
+Freedoom played all 7,117 demo ticks and returned to Terminal.
+The AC97 capture contained stereo audio at 44,100 Hz.
+
 ## 2026-12-05 — Keep wide constants in shell CupidC
 
 The first JIT and AOT probes failed on an array bound calculated from
@@ -36,6 +82,9 @@ Terminal. AC97 produced stereo audio at 44,100 Hz.
 
 The normal WSL Make run verified all sixteen exact artifact sizes
 with `CC`, `AS`, `LD`, `NM`, `OBJCOPY`, `NASM` and `PYTHON` set to `false`.
+It published the 200 MiB disk with the pinned WAD, and the four-CPU
+release boot ran the wide demo. The disk has SHA-256
+`71a2def2d246512f1d75a8bdbd607b5f1e165aa4586e1be9b56d93a8d77e5569`.
 
 The four-CPU corpus verified 107 saved programs, the Notepad fragment
 and 24 Browser fragments. Eleven JIT demos and five saved ELF demos

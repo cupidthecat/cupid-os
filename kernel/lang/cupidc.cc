@@ -3537,6 +3537,15 @@ static char *cc_preprocess_source(const char *path, int jit_mode) {
 
 /* Compiler State Initialization */
 
+_Static_assert(CC_JIT_CODE_BASE == CUPIDC_JIT_ARENA_START &&
+                   CC_JIT_CODE_BASE + CC_MAX_CODE == CC_JIT_DATA_BASE &&
+                   CC_JIT_DATA_BASE + CC_MAX_DATA == CUPIDC_JIT_ARENA_END,
+               "CupidC JIT buffers must fill their reserved arena");
+_Static_assert(CC_AOT_CODE_BASE == CUPIDC_EXEC_ARENA_START &&
+                   CC_AOT_CODE_BASE + CC_MAX_CODE == CC_AOT_DATA_BASE &&
+                   CC_AOT_DATA_BASE + CC_MAX_DATA == CUPIDC_EXEC_ARENA_END,
+               "CupidC ELF buffers must fill the saved image arena");
+
 static void *cc_allocate_scratch(size_t bytes) {
     return kmalloc(bytes);
 }

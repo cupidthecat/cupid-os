@@ -777,6 +777,12 @@ to floating point rounds at the declared width. Floating input truncates
 toward zero when converted back to an integer.
 _Avoid_: private unsigned word, hosted Linear IR snapshot
 
+**Private compiler JIT region**:
+Reserved physical memory for executing shell CupidC and REPL code.
+A saved CupidC ELF keeps its own image lease while its REPL call runs
+in this region. It uses the shell CupidC runtime stack for compilation.
+_Avoid_: saved CupidC image arena
+
 **Private integer constant expression**:
 An expression that the shell compiler evaluates while parsing a bound,
 enumerator, initializer or case label. It keeps a typed 32- or 64-bit

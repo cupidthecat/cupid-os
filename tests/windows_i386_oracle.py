@@ -44,14 +44,14 @@ class WindowsI386Oracle:
                 or struct.unpack_from("<H", image, pe + 24)[0] != 0x10b):
             raise AssertionError("Windows i386 launcher did not produce an i386 PE32 image")
 
-    def run(self, directory, entry_offset, timeout=30):
+    def run(self, directory, entry_address, timeout=30):
         """Assemble unchanged GAS stubs, link their ELF, and execute emitted bytes."""
         directory = Path(directory)
         deadline = time.monotonic() + timeout
         commands = (
             [self.clang, "-target", "i386-unknown-linux-gnu", "-c", "runner.S", "-o", "runner.o"],
             [self.linker, "-m", "elf_i386", "-T", "runner.ld", "runner.o", "-o", "runner"],
-            [str(self.launcher), str(directory / "runner"), hex(0x01100000 + entry_offset)],
+            [str(self.launcher), str(directory / "runner"), hex(entry_address)],
         )
         for command in commands:
             remaining = deadline - time.monotonic()

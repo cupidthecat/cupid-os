@@ -22,9 +22,6 @@
 
 #define TERM_WIN_W 560
 #define TERM_WIN_H 320
-/* Terminal runs shell commands and CupidC compilation inline in its process. */
-#define TERMINAL_STACK_SIZE (4u * 1024u * 1024u)
-
 #define CURSOR_BLINK_MS 500 /* Toggle cursor every 500 ms */
 
 /* Scancodes for zoom keys (US keyboard layout) */
@@ -114,7 +111,8 @@ void terminal_launch(void) {
     gui_set_focus(terminal_wid);
 
     /* Spawn the terminal as its own process */
-    terminal_pid = process_create(terminal_process_entry, "terminal", TERMINAL_STACK_SIZE);
+    /* Terminal runs shell commands and CupidC compilation inline in its process. */
+    terminal_pid = process_create(terminal_process_entry, "terminal", CUPIDC_RUNTIME_STACK_SIZE);
     if (terminal_pid == 0) {
         KWARN("terminal_launch: failed to create terminal process");
     }

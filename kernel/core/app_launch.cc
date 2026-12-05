@@ -6,8 +6,6 @@
 #include "string.h"
 #include "terminal_app.h"
 
-#define HOSTED_CUPIDC_STACK_SIZE (4u * 1024u * 1024u)
-
 static const app_descriptor_t g_apps[] = {{.name = "terminal",
                                            .path = "/bin/terminal.cc",
                                            .label = "Terminal",
@@ -135,7 +133,7 @@ bool app_launch_cupidc_process(const char *path, const char *process_name,
 
     shell_set_output_mode(SHELL_OUTPUT_GUI);
     return process_create_with_arg_ex((void (*)(void))app_cupidc_process_entry, process_name,
-                                      HOSTED_CUPIDC_STACK_SIZE, (uint32_t)path, domain) != 0;
+                                      CUPIDC_RUNTIME_STACK_SIZE, (uint32_t)path, domain) != 0;
 }
 
 bool app_launch_registered(const app_descriptor_t *app, const char *args) {

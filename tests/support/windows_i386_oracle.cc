@@ -71,6 +71,14 @@ static void native_print(const char *text) {
         ExitProcess(74);
 }
 
+static int allowed_oracle_range(U32 start, U32 size) {
+    if (start >= 0x00ff0000UL && start < 0x02000000UL)
+        return size <= 0x02000000UL - start;
+    if (start >= 0x02200000UL && start < 0x02b00000UL)
+        return size <= 0x02b00000UL - start;
+    return 0;
+}
+
 void start(void) {
     U32 index, size, file_high = 0, received, entry = 0, low = 0xffffffffUL, high = 0;
     U32 bytes_offset, programs_size, base, span;
@@ -123,8 +131,8 @@ void start(void) {
         if (program->type != 1)
             continue;
         if (program->filesz > program->memsz || program->offset > size ||
-            program->filesz > size - program->offset || program->address < 0x00ff0000UL ||
-            program->address >= 0x02000000UL || program->memsz > 0x02000000UL - program->address)
+            program->filesz > size - program->offset ||
+            !allowed_oracle_range(program->address, program->memsz))
             ExitProcess(67);
         if ((program->flags & 1) && entry >= program->address &&
             entry - program->address < program->filesz)

@@ -196,8 +196,8 @@ class GuestCupidCorpusTests(unittest.TestCase):
                    "/bin/feature13_double.cc", "/bin/feature24_widetypes.cc")
         setup = cupid_corpus.aot_extension_commands(sources)
         self.assertEqual(setup[1::4], ["exec /tmp/p002.elf", "exec /tmp/p003.elf",
-                                      "exec /tmp/p004.elf", "exec /tmp/p001.elf",
-                                      "exec /tmp/p006.elf"])
+                                      "exec /tmp/p005.elf", "exec /tmp/p004.elf",
+                                      "exec /tmp/p001.elf", "exec /tmp/p006.elf"])
         with self.assertRaisesRegex(ValueError, "feature12_float.cc"):
             cupid_corpus.aot_extension_commands(tuple(source for source in sources if source != "/bin/feature12_float.cc"))
         double_result = re.compile(setup[7], re.M | re.S)
@@ -206,6 +206,11 @@ class GuestCupidCorpusTests(unittest.TestCase):
                       '[PROCESS] PID 18 "/tmp/p003.elf" exiting\n')
         self.assertRegex(double_run, double_result)
         self.assertNotRegex(double_run.replace("once=2", "once=3"), double_result)
+        repl_pattern = re.compile(setup[11], re.M | re.S)
+        repl_run = ('[elf] Loaded /tmp/p005.elf as PID 21 at 0x1100000\n'
+                    'PASS feature13_double\n[PROCESS] PID 21 "/tmp/p005.elf" exiting\n')
+        self.assertRegex(repl_run, repl_pattern)
+        self.assertNotRegex(repl_run.replace("PASS", "FAIL"), repl_pattern)
         pattern = re.compile(setup[-5], re.M | re.S)
         good = ('[elf] Loaded /tmp/p001.elf as PID 19 at 0x1100000\n'
                 'PASS feature16_asm_fpu\n[PROCESS] PID 19 "/tmp/p001.elf" exiting\n')

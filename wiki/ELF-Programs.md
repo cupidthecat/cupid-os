@@ -225,52 +225,40 @@ Hello from an ELF program!
 
 ### How ELF Programs Run
 
-```
-┌────────────────────┐
-│   ELF Binary       │  (in homefs at /home/hello)
-│   .text @ 0xF00000 │
-│   .data / .bss     │
-└────────┬───────────┘
-         │  exec("/home/hello", "hello")
-         ▼
-┌────────────────────────────────────────────────┐
-│  1. Format Detection                           │
-│     Read first 4 bytes -> 0x7F 'E' 'L' 'F'     │
-├────────────────────────────────────────────────┤
-│  2. Header Validation                          │
-│     ELF32, little-endian, i386, ET_EXEC        │
-├────────────────────────────────────────────────┤
-│  3. Scan PT_LOAD Segments                      │
-│     Calculate vaddr range (min -> max)         │
-├────────────────────────────────────────────────┤
-│  4. Classify Fixed Executable Arena            │
-│     claim the external arena's exclusive lease │
-├────────────────────────────────────────────────┤
-│  5. Load Segments at Virtual Addresses         │
-│     memset(0) entire region, then read each    │
-│     segment directly to its p_vaddr            │
-├────────────────────────────────────────────────┤
-│  6. Create Process                             │
-│     atomically transfer image/lease ownership  │
-│     before publishing the READY process        │
-├────────────────────────────────────────────────┤
-│  7. Schedule                                   │
-│     process_yield() -> new process runs        │
-└────────────────────────────────────────────────┘
+```text
+[exec /home/hello]
+        |
+        v
+[Validate ELF32 and find the arena that fits every PT_LOAD]
+        |
+        v
+[Read segments into a zeroed staging buffer]
+        |
+        v
+[Claim the arena lease and copy the staged image]
+        |
+        v
+[Create the process and transfer its image lease]
+        |
+        v
+[Yield to the scheduler]
 ```
 
 ### Memory Model
 
-Cupid OS uses a **flat 512 MB identity-mapped** address space. The loader places ELF segments at the virtual addresses in their program headers without address translation.
+Cupid OS identity maps 512 MiB. The loader copies each ELF segment to
+the virtual address in its program header. Each end address below is
+exclusive.
 
-```
-Physical / Virtual Memory (512 MB identity-mapped):
-0x00100000 ... kernel image ... below 0x00F00000
-0x00F00000 - 0x01100000  fixed kernel stack
-0x01100000 - 0x01A00000  CupidC JIT/AOT region
-0x01A00000 - 0x01C00000  CupidASM JIT/AOT region
-0x01C00000 - 0x01E00000  exclusive external-ELF arena
-0x20000000                end of identity map
+```text
+Start        End          Use
+0x00100000   0x00F00000   Kernel image limit
+0x00F00000   0x01100000   Fixed kernel stack
+0x01100000   0x01A00000   Saved CupidC ELF
+0x01A00000   0x01C00000   CupidASM JIT and saved ELF
+0x01C00000   0x01E00000   Ordinary external ELF
+0x01E00000   0x02200000   Standalone compiler workers
+0x02200000   0x02B00000   Shell CupidC JIT and REPL
 ```
 
 Ordinary external programs are linked at `0x01C00000`. The whole two-MiB
@@ -761,7 +749,8 @@ Private CupidC AOT output is separate from the CupidLD-linked external program
 path described elsewhere on this page. It places code at virtual address
 `0x01100000` and file offset `0x80`. A program with no data has one executable
 `PT_LOAD`; a program with data adds a writable segment at virtual address
-`0x01200000`. The code offset remains `0x80` in either form.
+`0x01200000`. The code offset remains `0x80` in either form. Saved CupidC
+programs get a 4 MiB stack and can call the REPL while their ELF is loaded.
 
 This AOT path accepts a direct file-scope function-pointer typedef when a free
 function parameter names it. The parameter retains the callback result, fixed
@@ -1072,7 +1061,8 @@ The BSS section (uninitialized global data) is handled implicitly: the loader `m
 | Max program headers | 16 |
 | Max concurrent external ELF images | 1 |
 | Max concurrent processes | 32 |
-| Stack per process | 32 KB (default) |
+| Default process stack | 32 KiB |
+| Saved CupidC program stack | 4 MiB |
 | Total managed memory | 512 MB |
 | Disk filename format | VFS paths, with FAT16 constraints visible under `/disk` |
 

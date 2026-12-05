@@ -2,6 +2,10 @@
 
 ## Shell compiler source and pointer fields
 
+A saved CupidC ELF can call the REPL while it owns its image lease.
+Shell JIT and REPL code use a separate memory region.
+[JIT and saved image regions](../adr/0531-separate-shell-jit-from-saved-cupidc-images.md)
+
 The private JIT and AOT preprocessor handles `#undef` across includes.
 It rejects malformed operands, embedded null bytes and incomplete reads.
 The parser accepts writes through indexed pointer fields such as

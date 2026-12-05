@@ -157,6 +157,9 @@ class KernelElfLoaderContractTests(KernelContractCase):
     def test_former_external_base_inside_the_stack_is_rejected(self):
         self.run_contract("former-external-base")
 
+    def test_saved_elf_cannot_load_into_cupidc_jit_pages(self):
+        self.run_contract("jit-arena")
+
     def test_overlapping_load_segments_are_rejected(self):
         self.run_contract("overlapping-segments")
 
