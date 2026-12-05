@@ -1,5 +1,36 @@
 # Bootstrapping log
 
+## 2026-12-05 — Run the Linux SDK manifest author in CupidBuild
+
+CupidBuild opens the checked i386 author and its request, captures the
+report, and stages it for Python's independent comparison. A failed
+invocation leaves the earlier manifest intact. The Windows path runs the
+native PE author.
+[ADR 0523](../adr/0523-run-the-linux-sdk-manifest-author-in-cupidbuild.md)
+
+The i386 worker tests cover a successful run, a repeat with identical
+output, a failed exit, a diagnostic on standard error and an invalid ELF.
+The focused suite passed 150 tests in WSL and 113 on Windows. The
+active-source audit rejected a changed author command.
+The production author path rebuilt and ran the Linux author with the
+retained stage files and the updated worker. All 85 stage pairs and 22
+artifacts passed. The report matched the Python comparison and has
+SHA-256 `327dece1dd8e52b702aa15b260bd23d0a81dc1d7fbb77291aafc3290b0781e62`.
+
+The Linux worker and the rebuilt Windows PE author both reproduced the
+51,617-byte retained report. The guarded Linux invocation took 62 seconds
+on the 72,398,124-byte request. A direct launch took 6 seconds on the
+same WSL host. The worker freezes and rechecks the request as part of
+staging the manifest.
+
+The fresh WSL image passed all 16 exact artifact size checks. The 384 MiB
+source work disk preserved 1,457 checkout files byte for byte, including
+every tracked C, header, assembly, and linker source outside TempleOS.
+The work disk has SHA-256
+`5f207874e5e5564a4c34ff36e6db298005c7e9d244cf4b4de9c20b6d45ef2cea`.
+The first four-CPU smoke reached the user build and expired during a
+HomeFS flush with a 240-second setup limit.
+
 ## 2026-12-05 — Keep shell preprocessor groups in their source file
 
 Shell CupidC checks that each source file closes its own conditionals.

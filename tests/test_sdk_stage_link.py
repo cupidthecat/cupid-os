@@ -715,7 +715,7 @@ class SdkStageBuildTests(unittest.TestCase):
         for name in (*sorted(DEPENDENCY_OBJECTS), "cupidc.elf", "cupidld.elf"):
             shutil.copyfile(Path(BOOTSTRAP_STAGE) / name, self.stage / name)
 
-    def prepare_author(self, *, windows=False):
+    def prepare_author(self, *, windows=False, source_text=None):
         stage = self.root / "bootstrap/stage-four"
         shutil.copytree(self.stage, stage)
         parser = "contract_parse_internal.o"
@@ -724,11 +724,12 @@ class SdkStageBuildTests(unittest.TestCase):
         output.mkdir(parents=True)
         source = self.root / MANIFEST_AUTHOR_SOURCE
         source.parent.mkdir(parents=True)
-        source.write_text(
-            "int cupid_contract_hex_value(unsigned char value);\n"
-            "int main(void) { return cupid_contract_hex_value('a') + 32; }\n",
-            encoding="ascii",
-        )
+        if source_text is None:
+            source_text = (
+                "int cupid_contract_hex_value(unsigned char value);\n"
+                "int main(void) { return cupid_contract_hex_value('a') + 32; }\n"
+            )
+        source.write_text(source_text, encoding="ascii")
         inputs = [source]
         if windows:
             checkout = Path(__file__).resolve().parents[1]
@@ -820,6 +821,60 @@ class SdkStageBuildTests(unittest.TestCase):
         result = self.run_author_preparation(bundle, digest, "elf32")
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
         self.assertEqual(self.runner.run(elf_path, (), 60).returncode, 42)
+
+    def test_manifest_author_runs_with_a_frozen_request_and_preserves_the_last_report(self):
+        source = r'''
+            typedef struct fixture_file FILE;
+            extern FILE *fopen(const char *, const char *);
+            extern unsigned int fread(void *, unsigned int, unsigned int, FILE *);
+            extern int fclose(FILE *);
+            extern int puts(const char *);
+            extern int fputs(const char *, FILE *);
+            extern FILE *stderr;
+            int main(int argc, char **argv) {
+                if (argc != 3 || argv[1][0] != 'a') return 1;
+                FILE *request = fopen(argv[2], "rb");
+                if (!request) return 2;
+                char input;
+                unsigned int count = fread(&input, 1, 1, request);
+                if (fclose(request) || count != 1) return 3;
+                if (input == 'N') return 4;
+                if (input == 'E') fputs("rejected request\n", stderr);
+                return puts("{\"status\":\"pass\"}") < 0;
+            }
+        '''
+        _, output, bundle, digest = self.prepare_author(source_text=source)
+        prepared = self.run_author_preparation(bundle, digest, "elf32")
+        self.assertEqual((prepared.returncode, prepared.stdout, prepared.stderr), (0, "", ""))
+        request = self.root / "toolchain-manifest-author-request.bin"
+        publication = self.root / "publication"
+        publication.mkdir()
+        manifest = publication / "manifest.json"
+
+        request.write_bytes(b"P")
+        result = self.runner.run(self.worker, ("run-author", self.root), 60)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual(manifest.read_bytes(), b'{"status":"pass"}\n')
+        receipt = (manifest.read_bytes(), manifest.stat().st_mtime_ns)
+
+        result = self.runner.run(self.worker, ("run-author", self.root), 60)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual((manifest.read_bytes(), manifest.stat().st_mtime_ns), receipt)
+
+        for value in (b"N", b"E"):
+            with self.subTest(request=value):
+                request.write_bytes(value)
+                result = self.runner.run(self.worker, ("run-author", self.root), 60)
+                self.assertEqual((result.returncode, result.stdout), (1, ""))
+                self.assertIn("SDK manifest author:", result.stderr)
+                self.assertEqual((manifest.read_bytes(), manifest.stat().st_mtime_ns), receipt)
+
+        (output / "toolchain-manifest-author.elf").write_bytes(b"not an ELF")
+        result = self.runner.run(self.worker, ("run-author", self.root), 60)
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("invalid staged i386 author executable", result.stderr)
+        self.assertEqual((manifest.read_bytes(), manifest.stat().st_mtime_ns), receipt)
+        self.assertEqual(list(publication.iterdir()), [manifest])
 
     def make_bundle(self, *, omit=None, runtime_source=None):
         shared = "kernel/lang/as_elf.cc"

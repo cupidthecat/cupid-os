@@ -21,9 +21,9 @@ CupidBuild.
 CupidBuild bundles the sources, builds both contract generations and checks
 the stage-four i386 runtime. It builds the manifest author and captures
 the staged artifacts, source digests, and both generations for the
-author to check before CupidBuild installs the SDK.
-Python coordinates the hosted build and checks the fixed-point evidence
-independently.
+author to check. On Linux, CupidBuild runs the author and stages its
+manifest. Python checks the fixed-point evidence independently before
+CupidBuild installs the SDK.
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 
 The [toolchain reference](Cupid-Toolchain-Reference) shows how to compile,

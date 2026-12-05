@@ -14,8 +14,9 @@ SDK stage two and each later generation uses its predecessor's CupidBuild.
 CupidBuild bundles the sources, builds both contract generations and checks
 the stage-four i386 runtime. It builds the manifest author and captures
 the staged artifacts, source digests, and both generations for the
-author to check. CupidBuild installs the verified SDK. Python still
-coordinates the hosted build and independently compares the fixed-point evidence.
+author to check. On Linux, CupidBuild runs the author and stages its
+manifest. CupidBuild installs the verified SDK. Python coordinates
+the hosted build and independently compares the fixed-point evidence.
 The Linux and Windows seeds come from the same 144-file source snapshot.
 Cold builds on both hosts matched the kernel and user programs. Ubuntu 24.04
 also reproduced the disk and passed the four-CPU shell and ISO checks.

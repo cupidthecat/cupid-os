@@ -1817,6 +1817,14 @@ def _checked_manifest_author_bytes(
     )
     try:
         require_live_seed_inputs(seed)
+        if stage_worker is not None and not _is_windows_host():
+            _run_clean(
+                ToolRunner(workspace), stage_worker, ("run-author", workspace),
+                "CupidBuild for the SDK manifest author invocation", 420,
+            )
+            require_live_seed_inputs(seed)
+            _require_inputs_unchanged(source_root, inputs)
+            return (workspace / "publication" / "manifest.json").read_bytes()
         result = ToolRunner(source_root).run(
             executable, ("author", request_path), 360
         )
@@ -2768,7 +2776,11 @@ def build_contracts(
             )
         _require_inputs_unchanged(root, snapshot)
         report_path = publication / "manifest.json"
-        report_path.write_bytes(authored_report)
+        if worker is not None and not _is_windows_host():
+            if report_path.read_bytes() != authored_report:
+                raise ContractError("staged SDK manifest changed after author verification")
+        else:
+            report_path.write_bytes(authored_report)
         _require_behavior_publication_tools(report, behavior_request)
         _require_behavior_request_live(behavior_request)
         if include_sdk_verifier and behavior_request is not None:

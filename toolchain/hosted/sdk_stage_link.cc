@@ -16,6 +16,7 @@
 #define SDK_AUTHOR_PATH_BYTES 128u
 #define SDK_AUTHOR_PLAN_BYTES 1048576u
 #define SDK_AUTHOR_REQUEST_BYTES 268435456u
+#define SDK_AUTHOR_REPORT_BYTES 1048576u
 #define SDK_AUTHOR_OBSERVATIONS 256u
 #define SDK_AUTHOR_OBSERVATION_LANES 3u
 #define SDK_AUTHOR_OBSERVATION_LIMIT (SDK_AUTHOR_OBSERVATIONS * SDK_AUTHOR_OBSERVATION_LANES)
@@ -720,6 +721,73 @@ done:
 }
 
 #if !defined(_WIN32)
+static int sdk_run_author(const char *root) {
+    char executable[SDK_PATH_BYTES];
+    char request[SDK_PATH_BYTES];
+    cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_snapshot_t output;
+    cupidbuild_host_snapshot_t candidate;
+    const char *tool;
+    const char *arguments[3] = {"author", NULL, NULL};
+    const char *error = NULL;
+    unsigned char *bytes = NULL;
+    size_t size = 0u;
+    size_t offset;
+    int changed;
+    int ok = 0;
+    if (!sdk_path(executable, sizeof(executable), root,
+                  "source/manifest-author-build/toolchain-manifest-author.elf") ||
+        !sdk_path(request, sizeof(request), root, "toolchain-manifest-author-request.bin") ||
+        !cupidbuild_host_publication_transaction_open_bounded(
+            root, "publication/manifest.json", SDK_AUTHOR_REPORT_BYTES, &transaction) ||
+        !cupidbuild_host_freeze_input(transaction, executable, "author.elf", &tool, NULL) ||
+        !cupidbuild_host_freeze_input_bounded(transaction, request, "author.request",
+                                              SDK_AUTHOR_REQUEST_BYTES, &arguments[1], NULL)) {
+        goto done;
+    }
+    bytes = cupidbuild_host_read_frozen_input(transaction, tool, SDK_IMAGE_BYTES, &size);
+    if (!cupidbuild_validate_seed_image_bytes(bytes, size, CUPIDBUILD_SEED_ELF32, 0u, 1, 0)) {
+        error = "invalid staged i386 author executable";
+        goto done;
+    }
+    free(bytes);
+    bytes = NULL;
+    if (!cupidbuild_host_make_input_executable(transaction, tool) ||
+        cupidbuild_host_run_to_private_output(transaction, tool, arguments, SDK_LINK_TIMEOUT) != 0 ||
+        !cupidbuild_host_capture_private_output(transaction, &output, NULL)) {
+        goto done;
+    }
+    if (output.size == 0u || output.size > SDK_AUTHOR_REPORT_BYTES) {
+        error = "author output is empty or exceeds the report capacity";
+        goto done;
+    }
+    size = (size_t)output.size;
+    if (!cupidbuild_host_capture_private_output(transaction, NULL, &bytes) ||
+        !cupidbuild_host_candidate_store_open(transaction, size)) {
+        goto done;
+    }
+    for (offset = 0u; offset < size;) {
+        size_t block = size - offset > 65536u ? 65536u : size - offset;
+        if (!cupidbuild_host_candidate_store_write(transaction, offset, bytes + offset, block)) {
+            goto done;
+        }
+        offset += block;
+    }
+    ok = cupidbuild_host_candidate_store_finish(transaction, &candidate) &&
+         cupidbuild_host_require_private_output(transaction, &output) &&
+         cupidbuild_host_publish_if_changed(transaction, &changed);
+done:
+    free(bytes);
+    if (!ok) {
+        fprintf(stderr, "SDK manifest author: %s\n",
+                error != NULL ? error : cupidbuild_host_error(transaction));
+    }
+    if (!cupidbuild_host_transaction_close(transaction)) {
+        ok = 0;
+    }
+    return ok;
+}
+
 static int sdk_check_runtime(const char *root, const char *contracts, const char *expected_digest,
                              unsigned char checked_digest[32]) {
     static const char expected_stdout[] = "printf-ok 7\nputs-ok\nfputs-ok\nruntime-ok\n";
@@ -1392,6 +1460,11 @@ int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "stage-publication") == 0) {
         return sdk_stage_publication(argv[2]) ? 0 : 1;
     }
+#if !defined(_WIN32)
+    if (argc == 3 && strcmp(argv[1], "run-author") == 0) {
+        return sdk_run_author(argv[2]) ? 0 : 1;
+    }
+#endif
     if (argc == 5 && strcmp(argv[1], "runtime") == 0) {
         if (!sdk_relative_path_valid(argv[3])) {
             fprintf(stderr, "SDK runtime check: invalid relative stage directory\n");
@@ -1418,7 +1491,8 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: sdk-stage-link build-cohort ROOT BUNDLE SHA256 WORKERS\n"
                         "       sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n"
                         "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 elf32\n"
-                        "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 pe32 STARTUP-SHA256 WORKERS\n");
+                        "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 pe32 STARTUP-SHA256 WORKERS\n"
+                        "       sdk-stage-link run-author ROOT\n");
 #endif
         fprintf(stderr, "usage: sdk-stage-link ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY ROLE\n"
                         "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n"

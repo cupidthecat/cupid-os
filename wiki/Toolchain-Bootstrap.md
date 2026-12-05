@@ -9,9 +9,10 @@ rebuild. Each generation uses the preceding generation's tools. One
 CupidBuild worker builds both contract generations and checks the stage-four
 i386 runtime. CupidBuild builds the manifest author and captures the
 staged artifacts, source digests, and both generations for the author
-to check. CupidBuild installs the verified SDK.
+to check. Linux CupidBuild also runs the author and stages its manifest.
 Python starts the hosted build and checks the fixed-point evidence
-independently. GCC and NASM are optional comparison tools.
+independently before CupidBuild installs the SDK. GCC and NASM are
+optional comparison tools.
 See [CupidBuild](CupidBuild) for normal build commands and
 [Getting Started](Getting-Started) for host setup.
 

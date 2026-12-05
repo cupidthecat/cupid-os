@@ -13697,6 +13697,19 @@ return tuple(
             publisher_protocol_errors.append(
                 "the current SDK author request must capture stage pairs and file observations through CupidBuild"
             )
+        native_author_invocations = [
+            node for node in ast.walk(author)
+            if isinstance(node, ast.If)
+            and ast.unparse(node.test) == "stage_worker is not None and (not _is_windows_host())"
+            and not _ast_node_is_statically_dead(node, author, author_parents)
+        ]
+        if len(native_author_invocations) != 1 or [
+            [ast.unparse(argument) for argument in call.args[:3]]
+            for call in author_protocol_calls(native_author_invocations[0].body, "_run_clean")
+        ] != [["ToolRunner(workspace)", "stage_worker", "('run-author', workspace)"]]:
+            publisher_protocol_errors.append(
+                "the current Linux SDK must run the manifest author through CupidBuild"
+            )
         tool_fixed_point_assignments = [
             node
             for node in ast.walk(build_function)
@@ -14018,6 +14031,7 @@ return tuple(
         "sdk_contract_generation_owner": "CupidBuild",
         "sdk_publication_staging_owner": "CupidBuild",
         "sdk_author_request_owner": "CupidBuild",
+        "sdk_linux_author_execution_owner": "CupidBuild",
         "source_head_capabilities": [
             "cupid.cupidbuild_native_user_abi",
             "cupid.cupidbuild_checked_cupidc_runner",

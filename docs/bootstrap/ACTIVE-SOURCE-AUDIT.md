@@ -57,7 +57,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_util` | 2 | 692 |
 | `project_source` | 1 | 5 |
 | `toolchain_contract` | 25 | 138580 |
-| `toolchain_core` | 131 | 121878 |
+| `toolchain_core` | 131 | 121952 |
 | `toolchain_host_adapter` | 2 | 255 |
 | `toolchain_kernel_adapter` | 2 | 579 |
 | `user_program` | 3 | 139 |
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1679 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98316 |
+| `c.control` | 12 | 98335 |
 | `c.declaration` | 1 | 35 |
 | `c.declarator` | 4 | 3921 |
-| `c.expression` | 2 | 6914 |
+| `c.expression` | 2 | 6916 |
 | `c.extension` | 20 | 433 |
 | `c.initializer` | 1 | 664 |
-| `c.preprocessor` | 18 | 9072 |
-| `c.qualifier` | 2 | 19558 |
-| `c.storage` | 4 | 11666 |
-| `c.type` | 15 | 65954 |
+| `c.preprocessor` | 18 | 9075 |
+| `c.qualifier` | 2 | 19562 |
+| `c.storage` | 4 | 11667 |
+| `c.type` | 15 | 65965 |
 | `cupid_c.declaration` | 1 | 3 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -300,7 +300,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | --- | --- | --- |
 | `assembly_source_ownership` | `pass` | 40 active assembly sources; 40 CupidASM-owned; 12 Toolchain startup; 0 other-owned; 0 ownerless; 0 explicit host-only classifications |
 | `bootstrap_artifact_coverage` | `pass` | 434 linked objects; 441 declared artifacts; 0 missing |
-| `c_preprocessor_conditionals` | `pass` | 550 conditional expressions (521 #if, 29 #elif); 68 normalized expressions; 71 directive/expression pairs |
+| `c_preprocessor_conditionals` | `pass` | 551 conditional expressions (522 #if, 29 #elif); 68 normalized expressions; 71 directive/expression pairs |
 | `c_preprocessor_cupid_exe` | `pass` | 1 Cupid #exe blocks (1 #, 0 %:); max conditional depth 0 |
 | `c_preprocessor_include_operands` | `pass` | 2727 C include operands (2376 quoted, 351 angle, 0 pp-token); 797 source files; max conditional depth 2 |
 | `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 797 source files; max conditional depth 0 |
