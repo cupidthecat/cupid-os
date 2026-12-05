@@ -165,8 +165,11 @@ class GuestCupidCorpusTests(unittest.TestCase):
         setup = cupid_corpus.jit_extension_commands(sources)
         self.assertEqual(setup[1::4], [f"cc {source}" for source in sources])
         with self.assertRaisesRegex(ValueError, "feature8_reg_noreg.cc"):
-            cupid_corpus.jit_extension_commands(sources[:-1])
-        top_level, _, _, allocation, _ = (re.compile(pattern, re.M | re.S) for pattern in setup[3::4])
+            cupid_corpus.jit_extension_commands(tuple(source for source in sources if "reg_noreg" not in source))
+        patterns = {source: re.compile(pattern, re.M | re.S)
+                    for source, pattern in zip(sources, setup[3::4], strict=True)}
+        top_level = patterns["/bin/feature2_top_level.cc"]
+        allocation = patterns["/bin/feature7_new_del.cc"]
         begin = f"[cupidc] JIT compile: {sources[0]}\n"
         end = "[cupidc] JIT execution complete\n"
         answer = "[print_int] num=42 (hex)\n"
@@ -179,6 +182,19 @@ class GuestCupidCorpusTests(unittest.TestCase):
             self.assertNotRegex(failure, pattern)
             self.assertRegex(success, pattern)
             self.assertRegex(success.replace("\n", "\r\n"), pattern)
+
+    def test_aot_extension_commands_require_the_saved_demo_result_and_exit(self):
+        sources = ("/bin/browser.cc", "/bin/feature16_asm_fpu.cc", "/bin/feature12_float.cc")
+        setup = cupid_corpus.aot_extension_commands(sources)
+        self.assertEqual(setup[1::4], ["exec /tmp/p002.elf", "exec /tmp/p001.elf"])
+        with self.assertRaisesRegex(ValueError, "feature12_float.cc"):
+            cupid_corpus.aot_extension_commands(sources[:-1])
+        pattern = re.compile(setup[-1], re.M | re.S)
+        good = ('[elf] Loaded /tmp/p001.elf as PID 19 at 0x1100000\n'
+                'PASS feature16_asm_fpu\n[PROCESS] PID 19 "/tmp/p001.elf" exiting\n')
+        self.assertRegex(good, pattern)
+        self.assertNotRegex(good.replace("PASS", "FAIL"), pattern)
+        self.assertNotRegex(good.replace("PID 19 \"", "PID 99 \""), pattern)
 
     def test_expected_browser_fragments_follow_nested_includes(self):
         with tempfile.TemporaryDirectory() as directory:

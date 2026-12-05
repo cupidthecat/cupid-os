@@ -1,5 +1,53 @@
 # Bootstrapping log
 
+## 2026-12-05 — Keep shell preprocessor groups in their source file
+
+Shell CupidC checks that each source file closes its own conditionals.
+A header can still use and define shared macros. Both modes reject
+missing or repeated parts of a conditional and diagnose malformed or
+overlong include paths. Empty headers compile. The once-file table
+is read only up to the number of paths stored by the current compilation.
+[ADR 0521](../adr/0521-keep-shell-compiler-conditionals-in-one-file.md)
+
+The new tests reproduced a header switching its caller's branch and a
+caller closing its header's group. They also caught malformed directives,
+rejected empty headers and truncated include paths. The 12 preprocessor
+tests passed on Windows and WSL. The two hosts produced the same
+309,248-byte compiler object and passed all 385 private ABI tests on each
+host.
+
+A four-CPU guest rejected the bad include in JIT and AOT. The valid source
+printed 42 in both modes. AOT saved the valid program and the loader ran
+it to exit. The rejected compile published no ELF.
+
+The four-CPU corpus check passed all 107 AOT programs. Notepad included
+the CupidDoc fragment, and Browser included its 24 fragments. Six JIT
+demos passed. The runtime gate also loaded the saved floating-point and
+inline assembly demos, required their PASS lines, and tracked each exit
+by PID. Both file moves preserved the expected bytes.
+
+The WSL kernel build ran with the usual host compiler, assembler, linker
+and inspection commands set to fail. The first build hit the older exact
+size expectations. The final policy pins the measured 9,536,584-byte raw
+kernel, 9,769,416-byte final ELF and 9,634,248-byte pass-one ELF. All 16
+artifact checks and the active-source audit passed.
+
+The 200 MiB release with the checked ISO and Freedoom WAD has SHA-256
+`72206eca48aaba27b654b5643e978d7d5d9e6cdef3a9c7a61b93f1f5df798af2`.
+Its four-CPU QEMU guest ran all 7,117 Freedoom demo ticks and returned to
+Terminal.
+Windows and WSL built byte-identical objects and executables for `cat`,
+`hello` and `ls`. A concurrent WSL user build failed its retained input
+check. Running it after the image build completed passed.
+
+The 384 MiB work disk preserved all 1,457 checked source files byte for
+byte. Its SHA-256 is
+`8fb11c2d4b3fa7cc48bd54d42275d3825bc505fe12356e6f89b21585921edc29`.
+It booted on four CPUs, built the three examples from the installed
+sources, and ran `hello.elf` to exit. Creating the output directory and
+publishing the six build products wrote seven HomeFS snapshots totaling
+255,593,516 bytes of file payload.
+
 ## 2026-12-05 — Replay a cold SDK manifest on both hosts
 
 The cold WSL `make -C toolchain all` verified the 85 stage pairs and

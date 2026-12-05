@@ -21,6 +21,11 @@ JIT_EXTENSION_RESULTS = (
     ("/bin/feature6_exe.cc", r"\[print_int\] num=42 "),
     ("/bin/feature7_new_del.cc", r"^feature7_new_del: PASS\r?$"),
     ("/bin/feature8_reg_noreg.cc", r"\[print_int\] num=42 "),
+    ("/bin/feature16_asm_fpu.cc", r"^PASS feature16_asm_fpu\r?$"),
+)
+AOT_EXTENSION_RESULTS = (
+    ("/bin/feature12_float.cc", r"^PASS feature12_float\r?$"),
+    ("/bin/feature16_asm_fpu.cc", r"^PASS feature16_asm_fpu\r?$"),
 )
 MOVE_FIXTURE = b"move contents\n"
 MOVE_SETUP = """mkdir /tmp/from
@@ -166,11 +171,25 @@ def jit_extension_commands(sources: tuple[str, ...]) -> list[str]:
     return setup
 
 
+def aot_extension_commands(sources: tuple[str, ...]) -> list[str]:
+    setup = []
+    for source, result in AOT_EXTENSION_RESULTS:
+        if source not in sources:
+            raise ValueError(f"CupidC corpus is missing the AOT demo {source}")
+        output = f"/tmp/p{sources.index(source):03}.elf"
+        path = re.escape(output)
+        setup.extend(("--setup-command", f"exec {output}", "--setup-success-pattern",
+                      rf"\[elf\] Loaded {path} as PID (?P<pid>[1-9][0-9]*).*?{result}.*?"
+                      rf'\[PROCESS\] PID (?P=pid) "{path}" exiting'))
+    return setup
+
+
 def check(scratch: Path, root: Path, qemu: str, timeout: float, log: Path) -> None:
     sources = embedded_sources(root)
     fragments = browser_fragment_count(root)
     stages, setup = write_batches(scratch, sources)
     setup.extend(jit_extension_commands(sources))
+    setup.extend(aot_extension_commands(sources))
     verifier = scratch / "check.cc"
     verifier.write_text(verifier_source(len(sources)), encoding="ascii", newline="\n")
     move = scratch / "move.cup"
@@ -194,6 +213,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, log: Path) -> No
     verify_transcript(log.read_text(encoding="utf-8", errors="replace"), sources)
     print(f"CupidC compiled {len(sources)} embedded programs, the Notepad fragment and {fragments} browser fragments.")
     print(f"The JIT passed {len(JIT_EXTENSION_RESULTS)} embedded language demos.")
+    print(f"The loader ran {len(AOT_EXTENSION_RESULTS)} embedded AOT language demos.")
     print("JIT and AOT mv preserved the file contents across both moves.")
 
 

@@ -16,13 +16,13 @@ Verified against source on: 2026-09-27
 
 >h2 Rebuild the tools on the source work disk
 The source work disk keeps the editable checkout in /home/project. In
-Terminal, run these commands to compile and link the five guest tools.
+Terminal, run these commands to build the six guest tools.
 
   cd /home/project/bootstrap/guest/selfhost
   exec /disk/b
 
-The build directory holds cupidc.elf, cupidasm.elf, cupidld.elf,
-cupidobj.elf and cupidbuild.elf. CupidASM includes the CupidDis checks.
+The build directory holds cupidc.elf, cupidasm.elf, cupiddis.elf,
+cupidld.elf, cupidobj.elf and cupidbuild.elf.
 Wait for CupidBuild to finish before starting the new worker.
 
   cd /home/project/user

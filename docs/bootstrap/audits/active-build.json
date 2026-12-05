@@ -57998,7 +57998,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46111
+      "occurrences": 46115
     },
     {
       "category": "control",
@@ -58431,7 +58431,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28597
+      "occurrences": 28605
     },
     {
       "category": "control",
@@ -58872,7 +58872,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3132
+      "occurrences": 3130
     },
     {
       "category": "declaration",
@@ -63057,7 +63057,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19257
+      "occurrences": 19260
     },
     {
       "category": "qualifier",
@@ -63664,7 +63664,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10820
+      "occurrences": 10821
     },
     {
       "category": "type",
@@ -64191,7 +64191,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12917
+      "occurrences": 12920
     },
     {
       "category": "type",
@@ -65059,7 +65059,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26776
+      "occurrences": 26775
     },
     {
       "category": "type",
@@ -66906,7 +66906,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15962
+      "occurrences": 15961
     },
     {
       "category": "declaration",
@@ -67845,7 +67845,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "bb8d2db63389d045aa245b9e565f3d8b7a5256b1ebfbe333bb1ebca6f9ae4a99",
+    "active_source_digest": "d7c9845576f328b4fbc67fe87baf9accdc0ee6f64345e152cdd9905683477e5d",
     "control_files": [
       {
         "path": "Makefile",
@@ -88868,12 +88868,12 @@
         "kernel/util/calendar.h"
       ],
       "language": "cupid_c",
-      "lines": 4262,
+      "lines": 4264,
       "origin": "tracked",
       "path": "kernel/lang/cupidc.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a30b9b38b19e98abbd3a924327e8d876934ff4d66d69315ff982bebf0c22efc2"
+      "sha256": "3d600edb40219b54702a9a73cac36c8de2b40c91e8d714f51bea7cb8d9878540"
     },
     {
       "build_owners": [

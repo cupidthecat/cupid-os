@@ -1128,7 +1128,7 @@ after the new file has been written and synced.
 
 ## Publish the next source work disk inside Cupid OS
 
-Build the five tools in `/home/project/bootstrap/guest/selfhost` and the
+Build the six tools in `/home/project/bootstrap/guest/selfhost` and the
 kernel in `/home/project` first. Save your edits. Then run these commands
 in Terminal.
 
@@ -1175,7 +1175,7 @@ python3 bootstrap/guest/check_guest_checkout.py --source-disk build/guest-engine
 ```
 
 To test a full rebuild, start from a freshly prepared work disk. This
-check copies it, builds the five tools with the seed and runs the new
+check copies it, builds the six tools with the seed and runs the new
 CupidBuild for the kernel, release, archiver and next work disk. Each
 phase boots the same working copy. The check exports the published work
 disk, compares every byte with the starting disk, then boots it and runs

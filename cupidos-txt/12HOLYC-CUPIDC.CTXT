@@ -752,6 +752,9 @@ In AOT mode, the compiler skips the block and prints a warning.
 Code after the closing brace still compiles, even on the same line.
 The opening and closing braces must be in the same file.
 
+Each #ifdef or #ifndef also ends in the file where it starts.
+A header can read and define macros shared with the rest of the program.
+
 Demo: bin/feature6_exe.cc
 [Run feature6_exe](shell:feature6_exe)
 >endtree

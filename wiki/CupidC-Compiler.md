@@ -1518,39 +1518,34 @@ Common ANSI codes:
 
 ### Pipeline
 
-The private in-kernel compiler preprocesses one translation unit, then lexes, parses, and emits x86 machine code in a direct pass. It does not build an AST or a separate IR.
+The shell compiler emits i386 machine code as it parses a translation unit.
 
-```
-Source (.cc)
-    │
-    ▼
-┌─────────────────┐
-│  Lexer           │  cupidc_lex.cc
-│  (Tokenization)  │  Keywords, identifiers, literals, operators
-└────────┬────────┘
-         │ token stream
-         ▼
-┌─────────────────┐
-│  Parser +        │  cupidc_parse.cc
-│  Code Generator  │  Recursive descent -> x86 machine code
-└────────┬────────┘
-         │ raw bytes
-         ▼
-┌─────────────────┐
-│  JIT: Execute    │  cupidc.cc - copy to memory, jump to main()
-│  AOT: Write ELF  │  cupidc_elf.cc - emit ELF32 binary to disk
-└─────────────────┘
+```text
+[Source .cc]
+     |
+     v
+[Expand includes and directives]        cupidc.cc
+     |
+     v
+[Tokenize]                              cupidc_lex.cc
+     |
+     v
+[Parse and emit i386 machine code]      cupidc_parse.cc
+     |
+     +--> [JIT runs from memory]        cupidc.cc
+     |
+     +--> [AOT saves an ELF32 file]     cupidc_elf.cc
 ```
 
 ### Source Files
 
-| File | Lines | Role |
-|------|-------|------|
-| `cupidc.h` | 487 | Tokens, types, limits, compiler state, and public API |
-| `cupidc.cc` | 4,147 | JIT/AOT driver, preprocessor, kernel bindings, and state setup |
-| `cupidc_lex.cc` | 1,325 | Lexer for keywords, literals, operators, and delimiters |
-| `cupidc_parse.cc` | 9,658 | Recursive-descent parser and direct x86/SSE code generator |
-| `cupidc_elf.cc` | 147 | Fixed-address ELF32 executable writer for AOT mode |
+| File | Role |
+|------|------|
+| `cupidc.h` | Tokens, types, limits, compiler state, and public API |
+| `cupidc.cc` | JIT/AOT driver, preprocessor, kernel bindings, and state setup |
+| `cupidc_lex.cc` | Lexer for keywords, literals, operators, and delimiters |
+| `cupidc_parse.cc` | Recursive-descent parser and direct x86/SSE code generator |
+| `cupidc_elf.cc` | Fixed-address ELF32 executable writer for AOT mode |
 
 ### Lexer
 
@@ -1728,6 +1723,11 @@ In shell CupidC, a `#exe` block runs once before JIT entry. AOT skips the
 block and warns once. Both modes compile code after the closing brace,
 including on the same line. An open block at the end of a source file or
 header is a preprocessing error.
+
+Start and end each `#ifdef` or `#ifndef` in the same file. An included
+header can use macros from its caller and define macros for later lines.
+Each conditional group allows one `#else`. Write one quoted path after
+`#include`. An empty header is valid.
 
 ## Limitations
 
