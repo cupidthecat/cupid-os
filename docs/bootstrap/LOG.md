@@ -1,5 +1,27 @@
 # Bootstrapping log
 
+## 2026-12-05 — Select Cupid mode from guest compiler jobs
+
+The standalone compiler, ISO bundles and CupidBuild compile lists now
+accept a `cupid` profile line. It selects the shared Cupid language for
+preprocessing and parsing. A duplicate or a combination with `doom`
+fails before the job writes an object.
+[ADR 0519](../adr/0519-select-cupid-language-mode-in-guest-compiler-jobs.md)
+
+`make -C bootstrap/guest check-guest-compiler` matched a wide-integer
+object from the hosted compiler. C11 rejected the Cupid type spellings.
+The duplicate and both conflict orders preserved the prior object, and
+a valid retry matched it again. Windows and WSL built the same guest
+compiler. A four-CPU Cupid OS run wrote the 536-byte object and preserved
+it through a conflicting job. An i386 assembly caller checked both words
+of the `U64` function result and both words of the signed data constant.
+
+The refreshed work disk matched all 1,457 checkout inventory files. A
+four-CPU Windows QEMU run used its CupidBuild compile list to reproduce
+the same 536 bytes. The disk has SHA-256
+`2ae33dce90fdb02ea51b9cdedbe14e50e0b65dff79df980e2364a7c64c2096c1`.
+Full-width integer execution in the shell JIT remains open.
+
 ## 2026-12-05 — Run embedded CupidC demos in the corpus check
 
 The four-CPU corpus check now runs the top-level, class, `#exe`,

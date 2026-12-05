@@ -201,7 +201,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap/guest/cupidc_bundle.h` | `c_header` | `not_reached` | 16 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidc_engine.cc` | `cupid_c` | `not_reached` | 35 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidc_engine.h` | `c_header` | `not_reached` | 27 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidc_guest.cc` | `cupid_c` | `not_reached` | 244 | not reachable from the supported Make target or include closure |
+| `bootstrap/guest/cupidc_guest.cc` | `cupid_c` | `not_reached` | 251 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidc_guest_linux_contract.cc` | `cupid_c` | `host_fixture` | 280 | Linux syscall fixture for the opt-in toolchain workers |
 | `bootstrap/guest/cupiddis_guest.cc` | `cupid_c` | `not_reached` | 103 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupiddisk_guest.cc` | `cupid_c` | `not_reached` | 244 | not reachable from the supported Make target or include closure |

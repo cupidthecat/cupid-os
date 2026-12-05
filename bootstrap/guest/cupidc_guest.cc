@@ -15,7 +15,7 @@
 #define FORCED_INCLUDE_LIMIT 16u
 #define MACRO_LIMIT 64u
 /* Allow both the name and replacement of every definition to reach their limit. */
-#define JOB_BYTES (CUPID_GUEST_PATH_JOB_BYTES + sizeof("doom\n") - 1u + \
+#define JOB_BYTES (CUPID_GUEST_PATH_JOB_BYTES + sizeof("cupid\n") - 1u + \
                    (INCLUDE_ROOT_LIMIT + FORCED_INCLUDE_LIMIT) * (VFS_MAX_PATH + 8u) + \
                    MACRO_LIMIT * (2u * VFS_MAX_PATH + 8u) + sizeof("bundle\n"))
 #define COMPILE_LIST_BYTES (JOB_BYTES + CUPID_GUEST_OBJECT_LIST_BYTES + VFS_MAX_PATH + sizeof("root "))
@@ -33,10 +33,16 @@ static int read_option(char *line, ctool_c_engine_request_t *request,
     pp->forced_includes = options->forced;
     pp->macro_actions = options->macros;
     if (strcmp(line, "doom") == 0) {
-        if (request->parser.implicit_function_declarations)
+        if (request->parser.implicit_function_declarations || pp->mode == CTOOL_C_PP_MODE_CUPID)
             return 0;
         request->parser.implicit_function_declarations = CTOOL_TRUE;
         request->parser.compatibility_pointer_conversions = CTOOL_TRUE;
+        return 1;
+    }
+    if (strcmp(line, "cupid") == 0) {
+        if (pp->mode == CTOOL_C_PP_MODE_CUPID || request->parser.implicit_function_declarations)
+            return 0;
+        pp->mode = CTOOL_C_PP_MODE_CUPID;
         return 1;
     }
 
@@ -150,7 +156,8 @@ static ctool_status_t compile_request(cupid_syscall_table_t *sys, const ctool_c_
     };
     request.config = cupid_guest_job_config(&io);
     request.config.limits.arena_bytes = JOB_ARENA_BYTES;
-    request.preprocessor.mode = CTOOL_C_PP_MODE_C11;
+    if (request.preprocessor.mode == 0)
+        request.preprocessor.mode = CTOOL_C_PP_MODE_C11;
     request.preprocessor.gnu_extensions = CTOOL_TRUE;
     if (!request.preprocessor.include_roots) {
         request.preprocessor.include_roots = roots;

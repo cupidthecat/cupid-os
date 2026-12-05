@@ -20,6 +20,10 @@ the source path without its `.cc` suffix. For a full kernel or toolchain
 rebuild, use the CupidBuild job in the source checkout.
 [Build inside Cupid OS](Toolchain-Bootstrap)
 
+For a standalone compiler job or a CupidBuild compile list, put `cupid`
+on its own profile line to use shared Cupid types such as `U64` and `I64`.
+Select either `cupid` or `doom` for each job. Ordinary jobs use C11.
+
 The [language reference](#language-reference), [kernel bindings](#kernel-bindings)
 and [shell examples](#examples) cover the interactive compiler.
 

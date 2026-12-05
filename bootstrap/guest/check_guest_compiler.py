@@ -140,6 +140,27 @@ with tempfile.TemporaryDirectory(dir=build, prefix="guest-driver-") as temporary
         assert selected.read_bytes() == expected and not pending.exists()
     print("Guest compiler matched the checked profile and preserved output on six rejections.")
 
+    (src / "wide.cc").write_bytes(
+        b"U64 cupid_wide(U64 value) { return value + 0x100000000ULL; }\n"
+        b"const I64 cupid_marker = -0x100000001LL;\n"
+    )
+    subprocess.run([*checked, "cupidc", "--", "--root", src, "--gnu", "--cupid",
+                    "--freestanding", "-c", "/wide.cc", "-o", "/wide.o"],
+                   check=True, timeout=180)
+    wide_job = b"/wide.cc\n/home/wide.o\n"
+    check(wide_job + b"cupid\n", b"wrote /home/wide.o")
+    wide = home / "wide.o"
+    wide_reference = (src / "wide.o").read_bytes()
+    assert wide.read_bytes() == wide_reference and struct.pack("<q", -0x100000001) in wide_reference
+    check(wide_job, b"compilation failed")
+    assert wide.read_bytes() == wide_reference and not pending.exists()
+    for invalid_profile in (b"cupid\ncupid\n", b"cupid\ndoom\n", b"doom\ncupid\n"):
+        check(wide_job + invalid_profile, b"invalid request file")
+        assert wide.read_bytes() == wide_reference and not pending.exists()
+    check(wide_job + b"cupid\n", b"wrote /home/wide.o")
+    assert wide.read_bytes() == wide_reference and not pending.exists()
+    print("Guest Cupid mode matched checked wide values and preserved the preceding object on rejection.")
+
     definitions = b"".join(
         f"define FLAG_{index:02}{'A' * 503}={'B' * 511}\n".encode("ascii")
         for index in range(64)
