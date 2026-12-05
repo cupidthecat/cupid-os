@@ -1,5 +1,37 @@
 # Bootstrapping log
 
+## 2026-12-05 — Pass C records through i386 variadics
+
+CupidC passes supported structures and unions through an ellipsis and
+through calls without a prototype. GNU C mode retrieves them with
+`va_arg`. The caller clears any padding added by the rounded stack slot.
+The callee copies the record and advances the cursor by that slot size.
+The existing restrictions on alignment and volatile or atomic members
+still apply.
+[ADR 0526](../adr/0526-pass-records-through-i386-variadics.md)
+
+The new probe first reproduced the diagnostic for a structure in `va_arg`.
+The final fixture checks direct, indirect and unprototyped calls, a
+hidden record result and cursor movement across a three-byte structure,
+an integer and an eight-byte union. GCC 15.2 passed the same i386 call
+and cursor checks. CupidC's probe also checks its zeroed argument
+padding. Windows and WSL each passed 190 focused tests. The standalone
+compiler conformance suite and the active-source audit passed.
+
+The WSL build passed all 16 exact size checks. A second size check
+rebuilt the bootloader during image publication. CupidBuild detected
+the changed input and rejected the image. The image recipe succeeded
+after the overlapping check stopped. The release image booted with four
+CPUs and ran `ls`.
+
+The source work disk booted with four CPUs and ran the installed `bin/ls.cc`.
+The 1,864-byte guest object matched the hosted object byte for byte.
+Its SHA-256 is
+`05a8d8191ed0639eb0e2b4492f17c21d132bf3de7a7e1b55ec43d36417499090`.
+The final work disk includes the revised rejection fixture and matches all
+1,457 checkout files and the pinned Freedoom WAD. Its SHA-256 is
+`5799374a456706f4851a2170c9a54d80256e78821275024e942fcc0287ff0a1f`.
+
 ## 2026-12-05 — Pass C unions by value
 
 Hosted CupidC and the standalone worker use the structure copy path

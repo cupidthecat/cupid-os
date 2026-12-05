@@ -9070,11 +9070,8 @@ static int run_active_leaf(const char *host_root) {
         !validate_variadic_call_ir(&variadic_call_unit, &variadic_ir) ||
         !parse_source(job, "/variadic-structure.c", variadic_structure_source,
                       &variadic_structure_unit) ||
-        !expect_ir_failure(job, &variadic_structure_unit, CTOOL_ERR_UNSUPPORTED,
-                           CTOOL_C_IR_DIAG_ABI,
-                           "CupidC IR lowering supports arguments without declared parameter "
-                           "types only for represented scalar values",
-                           "variadic structure argument")) {
+        !expect_ir_success_preserves_unit(job, &variadic_structure_unit,
+                                          "variadic structure argument")) {
         goto cleanup;
     }
     if (!parse_source(job, "/value-statement.c", value_statement_source, &value_statement_unit)) {
@@ -20283,7 +20280,7 @@ static int run_old_style_empty_functions(const char *host_root) {
         "}\n";
     static const char aggregate_source[] = "typedef struct { int value; } box_t;\n"
                                            "extern int consume();\n"
-                                           "int bad(box_t box) { return consume(box); }\n";
+                                           "int call(box_t box) { return consume(box); }\n";
     ctool_host_adapter_t adapter;
     ctool_job_config_t config;
     ctool_job_t *job = NULL;
@@ -20310,11 +20307,7 @@ static int run_old_style_empty_functions(const char *host_root) {
     }
     if (!parse_source_mode(job, "/old-style-aggregate-ir.c", aggregate_source, CTOOL_FALSE,
                            &aggregate_unit) ||
-        !expect_ir_failure_preserves_unit(
-            job, &aggregate_unit, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI,
-            "CupidC IR lowering supports arguments without declared parameter "
-            "types only for represented scalar values",
-            "old-style aggregate argument")) {
+        !expect_ir_success_preserves_unit(job, &aggregate_unit, "old-style aggregate argument")) {
         goto cleanup;
     }
     passed = 1;
@@ -29319,9 +29312,16 @@ static int run_self_host_frontier(const char *host_root) {
         "typedef int (*callback_t)(int);\n"
         "callback_t bad(uptr_t bits) { return (callback_t)bits; }\n";
     static const char variadic_union[] =
-        "union value { int integer; unsigned long long wide; };\n"
+        "union value { volatile int integer; unsigned long long wide; };\n"
         "extern void take(int marker, ...);\n"
-        "void bad(union value input) { take(1, input); }\n";
+        "void bad(union value *input) { take(1, *input); }\n";
+    static const char variadic_read_volatile[] =
+        "struct value { volatile int integer; };\n"
+        "void bad(int marker, ...) {\n"
+        "  __builtin_va_list args;\n"
+        "  __builtin_va_start(args, marker);\n"
+        "  __builtin_va_arg(args, struct value);\n"
+        "}\n";
     static const char aggregate_rvalue_member[] =
         "struct leaf { int value; };\n"
         "struct branch { struct leaf child; };\n"
@@ -29373,11 +29373,16 @@ static int run_self_host_frontier(const char *host_root) {
                                           "CupidC IR lowering does not yet support this conversion",
                                           "wide function pointer cast") ||
         !parse_source(job, "/variadic-union.c", variadic_union, &negative) ||
-        !expect_ir_failure_preserves_unit(
-            job, &negative, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI,
-            "CupidC IR lowering supports arguments without declared "
-            "parameter types only for represented scalar values",
-            "union value passed through an ellipsis") ||
+        !expect_ir_failure_preserves_unit(job, &negative, CTOOL_ERR_UNSUPPORTED,
+                                          CTOOL_C_IR_DIAG_UNSUPPORTED_TYPE,
+                                          "CupidC IR lowering does not yet support this value type",
+                                          "union with volatile member passed through ellipsis") ||
+        !parse_source_mode(job, "/variadic-volatile-member.c", variadic_read_volatile, CTOOL_TRUE,
+                           &negative) ||
+        !expect_ir_failure_preserves_unit(job, &negative, CTOOL_ERR_UNSUPPORTED,
+                                          CTOOL_C_IR_DIAG_UNSUPPORTED_TYPE,
+                                          "CupidC IR lowering does not yet support this value type",
+                                          "variadic structure read with volatile member") ||
         !parse_source(job, "/aggregate-rvalue-member.c", aggregate_rvalue_member, &negative) ||
         !expect_ir_failure_preserves_unit(job, &negative, CTOOL_ERR_UNSUPPORTED,
                                           CTOOL_C_IR_DIAG_UNSUPPORTED_TYPE,

@@ -6552,13 +6552,14 @@ static ctool_status_t cir_lower_call(cir_context_t *context, ctool_u32 expressio
             if (layout == (const ctool_c_type_layout_t *)0) {
                 return cir_invalid_unit(context, &argument_expression->location);
             }
-            if (cir_type_is_value_scalar(context, argument_expression->type) == CTOOL_FALSE ||
+            if ((cir_type_is_value_scalar(context, argument_expression->type) == CTOOL_FALSE &&
+                 cir_type_is_record_candidate(context, argument_expression->type) == CTOOL_FALSE) ||
                 cir_type_has_atomic_qualification(context, argument_expression->type) ==
                     CTOOL_TRUE) {
                 return cir_emit_failure(context, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI,
                                         &argument_expression->location,
                                         "CupidC IR lowering supports arguments without declared "
-                                        "parameter types only for represented scalar values");
+                                        "parameter types only for represented scalar or record values");
             }
             if (cir_type_is_floating_value(context, argument_expression->type) == CTOOL_TRUE &&
                 layout->size <= 4u) {
@@ -6835,7 +6836,12 @@ static ctool_status_t cir_lower_variadic_builtin(cir_context_t *context, ctool_u
         return status;
     }
     if (expression->kind == CTOOL_C_EXPRESSION_VARIADIC_ARGUMENT) {
-        if (cir_variadic_argument_type(context, expression->type) == CTOOL_FALSE) {
+        if (cir_type_is_record_candidate(context, expression->type) == CTOOL_TRUE) {
+            status = cir_require_record_value(context, expression->type, &expression->location);
+            if (status != CTOOL_OK) {
+                return status;
+            }
+        } else if (cir_variadic_argument_type(context, expression->type) == CTOOL_FALSE) {
             return cir_invalid_unit(context, &expression->location);
         }
         status = cir_append_instruction(

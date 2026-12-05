@@ -29,12 +29,13 @@ Use cupid on its own line to select Cupid types such as U64 and I64 in
 the standalone compiler. These types use eight bytes in a worker build.
 Terminal cc and ccc still use four bytes for them. Use doom for the Doom
 compatibility rules.
-The current standalone compiler also passes and returns C unions in
-fixed i386 calls.
 Choose only one of these profiles. The compiler defaults to C11.
 When a job has options, list all include roots in search order.
 The compiler reads all source and header paths from the same filesystem.
 Use up to 64 search roots, 16 forced headers and 64 definitions.
+
+The standalone compiler passes supported structs and unions through fixed
+and variadic i386 calls. It can read them with __builtin_va_arg.
 
 CupidC built from the current source omits unreachable internal inline
 functions in files without assembly. Functions with attributes such as

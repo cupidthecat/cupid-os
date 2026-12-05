@@ -7112,11 +7112,11 @@ static int validate_toolchain_frontier(const char *host_root) {
         {"/toolchain/cupidc_type.cc", CTOOL_OK, 0u, 0u, 0u, "", 31u, 737u, 5487u, 85u, 43u, 0u, 0u},
         {"/toolchain/cupidc_pp.cc", CTOOL_OK, 0u, 0u, 0u, "", 143u, 3932u, 25287u, 479u, 286u, 0u,
          0u},
-        {"/toolchain/cupidc_ir.cc", CTOOL_OK, 0u, 0u, 0u, "", 270u, 7633u, 70792u, 1006u, 371u, 0u,
+        {"/toolchain/cupidc_ir.cc", CTOOL_OK, 0u, 0u, 0u, "", 270u, 7639u, 70844u, 1006u, 371u, 0u,
          0u},
-        {"/toolchain/cupidc_emit.cc", CTOOL_OK, 0u, 0u, 0u, "", 376u, 9636u, 81406u, 1202u, 804u,
+        {"/toolchain/cupidc_emit.cc", CTOOL_OK, 0u, 0u, 0u, "", 376u, 9644u, 81459u, 1203u, 804u,
          0u, 0u},
-        {"/toolchain/cupidc_frontend.cc", CTOOL_OK, 0u, 0u, 0u, "", 463u, 17789u, 116609u, 2652u,
+        {"/toolchain/cupidc_frontend.cc", CTOOL_OK, 0u, 0u, 0u, "", 463u, 17792u, 116656u, 2652u,
          1602u, 0u, 0u},
         {"/toolchain/cupidasm.cc", CTOOL_OK, 0u, 0u, 0u, "", 91u, 3383u, 22340u, 376u, 209u, 0u,
          0u},
@@ -26565,6 +26565,17 @@ static int run_variadic_callees(const char *host_root) {
          4u,
          10u,
          "atomic variadic argument reads are outside this ABI slice"},
+        {{"incomplete record variadic argument read",
+          "struct missing;\n"
+          "void bad(int last, ...) {\n"
+          "  __builtin_va_list ap;\n"
+          "  __builtin_va_start(ap, last);\n"
+          "  __builtin_va_arg(ap, struct missing);\n"
+          "}\n",
+          CTOOL_ERR_INPUT, CTOOL_C_PARSE_DIAG_EXPRESSION},
+         5u,
+         3u,
+         "va_arg requires a complete record type"},
         {{"promoted float variadic argument read",
           "int bad(int last, ...) {\n"
           "  __builtin_va_list ap;\n"

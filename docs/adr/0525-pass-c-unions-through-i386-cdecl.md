@@ -18,8 +18,8 @@ EAX and pops the hidden argument with `RET 4`. This matches the ABI
 already used for structures. [ADR 0049](0049-cupidc-structure-values-and-cdecl-abi.md)
 
 The complete inline layout still needs alignment of at most four bytes
-and no volatile or atomic members. Passing a union through an ellipsis
-requires a separate ABI extension.
+and no volatile or atomic members. ADR 0526 extends the same layout to
+variadic calls. [Record variadics](0526-pass-records-through-i386-variadics.md)
 
 ## Evidence
 

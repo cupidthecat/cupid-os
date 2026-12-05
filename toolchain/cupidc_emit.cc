@@ -4786,16 +4786,21 @@ static ctool_status_t cemit_x86_push_variadic_snapshot(cemit_context_t *context,
                                                        ctool_u32 value_type) {
     const ctool_c_type_layout_t *layout;
     ctool_u32 byte_count;
+    ctool_u32 slot_size;
     ctool_status_t status;
     if (value_type >= context->unit->layout.type_count) {
         return CTOOL_ERR_INTERNAL;
     }
     layout = &context->unit->layout.types[value_type];
     byte_count = layout->size;
-    if ((byte_count != 8u && byte_count != 12u) || layout->alignment == 0u ||
+    if (byte_count == 0u || layout->alignment == 0u ||
         (layout->alignment & (layout->alignment - 1u)) != 0u || temporary_offset < byte_count ||
         temporary_offset > 0x7fffffffu || (temporary_offset & (layout->alignment - 1u)) != 0u) {
         return CTOOL_ERR_INTERNAL;
+    }
+    status = cemit_align_value(byte_count, 4u, &slot_size);
+    if (status != CTOOL_OK) {
+        return status;
     }
     status = cemit_x86_one_register(context, CTOOL_X86_MN_PUSH, CTOOL_X86_REG_GPR32, 2u, 32u);
     if (status == CTOOL_OK) {
@@ -4815,7 +4820,7 @@ static ctool_status_t cemit_x86_push_variadic_snapshot(cemit_context_t *context,
         status = cemit_x86_one_register(context, CTOOL_X86_MN_POP, CTOOL_X86_REG_GPR32, 0u, 32u);
     }
     if (status == CTOOL_OK) {
-        status = cemit_x86_add_eax_constant(context, byte_count);
+        status = cemit_x86_add_eax_constant(context, slot_size);
     }
     if (status == CTOOL_OK) {
         status = cemit_x86_two_registers(context, CTOOL_X86_MN_MOV, CTOOL_X86_REG_GPR32, 1u,
@@ -5150,6 +5155,8 @@ static ctool_bool cemit_ir_type_is_variadic_cursor(const cemit_context_t *contex
                : CTOOL_FALSE;
 }
 
+static ctool_bool cemit_ir_type_is_record_value(const cemit_context_t *context, ctool_u32 type);
+
 static ctool_bool cemit_ir_type_is_variadic_argument(const cemit_context_t *context,
                                                      ctool_u32 type) {
     const ctool_c_type_node_t *node = cemit_unwrapped_type(context, type);
@@ -5160,6 +5167,9 @@ static ctool_bool cemit_ir_type_is_variadic_argument(const cemit_context_t *cont
     layout = &context->unit->layout.types[type];
     if (layout->is_object == CTOOL_FALSE || layout->is_complete_object == CTOOL_FALSE) {
         return CTOOL_FALSE;
+    }
+    if (node->kind == CTOOL_C_TYPE_RECORD) {
+        return cemit_ir_type_is_record_value(context, type);
     }
     if (node->kind == CTOOL_C_TYPE_POINTER) {
         return layout->size == 4u ? CTOOL_TRUE : CTOOL_FALSE;
@@ -10416,6 +10426,7 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
                 : (const ctool_c_type_layout_t *)0;
         ctool_bool indirect =
             cemit_ir_type_is_wide_integer(context, ir_instruction->type) == CTOOL_TRUE ||
+                    cemit_ir_type_is_record_value(context, ir_instruction->type) == CTOOL_TRUE ||
                     (cemit_ir_type_is_floating_value(context, ir_instruction->type) == CTOOL_TRUE &&
                      context->unit->layout.types[ir_instruction->type].size > 4u)
                 ? CTOOL_TRUE
@@ -12353,6 +12364,7 @@ static ctool_status_t cemit_prepare_local_offsets(cemit_context_t *context,
             offsets[instruction->reference] = 0u;
         }
         if (((instruction->kind == CTOOL_C_IR_INSTRUCTION_LOAD ||
+              instruction->kind == CTOOL_C_IR_INSTRUCTION_VARIADIC_ARGUMENT ||
               instruction->kind == CTOOL_C_IR_INSTRUCTION_CALL_DIRECT ||
               instruction->kind == CTOOL_C_IR_INSTRUCTION_CALL_INDIRECT) &&
              cemit_ir_type_is_record_value(context, instruction->type) == CTOOL_TRUE) ||

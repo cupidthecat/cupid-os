@@ -75,8 +75,9 @@ record members.
 Shell JIT and AOT require each conditional group to close in its own file.
 Both shell modes still give `long long`, `I64` and `U64` four bytes.
 The standalone CupidC worker supports eight-byte values with the `cupid` profile.
-Current standalone and hosted CupidC also pass complete C unions through
-fixed i386 calls. [Union calling convention](../adr/0525-pass-c-unions-through-i386-cdecl.md)
+Standalone and hosted CupidC pass supported C structs and unions through
+fixed and variadic i386 calls. GNU mode can read them with `va_arg`.
+[Record arguments and `va_arg`](../adr/0526-pass-records-through-i386-variadics.md)
 
 The installed CupidC cuts the three user examples from 10,562 to 2,765
 bytes of i386 code by omitting unused inline helpers. GCC 15.2 at `-O2`

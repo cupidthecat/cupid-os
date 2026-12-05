@@ -9233,6 +9233,13 @@ cfront_validate_variadic_argument_type(cfront_context_t *context,
                                    builtin_token,
                                    "atomic variadic argument reads are outside this ABI slice");
     }
+    if (node.kind == CTOOL_C_TYPE_RECORD &&
+        (node.record_kind == CTOOL_C_RECORD_STRUCT || node.record_kind == CTOOL_C_RECORD_UNION)) {
+        return node.record_complete == CTOOL_TRUE
+                   ? CTOOL_OK
+                   : cfront_emit_failure(context, CTOOL_ERR_INPUT, CTOOL_C_PARSE_DIAG_EXPRESSION,
+                                         builtin_token, "va_arg requires a complete record type");
+    }
     if (node.kind == CTOOL_C_TYPE_DOUBLE || node.kind == CTOOL_C_TYPE_LONG_DOUBLE) {
         return CTOOL_OK;
     }
@@ -9260,8 +9267,8 @@ cfront_validate_variadic_argument_type(cfront_context_t *context,
     }
     return cfront_emit_failure(
         context, CTOOL_ERR_UNSUPPORTED, CTOOL_C_PARSE_DIAG_EXPRESSION, builtin_token,
-        "variadic argument reads support double, long double, 4-byte pointers, "
-        "and 4-byte or 8-byte integers");
+        "variadic argument reads support complete structures and unions, double, long double, "
+        "4-byte pointers, and 4-byte or 8-byte integers");
 }
 
 static ctool_status_t cfront_parse_variadic_builtin(cfront_context_t *context,

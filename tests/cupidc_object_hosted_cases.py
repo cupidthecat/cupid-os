@@ -9,6 +9,40 @@ from pathlib import Path
 from tests.cupidc_object_fixtures import REPO_ROOT, TOOLCHAIN_ROOT
 
 class HostedObjectCases:
+    def _run_cdecl_probe(self, source, assembly, *, gnu=False):
+        windows = os.name == "nt"
+        imports = "EXTERN __imp_ExitProcess\n" if windows else ""
+        exit_code = ("push eax\n    call dword [__imp_ExitProcess]" if windows else
+                     "mov ebx, eax\n    mov eax, 1\n    int 0x80")
+
+        def checked(*arguments):
+            result = subprocess.run(arguments, capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, f"{arguments[0]}\n{result.stdout}{result.stderr}")
+
+        with tempfile.TemporaryDirectory(prefix=".cdecl-probe-", dir=TOOLCHAIN_ROOT) as directory:
+            output = Path(directory)
+            source_object = output / "probe.o"
+            caller_object = output / "caller.o"
+            program = output / ("probe.exe" if windows else "probe.elf")
+            (output / "probe.cc").write_text(source, encoding="ascii")
+            caller = output / "caller.asm"
+            caller.write_text(assembly.format(imports=imports, exit_code=exit_code), encoding="ascii")
+            flags = ("--gnu",) if gnu else ()
+            compiler = (self.hosted_cupidc_path, "--root", output, *flags, "-c", "/probe.cc", "-o")
+            checked(*compiler, "/probe.o")
+            checked(*compiler, "/repeat.o")
+            self.assertEqual(source_object.read_bytes(), (output / "repeat.o").read_bytes())
+            checked(self.hosted_cupidasm_path, "-f", "elf32", caller, "-o", caller_object)
+            link = ["-m", "i386pe", "--text-address", "0x00401000"] if windows else [
+                "-m", "elf_i386", "--text-address", "0x08048000"]
+            if windows:
+                link += ["--import", "__imp_ExitProcess=KERNEL32.dll:ExitProcess"]
+            checked(self.hosted_cupidld_path, *link, "--entry", "_start", "-o", program,
+                    caller_object, source_object)
+            if not windows:
+                program.chmod(0o700)
+            checked(program)
+
     def test_structure_values_follow_the_i386_cdecl_memory_abi(self):
         result = subprocess.run(
             [str(self.contract_path), "structure-values", str(REPO_ROOT)],
@@ -39,11 +73,7 @@ wide_choice_t echo_wide(wide_choice_t value) {
     return value;
 }
 """
-        windows = os.name == "nt"
-        imports = "EXTERN __imp_ExitProcess\n" if windows else ""
-        exit_code = ("push eax\n    call dword [__imp_ExitProcess]" if windows else
-                     "mov ebx, eax\n    mov eax, 1\n    int 0x80")
-        caller = f"""\
+        caller = """\
 BITS 32
 SECTION .data
 result: db 0, 0, 0, 0x5a
@@ -114,31 +144,112 @@ inspect_choice:
 done:
     ret 4
 """
+        self._run_cdecl_probe(source, caller)
 
-        def checked(*arguments):
-            result = subprocess.run(arguments, capture_output=True, text=True, timeout=60)
-            self.assertEqual(result.returncode, 0, f"{arguments[0]}\n{result.stdout}{result.stderr}")
+    def test_variadic_records_cross_the_i386_cdecl_boundary(self):
+        source = """\
+typedef struct { unsigned char bytes[3]; } small_t;
+typedef union { unsigned int words[2]; unsigned long long bits; } wide_t;
+typedef int (*sink_t)(unsigned int marker, ...);
 
-        with tempfile.TemporaryDirectory(prefix=".union-cdecl-", dir=TOOLCHAIN_ROOT) as directory:
-            output = Path(directory)
-            implementation = output / "union.cc"
-            assembly = output / "caller.asm"
-            union_object = output / "union.o"
-            caller_object = output / "caller.o"
-            program = output / ("union.exe" if windows else "union.elf")
-            implementation.write_text(source, encoding="ascii")
-            assembly.write_text(caller, encoding="ascii")
-            checked(self.hosted_cupidc_path, "--root", output, "-c", "/union.cc", "-o", "/union.o")
-            checked(self.hosted_cupidasm_path, "-f", "elf32", assembly, "-o", caller_object)
-            link = ["-m", "i386pe", "--text-address", "0x00401000"] if windows else [
-                "-m", "elf_i386", "--text-address", "0x08048000"]
-            if windows:
-                link += ["--import", "__imp_ExitProcess=KERNEL32.dll:ExitProcess"]
-            checked(self.hosted_cupidld_path, *link, "--entry", "_start", "-o", program,
-                    caller_object, union_object)
-            if not windows:
-                program.chmod(0o700)
-            checked(program)
+extern int inspect_records(unsigned int marker, ...);
+extern int inspect_records_without_prototype();
+
+wide_t read_records(small_t named, ...) {
+    __builtin_va_list args, copy;
+    __builtin_va_start(args, named);
+    small_t small = __builtin_va_arg(args, small_t);
+    __builtin_va_copy(copy, args);
+    unsigned int tail = __builtin_va_arg(args, unsigned int);
+    wide_t result = __builtin_va_arg(args, wide_t);
+    unsigned int copied_tail = __builtin_va_arg(copy, unsigned int);
+    __builtin_va_end(copy);
+    __builtin_va_end(args);
+    if (named.bytes[2] != 0x66 || small.bytes[0] != 0x11 ||
+        small.bytes[1] != 0x22 || small.bytes[2] != 0x33 ||
+        tail != 0xa7 || copied_tail != tail) {
+        result.bits = 0;
+    }
+    return result;
+}
+
+int send_records(sink_t sink, small_t small, wide_t wide) {
+    if (inspect_records(0x62, small, 0xa7u, wide) != 7) return 4;
+    if (sink(0x62, small, 0xa7u, wide) != 7) return 5;
+    if (inspect_records_without_prototype(0x62, small, 0xa7u, wide) != 7) return 6;
+    return 0;
+}
+"""
+        caller = """\
+BITS 32
+SECTION .data
+result: dd 0, 0
+SECTION .text
+GLOBAL _start
+GLOBAL inspect_records
+GLOBAL inspect_records_without_prototype
+EXTERN read_records
+EXTERN send_records
+{imports}_start:
+    and esp, -16
+    sub esp, 8
+    mov esi, esp
+    push dword 0x89abcdef
+    push dword 0x76543210
+    push dword 0xa7
+    push dword 0xcc332211
+    push dword 0xdd665544
+    push result
+    call read_records
+    add esp, 20
+    mov edx, 1
+    cmp esp, esi
+    jne wrong
+    mov edx, 2
+    cmp eax, result
+    jne wrong
+    cmp dword [result], 0x76543210
+    jne wrong
+    cmp dword [result + 4], 0x89abcdef
+    jne wrong
+    add esp, 8
+    mov esi, esp
+    push dword 0x89abcdef
+    push dword 0x76543210
+    push dword 0xcc332211
+    push inspect_records
+    call send_records
+    add esp, 16
+    mov edx, 3
+    cmp esp, esi
+    jne wrong
+    jmp finish
+wrong:
+    mov eax, edx
+finish:
+    {exit_code}
+inspect_records_without_prototype:
+inspect_records:
+    xor eax, eax
+    mov edx, esp
+    and edx, 15
+    cmp edx, 12
+    jne done
+    cmp dword [esp + 4], 0x62
+    jne done
+    cmp dword [esp + 8], 0x00332211
+    jne done
+    cmp dword [esp + 12], 0xa7
+    jne done
+    cmp dword [esp + 16], 0x76543210
+    jne done
+    cmp dword [esp + 20], 0x89abcdef
+    jne done
+    mov eax, 7
+done:
+    ret
+"""
+        self._run_cdecl_probe(source, caller, gnu=True)
 
     def test_calls_align_the_i386_stack_to_sixteen_bytes(self):
         result = subprocess.run(
