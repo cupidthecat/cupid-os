@@ -15,6 +15,13 @@ AOT_START = re.compile(r"^\[cupidc\] AOT compile: (/bin/[^ ]+) -> (/tmp/p[0-9]+[
 SUMMARY = re.compile(r"^\[cupid-corpus\] checked=([0-9]+) valid=([0-9]+)$", re.M)
 INVALID = re.compile(r"^\[cupid-corpus\] invalid output index=([0-9]+)$", re.M)
 MAX_SEQUENCE = 64  # Matches the CupidScript sequence limit in kernel/lang/cupidscript.h.
+JIT_EXTENSION_RESULTS = (
+    ("/bin/feature2_top_level.cc", r"\[print_int\] num=42 .*?\[print_int\] num=42 "),
+    ("/bin/feature3_class.cc", r"\[print_int\] num=25 "),
+    ("/bin/feature6_exe.cc", r"\[print_int\] num=42 "),
+    ("/bin/feature7_new_del.cc", r"^feature7_new_del: PASS\r?$"),
+    ("/bin/feature8_reg_noreg.cc", r"\[print_int\] num=42 "),
+)
 MOVE_FIXTURE = b"move contents\n"
 MOVE_SETUP = """mkdir /tmp/from
 mkdir /tmp/to
@@ -147,10 +154,23 @@ def write_batches(scratch: Path, sources: tuple[str, ...]) -> tuple[list[str], l
     return stages, setup
 
 
+def jit_extension_commands(sources: tuple[str, ...]) -> list[str]:
+    setup = []
+    for source, result in JIT_EXTENSION_RESULTS:
+        if source not in sources:
+            raise ValueError(f"CupidC corpus is missing the JIT demo {source}")
+        start = re.escape(f"[cupidc] JIT compile: {source}") + r"\r?\n"
+        complete = r"\[cupidc\] JIT execution complete"
+        setup.extend(("--setup-command", f"cc {source}", "--setup-success-pattern",
+                      rf"{start}.*?{result}.*?{complete}"))
+    return setup
+
+
 def check(scratch: Path, root: Path, qemu: str, timeout: float, log: Path) -> None:
     sources = embedded_sources(root)
     fragments = browser_fragment_count(root)
     stages, setup = write_batches(scratch, sources)
+    setup.extend(jit_extension_commands(sources))
     verifier = scratch / "check.cc"
     verifier.write_text(verifier_source(len(sources)), encoding="ascii", newline="\n")
     move = scratch / "move.cup"
@@ -173,6 +193,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, log: Path) -> No
         "--success-pattern", rf"\[cupid-corpus\] checked={len(sources)} valid=[0-9]+")
     verify_transcript(log.read_text(encoding="utf-8", errors="replace"), sources)
     print(f"CupidC compiled {len(sources)} embedded programs, the Notepad fragment and {fragments} browser fragments.")
+    print(f"The JIT passed {len(JIT_EXTENSION_RESULTS)} embedded language demos.")
     print("JIT and AOT mv preserved the file contents across both moves.")
 
 

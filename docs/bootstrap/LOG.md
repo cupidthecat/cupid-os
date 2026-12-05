@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-05 — Run embedded CupidC demos in the corpus check
+
+The four-CPU corpus check now runs the top-level, class, `#exe`,
+allocation, and register-hint demos through the JIT. It waits for each
+program's result and completion marker. Tests reject a missing demo, a
+missing result, and an allocation failure. They also cover CRLF serial
+lines, which made the first match miss a correct guest result.
+
+Windows and WSL both compiled and checked all 107 embedded programs,
+including the Notepad fragment and 24 browser fragments through their
+owning programs. All five JIT demos passed. The existing JIT and AOT
+file-move checks also passed. The WSL rerun kept its live serial log on
+the Linux filesystem after a read failed on the Windows mount.
+
 ## 2026-12-05 — Build the SDK manifest author from the frozen bundle
 
 CupidBuild now compiles the author from the captured SDK sources. Linux

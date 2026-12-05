@@ -405,7 +405,9 @@ bindings that were missing for `gfxgui_test.cc`. Three accessors return
 pointers to the built-in constant themes. The remaining entries call linked
 kernel implementations directly. The guest AOT check compiles all 107
 embedded programs. Notepad includes `ctxt.cc` and the browser includes
-its 24 fragments.
+its 24 fragments. The same check runs the embedded top-level, class,
+`#exe`, allocation, and `reg` and `noreg` demos through the JIT and
+checks their results.
 The fixed guest frontier runs the graphics test as
 both an ELF and private JIT program, then verifies nested-owner cleanup after
 voluntary exit and remote kill. A delayed request for the old lifetime must

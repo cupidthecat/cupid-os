@@ -160,6 +160,26 @@ class GuestCupidCorpusTests(unittest.TestCase):
             self.assertEqual((root / "aot01.cup").read_text().strip(), "ccc /bin/example64.cc -o /tmp/p064.elf")
             self.assertRegex("[cupidc] AOT compile: /bin/example64.cc -> /tmp/p064.elf", setup[-1])
 
+    def test_jit_extension_commands_require_the_demos_and_their_runtime_results(self):
+        sources = tuple(source for source, _ in cupid_corpus.JIT_EXTENSION_RESULTS)
+        setup = cupid_corpus.jit_extension_commands(sources)
+        self.assertEqual(setup[1::4], [f"cc {source}" for source in sources])
+        with self.assertRaisesRegex(ValueError, "feature8_reg_noreg.cc"):
+            cupid_corpus.jit_extension_commands(sources[:-1])
+        top_level, _, _, allocation, _ = (re.compile(pattern, re.M | re.S) for pattern in setup[3::4])
+        begin = f"[cupidc] JIT compile: {sources[0]}\n"
+        end = "[cupidc] JIT execution complete\n"
+        answer = "[print_int] num=42 (hex)\n"
+        allocation_begin = f"[cupidc] JIT compile: {sources[3]}\n"
+        for failure, success, pattern in (
+            (begin + answer + end, begin + answer + answer + end, top_level),
+            (allocation_begin + "feature7_new_del: FAIL\n" + end,
+             allocation_begin + "feature7_new_del: PASS\n" + end, allocation),
+        ):
+            self.assertNotRegex(failure, pattern)
+            self.assertRegex(success, pattern)
+            self.assertRegex(success.replace("\n", "\r\n"), pattern)
+
     def test_expected_browser_fragments_follow_nested_includes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
