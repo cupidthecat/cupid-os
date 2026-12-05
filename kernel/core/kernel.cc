@@ -931,9 +931,10 @@ void kmain(void) {
     KINFO("FPU stress passed");
 #endif
 
-    /* Interrupt endpoints can wait for data. Keep those waits out of the
-     * desktop and fullscreen application loops. */
-    usb_poll_worker_pid = process_create(usb_poll_worker, "usb-poll", DEFAULT_STACK_SIZE);
+    /* On one CPU, keep cooperative polling so the worker's interrupt
+     * waits cannot strand the desktop in the deferred scheduler. */
+    if (smp_cpu_count() > 1)
+        usb_poll_worker_pid = process_create(usb_poll_worker, "usb-poll", DEFAULT_STACK_SIZE);
 
     if (serial_shell) {
         KINFO("Entering headless text shell");

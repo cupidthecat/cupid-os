@@ -43,21 +43,78 @@ int main(void) {
 }
 """
 
+PRESENT = r"""
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#define VGA_GFX_WIDTH 8
+#define VGA_GFX_SIZE (8 * 6 * 4)
+
+static uint32_t back[8 * 6];
+static uint32_t front[8 * 6];
+static uint32_t *lfb_ptr = front;
+static uint32_t *back_buffer = back;
+static bool dirty_full;
+static bool dirty_active = true;
+static int dirty_x0 = 0;
+static int dirty_x1 = 8;
+static int dirty_y0 = 1;
+static int dirty_y1 = 5;
+static uint32_t last_flip_ms;
+static unsigned int copies;
+
+static uint32_t timer_get_uptime_ms(void) { return 42; }
+static void simd_memcpy(void *dest, const void *src, uint32_t bytes) {
+    copies++;
+    memcpy(dest, src, bytes);
+}
+static void simd_blit_rect(uint32_t *dest, const uint32_t *src, uint32_t dest_stride,
+                           uint32_t src_stride, uint32_t width, uint32_t height) {
+    for (unsigned int y = 0; y < height; y++)
+        simd_memcpy(dest + y * dest_stride, src + y * src_stride, width * sizeof(*dest));
+}
+
+/* FLIP */
+
+int main(void) {
+    for (unsigned int i = 0; i < 48; i++) {
+        back[i] = i + 1;
+        front[i] = 0x12345678u;
+    }
+    vga_flip();
+    if (copies != 1 || dirty_active || dirty_full || last_flip_ms != 42)
+        return 1;
+    for (unsigned int i = 0; i < 48; i++)
+        if (front[i] != (i >= 8 && i < 40 ? back[i] : 0x12345678u))
+            return 2;
+    return 0;
+}
+"""
+
 
 class DoomVideoTests(unittest.TestCase):
-    def test_default_mode_duplicates_packed_pixels_across_both_axes(self):
+    def run_fixture(self, source, description):
         compiler = shutil.which("clang") or shutil.which("cc") or shutil.which("gcc")
         if compiler is None:
             self.skipTest("native C compiler unavailable")
-        source = (ROOT / "kernel/doom/src/i_video.cc").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory(prefix="cupid-doom-video-") as temporary:
             directory = Path(temporary)
             fixture = directory / "video.cc"
-            fixture.write_text(HARNESS.replace("/* SCALE */", function(source, "static void draw_rgba8888_2x(")),
-                               encoding="utf-8")
+            fixture.write_text(source, encoding="utf-8")
             executable = directory / "video.exe"
             compiled = subprocess.run((compiler, "-x", "c", "-std=c11", "-Wall", "-Wextra", "-Werror",
                                        fixture, "-o", executable), capture_output=True, text=True, timeout=30)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             result = subprocess.run((executable,), capture_output=True, text=True, timeout=5)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.returncode, 0, description + result.stderr)
+
+    def test_default_mode_duplicates_packed_pixels_across_both_axes(self):
+        source = (ROOT / "kernel/doom/src/i_video.cc").read_text(encoding="utf-8")
+        fixture = HARNESS.replace("/* SCALE */", function(source, "static void draw_rgba8888_2x("))
+        self.run_fixture(fixture, "scale the indexed screen in both axes")
+
+    def test_full_width_present_copies_the_viewport_and_preserves_the_letterbox(self):
+        source = (ROOT / "drivers/vga.cc").read_text(encoding="utf-8")
+        fixture = PRESENT.replace("/* FLIP */", function(source, "void vga_flip("))
+        self.run_fixture(fixture, "copy only the rows marked dirty")

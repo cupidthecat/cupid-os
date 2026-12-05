@@ -95,9 +95,14 @@ static int cache_sfx(sfxinfo_t *sfx) {
         return -1;
     }
 
+    /* Carry the fractional remainder to reproduce floor(i * rate * 65536
+     * / 22050) without dividing for every decoded sample. */
+    uint32_t scaled_rate = rate << 16;
+    uint32_t step = scaled_rate / 22050u;
+    uint32_t step_remainder = scaled_rate % 22050u;
+    uint32_t remainder = 0;
+    uint64_t src_q16 = 0;
     for (uint32_t i = 0; i < out_frames; i++) {
-        /* Fixed-point source index (16.16) */
-        uint64_t src_q16 = ((uint64_t)i * (uint64_t)rate * 65536u) / 22050u;
         uint32_t si = (uint32_t)(src_q16 >> 16);
         uint32_t fr = (uint32_t)(src_q16 & 0xFFFFu);
 
@@ -106,6 +111,13 @@ static int cache_sfx(sfxinfo_t *sfx) {
         int32_t s0 = (int32_t)raw[pcm_off + si] - 128;
         int32_t s1 = (int32_t)raw[pcm_off + next] - 128;
         out[i] = (int16_t)(s0 * 256 + (((s1 - s0) * (int32_t)fr) >> 8));
+
+        src_q16 += step;
+        remainder += step_remainder;
+        if (remainder >= 22050u) {
+            remainder -= 22050u;
+            src_q16++;
+        }
     }
 
     e->pcm = out;

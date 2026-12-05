@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 ## @file
 #  @brief Rebuild and inspect the production ELF32 assembly objects in Cupid OS.
-"""Assemble the production ISR and context switch in Cupid OS."""
+"""Assemble the production ELF32 assembly modules in Cupid OS."""
 
 import argparse
 from pathlib import Path
@@ -22,6 +22,7 @@ from check_guest_runtime import (
 ASSEMBLY_SOURCES = {
     "isr": "kernel/cpu/isr.asm",
     "switch": "kernel/core/context_switch.asm",
+    "raster": "kernel/doom/raster_i386.asm",
 }
 
 
@@ -32,6 +33,7 @@ def assemble_production_objects(scratch: Path, root: Path, qemu: str,
     write_homefs(homefs, (
         (b"cupidasm.job", b"/disk/isr.asm\n/home/isr.o\n"),
         (b"s", b"/disk/switch.asm\n/home/switch.o\n"),
+        (b"r", b"/disk/raster.asm\n/home/raster.o\n"),
         (b"b", b"/disk/bad.asm\n/home/isr.o\n"),
     ))
     invalid = scratch / "bad.asm"
@@ -54,6 +56,10 @@ def assemble_production_objects(scratch: Path, root: Path, qemu: str,
         "--setup-success-pattern", completed,
         "--setup-command", "exec /disk/a",
         "--setup-success-pattern", r"\[cupidasm-guest\] wrote /home/switch[.]o" + COMPILER_REAPED,
+        "--setup-command", "cp r cupidasm.job",
+        "--setup-success-pattern", completed,
+        "--setup-command", "exec /disk/a",
+        "--setup-success-pattern", r"\[cupidasm-guest\] wrote /home/raster[.]o" + COMPILER_REAPED,
         "--setup-command", "cp b cupidasm.job",
         "--setup-success-pattern", completed,
         "--command", "exec /disk/a",

@@ -65,6 +65,7 @@ static opl3_chip g_chip;
 #define NUM_OPL_CH 18
 static void (*s_opl2_write)(uint16_t, uint8_t);
 static int s_opl_voice_count = NUM_OPL_CH;
+static uint16_t s_opl2_registers[0x200];
 
 void midiopl_set_opl2(void (*write_register)(uint16_t, uint8_t), bool second_chip) {
     s_opl2_write = write_register;
@@ -74,8 +75,12 @@ void midiopl_set_opl2(void (*write_register)(uint16_t, uint8_t), bool second_chi
 static void write_opl_register(uint16_t reg, uint8_t value) {
     if (!s_opl2_write) {
         OPL3_WriteRegBuffered(&g_chip, reg, value);
-    } else if (reg < 0x100u || s_opl_voice_count == NUM_OPL_CH) {
+    } else if ((reg < 0x100u || s_opl_voice_count == NUM_OPL_CH) &&
+               s_opl2_registers[reg] != value) {
+        /* The AdLib port waits apply to every write. Reuse unchanged
+         * register values while still writing each key-on/off edge. */
         s_opl2_write(reg, value);
+        s_opl2_registers[reg] = value;
     }
 }
 
@@ -276,6 +281,7 @@ int midiopl_init(const uint8_t *genmidi_lump, uint32_t lump_len) {
      * but with a phase reset at every buffer boundary, which produced
      * audible buzz at the music-pull cadence.*/
     if (s_opl2_write) {
+        memset(s_opl2_registers, 0xff, sizeof(s_opl2_registers));
         write_opl_register(1u, 0x20u); /* Enable waveform selection. */
         if (s_opl_voice_count == NUM_OPL_CH)
             write_opl_register(0x101u, 0x20u);

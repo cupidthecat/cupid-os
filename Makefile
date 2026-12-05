@@ -1032,6 +1032,14 @@ kernel/doom/i_sound_cupidos.o: kernel/doom/i_sound_cupidos.cc \
 
 KERNEL_OBJS += kernel/doom/i_sound_cupidos.o
 
+kernel/doom/raster_i386.o: kernel/doom/raster_i386.asm Makefile $(PRODUCTION_SEED_INPUTS)
+	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source $< --output $@
+
+KERNEL_OBJS += kernel/doom/raster_i386.o
+
 # Doom source tree
 DOOM_SRC := $(sort $(wildcard kernel/doom/src/*.cc))
 DOOM_SRC_OBJS := $(DOOM_SRC:.cc=.o)

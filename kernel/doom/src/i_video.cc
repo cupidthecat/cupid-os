@@ -38,6 +38,7 @@ static const char rcsid[] = "$Id: i_x.c,v 1.6 1997/02/03 22:45:10 b1 Exp $";
 #include "tables.h"
 
 #include "doomgeneric.h"
+#include "raster_i386.h"
 
 #include <stdbool.h>
 #include <stdlib.h>
@@ -298,6 +299,9 @@ void I_UpdateNoBlit(void) {
 
 #ifndef CMAP256
 static void draw_rgba8888_2x(uint32_t *pixels, const byte *indices) {
+#ifdef DOOM_PORT_CUPIDOS
+    doom_expand_rgba2x(pixels, indices, rgba8888_palette, SCREENWIDTH, SCREENHEIGHT);
+#else
     for (int y = 0; y < SCREENHEIGHT; ++y) {
         uint32_t *top = pixels;
         uint32_t *bottom = top + SCREENWIDTH * 2;
@@ -312,6 +316,7 @@ static void draw_rgba8888_2x(uint32_t *pixels, const byte *indices) {
         }
         pixels = bottom;
     }
+#endif
 }
 #endif
 

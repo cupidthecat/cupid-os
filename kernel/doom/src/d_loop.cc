@@ -70,7 +70,7 @@ static int recvtic;
 
 int gametic;
 
-// When set to true, a single tic is run each time TryRunTics() is called.
+// When set to true, a single tic is run each time TryRunTics is called.
 // This is used for -timedemo mode.
 
 boolean singletics = false;
@@ -632,7 +632,7 @@ static void SinglePlayerClear(ticcmd_set_t *set) {
 // TryRunTics
 //
 
-void TryRunTics(void) {
+void TryRunTics(boolean wait_for_tic) {
     int i;
     int lowtic;
     int entertic;
@@ -686,6 +686,9 @@ void TryRunTics(void) {
     // wait for new tics if needed
 
     while (!PlayersInGame() || lowtic < gametic / ticdup + counts) {
+        if (!wait_for_tic)
+            return;
+
         NetUpdate();
 
         lowtic = GetLowTic();

@@ -26,6 +26,7 @@
 #include "z_zone.h"
 
 #include "r_local.h"
+#include "raster_i386.h"
 
 // Needs access to LFB (guess what).
 #include "v_video.h"
@@ -120,6 +121,10 @@ void R_DrawColumn(void) {
     fracstep = dc_iscale;
     frac = dc_texturemid + (dc_yl - centery) * fracstep;
 
+#ifdef DOOM_PORT_CUPIDOS
+    doom_raster_column(dest, dc_source, dc_colormap, (uint32_t)frac, (uint32_t)fracstep,
+                       SCREENWIDTH, count + 1);
+#else
     // Inner loop that does the actual texture mapping,
     //  e.g. a DDA-lile scaling.
     // This is as fast as it gets.
@@ -132,6 +137,7 @@ void R_DrawColumn(void) {
         frac += fracstep;
 
     } while (count--);
+#endif
 }
 
 // UNUSED.
@@ -526,8 +532,10 @@ void R_DrawSpan(void) {
     unsigned int position, step;
     byte *dest;
     int count;
+#ifndef DOOM_PORT_CUPIDOS
     int spot;
     unsigned int xtemp, ytemp;
+#endif
 
 #ifdef RANGECHECK
     if (ds_x2 < ds_x1 || ds_x1 < 0 || ds_x2 >= SCREENWIDTH || (unsigned)ds_y > SCREENHEIGHT) {
@@ -549,6 +557,9 @@ void R_DrawSpan(void) {
     // We do not check for zero spans here?
     count = ds_x2 - ds_x1;
 
+#ifdef DOOM_PORT_CUPIDOS
+    doom_raster_span(dest, ds_source, ds_colormap, position, step, count + 1);
+#else
     do {
         // Calculate current texture index in u,v.
         ytemp = (position >> 4) & 0x0fc0;
@@ -562,6 +573,7 @@ void R_DrawSpan(void) {
         position += step;
 
     } while (count--);
+#endif
 }
 
 // UNUSED.

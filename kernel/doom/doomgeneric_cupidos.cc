@@ -35,6 +35,7 @@ extern void doomgeneric_Tick(void);
 
 #define DG_RESX 640
 #define DG_RESY 400
+#define DG_VIEWPORT_Y ((VGA_GFX_HEIGHT > DG_RESY) ? (VGA_GFX_HEIGHT - DG_RESY) / 2 : 0)
 #define DOOMGENERIC_RESX DG_RESX
 #define DOOMGENERIC_RESY DG_RESY
 #define INPUT_RING 256
@@ -206,19 +207,12 @@ void DG_Init(void) {
 
 /* DG_DrawFrame */
 
-/* DG_ScreenBuffer aliases the 640x400 body slice of the VGA back buffer
- * (set up at startup in doom_main). doomgeneric writes its frame
- * directly into back_buffer at y_off, so DG_DrawFrame does not need to
- * memcpy. vga_flip's existing back->LFB copy is the only blit per frame.
- * That removes a full 1 MB cached-RAM copy from every game frame, which
- * is the biggest single CPU win for sustained framerate (and the
- * stability win for music: less time in the main thread blocked on
- * memory bandwidth = more headroom for the AC97 IRQ + cup_music_pump).*/
+/* Only the viewport changes after the loading screen clears the letterbox. */
 void DG_DrawFrame(void) {
     if (!DG_ScreenBuffer) {
         return;
     }
-    vga_mark_dirty_full();
+    vga_mark_dirty(0, DG_VIEWPORT_Y, DG_RESX, DG_RESY);
     vga_flip();
 }
 
@@ -497,11 +491,7 @@ int doom_main(int argc, char **argv) {
             gfx2d_fullscreen_exit();
             return 1;
         }
-        int y_off = (VGA_GFX_HEIGHT - DG_RESY) / 2;
-        if (y_off < 0) {
-            y_off = 0;
-        }
-        DG_ScreenBuffer = &fb[(uint32_t)y_off * (uint32_t)VGA_GFX_WIDTH];
+        DG_ScreenBuffer = &fb[(uint32_t)DG_VIEWPORT_Y * (uint32_t)VGA_GFX_WIDTH];
     }
 
     /* Every exit after this point unwinds through the shell envelope. */

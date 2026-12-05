@@ -17,11 +17,15 @@ HARNESS = r"""
 #include "midiopl.cc"
 
 static uint8_t registers[512];
+static unsigned int register_writes;
 static uint8_t patches[8 + 175 * 36] = "#OPL_II#";
 
 void serial_write_string(const char *str) { (void)str; }
 void OPL3_Reset(opl3_chip *chip, uint32_t rate) { (void)chip; (void)rate; }
-static void record_write(uint16_t reg, uint8_t value) { registers[reg] = value; }
+static void record_write(uint16_t reg, uint8_t value) {
+    registers[reg] = value;
+    register_writes++;
+}
 void OPL3_WriteRegBuffered(opl3_chip *chip, uint16_t reg, uint8_t value) {
     (void)chip;
     record_write(reg, value);
@@ -147,6 +151,20 @@ static int single_chip(void) {
     return playing(8) && !playing(9) && registers[0x101] == 0 ? 0 : 1;
 }
 
+static int repeated_note(void) {
+    send(0x90, 60, 100);
+    send(0x80, 60, 0);
+    unsigned int writes_after_release = register_writes;
+    send(0x90, 60, 100);
+    if (register_writes != writes_after_release + 1 || !playing(0))
+        return 1;
+    send(0x80, 60, 0);
+    writes_after_release = register_writes;
+    midiopl_init(patches, sizeof(patches));
+    send(0x90, 60, 100);
+    return playing(0) && register_writes > writes_after_release + 3 ? 0 : 2;
+}
+
 int main(int argc, char **argv) {
     if (argc != 2)
         return 99;
@@ -160,7 +178,7 @@ int main(int argc, char **argv) {
     patch(132)[3] = 37; /* E1M1's fixed clap pitch. */
     patch(132)[18] = 244;
     patch(132)[19] = 255;
-    if (argv[1][0] == 'a' || argv[1][0] == 's')
+    if (argv[1][0] == 'a' || argv[1][0] == 's' || argv[1][0] == 'r')
         midiopl_set_opl2(record_write, argv[1][0] == 'a');
     midiopl_init(patches, sizeof(patches));
     switch (argv[1][0]) {
@@ -171,6 +189,7 @@ int main(int argc, char **argv) {
         case 'c': return crowded_chord();
         case 'a': return registers[0x101] == 0x20 ? crowded_chord() : 1;
         case 's': return single_chip();
+        case 'r': return repeated_note();
         default: return 99;
     }
 }
@@ -193,7 +212,7 @@ class DoomMusicFidelityTests(unittest.TestCase):
                                        fixture, "-o", executable), capture_output=True, text=True, timeout=30)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             for case in ("bend", "fixed and layered notes", "live levels", "detuned layer bend",
-                         "crowded chord", "adlib chord", "single adlib chip"):
+                         "crowded chord", "adlib chord", "single adlib chip", "repeated note"):
                 with self.subTest(case=case):
                     result = subprocess.run((executable, case), capture_output=True, text=True, timeout=5)
                     self.assertEqual(result.returncode, 0, f"{case} check {result.returncode}")

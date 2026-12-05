@@ -379,9 +379,14 @@ void doomgeneric_Tick() {
     // frame syncronous IO operations
     I_StartFrame();
 
-    TryRunTics(); // will run at least one tic
+    int previous_tic = gametic;
+    boolean wait_for_tic = !screenvisible || netgame;
+    // A visible single-player game can draw between the 35 Hz game tics.
+    TryRunTics(wait_for_tic);
 
-    S_UpdateSounds(players[consoleplayer].mo); // move positional sounds
+    // Positional sounds follow the simulation, including on faster displays.
+    if (gametic != previous_tic || wait_for_tic)
+        S_UpdateSounds(players[consoleplayer].mo);
 
     // Update display, next frame, with current state.
     if (screenvisible) {
@@ -405,7 +410,7 @@ void D_DoomLoop(void) {
 
     main_loop_started = true;
 
-    TryRunTics();
+    TryRunTics(true);
 
     I_SetWindowTitle(gamedescription);
     I_GraphicsCheckCommandLine();

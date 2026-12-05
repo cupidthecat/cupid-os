@@ -264,6 +264,72 @@ about 40 frames per second. The 29-second recordings had no clipping
 or digital-silence gaps of 20 ms or longer. Live listening confirmed
 that the music sounded better on both hosts.
 
+## Freedoom timedemo with four CPUs
+
+WSL QEMU 10.2.1 ran `doom -timedemo demo1` with the pinned IWAD,
+`-cpu max`, two AdLib devices, and the WAV backend. The four-CPU
+legacy GCC image at `0333208e` repeated its invalid-opcode failure
+before the desktop. It completed the same demo at 86.19 fps on one CPU
+in this test session. The earlier one-CPU run measured 71.66 fps.
+
+The current one-CPU guest reached the desktop and stopped handling
+input after scheduling the USB worker. The worker waited for timers
+without yielding back to the desktop. A private copy that skipped
+starting the worker restored input and reached the timedemo. The
+kernel now uses its cooperative USB path on one CPU and keeps the
+worker on SMP.
+
+The first candidate expanded each scanline once and used the SIMD
+copy for the second row. Checked CupidC test programs produced the
+same pixels. The median time for 1,200 frames fell from 1.62 to 1.12
+seconds over five alternating runs. The AdLib driver skips repeated
+register values and still writes each key-on and key-off edge. In
+the E1M6 score used by `demo1`, a full replay cut register writes
+from 81,259 to 47,135 and preserved all 11,386 key edges. A private
+test that removed the AdLib port waits still sampled about 28 game
+ticks per second on one CPU, close to the build with the waits.
+
+In the four-CPU comparison, both Cupid-built images completed all
+7,117 game ticks and returned to Terminal. The prior image took 144.00
+seconds after graphics appeared and reported 49.41 fps. The candidate
+took 127.08 seconds and reported 55.99 fps. This is 13% faster. The one-CPU
+candidate also finished and returned to Terminal at 31.34 fps.
+
+The final renderer uses checked CupidASM for column and span drawing,
+the 2× palette expansion, and 16.16 multiply and divide. The C routines
+still set up textures and clipping. The assembly contract compares the
+complete output against C, checks empty draws, and exercises signed
+fixed-point inputs and division saturation. The object is included in
+the strict disassembly manifest and the in-guest kernel build plan.
+
+Visible single-player games can render while waiting for the next
+35 Hz simulation tick. Startup and network games still wait for tics,
+and the timedemo still uses one simulation tick per rendered frame.
+
+The first raster build completed the four-CPU demo at 118.39 fps.
+In live E1M6, both hosts dipped below 60 fps during the first shot's
+sample window. The final build copies only the Doom viewport, updates
+positional audio on game tics, and advances the SFX resampler with an
+exact fractional remainder. The decoder tests compare the resulting
+samples to the division-based calculation.
+
+Both four-CPU guests ran E1M6 with visible QEMU windows and the same
+movement and firing sequence. Windows averaged 90.09 rendered fps
+and WSL averaged 96.82. Across 25 roughly one-second windows on each
+host, the lows were 71.03 and 68.60 fps respectively. Simulation stayed
+at 35 ticks per second. The WAV captures contained no clipping or
+digital-silence gaps of 20 ms or longer.
+
+The final WSL timedemo completed all 7,117 game ticks in 59.30 seconds
+after graphics appeared, reported 119.99 fps, and returned to Terminal.
+The disk used for live play and timedemo matched the CupidBuild release
+image byte for byte.
+
+Windows and WSL also saved E1M1, booted again into E1M2, loaded the
+first slot, and saved the restored E1M1 in a second slot. The first
+slot stayed byte-identical through the reload, and both 61,342-byte
+slots matched across hosts.
+
 ## Matched release audio, 2026-12-03
 
 Windows QEMU 10.2.50 and WSL QEMU 10.2.1 used four emulated CPUs and

@@ -164,6 +164,10 @@ void vga_flip(void) {
 
     if (dirty_full || !dirty_active) {
         simd_memcpy(page0, back_buffer, (uint32_t)VGA_GFX_SIZE);
+    } else if (dirty_x0 == 0 && dirty_x1 == VGA_GFX_WIDTH) {
+        uint32_t offset = (uint32_t)dirty_y0 * (uint32_t)VGA_GFX_WIDTH;
+        uint32_t pixels = (uint32_t)(dirty_y1 - dirty_y0) * (uint32_t)VGA_GFX_WIDTH;
+        simd_memcpy(page0 + offset, back_buffer + offset, pixels * sizeof(*page0));
     } else {
         uint32_t x0 = (uint32_t)dirty_x0;
         uint32_t y0 = (uint32_t)dirty_y0;
