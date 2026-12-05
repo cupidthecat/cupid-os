@@ -31,6 +31,7 @@ WORKER = os.environ.get("CUPID_SDK_LINK_WORKER")
 RUNTIME_WORKER = os.environ.get("CUPID_SDK_RUNTIME_WORKER")
 GENERATION_BUILDER = os.environ.get("CUPID_SDK_GENERATION_BUILDER")
 WINDOWS_GENERATION_BUILDER = os.environ.get("CUPID_SDK_WINDOWS_GENERATION_BUILDER")
+WINDOWS_AUTHOR_RUNNER = os.environ.get("CUPID_SDK_WINDOWS_AUTHOR_RUNNER")
 BOOTSTRAP_STAGE = os.environ.get("CUPID_SDK_LINK_BOOTSTRAP_STAGE")
 REFERENCE_STAGE = os.environ.get("CUPID_SDK_LINK_REFERENCE_STAGE")
 LINKER = "cupidld.exe" if os.name == "nt" else "cupidld.elf"
@@ -823,6 +824,13 @@ class SdkStageBuildTests(unittest.TestCase):
         self.assertEqual(self.runner.run(elf_path, (), 60).returncode, 42)
 
     def test_manifest_author_runs_with_a_frozen_request_and_preserves_the_last_report(self):
+        self.check_manifest_author_run(self.worker)
+
+    @unittest.skipUnless(os.name == "nt" and WINDOWS_AUTHOR_RUNNER, "requires the native Windows author runner")
+    def test_windows_manifest_author_runs_with_a_frozen_request_and_preserves_the_last_report(self):
+        self.check_manifest_author_run(Path(WINDOWS_AUTHOR_RUNNER).resolve(), windows=True)
+
+    def check_manifest_author_run(self, runner, *, windows=False):
         source = r'''
             typedef struct fixture_file FILE;
             extern FILE *fopen(const char *, const char *);
@@ -843,8 +851,13 @@ class SdkStageBuildTests(unittest.TestCase):
                 return puts("{\"status\":\"pass\"}") < 0;
             }
         '''
-        _, output, bundle, digest = self.prepare_author(source_text=source)
-        prepared = self.run_author_preparation(bundle, digest, "elf32")
+        _, output, bundle, digest = self.prepare_author(windows=windows, source_text=source)
+        if windows:
+            startup = self.root / "source/toolchain/hosted/i386-windows/tool_start.asm"
+            target = ("pe32", hashlib.sha256(startup.read_bytes()).hexdigest(), "2")
+        else:
+            target = ("elf32",)
+        prepared = self.run_author_preparation(bundle, digest, *target)
         self.assertEqual((prepared.returncode, prepared.stdout, prepared.stderr), (0, "", ""))
         request = self.root / "toolchain-manifest-author-request.bin"
         publication = self.root / "publication"
@@ -852,25 +865,26 @@ class SdkStageBuildTests(unittest.TestCase):
         manifest = publication / "manifest.json"
 
         request.write_bytes(b"P")
-        result = self.runner.run(self.worker, ("run-author", self.root), 60)
+        result = self.runner.run(runner, ("run-author", self.root), 60)
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
         self.assertEqual(manifest.read_bytes(), b'{"status":"pass"}\n')
         receipt = (manifest.read_bytes(), manifest.stat().st_mtime_ns)
 
-        result = self.runner.run(self.worker, ("run-author", self.root), 60)
+        result = self.runner.run(runner, ("run-author", self.root), 60)
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
         self.assertEqual((manifest.read_bytes(), manifest.stat().st_mtime_ns), receipt)
 
         for value in (b"N", b"E"):
             with self.subTest(request=value):
                 request.write_bytes(value)
-                result = self.runner.run(self.worker, ("run-author", self.root), 60)
+                result = self.runner.run(runner, ("run-author", self.root), 60)
                 self.assertEqual((result.returncode, result.stdout), (1, ""))
                 self.assertIn("SDK manifest author:", result.stderr)
                 self.assertEqual((manifest.read_bytes(), manifest.stat().st_mtime_ns), receipt)
 
-        (output / "toolchain-manifest-author.elf").write_bytes(b"not an ELF")
-        result = self.runner.run(self.worker, ("run-author", self.root), 60)
+        name = "toolchain-manifest-author.exe" if windows else "toolchain-manifest-author.elf"
+        (output / name).write_bytes(b"not an i386 executable")
+        result = self.runner.run(runner, ("run-author", self.root), 60)
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("invalid staged i386 author executable", result.stderr)
         self.assertEqual((manifest.read_bytes(), manifest.stat().st_mtime_ns), receipt)

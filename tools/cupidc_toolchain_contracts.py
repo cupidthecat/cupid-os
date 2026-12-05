@@ -44,6 +44,7 @@ try:
         _bootstrap_for_manifest_author,
         _candidate_build_plan,
         _build_plan_sha256,
+        _windows_profile_imports,
         capture_source_snapshot,
         freeze_seed_inputs,
         require_live_seed_inputs,
@@ -68,6 +69,7 @@ except ModuleNotFoundError:
         _bootstrap_for_manifest_author,
         _candidate_build_plan,
         _build_plan_sha256,
+        _windows_profile_imports,
         capture_source_snapshot,
         freeze_seed_inputs,
         require_live_seed_inputs,
@@ -131,6 +133,13 @@ CONTRACT_BUNDLE_MAX_INPUTS = 512
 CONTRACT_BUNDLE_MAX_BYTES = 64 * 1024 * 1024
 MANIFEST_AUTHOR_SOURCE = "toolchain/tests/toolchain_manifest_contract.cc"
 WINDOWS_MANIFEST_AUTHOR_STARTUP = "toolchain/hosted/i386-windows/tool_start.asm"
+WINDOWS_SDK_AUTHOR_RUNNER_STARTUP = (
+    "toolchain/hosted/i386-windows/utf8_tool_start.asm",
+    "toolchain/hosted/i386-windows/utf8_publication_start.asm",
+    "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm",
+    "toolchain/hosted/i386-windows/final_path_start.asm",
+    "toolchain/hosted/i386-windows/observer_thread.asm",
+)
 MANIFEST_AUTHOR_MAGIC = b"CUPMAN4\0"
 MANIFEST_CAPTURED_AUTHOR_MAGIC = b"CUPMAN5\0"
 BOOTSTRAP_OBJECT_NAMES = (
@@ -1285,6 +1294,39 @@ def _validate_manifest_author_pe(executable: Path) -> None:
         raise ContractError("stage four CupidLD produced an invalid Windows Toolchain manifest author") from error
 
 
+def _build_windows_sdk_author_runner(
+    workspace: Path,
+    stage_worker: Path,
+    source_bundle: tuple[Path, str],
+    inputs: dict[str, object],
+    workers: int,
+) -> Path:
+    startup_digests = []
+    for logical in WINDOWS_SDK_AUTHOR_RUNNER_STARTUP:
+        record = inputs.get(logical)
+        digest = record.get("sha256") if isinstance(record, dict) else None
+        if not isinstance(digest, str) or not _valid_sha256(digest):
+            raise ContractError(f"CupidBuild requires the captured startup digest for {logical}")
+        startup_digests.append(digest)
+    bundle, digest = source_bundle
+    waves = (7 + workers - 1) // workers
+    _run_clean(
+        ToolRunner(workspace), stage_worker,
+        ("prepare-author-runner", workspace, bundle.relative_to(workspace).as_posix(),
+         digest, *startup_digests, str(workers)),
+        "CupidBuild for the Windows SDK author runner", waves * ORDINARY_COMPILE_TIMEOUT + 660,
+    )
+    runner = workspace / "source" / "manifest-author-build" / "sdk-author-runner.exe"
+    imports = _windows_profile_imports(
+        "cupidbuild", utf8=True, long_paths=True, user_link_aliases=True, observer_workers=True,
+    )
+    try:
+        _validate_static_i386_pe32(runner, int(EXPECTED_WINDOWS_TARGET["entry"]), imports)
+    except (BootstrapError, OSError) as error:
+        raise ContractError("stage four CupidLD produced an invalid Windows SDK author runner") from error
+    return runner
+
+
 def _run_runtime_contract(
     root: Path, executable: Path, workspace: Path
 ) -> None:
@@ -1817,9 +1859,16 @@ def _checked_manifest_author_bytes(
     )
     try:
         require_live_seed_inputs(seed)
-        if stage_worker is not None and not _is_windows_host():
+        if stage_worker is not None:
+            author_runner = stage_worker
+            if _is_windows_host():
+                if source_bundle is None:
+                    raise ContractError("CupidBuild requires the frozen source bundle for the Windows author runner")
+                author_runner = _build_windows_sdk_author_runner(
+                    workspace, stage_worker, source_bundle, inputs, workers,
+                )
             _run_clean(
-                ToolRunner(workspace), stage_worker, ("run-author", workspace),
+                ToolRunner(workspace), author_runner, ("run-author", workspace),
                 "CupidBuild for the SDK manifest author invocation", 420,
             )
             require_live_seed_inputs(seed)
@@ -2776,7 +2825,7 @@ def build_contracts(
             )
         _require_inputs_unchanged(root, snapshot)
         report_path = publication / "manifest.json"
-        if worker is not None and not _is_windows_host():
+        if worker is not None:
             if report_path.read_bytes() != authored_report:
                 raise ContractError("staged SDK manifest changed after author verification")
         else:

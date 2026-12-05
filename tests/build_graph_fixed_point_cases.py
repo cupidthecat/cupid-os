@@ -31,6 +31,7 @@ class FixedPointGraphCases:
         self.assertEqual(contract["sdk_publication_staging_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_author_request_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_linux_author_execution_owner"], "CupidBuild")
+        self.assertEqual(contract["sdk_windows_author_execution_owner"], "CupidBuild")
         self.assertEqual(len(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS), 125)
         self.assertIn(
             "toolchain/x86.cc",
@@ -378,11 +379,17 @@ class FixedPointGraphCases:
                 "            [],",
                 r"must capture stage pairs and file observations through CupidBuild",
             ),
-            "current Linux SDK dispatches a different author operation": (
+            "current SDK dispatches a different author operation": (
                 "contract_publisher",
                 '("run-author", workspace)',
                 '("stage-publication", workspace)',
                 r"must run the manifest author through CupidBuild",
+            ),
+            "current Windows SDK bypasses the native author runner": (
+                "contract_publisher",
+                '            if _is_windows_host():\n                if source_bundle is None:',
+                '            if False:\n                if source_bundle is None:',
+                r"must start its native CupidBuild author runner",
             ),
             "publication recaptures the checked plan": (
                 "contract_publisher",

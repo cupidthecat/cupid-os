@@ -1,5 +1,31 @@
 # Bootstrapping log
 
+## 2026-12-05 — Run the Windows SDK manifest author in CupidBuild
+
+The SDK worker builds a native Windows launcher with stage four's
+CupidC, CupidASM and CupidLD. It uses the checked Unicode CupidBuild
+profile. The launcher freezes the PE author and its request, runs it
+and stages its manifest for the independent Python comparison.
+[ADR 0524](../adr/0524-run-the-windows-sdk-manifest-author-in-cupidbuild.md)
+
+The first link used the ANSI support profile and reported unresolved
+wide file and observer thread functions. The Unicode profile supplies
+those functions through the existing runtime and startup objects.
+The rebuilt runner matched the direct PE author's 51,617-byte report
+from the retained 72,398,124-byte request. The guarded run took
+72.4 seconds on Windows. The direct PE launch took 3.73 seconds.
+
+The Windows and Linux runners passed the positive report and repeat
+publication checks. Failed exits, standard-error diagnostics and
+invalid executable files preserved the previous report. A same-size
+startup edit also left the earlier Windows runner byte for byte intact.
+
+The normal Windows author dispatch replayed all 85 retained stage pairs
+against the current source inventory. It matched the independent report,
+and native CupidBuild installed all 22 artifacts. The manifest has
+SHA-256 `f40c0702a93ef4d67a89a99978f70566926f27c85d6142f9565f7c0a1b4c5435`.
+The active-source audit passed.
+
 ## 2026-12-05 — Reject placeholder WADs when preparing a work disk
 
 A source archive carried the Freedoom Git LFS pointer in place of the

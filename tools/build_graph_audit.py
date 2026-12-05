@@ -13700,15 +13700,29 @@ return tuple(
         native_author_invocations = [
             node for node in ast.walk(author)
             if isinstance(node, ast.If)
-            and ast.unparse(node.test) == "stage_worker is not None and (not _is_windows_host())"
+            and node is not native_author
+            and ast.unparse(node.test) == "stage_worker is not None"
             and not _ast_node_is_statically_dead(node, author, author_parents)
         ]
         if len(native_author_invocations) != 1 or [
             [ast.unparse(argument) for argument in call.args[:3]]
             for call in author_protocol_calls(native_author_invocations[0].body, "_run_clean")
-        ] != [["ToolRunner(workspace)", "stage_worker", "('run-author', workspace)"]]:
+        ] != [["ToolRunner(workspace)", "author_runner", "('run-author', workspace)"]]:
             publisher_protocol_errors.append(
-                "the current Linux SDK must run the manifest author through CupidBuild"
+                "the current SDK must run the manifest author through CupidBuild"
+            )
+        windows_author_paths = [
+            node for invocation in native_author_invocations for node in invocation.body
+            if isinstance(node, ast.If) and ast.unparse(node.test) == "_is_windows_host()"
+        ]
+        if (
+            [ast.unparse(value) for value in live_name_assignment_values(author, "author_runner")]
+            != ["stage_worker", "_build_windows_sdk_author_runner(workspace, stage_worker, source_bundle, inputs, workers)"]
+            or len(windows_author_paths) != 1
+            or len(author_protocol_calls(windows_author_paths[0].body, "_build_windows_sdk_author_runner")) != 1
+        ):
+            publisher_protocol_errors.append(
+                "the current Windows SDK must start its native CupidBuild author runner"
             )
         tool_fixed_point_assignments = [
             node
@@ -14032,6 +14046,7 @@ return tuple(
         "sdk_publication_staging_owner": "CupidBuild",
         "sdk_author_request_owner": "CupidBuild",
         "sdk_linux_author_execution_owner": "CupidBuild",
+        "sdk_windows_author_execution_owner": "CupidBuild",
         "source_head_capabilities": [
             "cupid.cupidbuild_native_user_abi",
             "cupid.cupidbuild_checked_cupidc_runner",

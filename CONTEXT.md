@@ -970,8 +970,9 @@ of them, including installation and verification of the hosted SDK. The
 checked CupidBuild schedules stage two on both hosts. Each later generation
 runs its predecessor's CupidBuild. The i386 SDK worker compiles and links
 the contracts. It captures the staged artifacts, source digests, and both
-generations for the manifest author. On Linux, it also runs the author and
-stages the manifest.
+generations for the manifest author. CupidBuild runs the author and
+stages the manifest on both hosts. The Windows runner is built from the
+same frozen bundle with the checked PE import profile.
 Python checks source and seed inputs and compares the fixed-point evidence.
 The installed seed and rebuilt SDK have separate source inventories.
 
