@@ -118,6 +118,18 @@ reached graphics in 20.26 seconds, finished 7,117 game ticks in 99.31
 host seconds, and returned to Terminal. The guest reported 3,476 real
 ticks, which gives 71.66 fps at 35 ticks per second.
 
+## Play from a source work disk
+
+If you prepared the source work disk with the checked ISO and the pinned
+Freedoom WAD, the disk stores the WAD at `/disk/release/a1`. Copy it to
+HomeFS with a `.wad` extension before starting Doom.
+
+```text
+mkdir /home/doom
+cp /disk/release/a1 /home/doom/freedoom1.wad
+doom
+```
+
 ## Check saves across boots
 
 Run this on an image with the pinned Freedoom WAD.

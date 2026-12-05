@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile the embedded CupidC programs and check their ELF headers in Cupid OS."""
+"""Compile the embedded CupidC programs and run selected demos in Cupid OS."""
 
 import argparse
 from pathlib import Path
@@ -15,17 +15,26 @@ AOT_START = re.compile(r"^\[cupidc\] AOT compile: (/bin/[^ ]+) -> (/tmp/p[0-9]+[
 SUMMARY = re.compile(r"^\[cupid-corpus\] checked=([0-9]+) valid=([0-9]+)$", re.M)
 INVALID = re.compile(r"^\[cupid-corpus\] invalid output index=([0-9]+)$", re.M)
 MAX_SEQUENCE = 64  # Matches the CupidScript sequence limit in kernel/lang/cupidscript.h.
+SHARED_EXTENSION_RESULTS = (
+    ("/bin/feature14_simd.cc", r"^PASS feature14_simd\r?$"),
+    ("/bin/feature16_asm_fpu.cc", r"^PASS feature16_asm_fpu\r?$"),
+)
+FLOAT_RESULT = ("/bin/feature12_float.cc", r"^PASS feature12_float\r?$")
 JIT_EXTENSION_RESULTS = (
     ("/bin/feature2_top_level.cc", r"\[print_int\] num=42 .*?\[print_int\] num=42 "),
     ("/bin/feature3_class.cc", r"\[print_int\] num=25 "),
     ("/bin/feature6_exe.cc", r"\[print_int\] num=42 "),
     ("/bin/feature7_new_del.cc", r"^feature7_new_del: PASS\r?$"),
     ("/bin/feature8_reg_noreg.cc", r"\[print_int\] num=42 "),
-    ("/bin/feature16_asm_fpu.cc", r"^PASS feature16_asm_fpu\r?$"),
+    FLOAT_RESULT,
+    ("/bin/feature13_double.cc", r"^PASS feature13_double\r?$"),
+    *SHARED_EXTENSION_RESULTS,
 )
+# The full double demo calls repl_eval, which needs the arena held by an external CupidC ELF.
 AOT_EXTENSION_RESULTS = (
-    ("/bin/feature12_float.cc", r"^PASS feature12_float\r?$"),
-    ("/bin/feature16_asm_fpu.cc", r"^PASS feature16_asm_fpu\r?$"),
+    FLOAT_RESULT,
+    ("/bin/feature13_derived_aot.cc", r"^\[feature13-derived-aot\] PASS score=41 once=2 zero=0x80000000\r?$"),
+    *SHARED_EXTENSION_RESULTS,
 )
 MOVE_FIXTURE = b"move contents\n"
 MOVE_SETUP = """mkdir /tmp/from

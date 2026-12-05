@@ -174,21 +174,32 @@ class GuestCupidCorpusTests(unittest.TestCase):
         end = "[cupidc] JIT execution complete\n"
         answer = "[print_int] num=42 (hex)\n"
         allocation_begin = f"[cupidc] JIT compile: {sources[3]}\n"
+        simd_begin = "[cupidc] JIT compile: /bin/feature14_simd.cc\n"
         for failure, success, pattern in (
             (begin + answer + end, begin + answer + answer + end, top_level),
             (allocation_begin + "feature7_new_del: FAIL\n" + end,
              allocation_begin + "feature7_new_del: PASS\n" + end, allocation),
+            (simd_begin + "PASS feature13_double\n" + end,
+             simd_begin + "PASS feature14_simd\n" + end, patterns["/bin/feature14_simd.cc"]),
         ):
             self.assertNotRegex(failure, pattern)
             self.assertRegex(success, pattern)
             self.assertRegex(success.replace("\n", "\r\n"), pattern)
 
     def test_aot_extension_commands_require_the_saved_demo_result_and_exit(self):
-        sources = ("/bin/browser.cc", "/bin/feature16_asm_fpu.cc", "/bin/feature12_float.cc")
+        sources = ("/bin/browser.cc", "/bin/feature16_asm_fpu.cc", "/bin/feature12_float.cc",
+                   "/bin/feature13_derived_aot.cc", "/bin/feature14_simd.cc", "/bin/feature13_double.cc")
         setup = cupid_corpus.aot_extension_commands(sources)
-        self.assertEqual(setup[1::4], ["exec /tmp/p002.elf", "exec /tmp/p001.elf"])
+        self.assertEqual(setup[1::4], ["exec /tmp/p002.elf", "exec /tmp/p003.elf",
+                                      "exec /tmp/p004.elf", "exec /tmp/p001.elf"])
         with self.assertRaisesRegex(ValueError, "feature12_float.cc"):
-            cupid_corpus.aot_extension_commands(sources[:-1])
+            cupid_corpus.aot_extension_commands(tuple(source for source in sources if source != "/bin/feature12_float.cc"))
+        double_result = re.compile(setup[7], re.M | re.S)
+        double_run = ('[elf] Loaded /tmp/p003.elf as PID 18 at 0x1100000\n'
+                      '[feature13-derived-aot] PASS score=41 once=2 zero=0x80000000\n'
+                      '[PROCESS] PID 18 "/tmp/p003.elf" exiting\n')
+        self.assertRegex(double_run, double_result)
+        self.assertNotRegex(double_run.replace("once=2", "once=3"), double_result)
         pattern = re.compile(setup[-1], re.M | re.S)
         good = ('[elf] Loaded /tmp/p001.elf as PID 19 at 0x1100000\n'
                 'PASS feature16_asm_fpu\n[PROCESS] PID 19 "/tmp/p001.elf" exiting\n')

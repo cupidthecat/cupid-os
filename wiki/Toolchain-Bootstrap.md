@@ -63,6 +63,14 @@ The release checker can run the Freedoom timedemo, capture AC97 playback,
 or check a menu save and reload across two boots with e1000 or RTL8139.
 [Freedoom runtime checks](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREEDOOM-RUNTIME.md)
 
+The guest corpus compiles the embedded CupidC programs. It runs the float,
+SIMD and inline CupidASM demos in both JIT and saved ELF form. The JIT runs
+the full double demo, and a dedicated ELF checks floating-point pointer and
+record updates.
+Shell `cc` and `ccc` still give wide integer types four bytes. The standalone
+compiler uses eight bytes for `I64` and `U64` in Cupid mode.
+[Corpus check](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md#remaining-checks)
+
 ## Freestanding compiler engine
 
 `make -C bootstrap/guest` builds an i386 ELF with the full CupidC compiler

@@ -1,5 +1,47 @@
 # Bootstrapping log
 
+## 2026-12-05 — Run numeric CupidC demos in both guest modes
+
+The corpus check requires the float, SIMD and inline CupidASM demos to
+pass in both JIT and saved ELF form. It runs the full double demo in the
+JIT and the derived floating-point update demo as an ELF. Each saved
+program must print its own result and exit under the PID assigned by the loader.
+The 43 guest source-plan tests passed, including rejection of a result
+from the wrong demo, an incorrect evaluation count and an exit from the
+wrong process. All 385 private compiler ABI tests passed on WSL.
+
+A fresh WSL build passed all 16 exact artifact size checks. The four-CPU
+corpus compiled 107 programs, the Notepad fragment and 24 Browser
+fragments. It verified every saved ELF, ran nine JIT demos and four saved
+demos, and checked file contents after both the JIT and saved `mv` runs.
+The active-source audit passed on Windows.
+
+The first full run tried the JIT double demo as an external ELF. Its
+`repl_eval` call hit the busy executable arena check. The full program
+triggered an invalid-opcode panic in the corpus and after exiting on one
+CPU. In a separate four-CPU run it reported the lease error and exited
+cleanly. A minimal external program also got `-1` from `repl_eval` and
+exited cleanly. The corpus uses the dedicated external program from
+[ADR 0273](../adr/0273-update-private-derived-floating-lvalues.md) and keeps
+the nested REPL check in the JIT demo.
+
+A separate four-CPU guest probe measured `sizeof(long long)`,
+`sizeof(I64)`, `sizeof(U64)` and `sizeof(uint64_t)`. Both shell modes
+reported four bytes for each type. The standalone compiler's earlier
+eight-byte result uses a separate code path. A fresh
+`make -C bootstrap/guest check-guest-compiler` matched the wide object and
+preserved the previous output on profile rejection.
+
+The 384 MiB source work disk matched all 1,457 checkout files and the
+pinned Freedoom WAD. A four-CPU guest booted the disk and compiled and
+ran `/home/project/bin/ls.cc`. The disk has SHA-256
+`60d71cf64a2c63a6c625844418bbf64b06f94fc942f30697a425dc3d099b787d`.
+
+On an earlier private copy with the same OS and WAD, Doom treated the
+extensionless `/disk/release/a1` as one lump. Copying it to
+`/home/doom/freedoom1.wad` let the four-CPU guest run all 7,117 demo ticks
+and return to Terminal. The source disk hash matched before and after.
+
 ## 2026-12-05 — Run the Windows SDK manifest author in CupidBuild
 
 The SDK worker builds a native Windows launcher with stage four's
