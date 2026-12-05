@@ -379,6 +379,14 @@ class FixedPointGraphCases:
                 "            [],",
                 r"must capture stage pairs and file observations through CupidBuild",
             ),
+            "current SDK serializes the legacy seed tail": (
+                "contract_publisher",
+                '        with (workspace / "manifest-author-seed" / "manifest.json").open("xb") as captured_manifest:',
+                '        _append_author_tail(bytearray(), source_inputs.get("sha256"), manifest_relative, '
+                'seed.manifest_bytes, ())\n'
+                '        with (workspace / "manifest-author-seed" / "manifest.json").open("xb") as captured_manifest:',
+                r"must capture stage pairs and file observations through CupidBuild",
+            ),
             "current SDK dispatches a different author operation": (
                 "contract_publisher",
                 '("run-author", workspace)',

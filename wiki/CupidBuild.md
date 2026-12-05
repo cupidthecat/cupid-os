@@ -20,8 +20,8 @@ seeds start the SDK rebuild. Each later generation runs its predecessor's
 CupidBuild.
 CupidBuild bundles the sources, builds both contract generations and checks
 the stage-four i386 runtime. It builds the manifest author and captures
-the staged artifacts, source digests, and both generations for the
-author to check. CupidBuild runs the author and stages the manifest on
+the staged artifacts, frozen seed, source digests and both generations.
+CupidBuild runs the author and stages the manifest on
 both hosts. Python checks the fixed-point evidence independently before
 CupidBuild installs the SDK.
 GCC, Clang and NASM are optional tools for development builds and comparisons.

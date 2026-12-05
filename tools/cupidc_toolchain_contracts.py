@@ -1510,6 +1510,14 @@ def _append_author_tail(
     seed_manifest: bytes,
     seed_observations: Sequence[tuple[str, int, int, str]],
 ) -> None:
+    _append_author_seed_reference(payload, bootstrap_snapshot_sha256, seed_path)
+    _append_author_bytes(payload, seed_manifest)
+    _append_author_observations(payload, seed_observations)
+
+
+def _append_author_seed_reference(
+    payload: bytearray, bootstrap_snapshot_sha256: str, seed_path: str,
+) -> None:
     if not _valid_sha256(bootstrap_snapshot_sha256):
         raise ContractError("manifest author bootstrap snapshot differs")
     _append_author_bytes(payload, bootstrap_snapshot_sha256.encode("ascii"))
@@ -1518,8 +1526,6 @@ def _append_author_tail(
     except (AttributeError, UnicodeEncodeError) as error:
         raise ContractError("manifest author seed path is not ASCII") from error
     _append_author_bytes(payload, encoded_seed_path)
-    _append_author_bytes(payload, seed_manifest)
-    _append_author_observations(payload, seed_observations)
 
 
 def _manifest_author_request(
@@ -1700,16 +1706,17 @@ def _stage_sdk_author_request(
     worker: Path,
     prefix: bytes,
     observations: Sequence[Sequence[str]],
-    tail: bytes | bytearray,
+    bootstrap_snapshot_sha256: str,
+    seed_path: str,
     lanes: Sequence[tuple[dict[str, Path], dict[str, Path]]],
 ) -> None:
-    payload = bytearray(b"CUPARQ2\n")
+    payload = bytearray(b"CUPARQ3\n")
     _append_author_bytes(payload, prefix)
     for names in observations:
         payload.extend(struct.pack("<I", len(names)))
         for name in names:
             _append_author_bytes(payload, name.encode("ascii"))
-    _append_author_bytes(payload, tail)
+    _append_author_seed_reference(payload, bootstrap_snapshot_sha256, seed_path)
     for (first, second), directory in zip(
         lanes, ("source/contract-stage-", "source/contract-stage-", "bootstrap/stage-", "bootstrap/stage-"),
         strict=True,
@@ -1781,15 +1788,6 @@ def _checked_manifest_author_bytes(
     _require_inputs_unchanged(source_root, inputs)
 
     bootstrap_files = source_inputs["files"]
-    seed_observations = tuple(
-        (
-            seed.tools[name].name,
-            1,
-            len(contents),
-            hashlib.sha256(contents).hexdigest(),
-        )
-        for name, contents in seed.artifact_bytes
-    )
     include_sdk_verifier = bootstrap.get("build_plan_sha256") == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
     bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
         _bootstrap_stage_paths(bootstrap_stage_three, include_sdk_verifier=include_sdk_verifier)
@@ -1812,13 +1810,16 @@ def _checked_manifest_author_bytes(
             sorted(inputs),
             sorted(bootstrap_files),
         )
-        tail = bytearray()
-        _append_author_tail(
-            tail, source_inputs.get("sha256"), manifest_relative,
-            seed.manifest_bytes, seed_observations,
+        with (workspace / "manifest-author-seed" / "manifest.json").open("xb") as captured_manifest:
+            captured_manifest.write(seed.manifest_bytes)
+        _stage_sdk_author_request(
+            workspace, stage_worker, prefix, observations, source_inputs.get("sha256"), manifest_relative, lanes,
         )
-        _stage_sdk_author_request(workspace, stage_worker, prefix, observations, tail, lanes)
     else:
+        seed_observations = tuple(
+            (seed.tools[name].name, 1, len(contents), hashlib.sha256(contents).hexdigest())
+            for name, contents in seed.artifact_bytes
+        )
         artifact_observations = tuple(
             (path.name, 1, path.stat().st_size, _sha256(path))
             for path in sorted(artifacts, key=lambda value: value.name)

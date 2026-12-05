@@ -22,7 +22,9 @@ from tools.bootstrap_toolchain import (
 from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES, ContractError,
     KERNEL_LANG_SOURCES, MANIFEST_AUTHOR_SOURCE, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY, TOOL_PUBLIC_NAMES,
-    _append_author_observations, _append_author_pairs, _build_sdk_source_bundle, _capture_stage_pairs,
+    _append_author_bytes, _append_author_observations, _append_author_pairs,
+    _append_author_seed_reference, _append_author_tail, _build_sdk_source_bundle, _capture_stage_pairs,
+    _encode_manifest_seed_context,
     _snapshot_contract_inputs, _stage_sdk_author_request, _write_contract_bundle,
 )
 
@@ -117,8 +119,28 @@ class SdkAuthorRequestTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
         self.worker = Path(RUNTIME_WORKER or WORKER).resolve()
-        self.prefix = b"CUPMAN5\0prefix"
-        self.tail = b"tail"
+        self.bootstrap_snapshot = "1" * 64
+        self.seed_path = "bootstrap/seeds/i386-linux/manifest.json"
+        self.seed_directory = self.root / "manifest-author-seed"
+        self.seed_directory.mkdir()
+        self.seed_manifest = b"frozen seed manifest\n"
+        (self.seed_directory / "manifest.json").write_bytes(self.seed_manifest)
+        self.seed_observations = []
+        for name in sorted(("cupidasm", "cupidbuild", "cupidc", "cupiddis", "cupidld", "cupidobj")):
+            data = name.encode("ascii") * 10000
+            filename = name + ".elf"
+            (self.seed_directory / filename).write_bytes(data)
+            self.seed_observations.append((filename, 1, len(data), hashlib.sha256(data).hexdigest()))
+        self.prefix = b"CUPMAN5\0" + _encode_manifest_seed_context(
+            {
+                "build_plan_sha256": "2" * 64,
+                "artifacts": [
+                    {"file": name, "size": size, "sha256": digest}
+                    for name, _, size, digest in self.seed_observations
+                ],
+            },
+            hashlib.sha256(self.seed_manifest).hexdigest(),
+        )
         self.observations = (("core-published.elf",), ("parts/header.h", "types.h"), ("build.cc", "types.h"))
         for directory, names in zip(("publication", "source", "source"), self.observations, strict=True):
             for name in names:
@@ -145,10 +167,9 @@ class SdkAuthorRequestTests(unittest.TestCase):
 
     def stage_request(self):
         _stage_sdk_author_request(self.root, self.worker, self.prefix, self.observations,
-                                  self.tail, self.lanes)
+                                  self.bootstrap_snapshot, self.seed_path, self.lanes)
 
-    def test_stages_the_same_request_as_python_observations_and_pair_capture(self):
-        self.stage_request()
+    def expected_request(self):
         expected = bytearray(self.prefix)
         for directory, names in zip(("publication", "source", "source"), self.observations, strict=True):
             observed = []
@@ -156,11 +177,35 @@ class SdkAuthorRequestTests(unittest.TestCase):
                 data = (self.root / directory / name).read_bytes()
                 observed.append((name, 1, len(data), hashlib.sha256(data).hexdigest()))
             _append_author_observations(expected, observed)
-        expected.extend(self.tail)
+        _append_author_tail(expected, self.bootstrap_snapshot, self.seed_path,
+                            self.seed_manifest, self.seed_observations)
         for first, second in self.lanes:
             _append_author_pairs(expected, _capture_stage_pairs(first, second, "fixture"))
-        self.assertEqual(self.output.read_bytes(), expected)
+        return expected
+
+    def test_stages_the_same_request_as_python_observations_and_pair_capture(self):
+        self.stage_request()
+        self.assertEqual(self.output.read_bytes(), self.expected_request())
         self.assertFalse(any(path.name.startswith(".cupidbuild-") for path in self.root.iterdir()))
+
+    def test_legacy_plan_replays_the_precomputed_seed_tail(self):
+        self.stage_request()
+        plan = self.root / "sdk-author.plan"
+        reference = bytearray()
+        _append_author_seed_reference(reference, self.bootstrap_snapshot, self.seed_path)
+        tail = bytearray()
+        _append_author_tail(tail, self.bootstrap_snapshot, self.seed_path,
+                            self.seed_manifest, self.seed_observations)
+        legacy_tail = bytearray()
+        _append_author_bytes(legacy_tail, tail)
+        legacy = b"CUPARQ2\n" + plan.read_bytes()[8:].replace(reference, legacy_tail, 1)
+        plan.write_bytes(legacy)
+        self.output.unlink()
+        result = ToolRunner(self.root).run(
+            self.worker, ("stage-author-request", self.root, hashlib.sha256(legacy).hexdigest()), 60,
+        )
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(self.output.read_bytes(), self.expected_request())
 
     def test_rejects_changed_framing_and_authority_without_replacing_the_request(self):
         self.stage_request()
@@ -179,6 +224,12 @@ class SdkAuthorRequestTests(unittest.TestCase):
             (clean.replace(b"core-contract.o", b"../contract.x.o"),
              hashlib.sha256(clean.replace(b"core-contract.o", b"../contract.x.o")).hexdigest(),
              "invalid stage pair name or file"),
+            (clean.replace(b"i386-linux", b"i386-other"),
+             hashlib.sha256(clean.replace(b"i386-linux", b"i386-other")).hexdigest(),
+             "invalid author seed path"),
+            (clean.replace(b"cupidc.elf", b"../seed.el"),
+             hashlib.sha256(clean.replace(b"cupidc.elf", b"../seed.el")).hexdigest(),
+             "invalid captured author seed file name"),
         ):
             with self.subTest(diagnostic=diagnostic):
                 plan.write_bytes(bad)
@@ -188,6 +239,33 @@ class SdkAuthorRequestTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn(diagnostic, result.stderr)
                 self.assertEqual(self.output.read_bytes(), previous)
+
+    def test_rejects_missing_or_changed_frozen_seed_and_keeps_the_request(self):
+        self.stage_request()
+        previous = self.output.read_bytes()
+        digest = hashlib.sha256((self.root / "sdk-author.plan").read_bytes()).hexdigest()
+        runner = ToolRunner(self.root)
+        for name, diagnostic in (
+            ("manifest.json", "frozen author seed manifest digest changed"),
+            ("cupidc.elf", "frozen author seed observations differ"),
+        ):
+            with self.subTest(name=name):
+                path = self.seed_directory / name
+                original = path.read_bytes()
+                path.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+                result = runner.run(self.worker, ("stage-author-request", self.root, digest), 60)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertEqual(self.output.read_bytes(), previous)
+                path.unlink()
+                result = runner.run(self.worker, ("stage-author-request", self.root, digest), 60)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertEqual(self.output.read_bytes(), previous)
+                path.write_bytes(original)
+        self.output.unlink()
+        result = runner.run(self.worker, ("stage-author-request", self.root, digest), 60)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(self.output.read_bytes(), previous)
 
     def test_failed_stage_capture_preserves_an_existing_request_and_allows_recovery(self):
         self.stage_request()

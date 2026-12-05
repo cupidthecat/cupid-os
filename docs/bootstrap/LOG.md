@@ -1,5 +1,27 @@
 # Bootstrapping log
 
+## 2026-12-05 — Capture SDK seed files in CupidBuild
+
+The SDK worker now reads the frozen seed manifest and hashes the six
+retained tools. It compares them with the verified seed context before
+publishing the author request. Python still freezes the inputs and
+independently checks the SDK. Old private plans still replay.
+[Seed capture decision](../adr/0534-capture-the-frozen-sdk-seed-in-cupidbuild.md)
+
+The old worker rejected the new plan header. The rebuilt worker passed
+20 WSL tests and seven tests driven by Windows Python. Those tests
+cover missing files, same-size edits, recovery and a byte comparison
+against Python's request writer. A retained SDK rebuild replay checked
+22 artifacts and 85 stage pairs and reproduced manifest SHA-256
+`aa928a2b45ad7d007903e9245a889e95a35197c1dd762f4d31960fc3a59fdb1f`.
+The two real requests differ only in the order of the seed observations.
+The regenerated source audit passes its deterministic check.
+
+The refreshed 384 MiB work disk contains all 1,457 checkout files,
+the checked ISO and the pinned Freedoom WAD. It booted on four CPUs and
+ran the wide integer demo directly from `/home/project`. Its SHA-256 is
+`0906c32e5ca2858feb0f1fc8b6ef0f47127c9a445a07b092c28c81d02577fcf6`.
+
 ## 2026-12-05 — Read token kinds from the shell lexer cache
 
 The parser used to return a full token to read its kind at 171 call sites.

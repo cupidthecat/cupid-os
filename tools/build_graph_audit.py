@@ -13683,7 +13683,10 @@ return tuple(
             and len(author_protocol_calls(author.body, "_stage_sdk_author_request")) == 1
             and [ast.unparse(call) for call in author_protocol_calls(
                 native_author.body, "_stage_sdk_author_request"
-            )] == ["_stage_sdk_author_request(workspace, stage_worker, prefix, observations, tail, lanes)"]
+            )] == [
+                "_stage_sdk_author_request(workspace, stage_worker, prefix, observations, "
+                "source_inputs.get('sha256'), manifest_relative, lanes)"
+            ]
             and [ast.unparse(value) for value in live_name_assignment_values(
                 author, "observations"
             )] == ["(sorted((path.name for path in artifacts)), sorted(inputs), sorted(bootstrap_files))"]
@@ -13693,6 +13696,9 @@ return tuple(
             and author_protocol_calls(author.body, "_capture_stage_pairs")
             == author_protocol_calls(native_author.orelse, "_capture_stage_pairs")
             and len(author_protocol_calls(native_author.orelse, "_capture_stage_pairs")) == 1
+            and not author_protocol_calls(author.body, "_append_author_tail")
+            and not author_protocol_calls(native_author.body, "hashlib.sha256")
+            and len(author_protocol_calls(native_author.orelse, "hashlib.sha256")) == 1
         ):
             publisher_protocol_errors.append(
                 "the current SDK author request must capture stage pairs and file observations through CupidBuild"
