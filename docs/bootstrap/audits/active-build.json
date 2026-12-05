@@ -57991,7 +57991,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46049
+      "occurrences": 46055
     },
     {
       "category": "control",
@@ -58424,7 +58424,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28557
+      "occurrences": 28564
     },
     {
       "category": "control",
@@ -58864,7 +58864,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3134
+      "occurrences": 3131
     },
     {
       "category": "declaration",
@@ -60137,6 +60137,7 @@
         "bin/fat16.h",
         "bin/godsong.cc",
         "bin/godspeak.cc",
+        "bin/mv.cc",
         "bin/oracle.cc",
         "bin/shell.h",
         "bin/ssh_channel.h",
@@ -60628,7 +60629,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3563
+      "occurrences": 3564
     },
     {
       "category": "preprocessor",
@@ -65046,7 +65047,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26745
+      "occurrences": 26748
     },
     {
       "category": "type",
@@ -66891,7 +66892,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15957
+      "occurrences": 15955
     },
     {
       "category": "declaration",
@@ -67830,7 +67831,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "43599d492eb39feded1e57be2d5967fa1d44ca124a2ee897d825a190d0251d2a",
+    "active_source_digest": "87fcd665d766a80453d12e44b5d21c0b4a11adef688063a47cd2f916b1eccf00",
     "control_files": [
       {
         "path": "Makefile",
@@ -68292,7 +68293,7 @@
           "bin/godsong.cc",
           "bin/godspeak.cc"
         ],
-        "source_count": 647,
+        "source_count": 648,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -71584,6 +71585,7 @@
         "c.control.if",
         "c.control.return",
         "c.control.while",
+        "c.preprocessor.define",
         "c.type.char",
         "c.type.int",
         "c.type.void",
@@ -71591,12 +71593,12 @@
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 128,
+      "lines": 133,
       "origin": "tracked",
       "path": "bin/mv.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "2143640ce055e4548cdefbc91b9915c9b01249281932485627bf6a90ba019f24"
+      "sha256": "171810e8f9dec74bbda6e77fb93521d7d161602e582e69a2d094890ebb2f1bc1"
     },
     {
       "build_owners": [

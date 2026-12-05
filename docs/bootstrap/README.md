@@ -61,6 +61,8 @@ ran `hello.elf`.
 The shell compiler supports halfword storage, integer array lists,
 typed native calls and `#exe` blocks. It can inspect raw files with CupidDis. The
 [capability matrix](CAPABILITY-MATRIX.md) tracks the remaining language gaps.
+After a host image build, run `python3 bootstrap/guest/check_guest_cupid_corpus.py`
+to compile the embedded commands and demos in a four-CPU guest.
 
 The current CupidC source cuts the three user examples from 10,562 to 2,765
 bytes of i386 code by omitting unused inline helpers. GCC 15.2 emits 963

@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Compile the embedded CupidC programs and check their ELF headers in Cupid OS."""
+
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+from check_guest_runtime import BUILD, ROOT, create_disk, run
+from tools.build_graph_preprocessor import include_directives
+
+
+AOT_START = re.compile(r"^\[cupidc\] AOT compile: (/bin/[^ ]+) -> (/tmp/p[0-9]+[.]elf)$", re.M)
+SUMMARY = re.compile(r"^\[cupid-corpus\] checked=([0-9]+) valid=([0-9]+)$", re.M)
+INVALID = re.compile(r"^\[cupid-corpus\] invalid output index=([0-9]+)$", re.M)
+MAX_SEQUENCE = 64  # Matches the CupidScript sequence limit in kernel/lang/cupidscript.h.
+MOVE_FIXTURE = b"move contents\n"
+MOVE_SETUP = """mkdir /tmp/from
+mkdir /tmp/to
+cp /disk/mv.txt /tmp/from/note.txt
+cd /tmp/from
+mv ./note.txt ../to/
+mv missing.txt ../to/note.txt
+"""
+
+
+def embedded_sources(root: Path) -> tuple[str, ...]:
+    output = subprocess.check_output(["make", "-s", "print-bootstrap-artifacts"], cwd=root, text=True)
+    groups = [line.removeprefix("BIN_CC_SRCS=").split()
+              for line in output.splitlines() if line.startswith("BIN_CC_SRCS=")]
+    if len(groups) != 1 or not groups[0]:
+        raise ValueError("Make did not report the embedded CupidC sources")
+    sources = groups[0]
+    required = {"bin/browser.cc", "bin/ctxt.cc", "bin/mv.cc", "bin/notepad.cc"}
+    if (not required.issubset(sources) or len(set(sources)) != len(sources) or len(sources) > 1000
+            or any(not re.fullmatch(r"bin/[A-Za-z0-9_]+[.]cc", source) for source in sources)):
+        raise ValueError("Make reported an invalid embedded CupidC source list")
+    notepad = root / "bin/notepad.cc"
+    includes = include_directives(notepad.read_text(encoding="utf-8"), "bin/notepad.cc")
+    if not any(include.spelling == "ctxt.cc" for include in includes):
+        raise ValueError("Notepad must compile the embedded ctxt.cc fragment")
+    return tuple("/" + source for source in sources if source != "bin/ctxt.cc")
+
+
+def browser_fragment_count(root: Path) -> int:
+    expected = set((root / "bin/browser").glob("*.cc"))
+    included = set()
+    pending = [root / "bin/browser.cc"]
+    while pending:
+        owner = pending.pop()
+        for include in include_directives(owner.read_text(encoding="utf-8"), owner.relative_to(root).as_posix()):
+            if include.spelling is None:
+                continue
+            path = (owner.parent / include.spelling).resolve()
+            if path in expected and path not in included:
+                included.add(path)
+                pending.append(path)
+    if not expected or expected != included:
+        missing = ", ".join(sorted(path.name for path in expected - included))
+        raise ValueError(f"browser.cc does not include the full fragment list ({missing})")
+    return len(included)
+
+
+def verifier_source(count: int) -> str:
+    return r"""
+int check_move() {
+    char stat_buffer[8];
+    if (vfs_stat("/tmp/from/note.txt", stat_buffer) >= 0 ||
+        vfs_stat("/tmp/to/note.txt", stat_buffer) >= 0)
+        return 0;
+    int fd = vfs_open("/tmp/moved.txt", 0);
+    if (fd < 0)
+        return 0;
+    char contents[16];
+    char *expected = "move contents\n";
+    int count = vfs_read(fd, contents, sizeof(contents));
+    vfs_close(fd);
+    if (count != strlen(expected))
+        return 0;
+    for (int i = 0; i < count; i++) {
+        if (contents[i] != expected[i])
+            return 0;
+    }
+    return 1;
+}
+
+void main() {
+    int invalid = 0;
+    int index = 0;
+    while (index < COUNT) {
+        char path[14];
+        char header[20];
+        strcpy(path, "/tmp/p000.elf");
+        path[6] = '0' + index / 100;
+        path[7] = '0' + (index / 10) % 10;
+        path[8] = '0' + index % 10;
+        int fd = vfs_open(path, 0);
+        int size = -1;
+        if (fd >= 0) {
+            size = vfs_read(fd, header, sizeof(header));
+            vfs_close(fd);
+        }
+        if (size != sizeof(header) || header[0] != 127 || header[1] != 'E' ||
+            header[2] != 'L' || header[3] != 'F' || header[4] != 1 ||
+            header[5] != 1 || header[16] != 2 || header[17] != 0 ||
+            header[18] != 3 || header[19] != 0) {
+            serial_printf("[cupid-corpus] invalid output index=%d\n", index);
+            invalid++;
+        }
+        index++;
+    }
+    if (check_move())
+        serial_printf("[cupid-corpus] mv verified\n");
+    serial_printf("[cupid-corpus] checked=%d valid=%d\n", index, index - invalid);
+}
+""".replace("COUNT", str(count))
+
+
+def verify_transcript(transcript: str, sources: tuple[str, ...]) -> None:
+    expected = [(source, f"/tmp/p{index:03}.elf") for index, source in enumerate(sources)]
+    if AOT_START.findall(transcript) != expected:
+        raise ValueError("guest AOT commands differ from the embedded source list")
+    failures = [int(index) for index in INVALID.findall(transcript)]
+    if failures:
+        names = ", ".join(sources[index] if index < len(sources) else str(index) for index in failures)
+        raise ValueError(f"guest AOT output missing or invalid for {names}")
+    total = str(len(sources))
+    if SUMMARY.findall(transcript) != [(total, total)]:
+        raise ValueError("guest did not verify every embedded program")
+    if "[cupid-corpus] mv verified" not in transcript:
+        raise ValueError("guest did not verify the moved file")
+
+
+def write_batches(scratch: Path, sources: tuple[str, ...]) -> tuple[list[str], list[str]]:
+    stages = []
+    setup = []
+    commands = [f"ccc {source} -o /tmp/p{index:03}.elf" for index, source in enumerate(sources)]
+    for start in range(0, len(commands), MAX_SEQUENCE):
+        batch = commands[start:start + MAX_SEQUENCE]
+        script = scratch / f"aot{start // MAX_SEQUENCE:02}.cup"
+        script.write_text("\n".join(batch) + "\n", encoding="ascii", newline="\n")
+        stages.append(f"{script}:/{script.name}")
+        _, source, _, output = batch[-1].split()
+        setup.extend(("--setup-command", f"cupid /disk/{script.name}", "--setup-success-pattern",
+                      re.escape(f"[cupidc] AOT compile: {source} -> {output}")))
+    return stages, setup
+
+
+def check(scratch: Path, root: Path, qemu: str, timeout: float, log: Path) -> None:
+    sources = embedded_sources(root)
+    fragments = browser_fragment_count(root)
+    stages, setup = write_batches(scratch, sources)
+    verifier = scratch / "check.cc"
+    verifier.write_text(verifier_source(len(sources)), encoding="ascii", newline="\n")
+    move = scratch / "move.cup"
+    move.write_text(MOVE_SETUP, encoding="ascii", newline="\n")
+    payload = scratch / "mv.txt"
+    payload.write_bytes(MOVE_FIXTURE)
+    move_program = f"/tmp/p{sources.index('/bin/mv.cc'):03}.elf"
+    setup.extend(("--setup-command", "cupid /disk/move.cup", "--setup-success-pattern",
+                  r"\[cupidc\] JIT compile: /bin/mv[.]cc.*?\[cupidc\] JIT execution complete",
+                  "--setup-command", f"exec {move_program} /tmp/to/note.txt /tmp/moved.txt",
+                  "--setup-success-pattern", rf"\[elf\] Loaded {re.escape(move_program)} as PID (?P<mv_pid>[1-9][0-9]*)"
+                  r".*?\[PROCESS\] PID (?P=mv_pid) .*exiting"))
+    image = scratch / "corpus.img"
+    create_disk(image, *stages, f"{verifier}:/check.cc", f"{move}:/move.cup", f"{payload}:/mv.txt",
+                production_root=root)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    run("tools/gui_terminal_smoke.py", "--qemu", qemu, "--image", str(image), "--log", str(log),
+        "--cpu", "max", "--smp", "4", "--key-pause", "0.60", "--timeout", str(timeout),
+        "--require-command-completion", *setup, "--command", "cc /disk/check.cc",
+        "--success-pattern", rf"\[cupid-corpus\] checked={len(sources)} valid=[0-9]+")
+    verify_transcript(log.read_text(encoding="utf-8", errors="replace"), sources)
+    print(f"CupidC compiled {len(sources)} embedded programs, the Notepad fragment and {fragments} browser fragments.")
+    print("JIT and AOT mv preserved the file contents across both moves.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--production-root", type=Path, default=ROOT)
+    parser.add_argument("--qemu", default="qemu-system-i386")
+    parser.add_argument("--timeout", type=float, default=1500)
+    parser.add_argument("--log", type=Path, default=BUILD / "private-corpus-runtime.log")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="cupid-guest-corpus-") as temporary:
+        check(Path(temporary), args.production_root.resolve(), args.qemu, args.timeout, args.log.resolve())
+
+
+if __name__ == "__main__":
+    main()

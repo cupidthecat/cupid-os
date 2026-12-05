@@ -1,5 +1,31 @@
 # Bootstrapping log
 
+## 2026-12-04 — Check the full embedded CupidC corpus in a guest
+
+The check reads the production source list from Make. It compiles all
+107 embedded programs in RAMFS and checks their ELF32 headers. Notepad
+compiles the `ctxt.cc` fragment, and the browser includes its 24
+fragments. The first single-script probe stopped at CupidScript's
+64-command limit. The check now uses batches within that limit.
+
+Both host runs found that `mv` defined the same name as the shell's
+native `resolve_path` binding. `mv` now uses the shell resolver and
+checks the path length before resolving or joining a destination.
+The runtime check moves the same file with JIT and AOT `mv` and tries
+to move a missing source between those operations.
+
+The rebuilt raw kernel has 9,539,740 bytes. The embedded `mv.cc`
+source adds 547 bytes and padding adds one byte. The final ELF has
+9,774,752 bytes, and the pass-one ELF still measures 9,639,584 bytes.
+The exact size policy records the two new sizes. The normal build
+passed all sixteen size checks.
+
+Four-CPU guests on Windows and WSL verified all 107 ELF headers and
+both file moves. All 40 guest source-plan tests passed on both hosts.
+The updated work disk carries 1,467 project files, with 1,452 inventory
+entries checked byte for byte. Its SHA-256 is
+`3f878b591e422d2c8c3dac584b83cbd2859a9b4900152a198caf0b2f8209a82c`.
+
 ## 2026-12-04 — Build both SDK contract generations in one worker
 
 The checked SDK worker builds stages three and four in one invocation
@@ -15,7 +41,9 @@ The same Windows selection had one platform skip. It checks both
 generations, a missing stage-four compiler and a failing runtime. The
 coordinator rejects a malformed digest or a digest for another file
 before publication. The regenerated build audit passed and caught both
-attempts to bypass the cohort worker.
+attempts to bypass the cohort worker. The full Linux contract run matched
+17 object pairs and 16 executable pairs. Its stage-four runtime receipt
+matched the executable and the expected runtime output.
 
 ## 2026-12-04 — Check guest builds against the matching host compiler
 
@@ -31,6 +59,9 @@ hosts. The candidate release preparation matched all 52 Linux and
 62 Windows stage pairs. Independent readback matched all 144 producer
 inputs against Git and both preparations. The paired release record
 authorizes those exact tools for behavior qualification.
+Linux passed 73 success, 66 failure and seven help checks. Windows
+passed 60 success, 54 failure and seven help checks. Independent
+readback matched all 342 qualified stage files to the preparations.
 
 The refreshed 384 MiB work disk carries 1,466 project files. Both hosts
 read back all 1,451 inventory entries byte for byte. Its SHA-256 is
@@ -39,6 +70,8 @@ A short probe on the full work disk hit its deadline during HomeFS
 writes. The saved `cat.o` matched the host output. The focused four-CPU
 guest rebuilt all three programs twice on a smaller fixture disk, ran
 each program and matched all six object and executable files.
+The complete two-generation guest tool build hit its separate
+40-minute deadline during the first generation.
 
 ## 2026-12-04 — Omit unused internal inline functions
 

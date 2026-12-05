@@ -14,6 +14,7 @@ from unittest.mock import DEFAULT, patch
 GUEST_TOOLS = Path(__file__).resolve().parents[1] / "bootstrap" / "guest"
 with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
     import check_guest_checkout as checkout
+    import check_guest_cupid_corpus as cupid_corpus
     import check_guest_disk_runtime as disk_runtime
     import check_guest_kernel_plan as kernel_plan
     import check_guest_profile_runtime as profiles
@@ -91,6 +92,59 @@ class GuestToolchainReferenceTests(unittest.TestCase):
                 with self.assertRaises(FileNotFoundError):
                     toolchain_project.check(root, root, "qemu", 30, root / "snapshot.sys", user_build=root)
             create_disk.assert_not_called()
+
+
+class GuestCupidCorpusTests(unittest.TestCase):
+    def test_include_only_ctxt_is_checked_through_notepad(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "bin").mkdir()
+            notepad = root / "bin/notepad.cc"
+            notepad.write_text('#include "ctxt.cc"\n', encoding="ascii")
+            output = "BIN_CC_SRCS=bin/browser.cc bin/ctxt.cc bin/mv.cc bin/notepad.cc\n"
+            with patch.object(cupid_corpus.subprocess, "check_output", return_value=output):
+                self.assertEqual(cupid_corpus.embedded_sources(root), ("/bin/browser.cc", "/bin/mv.cc", "/bin/notepad.cc"))
+                notepad.write_text("", encoding="ascii")
+                with self.assertRaisesRegex(ValueError, "Notepad must compile"):
+                    cupid_corpus.embedded_sources(root)
+
+    def test_each_cupidscript_stays_within_the_sequence_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sources = tuple(f"/bin/example{index}.cc" for index in range(cupid_corpus.MAX_SEQUENCE + 1))
+            stages, setup = cupid_corpus.write_batches(root, sources)
+            self.assertEqual(len(stages), 2)
+            self.assertEqual(len((root / "aot00.cup").read_text().splitlines()), cupid_corpus.MAX_SEQUENCE)
+            self.assertEqual((root / "aot01.cup").read_text().strip(), "ccc /bin/example64.cc -o /tmp/p064.elf")
+            self.assertRegex("[cupidc] AOT compile: /bin/example64.cc -> /tmp/p064.elf", setup[-1])
+
+    def test_expected_browser_fragments_follow_nested_includes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            browser = root / "bin/browser"
+            browser.mkdir(parents=True)
+            (browser.parent / "browser.cc").write_text('#include "browser/main.cc"\n', encoding="ascii")
+            (browser / "main.cc").write_text('#include "layout.cc"\n', encoding="ascii")
+            (browser / "layout.cc").touch()
+            self.assertEqual(cupid_corpus.browser_fragment_count(root), 2)
+            (browser / "orphan.cc").touch()
+            with self.assertRaisesRegex(ValueError, "orphan.cc"):
+                cupid_corpus.browser_fragment_count(root)
+
+    def test_transcript_requires_each_source_and_reports_invalid_output_by_name(self):
+        sources = ("/bin/browser.cc", "/bin/ls.cc")
+        good = ("[cupidc] AOT compile: /bin/browser.cc -> /tmp/p000.elf\n"
+                "[cupidc] AOT compile: /bin/ls.cc -> /tmp/p001.elf\n"
+                "[cupid-corpus] mv verified\n"
+                "[cupid-corpus] checked=2 valid=2\n")
+        cupid_corpus.verify_transcript(good, sources)
+        failed = good.replace("checked=2 valid=2", "invalid output index=1\n[cupid-corpus] checked=2 valid=1")
+        with self.assertRaisesRegex(ValueError, "/bin/ls.cc"):
+            cupid_corpus.verify_transcript(failed, sources)
+        with self.assertRaisesRegex(ValueError, "differ from the embedded source list"):
+            cupid_corpus.verify_transcript(good.replace("/tmp/p001.elf", "/tmp/p002.elf"), sources)
+        with self.assertRaisesRegex(ValueError, "did not verify the moved file"):
+            cupid_corpus.verify_transcript(good.replace("[cupid-corpus] mv verified\n", ""), sources)
 
 
 class GuestProfileInputTests(unittest.TestCase):

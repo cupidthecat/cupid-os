@@ -164,6 +164,7 @@ bootstrap/guest/check_guest_build_runtime.py
 bootstrap/guest/check_guest_checkout.py
 bootstrap/guest/check_guest_compiler.py
 bootstrap/guest/check_guest_compiler_self_host.py
+bootstrap/guest/check_guest_cupid_corpus.py
 bootstrap/guest/check_guest_disk.py
 bootstrap/guest/check_guest_disk_runtime.py
 bootstrap/guest/check_guest_homefs_restore.py

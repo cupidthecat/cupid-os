@@ -403,8 +403,10 @@ mismatch uses the standard fixed-parameter diagnostic.
 The table includes the 46 effects, bitmap-font, transform, GUI, and theme
 bindings that were missing for `gfxgui_test.cc`. Three accessors return
 pointers to the built-in constant themes. The remaining entries call linked
-kernel implementations directly. All 107 runnable top-level programs pass
-private AOT compilation. The fixed guest frontier runs the graphics test as
+kernel implementations directly. The guest AOT check compiles all 107
+embedded programs. Notepad includes `ctxt.cc` and the browser includes
+its 24 fragments.
+The fixed guest frontier runs the graphics test as
 both an ELF and private JIT program, then verifies nested-owner cleanup after
 voluntary exit and remote kill. A delayed request for the old lifetime must
 skip the reused PID before the replacement's helper kills it; the next ELF
