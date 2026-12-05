@@ -1,5 +1,16 @@
 # Bootstrapping log
 
+## 2026-12-05 — Replay a cold SDK manifest on both hosts
+
+The cold WSL `make -C toolchain all` verified the 85 stage pairs and
+installed 22 artifacts. Its separate verification covered all 22 files,
+126 SDK inputs and 141 bootstrap sources. The artifacts and stage
+comparisons matched the earlier cold build.
+
+The new native Windows author read the real 72,398,124-byte request and
+produced the same manifest byte for byte. Its SHA-256 is
+`71561bcdfec881e679f2b70ebda65690194b764fc62e46413e6b4dd9df2ccc17`.
+
 ## 2026-12-05 — Build the Windows SDK manifest author in CupidBuild
 
 CupidBuild compiles, assembles and links the Windows SDK manifest author.
