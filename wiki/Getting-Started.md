@@ -76,8 +76,8 @@ Toolchain contracts and native Windows comparison targets:
 choco install llvm
 ```
 
-QEMU starts with host audio off on Windows. To hear AC97 and the PC speaker
-with an SDL-enabled QEMU build, run this in PowerShell:
+QEMU starts with host audio off on Windows. To hear sound with an SDL-enabled
+QEMU build, run this in PowerShell:
 
 ```powershell
 $env:SDL_AUDIODRIVER = 'wasapi'
@@ -91,9 +91,25 @@ needs WSLg or an X server such as VcXsrv. For audio through WSLg, use
 `timeout 5 pactl info` from the same distribution to check the WSLg audio
 server. On Ubuntu and Debian, `pactl` comes from `pulseaudio-utils`.
 
-To stage Freedoom, build with
-`make WAD_SRCS=third_party/freedoom/0.13.0/freedoom1.wad`. Once the guest
-boots, open Terminal and run `doom -warp 1 1`.
+### Freedoom audio in QEMU
+
+Add `WAD_SRCS=third_party/freedoom/0.13.0/freedoom1.wad` to the host's
+Make launch command each time you run Freedoom. Once the guest boots,
+open Terminal and run `doom -warp 1 1`.
+
+`make run` and `make run-log` start four vCPUs and attach two AdLib chips.
+AdLib plays the music. AC97 plays gunfire and other sound effects. Both
+use the host audio backend selected above.
+
+- If everything is silent, run `audiotest sine` in Cupid OS. Check the
+  guest volume and the host QEMU audio backend if you hear no tone.
+- If effects play but music is silent, check Doom's music volume. Start
+  QEMU with `make run-log` and look for `using AdLib OPL2` in `debug.log`.
+  Add `QEMU_MUSIC_DEVICE=` to the host Make command to try the software
+  OPL3 fallback. It can be slower under emulation.
+- To check audio without a live backend, set
+  `QEMU_AUDIODEV=wav,id=speaker,path=freedoom.wav` on the host Make command
+  and play the recording after QEMU exits.
 
 ---
 

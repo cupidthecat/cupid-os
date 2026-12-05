@@ -266,7 +266,14 @@ Media/runtime commands:
 - doom -nomouse       play with mouse input disabled
 - doom -timedemo demo1   replay the IWAD demo and report its frame rate
 
-If DOOM is silent, run audiotest sine to check the mixer on its own.
+QEMU uses AdLib for Doom music and AC97 for sound effects. The host's
+make run starts with two AdLib chips and four virtual CPUs.
+
+If both are silent, run audiotest sine in Terminal. Check the guest volume
+and the host QEMU audio backend if you hear no tone. If effects play but
+music is silent, check Doom's music volume. Start QEMU with make run-log
+and look for "using AdLib OPL2" in debug.log on the host.
+Set QEMU_MUSIC_DEVICE= on the host Make command to try software OPL3.
 
 DOOM uses arrows to move, Ctrl to fire, Space to use, Shift to run, and Alt
 to strafe. A USB or PS/2 mouse turns and moves the player. The left button
