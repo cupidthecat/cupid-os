@@ -971,11 +971,17 @@ When a compiler change alters the user objects, build `cat`, `hello` and
 with `--user-build`. It reads the three executables and their `.o` files
 from that directory.
 
-If a run stops after building the first generation, export `/homefs.sys`
-from the stopped disk's FAT16 volume. Pass that snapshot to the checker
-with `--first-generation-snapshot`. It compares the project sources and
-all 33 first-generation products before it boots. A short CupidC probe
-then moves each executable to its `previous-` name and checks the result.
+You can run the two generations separately to keep a checkpoint. The
+first run saves its HomeFS after comparing the sources and all 33 products.
+The second checks those bytes again, then starts the rebuilt CupidBuild
+and checks the new tools and user programs.
+
+```sh
+python3 bootstrap/guest/check_guest_toolchain_project.py \
+    --save-first-generation-snapshot build/guest-generation-one.sys
+python3 bootstrap/guest/check_guest_toolchain_project.py \
+    --first-generation-snapshot build/guest-generation-one.sys
+```
 
 On Linux or WSL, `make -C bootstrap/guest check-guest-build` also builds
 the native worker contract. Pass `--native` to the project check to

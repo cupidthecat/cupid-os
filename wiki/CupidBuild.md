@@ -143,6 +143,10 @@ Once the guest has built the tools and kernel, it can publish another
 editable work disk at `/home/project/build/work.img`. The source list
 controls which project files carry over. [Publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
 
+The host QEMU check can save the first tool generation as a verified HomeFS
+snapshot. Use it to run the second generation in a separate boot.
+[Check both tool generations](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+
 ## Verify a saved release disk
 
 An image with the checked `hello.iso` and Freedoom WAD can be tested

@@ -195,15 +195,20 @@ def write_file_probe(path: Path, operations: list[tuple[str, int, str]]) -> None
 
 
 def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation: Path | None = None,
-          *, user_build: Path | None = None) -> None:
+          *, user_build: Path | None = None, save_first_generation: Path | None = None) -> None:
+    if first_generation is not None and save_first_generation is not None:
+        raise ValueError("cannot save a new first generation while resuming one")
+    if save_first_generation is not None and not save_first_generation.parent.is_dir():
+        raise ValueError(f"snapshot directory does not exist: {save_first_generation.parent}")
     build = root / "build/guest-engine"
     staged_worker = () if first_generation else (f"{(build / 'cupidbuild-guest.elf').resolve(strict=True)}:/b",)
     user_build = user_build or root / "user/build"
     user_references = {}
-    for source in USER_SOURCES:
-        name = Path(source).stem
-        user_references[f"project/user/build/{name}.o"] = (user_build / f"{name}.o").resolve(strict=True)
-        user_references[f"project/user/build/{name}.elf"] = (user_build / name).resolve(strict=True)
+    if save_first_generation is None:
+        for source in USER_SOURCES:
+            name = Path(source).stem
+            user_references[f"project/user/build/{name}.o"] = (user_build / f"{name}.o").resolve(strict=True)
+            user_references[f"project/user/build/{name}.elf"] = (user_build / name).resolve(strict=True)
     files = toolchain_project_files(root) | set(map(Path, USER_PROJECT_FILES))
     homefs = scratch / "homefs.sys"
     inputs = {f"project/{source.as_posix()}": root / source for source in ordered_sources(files)}
@@ -216,6 +221,27 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
     image = scratch / "toolchain.img"
     directory = f"{PROJECT_SOURCE_ROOT}/{PROJECT_DIRECTORY.as_posix()}"
     output = f"{directory}/build"
+    completed = r"\[terminal\] command complete"
+    built = r"\[cupidbuild-guest\] build complete" + COMPILER_REAPED
+    log = "toolchain-project-first-generation.log" if save_first_generation else "toolchain-project-runtime.log"
+    smoke = ("tools/gui_terminal_smoke.py", "--qemu", qemu, "--smp", "4", "--cpu", "max",
+             "--nic", "e1000", "--timeout", str(timeout), "--key-pause", "1.2",
+             "--image", str(image), "--log", str(build / log),
+             "--require-command-completion", "--failure-pattern",
+             BUILD_FAILURE_PATTERN + r"|\[toolchain-check\] failed|\[exec\] Cannot open|\[cupidc\] error")
+    if save_first_generation is not None:
+        create_disk(image, f"{homefs}:/homefs.sys", *staged_worker, production_root=root)
+        run(*smoke, "--setup-command", f"cd {directory}", "--setup-success-pattern", completed,
+            "--command", "exec /disk/b", "--success-pattern", built)
+        payload = read_homefs(image)
+        compare_homefs_files(payload, inputs | product_references(root, home_output))
+        with tempfile.TemporaryDirectory(prefix=".cupid-first-generation-", dir=save_first_generation.parent) as temp:
+            candidate = Path(temp) / "homefs.sys"
+            candidate.write_bytes(payload)
+            candidate.replace(save_first_generation)
+        print(f"Saved the verified first guest generation to {save_first_generation}.")
+        return
+
     moves = [(f'vfs_rename("{output}/{name}.elf", "{output}/previous-{name}.elf")', 0, name)
              for name in tool_sources()]
     valid_jobs = (("compiler", "cupidc"), ("cupidasm", "cupidasm"), ("cupidld", "cupidld"), ("cupidobj", "cupidobj"))
@@ -232,8 +258,6 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
     create_disk(image, f"{homefs}:/homefs.sys", *staged_worker,
                 f"{save}:/save.cc", f"{bad}:/bad.cc", production_root=root)
 
-    completed = r"\[terminal\] command complete"
-    built = r"\[cupidbuild-guest\] build complete" + COMPILER_REAPED
     commands = [
         (f"cd {directory}", completed),
         *([] if first_generation else [("exec /disk/b", built)]),
@@ -256,12 +280,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
     for command, pattern in commands:
         arguments.extend(("--setup-command", command, "--setup-success-pattern", pattern))
     hello = f"{PROJECT_SOURCE_ROOT}/user/build/hello.elf"
-    run("tools/gui_terminal_smoke.py", "--qemu", qemu, "--smp", "4", "--cpu", "max",
-        "--nic", "e1000", "--timeout", str(timeout), "--key-pause", "1.2",
-        "--image", str(image), "--log", str(build / "toolchain-project-runtime.log"),
-        "--require-command-completion", "--failure-pattern",
-        BUILD_FAILURE_PATTERN + r"|\[toolchain-check\] failed|\[exec\] Cannot open|\[cupidc\] error",
-        *arguments, "--command", f"exec {hello}", "--success-pattern",
+    run(*smoke, *arguments, "--command", f"exec {hello}", "--success-pattern",
         rf"\[elf\] Loaded {re.escape(hello)} as PID (?P<pid>[1-9][0-9]*).*?"
         rf"\[elf-syscall\] pid=(?P=pid) op={USER_OUTPUT['hello']}[\r\n]+.*?"
         r"\[elf-syscall\] pid=(?P=pid) op=exit[\r\n]+.*?"
@@ -283,12 +302,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--production-root", type=Path, default=ROOT)
     parser.add_argument("--native", action="store_true", help="run the Linux worker contract")
-    parser.add_argument("--first-generation-snapshot", type=Path,
-                        help="resume QEMU from a saved HomeFS after checking its sources and all 33 products")
+    snapshot = parser.add_mutually_exclusive_group()
+    snapshot.add_argument("--first-generation-snapshot", type=Path,
+                          help="resume QEMU from a saved HomeFS after checking its sources and all 33 products")
+    snapshot.add_argument("--save-first-generation-snapshot", type=Path,
+                          help="run the first guest generation and save its verified HomeFS")
     parser.add_argument("--user-build", type=Path, help="directory of host user products from the compiler under test")
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=7200)
     args = parser.parse_args()
+    if args.native and (args.first_generation_snapshot or args.save_first_generation_snapshot):
+        parser.error("guest snapshots require QEMU")
     root = args.production_root.resolve()
     with tempfile.TemporaryDirectory(prefix="cupid-toolchain-project-") as temporary:
         if args.native:
@@ -297,4 +321,4 @@ if __name__ == "__main__":
             check_native_rejections(scratch / "rejected", root)
         else:
             check(Path(temporary), root, args.qemu, args.timeout, args.first_generation_snapshot,
-                  user_build=args.user_build)
+                  user_build=args.user_build, save_first_generation=args.save_first_generation_snapshot)

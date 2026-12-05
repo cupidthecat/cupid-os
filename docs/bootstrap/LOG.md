@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-04 — Save the first guest tool generation
+
+The toolchain check can stop after the first guest build and save its
+HomeFS. It verifies the sources, 28 objects and five tool images before
+replacing the checkpoint. The second run checks the same bytes before
+booting and runs the saved CupidBuild from the checkout.
+
+All 41 guest source-plan tests passed on Windows and WSL. The checkpoint
+test preserved an earlier snapshot when an object differed. A separate
+four-CPU QEMU smoke built a 344-byte object, matched it against the
+host build and saved the verified HomeFS. The full two-generation run
+is still underway.
+
 ## 2026-12-04 — Check the full embedded CupidC corpus in a guest
 
 The check reads the production source list from Make. It compiles all

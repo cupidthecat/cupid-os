@@ -59,6 +59,47 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
 
 
 class GuestToolchainReferenceTests(unittest.TestCase):
+    def test_first_generation_export_checks_all_products_before_replacing_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            build = root / "build/guest-engine"
+            build.mkdir(parents=True)
+            (build / "cupidbuild-guest.elf").touch()
+            for name in ("cupidbuild", "cupidc", "cupidasm", "cupidld", "cupidobj"):
+                (build / f"{name}-guest.elf").write_bytes(name.encode("ascii"))
+            for source in toolchain_project.tool_sources()["cupidbuild"]:
+                (build / Path(source).with_suffix(".o").name).write_bytes(source.encode("ascii"))
+
+            for source in toolchain_project.USER_PROJECT_FILES:
+                path = root / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(source.encode("ascii"))
+            product_paths = toolchain_project.product_references(
+                root, f"project/{toolchain_project.PROJECT_OUTPUT.as_posix()}")
+            source_paths = {f"project/{name}": root / name for name in toolchain_project.USER_PROJECT_FILES}
+            snapshot = root / "generation.sys"
+            snapshot.write_bytes(b"previous checkpoint")
+            completed = root / "complete.sys"
+            files = {name.encode("ascii"): path.read_bytes() for name, path in (source_paths | product_paths).items()}
+            product = next(iter(product_paths)).encode("ascii")
+            with (patch.object(toolchain_project, "toolchain_project_files", return_value=frozenset()),
+                  patch.multiple(toolchain_project, create_disk=DEFAULT, run=DEFAULT,
+                                 read_homefs=DEFAULT) as calls, patch("builtins.print")):
+                toolchain_project.write_homefs(completed, tuple((files | {product: b"wrong object"}).items()))
+                calls["read_homefs"].return_value = completed.read_bytes()
+                with self.assertRaises(ValueError):
+                    toolchain_project.check(root, root, "qemu", 30, save_first_generation=snapshot)
+                self.assertEqual(snapshot.read_bytes(), b"previous checkpoint")
+
+                toolchain_project.write_homefs(completed, tuple(files.items()))
+                calls["read_homefs"].return_value = completed.read_bytes()
+                toolchain_project.check(root, root, "qemu", 30, save_first_generation=snapshot)
+
+            self.assertEqual(snapshot.read_bytes(), completed.read_bytes())
+            self.assertEqual(len(product_paths), 33)
+            self.assertIn("exec /disk/b", calls["run"].call_args.args)
+            self.assertNotIn("cc /disk/save.cc", calls["run"].call_args.args)
+
     def test_resumed_project_uses_the_selected_user_build_without_a_seed_worker(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
