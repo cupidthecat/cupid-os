@@ -19,6 +19,7 @@ with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
     import check_guest_profile_runtime as profiles
     import check_guest_release_runtime as release_runtime
     import check_guest_source_plan as guest_plan
+    import check_guest_toolchain_project as toolchain_project
     from tools.cupidc_kernel_compile import KernelCompileError
 
 
@@ -54,6 +55,42 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
             with patch.object(guest_plan, "tracked_checkout_inventory", return_value=expected):
                 with self.assertRaisesRegex(ValueError, "differs from tracked sources"):
                     guest_plan.checkout_source_paths(root)
+
+
+class GuestToolchainReferenceTests(unittest.TestCase):
+    def test_resumed_project_uses_the_selected_user_build_without_a_seed_worker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            user_build = root / "reference products"
+            user_build.mkdir()
+            for name in ("hello", "ls", "cat"):
+                (user_build / name).touch()
+                (user_build / f"{name}.o").touch()
+            project = root / toolchain_project.PROJECT_DIRECTORY
+            project.mkdir(parents=True)
+            for job in ("compiler", "cupidasm", "cupidld", "cupidobj", "bad-asm"):
+                (project / f"check-{job}.job").touch()
+            snapshot = root / "snapshot.sys"
+            snapshot.write_bytes(b"first generation")
+            with (patch.object(toolchain_project, "toolchain_project_files", return_value=frozenset()),
+                  patch.multiple(toolchain_project, create_disk=DEFAULT, run=DEFAULT,
+                                 compare_homefs_files=DEFAULT, read_homefs=DEFAULT) as calls):
+                toolchain_project.check(root, root, "qemu", 30, snapshot, user_build=user_build)
+            self.assertFalse(any(str(argument).endswith(":/b") for argument in calls["create_disk"].call_args.args))
+            references = calls["compare_homefs_files"].call_args.args[1]
+            for name in ("hello", "ls", "cat"):
+                self.assertEqual(references[f"project/user/build/{name}.o"], user_build / f"{name}.o")
+                self.assertEqual(references[f"project/user/build/{name}.elf"], user_build / name)
+            self.assertEqual(references[f"project/{toolchain_project.PROJECT_OUTPUT.as_posix()}/hello-check.elf"],
+                             user_build / "hello")
+
+    def test_missing_user_references_fail_before_disk_creation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(toolchain_project, "create_disk") as create_disk:
+                with self.assertRaises(FileNotFoundError):
+                    toolchain_project.check(root, root, "qemu", 30, root / "snapshot.sys", user_build=root)
+            create_disk.assert_not_called()
 
 
 class GuestProfileInputTests(unittest.TestCase):

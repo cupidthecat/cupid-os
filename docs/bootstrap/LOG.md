@@ -1,5 +1,20 @@
 # Bootstrapping log
 
+## 2026-12-04 — Check guest builds against the matching host compiler
+
+The guest toolchain check accepts a directory of reference user
+products. It checks all six files and the separate `hello` link
+against that build. A fresh run requires its seed worker before
+creating the disk. A run resumed from a verified first generation
+starts with the worker in that snapshot.
+
+All 36 guest source-plan tests passed on Windows and WSL. Normal
+installed-seed user builds also produced the same six files on both
+hosts. The candidate release preparation matched all 52 Linux and
+62 Windows stage pairs. Independent readback matched all 144 producer
+inputs against Git and both preparations. The paired release record
+authorizes those exact tools for behavior qualification.
+
 ## 2026-12-04 — Omit unused internal inline functions
 
 CupidC now skips unused internal functions defined with `inline` in

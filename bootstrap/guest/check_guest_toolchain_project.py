@@ -194,7 +194,16 @@ def write_file_probe(path: Path, operations: list[tuple[str, int, str]]) -> None
     path.write_text("\n".join(lines) + "\n", encoding="ascii", newline="\n")
 
 
-def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation: Path | None = None) -> None:
+def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation: Path | None = None,
+          *, user_build: Path | None = None) -> None:
+    build = root / "build/guest-engine"
+    staged_worker = () if first_generation else (f"{(build / 'cupidbuild-guest.elf').resolve(strict=True)}:/b",)
+    user_build = user_build or root / "user/build"
+    user_references = {}
+    for source in USER_SOURCES:
+        name = Path(source).stem
+        user_references[f"project/user/build/{name}.o"] = (user_build / f"{name}.o").resolve(strict=True)
+        user_references[f"project/user/build/{name}.elf"] = (user_build / name).resolve(strict=True)
     files = toolchain_project_files(root) | set(map(Path, USER_PROJECT_FILES))
     homefs = scratch / "homefs.sys"
     inputs = {f"project/{source.as_posix()}": root / source for source in ordered_sources(files)}
@@ -205,7 +214,6 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
     else:
         write_homefs(homefs, tuple((name.encode("ascii"), path.read_bytes()) for name, path in inputs.items()))
     image = scratch / "toolchain.img"
-    build = root / "build/guest-engine"
     directory = f"{PROJECT_SOURCE_ROOT}/{PROJECT_DIRECTORY.as_posix()}"
     output = f"{directory}/build"
     moves = [(f'vfs_rename("{output}/{name}.elf", "{output}/previous-{name}.elf")', 0, name)
@@ -221,7 +229,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
     bad = scratch / "bad.cc"
     write_file_probe(save, moves + [copy_job(job, tool) for job, tool in valid_jobs])
     write_file_probe(bad, [copy_job("bad-asm", "cupidasm")])
-    create_disk(image, f"{homefs}:/homefs.sys", f"{build / 'cupidbuild-guest.elf'}:/b",
+    create_disk(image, f"{homefs}:/homefs.sys", *staged_worker,
                 f"{save}:/save.cc", f"{bad}:/bad.cc", production_root=root)
 
     completed = r"\[terminal\] command complete"
@@ -264,13 +272,9 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
                       for name in tool_sources())
     references[f"{home_output}/ctool-check.o"] = build / "ctool.o"
     references[f"{home_output}/asm-check.o"] = root / "kernel/cpu/isr.o"
-    references[f"{home_output}/hello-check.elf"] = root / "user/build/hello"
+    references[f"{home_output}/hello-check.elf"] = user_references["project/user/build/hello.elf"]
     references[f"{home_output}/jpeg-check.o"] = root / "file_example_JPG_1MB.jpg.o"
-    for source in USER_SOURCES:
-        name = Path(source).stem
-        references[f"project/user/build/{name}.o"] = root / f"user/build/{name}.o"
-        references[f"project/user/build/{name}.elf"] = root / f"user/build/{name}"
-    compare_homefs_files(read_homefs(image), references)
+    compare_homefs_files(read_homefs(image), references | user_references)
     print(f"Both guest tool generations, {len(tool_sources()['cupidbuild'])} objects, "
           "four peer behavior results and six user products matched.")
 
@@ -281,6 +285,7 @@ if __name__ == "__main__":
     parser.add_argument("--native", action="store_true", help="run the Linux worker contract")
     parser.add_argument("--first-generation-snapshot", type=Path,
                         help="resume QEMU from a saved HomeFS after checking its sources and all 33 products")
+    parser.add_argument("--user-build", type=Path, help="directory of host user products from the compiler under test")
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=7200)
     args = parser.parse_args()
@@ -291,4 +296,5 @@ if __name__ == "__main__":
             check_native(scratch, root)
             check_native_rejections(scratch / "rejected", root)
         else:
-            check(Path(temporary), root, args.qemu, args.timeout, args.first_generation_snapshot)
+            check(Path(temporary), root, args.qemu, args.timeout, args.first_generation_snapshot,
+                  user_build=args.user_build)
