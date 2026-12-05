@@ -1,5 +1,34 @@
 # Bootstrapping log
 
+## 2026-12-05 — Pass C unions by value
+
+Hosted CupidC and the standalone worker use the structure copy path
+for supported unions. Fixed parameters occupy rounded stack slots, and
+results use the hidden destination and `RET 4`. Volatile or atomic
+subobjects and union arguments through an ellipsis remain open.
+[ADR 0525](../adr/0525-pass-c-unions-through-i386-cdecl.md)
+
+The IR test first reproduced the unsupported union diagnostic. The
+runtime fixture checks three-byte and eight-byte unions on Windows and
+WSL. It verifies both result words, stack alignment, cleanup, and the
+hidden pointer. The first assembly caller used an unsized `push 0xa7`
+and put a two-byte operand on the stack. An explicit `dword` argument
+fixed the caller. GCC 15.2 and Clang 22.1 passed the same i386 ABI
+checks with the padding assertion reserved for CupidC.
+
+Windows and WSL passed all 187 selected frontend, IR and runtime tests.
+A fresh WSL image passed all 16 artifact size checks, booted with four
+CPUs and ran `ls`. The standalone compiler conformance suite also passed.
+The active-source audit passed.
+
+The refreshed source work disk matched all 1,457 checkout files and the
+pinned Freedoom WAD. It booted with four CPUs and ran the installed
+`/home/project/bin/ls.cc`. CupidC then compiled the union fixture inside
+the guest. The saved object matched all 872 hosted bytes, with SHA-256
+`e79f3b8b16350bb1a1e2cfc0e7407106d0a5691ab94ad8ed5dcb7e6eee2ae3ce`.
+The source disk has SHA-256
+`de58aa9b286c080ee6f2e8247935f9e53cdca9546add1672dc291bee815540e4`.
+
 ## 2026-12-05 — Refresh the active frontend checks
 
 The frontend suite reported 14 failures on the bootstrap branch before

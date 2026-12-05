@@ -19,6 +19,127 @@ class HostedObjectCases:
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "structure-values: ok\n")
 
+    def test_union_values_cross_the_i386_cdecl_boundary(self):
+        source = """\
+typedef union { unsigned char bytes[3]; unsigned char first; } choice_t;
+typedef union { unsigned int words[2]; unsigned long long bits; } wide_choice_t;
+
+static choice_t change_choice(choice_t value, unsigned int marker) {
+    value.bytes[1] = (unsigned char)marker;
+    return value;
+}
+
+choice_t relay_choice(choice_t (*callback)(choice_t, unsigned int),
+                      choice_t value, unsigned int marker) {
+    choice_t changed = change_choice(value, marker);
+    return callback(changed, marker);
+}
+
+wide_choice_t echo_wide(wide_choice_t value) {
+    return value;
+}
+"""
+        windows = os.name == "nt"
+        imports = "EXTERN __imp_ExitProcess\n" if windows else ""
+        exit_code = ("push eax\n    call dword [__imp_ExitProcess]" if windows else
+                     "mov ebx, eax\n    mov eax, 1\n    int 0x80")
+        caller = f"""\
+BITS 32
+SECTION .data
+result: db 0, 0, 0, 0x5a
+wide_result: dd 0, 0
+reason: db 6
+SECTION .text
+GLOBAL _start
+EXTERN relay_choice
+EXTERN echo_wide
+{imports}_start:
+    and esp, -16
+    mov esi, esp
+    push dword 0xa7
+    push 0xcc332211
+    push inspect_choice
+    push result
+    call relay_choice
+    add esp, 12
+    mov edx, 1
+    cmp esp, esi
+    jne wrong
+    mov edx, 2
+    cmp eax, result
+    jne wrong
+    movzx edx, byte [reason]
+    cmp dword [result], 0x5a33a711
+    jne wrong
+    sub esp, 4
+    mov esi, esp
+    push dword 0x89abcdef
+    push dword 0x76543210
+    push wide_result
+    call echo_wide
+    add esp, 8
+    mov edx, 7
+    cmp esp, esi
+    jne wrong
+    cmp eax, wide_result
+    jne wrong
+    cmp dword [wide_result], 0x76543210
+    jne wrong
+    cmp dword [wide_result + 4], 0x89abcdef
+    jne wrong
+    xor eax, eax
+    jmp finish
+wrong:
+    mov eax, edx
+finish:
+    {exit_code}
+inspect_choice:
+    mov eax, [esp + 4]
+    mov edx, esp
+    and edx, 15
+    mov byte [reason], 3
+    cmp edx, 12
+    jne done
+    mov byte [reason], 4
+    cmp dword [esp + 8], 0x0033a711
+    jne done
+    mov byte [reason], 5
+    cmp dword [esp + 12], 0xa7
+    jne done
+    mov byte [reason], 6
+    mov cx, [esp + 8]
+    mov [eax], cx
+    mov cl, [esp + 10]
+    mov [eax + 2], cl
+done:
+    ret 4
+"""
+
+        def checked(*arguments):
+            result = subprocess.run(arguments, capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, f"{arguments[0]}\n{result.stdout}{result.stderr}")
+
+        with tempfile.TemporaryDirectory(prefix=".union-cdecl-", dir=TOOLCHAIN_ROOT) as directory:
+            output = Path(directory)
+            implementation = output / "union.cc"
+            assembly = output / "caller.asm"
+            union_object = output / "union.o"
+            caller_object = output / "caller.o"
+            program = output / ("union.exe" if windows else "union.elf")
+            implementation.write_text(source, encoding="ascii")
+            assembly.write_text(caller, encoding="ascii")
+            checked(self.hosted_cupidc_path, "--root", output, "-c", "/union.cc", "-o", "/union.o")
+            checked(self.hosted_cupidasm_path, "-f", "elf32", assembly, "-o", caller_object)
+            link = ["-m", "i386pe", "--text-address", "0x00401000"] if windows else [
+                "-m", "elf_i386", "--text-address", "0x08048000"]
+            if windows:
+                link += ["--import", "__imp_ExitProcess=KERNEL32.dll:ExitProcess"]
+            checked(self.hosted_cupidld_path, *link, "--entry", "_start", "-o", program,
+                    caller_object, union_object)
+            if not windows:
+                program.chmod(0o700)
+            checked(program)
+
     def test_calls_align_the_i386_stack_to_sixteen_bytes(self):
         result = subprocess.run(
             [str(self.contract_path), "call-alignment", str(REPO_ROOT)],

@@ -28337,14 +28337,14 @@ static int validate_active_self_host_frontier_objects(const char *host_root, cto
     static const ctool_u32 expected_functions[] = {65u,  141u, 82u, 145u, 31u, 143u, 270u,
                                                    376u, 463u, 91u, 37u,  65u, 46u};
     static const ctool_u32 expected_text_sizes[] = {38668u,  192529u, 107997u, 177416u, 39036u,
-                                                    176040u, 465335u, 562081u, 859029u, 148108u,
+                                                    176040u, 465469u, 562153u, 859029u, 148108u,
                                                     64216u,  80016u,  68406u};
     static const ctool_u32 expected_object_sizes[] = {43272u,  223128u, 126964u, 215040u,  46308u,
-                                                      212404u, 504396u, 633572u, 1027396u, 169608u,
+                                                      212404u, 504496u, 633636u, 1027396u, 169608u,
                                                       73196u,  136108u, 75716u};
     static const ctool_u32 expected_text_fingerprints[] = {
-        0xce485b4eu, 0xde4265c0u, 0x0a88da1au, 0x9ba89960u, 0x4183d364u, 0x66834032u, 0x37aac542u,
-        0x1fbd8751u, 0x9a461687u, 0x81f1ce57u, 0x9414825au, 0x52663bbbu, 0x98038db6u};
+        0xce485b4eu, 0xde4265c0u, 0x0a88da1au, 0x9ba89960u, 0x4183d364u, 0x66834032u, 0xa55e8d84u,
+        0x996e1635u, 0x9a461687u, 0x81f1ce57u, 0x9414825au, 0x52663bbbu, 0x98038db6u};
     ctool_u32 index;
     int all_matched = 1;
     if (first_index > past_last_index ||
@@ -29772,7 +29772,7 @@ static int run_self_host_frontier_object(const char *host_root) {
         "typedef int (*callback_t)(int);\n"
         "callback_t bad(uptr_t bits) { return (callback_t)bits; }\n";
     static const char top_union[] = "union value { int integer; unsigned long long wide; };\n"
-                                    "union value bad(union value input) { return input; }\n";
+                                    "union value copy(union value input) { return input; }\n";
     static const char aggregate_rvalue_member[] =
         "struct leaf { int value; };\n"
         "struct branch { struct leaf child; };\n"
@@ -29831,13 +29831,6 @@ static int run_self_host_frontier_object(const char *host_root) {
             job, &negative, failure, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_UNSUPPORTED_CONVERSION,
             "CupidC IR lowering does not yet support this conversion",
             "wide function pointer object cast") ||
-        !parse_source(job, "/top-union-object.c", top_union, &negative) ||
-        !expect_object_failure_preserves_unit(
-            job, &negative, failure, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI,
-            "CupidC IR lowering supports cdecl functions with represented "
-            "scalar or structure parameters and void, scalar, or structure "
-            "results",
-            "top-level union object value") ||
         !parse_source(job, "/aggregate-rvalue-member-object.c", aggregate_rvalue_member,
                       &negative) ||
         !expect_object_failure_preserves_unit(
@@ -29852,6 +29845,10 @@ static int run_self_host_frontier_object(const char *host_root) {
     if (first_bytes.size != second_bytes.size ||
         memcmp(first_bytes.data, second_bytes.data, (size_t)first_bytes.size) != 0) {
         (void)fprintf(stderr, "self-host frontier object is not deterministic\n");
+        goto cleanup;
+    }
+    if (!parse_source(job, "/top-union-object.c", top_union, &negative) ||
+        !expect_object_success_preserves_unit(job, &negative, failure, "top-level union object value")) {
         goto cleanup;
     }
     if (!validate_active_self_host_frontier_objects(host_root, 0u, 13u)) {

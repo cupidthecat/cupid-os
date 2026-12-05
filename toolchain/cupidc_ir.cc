@@ -2945,14 +2945,15 @@ static ctool_bool cir_type_is_character_array(const cir_context_t *context, ctoo
                : CTOOL_FALSE;
 }
 
-static ctool_bool cir_type_is_structure_value(const cir_context_t *context, ctool_u32 type) {
+static ctool_bool cir_type_is_record_value(const cir_context_t *context, ctool_u32 type) {
     const ctool_c_type_node_t *node;
     const ctool_c_type_layout_t *layout;
     ctool_u32 base;
     ctool_u32 qualifiers;
     if (cir_underlying_type(context, type, &base, &qualifiers, &node) == CTOOL_FALSE ||
         type >= context->unit->layout.type_count || base >= context->unit->layout.type_count ||
-        node->kind != CTOOL_C_TYPE_RECORD || node->record_kind != CTOOL_C_RECORD_STRUCT ||
+        node->kind != CTOOL_C_TYPE_RECORD ||
+        (node->record_kind != CTOOL_C_RECORD_STRUCT && node->record_kind != CTOOL_C_RECORD_UNION) ||
         node->record_complete == CTOOL_FALSE ||
         (qualifiers & (CTOOL_C_QUAL_VOLATILE | CTOOL_C_QUAL_ATOMIC)) != 0u ||
         (node->qualifiers & (CTOOL_C_QUAL_VOLATILE | CTOOL_C_QUAL_ATOMIC)) != 0u) {
@@ -2966,15 +2967,16 @@ static ctool_bool cir_type_is_structure_value(const cir_context_t *context, ctoo
                : CTOOL_FALSE;
 }
 
-static ctool_bool cir_type_is_structure_candidate(const cir_context_t *context, ctool_u32 type) {
+static ctool_bool cir_type_is_record_candidate(const cir_context_t *context, ctool_u32 type) {
     const ctool_c_type_node_t *node = cir_unwrapped_type(context, type);
     return node != (const ctool_c_type_node_t *)0 && node->kind == CTOOL_C_TYPE_RECORD &&
-                   node->record_kind == CTOOL_C_RECORD_STRUCT
+                   (node->record_kind == CTOOL_C_RECORD_STRUCT ||
+                    node->record_kind == CTOOL_C_RECORD_UNION)
                ? CTOOL_TRUE
                : CTOOL_FALSE;
 }
 
-static ctool_bool cir_structure_value_types_match(const cir_context_t *context, ctool_u32 left,
+static ctool_bool cir_record_value_types_match(const cir_context_t *context, ctool_u32 left,
                                                   ctool_u32 right) {
     const ctool_c_type_node_t *left_node;
     const ctool_c_type_node_t *right_node;
@@ -2982,8 +2984,8 @@ static ctool_bool cir_structure_value_types_match(const cir_context_t *context, 
     ctool_u32 left_qualifiers;
     ctool_u32 right_base;
     ctool_u32 right_qualifiers;
-    if (cir_type_is_structure_value(context, left) == CTOOL_FALSE ||
-        cir_type_is_structure_value(context, right) == CTOOL_FALSE ||
+    if (cir_type_is_record_value(context, left) == CTOOL_FALSE ||
+        cir_type_is_record_value(context, right) == CTOOL_FALSE ||
         cir_underlying_type(context, left, &left_base, &left_qualifiers, &left_node) ==
             CTOOL_FALSE ||
         cir_underlying_type(context, right, &right_base, &right_qualifiers, &right_node) ==
@@ -3727,7 +3729,7 @@ static ctool_status_t cir_require_initializable_aggregate(cir_context_t *context
                                                           ctool_u32 root_type,
                                                           const ctool_c_pp_location_t *location);
 
-static ctool_status_t cir_require_structure_value(cir_context_t *context, ctool_u32 type,
+static ctool_status_t cir_require_record_value(cir_context_t *context, ctool_u32 type,
                                                   const ctool_c_pp_location_t *location);
 
 static ctool_status_t cir_lower_compound_literal_expression(cir_context_t *context,
@@ -4109,21 +4111,21 @@ static ctool_status_t cir_lower_conversion(cir_context_t *context, ctool_u32 exp
             return cir_invalid_unit(context, &expression->location);
         }
         if (cir_scalar_value_types_match(context, source.type, expression->type) == CTOOL_FALSE) {
-            status = cir_require_structure_value(context, source.type, &expression->location);
+            status = cir_require_record_value(context, source.type, &expression->location);
             if (status == CTOOL_OK) {
                 status =
-                    cir_require_structure_value(context, expression->type, &expression->location);
+                    cir_require_record_value(context, expression->type, &expression->location);
             }
             if (status != CTOOL_OK) {
                 return status;
             }
-            if (cir_structure_value_types_match(context, source.type, expression->type) ==
+            if (cir_record_value_types_match(context, source.type, expression->type) ==
                 CTOOL_FALSE) {
                 return cir_invalid_unit(context, &expression->location);
             }
         }
         if (cir_type_is_value_scalar(context, expression->type) == CTOOL_FALSE &&
-            cir_type_is_structure_value(context, expression->type) == CTOOL_FALSE) {
+            cir_type_is_record_value(context, expression->type) == CTOOL_FALSE) {
             return cir_unsupported_conversion(context, &expression->location);
         }
         status = cir_append_instruction(
@@ -4245,7 +4247,7 @@ static ctool_status_t cir_lower_cast(cir_context_t *context, ctool_u32 expressio
     if (cir_type_is_void(context, expression->type) == CTOOL_TRUE) {
         if (cir_type_is_void(context, source_type) == CTOOL_FALSE &&
             cir_type_is_value_scalar(context, source_type) == CTOOL_FALSE) {
-            status = cir_require_structure_value(context, source_type, &expression->location);
+            status = cir_require_record_value(context, source_type, &expression->location);
             if (status != CTOOL_OK) {
                 return status;
             }
@@ -5707,7 +5709,7 @@ static ctool_status_t cir_lower_assignment(cir_context_t *context, ctool_u32 exp
         return cir_invalid_unit(context, &expression->location);
     }
     if (cir_type_is_value_scalar(context, expression->type) == CTOOL_FALSE) {
-        status = cir_require_structure_value(context, expression->type, &expression->location);
+        status = cir_require_record_value(context, expression->type, &expression->location);
         if (status != CTOOL_OK) {
             return status;
         }
@@ -5731,16 +5733,16 @@ static ctool_status_t cir_lower_assignment(cir_context_t *context, ctool_u32 exp
                                                depth);
     }
     if (status == CTOOL_OK && cir_type_is_value_scalar(context, expression->type) == CTOOL_FALSE) {
-        status = cir_require_structure_value(context, context->unit->expressions[left_child].type,
+        status = cir_require_record_value(context, context->unit->expressions[left_child].type,
                                              &expression->location);
         if (status == CTOOL_OK) {
-            status = cir_require_structure_value(
+            status = cir_require_record_value(
                 context, context->unit->expressions[right_child].type, &expression->location);
         }
         if (status == CTOOL_OK &&
-            (cir_structure_value_types_match(context, context->unit->expressions[left_child].type,
+            (cir_record_value_types_match(context, context->unit->expressions[left_child].type,
                                              expression->type) == CTOOL_FALSE ||
-             cir_structure_value_types_match(context, context->unit->expressions[right_child].type,
+             cir_record_value_types_match(context, context->unit->expressions[right_child].type,
                                              expression->type) == CTOOL_FALSE)) {
             return cir_invalid_unit(context, &expression->location);
         }
@@ -5775,10 +5777,10 @@ static ctool_status_t cir_lower_assignment(cir_context_t *context, ctool_u32 exp
            cir_type_is_value_scalar(context, value.type) == CTOOL_FALSE ||
            cir_scalar_value_types_match(context, address.type, expression->type) == CTOOL_FALSE ||
            cir_scalar_value_types_match(context, value.type, expression->type) == CTOOL_FALSE)) ||
-         (cir_type_is_structure_value(context, expression->type) == CTOOL_TRUE &&
-          (cir_structure_value_types_match(context, address.type, expression->type) ==
+         (cir_type_is_record_value(context, expression->type) == CTOOL_TRUE &&
+          (cir_record_value_types_match(context, address.type, expression->type) ==
                CTOOL_FALSE ||
-           cir_structure_value_types_match(context, value.type, expression->type) ==
+           cir_record_value_types_match(context, value.type, expression->type) ==
                CTOOL_FALSE)))) {
         return cir_invalid_unit(context, &expression->location);
     }
@@ -6287,7 +6289,7 @@ static ctool_status_t cir_lower_member(cir_context_t *context, ctool_u32 express
     if (record.type != info.record_expression->type ||
         (record.kind != CIR_STACK_ADDRESS &&
          (record.kind != CIR_STACK_VALUE ||
-          cir_type_is_structure_value(context, record.type) == CTOOL_FALSE))) {
+          cir_type_is_record_value(context, record.type) == CTOOL_FALSE))) {
         return cir_invalid_unit(context, &expression->location);
     }
     if (record.kind == CIR_STACK_VALUE &&
@@ -6350,7 +6352,7 @@ static ctool_status_t cir_lower_conditional(cir_context_t *context, ctool_u32 ex
                                 "CupidC IR lowering does not yet support this value type");
     }
     if (cir_type_is_value_scalar(context, expression->type) == CTOOL_FALSE) {
-        status = cir_require_structure_value(context, expression->type, &expression->location);
+        status = cir_require_record_value(context, expression->type, &expression->location);
         if (status != CTOOL_OK) {
             return status;
         }
@@ -6388,16 +6390,16 @@ static ctool_status_t cir_lower_conditional(cir_context_t *context, ctool_u32 ex
         when_zero = context->stack[context->stack_depth - 1u];
         if (when_nonzero.kind != CIR_STACK_VALUE || when_zero.kind != CIR_STACK_VALUE) {
             status = cir_invalid_unit(context, &expression->location);
-        } else if (cir_type_is_structure_value(context, expression->type) == CTOOL_TRUE) {
-            status = cir_require_structure_value(context, when_nonzero.type, &expression->location);
+        } else if (cir_type_is_record_value(context, expression->type) == CTOOL_TRUE) {
+            status = cir_require_record_value(context, when_nonzero.type, &expression->location);
             if (status == CTOOL_OK) {
                 status =
-                    cir_require_structure_value(context, when_zero.type, &expression->location);
+                    cir_require_record_value(context, when_zero.type, &expression->location);
             }
             if (status == CTOOL_OK &&
-                (cir_structure_value_types_match(context, expression->type, when_nonzero.type) ==
+                (cir_record_value_types_match(context, expression->type, when_nonzero.type) ==
                      CTOOL_FALSE ||
-                 cir_structure_value_types_match(context, expression->type, when_zero.type) ==
+                 cir_record_value_types_match(context, expression->type, when_zero.type) ==
                      CTOOL_FALSE)) {
                 status = cir_invalid_unit(context, &expression->location);
             }
@@ -6503,14 +6505,14 @@ static ctool_status_t cir_lower_call(cir_context_t *context, ctool_u32 expressio
     }
     if (cir_type_is_void(context, expression->type) == CTOOL_FALSE &&
         cir_type_is_value_scalar(context, expression->type) == CTOOL_FALSE) {
-        if (cir_type_is_structure_candidate(context, expression->type) == CTOOL_FALSE) {
+        if (cir_type_is_record_candidate(context, expression->type) == CTOOL_FALSE) {
             return cir_emit_failure(
                 context, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI, &expression->location,
                 "CupidC IR lowering supports calls with "
-                "represented scalar or structure arguments and void, scalar, or "
-                "structure results");
+                "represented scalar or record arguments and void, scalar, or "
+                "record results");
         }
-        status = cir_require_structure_value(context, expression->type, &expression->location);
+        status = cir_require_record_value(context, expression->type, &expression->location);
         if (status != CTOOL_OK) {
             return status;
         }
@@ -6576,14 +6578,14 @@ static ctool_status_t cir_lower_call(cir_context_t *context, ctool_u32 expressio
             return cir_invalid_unit(context, &expression->location);
         }
         if (cir_type_is_value_scalar(context, argument_type) == CTOOL_FALSE) {
-            if (cir_type_is_structure_candidate(context, argument_type) == CTOOL_FALSE) {
+            if (cir_type_is_record_candidate(context, argument_type) == CTOOL_FALSE) {
                 return cir_emit_failure(
                     context, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI, &expression->location,
                     "CupidC IR lowering supports calls with "
-                    "represented scalar or structure arguments and void, scalar, or "
-                    "structure results");
+                    "represented scalar or record arguments and void, scalar, or "
+                    "record results");
             }
-            status = cir_require_structure_value(context, argument_type, &expression->location);
+            status = cir_require_record_value(context, argument_type, &expression->location);
             if (status != CTOOL_OK) {
                 return status;
             }
@@ -6599,7 +6601,7 @@ static ctool_status_t cir_lower_call(cir_context_t *context, ctool_u32 expressio
                     cir_scalar_value_types_match(context, argument_type,
                                                  context->stack[argument_base + argument].type) ==
                         CTOOL_FALSE)
-                 : cir_structure_value_types_match(context, argument_type,
+                 : cir_record_value_types_match(context, argument_type,
                                                    context->stack[argument_base + argument].type) ==
                        CTOOL_FALSE)) {
             return cir_invalid_unit(context, &expression->location);
@@ -6966,7 +6968,7 @@ static ctool_status_t cir_lower_expression(cir_context_t *context, ctool_u32 exp
             return cir_invalid_unit(context, &expression->location);
         }
         if (cir_type_is_value_scalar(context, expression->type) == CTOOL_FALSE) {
-            status = cir_require_structure_value(context, expression->type, &expression->location);
+            status = cir_require_record_value(context, expression->type, &expression->location);
             if (status != CTOOL_OK) {
                 return status;
             }
@@ -7638,13 +7640,13 @@ static ctool_status_t cir_require_initializable_aggregate(cir_context_t *context
     return unsupported == CTOOL_TRUE ? cir_unsupported_type(context, location) : CTOOL_OK;
 }
 
-static ctool_status_t cir_require_structure_value(cir_context_t *context, ctool_u32 type,
+static ctool_status_t cir_require_record_value(cir_context_t *context, ctool_u32 type,
                                                   const ctool_c_pp_location_t *location) {
     ctool_status_t status = cir_require_initializable_aggregate(context, type, location);
     if (status != CTOOL_OK) {
         return status;
     }
-    return cir_type_is_structure_value(context, type) == CTOOL_TRUE
+    return cir_type_is_record_value(context, type) == CTOOL_TRUE
                ? CTOOL_OK
                : cir_unsupported_type(context, location);
 }
@@ -7770,16 +7772,16 @@ static ctool_status_t cir_lower_aggregate_initializer_leaf(cir_context_t *contex
                 "CupidC IR lowering does not yet support this value type in "
                 "automatic aggregate initializer lists");
         }
-        status = cir_require_structure_value(context, initializer->type, &initializer->location);
+        status = cir_require_record_value(context, initializer->type, &initializer->location);
         if (status == CTOOL_OK) {
-            status = cir_require_structure_value(
+            status = cir_require_record_value(
                 context, context->unit->expressions[initializer->expression].type,
                 &initializer->location);
         }
         if (status != CTOOL_OK) {
             return status;
         }
-        if (cir_structure_value_types_match(
+        if (cir_record_value_types_match(
                 context, initializer->type,
                 context->unit->expressions[initializer->expression].type) == CTOOL_FALSE) {
             return cir_invalid_unit(context, &initializer->location);
@@ -7813,7 +7815,7 @@ static ctool_status_t cir_lower_aggregate_initializer_leaf(cir_context_t *contex
         address.type != initializer->type ||
         (cir_type_is_value_scalar(context, initializer->type) == CTOOL_TRUE
              ? cir_scalar_value_types_match(context, initializer->type, value.type) == CTOOL_FALSE
-             : cir_structure_value_types_match(context, initializer->type, value.type) ==
+             : cir_record_value_types_match(context, initializer->type, value.type) ==
                    CTOOL_FALSE)) {
         return cir_invalid_unit(context, &initializer->location);
     }
@@ -8060,16 +8062,16 @@ static ctool_status_t cir_lower_expression_initializer(cir_context_t *context,
             return cir_invalid_unit(context, &initializer->location);
         }
     } else {
-        status = cir_require_structure_value(context, object->type, &initializer->location);
+        status = cir_require_record_value(context, object->type, &initializer->location);
         if (status == CTOOL_OK) {
-            status = cir_require_structure_value(
+            status = cir_require_record_value(
                 context, context->unit->expressions[initializer->expression].type,
                 &initializer->location);
         }
         if (status != CTOOL_OK) {
             return status;
         }
-        if (cir_structure_value_types_match(
+        if (cir_record_value_types_match(
                 context, object->type, context->unit->expressions[initializer->expression].type) ==
             CTOOL_FALSE) {
             return cir_invalid_unit(context, &initializer->location);
@@ -8098,7 +8100,7 @@ static ctool_status_t cir_lower_expression_initializer(cir_context_t *context,
         address.type != object->type ||
         (cir_type_is_value_scalar(context, object->type) == CTOOL_TRUE
              ? cir_scalar_value_types_match(context, object->type, value.type) == CTOOL_FALSE
-             : cir_structure_value_types_match(context, object->type, value.type) == CTOOL_FALSE)) {
+             : cir_record_value_types_match(context, object->type, value.type) == CTOOL_FALSE)) {
         return cir_invalid_unit(context, &initializer->location);
     }
     return cir_append_instruction(context, CTOOL_C_IR_INSTRUCTION_STORE, object->type, value.type,
@@ -8844,15 +8846,15 @@ static ctool_status_t cir_lower_return(cir_context_t *context,
             return cir_invalid_unit(context, &statement->location);
         }
     } else {
-        status = cir_require_structure_value(context, context->function_result_type,
+        status = cir_require_record_value(context, context->function_result_type,
                                              &statement->location);
         if (status == CTOOL_OK) {
-            status = cir_require_structure_value(context, result.type, &statement->location);
+            status = cir_require_record_value(context, result.type, &statement->location);
         }
         if (status != CTOOL_OK) {
             return status;
         }
-        if (cir_structure_value_types_match(context, context->function_result_type, result.type) ==
+        if (cir_record_value_types_match(context, context->function_result_type, result.type) ==
             CTOOL_FALSE) {
             return cir_invalid_unit(context, &statement->location);
         }
@@ -10779,7 +10781,7 @@ static ctool_status_t cir_append_unreachable_exit(cir_context_t *context,
     }
     if (cir_type_is_value_scalar(context, context->function_result_type) == CTOOL_FALSE) {
         status =
-            cir_require_structure_value(context, context->function_result_type, &body->location);
+            cir_require_record_value(context, context->function_result_type, &body->location);
         if (status != CTOOL_OK) {
             return status;
         }
@@ -11448,15 +11450,15 @@ static ctool_status_t cir_lower_function(cir_context_t *context, ctool_u32 funct
     }
     if (cir_type_is_void(context, function_type->referenced_type) == CTOOL_FALSE &&
         cir_type_is_value_scalar(context, function_type->referenced_type) == CTOOL_FALSE) {
-        if (cir_type_is_structure_candidate(context, function_type->referenced_type) ==
+        if (cir_type_is_record_candidate(context, function_type->referenced_type) ==
             CTOOL_FALSE) {
             return cir_emit_failure(context, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI,
                                     &definition->location,
                                     "CupidC IR lowering supports cdecl functions with represented "
-                                    "scalar or structure parameters and "
-                                    "void, scalar, or structure results");
+                                    "scalar or record parameters and "
+                                    "void, scalar, or record results");
         }
-        status = cir_require_structure_value(context, function_type->referenced_type,
+        status = cir_require_record_value(context, function_type->referenced_type,
                                              &definition->location);
         if (status != CTOOL_OK) {
             return status;
@@ -11479,24 +11481,24 @@ static ctool_status_t cir_lower_function(cir_context_t *context, ctool_u32 funct
             }
             continue;
         }
-        if (cir_type_is_structure_candidate(context, declared_type) == CTOOL_FALSE ||
-            cir_type_is_structure_candidate(context, object_type) == CTOOL_FALSE) {
+        if (cir_type_is_record_candidate(context, declared_type) == CTOOL_FALSE ||
+            cir_type_is_record_candidate(context, object_type) == CTOOL_FALSE) {
             return cir_emit_failure(context, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI,
                                     &context->unit->parameters[absolute].location,
                                     "CupidC IR lowering supports cdecl functions with represented "
-                                    "scalar or structure parameters and "
-                                    "void, scalar, or structure results");
+                                    "scalar or record parameters and "
+                                    "void, scalar, or record results");
         }
-        status = cir_require_structure_value(context, declared_type,
+        status = cir_require_record_value(context, declared_type,
                                              &context->unit->parameters[absolute].location);
         if (status == CTOOL_OK) {
-            status = cir_require_structure_value(context, object_type,
+            status = cir_require_record_value(context, object_type,
                                                  &context->unit->parameters[absolute].location);
         }
         if (status != CTOOL_OK) {
             return status;
         }
-        if (cir_structure_value_types_match(context, declared_type, object_type) == CTOOL_FALSE) {
+        if (cir_record_value_types_match(context, declared_type, object_type) == CTOOL_FALSE) {
             return cir_invalid_unit(context, &context->unit->parameters[absolute].location);
         }
     }

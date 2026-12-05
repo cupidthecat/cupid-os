@@ -5679,14 +5679,15 @@ static ctool_bool cemit_ir_type_is_addressable_unspecified_array(const cemit_con
                : CTOOL_FALSE;
 }
 
-static ctool_bool cemit_ir_type_is_structure_value(const cemit_context_t *context, ctool_u32 type) {
+static ctool_bool cemit_ir_type_is_record_value(const cemit_context_t *context, ctool_u32 type) {
     const ctool_c_type_node_t *node = cemit_unwrapped_type(context, type);
     const ctool_c_type_layout_t *layout = type < context->unit->layout.type_count
                                               ? &context->unit->layout.types[type]
                                               : (const ctool_c_type_layout_t *)0;
     return node != (const ctool_c_type_node_t *)0 && layout != (const ctool_c_type_layout_t *)0 &&
                    node->kind == CTOOL_C_TYPE_RECORD &&
-                   node->record_kind == CTOOL_C_RECORD_STRUCT &&
+                   (node->record_kind == CTOOL_C_RECORD_STRUCT ||
+                    node->record_kind == CTOOL_C_RECORD_UNION) &&
                    node->record_complete == CTOOL_TRUE && layout->is_object == CTOOL_TRUE &&
                    layout->is_complete_object == CTOOL_TRUE && layout->size != 0u &&
                    layout->alignment != 0u && layout->alignment <= 4u &&
@@ -5704,12 +5705,12 @@ static ctool_bool cemit_ir_type_is_complete_record_object(const cemit_context_t 
                : CTOOL_FALSE;
 }
 
-static ctool_bool cemit_ir_structure_types_match(const cemit_context_t *context, ctool_u32 left,
+static ctool_bool cemit_ir_record_types_match(const cemit_context_t *context, ctool_u32 left,
                                                  ctool_u32 right) {
     const ctool_c_type_node_t *left_node = cemit_unwrapped_type(context, left);
     const ctool_c_type_node_t *right_node = cemit_unwrapped_type(context, right);
-    return cemit_ir_type_is_structure_value(context, left) == CTOOL_TRUE &&
-                   cemit_ir_type_is_structure_value(context, right) == CTOOL_TRUE &&
+    return cemit_ir_type_is_record_value(context, left) == CTOOL_TRUE &&
+                   cemit_ir_type_is_record_value(context, right) == CTOOL_TRUE &&
                    left_node == right_node &&
                    context->unit->layout.types[left].size == context->unit->layout.types[right].size
                ? CTOOL_TRUE
@@ -5734,17 +5735,17 @@ static ctool_status_t cemit_ir_argument_size(const cemit_context_t *context, cto
         *size_out = context->unit->layout.types[type].size;
         return CTOOL_OK;
     }
-    if (cemit_ir_type_is_structure_value(context, type) == CTOOL_FALSE) {
+    if (cemit_ir_type_is_record_value(context, type) == CTOOL_FALSE) {
         return CTOOL_ERR_INTERNAL;
     }
     return cemit_align_value(context->unit->layout.types[type].size, 4u, size_out);
 }
 
-static ctool_bool cemit_ir_function_returns_structure(const cemit_context_t *context,
+static ctool_bool cemit_ir_function_returns_record(const cemit_context_t *context,
                                                       const ctool_c_type_node_t *function_type) {
     return function_type != (const ctool_c_type_node_t *)0 &&
                    function_type->kind == CTOOL_C_TYPE_FUNCTION &&
-                   cemit_ir_type_is_structure_value(context, function_type->referenced_type) ==
+                   cemit_ir_type_is_record_value(context, function_type->referenced_type) ==
                        CTOOL_TRUE
                ? CTOOL_TRUE
                : CTOOL_FALSE;
@@ -5764,7 +5765,7 @@ static ctool_status_t cemit_ir_parameter_offset(const cemit_context_t *context,
             context->unit->graph.parameter_type_count - function_type->first_parameter) {
         return CTOOL_ERR_INTERNAL;
     }
-    offset = cemit_ir_function_returns_structure(context, function_type) == CTOOL_TRUE ? 12u : 8u;
+    offset = cemit_ir_function_returns_record(context, function_type) == CTOOL_TRUE ? 12u : 8u;
     for (parameter = 0u; parameter < relative_parameter; parameter++) {
         ctool_u32 parameter_size;
         ctool_status_t status = cemit_ir_argument_size(
@@ -6675,7 +6676,7 @@ static ctool_status_t cemit_call_argument_transport_type(
         if ((cemit_ir_type_is_value_scalar(context, declared_type) == CTOOL_TRUE &&
              cemit_ir_type_is_value_scalar(context, actual_type) == CTOOL_TRUE &&
              cemit_ir_scalar_types_match(context, declared_type, actual_type) == CTOOL_TRUE) ||
-            cemit_ir_structure_types_match(context, declared_type, actual_type) == CTOOL_TRUE) {
+            cemit_ir_record_types_match(context, declared_type, actual_type) == CTOOL_TRUE) {
             *type_out = declared_type;
             return CTOOL_OK;
         }
@@ -6696,7 +6697,7 @@ static ctool_status_t cemit_call_uses_outgoing_area(cemit_context_t *context,
     if (uses_outgoing_area_out == (ctool_bool *)0) {
         return CTOOL_ERR_INVALID_ARGUMENT;
     }
-    *uses_outgoing_area_out = cemit_ir_function_returns_structure(context, function_type);
+    *uses_outgoing_area_out = cemit_ir_function_returns_record(context, function_type);
     for (argument = 0u; argument < instruction->argument_count; argument++) {
         ctool_u32 transport_type;
         ctool_status_t status = cemit_call_argument_transport_type(
@@ -6704,7 +6705,7 @@ static ctool_status_t cemit_call_uses_outgoing_area(cemit_context_t *context,
         if (status != CTOOL_OK) {
             return status;
         }
-        if (cemit_ir_type_is_structure_value(context, transport_type) == CTOOL_TRUE ||
+        if (cemit_ir_type_is_record_value(context, transport_type) == CTOOL_TRUE ||
             cemit_ir_type_is_wide_integer(context, transport_type) == CTOOL_TRUE ||
             (cemit_ir_type_is_floating_value(context, transport_type) == CTOOL_TRUE &&
              context->unit->layout.types[transport_type].size > 4u)) {
@@ -6721,7 +6722,7 @@ static ctool_status_t cemit_emit_outgoing_area_call(cemit_context_t *context,
                                                     ctool_u32 temporary_offset,
                                                     ctool_u32 stack_base_residue,
                                                     ctool_u32 frame_size, ctool_u32 stack_depth) {
-    ctool_bool structure_result = cemit_ir_function_returns_structure(context, function_type);
+    ctool_bool structure_result = cemit_ir_function_returns_record(context, function_type);
     ctool_bool wide_result = cemit_ir_type_is_wide_integer(context, instruction->type);
     ctool_bool floating_result = cemit_ir_type_is_floating_value(context, instruction->type);
     ctool_u32 hidden_bytes = structure_result == CTOOL_TRUE ? 4u : 0u;
@@ -6921,7 +6922,7 @@ cemit_emit_direct_call(cemit_context_t *context, const ctool_c_ir_instruction_t 
         cemit_call_argument_count_is_valid(function_type, instruction) == CTOOL_FALSE ||
         (cemit_ir_type_is_void(context, instruction->type) == CTOOL_FALSE &&
          cemit_ir_type_is_value_scalar(context, instruction->type) == CTOOL_FALSE &&
-         cemit_ir_type_is_structure_value(context, instruction->type) == CTOOL_FALSE) ||
+         cemit_ir_type_is_record_value(context, instruction->type) == CTOOL_FALSE) ||
         instruction->operation != CTOOL_C_EXPRESSION_OPERATOR_NONE ||
         instruction->conversion != CTOOL_C_CONVERSION_NONE || instruction->integer_bits != 0u) {
         return CTOOL_ERR_INTERNAL;
@@ -7081,7 +7082,7 @@ static ctool_status_t cemit_emit_indirect_call(cemit_context_t *context,
         cemit_call_argument_count_is_valid(function_type, instruction) == CTOOL_FALSE ||
         (cemit_ir_type_is_void(context, instruction->type) == CTOOL_FALSE &&
          cemit_ir_type_is_value_scalar(context, instruction->type) == CTOOL_FALSE &&
-         cemit_ir_type_is_structure_value(context, instruction->type) == CTOOL_FALSE) ||
+         cemit_ir_type_is_record_value(context, instruction->type) == CTOOL_FALSE) ||
         instruction->operation != CTOOL_C_EXPRESSION_OPERATOR_NONE ||
         instruction->conversion != CTOOL_C_CONVERSION_NONE ||
         instruction->reference != CTOOL_C_AST_NONE || instruction->integer_bits != 0u) {
@@ -10271,12 +10272,12 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
               cemit_ir_scalar_types_match(
                   context, context->unit->graph.parameter_types[ir_instruction->reference],
                   ir_instruction->type) == CTOOL_FALSE) ||
-             (cemit_ir_type_is_structure_value(context, ir_instruction->type) == CTOOL_TRUE &&
-              cemit_ir_structure_types_match(
+             (cemit_ir_type_is_record_value(context, ir_instruction->type) == CTOOL_TRUE &&
+              cemit_ir_record_types_match(
                   context, context->unit->graph.parameter_types[ir_instruction->reference],
                   ir_instruction->type) == CTOOL_FALSE) ||
              (cemit_ir_type_is_value_scalar(context, ir_instruction->type) == CTOOL_FALSE &&
-              cemit_ir_type_is_structure_value(context, ir_instruction->type) == CTOOL_FALSE)) ||
+              cemit_ir_type_is_record_value(context, ir_instruction->type) == CTOOL_FALSE)) ||
             ir_instruction->input_type != CTOOL_C_TYPE_NONE ||
             ir_instruction->operation != CTOOL_C_EXPRESSION_OPERATOR_NONE ||
             ir_instruction->conversion != CTOOL_C_CONVERSION_NONE ||
@@ -10903,7 +10904,7 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
     if (ir_instruction->kind == CTOOL_C_IR_INSTRUCTION_LOAD) {
         ctool_bool scalar =
             cemit_ir_scalar_types_match(context, ir_instruction->input_type, ir_instruction->type);
-        ctool_bool structure = cemit_ir_structure_types_match(context, ir_instruction->input_type,
+        ctool_bool record_value = cemit_ir_record_types_match(context, ir_instruction->input_type,
                                                               ir_instruction->type);
         ctool_bool indirect =
             cemit_ir_type_is_wide_integer(context, ir_instruction->type) == CTOOL_TRUE ||
@@ -10911,13 +10912,13 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
                      context->unit->layout.types[ir_instruction->type].size > 4u)
                 ? CTOOL_TRUE
                 : CTOOL_FALSE;
-        if ((scalar == CTOOL_FALSE && structure == CTOOL_FALSE) ||
+        if ((scalar == CTOOL_FALSE && record_value == CTOOL_FALSE) ||
             ir_instruction->operation != CTOOL_C_EXPRESSION_OPERATOR_NONE ||
             ir_instruction->conversion != CTOOL_C_CONVERSION_LVALUE_TO_VALUE ||
             ir_instruction->reference != CTOOL_C_AST_NONE || ir_instruction->integer_bits != 0u) {
             return CTOOL_ERR_INTERNAL;
         }
-        if (structure == CTOOL_TRUE || indirect == CTOOL_TRUE) {
+        if (record_value == CTOOL_TRUE || indirect == CTOOL_TRUE) {
             const ctool_c_type_layout_t *layout =
                 &context->unit->layout.types[ir_instruction->type];
             if (value_temporary_offset == CTOOL_C_AST_NONE || value_temporary_offset == 0u ||
@@ -11078,7 +11079,7 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
             ir_instruction->kind == CTOOL_C_IR_INSTRUCTION_STORE_VALUE ? CTOOL_TRUE : CTOOL_FALSE;
         ctool_bool scalar =
             cemit_ir_scalar_types_match(context, ir_instruction->type, ir_instruction->input_type);
-        ctool_bool structure = cemit_ir_structure_types_match(context, ir_instruction->type,
+        ctool_bool record_value = cemit_ir_record_types_match(context, ir_instruction->type,
                                                               ir_instruction->input_type);
         ctool_bool indirect =
             cemit_ir_type_is_wide_integer(context, ir_instruction->type) == CTOOL_TRUE ||
@@ -11086,13 +11087,13 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
                      context->unit->layout.types[ir_instruction->type].size > 4u)
                 ? CTOOL_TRUE
                 : CTOOL_FALSE;
-        if ((scalar == CTOOL_FALSE && structure == CTOOL_FALSE) ||
+        if ((scalar == CTOOL_FALSE && record_value == CTOOL_FALSE) ||
             ir_instruction->operation != CTOOL_C_EXPRESSION_OPERATOR_NONE ||
             ir_instruction->conversion != CTOOL_C_CONVERSION_NONE ||
             ir_instruction->reference != CTOOL_C_AST_NONE || ir_instruction->integer_bits != 0u) {
             return CTOOL_ERR_INTERNAL;
         }
-        if (structure == CTOOL_TRUE || indirect == CTOOL_TRUE) {
+        if (record_value == CTOOL_TRUE || indirect == CTOOL_TRUE) {
             status =
                 cemit_x86_one_register(context, CTOOL_X86_MN_POP, CTOOL_X86_REG_GPR32, 2u, 32u);
             if (status == CTOOL_OK) {
@@ -11152,7 +11153,7 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
     if (ir_instruction->kind == CTOOL_C_IR_INSTRUCTION_DISCARD) {
         if (ir_instruction->type != CTOOL_C_TYPE_NONE ||
             (cemit_ir_type_is_value_scalar(context, ir_instruction->input_type) == CTOOL_FALSE &&
-             cemit_ir_type_is_structure_value(context, ir_instruction->input_type) ==
+             cemit_ir_type_is_record_value(context, ir_instruction->input_type) ==
                  CTOOL_FALSE) ||
             ir_instruction->operation != CTOOL_C_EXPRESSION_OPERATOR_NONE ||
             ir_instruction->conversion != CTOOL_C_CONVERSION_NONE ||
@@ -11888,7 +11889,7 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
     if (ir_instruction->kind == CTOOL_C_IR_INSTRUCTION_RETURN_VALUE) {
         ctool_bool scalar =
             cemit_ir_scalar_types_match(context, ir_instruction->type, ir_instruction->input_type);
-        ctool_bool structure = cemit_ir_structure_types_match(context, ir_instruction->type,
+        ctool_bool record_value = cemit_ir_record_types_match(context, ir_instruction->type,
                                                               ir_instruction->input_type);
         ctool_bool wide =
             cemit_ir_type_is_wide_integer(context, ir_instruction->type) == CTOOL_TRUE &&
@@ -11898,7 +11899,7 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
         if (function_type == (const ctool_c_type_node_t *)0 ||
             function_type->kind != CTOOL_C_TYPE_FUNCTION ||
             function_type->referenced_type != ir_instruction->type ||
-            (scalar == CTOOL_FALSE && structure == CTOOL_FALSE) ||
+            (scalar == CTOOL_FALSE && record_value == CTOOL_FALSE) ||
             ir_instruction->operation != CTOOL_C_EXPRESSION_OPERATOR_NONE ||
             ir_instruction->conversion != CTOOL_C_CONVERSION_NONE ||
             ir_instruction->reference != CTOOL_C_AST_NONE || ir_instruction->integer_bits != 0u) {
@@ -11941,7 +11942,7 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
             }
             return status;
         }
-        if (structure == CTOOL_TRUE) {
+        if (record_value == CTOOL_TRUE) {
             status =
                 cemit_x86_one_register(context, CTOOL_X86_MN_POP, CTOOL_X86_REG_GPR32, 2u, 32u);
             if (status == CTOOL_OK) {
@@ -11979,7 +11980,7 @@ cemit_emit_ir_instruction(cemit_context_t *context, const ctool_c_ir_instruction
             ir_instruction->reference != CTOOL_C_AST_NONE || ir_instruction->integer_bits != 0u) {
             return CTOOL_ERR_INTERNAL;
         }
-        if (cemit_ir_function_returns_structure(context, function_type) == CTOOL_TRUE) {
+        if (cemit_ir_function_returns_record(context, function_type) == CTOOL_TRUE) {
             status = cemit_x86_load_frame(context, 0u, 8u);
             if (status == CTOOL_OK) {
                 status = cemit_x86_no_operand(context, CTOOL_X86_MN_LEAVE);
@@ -12354,7 +12355,7 @@ static ctool_status_t cemit_prepare_local_offsets(cemit_context_t *context,
         if (((instruction->kind == CTOOL_C_IR_INSTRUCTION_LOAD ||
               instruction->kind == CTOOL_C_IR_INSTRUCTION_CALL_DIRECT ||
               instruction->kind == CTOOL_C_IR_INSTRUCTION_CALL_INDIRECT) &&
-             cemit_ir_type_is_structure_value(context, instruction->type) == CTOOL_TRUE) ||
+             cemit_ir_type_is_record_value(context, instruction->type) == CTOOL_TRUE) ||
             ((instruction->kind == CTOOL_C_IR_INSTRUCTION_INTEGER ||
               instruction->kind == CTOOL_C_IR_INSTRUCTION_LOAD ||
               instruction->kind == CTOOL_C_IR_INSTRUCTION_BINARY ||
@@ -12596,7 +12597,7 @@ static ctool_status_t cemit_prepare_local_offsets(cemit_context_t *context,
             ctool_u32 alignment_mask;
             ctool_u32 offset;
             if (layout == (const ctool_c_type_layout_t *)0 ||
-                (cemit_ir_type_is_structure_value(context, instruction->type) == CTOOL_FALSE &&
+                (cemit_ir_type_is_record_value(context, instruction->type) == CTOOL_FALSE &&
                  cemit_ir_type_is_wide_integer(context, instruction->type) == CTOOL_FALSE &&
                  (cemit_ir_type_is_floating_value(context, instruction->type) == CTOOL_FALSE ||
                   context->unit->layout.types[instruction->type].size <= 4u))) {

@@ -18847,11 +18847,22 @@ static int run_structure_values(const char *host_root) {
         "  return function(value);\n"
         "}\n"
         "void discard_pair(pair_t value) { value; }\n";
-    static const char union_source[] = "typedef union { int word; unsigned int bits; } choice_t;\n"
-                                       "choice_t copy_choice(choice_t value) { return value; }\n";
+    static const char union_source[] =
+        "typedef union { int word; unsigned char bytes[3]; } choice_t;\n"
+        "typedef struct { choice_t payload; } carrier_t;\n"
+        "choice_t copy_choice(choice_t value) { return value; }\n"
+        "choice_t relay_choice(choice_t (*callback)(choice_t), choice_t value, int use_copy) {\n"
+        "  choice_t saved = copy_choice(value);\n"
+        "  carrier_t carrier = {saved};\n"
+        "  (void)saved;\n"
+        "  return callback(use_copy ? carrier.payload : value);\n"
+        "}\n";
     static const char volatile_source[] =
         "typedef struct { int left; int right; } pair_t;\n"
         "pair_t read_pair(volatile pair_t *value) { return *value; }\n";
+    static const char volatile_union_source[] =
+        "typedef union { volatile int word; unsigned int bits; } choice_t;\n"
+        "choice_t copy_choice(choice_t value) { return value; }\n";
     static const char aligned_source[] =
         "typedef struct { int left; int right; } aligned_pair "
         "__attribute__((aligned(8)));\n"
@@ -18862,6 +18873,7 @@ static int run_structure_values(const char *host_root) {
     ctool_c_translation_unit_t unit;
     ctool_c_translation_unit_t union_unit;
     ctool_c_translation_unit_t volatile_unit;
+    ctool_c_translation_unit_t volatile_union_unit;
     ctool_c_translation_unit_t aligned_unit;
     ctool_c_ir_unit_t ir;
     ctool_u32 aggregate_loads = 0u;
@@ -18990,17 +19002,17 @@ static int run_structure_values(const char *host_root) {
         goto cleanup;
     }
     if (!parse_source(job, "/union-value.c", union_source, &union_unit) ||
-        !expect_ir_failure_preserves_unit(
-            job, &union_unit, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI,
-            "CupidC IR lowering supports cdecl functions with represented "
-            "scalar or structure parameters and void, scalar, or structure "
-            "results",
-            "union value ABI") ||
+        !expect_ir_success_preserves_unit(job, &union_unit, "union value ABI") ||
         !parse_source(job, "/volatile-structure-value.c", volatile_source, &volatile_unit) ||
         !expect_ir_failure_preserves_unit(job, &volatile_unit, CTOOL_ERR_UNSUPPORTED,
                                           CTOOL_C_IR_DIAG_UNSUPPORTED_TYPE,
                                           "CupidC IR lowering does not yet support this value type",
                                           "volatile structure value") ||
+        !parse_source(job, "/volatile-union-value.c", volatile_union_source, &volatile_union_unit) ||
+        !expect_ir_failure_preserves_unit(job, &volatile_union_unit, CTOOL_ERR_UNSUPPORTED,
+                                          CTOOL_C_IR_DIAG_UNSUPPORTED_TYPE,
+                                          "CupidC IR lowering does not yet support this value type",
+                                          "volatile union subobject by value") ||
         !parse_source_mode(job, "/aligned-structure-value.c", aligned_source, CTOOL_TRUE,
                            &aligned_unit) ||
         !expect_ir_failure_preserves_unit(job, &aligned_unit, CTOOL_ERR_UNSUPPORTED,
@@ -29306,8 +29318,10 @@ static int run_self_host_frontier(const char *host_root) {
         "typedef unsigned long long uptr_t;\n"
         "typedef int (*callback_t)(int);\n"
         "callback_t bad(uptr_t bits) { return (callback_t)bits; }\n";
-    static const char top_union[] = "union value { int integer; unsigned long long wide; };\n"
-                                    "union value bad(union value input) { return input; }\n";
+    static const char variadic_union[] =
+        "union value { int integer; unsigned long long wide; };\n"
+        "extern void take(int marker, ...);\n"
+        "void bad(union value input) { take(1, input); }\n";
     static const char aggregate_rvalue_member[] =
         "struct leaf { int value; };\n"
         "struct branch { struct leaf child; };\n"
@@ -29358,13 +29372,12 @@ static int run_self_host_frontier(const char *host_root) {
                                           CTOOL_C_IR_DIAG_UNSUPPORTED_CONVERSION,
                                           "CupidC IR lowering does not yet support this conversion",
                                           "wide function pointer cast") ||
-        !parse_source(job, "/top-union.c", top_union, &negative) ||
+        !parse_source(job, "/variadic-union.c", variadic_union, &negative) ||
         !expect_ir_failure_preserves_unit(
             job, &negative, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_ABI,
-            "CupidC IR lowering supports cdecl functions with represented "
-            "scalar or structure parameters and void, scalar, or structure "
-            "results",
-            "top-level union value") ||
+            "CupidC IR lowering supports arguments without declared "
+            "parameter types only for represented scalar values",
+            "union value passed through an ellipsis") ||
         !parse_source(job, "/aggregate-rvalue-member.c", aggregate_rvalue_member, &negative) ||
         !expect_ir_failure_preserves_unit(job, &negative, CTOOL_ERR_UNSUPPORTED,
                                           CTOOL_C_IR_DIAG_UNSUPPORTED_TYPE,

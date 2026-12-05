@@ -71,6 +71,9 @@ Shell `cc` and `ccc` still give wide integer types four bytes. The standalone
 compiler uses eight bytes for `I64` and `U64` in Cupid mode.
 [Corpus check](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md#remaining-checks)
 
+The standalone and hosted compiler can pass and return C unions in fixed
+i386 calls. [Union calling convention](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/adr/0525-pass-c-unions-through-i386-cdecl.md)
+
 ## Freestanding compiler engine
 
 `make -C bootstrap/guest` builds an i386 ELF with the full CupidC compiler
