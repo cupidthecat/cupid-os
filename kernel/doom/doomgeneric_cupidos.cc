@@ -22,11 +22,11 @@
 #include "serial.h"
 #include "timer.h"
 #include "types.h"
-#include "usb.h"
 #include "vfs.h"
 #include "vga.h"
 
 extern void process_yield(void);
+extern void kernel_poll_usb(void);
 
 /* doomgeneric global framebuffer: 640*400 ARGB.
  * Defined inside kernel/doom/src/doomgeneric.cc.*/
@@ -224,11 +224,8 @@ void DG_DrawFrame(void) {
 
 /* DG_SleepMs / DG_GetTicksMs */
 
-/* USB host controllers expose interrupt URBs only via cooperative polling
- * from kernel_check_reschedule().  DOOM owns the kernel main thread and
- * never yields, so we drain pending USB events ourselves on each timer
- * query / sleep call. Without this, USB-attached keyboards never reach
- * DOOM.*/
+/* The USB worker normally handles HID independently. Preserve cooperative
+ * polling if the kernel cannot allocate the worker. */
 /* Producer for the music ring buffer (defined in i_sound_cupidos.cc).
  * Synthesises OPL3 audio ahead of the AC97 IRQ on the main thread so
  * the IRQ becomes a pure memcpy.*/
@@ -253,7 +250,7 @@ static void cup_pump_usb_throttled(uint32_t now_ms) {
     if (now_ms - s_last_usb_pump_ms < 1u)
         return;
     s_last_usb_pump_ms = now_ms;
-    usb_poll();
+    kernel_poll_usb();
 }
 
 /* TSC-based clock for DOOM. The kernel PIT runs at 100 Hz, so
@@ -476,19 +473,14 @@ int doom_main(int argc, char **argv) {
     __asm__ volatile("sti");
     gfx2d_fullscreen_enter();
 
-    /* Wipe the framebuffer so leftover terminal/desktop pixels don't
-     * leak through during DOOM frames where some columns (border, sky,
-     * etc.) skip writes.*/
-    {
-        uint32_t *fb = vga_get_framebuffer();
-        if (fb) {
-            uint32_t i;
-            for (i = 0; i < (uint32_t)(VGA_GFX_WIDTH * VGA_GFX_HEIGHT); i++) {
-                fb[i] = 0u;
-            }
-            vga_mark_dirty_full();
-            vga_flip();
-        }
+    if (vga_get_framebuffer()) {
+        const char *loading = "Loading Doom...";
+        int font = GFX2D_FONT_LARGE;
+        vga_clear_screen(0u);
+        gfx2d_text((VGA_GFX_WIDTH - gfx2d_text_width(loading, font)) / 2,
+                   (VGA_GFX_HEIGHT - gfx2d_text_height(font)) / 2,
+                   loading, 0xffffffu, font);
+        vga_flip();
     }
 
     /* doomgeneric expects DG_ScreenBuffer pre-allocated. We point it at
@@ -497,9 +489,7 @@ int doom_main(int argc, char **argv) {
      * frame writes land directly in cached back-buffer RAM at the
      * displayed offset, so DG_DrawFrame is just a vga_flip. The
      * previous heap-alloc + per-frame ARGB copy is gone. The 80 rows
-     * of black letterbox bars are written once here and never touched
-     * again, since DG_ScreenBuffer never points outside its 400-row
-     * window.*/
+     * of black letterbox bars stay outside the 400-row drawing area.*/
     if (!DG_ScreenBuffer) {
         uint32_t *fb = vga_get_framebuffer();
         if (!fb) {

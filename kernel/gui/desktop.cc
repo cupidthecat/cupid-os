@@ -2721,6 +2721,7 @@ void desktop_run(void) {
 
     uint32_t fps_frames = 0;
     uint32_t fps_last_ms = 0;
+    uint32_t last_animation_ms = 0;
 
     while (1) {
         /* FPS counter: report actual vga_flip() calls per second every 5s */
@@ -2985,11 +2986,13 @@ void desktop_run(void) {
             needs_redraw = true;
         }
 
-        /* Rate-limit animated background to ~60 fps: only force a full redraw
-         * when enough time has elapsed since the last vga_flip().  Between frames
-         * the cursor-only fast path below still handles mouse movement smoothly.*/
-        if (desktop_bg_mode == DESKTOP_BG_ANIM && !force_full_repaint && !layout_changed &&
-            !cal_visibility_changed && vga_flip_ready()) {
+        /* Draw animation frames at the wallpaper's cadence. The old four-frame
+         * counter kept repainting the taskbar and presenting identical pixels
+         * on the three frames where the wallpaper hadn't changed. */
+        uint32_t now_ms = timer_get_uptime_ms();
+        bool animate_background = desktop_bg_mode == DESKTOP_BG_ANIM &&
+                                  now_ms - last_animation_ms >= 80u && vga_flip_ready();
+        if (animate_background) {
             needs_redraw = true;
         }
 
@@ -3071,26 +3074,11 @@ void desktop_run(void) {
                     }
                 }
             } else {
-                if (desktop_bg_mode == DESKTOP_BG_ANIM) {
-                    /* Advance animation tick every 4 rendered frames */
-                    static uint32_t anim_main_frame = 0;
-                    static uint32_t last_anim_tick = 0xFFFFFFFFu;
-                    if (++anim_main_frame >= 4u) {
-                        anim_main_frame = 0;
-                        desktop_anim_tick++;
-                    }
-                    /* Only repaint background when the tick actually changed.
-                     * On the other 3 frames the back-buffer still has the correct
-                     * background - just restore the cursor area and skip the 640x456
-                     * pixel fill entirely.*/
-                    if (desktop_anim_tick != last_anim_tick) {
-                        desktop_draw_background();
-                        desktop_draw_icons();
-                        repainted_workspace = true;
-                        last_anim_tick = desktop_anim_tick;
-                    } else {
-                        mouse_restore_under_cursor();
-                    }
+                if (animate_background) {
+                    desktop_anim_tick++;
+                    desktop_draw_background();
+                    desktop_draw_icons();
+                    repainted_workspace = true;
                 } else {
                     mouse_restore_under_cursor();
                 }
@@ -3120,6 +3108,7 @@ void desktop_run(void) {
             mouse_save_under_cursor();
             mouse_draw_cursor();
             if (repainted_workspace) {
+                last_animation_ms = now_ms;
                 vga_mark_dirty_full();
             } else {
                 /* Only copy windows redrawn in this pass plus the taskbar strip. */

@@ -13,11 +13,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 HARNESS = r"""
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdio.h>
 
 static uint8_t *s_midi_buf;
 static uint32_t s_midi_len;
 static int s_music_loop;
+static bool s_music_loop_pending;
 static unsigned int slices, notes, notes_at_render[4];
 
 static void midiopl_reset(void) {}
@@ -58,7 +60,9 @@ int main(int argc, char **argv) {
     if (smf_init() != 0) {
         return 2;
     }
-    render_one_buffer(out);
+    for (unsigned int offset = 0; offset < MUS_BUF_FRAMES; offset += MUSIC_SUBCHUNK) {
+        render_music_slice(out + offset * 2, offset + MUSIC_SUBCHUNK == MUS_BUF_FRAMES);
+    }
     if (slices < count) {
         return 2;
     }
@@ -118,7 +122,7 @@ class DoomMusicTimingTests(unittest.TestCase):
         work = Path(temporary.name)
         fixture = work / "music_timing.cc"
         fixture.write_text("\n".join((HARNESS, midi, constants,
-                                     function(source, "static void render_one_buffer("), table, CASES)),
+                                     function(source, "static void render_music_slice("), table, CASES)),
                            encoding="utf-8")
         cls.program = work / ("music_timing.exe" if os.name == "nt" else "music_timing")
         built = subprocess.run((compiler, "-x", "c", "-std=c11", "-O2", "-Wall", "-Werror", fixture,

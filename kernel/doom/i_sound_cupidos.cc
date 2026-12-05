@@ -7,10 +7,13 @@
 
 #include "memory.h"
 #include "mixer.h"
+#include "process.h"
 #include "serial.h"
+#include "smp.h"
 #include "src/i_sound.h"
 #include "src/w_wad.h"
 #include "string.h"
+#include "timer.h"
 #include "types.h"
 
 /* Per-lump cache: u8/11025Hz mono -> s16/22050Hz mono, allocated lazily.
@@ -552,10 +555,9 @@ static void smf_advance(uint32_t pull_us) {
  * as music chopping under load. SFX was unaffected because SFX is just
  * a memcpy.
  *
- * Producer: cup_music_pump() runs on the main thread (called from
- * DG_GetTicksMs / DG_SleepMs in doomgeneric_cupidos.cc). It synthesises
- * MUS_BUF_FRAMES chunks into the space available when the call starts.
- * Space freed by the consumer during synthesis is left for the next call.
+ * Producer: a kernel thread renders one MIDI slice at a time on SMP.
+ * Without a worker, the game thread makes the same bounded calls.
+ * Only song startup fills one complete DMA block before enabling playback.
  *
  * Consumer: music_pull (the AC97 stream callback) runs in IRQ context
  * and just memcpy's the next chunk out of the ring. No OPL render in
@@ -579,56 +581,86 @@ static void smf_advance(uint32_t pull_us) {
 static int16_t s_mus_ring[MUS_RING_FRAMES * 2u];
 static volatile uint32_t s_mus_w; /* monotonic frame write counter */
 static volatile uint32_t s_mus_r; /* monotonic frame read  counter */
+static bool s_music_loop_pending;
+static uint32_t s_music_worker;
+static volatile uint32_t s_music_streaming;
+static volatile uint32_t s_music_rendering;
+static volatile uint32_t s_music_reading;
 
-/* Render one MUS_BUF_FRAMES chunk through the SMF -> OPL pipeline,
- * sub-chunked so event timing is precise. Writes to `dst` (interleaved
- * stereo s16, MUS_BUF_FRAMES frames).*/
-static void render_one_buffer(int16_t *dst) {
+/* Keep MIDI events at their existing slice boundaries and loop songs after
+ * the same 512-frame block as before. */
+static void render_music_slice(int16_t *dst, bool end_of_block) {
     if (s_midi_buf && !s_smf.all_ended) {
-        uint32_t pos = 0u;
-        while (pos < MUS_BUF_FRAMES) {
-            uint32_t chunk =
-                (MUS_BUF_FRAMES - pos < MUSIC_SUBCHUNK) ? (MUS_BUF_FRAMES - pos) : MUSIC_SUBCHUNK;
-            uint32_t pull_us = (chunk * 1000000u) / 22050u;
-            smf_advance(pull_us);
-            midiopl_render(&dst[pos * 2u], chunk);
-            pos += chunk;
-            if (s_smf.all_ended)
-                break;
-        }
-        if (pos < MUS_BUF_FRAMES) {
-            midiopl_render(&dst[pos * 2u], MUS_BUF_FRAMES - pos);
-        }
-        if (s_smf.all_ended && s_music_loop)
-            smf_reset();
-    } else {
-        midiopl_render(dst, MUS_BUF_FRAMES);
+        smf_advance((MUSIC_SUBCHUNK * 1000000u) / 22050u);
+        s_music_loop_pending = s_smf.all_ended && s_music_loop;
+    }
+    midiopl_render(dst, MUSIC_SUBCHUNK);
+    if (end_of_block && s_music_loop_pending) {
+        s_music_loop_pending = false;
+        smf_reset();
     }
 }
 
-/* Producer: runs on the main thread. Fill only the space available on
- * entry. The IRQ consumer can drain audio while synthesis runs; counting
- * that new space would let this call hold the game loop indefinitely.
- * A stopped consumer still gets one complete prefill, then no more work.*/
-void cup_music_pump(void) {
+static bool fill_music_slices(uint32_t limit) {
     if (!s_music_inited)
-        return;
-    uint32_t r = s_mus_r;
-    uint32_t w = s_mus_w;
+        return false;
+    uint32_t r = __atomic_load_n(&s_mus_r, __ATOMIC_ACQUIRE);
+    uint32_t w = __atomic_load_n(&s_mus_w, __ATOMIC_RELAXED);
     uint32_t used = w - r;
     if (used >= MUS_RING_FRAMES)
-        return;
-    uint32_t buffers = (MUS_RING_FRAMES - used) / MUS_BUF_FRAMES;
-    while (buffers != 0u) {
+        return false;
+    uint32_t slices = (MUS_RING_FRAMES - used) / MUSIC_SUBCHUNK;
+    if (slices > limit)
+        slices = limit;
+    bool produced = slices != 0u;
+    while (slices != 0u) {
         uint32_t base = (w % MUS_RING_FRAMES) * 2u;
-        render_one_buffer(&s_mus_ring[base]);
-        /* x86 has strong store ordering; a compiler barrier is enough
-         * to ensure the ring writes are visible before s_mus_w bumps.*/
-        __asm__ volatile("" ::: "memory");
-        w += MUS_BUF_FRAMES;
-        s_mus_w = w;
-        buffers--;
+        w += MUSIC_SUBCHUNK;
+        render_music_slice(&s_mus_ring[base], w % MUS_BUF_FRAMES == 0u);
+        __atomic_store_n(&s_mus_w, w, __ATOMIC_RELEASE);
+        slices--;
     }
+    return produced;
+}
+
+static void lock_music_producer(void) {
+    while (__atomic_exchange_n(&s_music_rendering, 1u, __ATOMIC_ACQUIRE) != 0u)
+        process_yield();
+}
+
+static void unlock_music_producer(void) {
+    __atomic_store_n(&s_music_rendering, 0u, __ATOMIC_RELEASE);
+}
+
+static void stop_music_producer(void) {
+    __atomic_store_n(&s_music_streaming, 0u, __ATOMIC_RELEASE);
+    lock_music_producer();
+    unlock_music_producer();
+}
+
+static bool pump_music_slice(void) {
+    if (!__atomic_load_n(&s_music_streaming, __ATOMIC_ACQUIRE))
+        return false;
+    lock_music_producer();
+    bool produced = false;
+    if (__atomic_load_n(&s_music_streaming, __ATOMIC_ACQUIRE))
+        produced = fill_music_slices(1u);
+    unlock_music_producer();
+    return produced;
+}
+
+static void music_worker_main(void) {
+    for (;;) {
+        if (!pump_music_slice()) {
+            __asm__ volatile("sti");
+            timer_sleep_ms(10u);
+        }
+    }
+}
+
+void cup_music_pump(void) {
+    if (s_music_worker == 0u)
+        pump_music_slice();
 }
 
 /* Consumer: runs in AC97 IRQ context. Pure memcpy from ring; no
@@ -637,13 +669,18 @@ void cup_music_pump(void) {
  * the DMA engine waiting for samples.*/
 static void music_pull(int16_t *out, uint32_t frames, void *ctx) {
     (void)ctx;
-    uint32_t r = s_mus_r;
-    uint32_t w = s_mus_w;
+    if (__atomic_exchange_n(&s_music_reading, 1u, __ATOMIC_ACQUIRE) != 0u) {
+        memset(out, 0, frames * 2u * sizeof(*out));
+        return;
+    }
+    uint32_t r = __atomic_load_n(&s_mus_r, __ATOMIC_RELAXED);
+    uint32_t w = __atomic_load_n(&s_mus_w, __ATOMIC_ACQUIRE);
     uint32_t avail = w - r;
     if (avail < frames) {
         /* Underrun: emit silence and wait for producer to catch up. */
         for (uint32_t i = 0; i < frames * 2u; i++)
             out[i] = 0;
+        __atomic_store_n(&s_music_reading, 0u, __ATOMIC_RELEASE);
         return;
     }
     /* Two-segment copy in case the read window straddles ring wrap. */
@@ -660,14 +697,17 @@ static void music_pull(int16_t *out, uint32_t frames, void *ctx) {
         out[f * 2u + 0u] = s_mus_ring[k * 2u + 0u];
         out[f * 2u + 1u] = s_mus_ring[k * 2u + 1u];
     }
-    s_mus_r = r + frames;
+    __atomic_store_n(&s_mus_r, r + frames, __ATOMIC_RELEASE);
+    __atomic_store_n(&s_music_reading, 0u, __ATOMIC_RELEASE);
 }
 
 static void mus_ring_reset(void) {
-    s_mus_w = 0u;
-    s_mus_r = 0u;
-    for (uint32_t i = 0; i < MUS_RING_FRAMES * 2u; i++)
-        s_mus_ring[i] = 0;
+    /* The stream is stopped, but the last IRQ may still be in this callback. */
+    while (__atomic_exchange_n(&s_music_reading, 1u, __ATOMIC_ACQUIRE) != 0u)
+        process_yield();
+    __atomic_store_n(&s_mus_w, 0u, __ATOMIC_RELAXED);
+    __atomic_store_n(&s_mus_r, 0u, __ATOMIC_RELAXED);
+    __atomic_store_n(&s_music_reading, 0u, __ATOMIC_RELEASE);
 }
 
 /* Lazy GENMIDI loader: called on first I_InitMusic */
@@ -690,6 +730,8 @@ static int load_genmidi_from_wad(void) {
 static boolean cup_music_init(void) {
     if (load_genmidi_from_wad() == 0) {
         s_music_inited = 1;
+        if (s_music_worker == 0u && smp_cpu_count() > 1)
+            s_music_worker = process_create(music_worker_main, "doom-music", DEFAULT_STACK_SIZE);
         serial_write_string("[i_music] init: GENMIDI loaded\n");
         return true;
     }
@@ -698,6 +740,7 @@ static boolean cup_music_init(void) {
 }
 
 static void cup_music_shutdown(void) {
+    stop_music_producer();
     mixer_stop(8);
 }
 
@@ -709,15 +752,19 @@ static void cup_music_set_volume(int volume) {
     if (volume > 127) {
         volume = 127;
     }
+    lock_music_producer();
     midiopl_set_volume((uint8_t)volume);
+    unlock_music_producer();
 }
 
 static void cup_music_pause(void) {
+    stop_music_producer();
     mixer_stop(8);
 }
 
 static void cup_music_resume(void) {
     mixer_play_stream(8, music_pull, 0, 100, 100);
+    __atomic_store_n(&s_music_streaming, 1u, __ATOMIC_RELEASE);
 }
 
 static void *cup_music_register(void *data, int len) {
@@ -769,6 +816,7 @@ static void *cup_music_register(void *data, int len) {
 
 static void cup_music_unregister(void *handle) {
     (void)handle;
+    stop_music_producer();
     if (s_midi_buf) {
         kfree(s_midi_buf);
         s_midi_buf = 0;
@@ -780,18 +828,18 @@ static void cup_music_unregister(void *handle) {
 static void cup_music_play(void *handle, boolean looping) {
     (void)handle;
     s_music_loop = looping ? 1 : 0;
+    s_music_loop_pending = false;
     smf_reset();
-    /* Reset the producer/consumer ring and prefill it before arming the
-     * AC97 stream callback. Without prefill the very first IRQ would
-     * underrun (producer hasn't run yet) and we'd hear ~23 ms of
-     * silence before music starts. cup_music_pump fills the space available
-     * on entry, so an empty ring receives a complete prefill.*/
+    /* A single complete block lets the mixer start while the game loop
+     * fills the rest of the ring in bounded slices. */
     mus_ring_reset();
-    cup_music_pump();
+    fill_music_slices(MUS_BUF_FRAMES / MUSIC_SUBCHUNK);
     mixer_play_stream(8, music_pull, 0, 100, 100);
+    __atomic_store_n(&s_music_streaming, 1u, __ATOMIC_RELEASE);
 }
 
 static void cup_music_stop(void) {
+    stop_music_producer();
     mixer_stop(8);
 }
 

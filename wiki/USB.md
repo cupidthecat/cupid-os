@@ -208,8 +208,9 @@ Capacity: 32 devices global. Hub nesting: maximum depth 5.
 `usb_poll()` is the public polling boundary. An atomic guard folds an
 overlapping call into the poll already running. The active poll handles EHCI
 ports and interrupt pipes, UHCI ports and interrupt pipes, then pending port
-work. Controller slots, device slots, and reconciliation therefore have one
-cooperative consumer.
+work. A kernel thread runs that cycle so waiting for an interrupt transfer
+doesn't stall desktop painting or Doom. If thread creation fails, the
+desktop and Doom can still poll through the same serialized entry point.
 
 ```c
 bool usb_port_change(usb_hc_t *hc, int port);

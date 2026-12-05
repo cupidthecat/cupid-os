@@ -25,6 +25,7 @@ class UsbReconciliationRuntimeTests(unittest.TestCase):
                 "-x",
                 "c",
                 "-std=gnu11",
+                "-ffreestanding",
                 "-Wall",
                 "-Wextra",
                 "-Werror",

@@ -169,6 +169,35 @@ the WSLg PulseAudio socket timed out. Headless AC97 captures from this
 same image had nonzero stereo PCM at 44.1 kHz on both hosts. The live
 WSLg playback path and smooth playback still need qualification.
 
+## Desktop and Doom responsiveness
+
+The same 200 MiB release took about 20 seconds on Windows and 97 seconds on
+WSL to initialize E1M1 graphics in a paired QEMU run. Both produced sound
+at the Windows output device. QEMU's Windows AC97 recording reproduced
+the gaps with either the host audio driver or the silent backend. The
+`audiotest sine` recording matched the known-good PCM in both cases.
+
+An isolated Windows run advanced Doom at 0.4 game ticks per second. Stopping
+the music producer in guest memory raised that to 33.7. Restoring music
+dropped it to 0.7. Most samples found fewer than 512 frames ready for the
+AC97 callback. The WSL desktop profile also spent time waiting for USB
+interrupt transfers from the mouse and keyboard.
+
+USB polling now runs on a kernel thread. The desktop presents its animated
+wallpaper on an 80 ms timer and can redraw the cursor between animation
+frames. Doom shows a loading message while the WAD opens. On SMP, a second
+kernel thread renders Doom's music into the same PCM ring used by AC97.
+The game thread renders at most one 64-frame slice per call if the worker
+is unavailable. Song startup fills one 512-frame block before playback.
+
+The rebuilt disk reached E1M1 graphics in 17 seconds on Windows and
+92 seconds on WSL. Over the first 25 seconds of play, Windows ran at
+35 game ticks per second and WSL ran at 34. The render counters averaged
+11 and 13 frames per second, respectively. Both AC97 recordings still
+contained music dropouts. The Windows playback session registered sound
+in all 100 output meter samples. All 68 focused Doom and USB tests passed
+on both hosts.
+
 ## Matched release audio, 2026-12-03
 
 Windows QEMU 10.2.50 and WSL QEMU 10.2.1 used four emulated CPUs and

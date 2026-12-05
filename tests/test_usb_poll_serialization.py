@@ -53,10 +53,13 @@ class UsbPollSerializationTests(unittest.TestCase):
         ):
             self.assertIn(call, body)
 
-    def test_kernel_and_doom_use_the_serialized_entry_point(self):
+    def test_worker_and_fallback_use_the_serialized_entry_point(self):
         self.assertIn("void usb_poll(void);", self.header)
-        self.assertIn("usb_poll();", self.kernel)
-        self.assertIn("usb_poll();", self.doom)
+        self.assertRegex(self.kernel, r"(?s)static void usb_poll_worker\(void\) \{.*?usb_poll\(\);")
+        self.assertIn('process_create(usb_poll_worker, "usb-poll", DEFAULT_STACK_SIZE)', self.kernel)
+        self.assertRegex(self.kernel, r"void kernel_poll_usb\(void\) \{\s*if \(usb_poll_worker_pid == 0u\)\s+usb_poll\(\);")
+        self.assertIn("kernel_poll_usb();", self.doom)
+        self.assertNotRegex(self.doom, r"\busb_poll\(\);")
         for direct_call in (
             "ehci_poll_ports();",
             "ehci_poll_interrupts();",

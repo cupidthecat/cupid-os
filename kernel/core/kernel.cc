@@ -180,14 +180,25 @@ static void flush_blockcache_on_tick(struct registers *r, uint32_t channel) {
  * @param channel: The timer channel to get ticks for (0 or 1)
  * @return: The current tick count for the specified channel
  */
-/**
- * kernel_check_reschedule - Check and perform deferred context switch
- *
- * Called from safe voluntary points (desktop event loop, process_yield)
- * where ESP/EBP manipulation won't corrupt an IRQ stack frame.
- */
+static uint32_t usb_poll_worker_pid;
+
+static void usb_poll_worker(void) {
+    for (;;) {
+        usb_poll();
+        __asm__ volatile("sti");
+        timer_sleep_ms(10u);
+    }
+}
+
+void kernel_poll_usb(void) {
+    if (usb_poll_worker_pid == 0u)
+        usb_poll();
+}
+
+/* Called from safe voluntary points where a context switch can replace the
+ * current stack. */
 void kernel_check_reschedule(void) {
-    usb_poll();
+    kernel_poll_usb();
     net_process_pending();
 
     if (need_reschedule && process_is_active()) {
@@ -906,6 +917,10 @@ void kmain(void) {
     fpu_context_stress();
     KINFO("FPU stress passed");
 #endif
+
+    /* Interrupt endpoints can wait for data. Keep those waits out of the
+     * desktop and fullscreen application loops. */
+    usb_poll_worker_pid = process_create(usb_poll_worker, "usb-poll", DEFAULT_STACK_SIZE);
 
     if (serial_shell) {
         KINFO("Entering headless text shell");
