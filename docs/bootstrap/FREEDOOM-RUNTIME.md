@@ -220,6 +220,18 @@ With the buffered route and normal disk writes, the same disk took
 20 seconds. The later WSL test read a local QEMU WAV output file and sent
 the PCM to Windows on a separate thread.
 
+## Power-on to desktop
+
+Before the startup change, QEMU reached the desktop in about 45 seconds
+on both hosts. About 36 seconds went to the crypto checks. The boot
+processor now starts the ECDSA, P-256, and other crypto tests as
+independent jobs on available secondary CPUs. Network startup still
+waits for all 62 checks. The boot CPU runs any job it cannot delegate.
+
+The four-CPU Windows guest reached the desktop in 18.2 seconds, and the
+WSL guest took 21.8 seconds. The single-CPU WSL fallback took 41.3 seconds.
+Each run reported all 62 checks before networking registered the interface.
+
 ## Matched release audio, 2026-12-03
 
 Windows QEMU 10.2.50 and WSL QEMU 10.2.1 used four emulated CPUs and

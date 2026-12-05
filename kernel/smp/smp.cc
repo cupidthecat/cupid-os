@@ -23,6 +23,30 @@ extern uint8_t smp_trampoline_end[];
 extern void idt_load_ap(void);
 void ap_main_c(void);
 
+#define BOOT_TASK_CPU_COUNT 4
+static struct {
+    void (*entry)(void);
+    volatile uint32_t pending;
+} boot_tasks[BOOT_TASK_CPU_COUNT];
+
+bool smp_start_boot_task(int cpu, void (*entry)(void)) {
+    if (cpu < 1 || cpu >= BOOT_TASK_CPU_COUNT || cpu >= smp_cpu_count() || !cpus[cpu].online)
+        return false;
+    if (!entry || process_is_active() || __atomic_load_n(&boot_tasks[cpu].pending, __ATOMIC_ACQUIRE))
+        return false;
+    boot_tasks[cpu].entry = entry;
+    __atomic_store_n(&boot_tasks[cpu].pending, 1u, __ATOMIC_RELEASE);
+    smp_reschedule(cpu);
+    return true;
+}
+
+void smp_wait_boot_tasks(void) {
+    for (int cpu = 1; cpu < BOOT_TASK_CPU_COUNT; ++cpu) {
+        while (__atomic_load_n(&boot_tasks[cpu].pending, __ATOMIC_ACQUIRE) != 0u)
+            __asm__ volatile("pause");
+    }
+}
+
 static void pit_udelay(uint32_t microseconds) {
     /* Rough calibrated delay - 100 loop ops ~= 1us on QEMU. */
     for (volatile uint32_t i = 0; i < microseconds * 100u; i++) {
@@ -109,13 +133,15 @@ void smp_init(void) {
     for (i = 1; i < assigned; i++) {
         uint8_t *stk_base;
         uint8_t *stk_top;
+        /* Early boot checks also use these processors' idle stacks. */
+        uint32_t stack_size = i < BOOT_TASK_CPU_COUNT ? 64u * 1024u : 16u * 1024u;
         apic_tbl[i] = cpus[i].apic_id;
-        stk_base = (uint8_t *)kmalloc(16 * 1024);
+        stk_base = (uint8_t *)kmalloc(stack_size);
         if (!stk_base) {
             KERROR("smp: stack oom cpu%d", i);
             continue;
         }
-        stk_top = stk_base + 16 * 1024;
+        stk_top = stk_base + stack_size;
         stk_tbl[i] = (uint32_t)stk_top;
         cpus[i].idle_stack_top = stk_top;
         /* Use trampoline data segment (0x10) as a placeholder GS - the
@@ -265,6 +291,14 @@ void ap_main_c(void) {
          * context.  A terminating task can hand back here without borrowing
          * the BSP-only PID 1 stack. */
         schedule(); /* BKL acquired/released internally */
+        __asm__ volatile("cli");
+        if (cpu_id > 0 && cpu_id < BOOT_TASK_CPU_COUNT &&
+            __atomic_load_n(&boot_tasks[cpu_id].pending, __ATOMIC_ACQUIRE) != 0u) {
+            __asm__ volatile("sti");
+            boot_tasks[cpu_id].entry();
+            __atomic_store_n(&boot_tasks[cpu_id].pending, 0u, __ATOMIC_RELEASE);
+            continue;
+        }
         __asm__ volatile("sti; hlt");
     }
 }

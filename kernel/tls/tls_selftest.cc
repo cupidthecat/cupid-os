@@ -479,7 +479,7 @@ static void test_aes128_gcm(void) {
 
 /* P-256 vectors */
 
-static void test_p256(void) {
+void tls_selftest_p256(void) {
     /* Generator on-curve. */
     p256_aff_t G;
     p256_fe_copy(G.x, P256_GX);
@@ -556,7 +556,7 @@ static void test_p256(void) {
 
 /* ECDSA-P256 vectors (RFC 6979 Appendix A.2.5) */
 
-static void test_ecdsa_p256(void) {
+void tls_selftest_ecdsa(void) {
     /* Public key Q: */
     static const uint8_t Qx[32] = {0x60, 0xfe, 0xd4, 0xba, 0x25, 0x5a, 0x9d, 0x31, 0xc9, 0x61, 0xeb,
                                    0x74, 0xc6, 0x35, 0x6d, 0x68, 0xc0, 0x49, 0xb8, 0x92, 0x3b, 0x61,
@@ -595,7 +595,7 @@ static void test_ecdsa_p256(void) {
     }
 }
 
-void tls_selftest_run(void) {
+void tls_selftest_primitives(void) {
     test_sha256();
     test_sha512();
     test_bigint();
@@ -607,10 +607,7 @@ void tls_selftest_run(void) {
     test_aes128();
     test_aes128_gcm();
     test_x25519();
-    test_p256();
-    test_ecdsa_p256();
     test_asn1();
     test_x509();
     test_x509_chain();
-    serial_printf("[tls-selftest] all 62 crypto, ASN.1, and X.509 checks passed\n");
 }

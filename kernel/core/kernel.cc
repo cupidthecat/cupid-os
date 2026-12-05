@@ -533,6 +533,19 @@ static uint32_t fw_cfg_read_be(unsigned int bytes) {
     return value;
 }
 
+static void start_tls_boot_checks(void) {
+    bool ecdsa_started = smp_start_boot_task(1, tls_selftest_ecdsa);
+    bool p256_started = smp_start_boot_task(2, tls_selftest_p256);
+    bool primitives_started = smp_start_boot_task(3, tls_selftest_primitives);
+
+    if (!primitives_started)
+        tls_selftest_primitives();
+    if (!p256_started)
+        tls_selftest_p256();
+    if (!ecdsa_started)
+        tls_selftest_ecdsa();
+}
+
 static bool serial_shell_requested(void) {
     static const char option[] = "opt/com.github.cupidthecat.cupidos/headless";
     char name[56];
@@ -605,9 +618,6 @@ void kmain(void) {
     csprng_init();
     KINFO("CSPRNG initialized");
 
-    // Run TLS crypto self-tests (panic on RFC test vector mismatch).
-    tls_selftest_run();
-
     // Initialize interrupts and drivers
     idt_init();
     pic_init();
@@ -630,6 +640,7 @@ void kmain(void) {
     bkl_init();
     smp_init();
     smp_init_ipi();
+    start_tls_boot_checks();
     // Initialize PCI bus enumeration
     pci_init();
     KINFO("PCI bus enumeration complete");
@@ -903,8 +914,10 @@ void kmain(void) {
         ac97_start();
     }
 
-    /* Bring up the network stack now that interrupts can fire.
-     * DHCP needs NIC RX IRQs to receive OFFER/ACK.*/
+    /* Complete the crypto checks before networking can use their code.
+     * DHCP needs NIC RX interrupts to receive replies. */
+    smp_wait_boot_tasks();
+    serial_printf("[tls-selftest] all 62 crypto, ASN.1, and X.509 checks passed\n");
     net_init();
 
     // Start the process scheduler

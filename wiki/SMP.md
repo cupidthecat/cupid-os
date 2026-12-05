@@ -67,6 +67,12 @@ for each AP:
 > spurious LAPIC vectors during the IOAPIC redirection table write and
 > locks the BSP before APs are released. Do not reorder.
 
+Before starting the scheduler, the BSP can send independent crypto boot
+checks to the first three secondary CPUs. Disk and desktop initialization
+can proceed while those checks run. The BSP runs any check that has no
+available secondary CPU and waits for all 62 checks before starting the
+network stack.
+
 ---
 
 ## Per-CPU Data
