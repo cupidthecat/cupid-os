@@ -68,6 +68,13 @@ and native CupidBuild installed all 22 artifacts. The manifest has
 SHA-256 `f40c0702a93ef4d67a89a99978f70566926f27c85d6142f9565f7c0a1b4c5435`.
 The active-source audit passed.
 
+A cold Windows SDK build with four workers matched the same manifest
+byte for byte. Both contract generations and the stage-four i386
+runtime passed. The author and the independent check agreed on all 85
+stage pairs. `make -C toolchain all` then verified the 22 installed
+artifacts, 126 SDK inputs and 141 bootstrap inputs through native
+CupidBuild. The installed artifacts total 22,444,400 bytes.
+
 ## 2026-12-05 — Reject placeholder WADs when preparing a work disk
 
 A source archive carried the Freedoom Git LFS pointer in place of the
