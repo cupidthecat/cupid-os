@@ -22,6 +22,40 @@ with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
     from tools.cupidc_kernel_compile import KernelCompileError
 
 
+class GuestCheckoutInventoryTests(unittest.TestCase):
+    def test_checked_inventory_matches_git_and_covers_hosted_tool_sources(self):
+        root = GUEST_TOOLS.parents[1]
+        paths = guest_plan.checkout_source_paths(root)
+        for name in ("toolchain/cupidbuild_main.cc", "toolchain/cupiddis_main.cc",
+                     "toolchain/hosted/i386-linux/runtime.cc", "toolchain/hosted/i386-windows/runtime.cc",
+                     "kernel/lang/cupidc.cc", "kernel/doom/src/d_main.cc", "tools/bootstrap_toolchain.py"):
+            self.assertTrue(Path(name) in paths, f"missing {name}")
+        self.assertFalse(any(path.suffix in {".elf", ".exe", ".o"} for path in paths))
+
+    def test_source_exports_reject_invalid_inventory_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / guest_plan.CHECKOUT_INVENTORY
+            manifest.parent.mkdir(parents=True)
+            for contents in (b"../elsewhere.cc\n", b"C:/host.cc\n", b"dir\\host.cc\n", b"/host.cc\n",
+                             b"src.cc\nsrc.cc\n", b"src.cc", b"\n"):
+                with self.subTest(contents=contents), self.assertRaises(ValueError):
+                    manifest.write_bytes(contents)
+                    guest_plan.checkout_source_paths(root)
+
+    def test_git_checkout_rejects_an_inventory_that_drops_tracked_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / guest_plan.CHECKOUT_INVENTORY
+            manifest.parent.mkdir(parents=True)
+            (root / ".git").touch()
+            manifest.write_bytes(b"toolchain/ctool.cc\n")
+            expected = b"toolchain/ctool.cc\ntoolchain/cupiddis_main.cc\n"
+            with patch.object(guest_plan, "tracked_checkout_inventory", return_value=expected):
+                with self.assertRaisesRegex(ValueError, "differs from tracked sources"):
+                    guest_plan.checkout_source_paths(root)
+
+
 class GuestProfileInputTests(unittest.TestCase):
     def test_mixed_case_sources_have_one_order_for_homefs_and_iso(self):
         names = ("lib/a.cc", "lib/Z.h", "app.cc")
@@ -257,14 +291,16 @@ class GuestSourcePlanTests(unittest.TestCase):
 
     def test_native_checkout_includes_the_user_and_toolchain_projects(self):
         tools = {Path("bootstrap/guest/selfhost/cupidbuild.job"), Path("toolchain/ctool.cc")}
+        checkout = {Path("toolchain/cupiddis_main.cc"), guest_plan.CHECKOUT_INVENTORY}
         with (patch.object(guest_plan, "source_plan", return_value=((), (), {})),
               patch.object(guest_plan, "native_plan_files", return_value={}),
+              patch.object(guest_plan, "checkout_source_paths", return_value=checkout),
               patch.object(guest_plan, "toolchain_project_files", return_value=tools) as project_files,
               patch.object(guest_plan, "stage_installed_tree") as stage):
             guest_plan.prepare_installed_tree(Path("scratch"), self.root, Path("disk.img"), True,
                                               image_mib=200, image_assets=(), native_project=True)
         project_files.assert_called_once_with(self.root)
-        self.assertEqual(stage.call_args.args[4], tools | set(map(Path, guest_plan.USER_PROJECT_FILES))
+        self.assertEqual(stage.call_args.args[4], tools | checkout | set(map(Path, guest_plan.USER_PROJECT_FILES))
                          | {Path("bootstrap/guest/TOOLS.CTXT"), *guest_plan.WORK_DISK_FILES})
 
     def test_next_work_disk_lists_its_own_sources_and_every_release_asset(self):
@@ -273,7 +309,8 @@ class GuestSourcePlanTests(unittest.TestCase):
             (root / "edited.cc").write_bytes(b"checkout bytes")
             stages = (guest_plan.StageFile(root / "iso", "/hello.iso"), guest_plan.StageFile(root / "wad", "/wads/d.wad"))
             with patch.multiple(guest_plan, write_homefs=DEFAULT, create_disk=DEFAULT) as calls:
-                guest_plan.stage_installed_tree(root, root, root / "disk", (), (Path("edited.cc"),),
+                guest_plan.stage_installed_tree(root, root, root / "disk", (),
+                                                (Path("edited.cc"), Path("cupidbuild.job")),
                                                 native_plan={Path("cupidbuild.job"): b"plan"}, image_assets=stages)
             entries = dict(calls["write_homefs"].call_args.args[1])
             directory = b"project/bootstrap/guest/workdisk/"

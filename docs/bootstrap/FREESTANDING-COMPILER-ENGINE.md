@@ -1014,6 +1014,13 @@ Prepare the work disk from a checkout on Windows, Linux or WSL. The
 command installs the editable sources and build plans in HomeFS and
 puts CupidBuild and the release assets on FAT16.
 
+Under `/home/project`, you can browse and edit the kernel, drivers,
+bundled programs, Doom and the Cupid toolchain. The checkout includes
+the Linux and Windows tool sources alongside the guest tool sources.
+`bootstrap/guest/workdisk/source-files.lst` records the source files
+copied from the host, and the guest's `files.lst` carries them into the
+next work disk.
+
 ```sh
 make -j4 all
 make -j4 -C bootstrap/guest guest-build
@@ -1024,6 +1031,9 @@ python3 bootstrap/guest/check_guest_source_plan.py --temporary-objects \
 
 In PowerShell, use `python` and enter the preparation command on one
 line. The disk writer uses the checked Windows seed on that host.
+After adding or removing a tracked source, run
+`python3 bootstrap/guest/check_guest_source_plan.py --write-checkout-inventory`
+and commit the updated inventory. Source exports can use the saved list.
 
 The work disk is 384 MiB so FAT16 has room for both HomeFS snapshots
 while it saves a new build. The release defaults to 200 MiB. Set

@@ -9,7 +9,8 @@ and CupidBuild seeds. GCC and NASM are optional comparison tools. The
 toolchain can rebuild itself on Linux and Windows. An installed Cupid OS
 checkout rebuilt a complete bootable 200 MiB disk with CupidBuild. The
 guest rebuilt its five tools and reproduced the 384 MiB editable source
-disk byte for byte. You can also carry an edited checkout onto the next disk.
+disk byte for byte. The work disk keeps the OS and toolchain sources under
+`/home/project`.
 [Build inside Cupid OS](docs/bootstrap/README.md#build-inside-cupid-os)
 
 ## Build and run

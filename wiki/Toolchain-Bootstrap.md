@@ -151,6 +151,8 @@ there. Its job paths can be relative to the project. The compile lists
 and kernel job can use `root .`. The plan creates `build` and
 saves its persistent products there. A full rebuild from editable sources
 matched the same eleven products and booted with four CPUs.
+The editable work disk also includes the hosted Cupid tool sources and
+the OS sources outside the build plan under `/home/project`.
 Its `kernel` job takes the pass-one object list and runs both links,
 symbol generation, and disk-prefix publication. HomeFS starts fresh for
 outputs. Linux or WSL still prepares the ISOs.

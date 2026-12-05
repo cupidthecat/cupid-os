@@ -1,5 +1,26 @@
 # Bootstrapping log
 
+## 2026-12-04 — Install the full source inventory on the work disk
+
+The editable work disk used to copy the kernel and guest tool build
+inputs. That left 144 tracked C, header and assembly files outside
+`/home/project`, including the hosted CupidBuild and CupidDis entry
+points and both hosted runtimes. The native projects now add a checked
+source inventory to the existing build inputs. The kernel plan still
+builds the same 433 pass-one objects.
+
+Preparing a disk from Git rejects a stale inventory. An exported tree
+uses the checked list. The same paths go into `files.lst`, which the
+guest uses to save the next source snapshot. The 53 focused tests passed
+on Windows and WSL. Both hosts published the same 384 MiB disk with
+1,466 project files, the ISO and Freedoom. Independent readback matched
+all 1,450 source entries and the inventory file byte for byte.
+The work disk SHA-256 is
+`53b8dcc77e2ff1b37bc3e090720414696190b999144cdf17f8eda84745ed9946`.
+A QEMU guest copied the hosted Windows runtime from the checkout,
+rebuilt the checkout tool with CupidBuild and saved a HomeFS archive
+that matched the original byte for byte.
+
 ## 2026-12-04 — Keep source after shell `#exe` blocks
 
 The shell preprocessor now uses the same brace scan for JIT and AOT.
@@ -20,6 +41,7 @@ The WSL image build reused 430 objects and rebuilt the shell compiler,
 manual and symbol table. The checked tools passed all sixteen exact
 artifact checks. The raw kernel measured 9,539,192 bytes, the final ELF
 9,770,656 bytes and the pass-one ELF 9,639,584 bytes.
+An independent WSL Make rebuild matched all three complete kernel products.
 
 A four-CPU QEMU boot ran the probe with value 42 in JIT and value 1
 in the AOT executable. It rejected an unclosed block from an included

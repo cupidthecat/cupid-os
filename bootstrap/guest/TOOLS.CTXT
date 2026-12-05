@@ -1,7 +1,9 @@
 >h1 Cupid toolchain workers
 
 For jobs on the source ISO, mount it at /src. A source work disk keeps
-the editable checkout at /home/project. Run the worker ELF with exec.
+the editable checkout at /home/project. It includes the OS, bundled
+programs, Doom, and the guest, Linux, and Windows toolchain sources.
+Run the worker ELF with exec.
 
 >h2 Compile a source
 

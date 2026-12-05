@@ -6,8 +6,9 @@
 import argparse
 from collections.abc import Callable, Collection, Iterable
 from itertools import groupby, islice
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
+import subprocess
 import tempfile
 
 from check_guest_assembly_runtime import ASSEMBLY_SOURCES
@@ -40,6 +41,16 @@ WORK_DISK_PROJECT = Path("bootstrap/guest/workdisk")
 WORK_DISK_FILES = tuple(WORK_DISK_PROJECT / name for name in (
     "checkout.cc", "cupidbuild.job", "source.job", "link.job", "publish/cupidbuild.job", "publish/work.job",
 ))
+CHECKOUT_INVENTORY = WORK_DISK_PROJECT / "source-files.lst"
+CHECKOUT_ROOT_FILES = {"LICENSE", "Makefile", "README.md", "link.ld"}
+CHECKOUT_SOURCE_ROOTS = {
+    "bin", "boot", "bootstrap", "cupidos-txt", "demos", "drivers", "kernel", "test_iso",
+    "tests", "toolchain", "tools", "user",
+}
+CHECKOUT_SOURCE_SUFFIXES = {
+    ".asm", ".c", ".cc", ".css", ".ctxt", ".cup", ".h", ".html", ".inc", ".job", ".json", ".layout",
+    ".ld", ".manifest", ".md", ".py", ".s", ".sh", ".txt",
+}
 PROJECT_LAYOUT = Path("bootstrap/guest/kernel.layout")
 BUILD_STEP_LIMIT = 512
 OBJECT_LIST_LIMIT = 256
@@ -237,6 +248,38 @@ def native_plan_files(root: Path, *, temporary_objects: bool, image_mib: int | N
     }
 
 
+def tracked_checkout_inventory(root: Path) -> bytes:
+    tracked = subprocess.run(("git", "ls-files", "-z"), cwd=root, check=True,
+                             stdout=subprocess.PIPE).stdout
+    files = set()
+    for name in tracked.decode("utf-8").split("\0")[:-1]:
+        path = PurePosixPath(name)
+        if name in CHECKOUT_ROOT_FILES or (
+            path.parts[0] in CHECKOUT_SOURCE_ROOTS and
+            (path.name == "Makefile" or path.suffix.lower() in CHECKOUT_SOURCE_SUFFIXES)
+        ):
+            files.add(path)
+    return job_contents(*(path.as_posix() for path in ordered_sources(files)))
+
+
+def checkout_source_paths(root: Path) -> set[Path]:
+    inventory = (root / CHECKOUT_INVENTORY).read_bytes()
+    if (root / ".git").exists() and inventory != tracked_checkout_inventory(root):
+        raise ValueError(f"{CHECKOUT_INVENTORY} differs from tracked sources. Run --write-checkout-inventory.")
+    files = set()
+    for name in inventory.decode("ascii").split("\n")[:-1]:
+        parts = name.split("/")
+        if any(part in ("", ".", "..") for part in parts) or any(c in name for c in "\\:\0\r"):
+            raise ValueError(f"invalid checkout source path: {name!r}")
+        path = Path(*parts)
+        if path in files or path == CHECKOUT_INVENTORY:
+            raise ValueError(f"repeated checkout source path: {name!r}")
+        files.add(path)
+    if not files or not inventory.endswith(b"\n"):
+        raise ValueError(f"invalid checkout source inventory: {CHECKOUT_INVENTORY}")
+    return {CHECKOUT_INVENTORY, *files}
+
+
 def work_disk_inventory(files: list[tuple[bytes, bytes]], asset_count: int) -> tuple[tuple[bytes, bytes], ...]:
     project = INSTALLED_ROOT.removeprefix("/home/")
     directory = f"{project}/{WORK_DISK_PROJECT.as_posix()}"
@@ -268,7 +311,7 @@ def stage_installed_tree(scratch: Path, root: Path, image: Path,
     files = [(f"{project}/{path.as_posix()}".encode("ascii"), contents)
              for path, contents in plan.items()]
     files.extend((f"{project}/{source.as_posix()}".encode("ascii"), (root / source).read_bytes())
-                 for source in ordered_sources(sources))
+                 for source in ordered_sources(sources) if source not in plan)
     asset_media = []
     if image_assets:
         pairs = []
@@ -326,6 +369,7 @@ def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_obj
     native_plan = native_plan_files(root, temporary_objects=temporary_objects, image_mib=image_mib,
                                     stage_assets=bool(image_assets)) if native_project else None
     if native_plan is not None:
+        sources.update(checkout_source_paths(root))
         sources.update(map(Path, USER_PROJECT_FILES))
         sources.update(WORK_DISK_FILES)
         sources.update(toolchain_project_files(root))
@@ -416,6 +460,8 @@ if __name__ == "__main__":
                       help="check the installed kernel layout against the production recipes")
     mode.add_argument("--write-project-layout", action="store_true",
                       help="refresh the checked kernel layout from the production recipes")
+    mode.add_argument("--write-checkout-inventory", action="store_true",
+                      help="refresh the editable work disk inventory from tracked sources")
     parser.add_argument("--native-project", action="store_true",
                         help="prepare kernel requests in CupidBuild from the checked layout")
     parser.add_argument("--installed-tree", action="store_true",
@@ -432,13 +478,15 @@ if __name__ == "__main__":
     parser.add_argument("--timeout", type=float, default=14400)
     args = parser.parse_args()
     if args.rebuild_worker:
-        if args.link_only or args.prepare_work_disk or args.check_project_layout or args.write_project_layout:
+        if (args.link_only or args.prepare_work_disk or args.check_project_layout
+                or args.write_project_layout or args.write_checkout_inventory):
             parser.error("--rebuild-worker requires a full source rebuild")
         if args.image_mib is None:
             parser.error("--rebuild-worker requires the release size in --image-mib")
         args.native_project = args.installed_tree = True
     if args.prepare_work_disk:
-        if args.link_only or args.check_project_layout or args.write_project_layout or args.release_output:
+        if (args.link_only or args.check_project_layout or args.write_project_layout
+                or args.write_checkout_inventory or args.release_output):
             parser.error("--prepare-work-disk creates the native source disk and cannot run another mode")
         args.native_project = True
         args.installed_tree = True
@@ -451,6 +499,10 @@ if __name__ == "__main__":
     if (args.stage_iso or args.stage_wad or args.release_output) and args.image_mib is None:
         parser.error("--stage-iso, --stage-wad, and --release-output require --image-mib")
     root = args.production_root.resolve()
+    if args.write_checkout_inventory:
+        (root / CHECKOUT_INVENTORY).write_bytes(tracked_checkout_inventory(root))
+        print(f"Updated {CHECKOUT_INVENTORY}.")
+        raise SystemExit(0)
     if args.write_project_layout or args.check_project_layout:
         expected = project_layout(root)
         layout = root / PROJECT_LAYOUT
