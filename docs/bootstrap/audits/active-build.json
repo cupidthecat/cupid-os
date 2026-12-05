@@ -3286,6 +3286,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -6784,6 +6785,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -7184,6 +7186,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -7589,6 +7592,7 @@
           "kernel/crypto/x509_chain.h",
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -7991,6 +7995,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -8326,6 +8331,36 @@
       },
       {
         "inputs": [
+          "kernel/doom/raster_i386.asm",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "assemble_elf32_relocatable",
+        "order_only_inputs": [
+          "build/bootstrap/doom-cupidc-inputs.json"
+        ],
+        "output": "kernel/doom/raster_i386.o",
+        "recipe": [
+          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \\",
+          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
+          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
+          "--source $< --output $@"
+        ],
+        "tools": [
+          "cupid_assembler",
+          "cupid_disassembler",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
           "kernel/doom/src/am_map.cc",
           "drivers/ata.h",
           "drivers/keyboard.h",
@@ -8390,6 +8425,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -8792,6 +8828,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -9194,6 +9231,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -9596,6 +9634,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -9998,6 +10037,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -10400,6 +10440,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -10802,6 +10843,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -11204,6 +11246,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -11606,6 +11649,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -12008,6 +12052,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -12410,6 +12455,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -12812,6 +12858,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -13214,6 +13261,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -13616,6 +13664,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -14018,6 +14067,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -14420,6 +14470,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -14822,6 +14873,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -15224,6 +15276,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -15626,6 +15679,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -16028,6 +16082,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -16430,6 +16485,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -16832,6 +16888,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -17234,6 +17291,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -17636,6 +17694,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -18038,6 +18097,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -18440,6 +18500,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -18842,6 +18903,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -19244,6 +19306,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -19646,6 +19709,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -20048,6 +20112,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -20450,6 +20515,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -20852,6 +20918,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -21254,6 +21321,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -21656,6 +21724,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -22058,6 +22127,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -22460,6 +22530,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -22862,6 +22933,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -23264,6 +23336,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -23666,6 +23739,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -24068,6 +24142,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -24470,6 +24545,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -24872,6 +24948,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -25274,6 +25351,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -25676,6 +25754,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -26078,6 +26157,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -26480,6 +26560,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -26882,6 +26963,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -27284,6 +27366,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -27686,6 +27769,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -28088,6 +28172,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -28490,6 +28575,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -28892,6 +28978,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -29294,6 +29381,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -29696,6 +29784,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -30098,6 +30187,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -30500,6 +30590,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -30902,6 +30993,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -31304,6 +31396,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -31706,6 +31799,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -32108,6 +32202,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -32510,6 +32605,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -32912,6 +33008,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -33314,6 +33411,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -33716,6 +33814,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -34118,6 +34217,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -34520,6 +34620,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -34922,6 +35023,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -35324,6 +35426,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -35726,6 +35829,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -36128,6 +36232,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -36530,6 +36635,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -36932,6 +37038,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -37334,6 +37441,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -37736,6 +37844,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -38138,6 +38247,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -38540,6 +38650,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -38942,6 +39053,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -39344,6 +39456,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -39746,6 +39859,7 @@
           "kernel/doom/dglibc_compat.h",
           "kernel/doom/dglibc_selftest.inc",
           "kernel/doom/doomgeneric_cupidos.h",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.h",
           "kernel/doom/src/config.h",
           "kernel/doom/src/d_englsh.h",
@@ -41950,6 +42064,7 @@
           "kernel/doom/doomgeneric_cupidos.o",
           "kernel/doom/doom_libc_stubs.o",
           "kernel/doom/i_sound_cupidos.o",
+          "kernel/doom/raster_i386.o",
           "kernel/doom/src/am_map.o",
           "kernel/doom/src/d_event.o",
           "kernel/doom/src/d_items.o",
@@ -42415,6 +42530,7 @@
           "kernel/doom/doomgeneric_cupidos.o",
           "kernel/doom/doom_libc_stubs.o",
           "kernel/doom/i_sound_cupidos.o",
+          "kernel/doom/raster_i386.o",
           "kernel/doom/src/am_map.o",
           "kernel/doom/src/d_event.o",
           "kernel/doom/src/d_items.o",
@@ -42874,6 +42990,7 @@
           "kernel/doom/doomgeneric_cupidos.o",
           "kernel/doom/doom_libc_stubs.o",
           "kernel/doom/i_sound_cupidos.o",
+          "kernel/doom/raster_i386.o",
           "kernel/doom/src/am_map.o",
           "kernel/doom/src/d_event.o",
           "kernel/doom/src/d_items.o",
@@ -46235,8 +46352,8 @@
   },
   "contracts": {
     "assembly_source_ownership": {
-      "active_sources": 39,
-      "cupidasm_owned_sources": 39,
+      "active_sources": 40,
+      "cupidasm_owned_sources": 40,
       "explicit_classifications": [],
       "other_owned_sources": 0,
       "ownerless_sources": 0,
@@ -46244,8 +46361,8 @@
       "toolchain_startup_sources": 12
     },
     "bootstrap_artifact_coverage": {
-      "declared_artifacts": 440,
-      "linked_objects": 433,
+      "declared_artifacts": 441,
+      "linked_objects": 434,
       "missing_link_inputs": [],
       "status": "pass"
     },
@@ -46880,13 +46997,13 @@
             },
             {
               "directive": "if",
-              "line": 139,
+              "line": 145,
               "path": "kernel/doom/src/r_draw.cc",
               "text": "#if 0"
             },
             {
               "directive": "if",
-              "line": 569,
+              "line": 581,
               "path": "kernel/doom/src/r_draw.cc",
               "text": "#if 0"
             },
@@ -46969,61 +47086,61 @@
             },
             {
               "directive": "if",
-              "line": 827,
+              "line": 859,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 835,
+              "line": 867,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 941,
+              "line": 990,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 971,
+              "line": 1020,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 1114,
+              "line": 1170,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 1126,
+              "line": 1182,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 1149,
+              "line": 1205,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 1216,
+              "line": 1272,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 105,
+              "line": 106,
               "path": "kernel/audio/nuked_opl3.h",
               "text": "#if OPL_ENABLE_STEREOEXT"
             },
             {
               "directive": "if",
-              "line": 155,
+              "line": 156,
               "path": "kernel/audio/nuked_opl3.h",
               "text": "#if OPL_ENABLE_STEREOEXT"
             }
@@ -47058,25 +47175,25 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 927,
+              "line": 976,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_QUIRK_CHANNELSAMPLEDELAY"
             },
             {
               "directive": "if",
-              "line": 951,
+              "line": 1000,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_QUIRK_CHANNELSAMPLEDELAY"
             },
             {
               "directive": "if",
-              "line": 960,
+              "line": 1009,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_QUIRK_CHANNELSAMPLEDELAY"
             },
             {
               "directive": "if",
-              "line": 981,
+              "line": 1030,
               "path": "kernel/audio/nuked_opl3.cc",
               "text": "#if OPL_QUIRK_CHANNELSAMPLEDELAY"
             }
@@ -47117,31 +47234,31 @@
             },
             {
               "directive": "if",
-              "line": 950,
+              "line": 955,
               "path": "kernel/doom/src/d_main.cc",
               "text": "#if ORIGCODE"
             },
             {
               "directive": "if",
-              "line": 1018,
+              "line": 1023,
               "path": "kernel/doom/src/d_main.cc",
               "text": "#if ORIGCODE"
             },
             {
               "directive": "if",
-              "line": 1222,
+              "line": 1227,
               "path": "kernel/doom/src/d_main.cc",
               "text": "#if ORIGCODE"
             },
             {
               "directive": "if",
-              "line": 1233,
+              "line": 1238,
               "path": "kernel/doom/src/d_main.cc",
               "text": "#if ORIGCODE"
             },
             {
               "directive": "if",
-              "line": 1351,
+              "line": 1356,
               "path": "kernel/doom/src/d_main.cc",
               "text": "#if ORIGCODE"
             },
@@ -50421,12 +50538,12 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 351,
-      "direct_quoted_occurrences": 2368,
-      "include_occurrences": 2719,
+      "direct_quoted_occurrences": 2376,
+      "include_occurrences": 2727,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2719,
+      "ordinary_marker_occurrences": 2727,
       "pp_token_operand_occurrences": 0,
-      "source_files": 796,
+      "source_files": 797,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -50439,7 +50556,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 796,
+      "source_files": 797,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -51917,6 +52034,11 @@
       "category": "addressing",
       "examples": [
         {
+          "line": 31,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "mov eax, [edx+eax*4]"
+        },
+        {
           "line": 80,
           "path": "kernel/smp/smp_trampoline.S",
           "text": "mov ax, [0x81C8 + ecx*2]"
@@ -51928,10 +52050,11 @@
         }
       ],
       "files": [
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.addressing.base_index_scale",
-      "occurrences": 2
+      "occurrences": 3
     },
     {
       "category": "addressing",
@@ -51966,6 +52089,7 @@
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -51981,7 +52105,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.addressing.memory",
-      "occurrences": 458
+      "occurrences": 494
     },
     {
       "category": "addressing",
@@ -52017,17 +52141,18 @@
           "text": "mov byte [0xb8001], 0x0f"
         },
         {
-          "line": 68,
-          "path": "kernel/smp/smp_trampoline.S",
-          "text": "cmp byte [0x8128 + ecx], al"
+          "line": 30,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "movzx eax, byte [esi]"
         }
       ],
       "files": [
         "boot/boot.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.addressing.size.byte",
-      "occurrences": 3
+      "occurrences": 6
     },
     {
       "category": "addressing",
@@ -52052,6 +52177,7 @@
         "boot/boot.asm",
         "demos/parity_priv.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
         "toolchain/hosted/i386-windows/generation_clock.asm",
@@ -52065,7 +52191,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.addressing.size.dword",
-      "occurrences": 336
+      "occurrences": 338
     },
     {
       "category": "addressing",
@@ -52176,6 +52302,7 @@
         "boot/boot.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "test_iso/big_pattern.asm",
         "toolchain/hosted/i386-linux/start.asm",
@@ -52192,7 +52319,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.directive.bits",
-      "occurrences": 20
+      "occurrences": 21
     },
     {
       "category": "directive",
@@ -52412,6 +52539,7 @@
       "files": [
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -52426,7 +52554,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.directive.global",
-      "occurrences": 121
+      "occurrences": 126
     },
     {
       "category": "directive",
@@ -52602,6 +52730,7 @@
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -52616,7 +52745,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.directive.section",
-      "occurrences": 56
+      "occurrences": 57
     },
     {
       "category": "directive",
@@ -52756,12 +52885,13 @@
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.add",
-      "occurrences": 185
+      "occurrences": 192
     },
     {
       "category": "instruction",
@@ -52827,13 +52957,14 @@
         "boot/boot.asm",
         "demos/math.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/start.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.and",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "category": "instruction",
@@ -53029,11 +53160,12 @@
         "demos/parity_gfx2d.asm",
         "demos/stack.asm",
         "demos/syscall_vfs_extended_demo.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-windows/observer_thread.asm"
       ],
       "id": "asm.instruction.cmp",
-      "occurrences": 32
+      "occurrences": 33
     },
     {
       "category": "instruction",
@@ -53096,10 +53228,11 @@
         "demos/factorial.asm",
         "demos/fibonacci.asm",
         "demos/simd_blur.asm",
-        "demos/stack.asm"
+        "demos/stack.asm",
+        "kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.dec",
-      "occurrences": 12
+      "occurrences": 15
     },
     {
       "category": "instruction",
@@ -53286,6 +53419,36 @@
       "category": "instruction",
       "examples": [
         {
+          "line": 129,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "idiv dword [esp+8]"
+        }
+      ],
+      "files": [
+        "kernel/doom/raster_i386.asm"
+      ],
+      "id": "asm.instruction.idiv",
+      "occurrences": 1
+    },
+    {
+      "category": "instruction",
+      "examples": [
+        {
+          "line": 120,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "imul dword [esp+8]      ; signed 64-bit product in EDX:EAX"
+        }
+      ],
+      "files": [
+        "kernel/doom/raster_i386.asm"
+      ],
+      "id": "asm.instruction.imul",
+      "occurrences": 1
+    },
+    {
+      "category": "instruction",
+      "examples": [
+        {
           "line": 79,
           "path": "boot/boot.asm",
           "text": "in al, 0x92"
@@ -53327,10 +53490,11 @@
         "demos/factorial.asm",
         "demos/loop.asm",
         "demos/parity_priv.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.inc",
-      "occurrences": 10
+      "occurrences": 12
     },
     {
       "category": "instruction",
@@ -53581,10 +53745,11 @@
       ],
       "files": [
         "demos/bubblesort.asm",
-        "demos/factorial.asm"
+        "demos/factorial.asm",
+        "kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.jle",
-      "occurrences": 3
+      "occurrences": 7
     },
     {
       "category": "instruction",
@@ -53658,10 +53823,11 @@
       "files": [
         "demos/fpu_kernel.asm",
         "demos/fs_syscalls.asm",
-        "demos/parity_gfx2d.asm"
+        "demos/parity_gfx2d.asm",
+        "kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.jne",
-      "occurrences": 6
+      "occurrences": 7
     },
     {
       "category": "instruction",
@@ -53705,14 +53871,20 @@
           "line": 47,
           "path": "demos/simd_blur.asm",
           "text": "jnz    .loop"
+        },
+        {
+          "line": 39,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "jnz .pixel"
         }
       ],
       "files": [
         "boot/boot.asm",
-        "demos/simd_blur.asm"
+        "demos/simd_blur.asm",
+        "kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.jnz",
-      "occurrences": 2
+      "occurrences": 5
     },
     {
       "category": "instruction",
@@ -53925,6 +54097,7 @@
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -53939,7 +54112,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.mov",
-      "occurrences": 354
+      "occurrences": 387
     },
     {
       "category": "instruction",
@@ -54013,10 +54186,11 @@
       ],
       "files": [
         "boot/boot.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.movzx",
-      "occurrences": 4
+      "occurrences": 7
     },
     {
       "category": "instruction",
@@ -54070,10 +54244,11 @@
       "files": [
         "boot/boot.asm",
         "demos/math.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.or",
-      "occurrences": 5
+      "occurrences": 6
     },
     {
       "category": "instruction",
@@ -54127,6 +54302,7 @@
         "demos/stack.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -54140,7 +54316,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.pop",
-      "occurrences": 108
+      "occurrences": 120
     },
     {
       "category": "instruction",
@@ -54226,6 +54402,7 @@
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -54240,7 +54417,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.push",
-      "occurrences": 611
+      "occurrences": 624
     },
     {
       "category": "instruction",
@@ -54340,6 +54517,7 @@
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -54354,7 +54532,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.instruction.ret",
-      "occurrences": 126
+      "occurrences": 131
     },
     {
       "category": "instruction",
@@ -54369,6 +54547,21 @@
         "demos/parity_priv.asm"
       ],
       "id": "asm.instruction.retf",
+      "occurrences": 1
+    },
+    {
+      "category": "instruction",
+      "examples": [
+        {
+          "line": 127,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "sar edx, 16"
+        }
+      ],
+      "files": [
+        "kernel/doom/raster_i386.asm"
+      ],
+      "id": "asm.instruction.sar",
       "occurrences": 1
     },
     {
@@ -54408,24 +54601,51 @@
       "files": [
         "boot/boot.asm",
         "demos/bubblesort.asm",
-        "demos/math.asm"
+        "demos/math.asm",
+        "kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.shl",
+      "occurrences": 6
+    },
+    {
+      "category": "instruction",
+      "examples": [
+        {
+          "line": 65,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "shr edx, 16"
+        },
+        {
+          "line": 99,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "shr edx, 4"
+        },
+        {
+          "line": 100,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "shr ecx, 26"
+        }
+      ],
+      "files": [
+        "kernel/doom/raster_i386.asm",
+        "kernel/smp/smp_trampoline.S"
+      ],
+      "id": "asm.instruction.shr",
       "occurrences": 4
     },
     {
       "category": "instruction",
       "examples": [
         {
-          "line": 61,
-          "path": "kernel/smp/smp_trampoline.S",
-          "text": "shr eax, 24"
+          "line": 121,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "shrd eax, edx, 16"
         }
       ],
       "files": [
-        "kernel/smp/smp_trampoline.S"
+        "kernel/doom/raster_i386.asm"
       ],
-      "id": "asm.instruction.shr",
+      "id": "asm.instruction.shrd",
       "occurrences": 1
     },
     {
@@ -54653,11 +54873,12 @@
       "files": [
         "boot/boot.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
       ],
       "id": "asm.instruction.test",
-      "occurrences": 7
+      "occurrences": 11
     },
     {
       "category": "instruction",
@@ -54804,6 +55025,7 @@
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -54819,7 +55041,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.label.global",
-      "occurrences": 201
+      "occurrences": 206
     },
     {
       "category": "label",
@@ -54855,11 +55077,12 @@
         "demos/stack.asm",
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-windows/observer_thread.asm"
       ],
       "id": "asm.label.local",
-      "occurrences": 47
+      "occurrences": 54
     },
     {
       "category": "output",
@@ -54873,14 +55096,20 @@
           "line": 1,
           "path": "kernel/cpu/isr.asm",
           "text": "assemble_elf32_relocatable -> kernel/cpu/isr.o"
+        },
+        {
+          "line": 1,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "assemble_elf32_relocatable -> kernel/doom/raster_i386.o"
         }
       ],
       "files": [
         "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm"
+        "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm"
       ],
       "id": "asm.output.elf32_relocatable",
-      "occurrences": 2
+      "occurrences": 3
     },
     {
       "category": "output",
@@ -55169,10 +55398,11 @@
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "boot/boot.asm",
+        "kernel/doom/raster_i386.asm"
       ],
       "id": "asm.register.dl",
-      "occurrences": 3
+      "occurrences": 7
     },
     {
       "category": "register",
@@ -55268,6 +55498,7 @@
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
@@ -55276,7 +55507,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.register.eax",
-      "occurrences": 221
+      "occurrences": 240
     },
     {
       "category": "register",
@@ -55303,6 +55534,7 @@
         "demos/factorial.asm",
         "demos/stack.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
@@ -55315,7 +55547,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.register.ebp",
-      "occurrences": 548
+      "occurrences": 565
     },
     {
       "category": "register",
@@ -55347,10 +55579,11 @@
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
       "id": "asm.register.ebx",
-      "occurrences": 52
+      "occurrences": 66
     },
     {
       "category": "register",
@@ -55382,13 +55615,14 @@
         "demos/simd_blur.asm",
         "demos/stack.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
       ],
       "id": "asm.register.ecx",
-      "occurrences": 58
+      "occurrences": 72
     },
     {
       "category": "register",
@@ -55414,10 +55648,11 @@
         "demos/bubblesort.asm",
         "demos/simd_blur.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
       "id": "asm.register.edi",
-      "occurrences": 14
+      "occurrences": 35
     },
     {
       "category": "register",
@@ -55443,11 +55678,12 @@
         "demos/fibonacci.asm",
         "demos/math.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm"
       ],
       "id": "asm.register.edx",
-      "occurrences": 24
+      "occurrences": 42
     },
     {
       "category": "register",
@@ -55502,10 +55738,11 @@
         "demos/factorial.asm",
         "demos/simd_blur.asm",
         "kernel/core/context_switch.asm",
+        "kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
       "id": "asm.register.esi",
-      "occurrences": 39
+      "occurrences": 52
     },
     {
       "category": "register",
@@ -55551,6 +55788,7 @@
         "demos/syscall_vfs_extended_demo.asm",
         "kernel/core/context_switch.asm",
         "kernel/cpu/isr.asm",
+        "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -55566,7 +55804,7 @@
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
       ],
       "id": "asm.register.esp",
-      "occurrences": 362
+      "occurrences": 387
     },
     {
       "category": "register",
@@ -56055,7 +56293,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2242
+      "occurrences": 2246
     },
     {
       "category": "control",
@@ -56152,7 +56390,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.case",
-      "occurrences": 1806
+      "occurrences": 1812
     },
     {
       "category": "control",
@@ -56886,7 +57124,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5844
+      "occurrences": 5857
     },
     {
       "category": "control",
@@ -57216,7 +57454,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5023
+      "occurrences": 5025
     },
     {
       "category": "control",
@@ -57752,7 +57990,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 45986
+      "occurrences": 46037
     },
     {
       "category": "control",
@@ -58185,7 +58423,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28524
+      "occurrences": 28548
     },
     {
       "category": "control",
@@ -58625,7 +58863,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3132
+      "occurrences": 3134
     },
     {
       "category": "declaration",
@@ -58712,6 +58950,8 @@
         "drivers/timer.h",
         "kernel/audio/ac97.cc",
         "kernel/audio/ac97.h",
+        "kernel/audio/midiopl.cc",
+        "kernel/audio/midiopl.h",
         "kernel/audio/mixer.h",
         "kernel/audio/nuked_opl3.cc",
         "kernel/core/panic.cc",
@@ -58797,7 +59037,7 @@
         "user/cupid.h"
       ],
       "id": "c.declarator.function_pointer",
-      "occurrences": 1035
+      "occurrences": 1041
     },
     {
       "category": "declarator",
@@ -59049,6 +59289,7 @@
         "drivers/keyboard.cc",
         "drivers/mouse.cc",
         "drivers/serial.cc",
+        "drivers/vga.cc",
         "kernel/audio/ac97.cc",
         "kernel/audio/memio.cc",
         "kernel/audio/midiopl.cc",
@@ -59268,7 +59509,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6835
+      "occurrences": 6839
     },
     {
       "category": "extension",
@@ -59307,17 +59548,17 @@
       "category": "extension",
       "examples": [
         {
-          "line": 148,
+          "line": 174,
           "path": "kernel/smp/smp.cc",
           "text": "__attribute__((naked)) static void ipi_reschedule_stub(void) {"
         },
         {
-          "line": 155,
+          "line": 181,
           "path": "kernel/smp/smp.cc",
           "text": "__attribute__((naked)) static void ipi_call_stub(void) {"
         },
         {
-          "line": 162,
+          "line": 188,
           "path": "kernel/smp/smp.cc",
           "text": "__attribute__((naked)) static void ipi_panic_stub(void) {"
         }
@@ -59808,7 +60049,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.extension.inline_assembly",
-      "occurrences": 233
+      "occurrences": 237
     },
     {
       "category": "extension",
@@ -59988,6 +60229,7 @@
         "kernel/doom/doomgeneric_cupidos.cc",
         "kernel/doom/doomgeneric_cupidos.h",
         "kernel/doom/i_sound_cupidos.cc",
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/am_map.cc",
         "kernel/doom/src/am_map.h",
         "kernel/doom/src/config.h",
@@ -60385,7 +60627,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3557
+      "occurrences": 3563
     },
     {
       "category": "preprocessor",
@@ -60431,12 +60673,12 @@
           "text": "#else"
         },
         {
-          "line": 929,
+          "line": 978,
           "path": "kernel/audio/nuked_opl3.cc",
           "text": "#else"
         },
         {
-          "line": 943,
+          "line": 992,
           "path": "kernel/audio/nuked_opl3.cc",
           "text": "#else"
         }
@@ -60455,8 +60697,10 @@
         "kernel/doom/src/i_system.cc",
         "kernel/doom/src/i_video.cc",
         "kernel/doom/src/m_config.cc",
+        "kernel/doom/src/m_fixed.cc",
         "kernel/doom/src/m_misc.cc",
         "kernel/doom/src/p_maputl.cc",
+        "kernel/doom/src/r_draw.cc",
         "kernel/doom/src/sha1.cc",
         "toolchain/ctool.cc",
         "toolchain/ctool_host.cc",
@@ -60493,7 +60737,7 @@
         "toolchain/tests/cupidc_object_contract.cc"
       ],
       "id": "c.preprocessor.else",
-      "occurrences": 320
+      "occurrences": 325
     },
     {
       "category": "preprocessor",
@@ -60587,6 +60831,7 @@
         "kernel/doom/dglibc.h",
         "kernel/doom/dglibc_compat.h",
         "kernel/doom/doomgeneric_cupidos.h",
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/am_map.h",
         "kernel/doom/src/d_englsh.h",
         "kernel/doom/src/d_event.h",
@@ -60648,6 +60893,7 @@
         "kernel/doom/src/m_config.h",
         "kernel/doom/src/m_config_defaults.h",
         "kernel/doom/src/m_controls.h",
+        "kernel/doom/src/m_fixed.cc",
         "kernel/doom/src/m_fixed.h",
         "kernel/doom/src/m_menu.cc",
         "kernel/doom/src/m_menu.h",
@@ -60904,7 +61150,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 1001
+      "occurrences": 1012
     },
     {
       "category": "preprocessor",
@@ -61049,7 +61295,7 @@
           "text": "#if OPL_ENABLE_STEREOEXT"
         },
         {
-          "line": 827,
+          "line": 859,
           "path": "kernel/audio/nuked_opl3.cc",
           "text": "#if OPL_ENABLE_STEREOEXT"
         }
@@ -61166,6 +61412,7 @@
         "kernel/doom/src/i_video.cc",
         "kernel/doom/src/i_video.h",
         "kernel/doom/src/m_config_defaults.h",
+        "kernel/doom/src/m_fixed.cc",
         "kernel/doom/src/m_misc.cc",
         "kernel/doom/src/p_sight.cc",
         "kernel/doom/src/r_bsp.cc",
@@ -61193,7 +61440,7 @@
         "toolchain/tests/toolchain_manifest_contract.cc"
       ],
       "id": "c.preprocessor.ifdef",
-      "occurrences": 134
+      "occurrences": 140
     },
     {
       "category": "preprocessor",
@@ -61283,6 +61530,7 @@
         "kernel/doom/dglibc.h",
         "kernel/doom/dglibc_compat.h",
         "kernel/doom/doomgeneric_cupidos.h",
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/am_map.h",
         "kernel/doom/src/d_englsh.h",
         "kernel/doom/src/d_event.h",
@@ -61322,6 +61570,7 @@
         "kernel/doom/src/i_swap.h",
         "kernel/doom/src/i_system.h",
         "kernel/doom/src/i_timer.h",
+        "kernel/doom/src/i_video.cc",
         "kernel/doom/src/i_video.h",
         "kernel/doom/src/include_stubs/stdbool.h",
         "kernel/doom/src/info.h",
@@ -61358,6 +61607,7 @@
         "kernel/doom/src/r_bsp.h",
         "kernel/doom/src/r_data.h",
         "kernel/doom/src/r_defs.h",
+        "kernel/doom/src/r_draw.cc",
         "kernel/doom/src/r_draw.h",
         "kernel/doom/src/r_local.h",
         "kernel/doom/src/r_main.h",
@@ -61531,7 +61781,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.ifndef",
-      "occurrences": 346
+      "occurrences": 351
     },
     {
       "category": "preprocessor",
@@ -61677,6 +61927,7 @@
         "kernel/doom/doomgeneric_cupidos.cc",
         "kernel/doom/doomgeneric_cupidos.h",
         "kernel/doom/i_sound_cupidos.cc",
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/am_map.cc",
         "kernel/doom/src/am_map.h",
         "kernel/doom/src/d_event.cc",
@@ -62129,7 +62380,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2719
+      "occurrences": 2727
     },
     {
       "category": "preprocessor",
@@ -62463,6 +62714,7 @@
         "kernel/doom/doom_libc_stubs.cc",
         "kernel/doom/doomgeneric_cupidos.cc",
         "kernel/doom/i_sound_cupidos.cc",
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/d_iwad.cc",
         "kernel/doom/src/d_iwad.h",
         "kernel/doom/src/d_main.cc",
@@ -62791,7 +63043,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19172
+      "occurrences": 19189
     },
     {
       "category": "qualifier",
@@ -62876,7 +63128,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.qualifier.volatile",
-      "occurrences": 283
+      "occurrences": 291
     },
     {
       "category": "storage",
@@ -63004,7 +63256,7 @@
         "toolchain/hosted/i386-linux/include/stdio.h"
       ],
       "id": "c.storage.extern",
-      "occurrences": 698
+      "occurrences": 699
     },
     {
       "category": "storage",
@@ -63398,7 +63650,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10758
+      "occurrences": 10792
     },
     {
       "category": "type",
@@ -63925,7 +64177,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12847
+      "occurrences": 12852
     },
     {
       "category": "type",
@@ -64320,6 +64572,7 @@
         "kernel/audio/mixer.h",
         "kernel/audio/mus2midi.cc",
         "kernel/audio/mus2midi.h",
+        "kernel/audio/nuked_opl3.cc",
         "kernel/core/app_launch.cc",
         "kernel/core/app_launch.h",
         "kernel/core/kernel.cc",
@@ -64380,6 +64633,7 @@
         "kernel/doom/doomgeneric_cupidos.cc",
         "kernel/doom/doomgeneric_cupidos.h",
         "kernel/doom/i_sound_cupidos.cc",
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/am_map.cc",
         "kernel/doom/src/d_event.cc",
         "kernel/doom/src/d_event.h",
@@ -64791,7 +65045,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26720
+      "occurrences": 26739
     },
     {
       "category": "type",
@@ -65240,6 +65494,7 @@
         "kernel/smp/mp_tables.h",
         "kernel/smp/percpu.cc",
         "kernel/smp/percpu.h",
+        "kernel/smp/smp.cc",
         "kernel/tls/tls12_handshake.cc",
         "kernel/tls/tls_ctx.h",
         "kernel/tls/tls_handshake.cc",
@@ -65359,7 +65614,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1212
+      "occurrences": 1213
     },
     {
       "category": "type",
@@ -65807,6 +66062,7 @@
         "kernel/doom/src/m_config.cc",
         "kernel/doom/src/m_controls.cc",
         "kernel/doom/src/m_controls.h",
+        "kernel/doom/src/m_fixed.cc",
         "kernel/doom/src/m_menu.cc",
         "kernel/doom/src/m_misc.cc",
         "kernel/doom/src/m_random.cc",
@@ -65958,7 +66214,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4904
+      "occurrences": 4912
     },
     {
       "category": "type",
@@ -66213,7 +66469,9 @@
         "kernel/doom/dglibc_compat.h",
         "kernel/doom/doom_libc_stubs.cc",
         "kernel/doom/doomgeneric_cupidos.cc",
+        "kernel/doom/doomgeneric_cupidos.h",
         "kernel/doom/i_sound_cupidos.cc",
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/am_map.cc",
         "kernel/doom/src/am_map.h",
         "kernel/doom/src/d_event.cc",
@@ -66632,7 +66890,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15903
+      "occurrences": 15955
     },
     {
       "category": "declaration",
@@ -67236,6 +67494,7 @@
         "drivers/rtc.cc",
         "kernel/audio/midiopl.cc",
         "kernel/audio/nuked_opl3.cc",
+        "kernel/doom/i_sound_cupidos.cc",
         "kernel/lang/ctool_kernel.cc",
         "kernel/lang/cupidc_parse.cc",
         "kernel/smp/ioapic.cc",
@@ -67247,7 +67506,7 @@
         "toolchain/x86.cc"
       ],
       "id": "cupid_c.storage.reg",
-      "occurrences": 350
+      "occurrences": 361
     },
     {
       "category": "type",
@@ -67570,11 +67829,11 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "9080a8f446dea45b7e414ae10884e9927751b176344414518c9cdbdef1e4718e",
+    "active_source_digest": "2bef8b85caabdbabcd67b1e1764b8b0f5aee7721336b5c3a9cc9aa296a8fb56e",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "60a71e60e6465e8edc9f26ee691b4fa0e69f07eb3cf5897b385c467a7738298a"
+        "sha256": "5a593749dd83d2267c40d812d129b8689587108d694fd2c9a911f90e803e3eeb"
       },
       {
         "path": "user/Makefile",
@@ -67694,7 +67953,7 @@
           "drivers/timer.cc",
           "drivers/vga.cc"
         ],
-        "source_count": 248,
+        "source_count": 249,
         "title": "Emit and consume deterministic ELF32 relocatable objects"
       },
       {
@@ -67727,6 +67986,8 @@
           "asm.instruction.fxrstor",
           "asm.instruction.fxsave",
           "asm.instruction.hlt",
+          "asm.instruction.idiv",
+          "asm.instruction.imul",
           "asm.instruction.in",
           "asm.instruction.inc",
           "asm.instruction.int",
@@ -67773,9 +68034,11 @@
           "asm.instruction.rdtsc",
           "asm.instruction.ret",
           "asm.instruction.retf",
+          "asm.instruction.sar",
           "asm.instruction.sgdt",
           "asm.instruction.shl",
           "asm.instruction.shr",
+          "asm.instruction.shrd",
           "asm.instruction.sidt",
           "asm.instruction.sldt",
           "asm.instruction.smsw",
@@ -67840,7 +68103,7 @@
           "demos/fs_syscalls.asm",
           "demos/hello.asm"
         ],
-        "source_count": 80,
+        "source_count": 81,
         "title": "Share one i386 ABI and instruction model"
       },
       {
@@ -67859,6 +68122,7 @@
           "boot/boot.asm",
           "kernel/core/context_switch.asm",
           "kernel/cpu/isr.asm",
+          "kernel/doom/raster_i386.asm",
           "kernel/lang/dis.cc",
           "kernel/lang/dis.h",
           "kernel/smp/smp_trampoline.S",
@@ -67866,10 +68130,9 @@
           "toolchain/cupiddis.cc",
           "toolchain/cupiddis.h",
           "toolchain/cupiddis_main.cc",
-          "toolchain/hosted/i386-linux/start.asm",
-          "toolchain/hosted/i386-windows/cupidbuild_start.asm"
+          "toolchain/hosted/i386-linux/start.asm"
         ],
-        "source_count": 22,
+        "source_count": 23,
         "title": "Make CupidDis inspect raw and ELF32 relocatable output"
       },
       {
@@ -67920,7 +68183,7 @@
           "demos/include_helper.asm",
           "demos/jcc_aliases.asm"
         ],
-        "source_count": 39,
+        "source_count": 40,
         "title": "Implement the active Cupid ASM directives and expression language"
       },
       {
@@ -67956,7 +68219,7 @@
           "demos/syscall_vfs_extended_demo.asm",
           "kernel/core/context_switch.asm"
         ],
-        "source_count": 27,
+        "source_count": 28,
         "title": "Reach byte parity for boot and trampoline binaries"
       },
       {
@@ -67974,6 +68237,7 @@
         "sample_sources": [
           "kernel/core/context_switch.asm",
           "kernel/cpu/isr.asm",
+          "kernel/doom/raster_i386.asm",
           "kernel/smp/smp_trampoline.S",
           "toolchain/hosted/i386-linux/start.asm",
           "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -67982,10 +68246,9 @@
           "toolchain/hosted/i386-windows/observer_thread.asm",
           "toolchain/hosted/i386-windows/publication_start.asm",
           "toolchain/hosted/i386-windows/start.asm",
-          "toolchain/hosted/i386-windows/tool_start.asm",
-          "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm"
+          "toolchain/hosted/i386-windows/tool_start.asm"
         ],
-        "source_count": 15,
+        "source_count": 16,
         "title": "Emit ELF32 sections, symbols, and i386 relocations"
       },
       {
@@ -68028,7 +68291,7 @@
           "bin/godsong.cc",
           "bin/godspeak.cc"
         ],
-        "source_count": 646,
+        "source_count": 647,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -68074,7 +68337,7 @@
           "bin/browser/input.cc",
           "bin/browser/js_dom.cc"
         ],
-        "source_count": 758,
+        "source_count": 760,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -68130,13 +68393,13 @@
           "kernel/doom/doomgeneric_cupidos.cc",
           "kernel/doom/doomgeneric_cupidos.h",
           "kernel/doom/i_sound_cupidos.cc",
+          "kernel/doom/raster_i386.asm",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.cc",
           "kernel/doom/src/am_map.h",
-          "kernel/doom/src/config.h",
-          "kernel/doom/src/d_englsh.h",
-          "kernel/doom/src/d_event.cc"
+          "kernel/doom/src/config.h"
         ],
-        "source_count": 208,
+        "source_count": 210,
         "title": "Compile the complete Doom and compatibility cohort"
       },
       {
@@ -68288,13 +68551,13 @@
           "kernel/doom/doomgeneric_cupidos.cc",
           "kernel/doom/doomgeneric_cupidos.h",
           "kernel/doom/i_sound_cupidos.cc",
+          "kernel/doom/raster_i386.asm",
+          "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.cc",
           "kernel/doom/src/am_map.h",
-          "kernel/doom/src/config.h",
-          "kernel/doom/src/d_englsh.h",
-          "kernel/doom/src/d_event.cc"
+          "kernel/doom/src/config.h"
         ],
-        "source_count": 208
+        "source_count": 210
       },
       {
         "cohorts": [
@@ -73946,6 +74209,7 @@
         "c.control.else",
         "c.control.if",
         "c.control.return",
+        "c.expression.sizeof",
         "c.preprocessor.define",
         "c.preprocessor.include",
         "c.qualifier.volatile",
@@ -73965,12 +74229,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 184,
+      "lines": 188,
       "origin": "tracked",
       "path": "drivers/vga.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "e2d928f9f42f91e3341600b342f3bb94fc4887b2faf87a5836280c505fefa679"
+      "sha256": "bf6d014388be4ac6b578d23f9aa5d0c1ee32f34a6c8faecf7042ac563c4ee366"
     },
     {
       "build_owners": [
@@ -74186,6 +74450,7 @@
         "c.control.return",
         "c.control.switch",
         "c.control.while",
+        "c.declarator.function_pointer",
         "c.declarator.unsized_array",
         "c.expression.sizeof",
         "c.preprocessor.define",
@@ -74207,12 +74472,12 @@
         "kernel/core/string.h"
       ],
       "language": "cupid_c",
-      "lines": 952,
+      "lines": 972,
       "origin": "tracked",
       "path": "kernel/audio/midiopl.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "17cd16fc09e0dcaa7668df5f051b8879056186aebf878c36f570e547be430924"
+      "sha256": "cbc8845cbd4a865f8851cdc8e687d1e865cd18fdc93634f47d3f651ef7f0ccf7"
     },
     {
       "build_owners": [
@@ -74225,6 +74490,7 @@
       ],
       "cohort": "kernel_audio",
       "features": [
+        "c.declarator.function_pointer",
         "c.preprocessor.define",
         "c.preprocessor.endif",
         "c.preprocessor.ifndef",
@@ -74237,12 +74503,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 26,
+      "lines": 29,
       "origin": "tracked",
       "path": "kernel/audio/midiopl.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7940b89038d6ac1b6ec290329df4d8747e4f07004a2247c401162878838bbdae"
+      "sha256": "dc88d7191dffbbd055aaead46d70afdec198d37f19dfa3fbee06b7a1c0d5428e"
     },
     {
       "build_owners": [
@@ -74435,6 +74701,7 @@
         "c.storage.inline",
         "c.storage.static",
         "c.type.enum",
+        "c.type.int",
         "c.type.typedef",
         "c.type.void",
         "cupid_c.output.elf32_relocatable",
@@ -74445,12 +74712,12 @@
         "kernel/core/string.h"
       ],
       "language": "cupid_c",
-      "lines": 1278,
+      "lines": 1334,
       "origin": "tracked",
       "path": "kernel/audio/nuked_opl3.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d7a7a21b9a229fec225517500e3b5beb4cee832b71b1b13969c40052cf9b3057"
+      "sha256": "b857786267ca3c05f6ea5fc0c158f7de181e75a26c15d5cc581607b8f52eedcb"
     },
     {
       "build_owners": [
@@ -74479,12 +74746,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 187,
+      "lines": 188,
       "origin": "tracked",
       "path": "kernel/audio/nuked_opl3.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "abfc04505ef94356846521fc75a92d40653ef1f3aa085c1659d44c81ea2276a3"
+      "sha256": "c3d601739e29ea1c984bb297c025543834d603663c8b96690061b2c7a2d87308"
     },
     {
       "build_owners": [
@@ -74846,12 +75113,12 @@
         "kernel/usb/usb.h"
       ],
       "language": "cupid_c",
-      "lines": 921,
+      "lines": 950,
       "origin": "tracked",
       "path": "kernel/core/kernel.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "da1d4ace89a884075ef0ecc596185a4daaadf8664d73ac26c10f3f16d2eff8de"
+      "sha256": "7c4d154718fa009cf9cf9ce10fe366df40c0059b4ede7186a3f06980d8c732b6"
     },
     {
       "build_owners": [
@@ -77639,16 +77906,15 @@
         "kernel/doom/src/i_system.h",
         "kernel/fs/vfs.h",
         "kernel/gfx/gfx2d.h",
-        "kernel/smp/bkl.h",
-        "kernel/usb/usb.h"
+        "kernel/smp/bkl.h"
       ],
       "language": "cupid_c",
-      "lines": 535,
+      "lines": 515,
       "origin": "tracked",
       "path": "kernel/doom/doomgeneric_cupidos.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "e1cf978bc5dbb9f025189b917a330cbc880a482a9157060842d0ee33b5b20c30"
+      "sha256": "2bfa10bc57c0a5ae0ef7d92fead33399a6cfb49826a30608b6ab11404e1d5a64"
     },
     {
       "build_owners": [
@@ -77666,18 +77932,19 @@
         "c.preprocessor.ifndef",
         "c.preprocessor.include",
         "c.type.char",
-        "c.type.int"
+        "c.type.int",
+        "c.type.void"
       ],
       "includes": [
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 12,
+      "lines": 13,
       "origin": "tracked",
       "path": "kernel/doom/doomgeneric_cupidos.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "89316a2bd69a46cb95dd4827fced4cd12f11629b89c35098fe1346b52a140b3f"
+      "sha256": "4fe1a2072c64d0d76df54363adf02dcfb12658e8b1fb60a0094d447b13865dc8"
     },
     {
       "build_owners": [
@@ -77711,25 +77978,122 @@
         "c.type.typedef",
         "c.type.unsigned",
         "c.type.void",
-        "cupid_c.output.elf32_relocatable"
+        "cupid_c.output.elf32_relocatable",
+        "cupid_c.storage.reg"
       ],
       "includes": [
         "drivers/serial.h",
+        "drivers/timer.h",
         "kernel/audio/midiopl.h",
         "kernel/audio/mixer.h",
+        "kernel/core/ports.h",
+        "kernel/core/process.h",
         "kernel/core/string.h",
         "kernel/core/types.h",
+        "kernel/doom/doomgeneric_cupidos.h",
         "kernel/doom/src/i_sound.h",
         "kernel/doom/src/w_wad.h",
-        "kernel/mm/memory.h"
+        "kernel/mm/memory.h",
+        "kernel/smp/smp.h"
       ],
       "language": "cupid_c",
-      "lines": 864,
+      "lines": 991,
       "origin": "tracked",
       "path": "kernel/doom/i_sound_cupidos.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "903f6d9fc7006cd726493c5462505e9824c2353f00f7c2a05b16a884418d9bfa"
+      "sha256": "adea3dbc6fb5db95f9bfa19f3af8948235b6b9301a5d102d99a972cedf0a8091"
+    },
+    {
+      "build_owners": [
+        "cupid_assembler",
+        "cupid_builder",
+        "cupid_disassembler"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "doom_port",
+      "features": [
+        "asm.addressing.base_index_scale",
+        "asm.addressing.memory",
+        "asm.addressing.size.byte",
+        "asm.addressing.size.dword",
+        "asm.directive.bits",
+        "asm.directive.global",
+        "asm.directive.section",
+        "asm.instruction.add",
+        "asm.instruction.and",
+        "asm.instruction.cmp",
+        "asm.instruction.dec",
+        "asm.instruction.idiv",
+        "asm.instruction.imul",
+        "asm.instruction.inc",
+        "asm.instruction.jle",
+        "asm.instruction.jne",
+        "asm.instruction.jnz",
+        "asm.instruction.mov",
+        "asm.instruction.movzx",
+        "asm.instruction.or",
+        "asm.instruction.pop",
+        "asm.instruction.push",
+        "asm.instruction.ret",
+        "asm.instruction.sar",
+        "asm.instruction.shl",
+        "asm.instruction.shr",
+        "asm.instruction.shrd",
+        "asm.instruction.test",
+        "asm.label.global",
+        "asm.label.local",
+        "asm.output.elf32_relocatable",
+        "asm.register.dl",
+        "asm.register.eax",
+        "asm.register.ebp",
+        "asm.register.ebx",
+        "asm.register.ecx",
+        "asm.register.edi",
+        "asm.register.edx",
+        "asm.register.esi",
+        "asm.register.esp"
+      ],
+      "includes": [],
+      "language": "assembly",
+      "lines": 130,
+      "origin": "tracked",
+      "path": "kernel/doom/raster_i386.asm",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidASM",
+      "sha256": "1d475e40463016135f8e34ea77d5da1e617fc17b0e97dacfa342becd9882abf5"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_c_compiler",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "doom_port",
+      "features": [
+        "c.preprocessor.define",
+        "c.preprocessor.endif",
+        "c.preprocessor.ifndef",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.type.int",
+        "c.type.void"
+      ],
+      "includes": [
+        "kernel/core/types.h"
+      ],
+      "language": "c_header",
+      "lines": 19,
+      "origin": "tracked",
+      "path": "kernel/doom/raster_i386.h",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "61a3c2f8e0e1e113b9b3b9a365212da99ef06899f1472e903728fc73b5f7649c"
     },
     {
       "build_owners": [
@@ -78129,12 +78493,12 @@
         "kernel/doom/src/net_server.h"
       ],
       "language": "cupid_c",
-      "lines": 740,
+      "lines": 743,
       "origin": "tracked",
       "path": "kernel/doom/src/d_loop.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8c9f331506b490c5252d6e42e03f12c04be0000bac212dba94337df17b3287f5"
+      "sha256": "09bb06f04d4e5bbd966c8f7729d4872eb50cabeec5f83ac437bf4e65567c9c93"
     },
     {
       "build_owners": [
@@ -78167,7 +78531,7 @@
       "path": "kernel/doom/src/d_loop.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "27cc9f6611fe6273b39e3e780d44f9f25bc61937e5f1f62711229568af311a8c"
+      "sha256": "277652a6532fa53852706316630cf32f311c78484a5a9dd74a2b3af481e4f8b5"
     },
     {
       "build_owners": [
@@ -78250,12 +78614,12 @@
         "kernel/doom/src/z_zone.h"
       ],
       "language": "cupid_c",
-      "lines": 1650,
+      "lines": 1655,
       "origin": "tracked",
       "path": "kernel/doom/src/d_main.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d714657a961c302399063e99dab1e99f540e81bba6ce65277d876f548b1b2a90"
+      "sha256": "d248ccf89051749af0dec404a06e14ea5235205dd1421e3d0c19c174fe56a8f1"
     },
     {
       "build_owners": [
@@ -80123,6 +80487,7 @@
         "c.preprocessor.endif",
         "c.preprocessor.function_macro",
         "c.preprocessor.ifdef",
+        "c.preprocessor.ifndef",
         "c.preprocessor.include",
         "c.qualifier.const",
         "c.storage.extern",
@@ -80137,6 +80502,7 @@
         "cupid_c.output.elf32_relocatable"
       ],
       "includes": [
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/config.h",
         "kernel/doom/src/d_event.h",
         "kernel/doom/src/d_main.h",
@@ -80156,12 +80522,12 @@
         "kernel/doom/src/z_zone.h"
       ],
       "language": "cupid_c",
-      "lines": 460,
+      "lines": 503,
       "origin": "tracked",
       "path": "kernel/doom/src/i_video.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "4bafbbe09d3e70f0da76f6b83658752cc417886368ca233363bccb8717d30fc8"
+      "sha256": "eb3a0c60c35a056cdc6be88ff8b2755b7ec26420aedbd36376b9a55f10870d2f"
     },
     {
       "build_owners": [
@@ -81178,22 +81544,27 @@
         "c.control.else",
         "c.control.if",
         "c.control.return",
+        "c.preprocessor.else",
+        "c.preprocessor.endif",
+        "c.preprocessor.ifdef",
         "c.preprocessor.include",
+        "c.type.unsigned",
         "cupid_c.output.elf32_relocatable"
       ],
       "includes": [
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/doomtype.h",
         "kernel/doom/src/i_system.h",
         "kernel/doom/src/include_stubs/stdlib.h",
         "kernel/doom/src/m_fixed.h"
       ],
       "language": "cupid_c",
-      "lines": 46,
+      "lines": 52,
       "origin": "tracked",
       "path": "kernel/doom/src/m_fixed.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "43732d03fffd00bafc1f9cef9c6265df0380dc213809a2a938258ae0b682f161"
+      "sha256": "200b34c3af217097c96a22be675c950f8f28665530d4c67e985401d21f4f6dd4"
     },
     {
       "build_owners": [
@@ -83074,12 +83445,12 @@
         "kernel/doom/src/z_zone.h"
       ],
       "language": "cupid_c",
-      "lines": 790,
+      "lines": 791,
       "origin": "tracked",
       "path": "kernel/doom/src/r_data.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f8ad1384142788acd78c5a610bb67cd0590bd44cbe7a42282dec130012398164"
+      "sha256": "eeecb527aca0ff6fdb770a78fb39adb62cc1438928149de36c0991187f237441"
     },
     {
       "build_owners": [
@@ -83168,9 +83539,11 @@
         "c.control.return",
         "c.control.while",
         "c.preprocessor.define",
+        "c.preprocessor.else",
         "c.preprocessor.endif",
         "c.preprocessor.if",
         "c.preprocessor.ifdef",
+        "c.preprocessor.ifndef",
         "c.preprocessor.include",
         "c.storage.static",
         "c.type.char",
@@ -83180,6 +83553,7 @@
         "cupid_c.output.elf32_relocatable"
       ],
       "includes": [
+        "kernel/doom/raster_i386.h",
         "kernel/doom/src/deh_main.h",
         "kernel/doom/src/doomdef.h",
         "kernel/doom/src/doomstat.h",
@@ -83190,12 +83564,12 @@
         "kernel/doom/src/z_zone.h"
       ],
       "language": "cupid_c",
-      "lines": 858,
+      "lines": 870,
       "origin": "tracked",
       "path": "kernel/doom/src/r_draw.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "c7958bcad05a220aa7e4548328294f75dd574ba9c9b4b91f78452097e97ff446"
+      "sha256": "147a14a746aa0de8517ee9fd14c06718c82f1488da5f07b36e74ea7ead228595"
     },
     {
       "build_owners": [
@@ -87204,12 +87578,12 @@
         "kernel/util/calendar.h"
       ],
       "language": "cupid_c",
-      "lines": 3151,
+      "lines": 3140,
       "origin": "tracked",
       "path": "kernel/gui/desktop.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "55a2e096ccf72f88814b2453d43bf5b9f559eb90ab9db0d63d4e086bda313b43"
+      "sha256": "92543e2a91cf577b08bb15e6fca1b7261ade0d57d5963d65db4584cb32089b64"
     },
     {
       "build_owners": [
@@ -88477,12 +88851,12 @@
         "kernel/util/calendar.h"
       ],
       "language": "cupid_c",
-      "lines": 4278,
+      "lines": 4262,
       "origin": "tracked",
       "path": "kernel/lang/cupidc.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "867589202ee78fd356eeca9f66904b2d91d4546423aa9d801c1b041cf819b08a"
+      "sha256": "a30b9b38b19e98abbd3a924327e8d876934ff4d66d69315ff982bebf0c22efc2"
     },
     {
       "build_owners": [
@@ -91172,6 +91546,7 @@
         "c.storage.extern",
         "c.storage.static",
         "c.type.int",
+        "c.type.struct",
         "c.type.unsigned",
         "c.type.void",
         "cupid_c.output.elf32_relocatable"
@@ -91192,12 +91567,12 @@
         "kernel/smp/smp.h"
       ],
       "language": "cupid_c",
-      "lines": 270,
+      "lines": 304,
       "origin": "tracked",
       "path": "kernel/smp/smp.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "56955c8fe3b70d6d3661f5d003f58fa9ef2e64673564b694943e7eb3cdfc3e36"
+      "sha256": "1415d9b3c48cfc81937022f30cdf82a295f3ed033b7ec728facf0f1e12f71e42"
     },
     {
       "build_owners": [
@@ -91223,12 +91598,12 @@
         "kernel/smp/percpu.h"
       ],
       "language": "c_header",
-      "lines": 19,
+      "lines": 22,
       "origin": "tracked",
       "path": "kernel/smp/smp.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "ab4095513cffed199dbead1dd47dac243b9d0af2634214c6a7ef812af6c5a3b9"
+      "sha256": "17761ee3b482229fdf21e3fa13ca250093d38e84bf210a880956471012d0a53e"
     },
     {
       "build_owners": [
@@ -91735,12 +92110,12 @@
         "kernel/tls/tls_selftest.h"
       ],
       "language": "cupid_c",
-      "lines": 616,
+      "lines": 613,
       "origin": "tracked",
       "path": "kernel/tls/tls_selftest.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d0b0c526db7687e7f0889e22604f8128969a03ade616340cd6d034522c24ea55"
+      "sha256": "e3faba9e41cc07216bc4895e069b61461e8ad39574ae3c26cfd972b5f7afdf0a"
     },
     {
       "build_owners": [
@@ -91760,12 +92135,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 8,
+      "lines": 9,
       "origin": "tracked",
       "path": "kernel/tls/tls_selftest.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a4e3ea347503b4d8b47931fdf390c7949483ad8756ac0a2c513a53131faa41c9"
+      "sha256": "53324c997296d20a6e998a504ee7d9fc3dd94b0c313e13c3e807513552ea0a1a"
     },
     {
       "build_owners": [
@@ -98853,9 +99228,9 @@
     }
   ],
   "summary": {
-    "active_sources": 839,
-    "features": 257,
-    "transforms": 456,
+    "active_sources": 841,
+    "features": 261,
+    "transforms": 457,
     "unreachable_sources": 112
   },
   "supplemental_builds": [

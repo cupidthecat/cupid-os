@@ -78,7 +78,7 @@ class ShellPreprocessorTests(unittest.TestCase):
         subprocess.run([*compiler, "-std=c11", str(unit), "-o", str(cls.program)], check=True)
 
     def preprocess(self, source, jit, *, short_read=False):
-        (self.root / "main.cc").write_text(source, encoding="ascii")
+        (self.root / "main.cc").write_text(source, encoding="ascii", newline="\n")
         env = os.environ.copy()
         if short_read:
             env["CUPID_TEST_SHORT_SOURCE"] = "1"
@@ -141,3 +141,36 @@ class ShellPreprocessorTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("#undef requires one macro name", result.stderr)
                 self.assertEqual(result.stdout, "")
+
+    def test_exe_preserves_source_after_inline_and_multiline_blocks(self):
+        source = (
+            '#define VALUE 42\n'
+            '#exe { if (1) { record(VALUE, "}\\\"{"); } } int after_inline = VALUE;\n'
+            '#exe {\n'
+            "  if (1) { record(VALUE, '}'); } /* } */\n"
+            '} int main() { return after_inline; }\n'
+        )
+        jit = self.preprocess(source, 1)
+        aot = self.preprocess(source, 0)
+        for result in (jit, aot):
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("int after_inline = 42;", result.stdout)
+            self.assertIn("int main() { return after_inline; }", result.stdout)
+            self.assertEqual(result.stdout.count("\n"), source.count("\n"))
+        self.assertIn('void __cc_exe_0(void) { if (1) { record(42, "}\\\"{"); } }', jit.stdout)
+        self.assertIn("void __cc_exe_1(void) {\n  if (1) { record(42, '}'); }", jit.stdout)
+        self.assertNotIn("record", aot.stdout)
+        self.assertEqual(aot.stderr.count("#exe blocks skipped in AOT mode"), 1)
+
+    def test_unclosed_exe_fails_in_the_file_that_opened_it(self):
+        (self.root / "open.h").write_text("#exe {\n  record(42);\n", encoding="ascii")
+        for jit in (0, 1):
+            for source in ("#exe {\n  record(42);\n", '#include "open.h"\n}\nint main() {}\n'):
+                with self.subTest(jit=jit, source=source):
+                    result = self.preprocess(source, jit)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("unterminated #exe block", result.stderr)
+                    self.assertEqual(result.stdout, "")
+            recovery = self.preprocess('#ifdef INACTIVE\n#exe {\n#endif\nint main() {}\n', jit)
+            self.assertEqual(recovery.returncode, 0, recovery.stderr)
+            self.assertIn("int main() {}", recovery.stdout)

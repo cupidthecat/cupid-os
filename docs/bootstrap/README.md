@@ -9,7 +9,7 @@ all 384 MiB of its starting work disk from source.
 ## Build on a host
 
 GNU Make schedules the normal OS and user builds. CupidBuild participates
-in all 456 supported build steps. On both hosts, the checked seed schedules
+in all 457 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.
 CupidBuild also prepares the source bundle, schedules the contracts, runs
 the i386 runtime check and installs the SDK. Python checks the inputs and
@@ -57,8 +57,8 @@ ran `hello.elf`.
 
 ## Remaining checks
 
-The shell compiler supports halfword storage, integer array lists and
-typed native calls. It can inspect raw files with CupidDis. The
+The shell compiler supports halfword storage, integer array lists,
+typed native calls and `#exe` blocks. It can inspect raw files with CupidDis. The
 [capability matrix](CAPABILITY-MATRIX.md) tracks the remaining language gaps.
 
 The full installed-tree release finished all 7,117 ticks of Freedoom's

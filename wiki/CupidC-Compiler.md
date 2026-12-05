@@ -1716,6 +1716,11 @@ to an object. It uses the element size for the address and evaluates the
 index once. In both JIT and AOT builds, `#undef main` after an include
 restores the name for a test program's own entry point.
 
+In shell CupidC, a `#exe` block runs once before JIT entry. AOT skips the
+block and warns once. Both modes compile code after the closing brace,
+including on the same line. An open block at the end of a source file or
+header is a preprocessing error.
+
 ## Limitations
 
 - Each invocation has a 1 MiB code buffer, an 8 MiB data/string buffer, and a 1 MiB preprocessor-output ceiling.

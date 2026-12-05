@@ -8,6 +8,10 @@ The parser accepts writes through indexed pointer fields such as
 `text->data[text->length] = 0` in the line editor. Object size determines
 the stride. Indexing a scalar or a void pointer produces a diagnostic.
 
+The shell compiler keeps source after the matching `#exe` brace in both
+modes. JIT runs the block once before entry. AOT skips its body and keeps
+its line breaks. An unclosed block fails in the file that opened it.
+
 ## Guest user projects
 
 CupidBuild can compile a list of sources and link their objects under the

@@ -2903,9 +2903,8 @@ typedef struct {
     const char *error_msg;
 
     int jit_mode;
-    int exe_skip_depth;
-    int exe_skip_reported;
-    int exe_capture_depth;
+    int exe_depth;
+    int exe_skipped;
     int exe_func_counter;
 
     char *seen_files;
@@ -2980,7 +2979,7 @@ static void cc_pp_append_uint_dec(cc_pp_state_t *pp, uint32_t v) {
     }
 }
 
-static void cc_pp_update_brace_depth(const char *start, const char *end, int *depth) {
+static const char *cc_pp_exe_body_end(const char *start, const char *end, int *depth) {
     const char *p = start;
     int in_str = 0;
     char q = '\0';
@@ -3009,9 +3008,12 @@ static void cc_pp_update_brace_depth(const char *start, const char *end, int *de
             (*depth)++;
         } else if (*p == '}') {
             (*depth)--;
+            if (*depth == 0)
+                return p + 1;
         }
         p++;
     }
+    return end;
 }
 
 static char *cc_read_source(const char *path) {
@@ -3219,6 +3221,11 @@ static void cc_pp_expand_line(cc_pp_state_t *pp, const char *line_start, const c
     }
 }
 
+static void cc_pp_exe_line(cc_pp_state_t *pp, const char *start, const char *end) {
+    const char *body_end = cc_pp_exe_body_end(start, end, &pp->exe_depth);
+    cc_pp_expand_line(pp, pp->jit_mode ? start : body_end, end);
+}
+
 static int cc_pp_file_seen(cc_pp_state_t *pp, const char *path);
 static void cc_pp_add_seen(cc_pp_state_t *pp, const char *path);
 static void cc_pp_process_file(cc_pp_state_t *pp, const char *path, int depth);
@@ -3418,7 +3425,6 @@ static void cc_pp_handle_directive(cc_pp_state_t *pp, const char *cur_path, cons
 
         if (pp->jit_mode) {
             int exe_id;
-            int depth_local;
             if (pp->exe_func_counter >= CC_PP_MAX_EXE_FUNCS) {
                 cc_pp_set_error(pp, "too many #exe blocks");
                 return;
@@ -3428,15 +3434,10 @@ static void cc_pp_handle_directive(cc_pp_state_t *pp, const char *cur_path, cons
             cc_pp_append_text(pp, "void __cc_exe_");
             cc_pp_append_uint_dec(pp, (uint32_t)exe_id);
             cc_pp_append_text(pp, "(void) ");
-            cc_pp_expand_line(pp, p, line_end);
-
-            depth_local = 0;
-            cc_pp_update_brace_depth(p, line_end, &depth_local);
-            pp->exe_capture_depth = depth_local;
         } else {
-            pp->exe_skip_depth = 1;
-            pp->exe_skip_reported = 1;
+            pp->exe_skipped = 1;
         }
+        cc_pp_exe_line(pp, p, line_end);
         return;
     }
 }
@@ -3463,37 +3464,18 @@ static void cc_pp_process_file(cc_pp_state_t *pp, const char *path, int depth) {
             p++;
         const char *line_end = p;
 
-        if (pp->exe_capture_depth > 0) {
-            int depth_delta = 0;
-            cc_pp_expand_line(pp, line_start, line_end);
-            cc_pp_update_brace_depth(line_start, line_end, &depth_delta);
-            pp->exe_capture_depth += depth_delta;
-            if (*p == '\n') {
-                cc_pp_append_char(pp, '\n');
-                p++;
+        if (pp->exe_depth > 0) {
+            cc_pp_exe_line(pp, line_start, line_end);
+        } else {
+            const char *s = line_start;
+            while (s < line_end && cc_pp_is_space(*s))
+                s++;
+
+            if (s < line_end && *s == '#') {
+                cc_pp_handle_directive(pp, path, line_start, line_end, depth);
+            } else if (pp->active) {
+                cc_pp_expand_line(pp, line_start, line_end);
             }
-            continue;
-        }
-
-        if (pp->exe_skip_depth > 0) {
-            int depth_delta = 0;
-            cc_pp_update_brace_depth(line_start, line_end, &depth_delta);
-            pp->exe_skip_depth += depth_delta;
-
-            if (*p == '\n') {
-                p++;
-            }
-            continue;
-        }
-
-        const char *s = line_start;
-        while (s < line_end && cc_pp_is_space(*s))
-            s++;
-
-        if (s < line_end && *s == '#') {
-            cc_pp_handle_directive(pp, path, line_start, line_end, depth);
-        } else if (pp->active) {
-            cc_pp_expand_line(pp, line_start, line_end);
         }
 
         if (*p == '\n') {
@@ -3502,6 +3484,8 @@ static void cc_pp_process_file(cc_pp_state_t *pp, const char *path, int depth) {
         }
     }
 
+    if (pp->exe_depth > 0)
+        cc_pp_set_error(pp, "unterminated #exe block");
     kfree(source);
 }
 
@@ -3531,7 +3515,7 @@ static char *cc_preprocess_source(const char *path, int jit_mode) {
         cc_pp_append_char(&pp, '\0');
     }
 
-    if (!pp.error && !jit_mode && pp.exe_skip_reported) {
+    if (!pp.error && pp.exe_skipped) {
         print("CupidC: warning: #exe blocks skipped in AOT mode\n");
     }
 

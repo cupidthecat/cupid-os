@@ -1,5 +1,31 @@
 # Bootstrapping log
 
+## 2026-12-04 — Keep source after shell `#exe` blocks
+
+The shell preprocessor now uses the same brace scan for JIT and AOT.
+AOT used to lose code after a one-line block because it started looking
+for the closing brace on the next line. Both modes could accept an
+unclosed block or carry it back from an included header. The scanner
+stops at the matching brace, keeps the rest of the line and rejects an
+open block at the end of its source file. Quotes and comments do not
+close a block. AOT skips the body and keeps its line breaks.
+
+The new tests reproduced the lost declarations and accepted open blocks
+before the fix. All 392 shell preprocessor and private CupidC tests
+then passed on Windows and WSL. The checked host seeds produced the
+same `cupidc.o` on both hosts. The refreshed audit also picks up the
+previously landed Doom raster assembly and records 457 build steps.
+
+The WSL image build reused 430 objects and rebuilt the shell compiler,
+manual and symbol table. The checked tools passed all sixteen exact
+artifact checks. The raw kernel measured 9,539,192 bytes, the final ELF
+9,770,656 bytes and the pass-one ELF 9,639,584 bytes.
+
+A four-CPU QEMU boot ran the probe with value 42 in JIT and value 1
+in the AOT executable. It rejected an unclosed block from an included
+file, then ran the installed `feature6_exe` demo. The release disk kept
+SHA-256 `c071b06fa6c93efb86ed88927b7c60215b11960f92cc1dc5b85ab39341a51278`.
+
 ## 2026-12-04 — Skip rate calculation for fully released OPL3 envelopes
 
 The Doom profile spent 79 of 90 samples in OPL3 synthesis. A key-off

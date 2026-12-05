@@ -747,12 +747,10 @@ Demo: bin/feature5_print_builtin.cc
 
 >h2 Feature 6: #exe Blocks
 >tree open Feature 6: #exe Blocks
-#exe is implemented.
-
-Behavior:
-- JIT mode: #exe blocks are transformed to hidden functions and executed once
-  before normal entry.
-- AOT mode: #exe blocks are skipped with warning.
+In JIT mode, each #exe block runs once before the program entry point.
+In AOT mode, the compiler skips the block and prints a warning.
+Code after the closing brace still compiles, even on the same line.
+The opening and closing braces must be in the same file.
 
 Demo: bin/feature6_exe.cc
 [Run feature6_exe](shell:feature6_exe)
