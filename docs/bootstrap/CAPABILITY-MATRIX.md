@@ -74,7 +74,11 @@ receive both result words. Conversions to and from `float` and `double`
 work in casts, initializers, assignments, fixed calls and returns. Mixed
 arithmetic, comparisons, conditional arms and arithmetic compound
 assignments use the floating width. Vector constructors convert each lane.
-The constant evaluator for array bounds and enumerators still uses one word.
+Constant expressions keep their width and signedness through array
+bounds, enumerators, static integer lists, file-scope scalar
+initializers and case labels. Switch dispatch compares both words of
+wide selectors and preserves fallthrough and loop exits.
+[ADR 0530](../adr/0530-keep-wide-constants-in-shell-cupidc.md)
 [ADR 0527](../adr/0527-use-eight-byte-integers-in-shell-cupidc.md) · [ADR 0528](../adr/0528-divide-and-update-wide-integers-in-shell-cupidc.md) · [ADR 0529](../adr/0529-convert-wide-shell-integers-and-floating-values.md)
 
 ## Private integer updates, 2026-11-08

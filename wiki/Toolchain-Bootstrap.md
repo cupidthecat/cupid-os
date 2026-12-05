@@ -70,7 +70,8 @@ record updates.
 Shell `cc` and `ccc` use eight bytes for `long long`, `I64` and `U64`.
 The corpus runs the wide-integer demo in both modes. It checks division,
 remainder, updates, wide returns and conversions to and from `float`
-and `double`.
+and `double`. It also checks wide array bounds, enums and switch cases.
+A separate JIT demo checks nested switches and loop exits.
 [Corpus check](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md#remaining-checks)
 
 The standalone and hosted compiler pass C structs and unions through fixed

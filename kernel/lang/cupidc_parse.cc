@@ -1161,9 +1161,8 @@ static uint64_t cc_wide_literal_value(const cc_token_t *token, int negate) {
 
 /* Pack a wide literal directly into its IEEE payload, using nearest-even
  * rounding. An intermediate binary64 value can lose a binary32 tie bit. */
-static uint64_t cc_wide_literal_fp_bits(const cc_token_t *token, int negate, int is_double) {
-    uint64_t magnitude = cc_wide_literal_value(token, negate);
-    int negative = !token->int_is_unsigned && (magnitude >> 63) != 0;
+static uint64_t cc_integer_fp_bits(uint64_t magnitude, int is_unsigned, int is_double) {
+    int negative = !is_unsigned && (magnitude >> 63) != 0;
     if (negative)
         magnitude = 0ULL - magnitude;
     if (!magnitude)
@@ -1196,24 +1195,6 @@ static uint64_t cc_wide_literal_fp_bits(const cc_token_t *token, int negate, int
     return sign | ((uint64_t)biased_exponent << fraction_bits) | (significand - hidden_bit);
 }
 
-static int cc_write_scalar_fp_initializer(cc_state_t *cc, uint32_t offset, cc_type_t type,
-                                          const cc_token_t *token, int negate) {
-    int is_double = type == TYPE_DOUBLE;
-    if (token->type == CC_TOK_WIDE_NUMBER) {
-        uint64_t bits = cc_wide_literal_fp_bits(token, negate, is_double);
-        return cc_patch_data32(cc, offset, (uint32_t)bits) &&
-               (!is_double || cc_patch_data32(cc, offset + 4u, (uint32_t)(bits >> 32)));
-    }
-    double number = cc_numeric_initializer_value(*token, negate);
-    if (is_double) {
-        memcpy(cc->data + offset, &number, 8);
-    } else {
-        float narrowed = (float)number;
-        memcpy(cc->data + offset, &narrowed, 4);
-    }
-    return 1;
-}
-
 /* The lexer supplies binary64 bits even for a token rounded to binary32.
  * Recover the integral magnitude before testing the destination range. */
 static int cc_fp_literal_wide_value(double number, int negate, int is_unsigned, uint64_t *value) {
@@ -1237,33 +1218,6 @@ static int cc_fp_literal_wide_value(double number, int negate, int is_unsigned, 
         return 0;
     *value = negative ? 0ULL - magnitude : magnitude;
     return 1;
-}
-
-static int cc_write_wide_initializer(cc_state_t *cc, uint32_t offset, cc_type_t type,
-                                     const cc_token_t *token, int negate) {
-    uint64_t value;
-    if (token->type == CC_TOK_WIDE_NUMBER) {
-        value = cc_wide_literal_value(token, negate);
-    } else if (token->type == CC_TOK_FLIT) {
-        if (!cc_fp_literal_wide_value(token->fval, negate, type == TYPE_U64, &value)) {
-            cc_error(cc, "floating literal is out of range for wide integer initializer");
-            return 0;
-        }
-    } else if (token->type == CC_TOK_NUMBER || token->type == CC_TOK_CHAR_LIT) {
-        if (token->int_is_unsigned) {
-            uint32_t word = (uint32_t)token->int_value;
-            value = negate ? 0u - word : word;
-        } else {
-            value = (uint64_t)(int64_t)token->int_value;
-            if (negate)
-                value = 0ULL - value;
-        }
-    } else {
-        cc_error(cc, "wide integer initializer requires an arithmetic literal");
-        return 0;
-    }
-    return cc_patch_data32(cc, offset, (uint32_t)value) &&
-           cc_patch_data32(cc, offset + 4u, (uint32_t)(value >> 32));
 }
 
 static int cc_coerce_cdecl_argument(cc_state_t *cc, cc_type_t target_type);
@@ -2068,44 +2022,6 @@ static cc_type_t cc_object_pointer_type(cc_type_t type) {
 
 static int cc_parse_const_int_expr(cc_state_t *cc, int32_t *out);
 
-static int cc_parse_integer_array_initializer(cc_state_t *cc, cc_symbol_t *symbol,
-                                              cc_type_t element_type) {
-    int32_t index = 0;
-    int32_t width = cc_is_halfword_type(element_type) ? 2 : element_type == TYPE_CHAR ? 1 : 4;
-    int32_t count;
-    uint32_t offset;
-
-    if (!cc_match(cc, CC_TOK_EQ))
-        return 1;
-    if (!symbol || !cc_is_integer_scalar_type(element_type)) {
-        cc_error(cc, "global array initializer requires integer elements");
-        return 0;
-    }
-    count = symbol->array_object_size / width;
-    offset = symbol->address - cc->data_base;
-    if (!cc_expect(cc, CC_TOK_LBRACE))
-        return 0;
-    while (!cc->error && cc_peek(cc).type != CC_TOK_RBRACE) {
-        int32_t value;
-        int32_t byte;
-        uint32_t bits;
-        if (index >= count) {
-            cc_error(cc, "too many integer array initializers");
-            return 0;
-        }
-        if (!cc_parse_const_int_expr(cc, &value))
-            return 0;
-        bits = (uint32_t)value;
-        for (byte = 0; byte < width; byte++)
-            cc->data[offset + (uint32_t)(index * width + byte)] =
-                (uint8_t)(bits >> (uint32_t)(8 * byte));
-        index++;
-        if (!cc_match(cc, CC_TOK_COMMA))
-            break;
-    }
-    return cc_expect(cc, CC_TOK_RBRACE);
-}
-
 static cc_type_t cc_apply_pointer_declarator(cc_state_t *cc, cc_type_t base, int pointer_depth) {
     if (pointer_depth <= 0)
         return base;
@@ -2322,151 +2238,211 @@ static int cc_checked_record_field_layout(cc_state_t *cc, int32_t current_size, 
     return 1;
 }
 
-/* Parse a compile-time integer constant expression. Accepts numeric
- * literals combined with + - * / and parentheses. Used for array sizes
- * so `char buf[4 + 32768]` and friends parse cleanly. Returns 1 on
- * success and stores result via *out; 0 on parse error.*/
 typedef struct {
-    int32_t value;
-    int is_unsigned;
+    uint64_t bits;
+    cc_type_t type;
 } cc_const_int_value_t;
 
-static int cc_last_const_int_is_unsigned;
-static int cc_parse_const_int_value_expr(cc_state_t *cc, cc_const_int_value_t *out);
-static int cc_parse_const_int_expr(cc_state_t *cc, int32_t *out);
-
-static int cc_const_int_overflow(cc_state_t *cc) {
-    cc_error(cc, "constant integer expression overflow");
-    return 0;
+/* Sign-extend signed words so conversion to a wide integer keeps their value.
+ * Every operation reduces its result to the target type before reuse. */
+static cc_const_int_value_t cc_const_int(uint64_t bits, cc_type_t type) {
+    if (type == TYPE_INT)
+        bits = (uint64_t)(int64_t)(int32_t)bits;
+    else if (type == TYPE_UINT)
+        bits = (uint32_t)bits;
+    cc_const_int_value_t result = {bits, type};
+    return result;
 }
 
-static int cc_checked_const_int_negate(cc_state_t *cc, int32_t value, int32_t *out) {
-    const int32_t min_value = (-2147483647 - 1);
-    if (value == min_value)
-        return cc_const_int_overflow(cc);
-    *out = -value;
-    return 1;
+static int cc_const_int_is_unsigned(cc_type_t type) {
+    return type == TYPE_UINT || type == TYPE_U64;
 }
 
-static int cc_checked_const_int_add(cc_state_t *cc, int32_t lhs, int32_t rhs, int32_t *out) {
-    const int32_t min_value = (-2147483647 - 1);
-    const int32_t max_value = 2147483647;
-    if ((rhs > 0 && lhs > max_value - rhs) || (rhs < 0 && lhs < min_value - rhs))
-        return cc_const_int_overflow(cc);
-    *out = lhs + rhs;
-    return 1;
+static cc_type_t cc_const_int_common_type(cc_type_t left, cc_type_t right) {
+    if (left == TYPE_U64 || right == TYPE_U64)
+        return TYPE_U64;
+    if (left == TYPE_I64 || right == TYPE_I64)
+        return TYPE_I64;
+    return left == TYPE_UINT || right == TYPE_UINT ? TYPE_UINT : TYPE_INT;
 }
 
-static int cc_checked_const_int_subtract(cc_state_t *cc, int32_t lhs, int32_t rhs, int32_t *out) {
-    const int32_t min_value = (-2147483647 - 1);
-    const int32_t max_value = 2147483647;
-    if ((rhs < 0 && lhs > max_value + rhs) || (rhs > 0 && lhs < min_value + rhs))
-        return cc_const_int_overflow(cc);
-    *out = lhs - rhs;
-    return 1;
+static int64_t cc_const_int_minimum(cc_type_t type) {
+    return cc_is_wide_integer_type(type) ? (-9223372036854775807LL - 1) : (-2147483647 - 1);
 }
 
-static int cc_checked_const_int_multiply(cc_state_t *cc, int32_t lhs, int32_t rhs, int32_t *out) {
-    const int32_t min_value = (-2147483647 - 1);
-    const int32_t max_value = 2147483647;
-    if (lhs == 0 || rhs == 0) {
-        *out = 0;
-        return 1;
+static int64_t cc_const_int_maximum(cc_type_t type) {
+    return cc_is_wide_integer_type(type) ? 9223372036854775807LL : 2147483647;
+}
+
+/* Keep diagnostics separate from the arithmetic. Runtime expression metadata
+ * can stop tracking a constant without rejecting the emitted expression. */
+static const char *cc_eval_const_int_binary(cc_token_type_t op, cc_const_int_value_t lhs,
+                                             cc_const_int_value_t rhs, int evaluate,
+                                             cc_const_int_value_t *out) {
+    int shift = op == CC_TOK_SHL || op == CC_TOK_SHR;
+    int truth = (op >= CC_TOK_EQEQ && op <= CC_TOK_GE) || op == CC_TOK_AND || op == CC_TOK_OR;
+    cc_type_t type = shift ? lhs.type : cc_const_int_common_type(lhs.type, rhs.type);
+    cc_type_t result_type = truth ? TYPE_INT : type;
+    if (!evaluate) {
+        *out = cc_const_int(0, result_type);
+        return NULL;
     }
-    if (lhs > 0) {
-        if ((rhs > 0 && lhs > max_value / rhs) || (rhs < 0 && rhs < min_value / lhs))
-            return cc_const_int_overflow(cc);
-    } else {
-        if ((rhs > 0 && lhs < min_value / rhs) || (rhs < 0 && lhs < max_value / rhs))
-            return cc_const_int_overflow(cc);
+
+    uint64_t left = cc_const_int(lhs.bits, type).bits;
+    uint64_t right = shift ? rhs.bits : cc_const_int(rhs.bits, type).bits;
+    int64_t a = (int64_t)left;
+    int64_t b = (int64_t)right;
+    int is_unsigned = cc_const_int_is_unsigned(type);
+    int64_t minimum = cc_const_int_minimum(type);
+    int64_t maximum = cc_const_int_maximum(type);
+    const char *overflow = "constant integer expression overflow";
+    uint64_t result;
+
+    switch (op) {
+        case CC_TOK_PLUS:
+            if (!is_unsigned && ((b > 0 && a > maximum - b) || (b < 0 && a < minimum - b)))
+                return overflow;
+            result = left + right;
+            break;
+        case CC_TOK_MINUS:
+            if (!is_unsigned && ((b < 0 && a > maximum + b) || (b > 0 && a < minimum + b)))
+                return overflow;
+            result = left - right;
+            break;
+        case CC_TOK_STAR:
+            if (!is_unsigned && a != 0 && b != 0) {
+                if (a > 0) {
+                    if ((b > 0 && a > maximum / b) || (b < 0 && b < minimum / a))
+                        return overflow;
+                } else if ((b > 0 && a < minimum / b) || (b < 0 && a < maximum / b)) {
+                    return overflow;
+                }
+            }
+            result = left * right;
+            break;
+        case CC_TOK_SLASH:
+        case CC_TOK_PERCENT:
+            if (right == 0)
+                return "constant integer expression division by zero";
+            if (!is_unsigned && a == minimum && b == -1)
+                return overflow;
+            if (is_unsigned)
+                result = op == CC_TOK_SLASH ? left / right : left % right;
+            else
+                result = (uint64_t)(op == CC_TOK_SLASH ? a / b : a % b);
+            break;
+        case CC_TOK_SHL:
+        case CC_TOK_SHR: {
+            uint32_t width = cc_is_wide_integer_type(type) ? 64u : 32u;
+            if (right >= width)
+                return "constant integer expression shift count is out of range";
+            uint32_t count = (uint32_t)right;
+            if (op == CC_TOK_SHL) {
+                if (!is_unsigned && (a < 0 || a > (maximum >> count)))
+                    return overflow;
+                result = left << count;
+            } else {
+                result = is_unsigned ? left >> count : (uint64_t)(a >> count);
+            }
+            break;
+        }
+        case CC_TOK_AMP: result = left & right; break;
+        case CC_TOK_BOR: result = left | right; break;
+        case CC_TOK_BXOR: result = left ^ right; break;
+        case CC_TOK_EQEQ: result = left == right; break;
+        case CC_TOK_NE: result = left != right; break;
+        case CC_TOK_LT: result = is_unsigned ? left < right : a < b; break;
+        case CC_TOK_GT: result = is_unsigned ? left > right : a > b; break;
+        case CC_TOK_LE: result = is_unsigned ? left <= right : a <= b; break;
+        case CC_TOK_GE: result = is_unsigned ? left >= right : a >= b; break;
+        case CC_TOK_AND: result = left != 0 && right != 0; break;
+        case CC_TOK_OR: result = left != 0 || right != 0; break;
+        default: return "invalid constant integer operator";
     }
-    *out = lhs * rhs;
-    return 1;
+    *out = cc_const_int(result, result_type);
+    return NULL;
 }
 
-static int cc_checked_const_int_divide(cc_state_t *cc, int32_t lhs, int32_t rhs, int32_t *out) {
-    const int32_t min_value = (-2147483647 - 1);
-    if (rhs == 0) {
-        cc_error(cc, "constant integer expression division by zero");
-        return 0;
+static int cc_precedence(cc_token_type_t op);
+static int cc_parse_const_int_value(cc_state_t *cc, int min_prec, int evaluate,
+                                    cc_const_int_value_t *out);
+
+static cc_type_t cc_const_cast_type(cc_state_t *cc) {
+    int old_struct = cc_last_type_struct_index;
+    cc_type_t old_base = cc_last_type_base;
+    int old_depth = cc_last_type_pointer_depth;
+    int old_count = cc_last_type_array_count;
+    int old_const = cc_last_type_is_const_qualified;
+    int old_typedef = cc_last_type_typedef_index;
+    cc_type_t target = cc_parse_type(cc);
+    int is_array = cc_last_type_array_count != 0;
+    cc_last_type_struct_index = old_struct;
+    cc_last_type_base = old_base;
+    cc_last_type_pointer_depth = old_depth;
+    cc_last_type_array_count = old_count;
+    cc_last_type_is_const_qualified = old_const;
+    cc_last_type_typedef_index = old_typedef;
+    if (is_array || (!cc_is_integer_scalar_type(target) && !cc_is_wide_integer_type(target))) {
+        cc_error(cc, "constant integer cast requires an integer type");
+        return TYPE_INT;
     }
-    if (lhs == min_value && rhs == -1)
-        return cc_const_int_overflow(cc);
-    *out = lhs / rhs;
-    return 1;
+    return target;
 }
 
-static int cc_apply_const_int_negate(cc_state_t *cc, cc_const_int_value_t value,
-                                     cc_const_int_value_t *out) {
-    out->is_unsigned = value.is_unsigned;
-    if (value.is_unsigned) {
-        out->value = (int32_t)(0u - (uint32_t)value.value);
-        return 1;
+static int cc_parse_const_int_primary(cc_state_t *cc, int evaluate, cc_const_int_value_t *out) {
+    cc_token_t token = cc_next(cc);
+    if (token.type == CC_TOK_LPAREN) {
+        if (cc_is_type_or_typedef(cc, cc_peek(cc))) {
+            cc_type_t target = cc_const_cast_type(cc);
+            if (cc->error || !cc_expect(cc, CC_TOK_RPAREN) ||
+                !cc_parse_const_int_primary(cc, evaluate, out))
+                return 0;
+            uint64_t bits = out->bits;
+            if (target == TYPE_CHAR)
+                *out = cc_const_int((uint8_t)bits, TYPE_INT);
+            else if (target == TYPE_SHORT)
+                *out = cc_const_int((uint64_t)(int64_t)(int16_t)bits, TYPE_INT);
+            else if (target == TYPE_USHORT)
+                *out = cc_const_int((uint16_t)bits, TYPE_INT);
+            else
+                *out = cc_const_int(bits, target);
+            return 1;
+        }
+        return cc_parse_const_int_value(cc, 1, evaluate, out) && cc_expect(cc, CC_TOK_RPAREN);
     }
-    return cc_checked_const_int_negate(cc, value.value, &out->value);
-}
-
-static int cc_apply_const_int_binary(cc_state_t *cc, cc_token_type_t op, cc_const_int_value_t lhs,
-                                     cc_const_int_value_t rhs, cc_const_int_value_t *out) {
-    out->is_unsigned = lhs.is_unsigned || rhs.is_unsigned;
-    if (out->is_unsigned) {
-        uint32_t left = (uint32_t)lhs.value;
-        uint32_t right = (uint32_t)rhs.value;
-        if (op == CC_TOK_PLUS)
-            out->value = (int32_t)(left + right);
-        else if (op == CC_TOK_MINUS)
-            out->value = (int32_t)(left - right);
-        else if (op == CC_TOK_STAR)
-            out->value = (int32_t)(left * right);
-        else {
-            if (right == 0u) {
-                cc_error(cc, "constant integer expression division by zero");
+    if (token.type == CC_TOK_MINUS || token.type == CC_TOK_PLUS ||
+        token.type == CC_TOK_NOT || token.type == CC_TOK_BNOT) {
+        if (!cc_parse_const_int_primary(cc, evaluate, out))
+            return 0;
+        if (token.type == CC_TOK_NOT) {
+            *out = cc_const_int(evaluate && out->bits == 0, TYPE_INT);
+        } else if (evaluate && token.type == CC_TOK_MINUS) {
+            if (!cc_const_int_is_unsigned(out->type) &&
+                (int64_t)out->bits == cc_const_int_minimum(out->type)) {
+                cc_error(cc, "constant integer expression overflow");
                 return 0;
             }
-            out->value = (int32_t)(left / right);
+            *out = cc_const_int(0ULL - out->bits, out->type);
+        } else if (evaluate && token.type == CC_TOK_BNOT) {
+            *out = cc_const_int(~out->bits, out->type);
         }
         return 1;
     }
-    if (op == CC_TOK_PLUS)
-        return cc_checked_const_int_add(cc, lhs.value, rhs.value, &out->value);
-    if (op == CC_TOK_MINUS)
-        return cc_checked_const_int_subtract(cc, lhs.value, rhs.value, &out->value);
-    if (op == CC_TOK_STAR)
-        return cc_checked_const_int_multiply(cc, lhs.value, rhs.value, &out->value);
-    return cc_checked_const_int_divide(cc, lhs.value, rhs.value, &out->value);
-}
-
-static int cc_parse_const_int_value_primary(cc_state_t *cc, cc_const_int_value_t *out) {
-    if (cc_peek(cc).type == CC_TOK_LPAREN) {
-        cc_next(cc);
-        if (!cc_parse_const_int_value_expr(cc, out))
-            return 0;
-        if (!cc_expect(cc, CC_TOK_RPAREN))
-            return 0;
+    if (token.type == CC_TOK_WIDE_NUMBER) {
+        *out = cc_const_int(cc_wide_literal_value(&token, 0),
+                            token.int_is_unsigned ? TYPE_U64 : TYPE_I64);
         return 1;
     }
-    if (cc_peek(cc).type == CC_TOK_MINUS) {
-        cc_next(cc);
-        cc_const_int_value_t value;
-        if (!cc_parse_const_int_value_primary(cc, &value))
-            return 0;
-        return cc_apply_const_int_negate(cc, value, out);
-    }
-    cc_token_t t = cc_next(cc);
-    if (t.type == CC_TOK_WIDE_NUMBER) {
-        cc_error(cc, "wide integer constant is outside this constant-expression context");
-        return 0;
-    }
-    if (t.type == CC_TOK_NUMBER || t.type == CC_TOK_CHAR_LIT) {
-        out->value = t.int_value;
-        out->is_unsigned = t.type == CC_TOK_NUMBER && t.int_is_unsigned;
+    if (token.type == CC_TOK_NUMBER || token.type == CC_TOK_CHAR_LIT) {
+        cc_type_t type = token.type == CC_TOK_NUMBER && token.int_is_unsigned ? TYPE_UINT : TYPE_INT;
+        *out = cc_const_int((uint32_t)token.int_value, type);
         return 1;
     }
-    if (t.type == CC_TOK_IDENT) {
-        cc_symbol_t *s = cc_sym_find(cc, t.text);
-        if (s && s->is_const_int) {
-            out->value = s->const_int_value;
-            out->is_unsigned = s->const_int_is_unsigned;
+    if (token.type == CC_TOK_IDENT) {
+        cc_symbol_t *sym = cc_sym_find(cc, token.text);
+        if (sym && sym->is_const_int) {
+            uint64_t bits = ((uint64_t)sym->const_int_high << 32) | sym->const_int_low;
+            *out = cc_const_int(bits, sym->type);
             return 1;
         }
     }
@@ -2474,49 +2450,217 @@ static int cc_parse_const_int_value_primary(cc_state_t *cc, cc_const_int_value_t
     return 0;
 }
 
-static int cc_parse_const_int_value_mul(cc_state_t *cc, cc_const_int_value_t *out) {
-    cc_const_int_value_t lhs;
-    if (!cc_parse_const_int_value_primary(cc, &lhs))
+static int cc_parse_const_int_value(cc_state_t *cc, int min_prec, int evaluate,
+                                    cc_const_int_value_t *out) {
+    if (!cc_parse_const_int_primary(cc, evaluate, out))
         return 0;
-    while (cc_peek(cc).type == CC_TOK_STAR || cc_peek(cc).type == CC_TOK_SLASH) {
-        cc_token_t op = cc_next(cc);
+    while (!cc->error) {
+        cc_token_type_t op = cc_peek(cc).type;
+        int prec = cc_precedence(op);
+        if (prec < min_prec)
+            break;
+        cc_next(cc);
+        int rhs_active = evaluate && !(op == CC_TOK_AND && out->bits == 0) &&
+                         !(op == CC_TOK_OR && out->bits != 0);
         cc_const_int_value_t rhs;
-        cc_const_int_value_t result;
-        if (!cc_parse_const_int_value_primary(cc, &rhs))
+        if (!cc_parse_const_int_value(cc, prec + 1, rhs_active, &rhs))
             return 0;
-        if (!cc_apply_const_int_binary(cc, op.type, lhs, rhs, &result))
+        const char *diagnostic = cc_eval_const_int_binary(op, *out, rhs, evaluate, out);
+        if (diagnostic) {
+            cc_error(cc, diagnostic);
             return 0;
-        lhs = result;
+        }
     }
-    *out = lhs;
-    return 1;
+    if (min_prec == 1 && cc_match(cc, CC_TOK_QUESTION)) {
+        int take_true = out->bits != 0;
+        cc_const_int_value_t when_true, when_false;
+        if (!cc_parse_const_int_value(cc, 1, evaluate && take_true, &when_true) ||
+            !cc_expect(cc, CC_TOK_COLON) ||
+            !cc_parse_const_int_value(cc, 1, evaluate && !take_true, &when_false))
+            return 0;
+        cc_type_t type = cc_const_int_common_type(when_true.type, when_false.type);
+        *out = cc_const_int(take_true ? when_true.bits : when_false.bits, type);
+    }
+    return !cc->error;
 }
 
 static int cc_parse_const_int_value_expr(cc_state_t *cc, cc_const_int_value_t *out) {
-    cc_const_int_value_t lhs;
-    if (!cc_parse_const_int_value_mul(cc, &lhs))
-        return 0;
-    while (cc_peek(cc).type == CC_TOK_PLUS || cc_peek(cc).type == CC_TOK_MINUS) {
-        cc_token_t op = cc_next(cc);
-        cc_const_int_value_t rhs;
-        cc_const_int_value_t result;
-        if (!cc_parse_const_int_value_mul(cc, &rhs))
-            return 0;
-        if (!cc_apply_const_int_binary(cc, op.type, lhs, rhs, &result))
-            return 0;
-        lhs = result;
-    }
-    *out = lhs;
-    return 1;
+    return cc_parse_const_int_value(cc, 1, 1, out);
 }
 
 static int cc_parse_const_int_expr(cc_state_t *cc, int32_t *out) {
     cc_const_int_value_t value;
     if (!cc_parse_const_int_value_expr(cc, &value))
         return 0;
-    *out = value.value;
-    cc_last_const_int_is_unsigned = value.is_unsigned;
+    int is_unsigned = cc_const_int_is_unsigned(value.type);
+    cc_type_t word_type = is_unsigned ? TYPE_UINT : TYPE_INT;
+    if (cc_const_int(value.bits, word_type).bits != value.bits) {
+        cc_error(cc, "constant integer expression does not fit a word");
+        return 0;
+    }
+    *out = (int32_t)value.bits;
     return 1;
+}
+
+static uint32_t cc_integer_storage_width(cc_type_t type) {
+    if (cc_is_wide_integer_type(type))
+        return 8;
+    if (cc_is_halfword_type(type))
+        return 2;
+    return type == TYPE_CHAR ? 1u : 4u;
+}
+
+static int cc_write_constant_bytes(cc_state_t *cc, uint32_t offset, uint32_t width,
+                                    uint64_t bits) {
+    if (offset > cc->data_pos || width > cc->data_pos - offset) {
+        cc_error(cc, "initializer is outside its data storage");
+        return 0;
+    }
+    for (uint32_t i = 0; i < width; i++)
+        cc->data[offset + i] = (uint8_t)(bits >> (8u * i));
+    return 1;
+}
+
+static int cc_parse_integer_array_initializer(cc_state_t *cc, cc_symbol_t *symbol,
+                                              cc_type_t element_type) {
+    if (!cc_match(cc, CC_TOK_EQ))
+        return 1;
+    if (!symbol || (!cc_is_integer_scalar_type(element_type) &&
+                    !cc_is_wide_integer_type(element_type))) {
+        cc_error(cc, "global array initializer requires integer elements");
+        return 0;
+    }
+    uint32_t width = cc_integer_storage_width(element_type);
+    uint32_t remaining = (uint32_t)symbol->array_object_size / width;
+    uint32_t offset = symbol->address - cc->data_base;
+    if (!cc_expect(cc, CC_TOK_LBRACE))
+        return 0;
+    while (!cc->error && cc_peek(cc).type != CC_TOK_RBRACE) {
+        if (!remaining) {
+            cc_error(cc, "too many integer array initializers");
+            return 0;
+        }
+        cc_const_int_value_t value;
+        if (!cc_parse_const_int_value_expr(cc, &value) ||
+            !cc_write_constant_bytes(cc, offset, width, value.bits))
+            return 0;
+        remaining--;
+        offset += width;
+        if (!cc_match(cc, CC_TOK_COMMA))
+            break;
+    }
+    return cc_expect(cc, CC_TOK_RBRACE);
+}
+
+/* File and REPL enumerators retain the type of each explicit value. The
+ * implicit successor uses that type, including its existing unsigned wrap. */
+static int cc_parse_enum_definition(cc_state_t *cc) {
+    cc_next(cc); /* enum */
+    if (cc_peek(cc).type == CC_TOK_IDENT)
+        cc_next(cc); /* optional tag */
+    if (!cc_expect(cc, CC_TOK_LBRACE))
+        return 0;
+    cc_const_int_value_t next = cc_const_int(0, TYPE_INT);
+    int next_overflow = 0;
+    while (cc_peek(cc).type != CC_TOK_RBRACE) {
+        cc_token_t name = cc_next(cc);
+        if (name.type != CC_TOK_IDENT) {
+            cc_error(cc, "expected enum constant name");
+            return 0;
+        }
+        if (cc_match(cc, CC_TOK_EQ)) {
+            if (!cc_parse_const_int_value_expr(cc, &next))
+                return 0;
+        } else if (next_overflow) {
+            cc_error(cc, "enum value overflow");
+            return 0;
+        }
+
+        uint32_t width = cc_integer_storage_width(next.type);
+        cc_symbol_t *symbol = cc_sym_add(cc, name.text, SYM_GLOBAL, next.type);
+        if (!symbol || !cc_data_reserve(cc, width))
+            return 0;
+        uint32_t offset = cc->data_pos;
+        symbol->address = cc->data_base + offset;
+        symbol->is_const_int = 1;
+        symbol->const_int_low = (uint32_t)next.bits;
+        symbol->const_int_high = (uint32_t)(next.bits >> 32);
+        cc->data_pos += width;
+        if (!cc_write_constant_bytes(cc, offset, width, next.bits))
+            return 0;
+
+        next_overflow = !cc_const_int_is_unsigned(next.type) &&
+                        (int64_t)next.bits == cc_const_int_maximum(next.type);
+        if (!next_overflow)
+            next = cc_const_int(next.bits + 1ULL, next.type);
+        if (cc_peek(cc).type != CC_TOK_RBRACE && !cc_expect(cc, CC_TOK_COMMA))
+            return 0;
+    }
+    return cc_expect(cc, CC_TOK_RBRACE);
+}
+
+static int cc_take_floating_literal(cc_state_t *cc, cc_token_t *token, int *negate) {
+    cc_lexer_checkpoint_t checkpoint;
+    cc_checkpoint_lexer(cc, &checkpoint);
+    cc_token_type_t type = cc_peek(cc).type;
+    *negate = type == CC_TOK_MINUS;
+    if (type == CC_TOK_MINUS || type == CC_TOK_PLUS)
+        cc_next(cc);
+    if (cc_peek(cc).type == CC_TOK_FLIT) {
+        *token = cc_next(cc);
+        return 1;
+    }
+    cc_restore_lexer(cc, &checkpoint);
+    return 0;
+}
+
+static int cc_parse_static_scalar_initializer(cc_state_t *cc, uint32_t offset, cc_type_t type,
+                                               int align_strings) {
+    int floating = cc_is_floating_scalar_type(type);
+    int wide = cc_is_wide_integer_type(type);
+    uint32_t width = type == TYPE_DOUBLE ? 8u : cc_integer_storage_width(type);
+    if (!floating && !wide && cc_peek(cc).type == CC_TOK_STRING) {
+        uint32_t address = cc_emit_adjacent_string_literal(cc, cc_next(cc));
+        if (!address)
+            return 0;
+        if (align_strings)
+            cc->data_pos = (cc->data_pos + 3u) & ~3u;
+        return cc_patch_data32(cc, offset, address);
+    }
+    if (floating || wide || type == TYPE_UINT) {
+        cc_token_t token;
+        int negate;
+        if (cc_take_floating_literal(cc, &token, &negate)) {
+            uint64_t bits;
+            if (type == TYPE_UINT) {
+                bits = cc_numeric_initializer_unsigned_value(token, negate);
+            } else if (wide) {
+                if (!cc_fp_literal_wide_value(token.fval, negate, type == TYPE_U64, &bits)) {
+                    cc_error(cc, "floating literal is out of range for wide integer initializer");
+                    return 0;
+                }
+            } else {
+                double value = negate ? -token.fval : token.fval;
+                if (type == TYPE_DOUBLE) {
+                    memcpy(&bits, &value, 8);
+                } else {
+                    uint32_t word;
+                    float narrowed = (float)value;
+                    memcpy(&word, &narrowed, 4);
+                    bits = word;
+                }
+            }
+            return cc_write_constant_bytes(cc, offset, width, bits);
+        }
+    }
+
+    cc_const_int_value_t value;
+    if (!cc_parse_const_int_value_expr(cc, &value))
+        return 0;
+    uint64_t bits = value.bits;
+    if (floating)
+        bits = cc_integer_fp_bits(bits, cc_const_int_is_unsigned(value.type), type == TYPE_DOUBLE);
+    return cc_write_constant_bytes(cc, offset, width, bits);
 }
 
 static void cc_discard_array_declarator_suffixes(cc_state_t *cc) {
@@ -3634,118 +3778,16 @@ static int cc_eval_integer_constant_binary(cc_token_type_t op, uint32_t left_val
                                            int left_is_unsigned, uint32_t right_value,
                                            int right_is_unsigned, cc_type_t operation_type,
                                            uint32_t *result, int *result_is_unsigned) {
-    int is_unsigned = operation_type == TYPE_UINT || left_is_unsigned || right_is_unsigned;
-    int32_t left_signed = (int32_t)left_value;
-    int32_t right_signed = (int32_t)right_value;
-    const int32_t min_value = (-2147483647 - 1);
-    const int32_t max_value = 2147483647;
-
-    *result_is_unsigned = is_unsigned;
-    switch (op) {
-        case CC_TOK_PLUS:
-            if (!is_unsigned && ((right_signed > 0 && left_signed > max_value - right_signed) ||
-                                 (right_signed < 0 && left_signed < min_value - right_signed)))
-                return 0;
-            *result = left_value + right_value;
-            return 1;
-        case CC_TOK_MINUS:
-            if (!is_unsigned && ((right_signed < 0 && left_signed > max_value + right_signed) ||
-                                 (right_signed > 0 && left_signed < min_value + right_signed)))
-                return 0;
-            *result = left_value - right_value;
-            return 1;
-        case CC_TOK_STAR:
-            if (!is_unsigned) {
-                if (left_signed != 0 && right_signed != 0) {
-                    if (left_signed > 0) {
-                        if ((right_signed > 0 && left_signed > max_value / right_signed) ||
-                            (right_signed < 0 && right_signed < min_value / left_signed))
-                            return 0;
-                    } else if ((right_signed > 0 && left_signed < min_value / right_signed) ||
-                               (right_signed < 0 && left_signed < max_value / right_signed)) {
-                        return 0;
-                    }
-                }
-            }
-            *result = left_value * right_value;
-            return 1;
-        case CC_TOK_SLASH:
-        case CC_TOK_PERCENT:
-            if (right_value == 0)
-                return 0;
-            if (!is_unsigned && left_signed == min_value && right_signed == -1)
-                return 0;
-            if (is_unsigned) {
-                *result = op == CC_TOK_SLASH ? left_value / right_value : left_value % right_value;
-            } else {
-                *result = (uint32_t)(op == CC_TOK_SLASH ? left_signed / right_signed
-                                                        : left_signed % right_signed);
-            }
-            return 1;
-        case CC_TOK_AMP:
-            *result = left_value & right_value;
-            return 1;
-        case CC_TOK_BOR:
-            *result = left_value | right_value;
-            return 1;
-        case CC_TOK_BXOR:
-            *result = left_value ^ right_value;
-            return 1;
-        case CC_TOK_SHL: {
-            int32_t shift = right_signed;
-            *result_is_unsigned = operation_type == TYPE_UINT;
-            if (shift < 0 || shift >= 32)
-                return 0;
-            if (!*result_is_unsigned &&
-                (left_signed < 0 || (shift > 0 && left_signed > (max_value >> shift))))
-                return 0;
-            *result = left_value << (uint32_t)shift;
-            return 1;
-        }
-        case CC_TOK_SHR: {
-            int32_t shift = right_signed;
-            *result_is_unsigned = operation_type == TYPE_UINT;
-            if (shift < 0 || shift >= 32)
-                return 0;
-            *result = *result_is_unsigned ? left_value >> (uint32_t)shift
-                                          : (uint32_t)(left_signed >> (uint32_t)shift);
-            return 1;
-        }
-        case CC_TOK_EQEQ:
-            *result = left_value == right_value;
-            *result_is_unsigned = 0;
-            return 1;
-        case CC_TOK_NE:
-            *result = left_value != right_value;
-            *result_is_unsigned = 0;
-            return 1;
-        case CC_TOK_LT:
-            *result = is_unsigned ? left_value < right_value : left_signed < right_signed;
-            *result_is_unsigned = 0;
-            return 1;
-        case CC_TOK_GT:
-            *result = is_unsigned ? left_value > right_value : left_signed > right_signed;
-            *result_is_unsigned = 0;
-            return 1;
-        case CC_TOK_LE:
-            *result = is_unsigned ? left_value <= right_value : left_signed <= right_signed;
-            *result_is_unsigned = 0;
-            return 1;
-        case CC_TOK_GE:
-            *result = is_unsigned ? left_value >= right_value : left_signed >= right_signed;
-            *result_is_unsigned = 0;
-            return 1;
-        case CC_TOK_AND:
-            *result = left_value != 0 && right_value != 0;
-            *result_is_unsigned = 0;
-            return 1;
-        case CC_TOK_OR:
-            *result = left_value != 0 || right_value != 0;
-            *result_is_unsigned = 0;
-            return 1;
-        default:
-            return 0;
-    }
+    int shift = op == CC_TOK_SHL || op == CC_TOK_SHR;
+    int unsigned_left = operation_type == TYPE_UINT || (!shift && left_is_unsigned);
+    cc_const_int_value_t lhs = cc_const_int(left_value, unsigned_left ? TYPE_UINT : TYPE_INT);
+    cc_const_int_value_t rhs = cc_const_int(right_value, right_is_unsigned ? TYPE_UINT : TYPE_INT);
+    cc_const_int_value_t value;
+    if (cc_eval_const_int_binary(op, lhs, rhs, 1, &value))
+        return 0;
+    *result = (uint32_t)value.bits;
+    *result_is_unsigned = cc_const_int_is_unsigned(value.type);
+    return 1;
 }
 
 static int32_t cc_sizeof_symbol_deref(cc_state_t *cc, cc_symbol_t *sym, int deref_count) {
@@ -9221,7 +9263,7 @@ static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
             memset(cc->data + cc->data_pos, 0, (size_t)total_bytes);
             cc->data_pos += (uint32_t)total_bytes;
         }
-        if (cc_is_integer_scalar_type(type)) {
+        if (cc_is_integer_scalar_type(type) || cc_is_wide_integer_type(type)) {
             if (!cc_parse_integer_array_initializer(cc, sym, type))
                 return;
         } else if (cc_match(cc, CC_TOK_EQ)) {
@@ -9996,71 +10038,132 @@ static void cc_parse_do(cc_state_t *cc) {
     cc_finish_control(cc, old_depth);
 }
 
+typedef struct {
+    uint64_t bits;
+    uint32_t target;
+} cc_switch_case_t;
+
+typedef struct cc_switch_scope {
+    struct cc_switch_scope *parent;
+    cc_switch_case_t *cases;
+    uint32_t count;
+    uint32_t capacity;
+    uint32_t default_target;
+    cc_type_t type;
+} cc_switch_scope_t;
+
+static int cc_register_switch_label(cc_state_t *cc, cc_token_type_t label) {
+    cc_switch_scope_t *scope = cc->switch_scope;
+    cc_next(cc);
+    if (!scope) {
+        cc_error(cc, "case or default outside switch");
+        return 0;
+    }
+    if (label == CC_TOK_DEFAULT) {
+        if (!cc_expect(cc, CC_TOK_COLON))
+            return 0;
+        if (scope->default_target != 0) {
+            cc_error(cc, "duplicate default label");
+            return 0;
+        }
+        scope->default_target = cc->code_pos;
+        return 1;
+    }
+
+    cc_const_int_value_t value;
+    if (!cc_parse_const_int_value_expr(cc, &value) || !cc_expect(cc, CC_TOK_COLON))
+        return 0;
+    uint64_t bits = cc_const_int(value.bits, scope->type).bits;
+    for (uint32_t i = 0; i < scope->count; i++) {
+        if (scope->cases[i].bits == bits) {
+            cc_error(cc, "duplicate switch case value");
+            return 0;
+        }
+    }
+    if (scope->count == scope->capacity) {
+        /* Each case emits more than eight dispatch bytes. */
+        if (scope->capacity >= CC_MAX_CODE / 8u) {
+            cc_error(cc, "switch dispatch exceeds code capacity");
+            return 0;
+        }
+        uint32_t capacity = scope->capacity ? scope->capacity * 2u : 8u;
+        cc_switch_case_t *cases = NULL;
+        if (cc->allocate_scratch && cc->release_scratch)
+            cases = cc->allocate_scratch(capacity * sizeof(*cases));
+        if (!cases) {
+            cc_error(cc, "out of memory for switch cases");
+            return 0;
+        }
+        if (scope->cases) {
+            memcpy(cases, scope->cases, scope->count * sizeof(*cases));
+            cc->release_scratch(scope->cases);
+        }
+        scope->cases = cases;
+        scope->capacity = capacity;
+    }
+    cc_switch_case_t entry = {bits, cc->code_pos};
+    scope->cases[scope->count++] = entry;
+    return 1;
+}
+
+static void cc_emit_switch_dispatch(cc_state_t *cc, const cc_switch_scope_t *scope) {
+    int wide = cc_is_wide_integer_type(scope->type);
+    for (uint32_t i = 0; i < scope->count; i++) {
+        const cc_switch_case_t *entry = &scope->cases[i];
+        emit8(cc, 0x3D); /* cmp eax, low */
+        emit32(cc, (uint32_t)entry->bits);
+        uint32_t next_case = 0;
+        if (wide) {
+            next_case = emit_jcc_placeholder(cc, 0x85); /* jne */
+            emit8(cc, 0x81); /* cmp edx, high */
+            emit8(cc, 0xFA);
+            emit32(cc, (uint32_t)(entry->bits >> 32));
+        }
+        uint32_t match = emit_jcc_placeholder(cc, 0x84); /* je */
+        patch32(cc, match, entry->target - (match + 4u));
+        if (next_case)
+            patch_jump(cc, next_case);
+    }
+    if (scope->default_target != 0) {
+        uint32_t fallback = emit_jmp_placeholder(cc);
+        patch32(cc, fallback, scope->default_target - (fallback + 4u));
+    }
+}
+
 static void cc_parse_switch(cc_state_t *cc) {
-    int old_depth = cc->control_depth;
-    uint32_t next_case_patch = 0;
-    int had_default = 0;
-
-    if (!cc_begin_control(cc, CC_CONTROL_SWITCH, 0))
-        return;
-
     cc_expect(cc, CC_TOK_LPAREN);
     cc_parse_expression(cc, 1);
     cc_expect(cc, CC_TOK_RPAREN);
-    emit_push_eax(cc);
-    cc_expect(cc, CC_TOK_LBRACE);
-
-    while (!cc->error && cc_statement_token_type(cc) != CC_TOK_RBRACE &&
-           cc_statement_token_type(cc) != CC_TOK_EOF) {
-        if (cc_statement_token_type(cc) == CC_TOK_CASE) {
-            cc_next(cc);
-            if (next_case_patch)
-                patch_jump(cc, next_case_patch);
-
-            emit8(cc, 0x8B);
-            emit8(cc, 0x04);
-            emit8(cc, 0x24); /* mov eax, [esp] */
-            {
-                cc_token_t cval = cc_next(cc);
-                if (cval.type == CC_TOK_NUMBER || cval.type == CC_TOK_CHAR_LIT) {
-                    emit8(cc, 0x3D); /* cmp eax, imm32 */
-                    emit32(cc, (uint32_t)cval.int_value);
-                } else {
-                    cc_error(cc, "case: expected constant");
-                    break;
-                }
-            }
-            cc_expect(cc, CC_TOK_COLON);
-            next_case_patch = emit_jcc_placeholder(cc, 0x85); /* jne */
-            while (!cc->error && cc_statement_token_type(cc) != CC_TOK_CASE &&
-                   cc_statement_token_type(cc) != CC_TOK_DEFAULT &&
-                   cc_statement_token_type(cc) != CC_TOK_RBRACE &&
-                   cc_statement_token_type(cc) != CC_TOK_EOF) {
-                cc_parse_statement(cc);
-            }
-        } else if (cc_statement_token_type(cc) == CC_TOK_DEFAULT) {
-            cc_next(cc);
-            cc_expect(cc, CC_TOK_COLON);
-            if (next_case_patch)
-                patch_jump(cc, next_case_patch);
-            next_case_patch = 0;
-            had_default = 1;
-            while (!cc->error && cc_statement_token_type(cc) != CC_TOK_CASE &&
-                   cc_statement_token_type(cc) != CC_TOK_RBRACE &&
-                   cc_statement_token_type(cc) != CC_TOK_EOF) {
-                cc_parse_statement(cc);
-            }
-        } else {
-            cc_error(cc, "expected case or default");
-        }
+    if (cc->error)
+        return;
+    cc_type_t type = cc_last_expr_type;
+    if (!cc_is_integer_scalar_type(type) && !cc_is_wide_integer_type(type)) {
+        cc_error(cc, "switch selector requires an integer");
+        return;
     }
+    if (cc_is_wide_integer_type(type))
+        emit_wide_return(cc); /* place the selector in EDX:EAX */
+    else if (type != TYPE_UINT)
+        type = TYPE_INT;
 
+    int old_depth = cc->control_depth;
+    if (!cc_begin_control(cc, CC_CONTROL_SWITCH, 0))
+        return;
+    cc_switch_scope_t scope = {cc->switch_scope, NULL, 0, 0, 0, type};
+    /* The entry jump carries the selector to dispatch. The body uses no
+     * selector slot, and fallthrough can go directly to the next label. */
+    uint32_t dispatch = emit_jmp_placeholder(cc);
+    cc->switch_scope = &scope;
+    cc_parse_statement(cc);
+    cc->switch_scope = scope.parent;
     if (!cc->error) {
-        cc_expect(cc, CC_TOK_RBRACE);
-        if (next_case_patch && !had_default)
-            patch_jump(cc, next_case_patch);
-        emit_add_esp(cc, 4);
+        uint32_t leave = emit_jmp_placeholder(cc);
+        patch_jump(cc, dispatch);
+        cc_emit_switch_dispatch(cc, &scope);
+        patch_jump(cc, leave);
     }
+    if (scope.cases)
+        cc->release_scratch(scope.cases);
     cc_finish_control(cc, old_depth);
 }
 
@@ -10078,6 +10181,17 @@ static void cc_parse_statement(cc_state_t *cc) {
 
     cc->statement_depth++;
     type = cc_statement_token_type(cc);
+    while (type == CC_TOK_CASE || type == CC_TOK_DEFAULT) {
+        if (!cc_register_switch_label(cc, type)) {
+            cc->statement_depth--;
+            return;
+        }
+        type = cc_statement_token_type(cc);
+        if (type == CC_TOK_RBRACE) {
+            cc->statement_depth--;
+            return;
+        }
+    }
     switch (type) {
         case CC_TOK_IF:
             cc_consume_statement_keyword(cc);
@@ -11543,8 +11657,6 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 cc_error(cc, "break outside loop or switch");
             } else {
                 int idx = cc->control_depth - 1;
-                if (cc->control_kinds[idx] == CC_CONTROL_SWITCH)
-                    emit_add_esp(cc, 4);
                 uint32_t patch = emit_jmp_placeholder(cc);
                 if (cc->break_counts[idx] < CC_MAX_BREAKS_PER_CONTROL) {
                     cc->break_patches[idx][cc->break_counts[idx]] = patch;
@@ -11560,18 +11672,12 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
             cc_next(cc);
             {
                 int idx = cc->control_depth - 1;
-                int switch_count = 0;
-                while (idx >= 0 && cc->control_kinds[idx] != CC_CONTROL_LOOP) {
-                    if (cc->control_kinds[idx] == CC_CONTROL_SWITCH)
-                        switch_count++;
+                while (idx >= 0 && cc->control_kinds[idx] != CC_CONTROL_LOOP)
                     idx--;
-                }
                 if (idx < 0) {
                     cc_error(cc, "continue outside loop");
                 } else {
                     uint32_t target = cc->continue_targets[idx];
-                    if (switch_count > 0)
-                        emit_add_esp(cc, switch_count * 4);
                     emit8(cc, 0xE9);
                     int32_t rel = (int32_t)(target - (cc->code_pos + 4));
                     emit32(cc, (uint32_t)rel);
@@ -12651,72 +12757,9 @@ void cc_parse_program(cc_state_t *cc) {
             tok = cc_peek(cc);
         }
 
-        /* Enum definition: enum { A, B = 5, C }; */
         if (tok.type == CC_TOK_ENUM) {
-            cc_next(cc); /* consume 'enum' */
-            /* Optional enum name (ignored - we just create constants) */
-            if (cc_peek(cc).type == CC_TOK_IDENT) {
-                cc_next(cc); /* consume optional name */
-            }
-            cc_expect(cc, CC_TOK_LBRACE);
-            int32_t enum_val = 0;
-            int enum_is_unsigned = 0;
-            int enum_next_overflow = 0;
-            while (!cc->error && cc_peek(cc).type != CC_TOK_RBRACE &&
-                   cc_peek(cc).type != CC_TOK_EOF) {
-                cc_token_t name_tok = cc_next(cc);
-                if (name_tok.type != CC_TOK_IDENT) {
-                    cc_error(cc, "expected enum constant name");
-                    break;
-                }
-                /* Optional explicit value: NAME = value */
-                if (cc_match(cc, CC_TOK_EQ)) {
-                    int32_t explicit_value;
-                    if (!cc_parse_const_int_expr(cc, &explicit_value)) {
-                        cc_error(cc, "expected integer in enum");
-                        break;
-                    }
-                    enum_val = explicit_value;
-                    enum_is_unsigned = cc_last_const_int_is_unsigned;
-                    enum_next_overflow = 0;
-                } else if (enum_next_overflow) {
-                    cc_error(cc, "enum value overflow");
-                    break;
-                }
-                /* Register as global constant in data section */
-                cc_symbol_t *gsym = cc_sym_add(cc, name_tok.text, SYM_GLOBAL,
-                                               enum_is_unsigned ? TYPE_UINT : TYPE_INT);
-                if (gsym) {
-                    if (!cc_data_reserve(cc, 4))
-                        break;
-                    gsym->address = cc->data_base + cc->data_pos;
-                    gsym->is_const_int = 1;
-                    gsym->const_int_value = enum_val;
-                    gsym->const_int_is_unsigned = enum_is_unsigned;
-                    memset(cc->data + cc->data_pos, 0, 4);
-                    uint32_t v = (uint32_t)enum_val;
-                    cc->data[cc->data_pos] = (uint8_t)(v & 0xFF);
-                    cc->data[cc->data_pos + 1] = (uint8_t)((v >> 8) & 0xFF);
-                    cc->data[cc->data_pos + 2] = (uint8_t)((v >> 16) & 0xFF);
-                    cc->data[cc->data_pos + 3] = (uint8_t)((v >> 24) & 0xFF);
-                    cc->data_pos += 4;
-                }
-                if (enum_is_unsigned) {
-                    enum_val = (int32_t)((uint32_t)enum_val + 1u);
-                    enum_next_overflow = 0;
-                } else if (enum_val == 2147483647) {
-                    enum_next_overflow = 1;
-                } else {
-                    enum_val++;
-                    enum_next_overflow = 0;
-                }
-                /* Comma between values (optional before closing brace) */
-                if (cc_peek(cc).type != CC_TOK_RBRACE) {
-                    cc_expect(cc, CC_TOK_COMMA);
-                }
-            }
-            cc_expect(cc, CC_TOK_RBRACE);
-            cc_expect(cc, CC_TOK_SEMICOLON);
+            if (cc_parse_enum_definition(cc))
+                cc_expect(cc, CC_TOK_SEMICOLON);
             continue;
         }
 
@@ -13333,7 +13376,6 @@ void cc_parse_program(cc_state_t *cc) {
                         /* Handle initializer: int x = 42; int y = -1; char *s = "hi"; */
                         if (cc_match(cc, CC_TOK_EQ)) {
                             uint32_t addr_off = gsym->address - cc->data_base;
-                            cc_token_t val;
                             if (gtype == TYPE_FUNC_PTR) {
                                 if (!cc_parse_global_function_pointer_initializer(cc, gsym,
                                                                                   addr_off, 0))
@@ -13341,51 +13383,8 @@ void cc_parse_program(cc_state_t *cc) {
                                 cc_expect(cc, CC_TOK_SEMICOLON);
                                 continue;
                             }
-                            val = cc_next(cc);
-                            /* Handle negative initializer: -NUMBER */
-                            int negate = 0;
-                            if (val.type == CC_TOK_MINUS) {
-                                negate = 1;
-                                val = cc_next(cc);
-                            }
-                            if (cc_is_wide_integer_type(gtype)) {
-                                if (!cc_write_wide_initializer(cc, addr_off, gtype, &val, negate))
-                                    break;
-                            } else if (gtype == TYPE_UINT && val.type == CC_TOK_FLIT) {
-                                uint32_t v = cc_numeric_initializer_unsigned_value(val, negate);
-                                cc->data[addr_off] = (uint8_t)(v & 0xFF);
-                                cc->data[addr_off + 1] = (uint8_t)((v >> 8) & 0xFF);
-                                cc->data[addr_off + 2] = (uint8_t)((v >> 16) & 0xFF);
-                                cc->data[addr_off + 3] = (uint8_t)((v >> 24) & 0xFF);
-                            } else if ((gtype == TYPE_FLOAT || gtype == TYPE_DOUBLE) &&
-                                       (val.type == CC_TOK_NUMBER || val.type == CC_TOK_CHAR_LIT ||
-                                        val.type == CC_TOK_WIDE_NUMBER || val.type == CC_TOK_FLIT)) {
-                                if (!cc_write_scalar_fp_initializer(cc, addr_off, gtype, &val, negate))
-                                    break;
-                            } else if (val.type == CC_TOK_NUMBER || val.type == CC_TOK_CHAR_LIT) {
-                                int32_t sv = negate ? -val.int_value : val.int_value;
-                                uint32_t v = (uint32_t)sv;
-                                cc->data[addr_off] = (uint8_t)(v & 0xFF);
-                                cc->data[addr_off + 1] = (uint8_t)((v >> 8) & 0xFF);
-                                cc->data[addr_off + 2] = (uint8_t)((v >> 16) & 0xFF);
-                                cc->data[addr_off + 3] = (uint8_t)((v >> 24) & 0xFF);
-                            } else if (val.type == CC_TOK_STRING && gtype != TYPE_FLOAT &&
-                                       gtype != TYPE_DOUBLE) {
-                                /* Store string in data, save address at variable */
-                                uint32_t str_addr = cc_emit_adjacent_string_literal(cc, val);
-                                if (str_addr == 0) {
-                                    break;
-                                }
-                                /* Align data_pos to 4 */
-                                cc->data_pos = (cc->data_pos + 3u) & ~3u;
-                                cc->data[addr_off] = (uint8_t)(str_addr & 0xFF);
-                                cc->data[addr_off + 1] = (uint8_t)((str_addr >> 8) & 0xFF);
-                                cc->data[addr_off + 2] = (uint8_t)((str_addr >> 16) & 0xFF);
-                                cc->data[addr_off + 3] = (uint8_t)((str_addr >> 24) & 0xFF);
-                            } else {
-                                cc_error(cc, "unsupported global scalar initializer");
+                            if (!cc_parse_static_scalar_initializer(cc, addr_off, gtype, 1))
                                 break;
-                            }
                         }
                     }
                     cc_expect(cc, CC_TOK_SEMICOLON);
@@ -13645,66 +13644,9 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
         tok = cc_peek(cc);
     }
 
-    /* Enum definition: enum { A, B = 5, C }; */
     if (tok.type == CC_TOK_ENUM) {
-        cc_next(cc);
-        if (cc_peek(cc).type == CC_TOK_IDENT)
-            cc_next(cc);
-        cc_expect(cc, CC_TOK_LBRACE);
-        int32_t enum_val = 0;
-        int enum_is_unsigned = 0;
-        int enum_next_overflow = 0;
-        while (!cc->error && cc_peek(cc).type != CC_TOK_RBRACE && cc_peek(cc).type != CC_TOK_EOF) {
-            cc_token_t name_tok = cc_next(cc);
-            if (name_tok.type != CC_TOK_IDENT) {
-                cc_error(cc, "expected enum constant name");
-                return;
-            }
-            if (cc_match(cc, CC_TOK_EQ)) {
-                int32_t explicit_value;
-                if (!cc_parse_const_int_expr(cc, &explicit_value)) {
-                    cc_error(cc, "expected integer in enum");
-                    return;
-                }
-                enum_val = explicit_value;
-                enum_is_unsigned = cc_last_const_int_is_unsigned;
-                enum_next_overflow = 0;
-            } else if (enum_next_overflow) {
-                cc_error(cc, "enum value overflow");
-                return;
-            }
-            cc_symbol_t *gsym =
-                cc_sym_add(cc, name_tok.text, SYM_GLOBAL, enum_is_unsigned ? TYPE_UINT : TYPE_INT);
-            if (gsym) {
-                if (!cc_data_reserve(cc, 4))
-                    return;
-                gsym->address = cc->data_base + cc->data_pos;
-                gsym->is_const_int = 1;
-                gsym->const_int_value = enum_val;
-                gsym->const_int_is_unsigned = enum_is_unsigned;
-                memset(cc->data + cc->data_pos, 0, 4);
-                uint32_t v = (uint32_t)enum_val;
-                cc->data[cc->data_pos] = (uint8_t)(v & 0xFF);
-                cc->data[cc->data_pos + 1] = (uint8_t)((v >> 8) & 0xFF);
-                cc->data[cc->data_pos + 2] = (uint8_t)((v >> 16) & 0xFF);
-                cc->data[cc->data_pos + 3] = (uint8_t)((v >> 24) & 0xFF);
-                cc->data_pos += 4;
-            }
-            if (enum_is_unsigned) {
-                enum_val = (int32_t)((uint32_t)enum_val + 1u);
-                enum_next_overflow = 0;
-            } else if (enum_val == 2147483647) {
-                enum_next_overflow = 1;
-            } else {
-                enum_val++;
-                enum_next_overflow = 0;
-            }
-            if (cc_peek(cc).type != CC_TOK_RBRACE)
-                cc_expect(cc, CC_TOK_COMMA);
-        }
-        cc_expect(cc, CC_TOK_RBRACE);
-        if (cc_peek(cc).type == CC_TOK_SEMICOLON)
-            cc_next(cc);
+        if (cc_parse_enum_definition(cc))
+            (void)cc_match(cc, CC_TOK_SEMICOLON);
         return;
     }
 
@@ -14029,7 +13971,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                 memset(cc->data + cc->data_pos, 0, (size_t)total_bytes);
                 cc->data_pos += (uint32_t)total_bytes;
             }
-            if (cc_is_integer_scalar_type(gtype) &&
+            if ((cc_is_integer_scalar_type(gtype) || cc_is_wide_integer_type(gtype)) &&
                 !cc_parse_integer_array_initializer(cc, gsym, gtype))
                 return;
             cc_expect(cc, CC_TOK_SEMICOLON);
@@ -14085,7 +14027,6 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
 
                 if (cc_match(cc, CC_TOK_EQ)) {
                     uint32_t addr_off = gsym->address - cc->data_base;
-                    cc_token_t val;
                     if (gtype == TYPE_FUNC_PTR) {
                         if (!cc_parse_global_function_pointer_initializer(cc, gsym, addr_off, 0))
                             return;
@@ -14093,47 +14034,8 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                             cc_next(cc);
                         return;
                     }
-                    val = cc_next(cc);
-                    int negate = 0;
-                    if (val.type == CC_TOK_MINUS) {
-                        negate = 1;
-                        val = cc_next(cc);
-                    }
-                    if (cc_is_wide_integer_type(gtype)) {
-                        if (!cc_write_wide_initializer(cc, addr_off, gtype, &val, negate))
-                            return;
-                    } else if (gtype == TYPE_UINT && val.type == CC_TOK_FLIT) {
-                        uint32_t v = cc_numeric_initializer_unsigned_value(val, negate);
-                        cc->data[addr_off] = (uint8_t)(v & 0xFF);
-                        cc->data[addr_off + 1] = (uint8_t)((v >> 8) & 0xFF);
-                        cc->data[addr_off + 2] = (uint8_t)((v >> 16) & 0xFF);
-                        cc->data[addr_off + 3] = (uint8_t)((v >> 24) & 0xFF);
-                    } else if ((gtype == TYPE_FLOAT || gtype == TYPE_DOUBLE) &&
-                               (val.type == CC_TOK_NUMBER || val.type == CC_TOK_CHAR_LIT ||
-                                val.type == CC_TOK_WIDE_NUMBER || val.type == CC_TOK_FLIT)) {
-                        if (!cc_write_scalar_fp_initializer(cc, addr_off, gtype, &val, negate))
-                            return;
-                    } else if (val.type == CC_TOK_NUMBER || val.type == CC_TOK_CHAR_LIT) {
-                        int32_t sv = negate ? -val.int_value : val.int_value;
-                        uint32_t v = (uint32_t)sv;
-                        cc->data[addr_off] = (uint8_t)(v & 0xFF);
-                        cc->data[addr_off + 1] = (uint8_t)((v >> 8) & 0xFF);
-                        cc->data[addr_off + 2] = (uint8_t)((v >> 16) & 0xFF);
-                        cc->data[addr_off + 3] = (uint8_t)((v >> 24) & 0xFF);
-                    } else if (val.type == CC_TOK_STRING && gtype != TYPE_FLOAT &&
-                               gtype != TYPE_DOUBLE) {
-                        uint32_t str_addr = cc_emit_adjacent_string_literal(cc, val);
-                        if (str_addr == 0)
-                            return;
-                        cc->data_pos = (cc->data_pos + 3u) & ~3u;
-                        cc->data[addr_off] = (uint8_t)(str_addr & 0xFF);
-                        cc->data[addr_off + 1] = (uint8_t)((str_addr >> 8) & 0xFF);
-                        cc->data[addr_off + 2] = (uint8_t)((str_addr >> 16) & 0xFF);
-                        cc->data[addr_off + 3] = (uint8_t)((str_addr >> 24) & 0xFF);
-                    } else {
-                        cc_error(cc, "unsupported global scalar initializer");
+                    if (!cc_parse_static_scalar_initializer(cc, addr_off, gtype, 0))
                         return;
-                    }
                 }
             }
             if (cc_peek(cc).type == CC_TOK_SEMICOLON)

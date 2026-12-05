@@ -710,6 +710,147 @@ class Integers1Cases:
                 )
                 self.assertIn(diagnostic, result.stderr)
 
+    def test_wide_constant_array_bounds_reduce_before_object_size_checks(self):
+        source = """
+            int values[0x100000001ULL - 0x100000000ULL];
+            typedef int Row[(0x1ffffffffULL - 0xffffffffu) / (1ULL << 31)];
+
+            int main() {
+                Row row;
+                int matrix[(-4294967296LL + 0xffffffffu) + 3][~0ULL >> 63];
+                int cast_bound[(U32)0x100000003ULL];
+                if (sizeof(values) != 4 || sizeof(row) != 8 || sizeof(matrix) != 8)
+                    return 1;
+                return sizeof(cast_bound) != 12;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_switch_compares_both_words_and_preserves_fallthrough(self):
+        source = """
+            int calls;
+            U64 select(U64 value) { calls++; return value; }
+
+            int dispatch(U64 value) {
+                int score = 0;
+                switch (select(value)) {
+                    default: score += 1;
+                    case 1: score += 2; break;
+                    case (1ULL << 32) + 1:
+                    case 0x200000001ULL: score += 4;
+                    case -1: score += 8; break;
+                    if (0) {
+                        case 0x300000001ULL:
+                        case 6: case 7: case 8: case 9: score += 16;
+                    }
+                }
+                return score;
+            }
+
+            int main() {
+                if (dispatch(1) != 2 || dispatch(0) != 3) return 1;
+                if (dispatch(0x100000001ULL) != 12) return 2;
+                if (dispatch(0x200000001ULL) != 12) return 3;
+                if (dispatch(0xffffffffffffffffULL) != 8) return 4;
+                if (dispatch(0x300000001ULL) != 16 || calls != 6) return 5;
+
+                int count = 0;
+                for (int i = 0; i < 5000; i++) {
+                    switch (-4294967297LL) {
+                        case -4294967297LL:
+                            switch (0x200000001ULL) {
+                                case 0x200000001ULL: count++; continue;
+                            }
+                        default: return 6;
+                    }
+                }
+                return count != 5000;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_constant_initializers_preserve_types_and_target_bytes(self):
+        source = """
+            enum Numbers { Base = 1ULL << 32, Next, Signed = -4294967297LL };
+            U64 values[3] = { Next, 1 ? Base + 2 : 1ULL / 0 };
+            I64 scaled = Signed * 2;
+            float rounded = Base + 3;
+            double exact = Signed - 2;
+
+            int main() {
+                static U64 persistent[2] = { (Base | 0xa0u), Next * 2 };
+                if (sizeof(Next) != 8 || Next != 0x100000001ULL) return 1;
+                if (values[0] != Next || values[1] != 0x100000002ULL || values[2] != 0) return 2;
+                if (scaled != -8589934594LL || rounded != 4294967296.0f || exact != -4294967299.0)
+                    return 3;
+                if (persistent[0] != 0x1000000a0ULL || persistent[1] != 0x200000002ULL) return 4;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_repl_retains_wide_enumerators_and_array_values_across_units(self):
+        result = self._compile_repl_and_run((
+            "enum Large { High = 0x8000000000000000ULL, Following };",
+            "typedef U64 Row[2];",
+            "Row values = { Following, High + 7 };",
+            "U64 computed = (High >> 63) && 1 ? Following - High : 0;",
+            """int main() {
+                return values[0] != 0x8000000000000001ULL ||
+                       values[1] != 0x8000000000000007ULL || computed != 1ULL;
+            }""",
+        ))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_constants_reject_overflow_and_invalid_switch_labels(self):
+        failures = (
+            ("int a[0x100000001ULL];", "does not fit a word"),
+            ("I64 x = 9223372036854775807LL + 1;", "overflow"),
+            ("I64 x = (-9223372036854775807LL-1) / -1;", "overflow"),
+            ("I64 x = (-9223372036854775807LL-1) * -2;", "overflow"),
+            ("U64 x = 1ULL << 64;", "shift count is out of range"),
+            ("U64 x = 1ULL >> -1;", "shift count is out of range"),
+            ("U64 x = (int *)1;", "cast requires an integer type"),
+            ("U64 x[1] = {1ULL % 0};", "division by zero"),
+            ("enum E { Max = 9223372036854775807LL, Overflow };", "enum value overflow"),
+            ("int f(U32 x) { switch (x) { case 1: case 0x100000001ULL: return 1; }}",
+             "duplicate switch case value"),
+            ("int f(U64 x) { switch (x) { case -1: case ~0ULL: return 1; }}",
+             "duplicate switch case value"),
+            ("int f(U64 x) { switch (x) { default: default: return 1; }}",
+             "duplicate default label"),
+            ("int f(double value) { switch (value) { case 0: return 1; }}",
+             "selector requires an integer"),
+        )
+        for source, diagnostic in failures:
+            for aot in (False, True):
+                with self.subTest(source=source, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    root = Path(temporary)
+                    result, code, data = self._compile(root, source, aot=aot)
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn(diagnostic, result.stderr)
+                    self.assertFalse(code.exists())
+                    self.assertFalse(data.exists())
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            result, _, _ = self._compile_after_failure(
+                root, failures[-2][0],
+                "int main() { switch (1ULL << 32) { case 0x100000000ULL: return 0; } return 1; }",
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            runtime = self._run_i386(root, int(result.stdout.strip()))
+            self.assertEqual(runtime.returncode, 0, runtime.stdout + runtime.stderr)
+
     def test_uint32_maximum_integer_literals_remain_available(self):
         with tempfile.TemporaryDirectory(
             prefix="private-cupidc-uint32-literal-edge-",

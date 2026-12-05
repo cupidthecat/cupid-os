@@ -29,6 +29,7 @@ JIT_EXTENSION_RESULTS = (
     ("/bin/feature8_reg_noreg.cc", r"\[print_int\] num=42 "),
     FLOAT_RESULT,
     ("/bin/feature13_double.cc", r"^PASS feature13_double\r?$"),
+    ("/bin/feature25.cc", r"^\[feature25\] PASS .*\r?$"),
     *SHARED_EXTENSION_RESULTS,
 )
 # The full double demo calls repl_eval, which needs the arena held by an external CupidC ELF.

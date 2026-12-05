@@ -6,6 +6,8 @@
 
 extern int unused_extern_var;
 static float wide_float_initializer = 0x8000008000000001ULL;
+enum WideFixture { WideBase = 1ULL << 32, WideNext };
+static U64 wide_table[WideNext - WideBase + 1] = { WideBase, WideNext };
 
 inline int square_inline(int x) {
     return x * x;
@@ -15,6 +17,20 @@ register int __attribute__((unused)) maybe_reg;
 
 U64 add_wide(U64 value, int increment) {
     return value + increment;
+}
+
+int check_wide_switch(U64 value) {
+    int score = 0;
+    switch (value) {
+        case 1:
+            score += 1;
+            break;
+        case WideBase + 1:
+            score += 2;
+        default:
+            score += 4;
+    }
+    return score;
 }
 
 class WideCounter {
@@ -84,7 +100,8 @@ again:
         signed_remainder == -1 && (negative >> 32) == -2LL && total == 91 && loop == 3 &&
         *(U32 *)&wide_float == 0x5f000001u && *(U32 *)&wide_float_initializer == 0x5f000001u &&
         from_double == -4294967295LL && converted == 12884901891.0 &&
-        upper == 0xfffffffffffff800ULL) {
+        upper == 0xfffffffffffff800ULL && wide_table[0] == 0x100000000ULL &&
+        check_wide_switch(wide_table[1]) == 6 && check_wide_switch(1) == 1) {
         serial_printf("PASS feature24_widetypes\n");
         println("PASS feature24_widetypes");
     } else {

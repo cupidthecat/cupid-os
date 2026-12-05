@@ -77,6 +77,10 @@ Both shell modes use eight bytes for `long long`, `I64` and `U64`.
 The wide-integer demo checks storage, division, updates, calls and
 conversions to and from `float` and `double` in both modes.
 [Wide floating conversions](../adr/0529-convert-wide-shell-integers-and-floating-values.md)
+Integer constant expressions keep both words through array bounds,
+enumerators, static initializers and switch labels. The guest corpus
+also runs the nested switch and loop demo.
+[Wide constants and switch dispatch](../adr/0530-keep-wide-constants-in-shell-cupidc.md)
 Standalone and hosted CupidC pass supported C structs and unions through
 fixed and variadic i386 calls. GNU mode can read them with `va_arg`.
 [Record arguments and `va_arg`](../adr/0526-pass-records-through-i386-variadics.md)

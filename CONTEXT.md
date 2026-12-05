@@ -584,7 +584,10 @@ An explicit non-atomic cast from `double` to `unsigned long long`. Linear IR kee
 _Avoid_: implicit assignment, float input, signed wide or enum output, host floating conversion
 
 **Private compiler control frame**:
-A tagged loop or switch entry used by the in-kernel CupidC emitter. `break` selects the nearest control frame. `continue` selects the nearest loop and removes the saved selector for each switch crossed on the way. The parser accepts 128 active control frames and fails before entering a 129th.
+A tagged loop or switch entry used by the in-kernel CupidC emitter.
+`break` selects the nearest control frame. `continue` selects the nearest
+loop. Switch dispatch keeps its selector in registers until it branches
+to a label. The parser accepts at most 128 active control frames.
 _Avoid_: loop-only depth stack, silent capacity exhaustion
 
 **Private compiler statement depth**:
@@ -773,6 +776,13 @@ A postfix update preserves all eight bytes of the old value. Conversion
 to floating point rounds at the declared width. Floating input truncates
 toward zero when converted back to an integer.
 _Avoid_: private unsigned word, hosted Linear IR snapshot
+
+**Private integer constant expression**:
+An expression that the shell compiler evaluates while parsing a bound,
+enumerator, initializer or case label. It keeps a typed 32- or 64-bit
+payload until the consumer converts it to its target type. Invalid signed
+operations get a diagnostic. Unsigned operations wrap at their width.
+_Avoid_: runtime integer expression
 
 **Private constant integer array initializer**:
 A flat constant list interpreted using a private CupidC array's declared

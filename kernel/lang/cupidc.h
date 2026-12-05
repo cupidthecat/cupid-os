@@ -288,11 +288,10 @@ typedef struct {
   int array_dim2;
   /* Compile-time integer constant value. Set for enum entries so they
    * can be used in array-size const-expressions and other contexts that
-   * need a literal int. is_const_int=0 means "not a compile-time
-   * constant" - fall back to a runtime load.*/
+   * need a constant integer. The symbol type supplies width and signedness. */
   int     is_const_int;
-  int32_t const_int_value;
-  int     const_int_is_unsigned;
+  uint32_t const_int_low;
+  uint32_t const_int_high;
 } cc_symbol_t;
 
 typedef struct {
@@ -391,6 +390,10 @@ typedef struct {
   uint32_t continue_targets[CC_MAX_CONTROL_DEPTH];
   int control_depth;
   int statement_depth;
+  struct cc_switch_scope *switch_scope;
+  /* Temporary parser storage uses the calling compiler's allocator. */
+  void *(*allocate_scratch)(size_t bytes);
+  void (*release_scratch)(void *pointer);
 
   /* Error state */
   int error;

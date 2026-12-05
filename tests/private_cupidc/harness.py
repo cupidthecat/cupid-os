@@ -715,6 +715,8 @@ class PrivateCupidCHarness(unittest.TestCase):
                   cc->data_base =
                       jit_mode ? CC_JIT_DATA_BASE : CC_AOT_DATA_BASE;
                   cc->jit_mode = jit_mode;
+                  cc->allocate_scratch = malloc;
+                  cc->release_scratch = free;
                   cc_sym_init(cc);
                   bind_feature13_kernels(cc);
                   if (!cc->error && include_record_callback_binding &&

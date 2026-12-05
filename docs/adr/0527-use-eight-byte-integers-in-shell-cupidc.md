@@ -20,8 +20,8 @@ widen only the selected arm. A right shift takes signedness from its left
 operand, and an unsigned word widens to a signed wide value without
 sign-extension.
 
-The private evaluator for array bounds and enumerators still expects a
-word-sized constant.
+[ADR 0530](0530-keep-wide-constants-in-shell-cupidc.md) extends constant
+evaluation to both widths.
 [ADR 0528](0528-divide-and-update-wide-integers-in-shell-cupidc.md) adds
 division and updates. [ADR 0529](0529-convert-wide-shell-integers-and-floating-values.md)
 adds floating conversions.

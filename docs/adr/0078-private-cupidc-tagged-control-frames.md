@@ -3,6 +3,9 @@
 - Status: Accepted
 - Date: 2026-07-22
 
+[ADR 0530](0530-keep-wide-constants-in-shell-cupidc.md) keeps the tagged
+control frames and supersedes the saved-selector cleanup below.
+
 ## Context
 
 The private in-kernel CupidC compiler used one depth stack for loops and switches. A switch occupied the top entry but had no continuation target. As a result, `continue` inside a switch nested in a loop could jump to an unset or unrelated address instead of the nearest loop target.

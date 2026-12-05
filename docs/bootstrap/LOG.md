@@ -1,5 +1,48 @@
 # Bootstrapping log
 
+## 2026-12-05 — Keep wide constants in shell CupidC
+
+The first JIT and AOT probes failed on an array bound calculated from
+wide operands, a high-word enum value and two cases with the same low
+word. CupidC now keeps each constant's width and signedness until it
+converts the value for its consumer. Switch dispatch reads both words
+of a wide selector. The body follows source order and holds no selector
+on the runtime stack.
+[ADR 0530](../adr/0530-keep-wide-constants-in-shell-cupidc.md)
+
+New probes cover enum progression, short-circuit conditions, constant
+lists, repeated fallthrough and continue through nested switches. Both
+modes reject signed overflow, bad shifts or casts, oversized bounds,
+invalid selectors and duplicate labels before publishing a result.
+Windows and WSL each passed 454 private compiler and guest-plan tests.
+Both hosts also passed the 441 private compiler discovery tests and
+111 frontend and kernel compile tests. The active-source audit passed.
+
+The first checked build rejected a direct heap header dependency.
+Allocating through the compiler caller keeps the parser in its checked
+include profile. Windows and WSL emitted identical 309,484-byte
+`cupidc.o` and 543,424-byte `cupidc_parse.o` files. The parser SHA-256 is
+`57bb6340bd430051b310496b1ce46678e52c586a3ecae6e01c12d5df5629abe8`.
+
+CupidLD linked both kernels and CupidDis checked the production objects.
+The 9,587,544-byte raw kernel has SHA-256
+`fd4b5084268f80b4c1b5ad2324ff77b0d02f9c8788beb1c03bc3cf08a1ec3648`.
+The refreshed work disk matched all 1,457 checkout files and the pinned
+Freedoom WAD. It booted with four CPUs and ran the demo directly from
+`/home/project/bin/feature24_widetypes.cc`. Its SHA-256 is
+`a6a49dbe0d676e5931a99bb6b11589174964c6e0de4e47f0396be551def103a9`.
+Freedoom completed all 7,117 demo ticks on a copy and returned to
+Terminal. AC97 produced stereo audio at 44,100 Hz.
+
+The normal WSL Make run verified all sixteen exact artifact sizes
+with `CC`, `AS`, `LD`, `NM`, `OBJCOPY`, `NASM` and `PYTHON` set to `false`.
+
+The four-CPU corpus verified 107 saved programs, the Notepad fragment
+and 24 Browser fragments. Eleven JIT demos and five saved ELF demos
+ran. The wide demo passed in both modes. Feature 25 passed the
+loop, stack and nesting-limit checks, and both move checks preserved
+the file contents.
+
 ## 2026-12-05 — Refresh the build audit and private emitter tests
 
 The audit fixtures now include the Doom raster assembly object in the

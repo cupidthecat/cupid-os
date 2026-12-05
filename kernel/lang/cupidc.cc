@@ -3537,6 +3537,10 @@ static char *cc_preprocess_source(const char *path, int jit_mode) {
 
 /* Compiler State Initialization */
 
+static void *cc_allocate_scratch(size_t bytes) {
+    return kmalloc(bytes);
+}
+
 static int cc_init_state(cc_state_t *cc, int jit_mode) {
     memset(cc, 0, sizeof(*cc));
 
@@ -3546,6 +3550,8 @@ static int cc_init_state(cc_state_t *cc, int jit_mode) {
     cc->patch_count = 0;
     cc->control_depth = 0;
     cc->statement_depth = 0;
+    cc->allocate_scratch = cc_allocate_scratch;
+    cc->release_scratch = kfree;
     cc->local_offset = 0;
 
     /* Allocate code and data buffers */

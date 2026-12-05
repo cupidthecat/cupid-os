@@ -870,7 +870,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (35, 10),
-                "c.expression.sizeof": (6893, 228),
+                "c.expression.sizeof": (6895, 228),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
