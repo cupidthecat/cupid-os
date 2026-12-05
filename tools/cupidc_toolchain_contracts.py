@@ -1133,27 +1133,45 @@ def _build_manifest_author(
     source_root: Path,
     stage_four: Path,
     output: Path,
+    *,
+    stage_worker: Path | None = None,
+    source_bundle: tuple[Path, str] | None = None,
 ) -> Path:
     output.mkdir()
     runner = ToolRunner(source_root)
-    contract_object = output / "toolchain-manifest-author.o"
-    _compile_source(
-        runner,
-        stage_four / "cupidc.elf",
-        source_root,
-        MANIFEST_AUTHOR_SOURCE,
-        contract_object,
-        "stage four CupidC for the Toolchain manifest author",
-        ORDINARY_COMPILE_TIMEOUT,
-    )
-
-    parser_object = output / "toolchain-manifest-parser.o"
-    _compile_source(
-        runner, stage_four / "cupidc.elf", source_root,
-        "toolchain/contract_parse_internal.cc", parser_object,
-        "stage four CupidC for the shared manifest parser", ORDINARY_COMPILE_TIMEOUT,
-    )
     windows = _is_windows_host()
+    if stage_worker is not None:
+        if source_bundle is None:
+            raise ContractError("CupidBuild requires the frozen SDK bundle for the manifest author")
+        workspace = source_root.parent
+        bundle, digest = source_bundle
+        _run_clean(
+            runner, stage_worker,
+            ("prepare-author", workspace, bundle.relative_to(workspace).as_posix(), digest,
+             "pe32" if windows else "elf32"),
+            "CupidBuild for the SDK manifest author", ORDINARY_COMPILE_TIMEOUT + 420,
+        )
+        if not windows:
+            executable = output / "toolchain-manifest-author.elf"
+            _validate_static_i386_elf(executable, TARGET_ENTRY)
+            return executable
+        contract_object = output / "manifest-author-contract.o"
+        parser_object = stage_four / "contract_parse_internal.o"
+        _validate_i386_relocatable(contract_object)
+        _validate_i386_relocatable(parser_object)
+    else:
+        contract_object = output / "toolchain-manifest-author.o"
+        _compile_source(
+            runner, stage_four / "cupidc.elf", source_root, MANIFEST_AUTHOR_SOURCE,
+            contract_object, "stage four CupidC for the Toolchain manifest author",
+            ORDINARY_COMPILE_TIMEOUT,
+        )
+        parser_object = output / "toolchain-manifest-parser.o"
+        _compile_source(
+            runner, stage_four / "cupidc.elf", source_root,
+            "toolchain/contract_parse_internal.cc", parser_object,
+            "stage four CupidC for the shared manifest parser", ORDINARY_COMPILE_TIMEOUT,
+        )
     if windows:
         runtime_object = output / "toolchain-manifest-author-runtime.o"
         _compile_source(
@@ -1667,6 +1685,7 @@ def _checked_manifest_author_bytes(
     stage_three_executables: dict[str, Path],
     stage_four_executables: dict[str, Path],
     *, stage_worker: Path | None = None,
+    source_bundle: tuple[Path, str] | None = None,
 ) -> bytes:
     try:
         seed = freeze_seed_inputs(
@@ -1771,6 +1790,8 @@ def _checked_manifest_author_bytes(
         source_root,
         bootstrap_stage_four,
         source_root / "manifest-author-build",
+        stage_worker=stage_worker,
+        source_bundle=source_bundle,
     )
     try:
         require_live_seed_inputs(seed)
@@ -2551,6 +2572,7 @@ def build_contracts(
 
         private_root = workspace / "source"
         worker = None
+        bundle = None
         _freeze_contract_inputs(
             root,
             private_root,
@@ -2657,6 +2679,7 @@ def build_contracts(
             stage_three_executables,
             stage_four_executables,
             stage_worker=worker,
+            source_bundle=bundle,
         )
         object_digests = _compare_stage_files(
             stage_three_objects,

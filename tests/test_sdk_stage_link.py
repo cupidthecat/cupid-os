@@ -20,7 +20,7 @@ from tools.bootstrap_toolchain import (
 )
 from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES, ContractError,
-    KERNEL_LANG_SOURCES, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY, TOOL_PUBLIC_NAMES,
+    KERNEL_LANG_SOURCES, MANIFEST_AUTHOR_SOURCE, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY, TOOL_PUBLIC_NAMES,
     _append_author_pairs, _build_sdk_source_bundle, _capture_stage_pairs,
     _snapshot_contract_inputs, _stage_sdk_author_request, _write_contract_bundle,
 )
@@ -665,6 +665,64 @@ class SdkStageBuildTests(unittest.TestCase):
         self.runner = ToolRunner(self.root)
         for name in (*sorted(DEPENDENCY_OBJECTS), "cupidc.elf", "cupidld.elf"):
             shutil.copyfile(Path(BOOTSTRAP_STAGE) / name, self.stage / name)
+
+    def prepare_author(self):
+        stage = self.root / "bootstrap/stage-four"
+        shutil.copytree(self.stage, stage)
+        parser = "contract_parse_internal.o"
+        shutil.copyfile(Path(BOOTSTRAP_STAGE) / parser, stage / parser)
+        output = self.root / "source/manifest-author-build"
+        output.mkdir(parents=True)
+        source = self.root / MANIFEST_AUTHOR_SOURCE
+        source.parent.mkdir(parents=True)
+        source.write_text(
+            "int cupid_contract_hex_value(unsigned char value);\n"
+            "int main(void) { return cupid_contract_hex_value('a') + 32; }\n",
+            encoding="ascii",
+        )
+        bundle, digest = _write_contract_bundle(
+            self.root, self.root / "author.cupsrc", _snapshot_contract_inputs(self.root, (source,)),
+        )
+        return stage, output, bundle.name, digest
+
+    def run_author_preparation(self, bundle, digest, target):
+        return self.runner.run(
+            self.worker, ("prepare-author", self.root, bundle, digest, target), 90,
+        )
+
+    def test_author_preparation_leaves_the_windows_object_and_links_the_linux_image(self):
+        _, output, bundle, digest = self.prepare_author()
+        object_path = output / "manifest-author-contract.o"
+        elf_path = output / "toolchain-manifest-author.elf"
+        result = self.run_author_preparation(bundle, digest, "pe32")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual(list(output.iterdir()), [object_path])
+        _validate_i386_relocatable(object_path)
+        expected = object_path.read_bytes(), object_path.stat().st_mtime_ns
+        result = self.run_author_preparation(bundle, digest, "elf32")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual((object_path.read_bytes(), object_path.stat().st_mtime_ns), expected)
+        _validate_static_i386_elf(elf_path, TARGET_ENTRY)
+        self.assertEqual(self.runner.run(elf_path, (), 60).returncode, 42)
+
+    def test_author_preparation_rejects_a_changed_bundle_and_missing_stage_parser(self):
+        stage, output, bundle, digest = self.prepare_author()
+        result = self.run_author_preparation(bundle, "0" * 64, "elf32")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("frozen source bundle digest changed", result.stderr)
+        self.assertEqual(list(output.iterdir()), [])
+        parser = stage / "contract_parse_internal.o"
+        contents = parser.read_bytes()
+        parser.unlink()
+        result = self.run_author_preparation(bundle, digest, "elf32")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("cannot freeze bootstrap/stage-four/contract_parse_internal.o", result.stderr)
+        elf_path = output / "toolchain-manifest-author.elf"
+        self.assertFalse(elf_path.exists())
+        parser.write_bytes(contents)
+        result = self.run_author_preparation(bundle, digest, "elf32")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual(self.runner.run(elf_path, (), 60).returncode, 42)
 
     def make_bundle(self, *, omit=None, runtime_source=None):
         shared = "kernel/lang/as_elf.cc"

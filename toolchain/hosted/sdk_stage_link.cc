@@ -965,6 +965,21 @@ static int sdk_stage_publication(const char *root) {
 }
 
 #if defined(CUPID_SDK_STAGE_I386)
+static int sdk_prepare_manifest_author(const char *root, const char *bundle, const char *digest,
+                                       int link_elf) {
+    static const char stage[] = "bootstrap/stage-four";
+    static const char output[] = "source/manifest-author-build";
+    static const sdk_contract_compile_t compile = {
+        "manifest-author", "/toolchain/tests/toolchain_manifest_contract.cc", NULL, 900000u, 0,
+    };
+    static const sdk_contract_link_t link = {
+        "manifest-author", "toolchain-manifest-author.elf",
+        {"contract_parse_internal.o", "ctool_host.o", "ctool.o"},
+    };
+    return sdk_compile_contract(root, stage, output, bundle, digest, &compile) &&
+           (!link_elf || sdk_link_contract(root, stage, output, &link));
+}
+
 typedef struct {
     const char *root;
     const char *stage;
@@ -1064,6 +1079,14 @@ int main(int argc, char **argv) {
     if (argc == 7 && strcmp(argv[1], "generation") == 0) {
         return cupidbuild_build_sdk_generation(argv[2], argv[3], argv[4], argv[5], argv[6]) ? 0 : 1;
     }
+    if (argc == 6 && strcmp(argv[1], "prepare-author") == 0) {
+        int link_elf = strcmp(argv[5], "elf32") == 0;
+        if (!sdk_relative_path_valid(argv[3]) || (!link_elf && strcmp(argv[5], "pe32") != 0)) {
+            fprintf(stderr, "SDK manifest author: invalid bundle path or target\n");
+            return 2;
+        }
+        return sdk_prepare_manifest_author(argv[2], argv[3], argv[4], link_elf) ? 0 : 1;
+    }
     if (argc == 6 && strcmp(argv[1], "build-cohort") == 0) {
         unsigned int workers = sdk_worker_count(argv[5]);
         if (!sdk_relative_path_valid(argv[3]) || workers == 0u) {
@@ -1116,7 +1139,8 @@ int main(int argc, char **argv) {
     if (argc != 5) {
 #if defined(CUPID_SDK_STAGE_I386)
         fprintf(stderr, "usage: sdk-stage-link build-cohort ROOT BUNDLE SHA256 WORKERS\n"
-                        "       sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n");
+                        "       sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n"
+                        "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 elf32|pe32\n");
 #endif
         fprintf(stderr, "usage: sdk-stage-link ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY ROLE\n"
                         "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n"

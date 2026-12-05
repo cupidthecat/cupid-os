@@ -1106,8 +1106,10 @@ class CupidCContractPublicationCases:
                 stage_three_executables: dict[str, Path],
                 stage_four_executables: dict[str, Path],
                 *, stage_worker: Path | None = None,
+                source_bundle: tuple[Path, str] | None = None,
             ) -> bytes:
                 self.assertIsNone(stage_worker)
+                self.assertIsNone(source_bundle)
                 del (
                     source_root,
                     bootstrap_stage_three,

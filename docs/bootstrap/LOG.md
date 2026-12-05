@@ -1,5 +1,33 @@
 # Bootstrapping log
 
+## 2026-12-05 — Build the SDK manifest author from the frozen bundle
+
+CupidBuild now compiles the author from the captured SDK sources. Linux
+reuses the stage-four startup and parser objects. The Windows PE build
+also reuses the parser and runs the result natively. Both author images
+matched their previous bytes and produced the same manifest from the
+retained 85 stage pairs. A changed bundle or missing parser stopped
+preparation, and restoring the parser let it finish.
+[ADR 0518](../adr/0518-build-the-sdk-manifest-author-in-cupidbuild.md)
+
+One Windows replay took 17.8 seconds for the new preparation and 6.2
+seconds for the previous path. The new path does its compile under
+CupidBuild's file and process guards. Python still starts the author
+and independently compares the result.
+
+The 100 SDK and release tests and eight WSL worker tests passed. The
+two new worker tests also passed on Windows. All 1,457 checkout files
+matched readback from the refreshed work disk. A four-CPU guest compiled
+`/home/project/bin/ls.cc` to a 1,127-byte ELF. The work disk has SHA-256
+`0385ceee54473403781c9e9067cab640c481365ddc11671423010279db8e770f`.
+
+The preceding cold WSL build finished in 37 minutes with six workers.
+CupidBuild verified all 22 installed SDK artifacts, 126 inputs and 141
+bootstrap source files. The cold and retained builds matched all object
+and executable comparisons. Their manifests differ in three Windows-only
+bootstrap source entries. The cold WSL manifest has SHA-256
+`026ad235cc979cc9312d450f91830310953305a863c580a617a8d63009dedb43`.
+
 ## 2026-12-05 — Check compact immediate pushes against cdecl
 
 A compiler trial used the short x86 push for sign-extended byte
