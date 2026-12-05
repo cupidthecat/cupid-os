@@ -22,7 +22,19 @@ the report intact on disk.
 
 Source ISO readback matched 68 files and seven directories. The 384 MiB
 work disk matched its 1,457 source inventory files, including the
-manifest. The build audit and 46 project and inventory tests passed.
+manifest. On Windows, a four-CPU QEMU guest booted the exported disk and
+compiled `/home/project/bin/ls.cc`. The image kept SHA-256
+`35e9f104eb1ba1c6f6a3d45d9b30c360a48ecd51cace63434a7501aad7e99c6b`.
+The build audit and 46 project and inventory tests passed.
+
+Cold Windows and WSL OS builds matched all 436 production objects, the
+bootloader, both kernel links, the raw kernel and the 200 MiB disk. The
+disk's SHA-256 is
+`655d1e9142321d23e0577bace02dc8890ff3b79bbbb0cabc78c3159ae027767b`.
+Both hosts passed all 16 exact artifact checks. The three user executables
+and their objects matched as well. The first WSL user ABI check caught
+a changing source observation during the image build. It passed after
+the build finished.
 
 ## 2026-12-05 — Stage the hosted SDK in CupidBuild
 
