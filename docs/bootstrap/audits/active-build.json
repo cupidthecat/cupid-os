@@ -46742,7 +46742,7 @@
             },
             {
               "directive": "if",
-              "line": 367,
+              "line": 587,
               "path": "toolchain/hosted/sdk_stage_link.cc",
               "text": "#if !defined(_WIN32)"
             }
@@ -48533,19 +48533,19 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 747,
+              "line": 967,
               "path": "toolchain/hosted/sdk_stage_link.cc",
               "text": "#if defined(CUPID_SDK_STAGE_I386)"
             },
             {
               "directive": "if",
-              "line": 843,
+              "line": 1063,
               "path": "toolchain/hosted/sdk_stage_link.cc",
               "text": "#if defined(CUPID_SDK_STAGE_I386)"
             },
             {
               "directive": "if",
-              "line": 894,
+              "line": 1117,
               "path": "toolchain/hosted/sdk_stage_link.cc",
               "text": "#if defined(CUPID_SDK_STAGE_I386)"
             }
@@ -50268,25 +50268,25 @@
             },
             {
               "directive": "if",
-              "line": 133,
+              "line": 138,
               "path": "toolchain/hosted/sdk_stage_link.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 478,
+              "line": 698,
               "path": "toolchain/hosted/sdk_stage_link.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 570,
+              "line": 790,
               "path": "toolchain/hosted/sdk_stage_link.cc",
               "text": "#if defined(_WIN32)"
             },
             {
               "directive": "if",
-              "line": 877,
+              "line": 1100,
               "path": "toolchain/hosted/sdk_stage_link.cc",
               "text": "#if defined(_WIN32)"
             },
@@ -51993,6 +51993,7 @@
         "cupidasm",
         "cupidld"
       ],
+      "sdk_author_request_owner": "CupidBuild",
       "sdk_contract_generation_owner": "CupidBuild",
       "sdk_publication_staging_owner": "CupidBuild",
       "source_head_capabilities": [
@@ -57461,7 +57462,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5031
+      "occurrences": 5036
     },
     {
       "category": "control",
@@ -57535,7 +57536,7 @@
         "toolchain/user_syscall_abi.cc"
       ],
       "id": "c.control.goto",
-      "occurrences": 3574
+      "occurrences": 3581
     },
     {
       "category": "control",
@@ -57997,7 +57998,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46074
+      "occurrences": 46098
     },
     {
       "category": "control",
@@ -58430,7 +58431,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28571
+      "occurrences": 28589
     },
     {
       "category": "control",
@@ -59188,7 +59189,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.declarator.unsized_array",
-      "occurrences": 2806
+      "occurrences": 2809
     },
     {
       "category": "declarator",
@@ -59261,12 +59262,13 @@
       "files": [
         "kernel/fs/homefs.cc",
         "toolchain/cupidc_pp.cc",
+        "toolchain/hosted/sdk_stage_link.cc",
         "toolchain/tests/cupidc_frontend_contract.cc",
         "toolchain/tests/cupidc_ir_contract.cc",
         "toolchain/tests/cupidc_type_contract.cc"
       ],
       "id": "c.expression.compound_literal",
-      "occurrences": 34
+      "occurrences": 37
     },
     {
       "category": "expression",
@@ -59517,7 +59519,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6851
+      "occurrences": 6861
     },
     {
       "category": "extension",
@@ -60636,7 +60638,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3564
+      "occurrences": 3569
     },
     {
       "category": "preprocessor",
@@ -63052,7 +63054,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19210
+      "occurrences": 19225
     },
     {
       "category": "qualifier",
@@ -63659,7 +63661,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10800
+      "occurrences": 10809
     },
     {
       "category": "type",
@@ -64186,7 +64188,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12873
+      "occurrences": 12890
     },
     {
       "category": "type",
@@ -65054,7 +65056,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26754
+      "occurrences": 26764
     },
     {
       "category": "type",
@@ -65625,7 +65627,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1213
+      "occurrences": 1215
     },
     {
       "category": "type",
@@ -65958,7 +65960,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1266
+      "occurrences": 1268
     },
     {
       "category": "type",
@@ -66225,7 +66227,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4923
+      "occurrences": 4927
     },
     {
       "category": "type",
@@ -66901,7 +66903,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15955
+      "occurrences": 15961
     },
     {
       "category": "declaration",
@@ -67840,7 +67842,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "92ef37819b44e9dffffcc083e22d6554c1e4c74966ba55ed6ebff4698779386d",
+    "active_source_digest": "a091348dedd146cf1bdb6888996b39c49fc23a321dc3415c53c6241ada8e5736",
     "control_files": [
       {
         "path": "Makefile",
@@ -67901,7 +67903,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "411682e3ea903db8073bdf5ccf30695b5a57f0be1232f06376ee02e2a3ebb2af"
+      "sha256": "af8411c0ba853f19b57987aa6c2f5b4d7592bc400954d3a65be5da2a25865cf3"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -97480,6 +97482,7 @@
         "c.control.return",
         "c.control.while",
         "c.declarator.unsized_array",
+        "c.expression.compound_literal",
         "c.expression.sizeof",
         "c.preprocessor.define",
         "c.preprocessor.else",
@@ -97504,12 +97507,12 @@
         "toolchain/cupidbuild_host.h"
       ],
       "language": "cupid_c",
-      "lines": 915,
+      "lines": 1139,
       "origin": "tracked",
       "path": "toolchain/hosted/sdk_stage_link.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "411a55cb07f8cb080425952d656e1c94fd43323586e78809dc52abb507b319dc"
+      "sha256": "51e74130b7d986987f105c8378b2f94b298634b81ab214ccbf8c7c70e492b79f"
     },
     {
       "build_owners": [

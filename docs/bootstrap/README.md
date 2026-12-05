@@ -13,7 +13,8 @@ in all 457 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.
 CupidBuild bundles the sources, builds both contract generations and checks
 the stage-four i386 runtime. It stages the tools and contract executables,
-then installs the verified SDK. Python checks the inputs and independently
+streams both generations into the manifest request and installs the
+verified SDK. Python still coordinates the hosted build and independently
 compares the fixed-point evidence.
 The Linux and Windows seeds come from the same 144-file source snapshot.
 Cold builds on both hosts matched the kernel and user programs. Ubuntu 24.04

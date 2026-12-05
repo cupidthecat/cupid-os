@@ -13352,6 +13352,8 @@ return tuple(
         ]
         for name in (
             "_build_native_contract_cohort",
+            "_checked_manifest_author_bytes",
+            "_stage_sdk_author_request",
             "_capture_stage_pairs",
             "_capture_regular_stage_file",
             "_stage_file_identity",
@@ -13636,6 +13638,59 @@ return tuple(
 
         author_calls = live_build_calls("_checked_manifest_author_bytes")
         comparison_calls = live_build_calls("_compare_stage_files")
+        author = publisher_functions["_checked_manifest_author_bytes"][0]
+        native_author_paths = [
+            node for node in author.body
+            if isinstance(node, ast.If) and ast.unparse(node.test) == "stage_worker is not None"
+        ]
+        native_author = native_author_paths[0] if len(native_author_paths) == 1 else None
+        staged_author_request = publisher_functions["_stage_sdk_author_request"][0]
+
+        def author_protocol_calls(nodes: list[ast.stmt], name: str) -> list[ast.Call]:
+            return [
+                node for statement in nodes for node in ast.walk(statement)
+                if isinstance(node, ast.Call) and ast.unparse(node.func) == name
+                and not _ast_node_is_statically_dead(node, author, author_parents)
+            ]
+
+        author_parents = {
+            child: node
+            for node in ast.walk(author) for child in ast.iter_child_nodes(node)
+        }
+        stage_request_calls = [
+            node for node in staged_author_request.body
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+            and ast.unparse(node.value.func) == "_run_clean"
+            and len(node.value.args) >= 3
+            and [ast.unparse(argument) for argument in node.value.args[:3]] == [
+                "ToolRunner(workspace)", "worker",
+                "('stage-author-request', workspace, hashlib.sha256(payload).hexdigest())",
+            ]
+        ]
+        worker_sources = live_name_assignment_values(build_function, "worker")
+        if not (
+            len(worker_sources) == 2
+            and [ast.unparse(value) for value in worker_sources] == [
+                "None",
+                "_build_sdk_stage_link_worker(private_root, bootstrap_output / CONVERGED_GENERATIONS[1], "
+                "private_root / 'sdk-stage-link')",
+            ]
+            and len(author_calls) == 1
+            and [ast.unparse(keyword.value) for keyword in author_calls[0].keywords
+                 if keyword.arg == "stage_worker"] == ["worker"]
+            and native_author is not None
+            and len(stage_request_calls) == 1
+            and len(author_protocol_calls(author.body, "_stage_sdk_author_request")) == 1
+            and [ast.unparse(call) for call in author_protocol_calls(
+                native_author.body, "_stage_sdk_author_request"
+            )] == ["_stage_sdk_author_request(workspace, stage_worker, prefix, lanes)"]
+            and author_protocol_calls(author.body, "_capture_stage_pairs")
+            == author_protocol_calls(native_author.orelse, "_capture_stage_pairs")
+            and len(author_protocol_calls(native_author.orelse, "_capture_stage_pairs")) == 1
+        ):
+            publisher_protocol_errors.append(
+                "the current SDK author request must capture stage pairs through CupidBuild"
+            )
         tool_fixed_point_assignments = [
             node
             for node in ast.walk(build_function)
@@ -13956,6 +14011,7 @@ return tuple(
         "contract_manifest_inputs": len(publication_inputs),
         "sdk_contract_generation_owner": "CupidBuild",
         "sdk_publication_staging_owner": "CupidBuild",
+        "sdk_author_request_owner": "CupidBuild",
         "source_head_capabilities": [
             "cupid.cupidbuild_native_user_abi",
             "cupid.cupidbuild_checked_cupidc_runner",

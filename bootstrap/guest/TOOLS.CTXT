@@ -5,6 +5,9 @@ the editable checkout at /home/project. It includes the OS, bundled
 programs, Doom, and the guest, Linux, and Windows toolchain sources.
 Run the worker ELF with exec.
 
+On a host, make -C toolchain builds the SDK from the checked seeds.
+CupidBuild captures both generations for the manifest author to compare.
+
 >h2 Compile a source
 
 Place two LF-terminated lines in /home/cupidc.job. The first names the

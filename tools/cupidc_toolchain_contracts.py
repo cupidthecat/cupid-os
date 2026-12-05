@@ -1289,7 +1289,7 @@ def _artifact_record(path: Path) -> dict[str, object]:
     }
 
 
-def _append_author_bytes(payload: bytearray, value: bytes) -> None:
+def _append_author_bytes(payload: bytearray, value: bytes | bytearray) -> None:
     if len(value) > 0xFFFFFFFF:
         raise ContractError("manifest author fact exceeds its framing limit")
     payload.extend(struct.pack("<I", len(value)))
@@ -1415,7 +1415,7 @@ def _manifest_seed_context_from_captured(
     return _encode_manifest_seed_context(document, hashlib.sha256(manifest_bytes).hexdigest())
 
 
-def _manifest_author_request(
+def _manifest_author_prefix(
     artifact_observations: Sequence[tuple[str, int, int, str]],
     input_observations: Sequence[tuple[str, int, int, str]],
     bootstrap_observations: Sequence[tuple[str, int, int, str]],
@@ -1423,12 +1423,8 @@ def _manifest_author_request(
     seed_path: str,
     seed_manifest: bytes,
     seed_observations: Sequence[tuple[str, int, int, str]],
-    object_pairs: Sequence[tuple[str, int, bytes, int, bytes]],
-    executable_pairs: Sequence[tuple[str, int, bytes, int, bytes]],
-    bootstrap_object_pairs: Sequence[tuple[str, int, bytes, int, bytes]],
-    bootstrap_tool_pairs: Sequence[tuple[str, int, bytes, int, bytes]],
     *, seed_context: bytes | None = None,
-) -> bytes:
+) -> bytearray:
     payload = bytearray(MANIFEST_AUTHOR_MAGIC if seed_context is None else MANIFEST_CAPTURED_AUTHOR_MAGIC)
     if seed_context is not None:
         if not isinstance(seed_context, bytes) or not seed_context:
@@ -1447,6 +1443,28 @@ def _manifest_author_request(
     _append_author_bytes(payload, encoded_seed_path)
     _append_author_bytes(payload, seed_manifest)
     _append_author_observations(payload, seed_observations)
+    return payload
+
+
+def _manifest_author_request(
+    artifact_observations: Sequence[tuple[str, int, int, str]],
+    input_observations: Sequence[tuple[str, int, int, str]],
+    bootstrap_observations: Sequence[tuple[str, int, int, str]],
+    bootstrap_snapshot_sha256: str,
+    seed_path: str,
+    seed_manifest: bytes,
+    seed_observations: Sequence[tuple[str, int, int, str]],
+    object_pairs: Sequence[tuple[str, int, bytes, int, bytes]],
+    executable_pairs: Sequence[tuple[str, int, bytes, int, bytes]],
+    bootstrap_object_pairs: Sequence[tuple[str, int, bytes, int, bytes]],
+    bootstrap_tool_pairs: Sequence[tuple[str, int, bytes, int, bytes]],
+    *, seed_context: bytes | None = None,
+) -> bytes:
+    payload = _manifest_author_prefix(
+        artifact_observations, input_observations, bootstrap_observations,
+        bootstrap_snapshot_sha256, seed_path, seed_manifest, seed_observations,
+        seed_context=seed_context,
+    )
     _append_author_pairs(payload, object_pairs)
     _append_author_pairs(payload, executable_pairs)
     _append_author_pairs(payload, bootstrap_object_pairs)
@@ -1601,6 +1619,40 @@ def _bootstrap_stage_paths(
     return objects, tools
 
 
+def _stage_sdk_author_request(
+    workspace: Path,
+    worker: Path,
+    prefix: bytes | bytearray,
+    lanes: Sequence[tuple[dict[str, Path], dict[str, Path]]],
+) -> None:
+    payload = bytearray(b"CUPARQ1\n")
+    _append_author_bytes(payload, prefix)
+    for (first, second), directory in zip(
+        lanes, ("source/contract-stage-", "source/contract-stage-", "bootstrap/stage-", "bootstrap/stage-"),
+        strict=True,
+    ):
+        if first.keys() != second.keys():
+            raise ContractError("SDK author stage inventories differ")
+        payload.extend(struct.pack("<I", len(first)))
+        for name, first_path in sorted(first.items()):
+            second_path = second[name]
+            if (
+                first_path.parent != workspace / (directory + "three")
+                or second_path.parent != workspace / (directory + "four")
+                or first_path.name != second_path.name
+            ):
+                raise ContractError(f"SDK author stage paths differ for {name}")
+            _append_author_bytes(payload, name.encode("ascii"))
+            _append_author_bytes(payload, first_path.name.encode("ascii"))
+    with (workspace / "sdk-author.plan").open("xb") as plan:
+        plan.write(payload)
+    _run_clean(
+        ToolRunner(workspace), worker,
+        ("stage-author-request", workspace, hashlib.sha256(payload).hexdigest()),
+        "CupidBuild for the SDK author request", 360,
+    )
+
+
 def _checked_manifest_author_bytes(
     source_root: Path,
     bootstrap_stage_three: Path,
@@ -1614,6 +1666,7 @@ def _checked_manifest_author_bytes(
     stage_four_objects: dict[str, Path],
     stage_three_executables: dict[str, Path],
     stage_four_executables: dict[str, Path],
+    *, stage_worker: Path | None = None,
 ) -> bytes:
     try:
         seed = freeze_seed_inputs(
@@ -1694,42 +1747,26 @@ def _checked_manifest_author_bytes(
     bootstrap_stage_four_objects, bootstrap_stage_four_tools = (
         _bootstrap_stage_paths(bootstrap_stage_four, include_sdk_verifier=include_sdk_verifier)
     )
-    object_pairs = _capture_stage_pairs(
-        stage_three_objects,
-        stage_four_objects,
-        "contract object",
+    lanes = (
+        (stage_three_objects, stage_four_objects),
+        (stage_three_executables, stage_four_executables),
+        (bootstrap_stage_three_objects, bootstrap_stage_four_objects),
+        (bootstrap_stage_three_tools, bootstrap_stage_four_tools),
     )
-    executable_pairs = _capture_stage_pairs(
-        stage_three_executables,
-        stage_four_executables,
-        "contract executable",
+    facts = (
+        artifact_observations, input_observations, bootstrap_observations,
+        _snapshot_sha256(bootstrap_snapshot), manifest_relative, seed.manifest_bytes, seed_observations,
     )
-    bootstrap_object_pairs = _capture_stage_pairs(
-        bootstrap_stage_three_objects,
-        bootstrap_stage_four_objects,
-        "bootstrap object",
-    )
-    bootstrap_tool_pairs = _capture_stage_pairs(
-        bootstrap_stage_three_tools,
-        bootstrap_stage_four_tools,
-        "bootstrap tool",
-    )
-    request = _manifest_author_request(
-        artifact_observations,
-        input_observations,
-        bootstrap_observations,
-        _snapshot_sha256(bootstrap_snapshot),
-        manifest_relative,
-        seed.manifest_bytes,
-        seed_observations,
-        object_pairs,
-        executable_pairs,
-        bootstrap_object_pairs,
-        bootstrap_tool_pairs,
-        seed_context=_manifest_seed_context(seed),
-    )
+    seed_context = _manifest_seed_context(seed)
     request_path = workspace / "toolchain-manifest-author-request.bin"
-    request_path.write_bytes(request)
+    if stage_worker is not None:
+        prefix = _manifest_author_prefix(*facts, seed_context=seed_context)
+        _stage_sdk_author_request(workspace, stage_worker, prefix, lanes)
+    else:
+        pair_kinds = ("contract object", "contract executable", "bootstrap object", "bootstrap tool")
+        pairs = tuple(_capture_stage_pairs(first, second, kind)
+                      for (first, second), kind in zip(lanes, pair_kinds, strict=True))
+        request_path.write_bytes(_manifest_author_request(*facts, *pairs, seed_context=seed_context))
     executable = _build_manifest_author(
         source_root,
         bootstrap_stage_four,
@@ -2513,6 +2550,7 @@ def build_contracts(
             del snapshot[SDK_STAGE_LINK_SOURCE]
 
         private_root = workspace / "source"
+        worker = None
         _freeze_contract_inputs(
             root,
             private_root,
@@ -2618,6 +2656,7 @@ def build_contracts(
             stage_four_objects,
             stage_three_executables,
             stage_four_executables,
+            stage_worker=worker,
         )
         object_digests = _compare_stage_files(
             stage_three_objects,

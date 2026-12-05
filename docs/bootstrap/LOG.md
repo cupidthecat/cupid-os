@@ -1,5 +1,29 @@
 # Bootstrapping log
 
+## 2026-12-05 — Capture SDK stage pairs in CupidBuild
+
+The SDK worker now reads retained stage files and streams the raw pairs
+into the manifest author's request. Python supplies the manifest facts
+and pair names. The checked author still decides byte equality, and
+Python independently compares the final stage files. The installed
+manifest and older SDK path keep their existing formats.
+[ADR 0517](../adr/0517-stream-sdk-stage-files-into-the-author-request.md)
+
+Windows and WSL replays used the same 49,603-byte plan to write the
+72,398,527-byte request for all 85 retained stage pairs. Both requests
+matched the Python encoder byte for byte. The checked author produced
+identical manifests, and the publication check matched all 22 files.
+The worker tests covered altered plan digests, path substitution,
+malformed framing, a missing stage file, preservation and recovery.
+The author also rejected a one-byte change to a real stage object.
+Restoring the object reproduced the accepted request.
+
+The source work disk readback matched all 1,457 inventory files,
+including the updated SDK worker. A four-CPU QEMU guest on Windows booted
+the disk and compiled /home/project/bin/ls.cc. The exported image has
+SHA-256 e9483f67171b77deaaa4945147cccb3141007f69d4b38721120bad2dfcedbd51.
+The build audit and its fixed-point mutation checks passed.
+
 ## 2026-12-05 — Inspect build products inside Cupid OS
 
 The editable toolchain project now links a standalone CupidDis.

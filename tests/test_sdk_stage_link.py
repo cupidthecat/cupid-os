@@ -19,9 +19,10 @@ from tools.bootstrap_toolchain import (
     _build_windows_stage, _windows_build_plan, _windows_generation_request, _windows_plan_configuration,
 )
 from tools.cupidc_toolchain_contracts import (
-    CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES,
+    CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES, ContractError,
     KERNEL_LANG_SOURCES, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY, TOOL_PUBLIC_NAMES,
-    _build_sdk_source_bundle, _snapshot_contract_inputs, _write_contract_bundle,
+    _append_author_pairs, _build_sdk_source_bundle, _capture_stage_pairs,
+    _snapshot_contract_inputs, _stage_sdk_author_request, _write_contract_bundle,
 )
 
 
@@ -105,6 +106,91 @@ class SdkPublicationStagingTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("core-contract.elf", result.stderr)
         self.assertEqual(list(self.publication.iterdir()), [])
+
+
+@unittest.skipUnless(RUNTIME_WORKER or WORKER, "requires an SDK worker")
+class SdkAuthorRequestTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cupid SDK author ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.worker = Path(RUNTIME_WORKER or WORKER).resolve()
+        self.prefix = b"CUPMAN5\0prefix"
+        self.output = self.root / "toolchain-manifest-author-request.bin"
+        roles = (
+            ("source/contract-stage-", "core", "core-contract.o"),
+            ("source/contract-stage-", "core", "core-contract.elf"),
+            ("bootstrap/stage-", "start", "start.o"),
+            ("bootstrap/stage-", "cupidasm", "cupidasm.elf"),
+        )
+        self.lanes = []
+        for directory, name, leaf in roles:
+            stages = []
+            for stage in ("three", "four"):
+                source = self.root / (directory + stage) / leaf
+                source.parent.mkdir(parents=True, exist_ok=True)
+                # Keep the two sides distinct and larger than one streaming block.
+                source.write_bytes((name + "\0" + stage).encode("ascii") * 10000)
+                stages.append({name: source})
+            self.lanes.append(tuple(stages))
+
+    def test_stages_the_same_request_as_raw_python_pair_capture(self):
+        _stage_sdk_author_request(self.root, self.worker, self.prefix, self.lanes)
+        expected = bytearray(self.prefix)
+        for first, second in self.lanes:
+            _append_author_pairs(expected, _capture_stage_pairs(first, second, "fixture"))
+        self.assertEqual(self.output.read_bytes(), expected)
+        self.assertFalse(any(path.name.startswith(".cupidbuild-") for path in self.root.iterdir()))
+
+    def test_rejects_changed_framing_and_authority_without_replacing_the_request(self):
+        _stage_sdk_author_request(self.root, self.worker, self.prefix, self.lanes)
+        plan = self.root / "sdk-author.plan"
+        clean = plan.read_bytes()
+        previous = self.output.read_bytes()
+        for bad, digest, diagnostic in (
+            (clean, "0" * 64, "frozen author plan digest changed"),
+            (clean + b"x", hashlib.sha256(clean + b"x").hexdigest(), "trailing input"),
+            (clean[:8], hashlib.sha256(clean[:8]).hexdigest(), "invalid captured author prefix"),
+            (clean.replace(b"core-contract.o", b"../contract.x.o"),
+             hashlib.sha256(clean.replace(b"core-contract.o", b"../contract.x.o")).hexdigest(),
+             "invalid stage pair name or file"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                plan.write_bytes(bad)
+                result = ToolRunner(self.root).run(
+                    self.worker, ("stage-author-request", self.root, digest), 60,
+                )
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertEqual(self.output.read_bytes(), previous)
+
+    def test_failed_stage_capture_preserves_an_existing_request_and_allows_recovery(self):
+        _stage_sdk_author_request(self.root, self.worker, self.prefix, self.lanes)
+        clean = (self.root / "sdk-author.plan").read_bytes()
+        digest = hashlib.sha256(clean).hexdigest()
+        previous = self.output.read_bytes()
+        last = self.lanes[-1][-1]["cupidasm"]
+        last.unlink()
+        result = ToolRunner(self.root).run(
+            self.worker, ("stage-author-request", self.root, digest), 60,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("bootstrap/stage-four/cupidasm.elf", result.stderr)
+        self.assertEqual(self.output.read_bytes(), previous)
+        last.write_bytes(b"restored")
+        result = ToolRunner(self.root).run(
+            self.worker, ("stage-author-request", self.root, digest), 60,
+        )
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertTrue(self.output.read_bytes().endswith(b"restored"))
+
+    def test_plan_rejects_substituting_a_stage_directory(self):
+        first, _ = self.lanes[0]
+        first["core"] = first["core"].with_name("..") / "core-contract.o"
+        with self.assertRaisesRegex(ContractError, "SDK author stage paths differ"):
+            _stage_sdk_author_request(self.root, self.worker, self.prefix, self.lanes)
+        self.assertFalse((self.root / "sdk-author.plan").exists())
+        self.assertFalse(self.output.exists())
 
 
 class SdkStagePlanTests(unittest.TestCase):

@@ -7,8 +7,9 @@ CupidDis and CupidBuild seeds. GNU Make schedules the build. CupidBuild
 publishes the disk image. The checked Linux and Windows seeds start the SDK
 rebuild. Each generation uses the preceding generation's tools. One
 CupidBuild worker builds both contract generations and checks the stage-four
-i386 runtime. CupidBuild also installs the SDK. Python checks the inputs and
-compares the fixed-point evidence. GCC and NASM are optional comparison tools.
+i386 runtime. CupidBuild captures both generations for the manifest author
+and installs the verified SDK. Python starts the hosted build and checks
+the fixed-point evidence independently. GCC and NASM are optional comparison tools.
 See [CupidBuild](CupidBuild) for normal build commands and
 [Getting Started](Getting-Started) for host setup.
 

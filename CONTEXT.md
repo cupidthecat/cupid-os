@@ -965,12 +965,12 @@ checked command. It checks the live seed and source inputs again before
 publishing. Windows uses native PE seed tools. Linux uses static ELF seed
 tools. The seed pair comes from the same reviewed 144-file source snapshot.
 
-The audited Make graph has 456 transforms. CupidBuild participates in all
+The audited Make graph has 457 transforms. CupidBuild participates in all
 of them, including installation and verification of the hosted SDK. The
 checked CupidBuild schedules stage two on both hosts. Each later generation
-runs its predecessor's CupidBuild. The i386 SDK worker
-schedules the contract compiles and links. Python checks source and seed
-inputs at each boundary and compares the fixed-point evidence.
+runs its predecessor's CupidBuild. The i386 SDK worker schedules contract
+compiles and links and captures both generations for the manifest author.
+Python checks source and seed inputs and compares the fixed-point evidence.
 The installed seed and rebuilt SDK have separate source inventories.
 
 The [Windows generation decision](docs/adr/0514-run-windows-sdk-generations-with-cupidbuild.md)

@@ -10,8 +10,9 @@ GNU Make schedules the hosted build on Windows and Linux. Checked Cupid
 tools compile, assemble, link and publish the OS disk. The checked
 CupidBuild schedules SDK stage two on both hosts. Stages three and four
 each use their predecessor's CupidBuild. CupidBuild bundles the sources,
-builds both contract generations in one worker, runs the stage-four i386
-runtime check and installs the SDK. In the supported Make graph, the
+builds both contract generations in one worker and runs the stage-four i386
+runtime check. It captures the stage files for the manifest author and
+installs the verified SDK. In the supported Make graph, the
 one Python recipe builds `toolchain/build/cupidc-contracts/manifest.json`.
 It starts the hosted bootstrap, checks its inputs and compares the
 fixed-point evidence independently.
