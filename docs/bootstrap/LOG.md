@@ -1,5 +1,38 @@
 # Bootstrapping log
 
+## 2026-12-04 — Omit unused internal inline functions
+
+CupidC now skips unused internal functions defined with `inline` in
+translation units without assembly. The emitter follows calls and
+addresses from emitted functions and static initializers. It keeps
+definitions with explicit placement or retention attributes and still
+parses and lowers every body. The fixtures cover a dead recursive pair,
+live callbacks, explicit retention, assembly and invalid bodies.
+
+The checked compiler emits 10,562 bytes of `.text` across `hello`, `ls`
+and `cat`. The source compiler emits 2,765 bytes, a 74% reduction.
+GCC 15.2 at `-O2` emits 963 bytes, so the 20% size gate in issue #32
+remains open. The Windows and WSL source compilers produced identical
+objects and executables. All three programs passed the production
+output and exit checks in a four-CPU QEMU guest. The checked seeds
+still use the previous emitter.
+
+All 120 object tests passed on both hosts. Each suite includes a
+five-tool fixed-point check. The public bootstrap also built stages
+three and four on both hosts. Their compilers reproduced all three
+user objects. The bootstrap stopped at the checked CupidObj runner
+because its seed provenance needs a release record for the new tools.
+
+The first full object runs exposed stale kernel, SMP and Doom fixture
+locks. A separately rebuilt parent compiler produced the same four
+objects byte for byte. The tests now record those bytes. The compiler
+emitter's own object changed with the new pass, so its fixture records
+the new output. The generated build audit tracks the source change.
+
+A separate experiment shortened stack displacements and immediate
+pushes. The same three objects then used 2,624 bytes of `.text`, still
+above the size gate. Those instruction changes stay out of this pass.
+
 ## 2026-12-04 — Install the full source inventory on the work disk
 
 The editable work disk used to copy the kernel and guest tool build

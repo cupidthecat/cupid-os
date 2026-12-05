@@ -19,6 +19,10 @@ angle includes only, `-include` to force a header, or `-D` and `-U`
 to set and clear macros. Select `--gnu`, `--cupid` or `--doom-compat`
 only when the source requires those extensions.
 
+CupidC rebuilt from the current source omits unreachable internal
+`inline` functions in files without assembly. Calls, function pointers,
+and attributes such as `used` keep the definitions they need.
+
 The examples use the checked Linux seeds. On Windows, use the
 `bootstrap/seeds/i386-windows` directory and `.exe` names.
 

@@ -24,21 +24,21 @@ DOOM_COMPAT_OBJECTS = {
                                            "34da8e5b9199ddeb8beb32b9b66e96d1",
                                        ),
     "/kernel/doom/doomgeneric_cupidos.cc": (
-                                               10792,
-                                               '431fd57dac2a6062ddc50aa2a428c735492044d25ae02afc46641c5993fe51de',
-                                           ),
+        10320,
+        "f4e6a3cae1bb0c0f35e8a6ecc4ea900b029a3d0eaf1870161b101a69cb948891",
+    ),
 }
-DOOM_I_VIDEO_OBJECT_SIZE = 9088
+DOOM_I_VIDEO_OBJECT_SIZE = 10712
 DOOM_I_VIDEO_OBJECT_SHA256 = (
-    'e381fa61c65cd52eec177aac0bb03498658bc9fdf02e597adfcbb60f775fd43f'
+    "98f8129be9b79cc777fdf0460865fe24653a77440af48d926e2d7d7c4c8efc6b"
 )
 LIBM_SOURCE_SIZE = 46508
 LIBM_SOURCE_SHA256 = (
     '2b10a62a7aefdafa09020e69205fafc278fd130477f95944e6c6ac3bda378169'
 )
-KERNEL_SOURCE_SIZE = 31654
+KERNEL_SOURCE_SIZE = 30842
 KERNEL_SOURCE_SHA256 = (
-    '7dc9898969de8e484be92172bdfe0e5852c03caf8d90c12571f134dc0dcc39aa'
+    "7c4d154718fa009cf9cf9ce10fe366df40c0059b4ede7186a3f06980d8c732b6"
 )
 
 

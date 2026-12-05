@@ -61,6 +61,10 @@ The shell compiler supports halfword storage, integer array lists,
 typed native calls and `#exe` blocks. It can inspect raw files with CupidDis. The
 [capability matrix](CAPABILITY-MATRIX.md) tracks the remaining language gaps.
 
+The current CupidC source cuts the three user examples from 10,562 to 2,765
+bytes of i386 code by omitting unused inline helpers. GCC 15.2 emits 963
+bytes for the same sources. The 20 percent size gate remains open.
+
 The full installed-tree release finished all 7,117 ticks of Freedoom's
 `demo1` and returned to the shell on Windows and WSL. Both hosts also
 captured AC97 audio during interactive runs of the same 200 MiB release

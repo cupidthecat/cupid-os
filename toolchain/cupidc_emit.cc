@@ -134,6 +134,7 @@ typedef struct {
     ctool_u32 *returns_twice_spill_offsets;
     ctool_bool *binding_needed;
     ctool_bool *initializer_is_zero;
+    ctool_bool has_omittable_inline;
     ctool_u32 literal_count;
     ctool_bool failure_reported;
     ctool_status_t relation_status;
@@ -779,6 +780,19 @@ static ctool_bool cemit_has_binding_text_relocation(ctool_c_ir_instruction_kind_
                : CTOOL_FALSE;
 }
 
+static ctool_bool cemit_inline_can_be_omitted(const cemit_context_t *context,
+                                             const ctool_c_function_definition_t *definition,
+                                             const ctool_c_binding_t *binding) {
+    /* Assembly templates can name symbols outside the typed C references. */
+    return context->unit->assembly_count == 0u && context->unit->file_assembly_count == 0u &&
+                   binding->linkage == CTOOL_C_LINKAGE_INTERNAL &&
+                   (definition->function_declaration_flags & CTOOL_C_FUNCTION_DECL_INLINE) != 0u &&
+                   (binding->attributes & ~CTOOL_C_DECL_ATTR_UNUSED) == 0u &&
+                   binding->minimum_alignment <= 1u
+               ? CTOOL_TRUE
+               : CTOOL_FALSE;
+}
+
 static ctool_status_t cemit_index_definitions(cemit_context_t *context) {
     ctool_u32 index;
     if (context->ir.function_count != context->unit->function_definition_count ||
@@ -845,7 +859,11 @@ static ctool_status_t cemit_index_definitions(cemit_context_t *context) {
             return cemit_invalid_unit(context, &definition->location);
         }
         context->binding_function_definitions[definition->binding] = index;
-        context->binding_needed[definition->binding] = CTOOL_TRUE;
+        if (cemit_inline_can_be_omitted(context, definition, binding) == CTOOL_TRUE) {
+            context->has_omittable_inline = CTOOL_TRUE;
+        } else {
+            context->binding_needed[definition->binding] = CTOOL_TRUE;
+        }
     }
     for (index = 0u; index < context->ir.instruction_count; index++) {
         const ctool_c_ir_instruction_t *instruction = &context->ir.instructions[index];
@@ -867,7 +885,9 @@ static ctool_status_t cemit_index_definitions(cemit_context_t *context) {
                       CTOOL_FALSE))) {
                 return cemit_invalid_unit(context, &instruction->location);
             }
-            context->binding_needed[instruction->reference] = CTOOL_TRUE;
+            if (context->has_omittable_inline == CTOOL_FALSE) {
+                context->binding_needed[instruction->reference] = CTOOL_TRUE;
+            }
         } else if (instruction->kind == CTOOL_C_IR_INSTRUCTION_ASSEMBLY) {
             const ctool_c_assembly_t *assembly;
             ctool_u32 direct_binding;
@@ -901,6 +921,45 @@ static ctool_status_t cemit_index_definitions(cemit_context_t *context) {
             }
             direct_binding = assembly->direct_call_binding_plus_one - 1u;
             context->binding_needed[direct_binding] = CTOOL_TRUE;
+        }
+    }
+    return CTOOL_OK;
+}
+
+static ctool_status_t cemit_collect_inline_references(cemit_context_t *context) {
+    ctool_u32 *pending = (ctool_u32 *)0;
+    ctool_u32 count = 0u;
+    ctool_u32 cursor;
+    ctool_u32 index;
+    ctool_status_t status;
+    if (context->has_omittable_inline == CTOOL_FALSE) {
+        return CTOOL_OK;
+    }
+    status = cemit_alloc_array(context, context->ir.function_count, (ctool_u32)sizeof(*pending),
+                               (void **)&pending);
+    if (status != CTOOL_OK) {
+        return status;
+    }
+    /* Definitions and static initializers have already marked the roots. */
+    for (index = 0u; index < context->ir.function_count; index++) {
+        if (context->binding_needed[context->ir.functions[index].binding] == CTOOL_TRUE) {
+            pending[count++] = index;
+        }
+    }
+    for (cursor = 0u; cursor < count; cursor++) {
+        const ctool_c_ir_function_t *function = &context->ir.functions[pending[cursor]];
+        for (index = 0u; index < function->instruction_count; index++) {
+            const ctool_c_ir_instruction_t *instruction =
+                &context->ir.instructions[function->first_instruction + index];
+            ctool_u32 binding = instruction->reference;
+            if (cemit_has_binding_text_relocation(instruction->kind) == CTOOL_TRUE &&
+                context->binding_needed[binding] == CTOOL_FALSE) {
+                ctool_u32 definition = context->binding_function_definitions[binding];
+                context->binding_needed[binding] = CTOOL_TRUE;
+                if (definition != CTOOL_C_AST_NONE) {
+                    pending[count++] = definition;
+                }
+            }
         }
     }
     return CTOOL_OK;
@@ -14480,6 +14539,9 @@ ctool_status_t ctool_c_emit_object(ctool_job_t *job, const ctool_c_translation_u
         status = cemit_index_initializers(&context);
     }
     if (status == CTOOL_OK) {
+        status = cemit_collect_inline_references(&context);
+    }
+    if (status == CTOOL_OK) {
         status = cemit_index_file_assembly_symbols(&context);
     }
     if (status == CTOOL_OK) {
@@ -14511,7 +14573,9 @@ ctool_status_t ctool_c_emit_object(ctool_job_t *job, const ctool_c_translation_u
         }
     }
     for (index = 0u; status == CTOOL_OK && index < unit->function_definition_count; index++) {
-        status = cemit_place_function(&context, index);
+        if (context.binding_needed[unit->function_definitions[index].binding] == CTOOL_TRUE) {
+            status = cemit_place_function(&context, index);
+        }
     }
     if (context.relation_status != CTOOL_OK) {
         status = context.relation_status;

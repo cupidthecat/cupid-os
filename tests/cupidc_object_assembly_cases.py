@@ -668,7 +668,7 @@ class ObjectAssemblyCases:
         source = REPO_ROOT / "kernel/core/kernel.cc"
         source_bytes = source.read_bytes()
         self.assertEqual(len(source_bytes), KERNEL_SOURCE_SIZE)
-        self.assertEqual(source_bytes.count(b"\n"), 968)
+        self.assertEqual(source_bytes.count(b"\n"), 950)
         self.assertEqual(
             hashlib.sha256(source_bytes).hexdigest(),
             KERNEL_SOURCE_SHA256,
@@ -738,8 +738,8 @@ class ObjectAssemblyCases:
             self.assertEqual(
                 (len(objects[0]), digest),
                 (
-                    25968,
-                    '745ea24c6b51659270b61476d817f7a6fd923b2355e966b872407cec47e7601e',
+                    27788,
+                    "611bb560c1e906d82839cc0bafb2dac725cce78b894b048d22e70a46ba5fcd73",
                 ),
                 (
                     "kernel object lock changed: "
@@ -1077,8 +1077,8 @@ class ObjectAssemblyCases:
             self.assertEqual(
                 (len(objects[0]), digest),
                 (
-                    8032,
-                    '2d89990c376bbb0ef122c0b360728cf3eb0d8dd7b7c3d7694b4cf0c3d6824f86',
+                    9292,
+                    "db4d757bc564e4aacce749d0c9af437681053f30d8fab97e9808aee9cbb70208",
                 ),
                 f"SMP object lock changed: {len(objects[0])} {digest}",
             )

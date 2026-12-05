@@ -8,6 +8,113 @@ from tests.cupidc_object_fixtures import REPO_ROOT, TOOLCHAIN_ROOT
 from tools.cupidc_kernel_compile import validate_i386_relocatable_bytes
 
 class ObjectEmissionCases:
+    def test_internal_inline_reachability_controls_elf_definitions(self):
+        source = (
+            "extern int orphan_dependency(void);\n"
+            "static inline int orphan_right(int n);\n"
+            "static inline int orphan_left(int n) {\n"
+            "  return n ? orphan_right(n - 1) : orphan_dependency();\n"
+            "}\n"
+            "static inline int orphan_right(int n) { return orphan_left(n); }\n"
+            "static inline int addressed(void) { return 7; }\n"
+            "int (*saved)(void) = addressed;\n"
+            "static inline int returned(void) { return 8; }\n"
+            "int (*callback(void))(void) { return returned; }\n"
+            "static inline int visited(void) { return 2; }\n"
+            "static inline int called(void) { return visited(); }\n"
+            "static inline int retained(void) __attribute__((used));\n"
+            "static inline int retained(void) { return called(); }\n"
+            "static inline int placed(void) __attribute__((section(\".extra\")));\n"
+            "static inline int placed(void) { return 3; }\n"
+            "static inline int declared_inline(void);\n"
+            "static int declared_inline(void) { return 4; }\n"
+            "int exported(void) { return called(); }\n"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "inline.cc").write_text(source, encoding="ascii", newline="\n")
+            command = [
+                str(self.hosted_cupidc_path), "--root", str(root), "--gnu",
+                "--freestanding", "-c", "/inline.cc", "-o",
+            ]
+            for output in ("first.o", "second.o"):
+                result = subprocess.run(
+                    [*command, "/" + output], text=True, capture_output=True, timeout=60,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((root / "first.o").read_bytes(), (root / "second.o").read_bytes())
+            listing = subprocess.run(
+                [str(self.hosted_cupiddis_path), "--disassemble", str(root / "first.o")],
+                text=True, capture_output=True, timeout=30,
+            )
+            self.assertEqual(listing.returncode, 0, listing.stderr)
+            for name in (
+                "addressed", "returned", "visited", "called", "retained", "placed",
+                "declared_inline", "exported",
+            ):
+                self.assertIn(f"<{name}>:", listing.stdout)
+            for name in ("orphan_left", "orphan_right", "orphan_dependency"):
+                self.assertNotIn(name, listing.stdout)
+            symbols = subprocess.run(
+                [str(self.hosted_cupiddis_path), "--symbols", str(root / "first.o")],
+                text=True, capture_output=True, timeout=30,
+            )
+            self.assertEqual(symbols.returncode, 0, symbols.stderr)
+            self.assertNotIn("orphan_dependency", symbols.stdout)
+
+            (root / "inline.cc").write_text(
+                "static inline int never_called(void) { return 1; }\n",
+                encoding="ascii", newline="\n",
+            )
+            result = subprocess.run(
+                [*command, "/empty.o"], text=True, capture_output=True, timeout=60,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            object_report = subprocess.run(
+                [str(self.hosted_cupiddis_path), "--sections", "--symbols", str(root / "empty.o")],
+                text=True, capture_output=True, timeout=30,
+            )
+            self.assertEqual(object_report.returncode, 0, object_report.stderr)
+            self.assertNotIn("never_called", object_report.stdout)
+            self.assertNotIn(".text", object_report.stdout)
+
+    def test_inline_assembly_retains_local_definitions_and_bad_bodies_fail(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "inline.cc"
+            source.write_text(
+                "static inline int retained_by_policy(void) { return 7; }\n"
+                "unsigned int cycle_sample(void) {\n"
+                "  unsigned int lo, hi;\n"
+                "  __asm__ __volatile__(\"rdtsc\" : \"=a\"(lo), \"=d\"(hi));\n"
+                "  return lo;\n"
+                "}\n",
+                encoding="ascii", newline="\n",
+            )
+            command = [
+                str(self.hosted_cupidc_path), "--root", str(root), "--gnu",
+                "--freestanding", "-c", "/inline.cc", "-o", "/output.o",
+            ]
+            result = subprocess.run(command, text=True, capture_output=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            output = root / "output.o"
+            retained = output.read_bytes()
+            listing = subprocess.run(
+                [str(self.hosted_cupiddis_path), "--disassemble", str(output)],
+                text=True, capture_output=True, timeout=30,
+            )
+            self.assertEqual(listing.returncode, 0, listing.stderr)
+            self.assertIn("<retained_by_policy>:", listing.stdout)
+            source.write_text(
+                "static inline int bad(void) { return missing_value; }\n"
+                "int exported(void) { return 1; }\n",
+                encoding="ascii", newline="\n",
+            )
+            result = subprocess.run(command, text=True, capture_output=True, timeout=60)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("expression identifier is not declared", result.stderr)
+            self.assertEqual(output.read_bytes(), retained)
+
     def test_unsigned_rotate_leaves_preserve_types_abi_and_recovery(self):
         result = subprocess.run(
             [str(self.contract_path), "unsigned-rotate-leaves", str(REPO_ROOT)],

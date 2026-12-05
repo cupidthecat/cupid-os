@@ -1567,7 +1567,9 @@ static int active_object_sources_are_unchanged(ctool_job_t *job) {
 }
 
 static char *make_align_up_fixture(void) {
-    static const char prefix[] = "typedef unsigned int uint32_t;\n";
+    static const char prefix[] =
+        "typedef unsigned int uint32_t;\n"
+        "static uint32_t align_up(uint32_t val, uint32_t align) __attribute__((used));\n";
     size_t size = sizeof(prefix) - 1u + sizeof(active_align_up);
     char *text = (char *)malloc(size);
     if (text != NULL) {
@@ -6754,7 +6756,8 @@ static int run_static_data(const char *host_root) {
     }
     align_up_text = make_align_up_fixture();
     if (ctool_buffer_rewind(second, 0u) != CTOOL_OK || align_up_text == NULL ||
-        !parse_source(job, "/active-memory-align-up.c", align_up_text, &align_up_unit) ||
+        !parse_source_mode(job, "/active-memory-align-up.c", align_up_text, CTOOL_TRUE,
+                           &align_up_unit) ||
         !take_unit_snapshot(&align_up_unit, &align_up_snapshot)) {
         (void)fprintf(stderr, "memory alignment object setup failed\n");
         goto cleanup;
@@ -28332,16 +28335,16 @@ static int validate_active_self_host_frontier_objects(const char *host_root, cto
         "/toolchain/cupidasm.cc",  "/toolchain/elf32.cc",       "/toolchain/x86.cc",
         "/kernel/lang/as_elf.cc"};
     static const ctool_u32 expected_functions[] = {65u,  141u, 82u, 145u, 31u, 143u, 270u,
-                                                   374u, 463u, 91u, 37u,  65u, 46u};
+                                                   376u, 463u, 91u, 37u,  65u, 46u};
     static const ctool_u32 expected_text_sizes[] = {38668u,  192529u, 107997u, 177416u, 39036u,
-                                                    176040u, 465335u, 560193u, 859029u, 148108u,
+                                                    176040u, 465335u, 562081u, 859029u, 148108u,
                                                     64216u,  80016u,  68406u};
     static const ctool_u32 expected_object_sizes[] = {43272u,  223128u, 126964u, 215040u,  46308u,
-                                                      212404u, 504396u, 631560u, 1027396u, 169608u,
+                                                      212404u, 504396u, 633572u, 1027396u, 169608u,
                                                       73196u,  136108u, 75716u};
     static const ctool_u32 expected_text_fingerprints[] = {
         0xce485b4eu, 0xde4265c0u, 0x0a88da1au, 0x9ba89960u, 0x4183d364u, 0x66834032u, 0x37aac542u,
-        0x3d70a5c4u, 0x9a461687u, 0x81f1ce57u, 0x9414825au, 0x52663bbbu, 0x98038db6u};
+        0x1fbd8751u, 0x9a461687u, 0x81f1ce57u, 0x9414825au, 0x52663bbbu, 0x98038db6u};
     ctool_u32 index;
     int all_matched = 1;
     if (first_index > past_last_index ||
