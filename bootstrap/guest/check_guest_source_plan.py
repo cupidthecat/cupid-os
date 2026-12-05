@@ -380,6 +380,18 @@ def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_obj
     return references
 
 
+def checked_wad(path: Path) -> StageFile:
+    source = path.resolve(strict=True)
+    pointer = b"version https://git-lfs.github.com/spec/v1"
+    with source.open("rb") as stream:
+        header = stream.read(len(pointer))
+    if header.startswith(pointer):
+        raise ValueError(f"{source} is a Git LFS pointer. Run git lfs pull to fetch the WAD.")
+    if len(header) < 12 or header[:4] not in (b"IWAD", b"PWAD"):
+        raise ValueError(f"{source} does not have a WAD header")
+    return StageFile(source, "/wads/freedoom1.wad")
+
+
 def save_work_disk(destination: Path, root: Path, temporary_objects: bool, *,
                    image_mib: int, image_assets: tuple[StageFile, ...]) -> None:
     with tempfile.TemporaryDirectory(prefix=".cupid-work-disk-", dir=destination.parent) as temporary:
@@ -514,7 +526,10 @@ if __name__ == "__main__":
         raise SystemExit(0)
     image_assets = (StageFile(root / "test_iso/hello.iso", "/hello.iso"),) if args.stage_iso else ()
     if args.stage_wad:
-        image_assets += (StageFile(args.stage_wad.resolve(strict=True), "/wads/freedoom1.wad"),)
+        try:
+            image_assets += (checked_wad(args.stage_wad),)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     if args.prepare_work_disk:
         save_work_disk(args.prepare_work_disk, root, args.temporary_objects,
                        image_mib=args.image_mib, image_assets=image_assets)

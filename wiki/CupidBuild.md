@@ -153,7 +153,8 @@ snapshot. Use it to run the second generation in a separate boot.
 ## Verify a saved release disk
 
 An image with the checked `hello.iso` and Freedoom WAD can be tested
-on the host with QEMU. The check boots private copies on four CPUs,
+on the host with QEMU. Run `git lfs pull` if the checkout has a pointer
+in place of the WAD. The check boots private copies on four CPUs,
 runs the shell tools, reads the staged ISO, checks a Notepad edit and save,
 and runs the Freedoom `demo1` timedemo. The Notepad check puts a small
 CupidC launcher and the text fixture on a private copy. Doom must open

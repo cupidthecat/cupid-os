@@ -1056,6 +1056,7 @@ python3 bootstrap/guest/check_guest_source_plan.py --temporary-objects \
 
 In PowerShell, use `python` and enter the preparation command on one
 line. The disk writer uses the checked Windows seed on that host.
+If the WAD is a Git LFS pointer, run `git lfs pull` before preparing the disk.
 After adding or removing a tracked source, run
 `python3 bootstrap/guest/check_guest_source_plan.py --write-checkout-inventory`
 and commit the updated inventory. Source exports can use the saved list.

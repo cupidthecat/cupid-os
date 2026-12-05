@@ -9,6 +9,8 @@ On a host, make -C toolchain builds the SDK from the checked seeds.
 CupidBuild builds the manifest author and captures the staged artifacts,
 source digests, and both generations for the author to check.
 On Linux, CupidBuild also runs the author and stages the manifest.
+If work-disk preparation reports a Git LFS pointer, fetch the Freedoom
+WAD on the host with git lfs pull.
 
 >h2 Compile a source
 

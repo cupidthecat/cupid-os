@@ -15,6 +15,39 @@ from tools.hostbuild_disk import StageFile
 
 
 class GuestReleaseOutputTests(unittest.TestCase):
+    def test_checked_wad_accepts_both_wad_headers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            wad = Path(directory) / "freedoom1.wad"
+            for identifier in (b"IWAD", b"PWAD"):
+                with self.subTest(identifier=identifier):
+                    wad.write_bytes(identifier + b"\0\0\0\0\x0c\0\0\0")
+                    self.assertEqual(
+                        plan.checked_wad(wad),
+                        StageFile(wad.resolve(), "/wads/freedoom1.wad"),
+                    )
+
+    def test_invalid_wad_does_not_replace_the_work_disk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            disk = root / "work.img"
+            disk.write_bytes(b"previous work disk")
+            wad = root / "freedoom1.wad"
+            for contents, diagnostic in (
+                (b"version https://git-lfs.github.com/spec/v1\n", "Git LFS pointer"),
+                (b"IWAD", "does not have a WAD header"),
+                (b"invalid file", "does not have a WAD header"),
+            ):
+                with self.subTest(contents=contents):
+                    wad.write_bytes(contents)
+                    result = subprocess.run(
+                        [sys.executable, plan.__file__, "--prepare-work-disk", disk, "--stage-wad", wad],
+                        capture_output=True, text=True, timeout=20,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(diagnostic, result.stderr)
+                    self.assertEqual(disk.read_bytes(), b"previous work disk")
+                    self.assertCountEqual(root.iterdir(), (disk, wad))
+
     def test_release_requires_the_rebuilt_worker_to_publish_the_verified_image(self):
         project = "/home/project"
         tools = project + "/bootstrap/guest/selfhost"

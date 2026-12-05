@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-05 — Reject placeholder WADs when preparing a work disk
+
+A source archive carried the Freedoom Git LFS pointer in place of the
+WAD. Doom rejected the staged file. Work-disk preparation now checks
+the WAD header before writing the image and tells the caller how to
+fetch a missing LFS asset. Windows and WSL each passed 62 guest plan
+and release tests, including checks that invalid WADs preserve an
+existing work disk.
+
+The corrected 384 MiB disk matched all 1,457 checkout files and the
+pinned 28,795,076-byte Freedoom WAD. Its SHA-256 is
+`1e7b79ffcf719dd207c7f3310cfedd72edac9d90c0ca36d7c6548a5149f35c61`.
+It booted on four CPUs and compiled and ran the installed `bin/ls.cc`.
+The work disk with the verified WAD booted on four CPUs, rebuilt the
+three user examples and ran `hello.elf`. The boot and build saved
+eight HomeFS snapshots totaling 291,004,064 bytes.
+The four-CPU runtime smoke with the verified WAD ran all 7,117
+Freedoom demo ticks and returned to Terminal. The fresh corpus also
+compiled all 107 AOT programs and passed six JIT and two AOT demos.
+
 ## 2026-12-05 — Run the Linux SDK manifest author in CupidBuild
 
 CupidBuild opens the checked i386 author and its request, captures the
@@ -23,13 +43,17 @@ on the 72,398,124-byte request. A direct launch took 6 seconds on the
 same WSL host. The worker freezes and rechecks the request as part of
 staging the manifest.
 
-The fresh WSL image passed all 16 exact artifact size checks. The 384 MiB
-source work disk preserved 1,457 checkout files byte for byte, including
-every tracked C, header, assembly, and linker source outside TempleOS.
-The work disk has SHA-256
-`5f207874e5e5564a4c34ff36e6db298005c7e9d244cf4b4de9c20b6d45ef2cea`.
-The first four-CPU smoke reached the user build and expired during a
-HomeFS flush with a 240-second setup limit.
+The cold WSL run used CupidBuild to launch the author, agreed with
+Python on all 85 stage pairs, and installed 22 artifacts. The checked
+seed verified 126 SDK inputs, 141 bootstrap sources and all 22 artifacts.
+The installed manifest has SHA-256
+`8f827efd3ad143e7341e90d52126d91ffc0d20c673f63d17b201127643a0fd36`.
+
+The fresh WSL image passed all 16 exact artifact size checks. The source
+inventory includes every tracked C, header, assembly, and linker source
+outside TempleOS. The first four-CPU smoke expired during a HomeFS flush
+with a 240-second setup limit. A retry rebuilt all three user examples
+from the installed checkout and ran `hello.elf`.
 
 ## 2026-12-05 — Keep shell preprocessor groups in their source file
 
@@ -100,6 +124,11 @@ focused SDK suite passed 113 tests on Windows and 149 in WSL. The WSL
 run used the rebuilt i386 worker. It reproduced the retained request and
 manifest byte for byte. A newly built native Windows author returned the
 same 51,617-byte manifest. The active-source audit passed on Windows.
+
+The cold WSL Make build agreed on all 85 stage pairs and installed 22
+artifacts. The checked seed verified all 22 artifacts, 126 SDK inputs
+and 141 bootstrap sources. The manifest has SHA-256
+`f9cf6378a33a77af4bf0101964cda6b130fbbf1f8950cc29dfd29347fba0400b`.
 
 The original work disk replay matched all 1,457 source inventory files.
 A four-CPU guest booted it and compiled `/home/project/bin/ls.cc`.
