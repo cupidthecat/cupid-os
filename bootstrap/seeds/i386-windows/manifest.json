@@ -32,8 +32,8 @@
       "file": "cupidc.exe",
       "name": "cupidc",
       "producer": true,
-      "sha256": "8b2bc7ce73ea2e70350cdcd5a5c69e179982fb0247d55b89f364387426b0d5d2",
-      "size": 2499584
+      "sha256": "ccf30f0f4cf1e75b0da760daccc8ee45b20ac1fd5488b05e3ec119d6bc1c8928",
+      "size": 2501120
     },
     {
       "file": "cupidbuild.exe",
@@ -49,19 +49,19 @@
     "fixed_point_result": "pass",
     "linux_candidate_build_plan_sha256": "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be",
     "native_build_plan_sha256": "2b2396821d32fb8eb69d3a3765a943a7825b16ea06732c0ae7a2eff06d4b4be2",
-    "parent_execution_seed_manifest_sha256": "32dc190cfb31b1cd73c3391dad3824471121b80b9dc6e6c4c0ae5f2211597260",
-    "parent_execution_seed_source_revision": "b60e4cdd3a545a0a358b5e16197c0e9fd392a19a",
-    "parent_plan_seed_manifest_sha256": "af335070c38e8473cb4f378c24103da57c8b9a5360f18b3a5ee8c3fdf51a2782",
-    "parent_plan_seed_source_revision": "b60e4cdd3a545a0a358b5e16197c0e9fd392a19a",
-    "plan_seed_manifest_sha256": "208676105e2bfaab5e8c45ebb51aa781267eba2b2ae134fbc1a701f6c60972b7",
+    "parent_execution_seed_manifest_sha256": "c9b73c25cf42f5acee285da34886c910fd3b240a8efcf631ad3531178b378c9c",
+    "parent_execution_seed_source_revision": "585df80e92dd14c136c1c7c25ff142c34442921b",
+    "parent_plan_seed_manifest_sha256": "208676105e2bfaab5e8c45ebb51aa781267eba2b2ae134fbc1a701f6c60972b7",
+    "parent_plan_seed_source_revision": "585df80e92dd14c136c1c7c25ff142c34442921b",
+    "plan_seed_manifest_sha256": "e014c61731c0466e884ac3045d2b595ab945c5ff4fd34bd9b7a3b344fd5aae7c",
     "producer_lineage": {
       "assembly": "native stage-three CupidASM from the checked i386 Windows bootstrap",
       "c": "native stage-three CupidC from the checked i386 Windows bootstrap",
       "link": "native stage-three CupidLD from the checked i386 Windows bootstrap"
     },
     "source_input_count": 144,
-    "source_revision": "585df80e92dd14c136c1c7c25ff142c34442921b",
-    "source_snapshot_sha256": "22b56ea18c2afd75a7b69c88e5e6ec3d9d92c2a0a4a69e6e279afcb5c7d89bd7"
+    "source_revision": "f3d0086e715a4b62273b75d27eff259da5c25a8b",
+    "source_snapshot_sha256": "ddc5534f0d4ce3fa8e70560138f2a43ee4856e2e8b754671f7ce6153ad9ee139"
   },
   "schema": "cupid.execution-seed.v2",
   "target": {

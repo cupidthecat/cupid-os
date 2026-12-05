@@ -64,9 +64,9 @@ typed native calls and `#exe` blocks. It can inspect raw files with CupidDis. Th
 After a host image build, run `python3 bootstrap/guest/check_guest_cupid_corpus.py`
 to compile the embedded commands and demos in a four-CPU guest.
 
-The current CupidC source cuts the three user examples from 10,562 to 2,765
-bytes of i386 code by omitting unused inline helpers. GCC 15.2 emits 963
-bytes for the same sources. The 20 percent size gate remains open.
+The installed CupidC cuts the three user examples from 10,562 to 2,765
+bytes of i386 code by omitting unused inline helpers. GCC 15.2 at `-O2`
+emits 963 bytes for the same sources. The 20 percent size gate remains open.
 
 The full installed-tree release finished all 7,117 ticks of Freedoom's
 `demo1` and returned to the shell on Windows and WSL. Both hosts also

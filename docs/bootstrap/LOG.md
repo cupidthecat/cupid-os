@@ -1,5 +1,31 @@
 # Bootstrapping log
 
+## 2026-12-05 — Install the qualified CupidC seed pair
+
+The Linux and Windows seeds now carry the compiler that skips unused
+internal inline definitions. The release points to the 144 captured
+inputs at `f3d0086e`. Stages three and four matched on both hosts, and
+the two-stage behavior checks passed all 267 cases. Only the two compiler
+executables changed among the twelve seed tools.
+
+Cold Windows and WSL builds matched all 436 entries in the production
+kernel check and all six user products. The raw kernel is 4,612 bytes
+smaller, with 3,552 fewer code bytes and 1,060 fewer symbol bytes. The
+exact size policy records the two compiler sizes and the three kernel
+products. Both hosts passed all sixteen size checks with the ordinary
+compiler, assembler, linker and Python commands forbidden from the
+image build.
+
+Four-CPU QEMU guests on Windows and WSL ran all 7,117 Freedoom demo ticks
+and returned to Terminal. The guest user project rebuilt twice, ran
+`hello`, `ls` and `cat`, and matched all six hosted products. Windows
+also booted the refreshed work disk and compiled `mv.cc` from
+`/home/project`. The disk contains 1,467 project files. An independent
+readback matched all 1,452 source inventory entries.
+
+The three user examples still exceed the 20 percent size target. The
+complete guest toolchain replay and the output-quality gate remain open.
+
 ## 2026-12-04 — Test the physical linker with the current seed profile
 
 The native release test now builds its physical linker caller with the
