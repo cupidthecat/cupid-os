@@ -363,13 +363,19 @@ class FixedPointGraphCases:
                 "contract_publisher",
                 "            stage_worker=worker,",
                 "            stage_worker=None,",
-                r"must capture stage pairs through CupidBuild",
+                r"must capture stage pairs and file observations through CupidBuild",
             ),
             "current SDK dispatches a different author request operation": (
                 "contract_publisher",
                 '("stage-author-request", workspace, hashlib.sha256(payload).hexdigest())',
                 '("bundle", workspace, hashlib.sha256(payload).hexdigest())',
-                r"must capture stage pairs through CupidBuild",
+                r"must capture stage pairs and file observations through CupidBuild",
+            ),
+            "current SDK omits a file observation list": (
+                "contract_publisher",
+                "            sorted(bootstrap_files),",
+                "            [],",
+                r"must capture stage pairs and file observations through CupidBuild",
             ),
             "publication recaptures the checked plan": (
                 "contract_publisher",

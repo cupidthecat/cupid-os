@@ -1457,6 +1457,17 @@ def _manifest_author_prefix(
     _append_author_observations(payload, artifact_observations)
     _append_author_observations(payload, input_observations)
     _append_author_observations(payload, bootstrap_observations)
+    _append_author_tail(payload, bootstrap_snapshot_sha256, seed_path, seed_manifest, seed_observations)
+    return payload
+
+
+def _append_author_tail(
+    payload: bytearray,
+    bootstrap_snapshot_sha256: str,
+    seed_path: str,
+    seed_manifest: bytes,
+    seed_observations: Sequence[tuple[str, int, int, str]],
+) -> None:
     if not _valid_sha256(bootstrap_snapshot_sha256):
         raise ContractError("manifest author bootstrap snapshot differs")
     _append_author_bytes(payload, bootstrap_snapshot_sha256.encode("ascii"))
@@ -1467,7 +1478,6 @@ def _manifest_author_prefix(
     _append_author_bytes(payload, encoded_seed_path)
     _append_author_bytes(payload, seed_manifest)
     _append_author_observations(payload, seed_observations)
-    return payload
 
 
 def _manifest_author_request(
@@ -1646,11 +1656,18 @@ def _bootstrap_stage_paths(
 def _stage_sdk_author_request(
     workspace: Path,
     worker: Path,
-    prefix: bytes | bytearray,
+    prefix: bytes,
+    observations: Sequence[Sequence[str]],
+    tail: bytes | bytearray,
     lanes: Sequence[tuple[dict[str, Path], dict[str, Path]]],
 ) -> None:
-    payload = bytearray(b"CUPARQ1\n")
+    payload = bytearray(b"CUPARQ2\n")
     _append_author_bytes(payload, prefix)
+    for names in observations:
+        payload.extend(struct.pack("<I", len(names)))
+        for name in names:
+            _append_author_bytes(payload, name.encode("ascii"))
+    _append_author_bytes(payload, tail)
     for (first, second), directory in zip(
         lanes, ("source/contract-stage-", "source/contract-stage-", "bootstrap/stage-", "bootstrap/stage-"),
         strict=True,
@@ -1721,42 +1738,7 @@ def _checked_manifest_author_bytes(
 
     _require_inputs_unchanged(source_root, inputs)
 
-    artifact_observations = tuple(
-        (
-            path.name,
-            1,
-            path.stat().st_size,
-            _sha256(path),
-        )
-        for path in sorted(artifacts, key=lambda value: value.name)
-    )
-    input_observations = tuple(
-        (
-            logical_path,
-            1,
-            source_root.joinpath(
-                *PurePosixPath(logical_path).parts
-            ).stat().st_size,
-            _sha256(
-                source_root.joinpath(*PurePosixPath(logical_path).parts)
-            ),
-        )
-        for logical_path, record in sorted(inputs.items())
-        if isinstance(logical_path, str) and isinstance(record, dict)
-    )
     bootstrap_files = source_inputs["files"]
-    bootstrap_snapshot = _manifest_author_bootstrap_snapshot(
-        source_root, bootstrap_files
-    )
-    bootstrap_observations = tuple(
-        (
-            logical_path,
-            1,
-            record["size"],
-            record["sha256"],
-        )
-        for logical_path, record in bootstrap_snapshot.items()
-    )
     seed_observations = tuple(
         (
             seed.tools[name].name,
@@ -1779,16 +1761,45 @@ def _checked_manifest_author_bytes(
         (bootstrap_stage_three_objects, bootstrap_stage_four_objects),
         (bootstrap_stage_three_tools, bootstrap_stage_four_tools),
     )
-    facts = (
-        artifact_observations, input_observations, bootstrap_observations,
-        _snapshot_sha256(bootstrap_snapshot), manifest_relative, seed.manifest_bytes, seed_observations,
-    )
     seed_context = _manifest_seed_context(seed)
     request_path = workspace / "toolchain-manifest-author-request.bin"
     if stage_worker is not None:
-        prefix = _manifest_author_prefix(*facts, seed_context=seed_context)
-        _stage_sdk_author_request(workspace, stage_worker, prefix, lanes)
+        prefix = MANIFEST_CAPTURED_AUTHOR_MAGIC + seed_context
+        observations = (
+            sorted(path.name for path in artifacts),
+            sorted(inputs),
+            sorted(bootstrap_files),
+        )
+        tail = bytearray()
+        _append_author_tail(
+            tail, source_inputs.get("sha256"), manifest_relative,
+            seed.manifest_bytes, seed_observations,
+        )
+        _stage_sdk_author_request(workspace, stage_worker, prefix, observations, tail, lanes)
     else:
+        artifact_observations = tuple(
+            (path.name, 1, path.stat().st_size, _sha256(path))
+            for path in sorted(artifacts, key=lambda value: value.name)
+        )
+        input_observations = tuple(
+            (
+                logical_path,
+                1,
+                source_root.joinpath(*PurePosixPath(logical_path).parts).stat().st_size,
+                _sha256(source_root.joinpath(*PurePosixPath(logical_path).parts)),
+            )
+            for logical_path, record in sorted(inputs.items())
+            if isinstance(logical_path, str) and isinstance(record, dict)
+        )
+        bootstrap_snapshot = _manifest_author_bootstrap_snapshot(source_root, bootstrap_files)
+        bootstrap_observations = tuple(
+            (logical_path, 1, record["size"], record["sha256"])
+            for logical_path, record in bootstrap_snapshot.items()
+        )
+        facts = (
+            artifact_observations, input_observations, bootstrap_observations,
+            _snapshot_sha256(bootstrap_snapshot), manifest_relative, seed.manifest_bytes, seed_observations,
+        )
         pair_kinds = ("contract object", "contract executable", "bootstrap object", "bootstrap tool")
         pairs = tuple(_capture_stage_pairs(first, second, kind)
                       for (first, second), kind in zip(lanes, pair_kinds, strict=True))

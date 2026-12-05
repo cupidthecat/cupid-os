@@ -19,9 +19,9 @@ It publishes the OS disk and the hosted SDK. The checked Linux and Windows
 seeds start the SDK rebuild. Each later generation runs its predecessor's
 CupidBuild.
 CupidBuild bundles the sources, builds both contract generations and checks
-the stage-four i386 runtime. It builds the manifest author, stages the
-tools and contracts, and streams both generations into the author's
-request. The author checks those bytes before CupidBuild installs the SDK.
+the stage-four i386 runtime. It builds the manifest author and captures
+the staged artifacts, source digests, and both generations for the
+author to check before CupidBuild installs the SDK.
 Python coordinates the hosted build and checks the fixed-point evidence
 independently.
 GCC, Clang and NASM are optional tools for development builds and comparisons.

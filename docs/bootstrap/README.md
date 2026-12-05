@@ -12,10 +12,10 @@ GNU Make schedules the normal OS and user builds. CupidBuild participates
 in all 457 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.
 CupidBuild bundles the sources, builds both contract generations and checks
-the stage-four i386 runtime. It builds the manifest author, stages the
-tools and contracts, and streams both generations into the author's
-request. CupidBuild installs the verified SDK. Python still coordinates
-the hosted build and independently compares the fixed-point evidence.
+the stage-four i386 runtime. It builds the manifest author and captures
+the staged artifacts, source digests, and both generations for the
+author to check. CupidBuild installs the verified SDK. Python still
+coordinates the hosted build and independently compares the fixed-point evidence.
 The Linux and Windows seeds come from the same 144-file source snapshot.
 Cold builds on both hosts matched the kernel and user programs. Ubuntu 24.04
 also reproduced the disk and passed the four-CPU shell and ISO checks.

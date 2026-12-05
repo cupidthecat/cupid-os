@@ -13683,13 +13683,19 @@ return tuple(
             and len(author_protocol_calls(author.body, "_stage_sdk_author_request")) == 1
             and [ast.unparse(call) for call in author_protocol_calls(
                 native_author.body, "_stage_sdk_author_request"
-            )] == ["_stage_sdk_author_request(workspace, stage_worker, prefix, lanes)"]
+            )] == ["_stage_sdk_author_request(workspace, stage_worker, prefix, observations, tail, lanes)"]
+            and [ast.unparse(value) for value in live_name_assignment_values(
+                author, "observations"
+            )] == ["(sorted((path.name for path in artifacts)), sorted(inputs), sorted(bootstrap_files))"]
+            and author_protocol_calls(author.body, "_manifest_author_bootstrap_snapshot")
+            == author_protocol_calls(native_author.orelse, "_manifest_author_bootstrap_snapshot")
+            and len(author_protocol_calls(native_author.orelse, "_manifest_author_bootstrap_snapshot")) == 1
             and author_protocol_calls(author.body, "_capture_stage_pairs")
             == author_protocol_calls(native_author.orelse, "_capture_stage_pairs")
             and len(author_protocol_calls(native_author.orelse, "_capture_stage_pairs")) == 1
         ):
             publisher_protocol_errors.append(
-                "the current SDK author request must capture stage pairs through CupidBuild"
+                "the current SDK author request must capture stage pairs and file observations through CupidBuild"
             )
         tool_fixed_point_assignments = [
             node

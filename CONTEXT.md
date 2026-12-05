@@ -968,8 +968,9 @@ tools. The seed pair comes from the same reviewed 144-file source snapshot.
 The audited Make graph has 457 transforms. CupidBuild participates in all
 of them, including installation and verification of the hosted SDK. The
 checked CupidBuild schedules stage two on both hosts. Each later generation
-runs its predecessor's CupidBuild. The i386 SDK worker schedules contract
-compiles and links and captures both generations for the manifest author.
+runs its predecessor's CupidBuild. The i386 SDK worker compiles and links
+the contracts. It captures the staged artifacts, source digests, and both
+generations for the manifest author.
 Python checks source and seed inputs and compares the fixed-point evidence.
 The installed seed and rebuilt SDK have separate source inventories.
 

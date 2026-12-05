@@ -16,6 +16,10 @@
 #define SDK_AUTHOR_PATH_BYTES 128u
 #define SDK_AUTHOR_PLAN_BYTES 1048576u
 #define SDK_AUTHOR_REQUEST_BYTES 268435456u
+#define SDK_AUTHOR_OBSERVATIONS 256u
+#define SDK_AUTHOR_OBSERVATION_LANES 3u
+#define SDK_AUTHOR_OBSERVATION_LIMIT (SDK_AUTHOR_OBSERVATIONS * SDK_AUTHOR_OBSERVATION_LANES)
+#define SDK_AUTHOR_FILE_LIMIT (SDK_AUTHOR_OBSERVATION_LIMIT + SDK_AUTHOR_PAIRS * 2u)
 #define SDK_BUNDLE_INPUTS 512u
 #define SDK_BUNDLE_PATH_BYTES 4094u
 #define SDK_BUNDLE_HEADER_BYTES 12u
@@ -221,6 +225,20 @@ static int sdk_bundle_read_row(error_context_t *error, binary_reader_t *reader, 
            cupid_contract_binary_read_slice(error, reader, sha256);
 }
 
+static int sdk_source_name_valid(byte_slice_t path) {
+    size_t index;
+    if (path.size > SDK_BUNDLE_PATH_BYTES || !cupid_contract_logical_path_valid(path.bytes, path.size)) {
+        return 0;
+    }
+    for (index = 0u; index < path.size; index++) {
+        unsigned char byte = path.bytes[index];
+        if (byte < 32u || byte >= 127u || byte == (unsigned char)':') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static int sdk_bundle_measure(binary_reader_t reader, uint32_t count, uint32_t *extent,
                               error_context_t *error) {
     char previous[SDK_BUNDLE_PATH_BYTES + 1u] = "";
@@ -231,19 +249,11 @@ static int sdk_bundle_measure(binary_reader_t reader, uint32_t count, uint32_t *
         byte_slice_t path;
         byte_slice_t sha256;
         uint32_t size;
-        size_t position;
         if (!sdk_bundle_read_row(error, &reader, &path, &size, &sha256)) {
             return 0;
         }
-        if (sha256.size != 32u || path.size > SDK_BUNDLE_PATH_BYTES ||
-            !cupid_contract_logical_path_valid(path.bytes, path.size)) {
+        if (sha256.size != 32u || !sdk_source_name_valid(path)) {
             return cupid_contract_set_error(error, "invalid source path or digest");
-        }
-        for (position = 0u; position < path.size; position++) {
-            unsigned char byte = path.bytes[position];
-            if (byte < 32u || byte >= 127u || byte == (unsigned char)':') {
-                return cupid_contract_set_error(error, "invalid source path character");
-            }
         }
         (void)memcpy(logical, path.bytes, path.size);
         logical[path.size] = '\0';
@@ -384,11 +394,21 @@ typedef struct {
 } sdk_author_side_t;
 
 typedef struct {
+    byte_slice_t names[SDK_AUTHOR_OBSERVATIONS];
+    size_t first;
+    uint32_t count;
+} sdk_author_observations_t;
+
+typedef struct {
     sdk_author_side_t sides[SDK_AUTHOR_PAIRS * 2u];
-    cupidbuild_host_retained_stream_request_t reads[SDK_AUTHOR_PAIRS * 2u];
-    cupidbuild_host_stream_observation_t observed[SDK_AUTHOR_PAIRS * 2u];
+    sdk_author_observations_t observations[SDK_AUTHOR_OBSERVATION_LANES];
+    char *observation_paths[SDK_AUTHOR_OBSERVATION_LIMIT];
+    cupidbuild_host_retained_stream_request_t reads[SDK_AUTHOR_FILE_LIMIT];
+    cupidbuild_host_stream_observation_t observed[SDK_AUTHOR_FILE_LIMIT];
+    size_t observation_count;
     size_t count;
     uint64_t extent;
+    uint64_t pair_offset;
 } sdk_author_plan_t;
 
 static int sdk_author_token(byte_slice_t value, int allow_dot) {
@@ -410,6 +430,87 @@ static int sdk_author_write_u32(sdk_candidate_writer_t *writer, uint32_t value) 
     unsigned char bytes[4];
     sdk_put_u32(bytes, value);
     return sdk_write_bytes(writer, bytes, sizeof(bytes));
+}
+
+static int sdk_author_capture_observations(binary_reader_t *reader, sdk_author_plan_t *plan,
+                                           size_t lane, cupidbuild_host_observer_t *observer,
+                                           error_context_t *error) {
+    sdk_author_observations_t *records = &plan->observations[lane];
+    const char *directory = lane == 0u ? "publication/" : "source/";
+    size_t prefix = strlen(directory);
+    const char *logical_paths[SDK_AUTHOR_OBSERVATIONS];
+    cupidbuild_host_file_observation_t metadata[SDK_AUTHOR_OBSERVATIONS];
+    uint32_t count;
+    size_t index;
+    if (!cupid_contract_binary_read_u32(error, reader, &count) || count == 0u ||
+        count > SDK_AUTHOR_OBSERVATIONS) {
+        return cupid_contract_set_error(error, "observation count is out of range");
+    }
+    records->first = plan->observation_count;
+    records->count = count;
+    plan->extent += 4u;
+    for (index = 0u; index < count; index++) {
+        byte_slice_t *name = &records->names[index];
+        char *path;
+        size_t slot = plan->observation_count;
+        if (!cupid_contract_binary_read_slice(error, reader, name) ||
+            !(lane == 0u ? sdk_author_token(*name, 1) : sdk_source_name_valid(*name))) {
+            return cupid_contract_set_error(error, "invalid observation path");
+        }
+        path = (char *)malloc(prefix + name->size + 1u);
+        if (path == NULL) {
+            return cupid_contract_set_error(error, "cannot retain observation path");
+        }
+        plan->observation_paths[slot] = path;
+        plan->observation_count++;
+        memcpy(path, directory, prefix);
+        memcpy(path + prefix, name->bytes, name->size);
+        path[prefix + name->size] = '\0';
+        if (index != 0u && strcmp(logical_paths[index - 1u], path) >= 0) {
+            return cupid_contract_set_error(error, "observation paths must be sorted and unique");
+        }
+        logical_paths[index] = path;
+        plan->reads[slot] = (cupidbuild_host_retained_stream_request_t){path, SDK_IMAGE_BYTES, NULL, NULL};
+        plan->extent += 4u + name->size + 4u + 8u + 4u + 64u;
+    }
+    if (!cupidbuild_host_observer_files(observer, logical_paths, count, metadata)) {
+        for (index = 0u; index < count; index++) {
+            if (!metadata[index].observed) {
+                fprintf(stderr, "SDK author request: cannot observe %s\n", logical_paths[index]);
+                break;
+            }
+        }
+        return 0;
+    }
+    return 1;
+}
+
+static int sdk_author_write_observations(sdk_candidate_writer_t *writer,
+                                         const sdk_author_observations_t *records,
+                                         const cupidbuild_host_stream_observation_t *observed) {
+    static const char hex[] = "0123456789abcdef";
+    size_t index;
+    if (!sdk_author_write_u32(writer, records->count)) {
+        return 0;
+    }
+    for (index = 0u; index < records->count; index++) {
+        const byte_slice_t *name = &records->names[index];
+        const cupidbuild_host_stream_observation_t *file = &observed[records->first + index];
+        unsigned char digest[64];
+        size_t byte;
+        for (byte = 0u; byte < sizeof(file->sha256); byte++) {
+            digest[byte * 2u] = (unsigned char)hex[file->sha256[byte] >> 4u];
+            digest[byte * 2u + 1u] = (unsigned char)hex[file->sha256[byte] & 15u];
+        }
+        if (!sdk_author_write_u32(writer, (uint32_t)name->size) ||
+            !sdk_write_bytes(writer, name->bytes, name->size) || !sdk_author_write_u32(writer, 1u) ||
+            !sdk_author_write_u32(writer, (uint32_t)file->size) ||
+            !sdk_author_write_u32(writer, (uint32_t)(file->size >> 32u)) ||
+            !sdk_author_write_u32(writer, sizeof(digest)) || !sdk_write_bytes(writer, digest, sizeof(digest))) {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 static int sdk_author_stream_side(void *context, uint64_t offset, const unsigned char *bytes,
@@ -481,7 +582,7 @@ static int sdk_author_capture_lane(binary_reader_t *reader, sdk_author_plan_t *p
                 side->name = name;
                 side->pairs = row == 0u ? count : 0u;
             }
-            plan->reads[plan->count++] = (cupidbuild_host_retained_stream_request_t){
+            plan->reads[plan->observation_count + plan->count++] = (cupidbuild_host_retained_stream_request_t){
                 side->path, size, sdk_author_stream_side, side
             };
         }
@@ -489,22 +590,33 @@ static int sdk_author_capture_lane(binary_reader_t *reader, sdk_author_plan_t *p
     return 1;
 }
 
-static int sdk_author_stream_request(sdk_author_plan_t *plan, byte_slice_t prefix,
+static int sdk_author_stream_request(sdk_author_plan_t *plan, byte_slice_t prefix, byte_slice_t tail,
                                       cupidbuild_host_observer_t *observer,
                                       sdk_candidate_writer_t *writer) {
     size_t index;
+    /* Hash observations and stream pairs under one retained capture. Fill the
+     * reserved prefix once the observation digests are available. */
+    writer->offset = plan->pair_offset;
     if (!cupidbuild_host_candidate_store_open(writer->transaction, plan->extent) ||
-        !sdk_write_bytes(writer, prefix.bytes, prefix.size) ||
-        !cupidbuild_host_observer_files_stream_retained(observer, plan->reads, plan->count,
-                                                        plan->observed)) {
+        !cupidbuild_host_observer_files_stream_retained(observer, plan->reads,
+            plan->observation_count + plan->count, plan->observed) || writer->offset != plan->extent) {
         return 0;
     }
     for (index = 0u; index < plan->count; index++) {
-        if (plan->observed[index].size != plan->sides[index].size) {
+        if (plan->observed[plan->observation_count + index].size != plan->sides[index].size) {
             return 0;
         }
     }
-    return writer->offset == plan->extent;
+    writer->offset = 0u;
+    if (!sdk_write_bytes(writer, prefix.bytes, prefix.size)) {
+        return 0;
+    }
+    for (index = 0u; index < SDK_AUTHOR_OBSERVATION_LANES; index++) {
+        if (!sdk_author_write_observations(writer, &plan->observations[index], plan->observed)) {
+            return 0;
+        }
+    }
+    return sdk_write_bytes(writer, tail.bytes, tail.size) && writer->offset == plan->pair_offset;
 }
 
 static int sdk_make_author_request(const char *root, const char *digest) {
@@ -526,6 +638,7 @@ static int sdk_make_author_request(const char *root, const char *digest) {
     size_t lane;
     binary_reader_t reader;
     byte_slice_t prefix;
+    byte_slice_t tail;
     sdk_candidate_writer_t writer;
     int changed;
     int ok = 0;
@@ -541,7 +654,7 @@ static int sdk_make_author_request(const char *root, const char *digest) {
         goto done;
     }
     bytes = cupidbuild_host_read_frozen_input(transaction, frozen, SDK_AUTHOR_PLAN_BYTES, &size);
-    if (bytes == NULL || size < 8u || memcmp(bytes, "CUPARQ1\n", 8u) != 0) {
+    if (bytes == NULL || size < 8u || memcmp(bytes, "CUPARQ2\n", 8u) != 0) {
         (void)cupid_contract_set_error(&error, "invalid author plan header");
         goto done;
     }
@@ -558,6 +671,17 @@ static int sdk_make_author_request(const char *root, const char *digest) {
     }
     writer = (sdk_candidate_writer_t){transaction, 0u};
     plan->extent = prefix.size;
+    for (lane = 0u; lane < SDK_AUTHOR_OBSERVATION_LANES; lane++) {
+        if (!sdk_author_capture_observations(&reader, plan, lane, observer, &error)) {
+            goto done;
+        }
+    }
+    if (!cupid_contract_binary_read_slice(&error, &reader, &tail) || tail.size == 0u) {
+        (void)cupid_contract_set_error(&error, "invalid captured author tail");
+        goto done;
+    }
+    plan->extent += tail.size;
+    plan->pair_offset = plan->extent;
     for (lane = 0u; lane < sizeof(directories) / sizeof(directories[0]); lane++) {
         if (!sdk_author_capture_lane(&reader, plan, observer, &writer,
                                      directories[lane], suffixes[lane], &error)) {
@@ -568,7 +692,7 @@ static int sdk_make_author_request(const char *root, const char *digest) {
         (void)cupid_contract_set_error(&error, "author plan has trailing input");
         goto done;
     }
-    ok = sdk_author_stream_request(plan, prefix, observer, &writer) &&
+    ok = sdk_author_stream_request(plan, prefix, tail, observer, &writer) &&
          cupidbuild_host_transaction_borrow_observer(transaction, observer) &&
          cupidbuild_host_candidate_store_finish(transaction, &candidate) &&
          cupidbuild_host_require_candidate(transaction, &candidate) &&
@@ -579,7 +703,12 @@ done:
         fprintf(stderr, "SDK author request: %s\n", error.has_error ? message :
                 (observation_error[0] != '\0' ? observation_error : cupidbuild_host_error(transaction)));
     }
-    free(plan);
+    if (plan != NULL) {
+        for (lane = 0u; lane < plan->observation_count; lane++) {
+            free(plan->observation_paths[lane]);
+        }
+        free(plan);
+    }
     free(bytes);
     if (!cupidbuild_host_transaction_close(transaction)) {
         ok = 0;

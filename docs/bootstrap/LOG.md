@@ -48,6 +48,33 @@ sources, and ran `hello.elf` to exit. Creating the output directory and
 publishing the six build products wrote seven HomeFS snapshots totaling
 255,593,516 bytes of file payload.
 
+## 2026-12-05 — Capture the SDK author's file observations in CupidBuild
+
+CupidBuild records sizes and digests for the staged artifacts and both
+frozen source lists. It captures them with both generations of the stage
+files and publishes the request after the retained checks pass.
+[ADR 0522](../adr/0522-capture-sdk-author-observations-in-cupidbuild.md)
+
+Before integration, Windows and WSL replays of the retained SDK matched
+the Python encoder across 289 file observations and 85 stage pairs.
+Both produced the same 72,398,124-byte request and 22-artifact manifest.
+The checked Windows CupidBuild verified the manifest against the replay
+inputs. Its SHA-256 is
+`aa928a2b45ad7d007903e9245a889e95a35197c1dd762f4d31960fc3a59fdb1f`.
+
+The worker tests cover empty files, shared source paths, same-size edits,
+and failed captures that preserve the previous request. The SDK compile
+plan test checks the worker's named GNU profile. After integration, the
+focused SDK suite passed 113 tests on Windows and 149 in WSL. The WSL
+run used the rebuilt i386 worker. It reproduced the retained request and
+manifest byte for byte. A newly built native Windows author returned the
+same 51,617-byte manifest. The active-source audit passed on Windows.
+
+The original work disk replay matched all 1,457 source inventory files.
+A four-CPU guest booted it and compiled `/home/project/bin/ls.cc`.
+The disk SHA-256 is
+`57f8659795cf8c80f51a4f4992157c7eb040c0a9e22759dbd4f1fb11c8ff94fc`.
+
 ## 2026-12-05 — Replay a cold SDK manifest on both hosts
 
 The cold WSL `make -C toolchain all` verified the 85 stage pairs and

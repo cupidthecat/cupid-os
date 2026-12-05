@@ -22,7 +22,7 @@ from tools.bootstrap_toolchain import (
 from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES, ContractError,
     KERNEL_LANG_SOURCES, MANIFEST_AUTHOR_SOURCE, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY, TOOL_PUBLIC_NAMES,
-    _append_author_pairs, _build_sdk_source_bundle, _capture_stage_pairs,
+    _append_author_observations, _append_author_pairs, _build_sdk_source_bundle, _capture_stage_pairs,
     _snapshot_contract_inputs, _stage_sdk_author_request, _write_contract_bundle,
 )
 
@@ -117,6 +117,13 @@ class SdkAuthorRequestTests(unittest.TestCase):
         self.root = Path(temporary.name).resolve()
         self.worker = Path(RUNTIME_WORKER or WORKER).resolve()
         self.prefix = b"CUPMAN5\0prefix"
+        self.tail = b"tail"
+        self.observations = (("core-published.elf",), ("parts/header.h", "types.h"), ("build.cc", "types.h"))
+        for directory, names in zip(("publication", "source", "source"), self.observations, strict=True):
+            for name in names:
+                path = self.root / directory / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(name.encode("ascii") * 7654 if name != "types.h" else b"")
         self.output = self.root / "toolchain-manifest-author-request.bin"
         roles = (
             ("source/contract-stage-", "core", "core-contract.o"),
@@ -135,23 +142,39 @@ class SdkAuthorRequestTests(unittest.TestCase):
                 stages.append({name: source})
             self.lanes.append(tuple(stages))
 
-    def test_stages_the_same_request_as_raw_python_pair_capture(self):
-        _stage_sdk_author_request(self.root, self.worker, self.prefix, self.lanes)
+    def stage_request(self):
+        _stage_sdk_author_request(self.root, self.worker, self.prefix, self.observations,
+                                  self.tail, self.lanes)
+
+    def test_stages_the_same_request_as_python_observations_and_pair_capture(self):
+        self.stage_request()
         expected = bytearray(self.prefix)
+        for directory, names in zip(("publication", "source", "source"), self.observations, strict=True):
+            observed = []
+            for name in names:
+                data = (self.root / directory / name).read_bytes()
+                observed.append((name, 1, len(data), hashlib.sha256(data).hexdigest()))
+            _append_author_observations(expected, observed)
+        expected.extend(self.tail)
         for first, second in self.lanes:
             _append_author_pairs(expected, _capture_stage_pairs(first, second, "fixture"))
         self.assertEqual(self.output.read_bytes(), expected)
         self.assertFalse(any(path.name.startswith(".cupidbuild-") for path in self.root.iterdir()))
 
     def test_rejects_changed_framing_and_authority_without_replacing_the_request(self):
-        _stage_sdk_author_request(self.root, self.worker, self.prefix, self.lanes)
+        self.stage_request()
         plan = self.root / "sdk-author.plan"
         clean = plan.read_bytes()
         previous = self.output.read_bytes()
+        unsorted = clean.replace(b"parts/header.h", b"zzzzz/header.h")
         for bad, digest, diagnostic in (
             (clean, "0" * 64, "frozen author plan digest changed"),
             (clean + b"x", hashlib.sha256(clean + b"x").hexdigest(), "trailing input"),
             (clean[:8], hashlib.sha256(clean[:8]).hexdigest(), "invalid captured author prefix"),
+            (clean.replace(b"parts/header.h", b"../ts/header.h"),
+             hashlib.sha256(clean.replace(b"parts/header.h", b"../ts/header.h")).hexdigest(),
+             "invalid observation path"),
+            (unsorted, hashlib.sha256(unsorted).hexdigest(), "observation paths must be sorted and unique"),
             (clean.replace(b"core-contract.o", b"../contract.x.o"),
              hashlib.sha256(clean.replace(b"core-contract.o", b"../contract.x.o")).hexdigest(),
              "invalid stage pair name or file"),
@@ -166,7 +189,7 @@ class SdkAuthorRequestTests(unittest.TestCase):
                 self.assertEqual(self.output.read_bytes(), previous)
 
     def test_failed_stage_capture_preserves_an_existing_request_and_allows_recovery(self):
-        _stage_sdk_author_request(self.root, self.worker, self.prefix, self.lanes)
+        self.stage_request()
         clean = (self.root / "sdk-author.plan").read_bytes()
         digest = hashlib.sha256(clean).hexdigest()
         previous = self.output.read_bytes()
@@ -185,11 +208,35 @@ class SdkAuthorRequestTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         self.assertTrue(self.output.read_bytes().endswith(b"restored"))
 
+    def test_missing_observation_keeps_the_request_until_capture_can_finish(self):
+        self.stage_request()
+        previous = self.output.read_bytes()
+        digest = hashlib.sha256((self.root / "sdk-author.plan").read_bytes()).hexdigest()
+        assembly = self.root / "source/build.cc"
+        contents = assembly.read_bytes()
+        assembly.unlink()
+        runner = ToolRunner(self.root)
+        result = runner.run(self.worker, ("stage-author-request", self.root, digest), 60)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("cannot observe source/build.cc", result.stderr)
+        self.assertEqual(self.output.read_bytes(), previous)
+        assembly.write_bytes(contents)
+        result = runner.run(self.worker, ("stage-author-request", self.root, digest), 60)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(self.output.read_bytes(), previous)
+        changed = bytes([contents[0] ^ 1]) + contents[1:]
+        assembly.write_bytes(changed)
+        result = runner.run(self.worker, ("stage-author-request", self.root, digest), 60)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        old_sha = hashlib.sha256(contents).hexdigest().encode("ascii")
+        new_sha = hashlib.sha256(changed).hexdigest().encode("ascii")
+        self.assertEqual(self.output.read_bytes(), previous.replace(old_sha, new_sha, 1))
+
     def test_plan_rejects_substituting_a_stage_directory(self):
         first, _ = self.lanes[0]
         first["core"] = first["core"].with_name("..") / "core-contract.o"
         with self.assertRaisesRegex(ContractError, "SDK author stage paths differ"):
-            _stage_sdk_author_request(self.root, self.worker, self.prefix, self.lanes)
+            self.stage_request()
         self.assertFalse((self.root / "sdk-author.plan").exists())
         self.assertFalse(self.output.exists())
 
@@ -202,7 +249,8 @@ class SdkStagePlanTests(unittest.TestCase):
         table, end, _ = definition.partition("};")
         self.assertTrue(declaration and end, "SDK compile plans are missing")
         rows = re.findall(
-            r'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*(NULL|"[^"]+")\s*,\s*(\d+)u\s*,\s*([01])\s*\}',
+            r'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*(NULL|"[^"]+")\s*,\s*(\d+)u\s*,\s*'
+            r'(0|SDK_COMPILE_GNU)\s*\}',
             table,
         )
         plans = [(plan.name, plan.source, plan.compile_timeout) for plan in CONTRACT_PLANS]
@@ -217,8 +265,8 @@ class SdkStagePlanTests(unittest.TestCase):
                 includes = ("/kernel/lang", *includes)
             self.assertLessEqual(len(includes), 1, source)
             include = f'"{includes[0]}"' if includes else "NULL"
-            gnu = "1" if source in GNU_CONTRACT_SOURCES else "0"
-            expected.append((role, "/" + source, include, str(seconds * 1000), gnu))
+            profile = "SDK_COMPILE_GNU" if source in GNU_CONTRACT_SOURCES else "0"
+            expected.append((role, "/" + source, include, str(seconds * 1000), profile))
         self.assertCountEqual(rows, expected)
 
 
