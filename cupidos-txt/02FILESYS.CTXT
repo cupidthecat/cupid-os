@@ -187,14 +187,13 @@ Use in-OS editing under /home for normal runtime work.
 
 >h2 Cache and Sync
 >tree open Cache and Sync
-Disk writes go through the block cache.
+The block cache accepts complete 512-byte sector writes. It skips the
+old sector read when a write supplies every byte.
 
-On SMP, cached reads, writes, flushes, and sync hold the big kernel lock around
-shared cache metadata and the cached ATA PIO transaction. The lock also stops
-a timer interrupt on the same CPU from re-entering an in-flight command. Raw
-exported block-device and ATA calls remain outside this guard. The generic
-timer path still dispatches the periodic flush on every LAPIC tick. A later
-timer design needs to move that work into a frequency-aware deferred path.
+On SMP, cached operations hold the big kernel lock around shared cache
+metadata and ATA port access. The lock also keeps a local timer interrupt
+from entering an active disk command. The timer checks for dirty entries
+every five seconds. Eviction and explicit sync can write entries sooner.
 
 Useful commands:
 - sync       flush dirty data

@@ -1,12 +1,47 @@
 # Bootstrapping log
 
+## 2026-12-05 — Skip redundant reads on whole-sector writes
+
+A cache write supplies all 512 bytes. On a miss, the cache validates the
+address, writes back a dirty victim and fills the entry directly. Failed
+writeback leaves the victim dirty. Read misses still use scratch storage
+so a failed read preserves the old entry and its bytes.
+
+The mock-device check rejects the old write path. It verifies address
+bounds, read failure, writeback failure, and successful publication
+without a backing read. Windows and WSL compiled the same cache object
+with the promoted seeds.
+
+A four-CPU WSL QEMU probe copied a 4 MiB file to HomeFS in alternating
+order. Measured from the serial start and finish markers, the baseline
+took 22.44 and 28.07 seconds. The new cache took 15.91 and 20.22 seconds.
+All four saved files matched the source. The first trial used the guest
+timer and measured a slower copy. The repeated trial uses host time
+because disk transactions hold the kernel lock.
+
+An incremental verification run reused the previous pass-one ELF. The
+input comparison caught it before the image was accepted. The rerun
+relinks both kernel passes and regenerates the symbol table.
+
+With the updated filesystem guide, 431 of the 436 checked kernel inputs
+kept their previous bytes. The final raw kernel measures 9,536,332 bytes.
+All sixteen exact size checks passed. A four-CPU guest passed the block
+cache, VFS and HomeFS checks in `dglibc_test`.
+
+The 384 MiB work disk carries the updated kernel and filesystem guide.
+Readback matched 1,452 source inventory entries across 1,467 project
+files. Its SHA-256 is
+`6dce6b84ef6869a8bfc05e83d2f10c0a4e7ab0c18731f5f565c5991c6c875c37`.
+
 ## 2026-12-05 — Install the qualified CupidC seed pair
 
 The Linux and Windows seeds now carry the compiler that skips unused
 internal inline definitions. The release points to the 144 captured
 inputs at `f3d0086e`. Stages three and four matched on both hosts, and
 the two-stage behavior checks passed all 267 cases. Only the two compiler
-executables changed among the twelve seed tools.
+executables changed among the twelve seed tools. Rebuilding from the
+installed pair reproduced the same stage-three and stage-four tools on
+both hosts.
 
 Cold Windows and WSL builds matched all 436 entries in the production
 kernel check and all six user products. The raw kernel is 4,612 bytes
@@ -14,14 +49,17 @@ smaller, with 3,552 fewer code bytes and 1,060 fewer symbol bytes. The
 exact size policy records the two compiler sizes and the three kernel
 products. Both hosts passed all sixteen size checks with the ordinary
 compiler, assembler, linker and Python commands forbidden from the
-image build.
+image build. Their 200 MiB release images matched at SHA-256
+`38d52529bc48f2c5befa7b6eddd5331244af03badf22c8822999e2515f1aeeba`.
 
 Four-CPU QEMU guests on Windows and WSL ran all 7,117 Freedoom demo ticks
 and returned to Terminal. The guest user project rebuilt twice, ran
 `hello`, `ls` and `cat`, and matched all six hosted products. Windows
 also booted the refreshed work disk and compiled `mv.cc` from
 `/home/project`. The disk contains 1,467 project files. An independent
-readback matched all 1,452 source inventory entries.
+readback matched all 1,452 source inventory entries. The Windows release
+check also compiled all 107 embedded programs and 25 included fragments,
+and verified both JIT and AOT file moves.
 
 The three user examples still exceed the 20 percent size target. The
 complete guest toolchain replay and the output-quality gate remain open.

@@ -57991,7 +57991,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46055
+      "occurrences": 46058
     },
     {
       "category": "control",
@@ -59510,7 +59510,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6842
+      "occurrences": 6841
     },
     {
       "category": "extension",
@@ -67831,7 +67831,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "87fcd665d766a80453d12e44b5d21c0b4a11adef688063a47cd2f916b1eccf00",
+    "active_source_digest": "31c12cf23adcb6cffa4f9a56f0dd15b18d7fdcf4f67f4e707d567d81de507574",
     "control_files": [
       {
         "path": "Makefile",
@@ -85255,12 +85255,12 @@
         "kernel/smp/bkl.h"
       ],
       "language": "cupid_c",
-      "lines": 455,
+      "lines": 471,
       "origin": "tracked",
       "path": "kernel/fs/blockcache.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "ee211b05c3e7328c84e6eb849d61b9c342006fa6154987d459f2a8753e242093"
+      "sha256": "043bd00ad51a27ca948413ef248be2cf79193847204c68df4c8416ef0c9eba9c"
     },
     {
       "build_owners": [

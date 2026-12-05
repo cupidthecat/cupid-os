@@ -425,9 +425,9 @@ The block device abstraction (`kernel/fs/blockdev.cc`) provides a uniform interf
 
 | Function | Description |
 |----------|-------------|
-| `blockdev_read(sector, buf)` | Read one 512-byte sector |
-| `blockdev_write(sector, buf)` | Write one 512-byte sector |
-| `blockdev_init()` | Initialize the block device |
+| `blkdev_read(device, lba, count, buffer)` | Read sectors from a block device |
+| `blkdev_write(device, lba, count, buffer)` | Write sectors to a block device |
+| `blkdev_init()` | Initialize the block device registry |
 
 ### Block Cache
 
@@ -440,13 +440,14 @@ An LRU (Least Recently Used) write-back cache (`kernel/fs/blockcache.cc`) sits b
 | Eviction policy | LRU |
 | Write policy | Write-back (lazy) |
 
-How it works:
-
-1. **Read hit**: Return cached sector immediately (no disk I/O)
-2. **Read miss**: Write back a dirty victim, then read the incoming sector into scratch storage before changing the entry's LBA or bytes
-3. **Write**: Mark cache entry as dirty, actual write deferred
-4. **Sync**: Flush all dirty entries and return a device error to the caller
-5. **Failure**: A failed write keeps the old dirty entry; a failed read keeps the old identity and successfully written-back bytes
+- A read hit returns the cached sector. On a miss, the cache writes back
+  a dirty victim and reads the new sector into scratch storage before
+  replacing the entry.
+- A whole-sector write copies the new bytes directly into the cache and
+  marks the entry dirty. It needs no read of the previous sector.
+- Sync flushes dirty entries and reports device errors. A failed
+  writeback keeps the old entry dirty, and a failed read keeps the old
+  entry's identity and bytes.
 
 ### ATA/IDE Driver
 

@@ -210,7 +210,9 @@ int blockcache_read(uint32_t lba, void *buffer) {
  * @return 0 on success, -1 on error
  */
 static int blockcache_write_unlocked(uint32_t lba, const void *buffer) {
-    uint8_t loaded[SECTOR_SIZE];
+    if (!cache.device || !cache.device->write || !buffer || lba >= cache.device->sector_count)
+        return -1;
+
     cache_entry_t *entry = find_cache_entry(lba);
 
     if (entry) {
@@ -237,16 +239,7 @@ static int blockcache_write_unlocked(uint32_t lba, const void *buffer) {
         entry->dirty = 0;
     }
 
-    // For write-allocate: read sector first (to allow partial writes later)
-    if (blkdev_read(cache.device, lba, 1, loaded) != 0) {
-        print("Block cache: disk read failed at LBA ");
-        print_int(lba);
-        print("\n");
-        return -1;
-    }
-
-    // Now update with new data
-    memcpy(entry->data, loaded, SECTOR_SIZE);
+    /* The caller supplies a whole sector. Its previous contents are unused. */
     memcpy(entry->data, buffer, SECTOR_SIZE);
     entry->lba = lba;
     entry->valid = 1;
@@ -335,6 +328,8 @@ typedef struct {
     uint32_t expected_lba;
     uint32_t reads;
     uint32_t writes;
+    uint8_t expected_byte;
+    bool fail_write;
     int bad_write;
 } blockcache_failure_test_t;
 
@@ -356,22 +351,22 @@ static int blockcache_failure_test_write(void *driver_data, uint32_t lba, uint32
     if (lba != test->expected_lba || count != 1u)
         test->bad_write = 1;
     for (uint32_t i = 0; i < SECTOR_SIZE; i++) {
-        if (bytes[i] != 0xa5u) {
+        if (bytes[i] != test->expected_byte) {
             test->bad_write = 1;
             break;
         }
     }
-    return 0;
+    return test->fail_write ? -1 : 0;
 }
 
 static int blockcache_failure_victim_is_safe(cache_entry_t *entry,
                                              blockcache_failure_test_t *test) {
-    if (!entry->valid || entry->dirty || entry->lba != test->expected_lba || test->reads != 1u ||
-        test->writes != 1u || test->bad_write) {
+    if (!entry->valid || (entry->dirty != 0u) != test->fail_write ||
+        entry->lba != test->expected_lba || test->writes != 1u || test->bad_write) {
         return 0;
     }
     for (uint32_t i = 0; i < SECTOR_SIZE; i++) {
-        if (entry->data[i] != 0xa5u)
+        if (entry->data[i] != test->expected_byte)
             return 0;
     }
     return 1;
@@ -401,6 +396,8 @@ int blockcache_failure_selftest(void) {
     memset(entries[0].data, 0xa5, SECTOR_SIZE);
 
     test.expected_lba = entries[0].lba;
+    test.expected_byte = 0xa5u;
+    device.sector_count = 1001u;
     device.driver_data = &test;
     device.read = blockcache_failure_test_read;
     device.write = blockcache_failure_test_write;
@@ -413,15 +410,34 @@ int blockcache_failure_selftest(void) {
     cache.device = &device;
 
     int okay = blockcache_read_unlocked(999u, io_buffer) < 0 &&
-               blockcache_failure_victim_is_safe(&entries[0], &test);
+               test.reads == 1u && blockcache_failure_victim_is_safe(&entries[0], &test);
 
-    memset(&test, 0, sizeof(test));
-    test.expected_lba = entries[0].lba;
+    test.reads = 0u;
+    test.writes = 0u;
+    test.fail_write = true;
     entries[0].dirty = 1;
-    if (blockcache_write_unlocked(1000u, io_buffer) >= 0 ||
+    if (blockcache_write_unlocked(1000u, io_buffer) >= 0 || test.reads != 0u ||
         !blockcache_failure_victim_is_safe(&entries[0], &test)) {
         okay = 0;
     }
+
+    test.writes = 0u;
+    if (blockcache_write_unlocked(device.sector_count, io_buffer) >= 0 || test.writes != 0u ||
+        test.reads != 0u)
+        okay = 0;
+
+    test.fail_write = false;
+    if (blockcache_write_unlocked(1000u, io_buffer) != 0 || test.reads != 0u ||
+        test.writes != 1u || test.bad_write || !entries[0].dirty || entries[0].lba != 1000u ||
+        memcmp(entries[0].data, io_buffer, SECTOR_SIZE) != 0)
+        okay = 0;
+
+    test.writes = 0u;
+    test.expected_lba = 1000u;
+    test.expected_byte = 0x33u;
+    if (blockcache_flush_all_unlocked() != 0 || test.writes != 1u || test.bad_write ||
+        entries[0].dirty)
+        okay = 0;
 
     cache = saved_cache;
     access_counter = saved_access_counter;

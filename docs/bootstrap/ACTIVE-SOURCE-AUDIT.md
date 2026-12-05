@@ -45,7 +45,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_core` | 17 | 4328 |
 | `kernel_cpu` | 19 | 3230 |
 | `kernel_crypto` | 40 | 5431 |
-| `kernel_fs` | 27 | 8027 |
+| `kernel_fs` | 27 | 8043 |
 | `kernel_gfx` | 29 | 14225 |
 | `kernel_gui` | 28 | 12514 |
 | `kernel_lang` | 20 | 11160 |
@@ -100,10 +100,10 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1679 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98149 |
+| `c.control` | 12 | 98152 |
 | `c.declaration` | 1 | 35 |
 | `c.declarator` | 4 | 3911 |
-| `c.expression` | 2 | 6876 |
+| `c.expression` | 2 | 6875 |
 | `c.extension` | 20 | 433 |
 | `c.initializer` | 1 | 664 |
 | `c.preprocessor` | 18 | 9058 |

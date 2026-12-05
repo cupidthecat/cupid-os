@@ -289,12 +289,7 @@ class DoomCupidCProductionTests(DoomProfileFixture, unittest.TestCase):
             "return home_status < 0 ? home_status : cache_status;",
             blockcache_source,
         )
-        self.assertEqual(
-            blockcache_source.count(
-                "blkdev_read(cache.device, lba, 1, loaded)"
-            ),
-            2,
-        )
+        self.assertEqual(blockcache_source.count("blkdev_read(cache.device, lba, 1, loaded)"), 1)
         self.assertNotIn(
             "blkdev_read(cache.device, lba, 1, entry->data)",
             blockcache_source,
