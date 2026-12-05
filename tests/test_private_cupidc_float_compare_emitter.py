@@ -167,6 +167,8 @@ class PrivateCupidCFloatCompareEmitterTests(unittest.TestCase):
             for name in (
                 "cc_is_halfword_type",
                 "cc_is_integer_scalar_type",
+                "cc_is_wide_integer_type",
+                "cc_is_floating_scalar_type",
                 "cc_is_arithmetic_scalar_type",
             )
         )
@@ -194,14 +196,18 @@ typedef enum {{
   TYPE_SHORT,
   TYPE_USHORT,
   TYPE_SHORT_PTR,
-  TYPE_USHORT_PTR
+  TYPE_USHORT_PTR,
+  TYPE_I64,
+  TYPE_U64,
+  TYPE_I64_PTR,
+  TYPE_U64_PTR
 }} cc_type_t;
 
 {classifier}
 
 int main(void) {{
   int type;
-  for (type = TYPE_INT; type <= TYPE_USHORT_PTR; type++)
+  for (type = TYPE_INT; type <= TYPE_U64_PTR; type++)
     printf("%d\\n", cc_is_arithmetic_scalar_type((cc_type_t)type));
   return 0;
 }}
@@ -493,6 +499,10 @@ int main(void) {{
                 1,  # unsigned short
                 0,  # short pointer
                 0,  # unsigned short pointer
+                1,  # signed wide integer
+                1,  # unsigned wide integer
+                0,  # signed wide integer pointer
+                0,  # unsigned wide integer pointer
             ),
         )
 

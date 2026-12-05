@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-05 — Refresh the build audit and private emitter tests
+
+The audit fixtures now include the Doom raster assembly object in the
+normal root, strict disassembly set and profile writer barrier. The
+preprocessor fixtures match the current include and conditional
+inventories. The executable conditional test and audit both check 68
+expressions, 523 `#if` occurrences and 29 `#elif` occurrences.
+Windows passed all eight affected build-graph tests. The graph check
+also rejected a stale checked manifest.
+
+Four private emitter tests failed to build their isolated probes. The
+probes now include the real wide-type classifiers and truth emitters.
+They still check pointer and aggregate rejection and now exercise the
+classification of eight-byte integers and their pointers. Windows and
+WSL passed all twelve selected emitter and preprocessor tests.
+
 ## 2026-12-05 — Convert wide shell integers and floating values
 
 The first JIT and AOT fixtures rejected floating conversions, mixed

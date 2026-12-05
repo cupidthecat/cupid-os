@@ -220,7 +220,7 @@ class RootGraphCases:
             item for item in transforms
             if item["output"].startswith(("kernel/", "drivers/", "toolchain/"))
         ]
-        self.assertEqual(len(writers), 254)
+        self.assertEqual(len(writers), 255)
         module._validate_cupidobj_profile_manifest_delivery(REPO_ROOT, transforms)
         for writer in writers:
             changed = {
@@ -273,8 +273,8 @@ class RootGraphCases:
             audit["contracts"]["assembly_source_ownership"],
             {
                 "status": "pass",
-                "active_sources": 39,
-                "cupidasm_owned_sources": 39,
+                "active_sources": 40,
+                "cupidasm_owned_sources": 40,
                 "other_owned_sources": 0,
                 "ownerless_sources": 0,
                 "explicit_classifications": [],
@@ -283,7 +283,7 @@ class RootGraphCases:
         )
         markdown = render_markdown(audit)
         self.assertIn(
-            "39 active assembly sources; 39 CupidASM-owned; "
+            "40 active assembly sources; 40 CupidASM-owned; "
             "12 Toolchain startup; 0 other-owned; 0 ownerless; "
             "0 explicit host-only classifications",
             markdown,

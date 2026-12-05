@@ -836,10 +836,10 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 839,
-                    "features": 257,
-                    "transforms": 456,
-                    "unreachable_sources": 112,
+                    "active_sources": 841,
+                    "features": 261,
+                    "transforms": 457,
+                    "unreachable_sources": 113,
                 },
             )
             features = {
@@ -870,7 +870,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (35, 10),
-                "c.expression.sizeof": (6835, 226),
+                "c.expression.sizeof": (6893, 228),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1444,11 +1444,11 @@ class CompilerProfileCases:
                 },
                 {
                     "cupid_c_compiler": 247,
-                    "cupid_assembler": 6,
-                    "cupid_builder": 456,
+                    "cupid_assembler": 7,
+                    "cupid_builder": 457,
                     "cupid_object": 196,
                     "cupid_linker": 6,
-                    "cupid_disassembler": 10,
+                    "cupid_disassembler": 11,
                     "cupid_c_contract": 1,
                     "host_c_compiler": 0,
                     "host_python": 1,

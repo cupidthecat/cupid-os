@@ -227,6 +227,8 @@ int main(void) {{
             for name in (
                 "cc_is_halfword_type",
                 "cc_is_integer_scalar_type",
+                "cc_is_wide_integer_type",
+                "cc_is_wide_pointer_type",
                 "cc_is_scalar_truth_type",
             )
         )
@@ -254,14 +256,18 @@ typedef enum {{
   TYPE_SHORT,
   TYPE_USHORT,
   TYPE_SHORT_PTR,
-  TYPE_USHORT_PTR
+  TYPE_USHORT_PTR,
+  TYPE_I64,
+  TYPE_U64,
+  TYPE_I64_PTR,
+  TYPE_U64_PTR
 }} cc_type_t;
 
 {classifier}
 
 int main(void) {{
   int type;
-  for (type = TYPE_INT; type <= TYPE_USHORT_PTR; type++)
+  for (type = TYPE_INT; type <= TYPE_U64_PTR; type++)
     printf("%d\\n", cc_is_scalar_truth_type((cc_type_t)type));
   return 0;
 }}
@@ -323,11 +329,19 @@ int main(void) {{
             for name in (
                 "cc_is_halfword_type",
                 "cc_is_integer_scalar_type",
+                "cc_is_wide_integer_type",
+                "cc_is_wide_pointer_type",
                 "cc_is_scalar_truth_type",
+                "emit8",
+                "emit_integer_xmm_op",
+                "emit_movd_from_xmm",
+                "emit_shift_right_wide_immediate",
+                "emit_movaps_xmm_xmm",
                 "cc_materialize_scalar_truth",
             )
         )
         harness = f"""
+#include <stdint.h>
 #include <stdio.h>
 
 typedef enum {{
@@ -351,10 +365,18 @@ typedef enum {{
   TYPE_SHORT,
   TYPE_USHORT,
   TYPE_SHORT_PTR,
-  TYPE_USHORT_PTR
+  TYPE_USHORT_PTR,
+  TYPE_I64,
+  TYPE_U64,
+  TYPE_I64_PTR,
+  TYPE_U64_PTR
 }} cc_type_t;
 
+enum {{ CC_MAX_CODE = 32 }};
+
 typedef struct {{
+  uint8_t code[CC_MAX_CODE];
+  int code_pos;
   int error;
   int floating_emissions;
   int last_is_double;
@@ -506,6 +528,10 @@ int main(void) {{
                 1,  # unsigned short
                 1,  # short pointer
                 1,  # unsigned short pointer
+                1,  # signed wide integer
+                1,  # unsigned wide integer
+                1,  # signed wide integer pointer
+                1,  # unsigned wide integer pointer
             ),
         )
 

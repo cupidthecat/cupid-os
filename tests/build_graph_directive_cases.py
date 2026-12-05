@@ -1041,7 +1041,7 @@ class DirectiveInventoryCases:
                 ACTIVE_BUILD_MANIFEST.read_text(encoding="utf-8")
             )
             contract = generated["contracts"]["c_preprocessor_line_directives"]
-            self.assertEqual(contract["source_files"], 796)
+            self.assertEqual(contract["source_files"], 797)
             self.assertEqual(contract["named_line_occurrences"], 0)
             self.assertEqual(contract["direct_line_occurrences"], 0)
             self.assertEqual(contract["pp_token_line_occurrences"], 0)
@@ -1656,9 +1656,9 @@ class DirectiveInventoryCases:
             audit = json.loads(output.read_text(encoding="utf-8"))
             features = {entry["id"]: entry for entry in audit["features"]}
             self.assertEqual(
-                features["asm.addressing.memory"]["occurrences"], 101
+                features["asm.addressing.memory"]["occurrences"], 137
             )
-            self.assertEqual(features["asm.directive.bits"]["occurrences"], 8)
+            self.assertEqual(features["asm.directive.bits"]["occurrences"], 9)
             self.assertEqual(features["asm.directive.org"]["occurrences"], 3)
             transforms = {
                 entry["output"]: entry
@@ -1668,6 +1668,7 @@ class DirectiveInventoryCases:
                 "boot/boot.bin": "assemble_flat_binary",
                 "kernel/core/context_switch.o": "assemble_elf32_relocatable",
                 "kernel/cpu/isr.o": "assemble_elf32_relocatable",
+                "kernel/doom/raster_i386.o": "assemble_elf32_relocatable",
                 "kernel/smp_trampoline.bin": "assemble_flat_binary",
             }
             for output_path, operation in expected_assembly.items():

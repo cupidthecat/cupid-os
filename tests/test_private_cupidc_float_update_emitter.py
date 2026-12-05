@@ -155,6 +155,8 @@ int main(void) {{
             for name in (
                 "cc_is_halfword_type",
                 "cc_is_integer_scalar_type",
+                "cc_is_wide_integer_type",
+                "cc_is_wide_pointer_type",
                 "cc_is_simd_value_type",
                 "cc_is_direct_update_type",
                 "cc_error_simd_update_target",
@@ -185,7 +187,11 @@ typedef enum {{
   TYPE_SHORT,
   TYPE_USHORT,
   TYPE_SHORT_PTR,
-  TYPE_USHORT_PTR
+  TYPE_USHORT_PTR,
+  TYPE_I64,
+  TYPE_U64,
+  TYPE_I64_PTR,
+  TYPE_U64_PTR
 }} cc_type_t;
 
 typedef enum {{
@@ -242,11 +248,11 @@ int main(void) {{
   printf("%d:%d:%s\\n", const_vector_result, const_vector_state.error,
          const_vector_state.message);
 
-  for (int type = TYPE_SHORT; type <= TYPE_USHORT_PTR; type++) {{
-    cc_state_t halfword_state = {{0}};
-    cc_symbol_t halfword = {{SYM_LOCAL, (cc_type_t)type, 0, 0}};
-    int result = cc_validate_variable_update(&halfword_state, &halfword);
-    printf("%d:%d\\n", result, halfword_state.error);
+  for (int type = TYPE_SHORT; type <= TYPE_U64_PTR; type++) {{
+    cc_state_t value_state = {{0}};
+    cc_symbol_t value = {{SYM_LOCAL, (cc_type_t)type, 0, 0}};
+    int result = cc_validate_variable_update(&value_state, &value);
+    printf("%d:%d\\n", result, value_state.error);
   }}
   cc_state_t array_state = {{0}};
   cc_symbol_t array = {{SYM_LOCAL, TYPE_SHORT, 1, 0}};
@@ -318,6 +324,10 @@ int main(void) {{
                 "1:0",  # unsigned short
                 "1:0",  # short pointer
                 "1:0",  # unsigned short pointer
+                "1:0",  # signed wide integer
+                "1:0",  # unsigned wide integer
+                "1:0",  # signed wide integer pointer
+                "1:0",  # unsigned wide integer pointer
                 "0:1:increment or decrement requires a scalar variable",
             ),
         )
