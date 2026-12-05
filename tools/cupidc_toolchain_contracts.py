@@ -130,6 +130,7 @@ SDK_STAGE_LINK_SOURCE = "toolchain/hosted/sdk_stage_link.cc"
 CONTRACT_BUNDLE_MAX_INPUTS = 512
 CONTRACT_BUNDLE_MAX_BYTES = 64 * 1024 * 1024
 MANIFEST_AUTHOR_SOURCE = "toolchain/tests/toolchain_manifest_contract.cc"
+WINDOWS_MANIFEST_AUTHOR_STARTUP = "toolchain/hosted/i386-windows/tool_start.asm"
 MANIFEST_AUTHOR_MAGIC = b"CUPMAN4\0"
 MANIFEST_CAPTURED_AUTHOR_MAGIC = b"CUPMAN5\0"
 BOOTSTRAP_OBJECT_NAMES = (
@@ -1136,42 +1137,55 @@ def _build_manifest_author(
     *,
     stage_worker: Path | None = None,
     source_bundle: tuple[Path, str] | None = None,
+    startup_digest: str | None = None,
+    workers: int = 2,
 ) -> Path:
     output.mkdir()
     runner = ToolRunner(source_root)
     windows = _is_windows_host()
+    startup_source = source_root / (
+        WINDOWS_MANIFEST_AUTHOR_STARTUP if windows else "toolchain/hosted/i386-linux/start.asm"
+    )
     if stage_worker is not None:
         if source_bundle is None:
             raise ContractError("CupidBuild requires the frozen SDK bundle for the manifest author")
         workspace = source_root.parent
         bundle, digest = source_bundle
+        timeout = ORDINARY_COMPILE_TIMEOUT + 420
+        if windows:
+            if not isinstance(startup_digest, str) or not _valid_sha256(startup_digest):
+                raise ContractError("CupidBuild requires the captured Windows author startup digest")
+            target = ("pe32", startup_digest, str(workers))
+            timeout += 120
+            if workers == 1:
+                timeout += ORDINARY_COMPILE_TIMEOUT
+        else:
+            target = ("elf32",)
         _run_clean(
             runner, stage_worker,
-            ("prepare-author", workspace, bundle.relative_to(workspace).as_posix(), digest,
-             "pe32" if windows else "elf32"),
-            "CupidBuild for the SDK manifest author", ORDINARY_COMPILE_TIMEOUT + 420,
+            ("prepare-author", workspace, bundle.relative_to(workspace).as_posix(), digest, *target),
+            "CupidBuild for the SDK manifest author", timeout,
         )
-        if not windows:
+        if windows:
+            executable = output / "toolchain-manifest-author.exe"
+            _validate_manifest_author_pe(executable)
+        else:
             executable = output / "toolchain-manifest-author.elf"
             _validate_static_i386_elf(executable, TARGET_ENTRY)
-            return executable
-        contract_object = output / "manifest-author-contract.o"
-        parser_object = stage_four / "contract_parse_internal.o"
-        _validate_i386_relocatable(contract_object)
-        _validate_i386_relocatable(parser_object)
-    else:
-        contract_object = output / "toolchain-manifest-author.o"
-        _compile_source(
-            runner, stage_four / "cupidc.elf", source_root, MANIFEST_AUTHOR_SOURCE,
-            contract_object, "stage four CupidC for the Toolchain manifest author",
-            ORDINARY_COMPILE_TIMEOUT,
-        )
-        parser_object = output / "toolchain-manifest-parser.o"
-        _compile_source(
-            runner, stage_four / "cupidc.elf", source_root,
-            "toolchain/contract_parse_internal.cc", parser_object,
-            "stage four CupidC for the shared manifest parser", ORDINARY_COMPILE_TIMEOUT,
-        )
+        return executable
+
+    contract_object = output / "toolchain-manifest-author.o"
+    _compile_source(
+        runner, stage_four / "cupidc.elf", source_root, MANIFEST_AUTHOR_SOURCE,
+        contract_object, "stage four CupidC for the Toolchain manifest author",
+        ORDINARY_COMPILE_TIMEOUT,
+    )
+    parser_object = output / "toolchain-manifest-parser.o"
+    _compile_source(
+        runner, stage_four / "cupidc.elf", source_root,
+        "toolchain/contract_parse_internal.cc", parser_object,
+        "stage four CupidC for the shared manifest parser", ORDINARY_COMPILE_TIMEOUT,
+    )
     if windows:
         runtime_object = output / "toolchain-manifest-author-runtime.o"
         _compile_source(
@@ -1187,11 +1201,6 @@ def _build_manifest_author(
         )
 
     startup_object = output / "toolchain-manifest-author-start.o"
-    startup_source = source_root / (
-        "toolchain/hosted/i386-windows/tool_start.asm"
-        if windows
-        else "toolchain/hosted/i386-linux/start.asm"
-    )
     _run_clean(
         runner,
         stage_four / "cupidasm.elf",
@@ -1235,17 +1244,7 @@ def _build_manifest_author(
             "stage four CupidLD for the Windows Toolchain manifest author",
             360,
         )
-        try:
-            _validate_static_i386_pe32(
-                executable,
-                int(EXPECTED_WINDOWS_TARGET["entry"]),
-                WINDOWS_TOOL_IMPORTS,
-            )
-        except (BootstrapError, OSError) as error:
-            raise ContractError(
-                "stage four CupidLD produced an invalid Windows "
-                "Toolchain manifest author"
-            ) from error
+        _validate_manifest_author_pe(executable)
         return executable
 
     shared_objects = tuple(
@@ -1277,6 +1276,13 @@ def _build_manifest_author(
     )
     _validate_static_i386_elf(executable, TARGET_ENTRY)
     return executable
+
+
+def _validate_manifest_author_pe(executable: Path) -> None:
+    try:
+        _validate_static_i386_pe32(executable, int(EXPECTED_WINDOWS_TARGET["entry"]), WINDOWS_TOOL_IMPORTS)
+    except (BootstrapError, OSError) as error:
+        raise ContractError("stage four CupidLD produced an invalid Windows Toolchain manifest author") from error
 
 
 def _run_runtime_contract(
@@ -1686,6 +1692,7 @@ def _checked_manifest_author_bytes(
     stage_four_executables: dict[str, Path],
     *, stage_worker: Path | None = None,
     source_bundle: tuple[Path, str] | None = None,
+    workers: int = 2,
 ) -> bytes:
     try:
         seed = freeze_seed_inputs(
@@ -1786,12 +1793,16 @@ def _checked_manifest_author_bytes(
         pairs = tuple(_capture_stage_pairs(first, second, kind)
                       for (first, second), kind in zip(lanes, pair_kinds, strict=True))
         request_path.write_bytes(_manifest_author_request(*facts, *pairs, seed_context=seed_context))
+    windows_startup = inputs.get(WINDOWS_MANIFEST_AUTHOR_STARTUP)
+    startup_digest = windows_startup.get("sha256") if isinstance(windows_startup, dict) else None
     executable = _build_manifest_author(
         source_root,
         bootstrap_stage_four,
         source_root / "manifest-author-build",
         stage_worker=stage_worker,
         source_bundle=source_bundle,
+        startup_digest=startup_digest,
+        workers=workers,
     )
     try:
         require_live_seed_inputs(seed)
@@ -2680,6 +2691,7 @@ def build_contracts(
             stage_four_executables,
             stage_worker=worker,
             source_bundle=bundle,
+            workers=workers,
         )
         object_digests = _compare_stage_files(
             stage_three_objects,

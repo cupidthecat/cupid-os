@@ -13,9 +13,10 @@ import unittest
 from unittest.mock import Mock
 
 from tools.bootstrap_toolchain import (
-    BootstrapError, CANDIDATE_TOOL_NAMES, ToolRunner, _build_native_sdk_generation,
-    _candidate_build_plan, _compiler_stage_sources, _sdk_generation_request,
+    BootstrapError, CANDIDATE_TOOL_NAMES, EXPECTED_WINDOWS_TARGET, ToolRunner, WINDOWS_TOOL_IMPORTS,
+    _build_native_sdk_generation, _candidate_build_plan, _compiler_stage_sources, _sdk_generation_request,
     _sdk_generation_worker, _validate_i386_relocatable, _validate_static_i386_elf,
+    _validate_static_i386_pe32,
     _build_windows_stage, _windows_build_plan, _windows_generation_request, _windows_plan_configuration,
 )
 from tools.cupidc_toolchain_contracts import (
@@ -666,7 +667,7 @@ class SdkStageBuildTests(unittest.TestCase):
         for name in (*sorted(DEPENDENCY_OBJECTS), "cupidc.elf", "cupidld.elf"):
             shutil.copyfile(Path(BOOTSTRAP_STAGE) / name, self.stage / name)
 
-    def prepare_author(self):
+    def prepare_author(self, *, windows=False):
         stage = self.root / "bootstrap/stage-four"
         shutil.copytree(self.stage, stage)
         parser = "contract_parse_internal.o"
@@ -680,30 +681,78 @@ class SdkStageBuildTests(unittest.TestCase):
             "int main(void) { return cupid_contract_hex_value('a') + 32; }\n",
             encoding="ascii",
         )
+        inputs = [source]
+        if windows:
+            checkout = Path(__file__).resolve().parents[1]
+            runtime = checkout / "toolchain/hosted/i386-linux"
+            profiles = (
+                *sorted((runtime / "include").glob("*.h")), runtime / "runtime.cc",
+                checkout / "toolchain/hosted/i386-windows/runtime.cc",
+                checkout / "toolchain/path_encoding.h",
+            )
+            for profile in profiles:
+                target = self.root / profile.relative_to(checkout)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(profile, target)
+                inputs.append(target)
+            startup = Path("toolchain/hosted/i386-windows/tool_start.asm")
+            frozen_startup = self.root / "source" / startup
+            frozen_startup.parent.mkdir(parents=True)
+            shutil.copyfile(checkout / startup, frozen_startup)
+            shutil.copyfile(Path(BOOTSTRAP_STAGE) / "cupidasm.elf", stage / "cupidasm.elf")
         bundle, digest = _write_contract_bundle(
-            self.root, self.root / "author.cupsrc", _snapshot_contract_inputs(self.root, (source,)),
+            self.root, self.root / "author.cupsrc", _snapshot_contract_inputs(self.root, inputs),
         )
         return stage, output, bundle.name, digest
 
-    def run_author_preparation(self, bundle, digest, target):
+    def run_author_preparation(self, bundle, digest, *target):
         return self.runner.run(
-            self.worker, ("prepare-author", self.root, bundle, digest, target), 90,
+            self.worker, ("prepare-author", self.root, bundle, digest, *target), 120,
         )
 
-    def test_author_preparation_leaves_the_windows_object_and_links_the_linux_image(self):
+    def test_author_preparation_links_and_reuses_the_linux_image(self):
         _, output, bundle, digest = self.prepare_author()
         object_path = output / "manifest-author-contract.o"
         elf_path = output / "toolchain-manifest-author.elf"
-        result = self.run_author_preparation(bundle, digest, "pe32")
-        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
-        self.assertEqual(list(output.iterdir()), [object_path])
-        _validate_i386_relocatable(object_path)
-        expected = object_path.read_bytes(), object_path.stat().st_mtime_ns
         result = self.run_author_preparation(bundle, digest, "elf32")
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
-        self.assertEqual((object_path.read_bytes(), object_path.stat().st_mtime_ns), expected)
+        self.assertCountEqual(output.iterdir(), [object_path, elf_path])
+        _validate_i386_relocatable(object_path)
+        expected = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in (object_path, elf_path)}
+        result = self.run_author_preparation(bundle, digest, "elf32")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        for path, receipt in expected.items():
+            self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns), receipt)
         _validate_static_i386_elf(elf_path, TARGET_ENTRY)
         self.assertEqual(self.runner.run(elf_path, (), 60).returncode, 42)
+
+    def test_author_preparation_links_pe_and_preserves_it_on_startup_drift(self):
+        _, output, bundle, digest = self.prepare_author(windows=True)
+        startup = self.root / "source/toolchain/hosted/i386-windows/tool_start.asm"
+        contents = startup.read_bytes()
+        startup_digest = hashlib.sha256(contents).hexdigest()
+        pe_path = output / "toolchain-manifest-author.exe"
+
+        result = self.run_author_preparation(bundle, digest, "pe32", startup_digest, "2")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        _validate_static_i386_pe32(pe_path, int(EXPECTED_WINDOWS_TARGET["entry"]), WINDOWS_TOOL_IMPORTS)
+        expected = (pe_path.read_bytes(), pe_path.stat().st_mtime_ns)
+        if os.name == "nt":
+            self.assertEqual(self.runner.run(pe_path, (), 60).returncode, 42)
+
+        result = self.run_author_preparation(bundle, digest, "pe32", startup_digest, "0")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("invalid bundle path, target or worker count", result.stderr)
+        self.assertEqual((pe_path.read_bytes(), pe_path.stat().st_mtime_ns), expected)
+        startup.write_bytes(contents + b"\n; changed after capture\n")
+        result = self.run_author_preparation(bundle, digest, "pe32", startup_digest, "2")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("frozen Windows startup digest changed", result.stderr)
+        self.assertEqual((pe_path.read_bytes(), pe_path.stat().st_mtime_ns), expected)
+        startup.write_bytes(contents)
+        result = self.run_author_preparation(bundle, digest, "pe32", startup_digest, "1")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual((pe_path.read_bytes(), pe_path.stat().st_mtime_ns), expected)
 
     def test_author_preparation_rejects_a_changed_bundle_and_missing_stage_parser(self):
         stage, output, bundle, digest = self.prepare_author()

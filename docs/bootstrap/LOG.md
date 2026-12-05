@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-05 — Build the Windows SDK manifest author in CupidBuild
+
+CupidBuild compiles, assembles and links the Windows SDK manifest author.
+It builds the runtime from the frozen source bundle, checks the captured
+startup digest, and reuses the stage-four parser. The job follows the
+SDK worker limit. The author still runs as a native Windows PE.
+[ADR 0520](../adr/0520-build-the-windows-sdk-manifest-author-in-cupidbuild.md)
+
+The PE matched the previous executable byte for byte and emitted the
+canonical manifest without WSL at execution time. One two-worker replay
+took 14.5 seconds for the current preparation and 15.5 seconds for the
+previous path. Changed startup bytes and a shifted entry point both
+preserved the existing PE. A one-worker retry reproduced it.
+
+The 100 SDK and release tests and nine WSL worker tests passed. The
+three focused preparation tests also passed on Windows. The refreshed
+source work disk matched all 1,457 checkout files. A four-CPU guest
+booted it and compiled `/home/project/bin/ls.cc`. The disk has SHA-256
+`660bbd904f33b0ea216c95c226cf7c251b70d5bd0d619b5739ac7704f339d1ba`.
+
 ## 2026-12-05 — Select Cupid mode from guest compiler jobs
 
 The standalone compiler, ISO bundles and CupidBuild compile lists now

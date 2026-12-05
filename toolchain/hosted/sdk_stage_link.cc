@@ -26,6 +26,7 @@
 /* Tool indexes use the checked seed artifact order. */
 enum {
     SDK_STAGE_OBJECT = -1,
+    SDK_STAGE_ASSEMBLER = 0,
     SDK_STAGE_COMPILER = 1,
     SDK_STAGE_LINKER = 3,
 };
@@ -68,8 +69,13 @@ typedef struct {
     const char *source;
     const char *extra_include;
     unsigned int timeout;
-    int gnu_extensions;
+    unsigned int profile;
 } sdk_contract_compile_t;
+
+enum {
+    SDK_COMPILE_GNU = 1u,
+    SDK_COMPILE_WIN32 = 2u,
+};
 
 static const sdk_contract_compile_t sdk_contract_compiles[] = {
     {"as_elf", "/kernel/lang/as_elf.cc", "/kernel/lang", 360000u, 0},
@@ -88,7 +94,7 @@ static const sdk_contract_compile_t sdk_contract_compiles[] = {
     {"cupidasm-kernel-elf", "/toolchain/tests/cupidasm_kernel_elf_contract.cc", "/kernel/lang", 900000u, 0},
     {"cupidobj", "/toolchain/tests/cupidobj_contract.cc", NULL, 900000u, 0},
     {"cupidld", "/toolchain/tests/cupidld_contract.cc", NULL, 900000u, 0},
-    {"runtime", "/toolchain/tests/hosted_i386_runtime_contract.cc", NULL, 360000u, 1},
+    {"runtime", "/toolchain/tests/hosted_i386_runtime_contract.cc", NULL, 360000u, SDK_COMPILE_GNU},
 };
 
 static const sdk_contract_compile_t *sdk_find_compile(const char *role) {
@@ -707,7 +713,7 @@ static int sdk_compile_contract(const char *root, const char *stage, const char 
     const char *frozen_bundle;
     const char *candidate_path;
     const char *separator;
-    const char *arguments[16];
+    const char *arguments[18];
     cupidbuild_host_transaction_t *transaction = NULL;
     cupidbuild_host_snapshot_t bundle_snapshot;
     cupidbuild_host_snapshot_t candidate;
@@ -746,7 +752,11 @@ static int sdk_compile_contract(const char *root, const char *stage, const char 
     arguments[count++] = compiler_root;
     arguments[count++] = "--source-bundle";
     arguments[count++] = frozen_bundle;
-    if (plan->gnu_extensions) {
+    if ((plan->profile & SDK_COMPILE_WIN32) != 0u) {
+        arguments[count++] = "-D";
+        arguments[count++] = "_WIN32=1";
+    }
+    if ((plan->profile & SDK_COMPILE_GNU) != 0u) {
         arguments[count++] = "--gnu";
     }
     arguments[count++] = "-c";
@@ -965,19 +975,154 @@ static int sdk_stage_publication(const char *root) {
 }
 
 #if defined(CUPID_SDK_STAGE_I386)
-static int sdk_prepare_manifest_author(const char *root, const char *bundle, const char *digest,
-                                       int link_elf) {
-    static const char stage[] = "bootstrap/stage-four";
-    static const char output[] = "source/manifest-author-build";
-    static const sdk_contract_compile_t compile = {
-        "manifest-author", "/toolchain/tests/toolchain_manifest_contract.cc", NULL, 900000u, 0,
+static const char sdk_author_stage[] = "bootstrap/stage-four";
+static const char sdk_author_output[] = "source/manifest-author-build";
+static const sdk_contract_compile_t sdk_author_compile = {
+    "manifest-author", "/toolchain/tests/toolchain_manifest_contract.cc", NULL, 900000u, 0u,
+};
+
+static int sdk_assemble_author_start(const char *root, const char *digest) {
+    const char *const source = "source/toolchain/hosted/i386-windows/tool_start.asm";
+    char startup[SDK_PATH_BYTES];
+    char output[SDK_PATH_BYTES];
+    cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_snapshot_t input;
+    cupidbuild_host_snapshot_t candidate;
+    const char *assembler;
+    const char *frozen;
+    const char *arguments[] = {"--caller-owned-output", "-f", "elf32", "-o", NULL, NULL, NULL};
+    unsigned char *bytes = NULL;
+    int changed;
+    int ok = 0;
+    if (!sdk_path(startup, sizeof(startup), root, source) ||
+        !sdk_path(output, sizeof(output), sdk_author_output, "manifest-author-start.o") ||
+        !cupidbuild_host_publication_transaction_open_bounded(root, output, SDK_IMAGE_BYTES,
+                                                              &transaction) ||
+        !sdk_freeze_stage_input(transaction, root, sdk_author_stage, "cupidasm.elf",
+                                SDK_STAGE_ASSEMBLER, &assembler) ||
+        !cupidbuild_host_freeze_input_bounded(transaction, startup, "tool_start.asm", 65536u,
+                                              &frozen, &input)) {
+        goto done;
+    }
+    if (!sdk_snapshot_matches_digest(&input, digest)) {
+        fprintf(stderr, "SDK manifest author: frozen Windows startup digest changed\n");
+        goto done;
+    }
+    arguments[4] = cupidbuild_host_candidate(transaction);
+    arguments[5] = frozen;
+    ok = cupidbuild_host_require_publication_boundary(transaction) &&
+         cupidbuild_host_run(transaction, assembler, arguments, 120000u) == 0 &&
+         cupidbuild_host_capture_candidate(transaction, &candidate, &bytes) &&
+         cupidbuild_validate_compiler_object_bytes(bytes, (size_t)candidate.size) &&
+         cupidbuild_host_publish_if_changed(transaction, &changed);
+done:
+    free(bytes);
+    if (!ok) {
+        fprintf(stderr, "SDK manifest author startup: %s\n", cupidbuild_host_error(transaction));
+    }
+    return cupidbuild_host_transaction_close(transaction) && ok;
+}
+
+static int sdk_link_author_pe(const char *root) {
+#define SDK_AUTHOR_IMPORT(procedure) "--import", "__imp_" #procedure "=KERNEL32.dll:" #procedure
+    static const char *const options[] = {
+        "--caller-owned-output", "-m", "i386pe", "--text-address", "0x00401000", "--entry", "_start",
+        SDK_AUTHOR_IMPORT(CloseHandle), SDK_AUTHOR_IMPORT(CreateFileA), SDK_AUTHOR_IMPORT(ExitProcess),
+        SDK_AUTHOR_IMPORT(GetCommandLineA), SDK_AUTHOR_IMPORT(GetCurrentDirectoryA),
+        SDK_AUTHOR_IMPORT(GetFileInformationByHandle), SDK_AUTHOR_IMPORT(GetLastError),
+        SDK_AUTHOR_IMPORT(GetStdHandle), SDK_AUTHOR_IMPORT(ReadFile), SDK_AUTHOR_IMPORT(SetFilePointer),
+        SDK_AUTHOR_IMPORT(VirtualAlloc), SDK_AUTHOR_IMPORT(VirtualFree), SDK_AUTHOR_IMPORT(WriteFile), "-o",
     };
+#undef SDK_AUTHOR_IMPORT
+    static const struct {
+        const char *directory;
+        const char *name;
+    } objects[] = {
+        {sdk_author_output, "manifest-author-start.o"},
+        {sdk_author_output, "manifest-author-contract.o"},
+        {sdk_author_stage, "contract_parse_internal.o"},
+        {sdk_author_output, "manifest-author-runtime-contract.o"},
+    };
+    const char *arguments[sizeof(options) / sizeof(options[0]) + sizeof(objects) / sizeof(objects[0]) + 2u];
+    char output[SDK_PATH_BYTES];
+    cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_snapshot_t candidate;
+    const char *linker;
+    unsigned char *bytes = NULL;
+    size_t count = sizeof(options) / sizeof(options[0]);
+    size_t index;
+    int changed;
+    int ok = 0;
+    if (!sdk_path(output, sizeof(output), sdk_author_output, "toolchain-manifest-author.exe") ||
+        !cupidbuild_host_publication_transaction_open_bounded(root, output, SDK_IMAGE_BYTES,
+                                                              &transaction) ||
+        !sdk_freeze_stage_input(transaction, root, sdk_author_stage, "cupidld.elf",
+                                SDK_STAGE_LINKER, &linker)) {
+        goto done;
+    }
+    memcpy(arguments, options, sizeof(options));
+    arguments[count++] = cupidbuild_host_candidate(transaction);
+    for (index = 0u; index < sizeof(objects) / sizeof(objects[0]); index++) {
+        if (!sdk_freeze_stage_input(transaction, root, objects[index].directory, objects[index].name,
+                                    SDK_STAGE_OBJECT, &arguments[count++])) {
+            goto done;
+        }
+    }
+    arguments[count] = NULL;
+    if (!cupidbuild_host_require_publication_boundary(transaction) ||
+        cupidbuild_host_run(transaction, linker, arguments, SDK_LINK_TIMEOUT) != 0 ||
+        !cupidbuild_host_capture_candidate(transaction, &candidate, &bytes)) {
+        goto done;
+    }
+    /* The manifest author uses the ordinary checked ANSI runtime imports. */
+    if (!cupidbuild_validate_seed_image_bytes(bytes, (size_t)candidate.size,
+                                             CUPIDBUILD_SEED_PE32, SDK_STAGE_COMPILER, 1, 1)) {
+        fprintf(stderr, "SDK manifest author: invalid static i386 PE32 image\n");
+        goto done;
+    }
+    ok = cupidbuild_host_publish_if_changed(transaction, &changed);
+done:
+    free(bytes);
+    if (!ok) {
+        fprintf(stderr, "SDK manifest author link: %s\n", cupidbuild_host_error(transaction));
+    }
+    return cupidbuild_host_transaction_close(transaction) && ok;
+}
+
+typedef struct {
+    const char *root;
+    const char *bundle;
+    const char *digest;
+    const char *startup_digest;
+} sdk_pe_author_request_t;
+
+static int sdk_run_pe_author_input(const void *context, size_t index) {
+    static const sdk_contract_compile_t runtime = {
+        "manifest-author-runtime", "/toolchain/hosted/i386-windows/runtime.cc", NULL,
+        900000u, SDK_COMPILE_GNU | SDK_COMPILE_WIN32,
+    };
+    const sdk_pe_author_request_t *request = (const sdk_pe_author_request_t *)context;
+    if (index == 2u) {
+        return sdk_assemble_author_start(request->root, request->startup_digest);
+    }
+    return sdk_compile_contract(request->root, sdk_author_stage, sdk_author_output, request->bundle,
+                                request->digest, index == 0u ? &sdk_author_compile : &runtime);
+}
+
+static int sdk_prepare_manifest_author(const char *root, const char *bundle, const char *digest,
+                                       const char *startup_digest, unsigned int workers) {
     static const sdk_contract_link_t link = {
         "manifest-author", "toolchain-manifest-author.elf",
         {"contract_parse_internal.o", "ctool_host.o", "ctool.o"},
     };
-    return sdk_compile_contract(root, stage, output, bundle, digest, &compile) &&
-           (!link_elf || sdk_link_contract(root, stage, output, &link));
+    if (startup_digest != NULL) {
+        const sdk_pe_author_request_t request = {root, bundle, digest, startup_digest};
+        return cupidbuild_host_run_batch(sdk_run_pe_author_input, &request, 3u, workers) &&
+               sdk_link_author_pe(root);
+    }
+    return sdk_compile_contract(root, sdk_author_stage, sdk_author_output, bundle, digest,
+                                &sdk_author_compile) &&
+           sdk_link_contract(root, sdk_author_stage, sdk_author_output, &link);
 }
 
 typedef struct {
@@ -1079,13 +1224,16 @@ int main(int argc, char **argv) {
     if (argc == 7 && strcmp(argv[1], "generation") == 0) {
         return cupidbuild_build_sdk_generation(argv[2], argv[3], argv[4], argv[5], argv[6]) ? 0 : 1;
     }
-    if (argc == 6 && strcmp(argv[1], "prepare-author") == 0) {
-        int link_elf = strcmp(argv[5], "elf32") == 0;
-        if (!sdk_relative_path_valid(argv[3]) || (!link_elf && strcmp(argv[5], "pe32") != 0)) {
-            fprintf(stderr, "SDK manifest author: invalid bundle path or target\n");
+    if (argc >= 2 && strcmp(argv[1], "prepare-author") == 0) {
+        int link_elf = argc == 6 && strcmp(argv[5], "elf32") == 0;
+        int link_pe = argc == 8 && strcmp(argv[5], "pe32") == 0;
+        unsigned int workers = link_pe ? sdk_worker_count(argv[7]) : 1u;
+        if ((!link_elf && !link_pe) || !sdk_relative_path_valid(argv[3]) || workers == 0u) {
+            fprintf(stderr, "SDK manifest author: invalid bundle path, target or worker count\n");
             return 2;
         }
-        return sdk_prepare_manifest_author(argv[2], argv[3], argv[4], link_elf) ? 0 : 1;
+        return sdk_prepare_manifest_author(argv[2], argv[3], argv[4], link_pe ? argv[6] : NULL,
+                                            workers) ? 0 : 1;
     }
     if (argc == 6 && strcmp(argv[1], "build-cohort") == 0) {
         unsigned int workers = sdk_worker_count(argv[5]);
@@ -1140,7 +1288,8 @@ int main(int argc, char **argv) {
 #if defined(CUPID_SDK_STAGE_I386)
         fprintf(stderr, "usage: sdk-stage-link build-cohort ROOT BUNDLE SHA256 WORKERS\n"
                         "       sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n"
-                        "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 elf32|pe32\n");
+                        "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 elf32\n"
+                        "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 pe32 STARTUP-SHA256 WORKERS\n");
 #endif
         fprintf(stderr, "usage: sdk-stage-link ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY ROLE\n"
                         "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n"

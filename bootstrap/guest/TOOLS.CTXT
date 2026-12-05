@@ -6,7 +6,7 @@ programs, Doom, and the guest, Linux, and Windows toolchain sources.
 Run the worker ELF with exec.
 
 On a host, make -C toolchain builds the SDK from the checked seeds.
-CupidBuild prepares the manifest author and captures both generations for
+CupidBuild builds the manifest author and captures both generations for
 it to compare.
 
 >h2 Compile a source

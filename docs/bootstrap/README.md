@@ -12,7 +12,7 @@ GNU Make schedules the normal OS and user builds. CupidBuild participates
 in all 457 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.
 CupidBuild bundles the sources, builds both contract generations and checks
-the stage-four i386 runtime. It prepares the manifest author, stages the
+the stage-four i386 runtime. It builds the manifest author, stages the
 tools and contracts, and streams both generations into the author's
 request. CupidBuild installs the verified SDK. Python still coordinates
 the hosted build and independently compares the fixed-point evidence.
