@@ -470,34 +470,33 @@ class CupidCToolchainContractPlanTests(
             ),
         )
 
-    def test_contract_stage_submits_one_build_to_the_frozen_worker(self):
+    def test_contract_cohort_submits_one_build_to_the_frozen_worker(self):
         with tempfile.TemporaryDirectory(prefix="cupid-sdk-stage-worker-") as temporary:
             root = Path(temporary)
             source_root = root / "source"
             source_root.mkdir()
-            bootstrap_stage = root / "bootstrap" / "stage-three"
-            bootstrap_stage.mkdir(parents=True)
             worker = source_root / "sdk-stage-link" / "sdk-stage-link.elf"
             bundle = root / "sources.cupsrc"
             digest = "c0" * 32
-            output = source_root / "contract-stage"
+            runtime_digest = hashlib.sha256(b"runtime").hexdigest()
             roles = EXPECTED_CONTRACTS | {"runtime"}
             runner = mock.Mock()
 
             def run(executable, arguments, timeout):
                 self.assertEqual(executable, worker)
                 self.assertEqual(arguments, (
-                    "build", root, "bootstrap/stage-three", "source/contract-stage",
-                    "sources.cupsrc", digest, "2",
+                    "build-cohort", root, "sources.cupsrc", digest, "2",
                 ))
-                self.assertGreater(timeout, 1800)
-                (output / "as_elf.o").touch()
-                for plan in cupidc_toolchain_contracts.CONTRACT_PLANS:
-                    (output / f"{plan.name}-contract.o").touch()
-                    (output / plan.artifact).touch()
-                (output / "runtime-contract.o").touch()
-                (output / "cupidc-runtime-contract.elf").touch()
-                return subprocess.CompletedProcess([], 0, "", "")
+                self.assertGreater(timeout, 2 * 1800 + 120)
+                for label in ("stage-three", "stage-four"):
+                    output = source_root / f"contract-{label}"
+                    (output / "as_elf.o").touch()
+                    for plan in cupidc_toolchain_contracts.CONTRACT_PLANS:
+                        (output / f"{plan.name}-contract.o").touch()
+                        (output / plan.artifact).touch()
+                    (output / "runtime-contract.o").touch()
+                    (output / "cupidc-runtime-contract.elf").write_bytes(b"runtime")
+                return subprocess.CompletedProcess([], 0, runtime_digest + "\n", "")
 
             runner.run.side_effect = run
             with (
@@ -507,18 +506,38 @@ class CupidCToolchainContractPlanTests(
                 mock.patch.object(cupidc_toolchain_contracts, "_validate_i386_relocatable") as validate_object,
                 mock.patch.object(cupidc_toolchain_contracts, "_validate_static_i386_elf") as validate_image,
             ):
-                objects, executables = cupidc_toolchain_contracts._build_contract_stage(
-                    source_root, bootstrap_stage, output,
-                    "stage three", 2, link_worker=worker, source_bundle=(bundle, digest),
+                stage_three, stage_four, checked_runtime = cupidc_toolchain_contracts._build_native_contract_cohort(
+                    source_root, worker, (bundle, digest), 2,
                 )
             runner.run.assert_called_once()
-            self.assertEqual(set(executables), roles)
-            self.assertEqual(set(objects), roles | {"as_elf"})
-            validate_object.assert_has_calls([mock.call(path) for path in objects.values()], any_order=True)
+            self.assertEqual(checked_runtime, runtime_digest)
+            for label, (objects, executables) in zip(("stage-three", "stage-four"), (stage_three, stage_four)):
+                self.assertEqual(set(executables), roles)
+                self.assertEqual(set(objects), roles | {"as_elf"})
+                self.assertEqual(executables["runtime"].parent, source_root / f"contract-{label}")
+            validate_object.assert_has_calls(
+                [mock.call(path) for objects, _ in (stage_three, stage_four) for path in objects.values()],
+                any_order=True,
+            )
             validate_image.assert_has_calls(
                 [mock.call(path, cupidc_toolchain_contracts.TARGET_ENTRY)
-                 for path in executables.values()], any_order=True,
+                 for _, executables in (stage_three, stage_four) for path in executables.values()],
+                any_order=True,
             )
+
+    def test_contract_cohort_rejects_a_noncanonical_runtime_receipt(self):
+        with tempfile.TemporaryDirectory(prefix="cupid-sdk-stage-worker-") as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            source.mkdir()
+            runner = mock.Mock()
+            digest = "a0" * 32
+            runner.run.return_value = subprocess.CompletedProcess([], 0, digest + "\nextra\n", "")
+            with mock.patch.object(cupidc_toolchain_contracts, "ToolRunner", return_value=runner):
+                with self.assertRaisesRegex(cupidc_toolchain_contracts.ContractError, "invalid SDK runtime digest"):
+                    cupidc_toolchain_contracts._build_native_contract_cohort(
+                        source, root / "worker", (root / "sources.cupsrc", digest), 1,
+                    )
 
     def test_sdk_source_bundle_rejects_input_drift(self):
         with tempfile.TemporaryDirectory(prefix="cupid-sdk-source-bundle-") as temporary:

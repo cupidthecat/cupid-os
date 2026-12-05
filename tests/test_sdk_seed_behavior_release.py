@@ -60,6 +60,35 @@ class SDKSeedBehaviorReleaseTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
         self.assertEqual(self.path.read_bytes(), self.payload)
 
+    def test_sdk_rejects_a_runtime_receipt_for_different_bytes(self):
+        worker_source = self.root / sdk.SDK_STAGE_LINK_SOURCE
+        worker_source.parent.mkdir(parents=True)
+        worker_source.write_bytes(b"worker source")
+        runtime = self.root / "runtime.elf"
+        runtime.write_bytes(b"changed runtime")
+        bootstrap_report = {
+            "status": "pending-fixed-point-author",
+            "source_inputs": {"files": {}},
+            "candidate_build_plan_sha256": sdk.CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
+            "seed_manifest_sha256": hashlib.sha256(self.manifest.read_bytes()).hexdigest(),
+        }
+        stage = ({}, {"runtime": runtime})
+        checked = hashlib.sha256(b"checked runtime").hexdigest()
+        with (
+            mock.patch.object(sdk, "_contract_input_paths", return_value=(worker_source,)),
+            mock.patch.object(sdk, "_bootstrap_for_manifest_author", return_value=bootstrap_report),
+            mock.patch.object(sdk, "_validate_bootstrap_record"),
+            mock.patch.object(sdk, "_freeze_contract_inputs"),
+            mock.patch.object(sdk, "_build_sdk_stage_link_worker"),
+            mock.patch.object(sdk, "_build_sdk_source_bundle"),
+            mock.patch.object(sdk, "_build_native_contract_cohort", return_value=(stage, stage, checked)),
+            mock.patch.object(sdk, "_checked_manifest_author_bytes") as author,
+        ):
+            with self.assertRaisesRegex(sdk.ContractError, "runtime differs from the stage-four executable"):
+                sdk.build_contracts(self.root, self.manifest, self.output, behavior_release=self.path)
+        author.assert_not_called()
+        self.assertFalse(self.output.exists())
+
     def test_invalid_authority_fails_before_bootstrap_and_preserves_prior_publication(self):
         self.path.write_bytes(self.payload + b"invalid")
         self.output.mkdir(parents=True)

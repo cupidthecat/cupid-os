@@ -27,6 +27,7 @@ class FixedPointGraphCases:
         self.assertEqual(contract["windows_success_behavior_cases"], 60)
         self.assertEqual(contract["windows_failure_behavior_cases"], 54)
         self.assertEqual(contract["contract_manifest_inputs"], 125)
+        self.assertEqual(contract["sdk_contract_generation_owner"], "CupidBuild")
         self.assertEqual(len(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS), 125)
         self.assertIn(
             "toolchain/x86.cc",
@@ -331,6 +332,18 @@ class FixedPointGraphCases:
                 r"fixed-point staged comparison differs",
             ),
             **bootstrap_mutations(native_build_loop_feature),
+            "current SDK bypasses the native contract cohort": (
+                "contract_publisher",
+                "        if include_sdk_verifier:\n            worker = _build_sdk_stage_link_worker(\n",
+                "        if False:\n            worker = _build_sdk_stage_link_worker(\n",
+                r"must build both contract generations through one CupidBuild worker",
+            ),
+            "native contract cohort dispatch selects the single-stage command": (
+                "contract_publisher",
+                '("build-cohort", workspace, bundle.relative_to(workspace).as_posix()',
+                '("build", workspace, bundle.relative_to(workspace).as_posix()',
+                r"must build both contract generations through one CupidBuild worker",
+            ),
             "publication recaptures the checked plan": (
                 "contract_publisher",
                 "        live_plan = _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)\n",

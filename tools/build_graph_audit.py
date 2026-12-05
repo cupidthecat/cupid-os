@@ -13351,6 +13351,7 @@ return tuple(
             and statement.name == name
         ]
         for name in (
+            "_build_native_contract_cohort",
             "_capture_stage_pairs",
             "_capture_regular_stage_file",
             "_stage_file_identity",
@@ -13408,6 +13409,28 @@ return tuple(
                 and node.func.id == name
                 and not _ast_node_is_statically_dead(node, function, parents)
             ]
+
+        native_contract_builds = live_build_calls("_build_native_contract_cohort")
+        legacy_contract_builds = live_build_calls("_build_contract_stage")
+        native_assignment = build_parents.get(native_contract_builds[0]) if len(native_contract_builds) == 1 else None
+        generation_choice = build_parents.get(native_assignment) if native_assignment else None
+        cohort_function = publisher_functions["_build_native_contract_cohort"][0]
+        worker_calls = live_function_calls(cohort_function, "_run_clean")
+        if not (
+            isinstance(generation_choice, ast.If)
+            and ast.unparse(generation_choice.test) == "include_sdk_verifier"
+            and native_assignment in generation_choice.body
+            and len(legacy_contract_builds) == 2
+            and all(build_parents.get(call) in generation_choice.orelse for call in legacy_contract_builds)
+            and len(worker_calls) == 1 and len(worker_calls[0].args) >= 3
+            and ast.unparse(worker_calls[0].args[2])
+            == "('build-cohort', workspace, bundle.relative_to(workspace).as_posix(), digest, str(workers))"
+            and any(argument.arg == "capture_stdout" and isinstance(argument.value, ast.Constant)
+                    and argument.value.value is True for argument in worker_calls[0].keywords)
+        ):
+            publisher_protocol_errors.append(
+                "the current SDK must build both contract generations through one CupidBuild worker"
+            )
 
         def has_request_forward(call: ast.Call, keyword: str) -> bool:
             expected = ast.parse(
@@ -13903,6 +13926,7 @@ return tuple(
         "user_abi_success_cases": 11,
         "user_abi_failure_cases": 11,
         "contract_manifest_inputs": len(publication_inputs),
+        "sdk_contract_generation_owner": "CupidBuild",
         "source_head_capabilities": [
             "cupid.cupidbuild_native_user_abi",
             "cupid.cupidbuild_checked_cupidc_runner",

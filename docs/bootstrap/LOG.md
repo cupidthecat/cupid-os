@@ -1,5 +1,22 @@
 # Bootstrapping log
 
+## 2026-12-04 — Build both SDK contract generations in one worker
+
+The checked SDK worker builds stages three and four in one invocation
+from the same frozen bundle. Each stage keeps its compile and link
+deadlines. The worker runs the stage-four i386 runtime and returns the
+SHA-256 of the executable it ran. Python checks that digest against the
+selected file and compares the two sets of artifacts. Older SDK plans
+use the original build route.
+
+The three focused suites ran 136 tests on each host with 26 fixture
+skips. With an actual Cupid-built worker, the 19 Linux tests passed.
+The same Windows selection had one platform skip. It checks both
+generations, a missing stage-four compiler and a failing runtime. The
+coordinator rejects a malformed digest or a digest for another file
+before publication. The regenerated build audit passed and caught both
+attempts to bypass the cohort worker.
+
 ## 2026-12-04 — Check guest builds against the matching host compiler
 
 The guest toolchain check accepts a directory of reference user
@@ -15,6 +32,14 @@ hosts. The candidate release preparation matched all 52 Linux and
 inputs against Git and both preparations. The paired release record
 authorizes those exact tools for behavior qualification.
 
+The refreshed 384 MiB work disk carries 1,466 project files. Both hosts
+read back all 1,451 inventory entries byte for byte. Its SHA-256 is
+`332b55d48d5265f5fcd84eeeea033067c389779671927561696d8b089ddd6333`.
+A short probe on the full work disk hit its deadline during HomeFS
+writes. The saved `cat.o` matched the host output. The focused four-CPU
+guest rebuilt all three programs twice on a smaller fixture disk, ran
+each program and matched all six object and executable files.
+
 ## 2026-12-04 — Omit unused internal inline functions
 
 CupidC now skips unused internal functions defined with `inline` in
@@ -26,8 +51,8 @@ live callbacks, explicit retention, assembly and invalid bodies.
 
 The checked compiler emits 10,562 bytes of `.text` across `hello`, `ls`
 and `cat`. The source compiler emits 2,765 bytes, a 74% reduction.
-GCC 15.2 at `-O2` emits 963 bytes, so the 20% size gate in issue #32
-remains open. The Windows and WSL source compilers produced identical
+GCC 15.2 at `-O2` emits 963 bytes. These examples still exceed the 20%
+size target. The Windows and WSL source compilers produced identical
 objects and executables. All three programs passed the production
 output and exit checks in a four-CPU QEMU guest. The checked seeds
 still use the previous emitter.

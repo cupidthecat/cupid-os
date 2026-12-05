@@ -166,6 +166,16 @@ static int sdk_snapshot_matches_digest(const cupidbuild_host_snapshot_t *snapsho
     return 1;
 }
 
+static int sdk_print_digest(const unsigned char digest[32]) {
+    size_t index;
+    for (index = 0u; index < 32u; index++) {
+        if (printf("%02x", (unsigned int)digest[index]) < 0) {
+            return 0;
+        }
+    }
+    return putchar('\n') != EOF && fflush(stdout) == 0;
+}
+
 typedef struct {
     cupidbuild_host_transaction_t *transaction;
     uint64_t offset;
@@ -302,7 +312,6 @@ static int sdk_make_source_bundle(const char *root, const char *request_digest) 
     int ok = 0;
     int transaction_closed;
     int observer_closed;
-    size_t index;
     if (!sdk_path(request_path, sizeof(request_path), root, "sdk-contracts.request") ||
         !cupidbuild_host_publication_transaction_open_bounded(root, "sdk-contracts.cupsrc",
                                                               SDK_IMAGE_BYTES, &transaction) ||
@@ -352,19 +361,12 @@ done:
         fprintf(stderr, "SDK source bundle: cleanup failed\n");
         return 0;
     }
-    if (!ok) {
-        return 0;
-    }
-    for (index = 0u; index < sizeof(candidate.sha256); index++) {
-        if (printf("%02x", (unsigned int)candidate.sha256[index]) < 0) {
-            return 0;
-        }
-    }
-    return putchar('\n') != EOF && fflush(stdout) == 0;
+    return ok && sdk_print_digest(candidate.sha256);
 }
 
 #if !defined(_WIN32)
-static int sdk_check_runtime(const char *root, const char *contracts, const char *digest) {
+static int sdk_check_runtime(const char *root, const char *contracts, const char *expected_digest,
+                             unsigned char checked_digest[32]) {
     static const char expected_stdout[] = "printf-ok 7\nputs-ok\nfputs-ok\nruntime-ok\n";
     static const char expected_file[] = "ok -12 0000002A\n";
     static const char output_name[] = "runtime-contract.txt";
@@ -414,7 +416,7 @@ static int sdk_check_runtime(const char *root, const char *contracts, const char
         goto done;
     }
     error = "the staged runtime digest changed";
-    if (!sdk_snapshot_matches_digest(&tool_snapshot, digest)) {
+    if (expected_digest != NULL && !sdk_snapshot_matches_digest(&tool_snapshot, expected_digest)) {
         goto done;
     }
     error = "invalid staged i386 runtime executable";
@@ -462,6 +464,9 @@ done:
     if (!output_observer_closed || !observer_closed || !transaction_closed) {
         fprintf(stderr, "SDK runtime check: cannot close the checked invocation\n");
         return 0;
+    }
+    if (ok && checked_digest != NULL) {
+        (void)memcpy(checked_digest, tool_snapshot.sha256, sizeof(tool_snapshot.sha256));
     }
     return ok;
 }
@@ -704,6 +709,29 @@ static int sdk_build_stage(const sdk_stage_request_t *request, unsigned int work
     return sdk_stage_parallel(request, tasks, index, workers);
 }
 
+static int sdk_build_cohort(const char *root, const char *bundle, const char *digest,
+                             unsigned int workers) {
+    const sdk_stage_request_t stages[] = {
+        {root, "bootstrap/stage-three", "source/contract-stage-three", bundle, digest},
+        {root, "bootstrap/stage-four", "source/contract-stage-four", bundle, digest},
+    };
+    unsigned char runtime_digest[32];
+    size_t index;
+    for (index = 0u; index < sizeof(stages) / sizeof(stages[0]); index++) {
+        if (!sdk_build_stage(&stages[index], workers)) {
+            fprintf(stderr, "SDK cohort: could not build %s\n", stages[index].stage);
+            return 0;
+        }
+    }
+    return sdk_check_runtime(root, stages[1].contracts, NULL, runtime_digest) &&
+           sdk_print_digest(runtime_digest);
+}
+
+static unsigned int sdk_worker_count(const char *argument) {
+    unsigned int count = (unsigned int)(argument[0] - '0');
+    return count >= 1u && count <= CUPIDBUILD_HOST_BATCH_MAX_WORKERS && argument[1] == '\0' ? count : 0u;
+}
+
 #endif
 
 int main(int argc, char **argv) {
@@ -712,12 +740,19 @@ int main(int argc, char **argv) {
     if (argc == 7 && strcmp(argv[1], "generation") == 0) {
         return cupidbuild_build_sdk_generation(argv[2], argv[3], argv[4], argv[5], argv[6]) ? 0 : 1;
     }
+    if (argc == 6 && strcmp(argv[1], "build-cohort") == 0) {
+        unsigned int workers = sdk_worker_count(argv[5]);
+        if (!sdk_relative_path_valid(argv[3]) || workers == 0u) {
+            fprintf(stderr, "SDK cohort: invalid relative bundle path or worker count\n");
+            return 2;
+        }
+        return sdk_build_cohort(argv[2], argv[3], argv[4], workers) ? 0 : 1;
+    }
     if (argc == 8 && strcmp(argv[1], "build") == 0) {
         sdk_stage_request_t request = {argv[2], argv[3], argv[4], argv[5], argv[6]};
-        unsigned int workers = (unsigned int)(argv[7][0] - '0');
+        unsigned int workers = sdk_worker_count(argv[7]);
         if (!sdk_relative_path_valid(request.stage) || !sdk_relative_path_valid(request.contracts) ||
-            !sdk_relative_path_valid(request.bundle) || workers < 1u || workers > CUPIDBUILD_HOST_BATCH_MAX_WORKERS ||
-            argv[7][1] != '\0') {
+            !sdk_relative_path_valid(request.bundle) || workers == 0u) {
             fprintf(stderr, "SDK stage: invalid relative path or worker count\n");
             return 2;
         }
@@ -736,7 +771,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "SDK runtime check requires the Linux i386 worker\n");
         return 2;
 #else
-        return sdk_check_runtime(argv[2], argv[3], argv[4]) ? 0 : 1;
+        return sdk_check_runtime(argv[2], argv[3], argv[4], NULL) ? 0 : 1;
 #endif
     }
     if (argc == 8 && strcmp(argv[1], "compile") == 0) {
@@ -750,7 +785,8 @@ int main(int argc, char **argv) {
     }
     if (argc != 5) {
 #if defined(CUPID_SDK_STAGE_I386)
-        fprintf(stderr, "usage: sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n");
+        fprintf(stderr, "usage: sdk-stage-link build-cohort ROOT BUNDLE SHA256 WORKERS\n"
+                        "       sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n");
 #endif
         fprintf(stderr, "usage: sdk-stage-link ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY ROLE\n"
                         "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n"

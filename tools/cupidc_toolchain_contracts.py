@@ -905,38 +905,39 @@ def _build_sdk_source_bundle(
     return workspace / "sdk-contracts.cupsrc", digest
 
 
-def _build_contract_stage(
+ContractStage = tuple[dict[str, Path], dict[str, Path]]
+
+
+def _build_native_contract_cohort(
     source_root: Path,
-    bootstrap_stage: Path,
-    output: Path,
-    stage_name: str,
+    worker: Path,
+    source_bundle: tuple[Path, str],
     workers: int,
-    *,
-    link_worker: Path | None = None,
-    source_bundle: tuple[Path, str] | None = None,
-) -> tuple[dict[str, Path], dict[str, Path]]:
-    if (link_worker is None) != (source_bundle is None):
-        raise ContractError(f"{stage_name} needs both the SDK worker and source bundle")
-    _announce(f"{stage_name} compile started")
-    output.mkdir()
-    runner = ToolRunner(source_root)
-    if link_worker is not None and source_bundle is not None:
-        workspace = source_root.parent
-        bundle, digest = source_bundle
-        ordinary = sum(not plan.exclusive_compile for plan in CONTRACT_PLANS)
-        compile_waves = (ordinary + workers - 1) // workers
-        link_waves = (len(CONTRACT_PLANS) + workers) // workers
-        exclusive = sum(plan.compile_timeout for plan in CONTRACT_PLANS if plan.exclusive_compile)
-        # Allow each wave its full tool budget plus the former per-call overhead.
-        timeout = 2 * 420 + compile_waves * (ORDINARY_COMPILE_TIMEOUT + 60)
-        timeout += exclusive + 60 + link_waves * 420
-        _run_clean(
-            runner, link_worker,
-            ("build", workspace, bootstrap_stage.relative_to(workspace).as_posix(),
-             output.relative_to(workspace).as_posix(), bundle.relative_to(workspace).as_posix(),
-             digest, str(workers)),
-            f"{stage_name} hosted SDK build through CupidBuild", timeout,
-        )
+) -> tuple[ContractStage, ContractStage, str]:
+    workspace = source_root.parent
+    bundle, digest = source_bundle
+    outputs = tuple(source_root / f"contract-{stage}" for stage in CONVERGED_GENERATIONS)
+    for output in outputs:
+        output.mkdir()
+    ordinary = sum(not plan.exclusive_compile for plan in CONTRACT_PLANS)
+    compile_waves = (ordinary + workers - 1) // workers
+    link_waves = (len(CONTRACT_PLANS) + workers) // workers
+    exclusive = sum(plan.compile_timeout for plan in CONTRACT_PLANS if plan.exclusive_compile)
+    # Keep the tool budgets for each generation and the separate runtime check.
+    stage_timeout = 2 * 420 + compile_waves * (ORDINARY_COMPILE_TIMEOUT + 60)
+    stage_timeout += exclusive + 60 + link_waves * 420
+    _announce("CupidBuild started both SDK contract generations and the runtime check")
+    report = _run_clean(
+        ToolRunner(source_root), worker,
+        ("build-cohort", workspace, bundle.relative_to(workspace).as_posix(), digest, str(workers)),
+        "hosted SDK contract generations through CupidBuild", 2 * stage_timeout + 120,
+        capture_stdout=True,
+    )
+    runtime_digest = report.removesuffix("\n")
+    if report != runtime_digest + "\n" or not _valid_sha256(runtime_digest):
+        raise ContractError("CupidBuild returned an invalid SDK runtime digest")
+    stages: list[ContractStage] = []
+    for output in outputs:
         objects = {plan.name: output / f"{plan.name}-contract.o" for plan in CONTRACT_PLANS}
         objects.update(as_elf=output / "as_elf.o", runtime=output / "runtime-contract.o")
         executables = {plan.name: output / plan.artifact for plan in CONTRACT_PLANS}
@@ -945,8 +946,21 @@ def _build_contract_stage(
             _validate_i386_relocatable(path)
         for path in executables.values():
             _validate_static_i386_elf(path, TARGET_ENTRY)
-        _announce(f"{stage_name} completed")
-        return objects, executables
+        stages.append((objects, executables))
+    stage_three, stage_four = stages
+    return stage_three, stage_four, runtime_digest
+
+
+def _build_contract_stage(
+    source_root: Path,
+    bootstrap_stage: Path,
+    output: Path,
+    stage_name: str,
+    workers: int,
+) -> ContractStage:
+    _announce(f"{stage_name} compile started")
+    output.mkdir()
+    runner = ToolRunner(source_root)
 
     compiler = bootstrap_stage / "cupidc.elf"
     linker = bootstrap_stage / "cupidld.elf"
@@ -2506,32 +2520,30 @@ def build_contracts(
             snapshot,
             bootstrap_inputs["files"],
         )
-        stage_options = {}
         if include_sdk_verifier:
-            stage_options["link_worker"] = _build_sdk_stage_link_worker(
+            worker = _build_sdk_stage_link_worker(
                 private_root, bootstrap_output / CONVERGED_GENERATIONS[1],
                 private_root / "sdk-stage-link",
             )
-            stage_options["source_bundle"] = _build_sdk_source_bundle(
-                workspace, stage_options["link_worker"],
+            bundle = _build_sdk_source_bundle(
+                workspace, worker,
                 {**bootstrap_inputs["files"], **snapshot},
             )
-        stage_three_objects, stage_three_executables = _build_contract_stage(
-            private_root,
-            bootstrap_output / CONVERGED_GENERATIONS[0],
-            private_root / "contract-stage-three",
-            "stage three",
-            workers,
-            **stage_options,
-        )
-        stage_four_objects, stage_four_executables = _build_contract_stage(
-            private_root,
-            bootstrap_output / CONVERGED_GENERATIONS[1],
-            private_root / "contract-stage-four",
-            "stage four",
-            workers,
-            **stage_options,
-        )
+            stage_three, stage_four, runtime_digest = _build_native_contract_cohort(
+                private_root, worker, bundle, workers,
+            )
+        else:
+            stage_three = _build_contract_stage(
+                private_root, bootstrap_output / CONVERGED_GENERATIONS[0],
+                private_root / "contract-stage-three", "stage three", workers,
+            )
+            stage_four = _build_contract_stage(
+                private_root, bootstrap_output / CONVERGED_GENERATIONS[1],
+                private_root / "contract-stage-four", "stage four", workers,
+            )
+            runtime_digest = None
+        stage_three_objects, stage_three_executables = stage_three
+        stage_four_objects, stage_four_executables = stage_four
         object_comparisons = {
             name: {
                 "sha256": _sha256(path),
@@ -2543,18 +2555,12 @@ def build_contracts(
             name: _sha256(path)
             for name, path in sorted(stage_four_executables.items())
         }
-        if include_sdk_verifier:
-            _run_clean(
-                ToolRunner(private_root), stage_options["link_worker"],
-                ("runtime", workspace,
-                 stage_four_executables["runtime"].parent.relative_to(workspace).as_posix(),
-                 comparisons["runtime"]),
-                "CupidBuild for the hosted runtime contract", 120,
-            )
-        else:
+        if runtime_digest is None:
             _run_runtime_contract(
                 private_root, stage_four_executables["runtime"], workspace
             )
+        elif comparisons["runtime"] != runtime_digest:
+            raise ContractError("checked SDK runtime differs from the stage-four executable")
         _announce("hosted runtime contract passed")
         _require_inputs_unchanged(root, snapshot)
         _announce("live inputs still match the frozen build")
