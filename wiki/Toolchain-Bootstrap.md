@@ -153,6 +153,11 @@ there. Its job paths can be relative to the project. The compile lists
 and kernel job can use `root .`. The plan creates `build` and
 saves its persistent products there. A full rebuild from editable sources
 matched the same eleven products and booted with four CPUs.
+The self-host project also builds a standalone `build/cupiddis.elf`.
+Give it `/home/cupiddis.job` with the absolute input and report paths on
+separate lines. Add `pe32`, `raw16` or `raw32` on the third line to inspect
+those formats. With two lines, it reads ELF32.
+
 The editable work disk also includes the hosted Cupid tool sources and
 the OS sources outside the build plan under `/home/project`.
 Its `kernel` job takes the pass-one object list and runs both links,

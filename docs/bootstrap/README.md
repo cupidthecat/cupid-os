@@ -34,7 +34,7 @@ In Terminal, change to one of these directories and run
 | --- | --- |
 | `/home/project` | A release disk in `build/cupidos.img` |
 | `/home/project/user` | `cat.elf`, `hello.elf` and `ls.elf` |
-| `/home/project/bootstrap/guest/selfhost` | CupidC, CupidASM with CupidDis, CupidLD, CupidObj and CupidBuild |
+| `/home/project/bootstrap/guest/selfhost` | CupidC, CupidASM, CupidDis, CupidLD, CupidObj and CupidBuild |
 
 After building the tools and kernel, save your edits and use the work
 disk project to publish the next editable disk.

@@ -51413,13 +51413,13 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "8b972e5bde4c4f36d7365a0ca3eeba16fd3a1837527e4b6b639185e9f9ea7e57",
-        "unreachable_cupid_c_sources": 99
+        "sha256": "ff96a26287cc64d1ca6e25bf2c319f7a0e95c0678468fa00cff9f0cdc0edf848",
+        "unreachable_cupid_c_sources": 100
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 435,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 534,
+      "tracked_cupid_c_sources": 535,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -51505,6 +51505,11 @@
         {
           "classification": "host_fixture",
           "path": "bootstrap/guest/cupidc_guest_linux_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "bootstrap/guest/cupiddis_guest.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -51919,7 +51924,7 @@
         }
       ],
       "unreachable_tracked_c_sources": 0,
-      "unreachable_tracked_cupid_c_sources": 99
+      "unreachable_tracked_cupid_c_sources": 100
     },
     "cupid_toolchain_fixed_point": {
       "checked_seed_publication": "complete-bundle",
@@ -67851,7 +67856,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "8b972e5bde4c4f36d7365a0ca3eeba16fd3a1837527e4b6b639185e9f9ea7e57"
+        "sha256": "ff96a26287cc64d1ca6e25bf2c319f7a0e95c0678468fa00cff9f0cdc0edf848"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -99241,7 +99246,7 @@
     "active_sources": 841,
     "features": 261,
     "transforms": 457,
-    "unreachable_sources": 112
+    "unreachable_sources": 113
   },
   "supplemental_builds": [
     {
@@ -100135,11 +100140,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 165,
+      "lines": 166,
       "path": "bootstrap/guest/cupidbuild_guest.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "8d66a49c33fd5a7e0fb051499467e90ee1174ef302ea8beb4e1a2cdeb9469ced"
+      "sha256": "6c3ba10baf7e4358cfa704e268333aff86f63b27bb3175a9e26422c54059c314"
     },
     {
       "classification": "not_reached",
@@ -100225,6 +100230,16 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
+      "lines": 103,
+      "path": "bootstrap/guest/cupiddis_guest.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "37b97bba97f85dc6dff179d59c9c054b1bb878c7da9ff588e2bec7f092a95d34"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
       "lines": 244,
       "path": "bootstrap/guest/cupiddisk_guest.cc",
       "reason": "not reachable from the supported Make target or include closure",
@@ -100305,11 +100320,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "c_header",
-      "lines": 35,
+      "lines": 36,
       "path": "bootstrap/guest/guest_build.h",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "620fa46bd04dcf8ba0433e2e1936b2d1ebf0c9058ebf6d3b43212beffb500d75"
+      "sha256": "81116767b580a0f5b80de7db92b476b704dc22853fde1a4ce24361b09cb7ef46"
     },
     {
       "classification": "not_reached",

@@ -22,7 +22,7 @@ from check_guest_runtime import (
 )
 from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES, USER_SOURCES
 from tools.build_graph_preprocessor import include_directives
-from guest_toolchain_sources import PEERS, PROJECT_DIRECTORY, job_contents, peer_fixture
+from guest_toolchain_sources import PEERS, PROJECT_DIRECTORY, hosted_disassembly, job_contents, peer_fixture
 from source_iso import ordered_sources
 
 
@@ -31,6 +31,7 @@ PROJECT_OUTPUT = PROJECT_DIRECTORY / "build"
 TOOL_PLANS = {
     "cupidc": "compiler.job",
     "cupidasm": "assembler.job",
+    "cupiddis": "disassembler.job",
     "cupidld": "linker.job",
     "cupidobj": "object.job",
     "cupidbuild": "builder.job",
@@ -88,6 +89,10 @@ def project_plan_files() -> dict[Path, bytes]:
     files[PROJECT_DIRECTORY / "bad-code.asm"] = b"[BITS 32]\nsection .text\ndb 0x0f\n"
     files[PROJECT_DIRECTORY / "check-bad-asm.job"] = job_contents(
         f"{PROJECT_SOURCE_ROOT}/{PROJECT_DIRECTORY.as_posix()}/bad-code.asm", f"{output}/asm-check.o",
+    )
+    files[PROJECT_DIRECTORY / "check-cupiddis.job"] = job_contents(f"{output}/asm-check.o", f"{output}/asm-check.txt")
+    files[PROJECT_DIRECTORY / "check-bad-dis.job"] = job_contents(
+        f"{PROJECT_SOURCE_ROOT}/{PROJECT_DIRECTORY.as_posix()}/bad-code.asm", f"{output}/asm-check.txt",
     )
     return files
 
@@ -154,7 +159,7 @@ def check_native(scratch: Path, root: Path) -> None:
         if (project / path).read_bytes() != reference.read_bytes():
             raise ValueError(f"native guest tool product differs from {reference}")
     print(f"The installed source closure rebuilt all {len(tool_sources()['cupidbuild'])} objects "
-          "and all five tool images through the Linux worker.")
+          f"and all {len(tool_sources())} tool images through the Linux worker.")
 
 
 def check_native_rejections(scratch: Path, root: Path) -> None:
@@ -181,7 +186,7 @@ def check_native_rejections(scratch: Path, root: Path) -> None:
             raise ValueError(result.stdout.decode("utf-8", errors="replace"))
         if any(path.read_bytes() != sentinel for path in outputs) or (build / "i000.o").exists():
             raise ValueError("a rejected self-host plan changed a prior output")
-    print("The Linux worker preserved all five tool images across two malformed self-host requests.")
+    print(f"The Linux worker preserved all {len(outputs)} tool images across two malformed self-host requests.")
 
 
 def write_file_probe(path: Path, operations: list[tuple[str, int, str]]) -> None:
@@ -244,7 +249,8 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
 
     moves = [(f'vfs_rename("{output}/{name}.elf", "{output}/previous-{name}.elf")', 0, name)
              for name in tool_sources()]
-    valid_jobs = (("compiler", "cupidc"), ("cupidasm", "cupidasm"), ("cupidld", "cupidld"), ("cupidobj", "cupidobj"))
+    valid_jobs = (("compiler", "cupidc"), ("cupidasm", "cupidasm"), ("cupiddis", "cupiddis"),
+                  ("cupidld", "cupidld"), ("cupidobj", "cupidobj"))
 
     def copy_job(job: str, tool: str) -> tuple[str, int, str]:
         name = f"check-{job}.job"
@@ -254,7 +260,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
     save = scratch / "save.cc"
     bad = scratch / "bad.cc"
     write_file_probe(save, moves + [copy_job(job, tool) for job, tool in valid_jobs])
-    write_file_probe(bad, [copy_job("bad-asm", "cupidasm")])
+    write_file_probe(bad, [copy_job("bad-asm", "cupidasm"), copy_job("bad-dis", "cupiddis")])
     create_disk(image, f"{homefs}:/homefs.sys", *staged_worker,
                 f"{save}:/save.cc", f"{bad}:/bad.cc", production_root=root)
 
@@ -271,8 +277,10 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
         (f"exec {output}/cupidbuild.elf", built),
         (f"cd {directory}", completed),
         ("exec build/cupidasm.elf", rf"\[cupidasm-guest\] wrote {re.escape(output)}/asm-check[.]o" + COMPILER_REAPED),
+        ("exec build/cupiddis.elf", rf"\[cupiddis-guest\] wrote {re.escape(output)}/asm-check[.]txt" + COMPILER_REAPED),
         ("cc /disk/bad.cc", r"\[toolchain-check\] ready bad"),
         ("exec build/cupidasm.elf", r"\[cupidasm-guest\] object code check failed.*?assembly failed: input" + COMPILER_REAPED),
+        ("exec build/cupiddis.elf", r"\[cupiddis-guest\] inspection failed: input" + COMPILER_REAPED),
         ("exec build/cupidld.elf", rf"\[cupidld-guest\] wrote {re.escape(output)}/hello-check[.]elf" + COMPILER_REAPED),
         ("exec build/cupidobj.elf", rf"\[cupidobj-guest\] wrote {re.escape(output)}/jpeg-check[.]o" + COMPILER_REAPED),
     ]
@@ -291,11 +299,14 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
                       for name in tool_sources())
     references[f"{home_output}/ctool-check.o"] = build / "ctool.o"
     references[f"{home_output}/asm-check.o"] = root / "kernel/cpu/isr.o"
+    disassembly = scratch / "isr-disassembly.txt"
+    disassembly.write_bytes(hosted_disassembly(root, root / "kernel/cpu/isr.o", "--all"))
+    references[f"{home_output}/asm-check.txt"] = disassembly
     references[f"{home_output}/hello-check.elf"] = user_references["project/user/build/hello.elf"]
     references[f"{home_output}/jpeg-check.o"] = root / "file_example_JPG_1MB.jpg.o"
     compare_homefs_files(read_homefs(image), references | user_references)
     print(f"Both guest tool generations, {len(tool_sources()['cupidbuild'])} objects, "
-          "four peer behavior results and six user products matched.")
+          "five peer behavior results and six user products matched.")
 
 
 if __name__ == "__main__":
@@ -304,7 +315,7 @@ if __name__ == "__main__":
     parser.add_argument("--native", action="store_true", help="run the Linux worker contract")
     snapshot = parser.add_mutually_exclusive_group()
     snapshot.add_argument("--first-generation-snapshot", type=Path,
-                          help="resume QEMU from a saved HomeFS after checking its sources and all 33 products")
+                          help="resume QEMU from a saved HomeFS after checking its sources and products")
     snapshot.add_argument("--save-first-generation-snapshot", type=Path,
                           help="run the first guest generation and save its verified HomeFS")
     parser.add_argument("--user-build", type=Path, help="directory of host user products from the compiler under test")

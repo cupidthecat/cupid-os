@@ -64,13 +64,16 @@ GUEST_ASSEMBLER := $(BUILD)/cupidasm-guest.elf
 GUEST_ASSEMBLER_CORE := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/x86.o \
     $(BUILD)/cupidasm.o $(BUILD)/cupiddis.o $(GUEST_SUPPORT)
 GUEST_ASSEMBLER_OBJECTS := $(GUEST_ASSEMBLER_CORE) $(BUILD)/cupidasm_guest.o
+GUEST_DISASSEMBLER := $(BUILD)/cupiddis-guest.elf
+GUEST_DISASSEMBLER_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/x86.o \
+    $(BUILD)/cupiddis.o $(GUEST_SUPPORT) $(BUILD)/cupiddis_guest.o
 GUEST_RAW := $(BUILD)/cupidraw-guest.elf
 GUEST_RAW_OBJECTS := $(GUEST_ASSEMBLER_CORE) $(BUILD)/guest_raw_assembly.o
 GUEST_BUILD := $(BUILD)/cupidbuild-guest.elf
 GUEST_MEDIA_BUILD := $(BUILD)/cupidbuild-media.elf
 GUEST_BUILD_OBJECTS := $(GUEST_COMPILER_OBJECTS) $(addprefix $(BUILD)/,cupidld.o cupidld_guest.o cupidbuild_guest.o \
     cupidbuild_kernel.o cupidbuild_project.o cupidasm.o cupiddis.o cupidasm_guest.o guest_raw_assembly.o cupidinstall_guest.o \
-    cupidksyms_guest.o cupidobj_guest.o cupiddisk_guest.o fat16_stage.o fat16_names.o)
+    cupidksyms_guest.o cupidobj_guest.o cupiddisk_guest.o fat16_stage.o fat16_names.o cupiddis_guest.o)
 GUEST_LINKER := $(BUILD)/cupidld-guest.elf
 GUEST_LINKER_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/cupidld.o \
     $(GUEST_SUPPORT) $(BUILD)/cupidld_guest.o
@@ -88,9 +91,10 @@ GUEST_DISK := $(BUILD)/cupiddisk-guest.elf
 GUEST_DISK_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/cupidobj.o \
     $(GUEST_SUPPORT) $(addprefix $(BUILD)/,cupiddisk_guest.o fat16_stage.o fat16_names.o)
 
-.PHONY: guest-compiler guest-assembler guest-raw guest-linker guest-build guest-media-build guest-object guest-install guest-ksyms guest-disk
+.PHONY: guest-compiler guest-assembler guest-disassembler guest-raw guest-linker guest-build guest-media-build guest-object guest-install guest-ksyms guest-disk
 guest-compiler: $(GUEST_COMPILER)
 guest-assembler: $(GUEST_ASSEMBLER)
+guest-disassembler: $(GUEST_DISASSEMBLER)
 guest-raw: $(GUEST_RAW)
 guest-linker: $(GUEST_LINKER)
 guest-build: $(GUEST_BUILD)
@@ -137,6 +141,13 @@ $(BUILD)/cupidasm_guest.o: cupidasm_guest.cc guest_build.h guest_job.h ../../use
 
 $(GUEST_ASSEMBLER): $(GUEST_ASSEMBLER_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupidasm_guest_run \
+		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
+
+$(BUILD)/cupiddis_guest.o: cupiddis_guest.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupiddis_guest.cc -o $(PUBLISH)/cupiddis_guest.o
+
+$(GUEST_DISASSEMBLER): $(GUEST_DISASSEMBLER_OBJECTS) Makefile $(SEED_INPUTS)
+	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupiddis_guest_run \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
 $(BUILD)/guest_raw_assembly.o: guest_raw_assembly.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupidasm.h $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
@@ -203,7 +214,7 @@ ISO_SOURCES := $(addprefix toolchain/,$(addsuffix .cc,$(CORE))) \
 	bootstrap/guest/guest_job.cc bootstrap/guest/guest_job.h \
 	bootstrap/guest/cupidbuild_guest.cc bootstrap/guest/cupidbuild_kernel.cc bootstrap/guest/cupidbuild_project.cc \
 	bootstrap/guest/guest_build.h \
-	bootstrap/guest/cupidasm_guest.cc bootstrap/guest/cupidld_guest.cc bootstrap/guest/cupidobj_guest.cc \
+	bootstrap/guest/cupidasm_guest.cc bootstrap/guest/cupiddis_guest.cc bootstrap/guest/cupidld_guest.cc bootstrap/guest/cupidobj_guest.cc \
 	bootstrap/guest/cupidinstall_guest.cc bootstrap/guest/guest_raw_assembly.cc \
 	bootstrap/guest/cupidksyms_guest.cc bootstrap/guest/cupiddisk_guest.cc bootstrap/guest/TOOLS.CTXT \
 	toolchain/fat16_names.cc toolchain/fat16_names.h toolchain/fat16_name_profiles.inc \
@@ -274,6 +285,10 @@ $(BUILD)/checkout-linux-contract.elf: $(addprefix $(BUILD)/,start.o linux_runtim
 .PHONY: check-guest-checkout
 check-guest-checkout: guest-checkout $(BUILD)/checkout-linux-contract.elf
 	$(PYTHON) check_guest_checkout.py --native
+
+.PHONY: check-guest-disassembler
+check-guest-disassembler: $(GUEST_DISASSEMBLER) $(GUEST_BUILD_CONTRACT)
+	$(PYTHON) check_guest_disassembler.py
 
 $(GUEST_BUILD_CONTRACT): $(GUEST_BUILD_CONTRACT_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \

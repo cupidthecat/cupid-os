@@ -56,3 +56,5 @@ build/i025.o
 build/i026.o
 /toolchain/fat16_names.cc
 build/i027.o
+/bootstrap/guest/cupiddis_guest.cc
+build/i028.o

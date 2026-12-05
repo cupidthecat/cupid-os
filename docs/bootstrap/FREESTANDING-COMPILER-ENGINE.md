@@ -940,16 +940,16 @@ happened after both links and left no release image.
 
 ## Rebuild the guest tools from the work disk
 
-In the guest terminal, build the five tools from the editable checkout.
+In the guest terminal, build the six tools from the editable checkout.
 
 ```text
 cd /home/project/bootstrap/guest/selfhost
 exec /disk/b
 ```
 
-The plan compiles 28 objects once and links CupidC, CupidASM, CupidLD,
-CupidObj and CupidBuild under `selfhost/build`. CupidASM includes
-CupidDis. Run a user build with the CupidBuild you just compiled.
+The plan compiles 29 objects once and links CupidC, CupidASM, CupidDis,
+CupidLD, CupidObj and CupidBuild under `selfhost/build`. Run a user build
+with the CupidBuild you just compiled.
 
 ```text
 cd /home/project/user
@@ -957,12 +957,25 @@ exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
 exec /home/project/user/build/hello.elf
 ```
 
+To inspect that executable, create `/home/cupiddis.job` with these lines.
+
+```text
+/home/project/user/build/hello.elf
+/home/hello-disassembly.txt
+```
+
+Run `exec build/cupiddis.elf` from `/home/project/bootstrap/guest/selfhost`
+and open the report in Notepad. An optional third line selects `elf32`,
+`pe32`, `raw16` or `raw32`. The default is ELF32. A CupidBuild plan can
+run the same job with a `disassemble` step. The worker writes the report
+under `/home` or `/tmp` and preserves previous output on failure.
+
 To check the project against a completed host OS build, prepare the
 reference files and run the two-generation QEMU check.
 
 ```sh
 make -C user all
-make -C bootstrap/guest guest-compiler guest-assembler guest-linker guest-object guest-build
+make -C bootstrap/guest guest-compiler guest-assembler guest-disassembler guest-linker guest-object guest-build
 python3 bootstrap/guest/check_guest_toolchain_project.py
 ```
 
@@ -972,7 +985,7 @@ with `--user-build`. It reads the three executables and their `.o` files
 from that directory.
 
 You can run the two generations separately to keep a checkpoint. The
-first run saves its HomeFS after comparing the sources and all 33 products.
+first run saves its HomeFS after comparing the sources and all 35 products.
 The second checks those bytes again, then starts the rebuilt CupidBuild
 and checks the new tools and user programs.
 
@@ -987,7 +1000,8 @@ On Linux or WSL, `make -C bootstrap/guest check-guest-build` also builds
 the native worker contract. Pass `--native` to the project check to
 compare its objects and tools and test malformed requests.
 
-The four-CPU check saved both guest generations. All 28 shared objects,
+Before standalone CupidDis joined the plan, the four-CPU check saved
+both guest generations. All 28 shared objects,
 five executable pairs, four tool behavior outputs and six user build
 products matched their host references. A bad assembly request left the
 previous good object intact. The rebuilt CupidBuild ran the user build,

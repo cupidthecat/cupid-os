@@ -65,7 +65,7 @@ class GuestToolchainReferenceTests(unittest.TestCase):
             build = root / "build/guest-engine"
             build.mkdir(parents=True)
             (build / "cupidbuild-guest.elf").touch()
-            for name in ("cupidbuild", "cupidc", "cupidasm", "cupidld", "cupidobj"):
+            for name in toolchain_project.tool_sources():
                 (build / f"{name}-guest.elf").write_bytes(name.encode("ascii"))
             for source in toolchain_project.tool_sources()["cupidbuild"]:
                 (build / Path(source).with_suffix(".o").name).write_bytes(source.encode("ascii"))
@@ -96,7 +96,7 @@ class GuestToolchainReferenceTests(unittest.TestCase):
                 toolchain_project.check(root, root, "qemu", 30, save_first_generation=snapshot)
 
             self.assertEqual(snapshot.read_bytes(), completed.read_bytes())
-            self.assertEqual(len(product_paths), 33)
+            self.assertEqual(len(product_paths), 35)
             self.assertIn("exec /disk/b", calls["run"].call_args.args)
             self.assertNotIn("cc /disk/save.cc", calls["run"].call_args.args)
 
@@ -110,13 +110,14 @@ class GuestToolchainReferenceTests(unittest.TestCase):
                 (user_build / f"{name}.o").touch()
             project = root / toolchain_project.PROJECT_DIRECTORY
             project.mkdir(parents=True)
-            for job in ("compiler", "cupidasm", "cupidld", "cupidobj", "bad-asm"):
+            for job in ("compiler", "cupidasm", "cupiddis", "cupidld", "cupidobj", "bad-asm", "bad-dis"):
                 (project / f"check-{job}.job").touch()
             snapshot = root / "snapshot.sys"
             snapshot.write_bytes(b"first generation")
             with (patch.object(toolchain_project, "toolchain_project_files", return_value=frozenset()),
                   patch.multiple(toolchain_project, create_disk=DEFAULT, run=DEFAULT,
-                                 compare_homefs_files=DEFAULT, read_homefs=DEFAULT) as calls):
+                                 compare_homefs_files=DEFAULT, read_homefs=DEFAULT) as calls,
+                  patch.object(toolchain_project, "hosted_disassembly", return_value=b"report")):
                 toolchain_project.check(root, root, "qemu", 30, snapshot, user_build=user_build)
             self.assertFalse(any(str(argument).endswith(":/b") for argument in calls["create_disk"].call_args.args))
             references = calls["compare_homefs_files"].call_args.args[1]

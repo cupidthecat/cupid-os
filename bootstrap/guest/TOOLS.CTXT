@@ -58,6 +58,19 @@ script path on the third line. List objects in link order below it.
   /disk/link.ld
   /disk/obj0/i000.o
 
+>h2 Inspect a binary
+
+Put the absolute input and output paths on separate lines in
+/home/cupiddis.job. Leave the third line out for ELF32, or write elf32,
+pe32, raw16 or raw32. Save the report under /home or /tmp.
+
+  /home/project/user/build/hello.elf
+  /home/hello-disassembly.txt
+
+Run exec build/cupiddis.elf from /home/project/bootstrap/guest/selfhost
+after building the tools. A CupidBuild plan can use a disassemble step
+with the path to the same job file.
+
 >h2 Generate kernel symbols
 
 In /home/cupidksyms.job, put the pass-one ELF path and the output source

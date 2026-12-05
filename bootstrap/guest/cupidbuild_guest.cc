@@ -53,6 +53,7 @@ static cupid_guest_operation_t find_operation(const char *name) {
         {"asset-list", cupid_guest_asset_list},
         {"raw", cupid_guest_raw_job},
         {"assemble", cupid_guest_assemble_job},
+        {"disassemble", cupid_guest_disassemble_job},
         {"install", cupid_guest_install_job},
         {"disk", cupid_guest_disk_job},
         {"kernel", cupid_guest_kernel_job},

@@ -1,5 +1,29 @@
 # Bootstrapping log
 
+## 2026-12-05 — Inspect build products inside Cupid OS
+
+The editable toolchain project now links a standalone CupidDis.
+CupidBuild can run the same inspector from a `disassemble` step. The
+worker buffers the report and uses the guest file adapter to save it.
+The source ISO and work disk carry the adapter and its build inputs.
+[ADR 0516](../adr/0516-inspect-guest-build-products-with-cupiddis.md)
+
+Windows and WSL built identical copies of the 29 guest objects and six
+tool images. The Linux guest worker rebuilt all 35 products from the
+installed source layout. Two malformed build lists preserved the six
+previous tool images. The inspection contract matched the hosted ELF32,
+PE32, raw16 and raw32 reports. Nine invalid jobs or failed writes
+preserved the previous report.
+
+Cupid OS rebuilt CupidDis from the source ISO. The six objects, executable
+and 9,499-byte report matched the hosted references. A separate four-CPU
+run used the release kernel to run both entry points. A malformed ELF left
+the report intact on disk.
+
+Source ISO readback matched 68 files and seven directories. The 384 MiB
+work disk matched its 1,457 source inventory files, including the
+manifest. The build audit and 46 project and inventory tests passed.
+
 ## 2026-12-05 — Stage the hosted SDK in CupidBuild
 
 The checked worker copies 16 contract executables and six tools from

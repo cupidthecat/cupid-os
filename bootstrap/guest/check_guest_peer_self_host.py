@@ -4,15 +4,17 @@
 """Rebuild a complete guest tool, then run it on a checked input."""
 
 import argparse
+import os
 import re
 from pathlib import Path
 import tempfile
 
-from guest_toolchain_sources import COMPILER_SOURCES, PEERS, peer_fixture
+from guest_toolchain_sources import COMPILER_SOURCES, PEERS, hosted_disassembly, peer_fixture
 from check_guest_runtime import (
     BUILD,
     BUILD_FAILURE_PATTERN,
     COMPILER_REAPED,
+    HOST_SEED,
     ROOT,
     compare_homefs_files,
     create_disk,
@@ -38,11 +40,14 @@ def check(scratch: Path, root: Path, peer: str, qemu: str, timeout: float) -> No
         ("link", b"link.job", job_contents("/home/worker.elf", "0x01e00000", f"{peer}_guest_run", *inputs)),
     )
     plan = scratch / PLAN_ISO[0]
-    publisher = ROOT / "bootstrap/seeds/i386-linux/cupidbuild.elf"
+    publisher = ROOT / HOST_SEED / ("cupidbuild.exe" if os.name == "nt" else "cupidbuild.elf")
     if publish_plan_iso(publisher, root, plan, steps):
         raise ValueError("could not publish the peer build plan ISO")
 
     jobs, asset_inputs, (output, expected) = fixture(root, peer)
+    if peer == "cupiddis":
+        expected = scratch / expected.name
+        expected.write_bytes(hosted_disassembly(root, root / "kernel/cpu/isr.o", "--all"))
     references[output] = expected
     success = rf"\[{peer}-guest\] wrote /home/{re.escape(output)}" + COMPILER_REAPED
     if peer == "cupidbuild":

@@ -165,6 +165,7 @@ bootstrap/guest/check_guest_checkout.py
 bootstrap/guest/check_guest_compiler.py
 bootstrap/guest/check_guest_compiler_self_host.py
 bootstrap/guest/check_guest_cupid_corpus.py
+bootstrap/guest/check_guest_disassembler.py
 bootstrap/guest/check_guest_disk.py
 bootstrap/guest/check_guest_disk_runtime.py
 bootstrap/guest/check_guest_homefs_restore.py
@@ -195,6 +196,7 @@ bootstrap/guest/cupidc_engine.cc
 bootstrap/guest/cupidc_engine.h
 bootstrap/guest/cupidc_guest.cc
 bootstrap/guest/cupidc_guest_linux_contract.cc
+bootstrap/guest/cupiddis_guest.cc
 bootstrap/guest/cupiddisk_guest.cc
 bootstrap/guest/cupidinstall_guest.cc
 bootstrap/guest/cupidksyms_guest.cc
@@ -214,12 +216,15 @@ bootstrap/guest/selfhost/assembler.job
 bootstrap/guest/selfhost/bad-code.asm
 bootstrap/guest/selfhost/builder.job
 bootstrap/guest/selfhost/check-bad-asm.job
+bootstrap/guest/selfhost/check-bad-dis.job
 bootstrap/guest/selfhost/check-compiler.job
 bootstrap/guest/selfhost/check-cupidasm.job
+bootstrap/guest/selfhost/check-cupiddis.job
 bootstrap/guest/selfhost/check-cupidld.job
 bootstrap/guest/selfhost/check-cupidobj.job
 bootstrap/guest/selfhost/compiler.job
 bootstrap/guest/selfhost/cupidbuild.job
+bootstrap/guest/selfhost/disassembler.job
 bootstrap/guest/selfhost/linker.job
 bootstrap/guest/selfhost/object.job
 bootstrap/guest/selfhost/sources.job
