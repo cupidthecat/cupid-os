@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-05 — Refresh the active frontend checks
+
+The frontend suite reported 14 failures on the bootstrap branch before
+the union work. The audit counts and file lists still described older
+sources. The fixtures now match the current declarations in FAT16,
+the shell header, Doom's startup file and CupidC's emitter. The audit
+also checks that CupidBuild includes its Windows SDK generation fragment.
+
+The FAT16 test still checks packed on-disk records, declaration locations
+and a deliberately changed array bound. It now also pins the two read
+checkpoint fields and the resulting 536-byte file handle.
+All 186 frontend and IR tests passed on Windows and WSL.
+
 ## 2026-12-05 — Run numeric CupidC demos in both guest modes
 
 The corpus check requires the float, SIMD and inline CupidASM demos to

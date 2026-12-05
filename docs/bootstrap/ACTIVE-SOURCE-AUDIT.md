@@ -56,7 +56,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_usb` | 8 | 3170 |
 | `kernel_util` | 2 | 692 |
 | `project_source` | 1 | 5 |
-| `toolchain_contract` | 25 | 138580 |
+| `toolchain_contract` | 25 | 138587 |
 | `toolchain_core` | 131 | 122115 |
 | `toolchain_host_adapter` | 2 | 255 |
 | `toolchain_kernel_adapter` | 2 | 579 |
@@ -109,7 +109,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `c.preprocessor` | 18 | 9089 |
 | `c.qualifier` | 2 | 19588 |
 | `c.storage` | 4 | 11674 |
-| `c.type` | 15 | 65995 |
+| `c.type` | 15 | 65996 |
 | `cupid_c.declaration` | 1 | 3 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |

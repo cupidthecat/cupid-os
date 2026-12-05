@@ -131,23 +131,23 @@ static const binding_oracle_t binding_oracles[] = {
     {"fat16_boot_sector_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 59u, 0u},
     {"fat16_dir_entry_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 75u, 0u},
     {"fat16_fs_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 91u, 0u},
-    {"fat16_file_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 101u, 0u},
-    {"fat16_enum_callback_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 105u, 0u},
-    {"fat16_init", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 109u, 0u},
-    {"fat16_is_initialized", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 110u, 0u},
-    {"fat16_open", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 111u, 0u},
-    {"fat16_read", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 112u, 0u},
-    {"fat16_close", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 113u, 0u},
-    {"fat16_list_root", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 114u, 0u},
-    {"fat16_write_file", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 115u, 0u},
-    {"fat16_delete_file", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 116u, 0u},
-    {"fat16_set_output", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 117u, 0u},
-    {"fat16_enumerate_root", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 118u, 0u},
-    {"fat16_mkdir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 119u, 0u},
-    {"fat16_is_dir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 120u, 0u},
-    {"fat16_enumerate_subdir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 121u, 0u},
-    {"fat16_total_bytes", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 125u, 0u},
-    {"fat16_free_bytes", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 126u, 0u}};
+    {"fat16_file_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 103u, 0u},
+    {"fat16_enum_callback_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 107u, 0u},
+    {"fat16_init", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 111u, 0u},
+    {"fat16_is_initialized", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 112u, 0u},
+    {"fat16_open", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 113u, 0u},
+    {"fat16_read", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 114u, 0u},
+    {"fat16_close", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 115u, 0u},
+    {"fat16_list_root", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 116u, 0u},
+    {"fat16_write_file", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 117u, 0u},
+    {"fat16_delete_file", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 118u, 0u},
+    {"fat16_set_output", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 119u, 0u},
+    {"fat16_enumerate_root", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 120u, 0u},
+    {"fat16_mkdir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 121u, 0u},
+    {"fat16_is_dir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 122u, 0u},
+    {"fat16_enumerate_subdir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 123u, 0u},
+    {"fat16_total_bytes", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 127u, 0u},
+    {"fat16_free_bytes", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 128u, 0u}};
 
 typedef struct {
     const char *binding;
@@ -208,9 +208,9 @@ static const char *const fat_fs_names[] = {
     "root_dir_entries", "total_sectors",       "sectors_per_fat"};
 static const ctool_u32 fat_fs_offsets[] = {0u, 4u, 8u, 12u, 16u, 18u, 20u, 22u, 24u, 28u, 32u};
 static const char *const fat_file_names[] = {
-    "first_cluster",        "file_size",  "position", "is_open", "cached_cluster",
-    "cached_cluster_index", "cache_valid"};
-static const ctool_u32 fat_file_offsets[] = {0u, 4u, 8u, 12u, 14u, 16u, 20u};
+    "first_cluster", "file_size", "position", "is_open", "cached_cluster", "cached_cluster_index",
+    "cache_valid", "read_checkpoint_count", "read_checkpoints"};
+static const ctool_u32 fat_file_offsets[] = {0u, 4u, 8u, 12u, 14u, 16u, 20u, 21u, 22u};
 
 static const record_oracle_t record_oracles[] = {
     {"key_event_t", 12u, 4u, key_event_names, key_event_offsets, ARRAY_COUNT(key_event_names), 0u},
@@ -232,7 +232,7 @@ static const record_oracle_t record_oracles[] = {
     {"fat16_dir_entry_t", 32u, 1u, dir_entry_names, dir_entry_offsets, ARRAY_COUNT(dir_entry_names),
      1u},
     {"fat16_fs_t", 36u, 4u, fat_fs_names, fat_fs_offsets, ARRAY_COUNT(fat_fs_names), 0u},
-    {"fat16_file_t", 24u, 4u, fat_file_names, fat_file_offsets, ARRAY_COUNT(fat_file_names), 0u}};
+    {"fat16_file_t", 536u, 4u, fat_file_names, fat_file_offsets, ARRAY_COUNT(fat_file_names), 0u}};
 
 static int string_equal(ctool_string_t actual, const char *expected) {
     size_t expected_size = strlen(expected);
@@ -548,8 +548,8 @@ static int validate_fat16_tape(const ctool_c_pp_result_t *tape) {
     ctool_u32 index;
 
     (void)memset(kinds, 0, sizeof(kinds));
-    if (tape->tokens == NULL || tape->token_count != 749u) {
-        (void)fprintf(stderr, "fat16: expected 749 preprocessing tokens, got %u\n",
+    if (tape->tokens == NULL || tape->token_count != 758u) {
+        (void)fprintf(stderr, "fat16: expected 758 preprocessing tokens, got %u\n",
                       tape->token_count);
         return 1;
     }
@@ -585,11 +585,11 @@ static int validate_fat16_tape(const ctool_c_pp_result_t *tape) {
             pack_one_count++;
         }
     }
-    if (types_count != 169u || block_count != 168u || fat_count != 412u ||
-        kinds[CTOOL_C_PP_TOKEN_IDENTIFIER] != 405u || kinds[CTOOL_C_PP_TOKEN_NUMBER] != 17u ||
+    if (types_count != 169u || block_count != 168u || fat_count != 421u ||
+        kinds[CTOOL_C_PP_TOKEN_IDENTIFIER] != 409u || kinds[CTOOL_C_PP_TOKEN_NUMBER] != 18u ||
         kinds[CTOOL_C_PP_TOKEN_CHARACTER] != 0u || kinds[CTOOL_C_PP_TOKEN_STRING] != 0u ||
-        kinds[CTOOL_C_PP_TOKEN_PUNCTUATOR] != 327u || kinds[CTOOL_C_PP_TOKEN_CUPID_EXE] != 0u ||
-        pack_zero_count != 593u || pack_one_count != 156u) {
+        kinds[CTOOL_C_PP_TOKEN_PUNCTUATOR] != 331u || kinds[CTOOL_C_PP_TOKEN_CUPID_EXE] != 0u ||
+        pack_zero_count != 602u || pack_one_count != 156u) {
         (void)fprintf(stderr,
                       "fat16: preprocessing tape inventory differs "
                       "(paths=%u/%u/%u ids=%u nums=%u chars=%u strings=%u punct=%u "
@@ -676,8 +676,8 @@ static int validate_graph_inventory(const ctool_c_translation_unit_t *unit) {
 
     if (unit->graph.types == NULL || unit->graph.type_count == 0u || unit->layout.types == NULL ||
         unit->layout.type_count != unit->graph.type_count || unit->graph.members == NULL ||
-        unit->graph.member_count != 81u || unit->layout.members == NULL ||
-        unit->layout.member_count != 81u || unit->graph.parameter_types == NULL ||
+        unit->graph.member_count != 83u || unit->layout.members == NULL ||
+        unit->layout.member_count != 83u || unit->graph.parameter_types == NULL ||
         unit->graph.parameter_type_count != 47u || unit->parameters == NULL ||
         unit->parameter_count != 47u) {
         (void)fprintf(stderr,
@@ -1052,7 +1052,7 @@ static int run_fat16(const char *host_root) {
     if (status != CTOOL_OK || ctool_job_diagnostic_count(job) != 0u ||
         memcmp(mutant_snapshot, mutant_tokens, token_bytes) != 0 ||
         memcmp(snapshot, tape.tokens, token_bytes) != 0 || mutant_unit.binding_count != 53u ||
-        mutant_unit.graph.member_count != 81u || mutant_unit.graph.parameter_type_count != 47u ||
+        mutant_unit.graph.member_count != 83u || mutant_unit.graph.parameter_type_count != 47u ||
         validate_mutant_layout(&unit, &mutant_unit) != 0) {
         (void)fprintf(stderr, "fat16: mutant parse: %s\n", ctool_status_name(status));
         (void)ctool_job_render_diagnostics(job);
@@ -1141,7 +1141,9 @@ static int parse_unchanged_declaration_header(ctool_job_t *job,
             binding->kind != oracle->kind || binding->linkage != oracle->linkage ||
             !dual_location_matches(&binding->location, &binding->physical_location,
                                    oracle->declaration_path, oracle->declaration_line)) {
-            (void)fprintf(stderr, "redeclarations: oracle %s differs\n", oracle->path);
+            (void)fprintf(stderr, "redeclarations: oracle %s differs: tokens=%u bindings=%u line=%u\n",
+                          oracle->path, tape.token_count, unit.binding_count,
+                          binding == NULL ? 0u : binding->location.line);
         } else {
             failed = 0;
         }
@@ -1238,7 +1240,7 @@ static int run_redeclarations(const char *host_root) {
          CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
         {"/kernel/lang/cupidscript.h", 1867u, 177u, "script_context_t",
          "/kernel/lang/cupidscript_streams.h", 13u, CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
-        {"/kernel/lang/shell.h", 591u, 74u, "shell_jit_program_is_running", "/kernel/lang/shell.h",
+        {"/kernel/lang/shell.h", 601u, 75u, "shell_jit_program_is_running", "/kernel/lang/shell.h",
          81u, CTOOL_C_BINDING_FUNCTION, CTOOL_C_LINKAGE_EXTERNAL}};
     ctool_c_pp_include_root_t include_roots[ARRAY_COUNT(active_rows)];
     ctool_c_pp_macro_action_t macro_actions[ARRAY_COUNT(active_rows)];
@@ -7112,7 +7114,7 @@ static int validate_toolchain_frontier(const char *host_root) {
          0u},
         {"/toolchain/cupidc_ir.cc", CTOOL_OK, 0u, 0u, 0u, "", 270u, 7633u, 70772u, 1006u, 371u, 0u,
          0u},
-        {"/toolchain/cupidc_emit.cc", CTOOL_OK, 0u, 0u, 0u, "", 374u, 9587u, 81073u, 1193u, 798u,
+        {"/toolchain/cupidc_emit.cc", CTOOL_OK, 0u, 0u, 0u, "", 376u, 9636u, 81396u, 1202u, 804u,
          0u, 0u},
         {"/toolchain/cupidc_frontend.cc", CTOOL_OK, 0u, 0u, 0u, "", 463u, 17789u, 116609u, 2652u,
          1602u, 0u, 0u},
@@ -26434,13 +26436,18 @@ static int validate_active_d_main_unit(const ctool_c_translation_unit_t *unit) {
     static const struct {
         const char *name;
         ctool_u32 line;
-    } externs[] = {{"forwardmove", 1179u}, {"sidemove", 1180u}};
+    } externs[] = {{"forwardmove", 1184u}, {"sidemove", 1185u}};
 
     ctool_u32 index;
 
     if (unit->binding_count != 2639u || unit->function_definition_count != 21u ||
-        unit->statement_count != 649u || unit->expression_count != 3018u ||
-        unit->block_binding_count != 41u || unit->initializer_count != 120u) {
+        unit->statement_count != 652u || unit->expression_count != 3039u ||
+        unit->block_binding_count != 43u || unit->initializer_count != 122u) {
+        (void)fprintf(stderr,
+                      "d_main inventory: bindings=%u definitions=%u statements=%u expressions=%u "
+                      "block-bindings=%u initializers=%u\n",
+                      unit->binding_count, unit->function_definition_count, unit->statement_count,
+                      unit->expression_count, unit->block_binding_count, unit->initializer_count);
         return 1;
     }
     for (index = 0u; index < ARRAY_COUNT(externs); index++) {

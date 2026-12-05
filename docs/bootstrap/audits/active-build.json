@@ -66921,7 +66921,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 15963
+      "occurrences": 15964
     },
     {
       "category": "declaration",
@@ -67860,7 +67860,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "4bd9ec7cd57f93719adc8e12b78b391c778e071c6d55152fc301e1ad281ab800",
+    "active_source_digest": "e730ca26b846f797b44413210b7464962601438ab5d384c2a3141e73b6cefeea",
     "control_files": [
       {
         "path": "Makefile",
@@ -98165,12 +98165,12 @@
         "toolchain/tests/cupidc_static_long_double_integer_fixture.h"
       ],
       "language": "cupid_c",
-      "lines": 33012,
+      "lines": 33019,
       "origin": "tracked",
       "path": "toolchain/tests/cupidc_frontend_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a7568252897396914eabb0a327f2e675dd4c459c207716e8b31e844d8c52ecad"
+      "sha256": "5c0de389734feca5b54efc500cb56bcc8ef63992e74b757d5f643ce591dd2f30"
     },
     {
       "build_owners": [
