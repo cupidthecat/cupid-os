@@ -688,10 +688,10 @@ class Integers1Cases:
             ("division", "(-2147483647-1)/-1", "overflow"),
             ("negation", "-(-2147483647-1)", "overflow"),
             ("division by zero", "4/0", "division by zero"),
-            ("decimal literal", "4294967297", "integer literal overflow"),
+            ("decimal literal", "18446744073709551616ULL", "integer literal overflow"),
             (
                 "hexadecimal literal",
-                "0x100000001",
+                "0x10000000000000000ULL",
                 "integer literal overflow",
             ),
         )
@@ -974,6 +974,138 @@ class Integers1Cases:
             0,
             run_result.stdout + run_result.stderr,
         )
+
+    def test_wide_integer_objects_use_eight_bytes(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    typedef unsigned long long Counter;
+                    struct Pair { char tag; Counter count; int guard; };
+                    int main() {
+                        U64 values[2];
+                        struct Pair packet;
+                        if (sizeof(I64) != 8 || sizeof(U64) != 8 ||
+                            sizeof(int64_t) != 8 || sizeof(uint64_t) != 8 ||
+                            sizeof(long long) != 8 || sizeof(Counter) != 8 ||
+                            sizeof(values) != 16 || sizeof(packet) != 16)
+                            return 1;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_literals_and_carry_keep_both_words(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    U64 payload = 0x0123456789abcdefULL;
+                    int main() {
+                        U64 total = 0xffffffffu;
+                        total = total + 2;
+                        if ((unsigned int)total != 1 || total <= 0xffffffffu)
+                            return 1;
+                        if (payload != 81985529216486895LLU ||
+                            (unsigned int)payload != 0x89abcdefu)
+                            return 2;
+                        if ((I64)-1LL >= 0 || (U64)-1LL < payload)
+                            return 3;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_arithmetic_preserves_sign_and_cross_products(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    int main() {
+                        U64 x = 0x100000003ULL;
+                        U64 y = 0x200000007ULL;
+                        if (x * y != 0xd00000015ULL) return 1;
+                        if ((1ULL << 63) != 0x8000000000000000ULL) return 2;
+                        if ((x << 32u) != 0x300000000ULL) return 3;
+                        if ((x >> 32) != 1 || (-x >> 32) != 0xfffffffeULL) return 4;
+                        I64 negative = -0x100000003LL;
+                        if ((negative >> 32ULL) != -2LL) return 5;
+                        if ((0x80000000u >> 31ULL) != 1) return 6;
+                        if (!0x100000000ULL || (x & ~0xffffffffULL) != 0x100000000ULL)
+                            return 7;
+                        if ((x ^ y) != 0x300000004ULL || (x | y) != 0x300000007ULL)
+                            return 8;
+                        if (x - y != 0xfffffffefffffffcULL) return 9;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_cdecl_slots_and_returns(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    typedef U64 (*Probe)(int, U64, int, I64);
+                    U64 probe(int left, U64 high, int right, I64 bias) {
+                        if (left != 3 || right != 19 || high != 0x700000011ULL || bias != -7)
+                            return 0;
+                        return high + bias;
+                    }
+                    int main() {
+                        Probe indirect = probe;
+                        if (probe(3, 0x700000011ULL, 19, -7) != 0x70000000aULL)
+                            return 1;
+                        if (indirect(3, 0x700000011ULL, 19, -7) != 0x70000000aULL)
+                            return 2;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_derived_objects_and_conditional_lanes(self):
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run("""
+                    struct Packet { U64 count; int guard; };
+                    struct Packet global;
+                    int main() {
+                        int selector = 1;
+                        U64 a = 1ULL, b = 0x200000000ULL, third;
+                        U64 values[2];
+                        U64 *pointer = values;
+                        if (third != 0) return 6;
+                        values[0] = a;
+                        pointer[1] = b;
+                        global.guard = 41;
+                        global.count = selector ? -1 : 2ULL;
+                        if (global.count != 0xffffffffffffffffULL || global.guard != 41)
+                            return 1;
+                        if (*(pointer + 1) != b || pointer[0] != a)
+                            return 2;
+                        *(pointer + 1) = (selector ? 0x900000000ULL : 1);
+                        if (pointer[1] != 0x900000000ULL || pointer[0] != a)
+                            return 3;
+                        if ((0 ? 0x900000000ULL : -3) != 0xfffffffffffffffdULL)
+                            return 4;
+                        if (sizeof(values[0]) != 8 || sizeof(*pointer) != 8 ||
+                            sizeof(pointer) != 4)
+                            return 5;
+                        return 0;
+                    }
+                """, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_wide_integer_literal_diagnostics(self):
+        cases = (
+            ("18446744073709551616ULL", "integer literal overflow"),
+            ("9223372036854775808LL", "integer literal overflow"),
+            ("0x10000000000000000ULL", "integer literal overflow"),
+            ("1UlL", "invalid integer literal suffix"),
+            ("1LuL", "invalid integer literal suffix"),
+            ("1UU", "invalid integer literal suffix"),
+        )
+        for literal, diagnostic in cases:
+            with self.subTest(literal=literal), tempfile.TemporaryDirectory() as temporary:
+                result, _, _ = self._compile(Path(temporary), f"U64 value = {literal};")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(diagnostic, result.stderr)
 
     def test_integer_suffix_counts_toward_the_numeric_literal_limit(self):
         accepted_literals = (

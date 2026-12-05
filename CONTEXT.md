@@ -763,6 +763,13 @@ A private CupidC signed or unsigned sixteen-bit integer whose object layout
 occupies two bytes while its native cdecl argument slot occupies four bytes.
 _Avoid_: word alias, sixteen-bit argument slot
 
+**Private wide integer**:
+An eight-byte signed or unsigned value in the shell JIT and AOT compiler.
+Expressions use the low 64 bits of XMM0. Object addresses remain in EAX.
+An i386 cdecl call uses two consecutive stack words, and the callee returns
+the low word in EAX and the high word in EDX.
+_Avoid_: private unsigned word, hosted Linear IR snapshot
+
 **Private constant integer array initializer**:
 A flat constant list interpreted using a private CupidC array's declared
 integer element width, with omitted elements retaining zero values.

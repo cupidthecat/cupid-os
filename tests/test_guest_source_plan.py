@@ -175,12 +175,16 @@ class GuestCupidCorpusTests(unittest.TestCase):
         answer = "[print_int] num=42 (hex)\n"
         allocation_begin = f"[cupidc] JIT compile: {sources[3]}\n"
         simd_begin = "[cupidc] JIT compile: /bin/feature14_simd.cc\n"
+        wide_begin = "[cupidc] JIT compile: /bin/feature24_widetypes.cc\n"
+        wide_pattern = patterns["/bin/feature24_widetypes.cc"]
         for failure, success, pattern in (
             (begin + answer + end, begin + answer + answer + end, top_level),
             (allocation_begin + "feature7_new_del: FAIL\n" + end,
              allocation_begin + "feature7_new_del: PASS\n" + end, allocation),
             (simd_begin + "PASS feature13_double\n" + end,
              simd_begin + "PASS feature14_simd\n" + end, patterns["/bin/feature14_simd.cc"]),
+            (wide_begin + "FAIL feature24_widetypes\n" + end,
+             wide_begin + "PASS feature24_widetypes\n" + end, wide_pattern),
         ):
             self.assertNotRegex(failure, pattern)
             self.assertRegex(success, pattern)
@@ -188,10 +192,12 @@ class GuestCupidCorpusTests(unittest.TestCase):
 
     def test_aot_extension_commands_require_the_saved_demo_result_and_exit(self):
         sources = ("/bin/browser.cc", "/bin/feature16_asm_fpu.cc", "/bin/feature12_float.cc",
-                   "/bin/feature13_derived_aot.cc", "/bin/feature14_simd.cc", "/bin/feature13_double.cc")
+                   "/bin/feature13_derived_aot.cc", "/bin/feature14_simd.cc",
+                   "/bin/feature13_double.cc", "/bin/feature24_widetypes.cc")
         setup = cupid_corpus.aot_extension_commands(sources)
         self.assertEqual(setup[1::4], ["exec /tmp/p002.elf", "exec /tmp/p003.elf",
-                                      "exec /tmp/p004.elf", "exec /tmp/p001.elf"])
+                                      "exec /tmp/p004.elf", "exec /tmp/p001.elf",
+                                      "exec /tmp/p006.elf"])
         with self.assertRaisesRegex(ValueError, "feature12_float.cc"):
             cupid_corpus.aot_extension_commands(tuple(source for source in sources if source != "/bin/feature12_float.cc"))
         double_result = re.compile(setup[7], re.M | re.S)
@@ -200,12 +206,17 @@ class GuestCupidCorpusTests(unittest.TestCase):
                       '[PROCESS] PID 18 "/tmp/p003.elf" exiting\n')
         self.assertRegex(double_run, double_result)
         self.assertNotRegex(double_run.replace("once=2", "once=3"), double_result)
-        pattern = re.compile(setup[-1], re.M | re.S)
+        pattern = re.compile(setup[-5], re.M | re.S)
         good = ('[elf] Loaded /tmp/p001.elf as PID 19 at 0x1100000\n'
                 'PASS feature16_asm_fpu\n[PROCESS] PID 19 "/tmp/p001.elf" exiting\n')
         self.assertRegex(good, pattern)
         self.assertNotRegex(good.replace("PASS", "FAIL"), pattern)
         self.assertNotRegex(good.replace("PID 19 \"", "PID 99 \""), pattern)
+        wide_pattern = re.compile(setup[-1], re.M | re.S)
+        wide_run = ('[elf] Loaded /tmp/p006.elf as PID 20 at 0x1100000\n'
+                    'PASS feature24_widetypes\n[PROCESS] PID 20 "/tmp/p006.elf" exiting\n')
+        self.assertRegex(wide_run, wide_pattern)
+        self.assertNotRegex(wide_run.replace("PASS", "FAIL"), wide_pattern)
 
     def test_expected_browser_fragments_follow_nested_includes(self):
         with tempfile.TemporaryDirectory() as directory:

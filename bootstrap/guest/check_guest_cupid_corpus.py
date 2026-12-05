@@ -18,6 +18,7 @@ MAX_SEQUENCE = 64  # Matches the CupidScript sequence limit in kernel/lang/cupid
 SHARED_EXTENSION_RESULTS = (
     ("/bin/feature14_simd.cc", r"^PASS feature14_simd\r?$"),
     ("/bin/feature16_asm_fpu.cc", r"^PASS feature16_asm_fpu\r?$"),
+    ("/bin/feature24_widetypes.cc", r"^PASS feature24_widetypes\r?$"),
 )
 FLOAT_RESULT = ("/bin/feature12_float.cc", r"^PASS feature12_float\r?$")
 JIT_EXTENSION_RESULTS = (

@@ -1,11 +1,8 @@
-// help: Smoke test: extra C keywords + width modifiers parse cleanly
+// help: Check integer widths, wide arithmetic, and C declarations
 // help: Usage: feature24_widetypes
 
-/* Exercise the lexer + cc_parse_type qualifier-strip for the new
- * tokens added in M1: long, short, signed, U64/I64/uint64_t/int64_t,
- * extern/inline/register/restrict/goto storage classes, and
- * __attribute__ skipping. None of these need 64-bit codegen yet -
- * the test only confirms parsing accepts them.*/
+/* Exercise common type spellings, storage classes, and goto. Use values
+ * above one word to check wide storage, arithmetic, and calls. */
 
 extern int unused_extern_var;
 
@@ -14,6 +11,10 @@ inline int square_inline(int x) {
 }
 
 register int __attribute__((unused)) maybe_reg;
+
+U64 add_wide(U64 value, int increment) {
+    return value + increment;
+}
 
 void main() {
     int a = 1;
@@ -24,8 +25,7 @@ void main() {
     signed int f = 6;
     unsigned int g = 7;
 
-    /* 64-bit aliases: declared but only the low 32 bits are exercised
-     * until full 64-bit codegen lands.*/
+    /* Keep the original mixed-width sum and all alias spellings. */
     long long h = 8;
     long long int i = 9;
     int64_t j = 10;
@@ -44,5 +44,19 @@ again:
     if (loop < 3)
         goto again;
     print_int(loop);
-    print("\n");
+    print("\\n");
+
+    U64 values[2];
+    values[0] = add_wide(0xffffffffu, 2);
+    values[1] = values[0] * 3ULL;
+    I64 negative = -0x100000003LL;
+    if (sizeof(h) == 8 && sizeof(n) == 8 && sizeof(values) == 16 &&
+        values[0] == 0x100000001ULL && values[1] == 0x300000003ULL &&
+        (negative >> 32) == -2LL && total == 91 && loop == 3) {
+        serial_printf("PASS feature24_widetypes\n");
+        println("PASS feature24_widetypes");
+    } else {
+        serial_printf("FAIL feature24_widetypes\n");
+        println("FAIL feature24_widetypes");
+    }
 }

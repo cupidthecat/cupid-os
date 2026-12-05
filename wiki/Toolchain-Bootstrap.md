@@ -67,8 +67,9 @@ The guest corpus compiles the embedded CupidC programs. It runs the float,
 SIMD and inline CupidASM demos in both JIT and saved ELF form. The JIT runs
 the full double demo, and a dedicated ELF checks floating-point pointer and
 record updates.
-Shell `cc` and `ccc` still give wide integer types four bytes. The standalone
-compiler uses eight bytes for `I64` and `U64` in Cupid mode.
+Shell `cc` and `ccc` use eight bytes for `long long`, `I64` and `U64`.
+The corpus runs the wide-integer demo in both modes. Wide division,
+remainder and compound updates remain open.
 [Corpus check](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md#remaining-checks)
 
 The standalone and hosted compiler pass C structs and unions through fixed

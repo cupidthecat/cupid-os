@@ -54,6 +54,60 @@ static char cc_peek_char2(cc_state_t *cc) {
     return cc->source[cc->pos + 1];
 }
 
+static int cc_is_integer_suffix(char c) {
+    return c == 'u' || c == 'U' || c == 'l' || c == 'L';
+}
+
+static void cc_finish_integer_literal(cc_state_t *cc, cc_token_t *token, int length,
+                                      uint64_t value, int hexadecimal, const char *error) {
+    char previous = '\0';
+    int unsigned_suffix = 0;
+    char first_long = '\0';
+    int long_count = 0;
+    int suffix_valid = 1;
+    while (cc_is_integer_suffix(cc_peek_char(cc))) {
+        char c = cc_next_char(cc);
+        if (length < CC_MAX_IDENT - 1)
+            token->text[length++] = c;
+        else if (error == NULL)
+            error = "numeric literal exceeds 95 characters";
+        if (c == 'u' || c == 'U') {
+            if (unsigned_suffix)
+                suffix_valid = 0;
+            unsigned_suffix = 1;
+        } else {
+            if (long_count == 0)
+                first_long = c;
+            else if (long_count != 1 || c != first_long || previous != first_long)
+                suffix_valid = 0;
+            long_count++;
+        }
+        previous = c;
+    }
+    if (error == NULL && !suffix_valid)
+        error = "invalid integer literal suffix";
+    if (error == NULL && !hexadecimal && !unsigned_suffix && value > 0x7fffffffffffffffULL)
+        error = "integer literal overflow";
+    if (error != NULL) {
+        int i = 0;
+        while (error[i] != '\0' && i < CC_MAX_STRING - 1) {
+            token->text[i] = error[i];
+            i++;
+        }
+        token->text[i] = '\0';
+        token->type = CC_TOK_ERROR;
+        return;
+    }
+
+    int wide = long_count == 2 || value > 0xffffffffULL;
+    token->text[length] = '\0';
+    token->type = wide ? CC_TOK_WIDE_NUMBER : CC_TOK_NUMBER;
+    token->int_value = (int32_t)(uint32_t)value;
+    token->int_high = (uint32_t)(value >> 32);
+    token->int_is_unsigned =
+        unsigned_suffix || value > (wide ? 0x7fffffffffffffffULL : 0x7fffffffULL);
+}
+
 /*
  * The 1536-bit workspace covers a full 95-character numeric token at the
  * binary64 subnormal boundary, including the shift needed for final rounding.
@@ -700,12 +754,11 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
     /* Also handle leading-dot floats like .5 - '.' followed by a digit. */
     if (cc_is_digit(c) || (c == '.' && cc_is_digit(cc_peek_char2(cc)))) {
         int i = 0;
-        uint32_t integer_value = 0u;
+        uint64_t integer_value = 0u;
         int is_float = 0;
         int f_suffix = 0;
         int literal_too_long = 0;
         int integer_overflow = 0;
-        int unsigned_suffix = 0;
 
         /* Check for hex: 0x... or 0X... (integer only - no hex floats) */
         if (c == '0' && (cc_peek_char2(cc) == 'x' || cc_peek_char2(cc) == 'X')) {
@@ -727,43 +780,21 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
                 else if (h >= 'A' && h <= 'F')
                     digit = (uint32_t)(h - 'A' + 10);
                 if (!integer_overflow) {
-                    if (integer_value > (0xffffffffu - digit) / 16u)
+                    if (integer_value > 0x0fffffffffffffffULL)
                         integer_overflow = 1;
                     else
                         integer_value = integer_value * 16u + digit;
                 }
             }
 
-            /* Accept optional unsigned suffix: 0xFFU */
-            if (cc_peek_char(cc) == 'u' || cc_peek_char(cc) == 'U') {
-                char suffix = cc_next_char(cc);
-                unsigned_suffix = 1;
-                if (i < CC_MAX_IDENT - 1)
-                    tok.text[i++] = suffix;
-                else
-                    literal_too_long = 1;
-            }
-
-            if (hex_digits == 0 || literal_too_long || integer_overflow) {
-                const char *message =
-                    hex_digits == 0 ? "expected hexadecimal digits"
-                                    : (literal_too_long ? "numeric literal exceeds 95 characters"
-                                                        : "integer literal overflow");
-                int message_index = 0;
-                while (message[message_index] != '\0' && message_index < CC_MAX_STRING - 1) {
-                    tok.text[message_index] = message[message_index];
-                    message_index++;
-                }
-                tok.text[message_index] = '\0';
-                tok.type = CC_TOK_ERROR;
-                cc->cur = tok;
-                return tok;
-            }
-
-            tok.text[i] = '\0';
-            tok.type = CC_TOK_NUMBER;
-            tok.int_value = (int32_t)integer_value;
-            tok.int_is_unsigned = unsigned_suffix || integer_value > 0x7fffffffu;
+            const char *error = NULL;
+            if (hex_digits == 0)
+                error = "expected hexadecimal digits";
+            else if (literal_too_long)
+                error = "numeric literal exceeds 95 characters";
+            else if (integer_overflow)
+                error = "integer literal overflow";
+            cc_finish_integer_literal(cc, &tok, i, integer_value, 1, error);
             cc->cur = tok;
             return tok;
         }
@@ -778,7 +809,8 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
             }
             if (!integer_overflow) {
                 uint32_t digit = (uint32_t)(d - '0');
-                if (integer_value > (0xffffffffu - digit) / 10u)
+                if (integer_value > 1844674407370955161ULL ||
+                    (integer_value == 1844674407370955161ULL && digit > 5u))
                     integer_overflow = 1;
                 else
                     integer_value = integer_value * 10u + digit;
@@ -873,46 +905,12 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
             return tok;
         }
 
-        /* Integer: accept optional unsigned suffix: 123u */
-        if (cc_peek_char(cc) == 'u' || cc_peek_char(cc) == 'U') {
-            char suffix = cc_next_char(cc);
-            unsigned_suffix = 1;
-            if (i < CC_MAX_IDENT - 1)
-                tok.text[i++] = suffix;
-            else
-                literal_too_long = 1;
-        }
-
-        if (literal_too_long) {
-            const char *message = "numeric literal exceeds 95 characters";
-            int message_index = 0;
-            while (message[message_index] != '\0') {
-                tok.text[message_index] = message[message_index];
-                message_index++;
-            }
-            tok.text[message_index] = '\0';
-            tok.type = CC_TOK_ERROR;
-            cc->cur = tok;
-            return tok;
-        }
-
-        if (integer_overflow) {
-            const char *message = "integer literal overflow";
-            int message_index = 0;
-            while (message[message_index] != '\0' && message_index < CC_MAX_STRING - 1) {
-                tok.text[message_index] = message[message_index];
-                message_index++;
-            }
-            tok.text[message_index] = '\0';
-            tok.type = CC_TOK_ERROR;
-            cc->cur = tok;
-            return tok;
-        }
-
-        tok.text[i] = '\0';
-        tok.type = CC_TOK_NUMBER;
-        tok.int_value = (int32_t)integer_value;
-        tok.int_is_unsigned = unsigned_suffix || integer_value > 0x7fffffffu;
+        const char *error = NULL;
+        if (literal_too_long)
+            error = "numeric literal exceeds 95 characters";
+        else if (integer_overflow)
+            error = "integer literal overflow";
+        cc_finish_integer_literal(cc, &tok, i, integer_value, 0, error);
         cc->cur = tok;
         return tok;
     }

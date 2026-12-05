@@ -1,5 +1,44 @@
 # Bootstrapping log
 
+## 2026-12-05 — Use eight-byte integers in shell CupidC
+
+The first JIT and AOT probes reported four-byte wide types and rejected
+a hexadecimal literal with a nonzero high word. Shell CupidC now carries
+wide payloads through storage, integer expressions and cdecl calls.
+[ADR 0527](../adr/0527-use-eight-byte-integers-in-shell-cupidc.md)
+
+Windows and WSL each passed 434 private compiler and guest-plan tests.
+The new tests check carry, signed shifts, cross-word multiplication,
+pointer stride, record fields, direct and indirect calls, mixed-width
+conditionals, and literal diagnostics. The WSL inventory check uses
+Git for Windows to read the linked checkout's tracked source list.
+A GCC 15.2 i386 caller independently checked mixed-width stack slots
+and the EDX:EAX result from the private compiler. Both hosts also
+passed 136 frontend and kernel compile tests. The active-source audit
+passed after the new demo added an else branch to its inventory.
+
+The checked tools produced identical private compiler objects on Windows
+and WSL. The lexer is 49,952 bytes and the parser is 510,520 bytes.
+WSL rebuilt the kernel. The 9,554,940-byte raw image passed the sixteen
+exact artifact checks. Its SHA-256 is
+`1e0e845c16af61eb41122bf17b539ab18a03f37aec3d528a9e5898493a99f427`.
+
+The refreshed 384 MiB work disk matched all 1,457 checkout files and the
+pinned Freedoom WAD. A four-CPU guest booted it and compiled
+`/home/project/bin/feature24_widetypes.cc`. The program printed its pass
+marker. The disk has SHA-256
+`30b2f91e22abc32eab013dcc15782d63564451a1a1c53f7b9325c24ae232ee62`.
+
+The four-CPU corpus verified 107 saved programs, the Notepad fragment and
+24 Browser fragments. It ran ten JIT demos and five saved ELF demos,
+including `feature24_widetypes` in both modes. Freedoom completed all
+7,117 demo ticks on a copy of the work disk, returned to Terminal and
+produced nonzero stereo AC97 audio at 44,100 Hz.
+
+CupidBuild published the normal 200 MiB image. The four-CPU release boot
+also ran the wide-integer demo. The image has SHA-256
+`3f56428a61fc6bceab21a339c0197ff0660e1daa57d711d59ae801458940fdb5`.
+
 ## 2026-12-05 — Pass C records through i386 variadics
 
 CupidC passes supported structures and unions through an ellipsis and

@@ -73,8 +73,10 @@ SIMD and inline CupidASM demos through both JIT and saved ELF execution.
 A separate saved ELF exercises updates through floating-point pointers and
 record members.
 Shell JIT and AOT require each conditional group to close in its own file.
-Both shell modes still give `long long`, `I64` and `U64` four bytes.
-The standalone CupidC worker supports eight-byte values with the `cupid` profile.
+Both shell modes use eight bytes for `long long`, `I64` and `U64`.
+The wide-integer demo checks storage, arithmetic and calls in both modes.
+Wide division, remainder and compound updates remain open.
+[Shell integer representation](../adr/0527-use-eight-byte-integers-in-shell-cupidc.md)
 Standalone and hosted CupidC pass supported C structs and unions through
 fixed and variadic i386 calls. GNU mode can read them with `va_arg`.
 [Record arguments and `va_arg`](../adr/0526-pass-records-through-i386-variadics.md)

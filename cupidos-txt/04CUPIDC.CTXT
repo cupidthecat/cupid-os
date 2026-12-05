@@ -60,6 +60,12 @@ row sizes for sizeof. SIMD broadcasts accept halfword scalar arguments.
 Explicit halfword casts accept arithmetic scalars and represented addresses;
 vectors, records and void values receive errors.
 
+Shell cc and ccc use eight bytes for long long, I64 and U64. Use LL or
+ULL on integer literals when you need an explicit 64-bit type. Wide
+values work in arithmetic, shifts, comparisons, conditions, pointers
+and calls. Wide division, remainder and compound updates still need support.
+Run feature24_widetypes to check the shell compiler.
+
 Global, block-static and persistent REPL integer arrays accept constant brace
 lists. Elements use their declared one-, two- or four-byte widths. Omitted
 elements remain zero; trailing commas and character constants are accepted.

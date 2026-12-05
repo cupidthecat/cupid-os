@@ -179,14 +179,16 @@ typedef enum {
   CC_TOK_QUESTION,
 
   CC_TOK_EOF,
-  CC_TOK_ERROR
+  CC_TOK_ERROR,
+  CC_TOK_WIDE_NUMBER
 } cc_token_type_t;
 
 typedef struct {
   cc_token_type_t type;
   char text[CC_MAX_STRING]; /* holds idents & string content */
   int32_t int_value;
-  int int_is_unsigned; /* integer token uses uint32 arithmetic */
+  uint32_t int_high; /* high word of CC_TOK_WIDE_NUMBER */
+  int int_is_unsigned;
   double fval;     /* filled when type == CC_TOK_FLIT */
   int flit_bits;   /* 32 ('f'/'F' suffix) or 64 (no suffix) */
   int line;
@@ -225,7 +227,11 @@ typedef enum {
   TYPE_SHORT,      /* signed 16-bit integer */
   TYPE_USHORT,     /* unsigned 16-bit integer */
   TYPE_SHORT_PTR,  /* signed 16-bit integer* */
-  TYPE_USHORT_PTR  /* unsigned 16-bit integer* */
+  TYPE_USHORT_PTR, /* unsigned 16-bit integer* */
+  TYPE_I64,        /* signed 64-bit integer */
+  TYPE_U64,        /* unsigned 64-bit integer */
+  TYPE_I64_PTR,    /* signed 64-bit integer* */
+  TYPE_U64_PTR     /* unsigned 64-bit integer* */
 } cc_type_t;
 
 typedef struct {

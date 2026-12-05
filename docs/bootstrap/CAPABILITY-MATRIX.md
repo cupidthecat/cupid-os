@@ -62,6 +62,16 @@ owner now passes its 4,096-parent UNC capacity case within sixty seconds;
 source-owner integration and image publication remain open. See the
 [qualification record](HOSTED-HEAP-THREADS.md).
 
+## Wide shell integers, 2026-12-05
+
+Shell JIT and AOT support eight-byte integer objects and cdecl calls.
+The core expression path covers decimal and hexadecimal literals, integer
+casts, addition, subtraction, multiplication, bitwise operations, shifts,
+comparisons and conditional selection. Pointer, array and record access
+keeps the complete value. Wide division, remainder, compound updates and
+floating conversions remain open.
+[ADR 0527](../adr/0527-use-eight-byte-integers-in-shell-cupidc.md)
+
 ## Private integer updates, 2026-11-08
 
 The private compiler supports byte, halfword and word increment
