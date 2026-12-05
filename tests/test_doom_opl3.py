@@ -96,9 +96,54 @@ static int check_pcm(void) {
     return digest == 0xf7757c4au && nonzero == 440325u ? 0 : 4;
 }
 
+static int check_phase_step(void) {
+    OPL3_Reset(&chip, 44100u);
+    OPL3_WriteReg(&chip, 0x105u, 1u);
+    OPL3_WriteReg(&chip, 0x104u, 1u);
+    OPL3_WriteReg(&chip, 0xa0u, 245u);
+    OPL3_WriteReg(&chip, 0xb0u, 9u);
+    OPL3_WriteReg(&chip, 0x2bu, 7u);
+    opl3_slot *paired = chip.channel[3].slotz[1];
+    uint32_t expected = ((((245u | 256u) << 2) >> 1) * mt[7]) >> 1;
+    OPL3_PhaseGenerate(paired);
+    return paired->pg_phase == expected ? 0 : 5;
+}
+
+static int check_noise_and_quiet_waves(void) {
+    OPL3_Reset(&chip, 44100u);
+    opl3_slot *slot = &chip.slot[0];
+    for (unsigned bit = 0; bit < 23u; bit++) {
+        uint32_t noise = 1u << bit;
+        uint32_t expected = noise;
+        for (unsigned step = 0; step < 9u; step++) {
+            expected = (expected >> 1) | (((expected ^ (expected >> 14)) & 1u) << 22);
+        }
+        if (OPL3_NoiseStep9(noise) != expected) {
+            return 6;
+        }
+    }
+    for (unsigned wave = 0; wave < 8u; wave++) {
+        slot->reg_wf = wave;
+        for (unsigned phase = 0; phase < 1024u; phase++) {
+            slot->pg_phase_out = phase;
+            for (unsigned attenuation = 383u; attenuation < 386u; attenuation++) {
+                slot->eg_out = attenuation;
+                OPL3_SlotGenerate(slot);
+                if (slot->out != envelope_sin[wave](phase, attenuation)) {
+                    return 7;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 int main(void) {
-    int envelope = check_envelope();
-    return envelope != 0 ? envelope : check_pcm();
+    int status = check_envelope();
+    if (status == 0) status = check_phase_step();
+    if (status == 0) status = check_noise_and_quiet_waves();
+    if (status == 0) status = check_pcm();
+    return status;
 }
 """
 

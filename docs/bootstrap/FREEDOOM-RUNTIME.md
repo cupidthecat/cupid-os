@@ -198,6 +198,28 @@ contained music dropouts. The Windows playback session registered sound
 in all 100 output meter samples. All 68 focused Doom and USB tests passed
 on both hosts.
 
+Doom now packs each palette color once and reuses it for all four pixels
+in the default 2× draw. Texture column lookups are built when a level
+precaches them or when the renderer first requests them. E1M1 names 114 of
+Freedoom's 963 wall textures and references 163 of the 1,045 patches.
+
+OPL3 caches phase increments between register writes. Outside rhythm mode
+it advances the noise generator in four groups of nine steps. A quiet
+operator keeps its phase, feedback and waveform sign. Hosted CupidC PCM
+checks match the original checksum over 441,000 stereo frames. Two
+alternating benchmarks measured 3.12 to 2.42 seconds after the first
+changes, and 2.77 to 2.32 seconds after combining the quiet-operator work.
+
+Private copies of the next disk reached E1M1 graphics in 7.9 seconds on
+Windows and 8.6 seconds on WSL. The render counters averaged 39 and 37
+frames per second. The music worker produced 7,773 and 7,188 frames per
+second. AC97 playback needs 22,050, so the software music still drops out.
+The WSL tests used a buffered relay. Its blocking predecessor delayed
+game startup to 77 seconds even on a scratch disk with flushes bypassed.
+With the buffered route and normal disk writes, the same disk took
+20 seconds. The later WSL test read a local QEMU WAV output file and sent
+the PCM to Windows on a separate thread.
+
 ## Matched release audio, 2026-12-03
 
 Windows QEMU 10.2.50 and WSL QEMU 10.2.1 used four emulated CPUs and

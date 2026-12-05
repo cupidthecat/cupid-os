@@ -268,8 +268,10 @@ void R_GenerateLookup(int texnum) {
     texturecomposite[texnum] = 0;
 
     texturecompositesize[texnum] = 0;
-    collump = texturecolumnlump[texnum];
-    colofs = texturecolumnofs[texnum];
+    collump = Z_Malloc(texture->width * sizeof(*collump), PU_STATIC, 0);
+    colofs = Z_Malloc(texture->width * sizeof(*colofs), PU_STATIC, 0);
+    texturecolumnlump[texnum] = collump;
+    texturecolumnofs[texnum] = colofs;
 
     // Now count the number of columns
     //  that are covered by more than one patch.
@@ -301,6 +303,7 @@ void R_GenerateLookup(int texnum) {
     for (x = 0; x < texture->width; x++) {
         if (!patchcount[x]) {
             printf("R_GenerateLookup: column without a patch (%s)\n", texture->name);
+            Z_Free(patchcount);
             return;
         }
         // I_Error ("R_GenerateLookup: column without a patch");
@@ -328,6 +331,8 @@ byte *R_GetColumn(int tex, int col) {
     int lump;
     int ofs;
 
+    if (!texturecolumnlump[tex])
+        R_GenerateLookup(tex);
     col &= texturewidthmask[tex];
     lump = texturecolumnlump[tex][col];
     ofs = texturecolumnofs[tex][col];
@@ -514,8 +519,7 @@ void R_InitTextures(void) {
                 I_Error("R_InitTextures: Missing patch in texture %s", texture->name);
             }
         }
-        texturecolumnlump[i] = Z_Malloc(texture->width * sizeof(**texturecolumnlump), PU_STATIC, 0);
-        texturecolumnofs[i] = Z_Malloc(texture->width * sizeof(**texturecolumnofs), PU_STATIC, 0);
+        texturecolumnlump[i] = NULL;
 
         j = 1;
         while (j * 2 <= texture->width)
@@ -532,11 +536,6 @@ void R_InitTextures(void) {
     W_ReleaseLumpName(DEH_String("TEXTURE1"));
     if (maptex2)
         W_ReleaseLumpName(DEH_String("TEXTURE2"));
-
-    // Precalculate whatever possible.
-
-    for (i = 0; i < numtextures; i++)
-        R_GenerateLookup(i);
 
     // Create translation table for global animation.
     texturetranslation = Z_Malloc((numtextures + 1) * sizeof(*texturetranslation), PU_STATIC, 0);
@@ -751,6 +750,8 @@ void R_PrecacheLevel(void) {
         if (!texturepresent[i])
             continue;
 
+        if (!texturecolumnlump[i])
+            R_GenerateLookup(i);
         texture = textures[i];
 
         for (j = 0; j < texture->patchcount; j++) {

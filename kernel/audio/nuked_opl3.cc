@@ -457,20 +457,31 @@ static void OPL3_EnvelopeKeyOff(opl3_slot *slot, uint8_t type) {
     Phase Generator
 */
 
+static void OPL3_UpdatePhaseStep(opl3_slot *slot) {
+    uint32_t basefreq = (slot->channel->f_num << slot->channel->block) >> 1;
+    slot->pg_step = (basefreq * mt[slot->reg_mult]) >> 1;
+}
+
+/* Nine LFSR steps fit in one expression before a new feedback bit can
+ * reach the upper tap at bit 14. */
+static uint32_t OPL3_NoiseStep9(uint32_t noise) {
+    return (noise >> 9) | (((noise ^ (noise >> 14)) & 0x1ffu) << 14);
+}
+
 static void OPL3_PhaseGenerate(opl3_slot *slot) {
     opl3_chip *chip;
     uint16_t f_num;
-    uint32_t basefreq;
+    uint32_t step = slot->pg_step;
     uint8_t rm_xor, n_bit;
     uint32_t noise;
     uint16_t phase;
 
     chip = slot->chip;
-    f_num = slot->channel->f_num;
     if (slot->reg_vib) {
         int8_t range;
         uint8_t vibpos;
 
+        f_num = slot->channel->f_num;
         range = (f_num >> 7) & 7;
         vibpos = slot->chip->vibpos;
 
@@ -485,15 +496,15 @@ static void OPL3_PhaseGenerate(opl3_slot *slot) {
             range = -range;
         }
         f_num += range;
+        uint32_t basefreq = (f_num << slot->channel->block) >> 1;
+        step = (basefreq * mt[slot->reg_mult]) >> 1;
     }
-    basefreq = (f_num << slot->channel->block) >> 1;
     phase = (uint16_t)(slot->pg_phase >> 9);
     if (slot->pg_reset) {
         slot->pg_phase = 0;
     }
-    slot->pg_phase += (basefreq * mt[slot->reg_mult]) >> 1;
+    slot->pg_phase += step;
     /* Rhythm mode */
-    noise = chip->noise;
     slot->pg_phase_out = phase;
     if (slot->slot_num == 13) /* hh */
     {
@@ -502,12 +513,15 @@ static void OPL3_PhaseGenerate(opl3_slot *slot) {
         chip->rm_hh_bit7 = (phase >> 7) & 1;
         chip->rm_hh_bit8 = (phase >> 8) & 1;
     }
-    if (slot->slot_num == 17 && (chip->rhy & 0x20)) /* tc */
+    if (!(chip->rhy & 0x20))
+        return;
+    noise = chip->noise;
+    if (slot->slot_num == 17) /* tc */
     {
         chip->rm_tc_bit3 = (phase >> 3) & 1;
         chip->rm_tc_bit5 = (phase >> 5) & 1;
     }
-    if (chip->rhy & 0x20) {
+    {
         rm_xor = (chip->rm_hh_bit2 ^ chip->rm_hh_bit7) | (chip->rm_hh_bit3 ^ chip->rm_tc_bit5) |
                  (chip->rm_tc_bit3 ^ chip->rm_tc_bit5);
         switch (slot->slot_num) {
@@ -548,6 +562,7 @@ static void OPL3_SlotWrite20(opl3_slot *slot, uint8_t data) {
     slot->reg_type = (data >> 5) & 0x01;
     slot->reg_ksr = (data >> 4) & 0x01;
     slot->reg_mult = data & 0x0f;
+    OPL3_UpdatePhaseStep(slot);
 }
 
 static void OPL3_SlotWrite40(opl3_slot *slot, uint8_t data) {
@@ -576,8 +591,17 @@ static void OPL3_SlotWriteE0(opl3_slot *slot, uint8_t data) {
     }
 }
 
+static const uint8_t negative_quadrants[8] = {12u, 0u, 0u, 0u, 2u, 0u, 12u, 12u};
+
 static void OPL3_SlotGenerate(opl3_slot *slot) {
-    slot->out = envelope_sin[slot->reg_wf](slot->pg_phase_out + *slot->mod, slot->eg_out);
+    uint16_t phase = slot->pg_phase_out + *slot->mod;
+    if (slot->eg_out >= 0x180u) {
+        /* At this attenuation even the largest exponent shifts to zero.
+         * Retain the waveform's one's-complement sign bit. */
+        slot->out = -(int)((negative_quadrants[slot->reg_wf] >> ((phase >> 8) & 3u)) & 1u);
+    } else {
+        slot->out = envelope_sin[slot->reg_wf](phase, slot->eg_out);
+    }
 }
 
 static void OPL3_SlotCalcFB(opl3_slot *slot) {
@@ -672,11 +696,15 @@ static void OPL3_ChannelWriteA0(opl3_channel *channel, uint8_t data) {
     }
     channel->f_num = (channel->f_num & 0x300) | data;
     channel->ksv = (channel->block << 1) | ((channel->f_num >> (0x09 - channel->chip->nts)) & 0x01);
+    OPL3_UpdatePhaseStep(channel->slotz[0]);
+    OPL3_UpdatePhaseStep(channel->slotz[1]);
     OPL3_EnvelopeUpdateKSL(channel->slotz[0]);
     OPL3_EnvelopeUpdateKSL(channel->slotz[1]);
     if (channel->chip->newm && channel->chtype == ch_4op) {
         channel->pair->f_num = channel->f_num;
         channel->pair->ksv = channel->ksv;
+        OPL3_UpdatePhaseStep(channel->pair->slotz[0]);
+        OPL3_UpdatePhaseStep(channel->pair->slotz[1]);
         OPL3_EnvelopeUpdateKSL(channel->pair->slotz[0]);
         OPL3_EnvelopeUpdateKSL(channel->pair->slotz[1]);
     }
@@ -689,12 +717,16 @@ static void OPL3_ChannelWriteB0(opl3_channel *channel, uint8_t data) {
     channel->f_num = (channel->f_num & 0xff) | ((data & 0x03) << 8);
     channel->block = (data >> 2) & 0x07;
     channel->ksv = (channel->block << 1) | ((channel->f_num >> (0x09 - channel->chip->nts)) & 0x01);
+    OPL3_UpdatePhaseStep(channel->slotz[0]);
+    OPL3_UpdatePhaseStep(channel->slotz[1]);
     OPL3_EnvelopeUpdateKSL(channel->slotz[0]);
     OPL3_EnvelopeUpdateKSL(channel->slotz[1]);
     if (channel->chip->newm && channel->chtype == ch_4op) {
         channel->pair->f_num = channel->f_num;
         channel->pair->block = channel->block;
         channel->pair->ksv = channel->ksv;
+        OPL3_UpdatePhaseStep(channel->pair->slotz[0]);
+        OPL3_UpdatePhaseStep(channel->pair->slotz[1]);
         OPL3_EnvelopeUpdateKSL(channel->pair->slotz[0]);
         OPL3_EnvelopeUpdateKSL(channel->pair->slotz[1]);
     }
@@ -906,6 +938,23 @@ static int16_t OPL3_ClipSample(int32_t sample) {
 }
 
 static void OPL3_ProcessSlot(opl3_slot *slot) {
+    /* A settled operator still advances its oscillator and feeds its sign
+     * into the mixer. The hi-hat slot also feeds the rhythm phase latch. */
+    if (slot->eg_rout == 0x1ffu && slot->eg_gen == envelope_gen_num_release && !slot->key &&
+        !slot->reg_vib && !(slot->chip->rhy & 0x20) && slot->slot_num != 13u) {
+        uint8_t feedback = slot->channel->fb;
+        slot->fbmod = feedback ? ((slot->prout + slot->out) >> (9u - feedback)) : 0;
+        slot->prout = slot->out;
+        slot->eg_out = 0x1ffu + (slot->reg_tl << 2) +
+                       (slot->eg_ksl >> kslshift[slot->reg_ksl]) + *slot->trem;
+        slot->pg_reset = 0;
+        uint16_t phase = (uint16_t)(slot->pg_phase >> 9);
+        slot->pg_phase_out = phase;
+        slot->pg_phase += slot->pg_step;
+        phase += *slot->mod;
+        slot->out = -(int)((negative_quadrants[slot->reg_wf] >> ((phase >> 8) & 3u)) & 1u);
+        return;
+    }
     OPL3_SlotCalcFB(slot);
     OPL3_EnvelopeCalc(slot);
     OPL3_PhaseGenerate(slot);
@@ -983,6 +1032,13 @@ inline void OPL3_Generate4Ch(opl3_chip *chip, int16_t *buf4) {
         OPL3_ProcessSlot(&chip->slot[ii]);
     }
 #endif
+
+    if (!(chip->rhy & 0x20)) {
+        uint32_t noise = OPL3_NoiseStep9(chip->noise);
+        noise = OPL3_NoiseStep9(noise);
+        noise = OPL3_NoiseStep9(noise);
+        chip->noise = OPL3_NoiseStep9(noise);
+    }
 
     if ((chip->timer & 0x3f) == 0x3f) {
         chip->tremolopos = (chip->tremolopos + 1) % 210;

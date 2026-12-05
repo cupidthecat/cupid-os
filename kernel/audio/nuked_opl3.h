@@ -92,6 +92,7 @@ struct _opl3_slot {
     uint8_t key;
     uint32_t pg_reset;
     uint32_t pg_phase;
+    uint32_t pg_step;
     uint16_t pg_phase_out;
     uint8_t slot_num;
 };

@@ -83,6 +83,7 @@ struct color colors[256];
 #else // CMAP256
 
 static struct color colors[256];
+static uint32_t rgba8888_palette[256];
 
 #endif // CMAP256
 
@@ -295,10 +296,39 @@ void I_UpdateNoBlit(void) {
 // I_FinishUpdate
 //
 
+#ifndef CMAP256
+static void draw_rgba8888_2x(uint32_t *pixels, const byte *indices) {
+    for (int y = 0; y < SCREENHEIGHT; ++y) {
+        uint32_t *top = pixels;
+        uint32_t *bottom = top + SCREENWIDTH * 2;
+        for (int x = 0; x < SCREENWIDTH; ++x) {
+            uint32_t color = rgba8888_palette[*indices++];
+            top[0] = color;
+            top[1] = color;
+            bottom[0] = color;
+            bottom[1] = color;
+            top += 2;
+            bottom += 2;
+        }
+        pixels = bottom;
+    }
+}
+#endif
+
 void I_FinishUpdate(void) {
     int y;
     int x_offset, y_offset, x_offset_end;
     unsigned char *line_in, *line_out;
+
+#ifndef CMAP256
+    if (s_Fb.bits_per_pixel == 32 && s_Fb.red.offset == 16 && s_Fb.green.offset == 8 &&
+        s_Fb.blue.offset == 0 && fb_scaling == 2 && s_Fb.xres == SCREENWIDTH * 2 &&
+        s_Fb.yres == SCREENHEIGHT * 2) {
+        draw_rgba8888_2x(DG_ScreenBuffer, I_VideoBuffer);
+        DG_DrawFrame();
+        return;
+    }
+#endif
 
     /* Offsets in case FB is bigger than DOOM */
     /* 600 = s_Fb heigt, 200 screenheight */
@@ -386,6 +416,14 @@ void I_SetPalette(byte *palette) {
         colors[i].r = gammatable[usegamma][*palette++];
         colors[i].g = gammatable[usegamma][*palette++];
         colors[i].b = gammatable[usegamma][*palette++];
+#ifndef CMAP256
+        uint32_t color = ((uint32_t)colors[i].r << 16) | ((uint32_t)colors[i].g << 8) |
+                         colors[i].b;
+#ifdef SYS_BIG_ENDIAN
+        color = swapLE32(color);
+#endif
+        rgba8888_palette[i] = color;
+#endif
     }
 
 #ifdef CMAP256
