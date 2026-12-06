@@ -8,6 +8,15 @@ and exit from the same process. A focused four-CPU boot ran all four
 and released their image leases. The 49 guest-plan tests passed on
 Windows and WSL.
 
+The full four-CPU run validated all 107 saved programs, the Notepad
+fragment and 24 browser fragments. It ran 11 JIT demos and 10 saved
+demos. Both forms of `mv` preserved the test file.
+
+The updated source disk matched all 1,457 checkout files, the boot code,
+kernel and staged assets. A four-CPU boot ran the editable wide-type demo
+from `/home/project`. The source disk SHA-256 is
+`066f35cbc6bbccf772850cf264b4c48d41ee266a4e8ae423cd220d6a782cfef8`.
+
 ## 2026-12-06 — Reproduce the earlier source disk inside Cupid OS
 
 The guest rebuilt all six tools and 433 pass-one kernel objects from
