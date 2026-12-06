@@ -1,5 +1,15 @@
 # Bootstrapping log
 
+## 2026-12-06 — Rebuild a release inside Cupid OS
+
+The callback-forwarding work disk rebuilt all six tools and produced
+a 200 MiB release from its editable checkout. The exported release
+matches its hosted image byte for byte, with SHA-256
+`e8fa35304189af0b2647d69a042c27c25872f88d7cf801843530120e9701bc2a`.
+
+The newer call-packing work disk also rebuilt all six tools and
+released its compiler image lease. Its release replay is running.
+
 ## 2026-12-06 — Replay the call-packing SDK and embedded programs
 
 The reference and CupidBuild-led cold SDK builds on Windows and WSL
