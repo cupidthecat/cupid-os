@@ -1,5 +1,22 @@
 # Bootstrapping log
 
+## 2026-12-06 — Replay the call-packing SDK and embedded programs
+
+The reference and CupidBuild-led cold SDK builds on Windows and WSL
+all passed the runtime check. Independent readback matched all 85
+stage pairs and 22 installed executables across the four builds. It
+also rechecked 126 SDK inputs and 141 bootstrap inputs in each build.
+The same coordinator produced identical manifests on both hosts.
+The only manifest difference between coordinators is the source
+record for `tools/cupidc_toolchain_contracts.py`. The CupidBuild-led
+manifest SHA-256 is
+`8e40829f3db6e8e6c3e61f75e29e7abb185b39ac5edcf3fda1ef08f0d3da7a41`.
+
+The four-CPU guest compiled all 107 embedded programs along with the
+Notepad fragment and 24 browser fragments. It verified every saved
+ELF, passed 11 JIT and 10 saved ELF demos, and checked the contents
+after both file moves.
+
 ## 2026-12-06 — Let CupidBuild decide the SDK fixed point
 
 On the reviewed seed path, CupidBuild compares all 85 stage pairs,
