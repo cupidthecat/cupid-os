@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-06 — Reproduce the earlier source disk inside Cupid OS
+
+The guest rebuilt all six tools and 433 pass-one kernel objects from
+`6460e386`. Its 200 MiB release matched the Windows reference at SHA-256
+`7675f084b9790b1a2f998d37f4e1e7c95fda0731e1202321ac5cdfa50c3950f6`.
+Freedoom completed all 7,117 ticks of `demo1` and returned to Terminal.
+
+The final command missed the shell's executable handler. After reboot,
+the publisher rejected the saved working disk. The boot, kernel, source
+archive, worker and staged assets passed readback. The host tool built
+a prefix from the same boot and kernel. A smaller guest fixture with
+those exact inputs reproduced all 402,653,184 bytes of the starting disk.
+Its SHA-256 is
+`9935c866c0c96fd128547ecbe5e306bc9c837b0fdb48bea3ccc9b9e0315daf78`.
+
+The first boot check timed out while the guest was building the user
+programs. With more time, it built all three on four CPUs and ran
+`hello.elf` through exit and image release.
+
 ## 2026-12-06 — Install the callback-forwarding seed pair
 
 The six-tool seed release comes from `ffcd9901`. Only CupidC changed
