@@ -1,5 +1,30 @@
 # Bootstrapping log
 
+## 2026-12-05 — Capture SDK sources in the cohort worker
+
+CupidBuild takes the source request digest, captures the bundle and uses
+its digest for both contract generations. The worker returns the bundle
+and runtime digests after the runtime check and artifact staging pass.
+The manifest author uses the same bundle. Python still supplies the
+request and independently compares the fixed-point evidence.
+
+The i386 worker passed five cohort tests and five source-bundle tests.
+When a source changed after the request was written, the worker stopped
+before compiling and left both stages and the publication directory empty.
+The SDK suites passed 99 tests on Windows and 99 on WSL outside those
+worker tests. The audit covers the source request and the single worker
+call.
+
+Cold Windows and WSL SDK builds each passed all 85 stage comparisons.
+Their 22 artifacts match the previous SDK byte for byte. The manifest
+records the two changed source inputs and has SHA-256
+`2902854537ffd767a623a9cf7e5f98c4a90b13efa85c418f8f1702905b5fecf5`.
+
+The 384 MiB work disk matched all 1,457 source files, 15 generated files,
+the boot region and the three staged assets. A four-CPU guest ran the
+editable wide-type demo. The disk has SHA-256
+`a6b95d5ca5464d2a584943cd732ca816e69a04f6244e11a7ad53eb4832d41a33`.
+
 ## 2026-12-05 — Keep the release before publishing the next work disk
 
 The fixed-point check exports `release.img` after the release VM stops.
@@ -12,9 +37,14 @@ Publication ran out of the 256 MiB kernel heap while HomeFS held the
 release and source archive. A 1 GiB QEMU retry faulted during ACPI
 discovery. The recovery used the original 512 MiB configuration.
 
-The exported 200 MiB release booted with four CPUs and ran `ls`.
-Its raw kernel and ISO matched the hosted build. The release SHA-256 is
+The exported release matched all 209,715,200 bytes of the hosted image
+from the same checkout. It booted with four CPUs and ran `ls`.
+The release SHA-256 is
 `37da104c6279d5570a605f20a7c0187ac9b5c2e0dedfce33a42af99bfd3b7857`.
+The same release completed all 7,117 ticks of Freedoom's `demo1`
+and returned to Terminal. AC97 produced 5,696,213 stereo frames at
+44.1 kHz. The release digest held across the test.
+
 After freeing the saved release from HomeFS, the native publisher
 reproduced all 402,653,184 bytes of the starting disk. The new disk
 booted with four CPUs, built all three user programs and ran

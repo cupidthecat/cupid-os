@@ -190,14 +190,20 @@ static int sdk_snapshot_matches_digest(const cupidbuild_host_snapshot_t *snapsho
     return sdk_sha256_matches_hex(snapshot->sha256, encoded);
 }
 
-static int sdk_print_digest(const unsigned char digest[32]) {
+static void sdk_encode_digest(const unsigned char digest[32], char encoded[65]) {
+    const char *hex = "0123456789abcdef";
     size_t index;
     for (index = 0u; index < 32u; index++) {
-        if (printf("%02x", (unsigned int)digest[index]) < 0) {
-            return 0;
-        }
+        encoded[index * 2u] = hex[digest[index] >> 4u];
+        encoded[index * 2u + 1u] = hex[digest[index] & 15u];
     }
-    return putchar('\n') != EOF && fflush(stdout) == 0;
+    encoded[64] = '\0';
+}
+
+static int sdk_print_digest(const unsigned char digest[32]) {
+    char encoded[65];
+    sdk_encode_digest(digest, encoded);
+    return puts(encoded) != EOF && fflush(stdout) == 0;
 }
 
 typedef struct {
@@ -323,7 +329,10 @@ static int sdk_bundle_capture_sources(binary_reader_t *reader, uint32_t count,
     return 1;
 }
 
-static int sdk_make_source_bundle(const char *root, const char *request_digest) {
+static const char sdk_source_bundle[] = "sdk-contracts.cupsrc";
+
+static int sdk_make_source_bundle(const char *root, const char *request_digest,
+                                  unsigned char bundle_digest[32]) {
     char request_path[SDK_PATH_BYTES];
     char message[128] = "";
     error_context_t error = {message, sizeof(message), 0};
@@ -343,7 +352,7 @@ static int sdk_make_source_bundle(const char *root, const char *request_digest) 
     int transaction_closed;
     int observer_closed;
     if (!sdk_path(request_path, sizeof(request_path), root, "sdk-contracts.request") ||
-        !cupidbuild_host_publication_transaction_open_bounded(root, "sdk-contracts.cupsrc",
+        !cupidbuild_host_publication_transaction_open_bounded(root, sdk_source_bundle,
                                                               SDK_IMAGE_BYTES, &transaction) ||
         !cupidbuild_host_freeze_input_bounded(transaction, request_path, "sources.request",
                                               SDK_BUNDLE_REQUEST_BYTES, &frozen, &request)) {
@@ -391,7 +400,10 @@ done:
         fprintf(stderr, "SDK source bundle: cleanup failed\n");
         return 0;
     }
-    return ok && sdk_print_digest(candidate.sha256);
+    if (ok) {
+        memcpy(bundle_digest, candidate.sha256, 32u);
+    }
+    return ok;
 }
 
 typedef struct {
@@ -1663,14 +1675,19 @@ static int sdk_build_stage(const sdk_stage_request_t *request, unsigned int work
     return sdk_stage_parallel(request, tasks, index, workers);
 }
 
-static int sdk_build_cohort(const char *root, const char *bundle, const char *digest,
-                             unsigned int workers) {
+static int sdk_build_cohort(const char *root, const char *request_digest, unsigned int workers) {
+    char digest[65];
     const sdk_stage_request_t stages[] = {
-        {root, "bootstrap/stage-three", "source/contract-stage-three", bundle, digest},
-        {root, "bootstrap/stage-four", "source/contract-stage-four", bundle, digest},
+        {root, "bootstrap/stage-three", "source/contract-stage-three", sdk_source_bundle, digest},
+        {root, "bootstrap/stage-four", "source/contract-stage-four", sdk_source_bundle, digest},
     };
+    unsigned char bundle_digest[32];
     unsigned char runtime_digest[32];
     size_t index;
+    if (!sdk_make_source_bundle(root, request_digest, bundle_digest)) {
+        return 0;
+    }
+    sdk_encode_digest(bundle_digest, digest);
     for (index = 0u; index < sizeof(stages) / sizeof(stages[0]); index++) {
         if (!sdk_build_stage(&stages[index], workers)) {
             fprintf(stderr, "SDK cohort: could not build %s\n", stages[index].stage);
@@ -1678,7 +1695,8 @@ static int sdk_build_cohort(const char *root, const char *bundle, const char *di
         }
     }
     return sdk_check_runtime(root, stages[1].contracts, NULL, runtime_digest) &&
-           sdk_stage_publication(root) && sdk_print_digest(runtime_digest);
+           sdk_stage_publication(root) &&
+           sdk_print_digest(bundle_digest) && sdk_print_digest(runtime_digest);
 }
 
 static unsigned int sdk_worker_count(const char *argument) {
@@ -1714,13 +1732,13 @@ int main(int argc, char **argv) {
         }
         return sdk_prepare_author_runner(&request, workers) ? 0 : 1;
     }
-    if (argc == 6 && strcmp(argv[1], "build-cohort") == 0) {
-        unsigned int workers = sdk_worker_count(argv[5]);
-        if (!sdk_relative_path_valid(argv[3]) || workers == 0u) {
-            fprintf(stderr, "SDK cohort: invalid relative bundle path or worker count\n");
+    if (argc == 5 && strcmp(argv[1], "build-cohort") == 0) {
+        unsigned int workers = sdk_worker_count(argv[4]);
+        if (workers == 0u) {
+            fprintf(stderr, "SDK cohort: invalid worker count\n");
             return 2;
         }
-        return sdk_build_cohort(argv[2], argv[3], argv[4], workers) ? 0 : 1;
+        return sdk_build_cohort(argv[2], argv[3], workers) ? 0 : 1;
     }
     if (argc == 8 && strcmp(argv[1], "build") == 0) {
         sdk_stage_request_t request = {argv[2], argv[3], argv[4], argv[5], argv[6]};
@@ -1734,7 +1752,8 @@ int main(int argc, char **argv) {
     }
 #endif
     if (argc == 4 && strcmp(argv[1], "bundle") == 0) {
-        return sdk_make_source_bundle(argv[2], argv[3]) ? 0 : 1;
+        unsigned char digest[32];
+        return sdk_make_source_bundle(argv[2], argv[3], digest) && sdk_print_digest(digest) ? 0 : 1;
     }
     if (argc == 4 && strcmp(argv[1], "stage-author-request") == 0) {
         return sdk_make_author_request(argv[2], argv[3]) ? 0 : 1;
@@ -1768,7 +1787,7 @@ int main(int argc, char **argv) {
     }
     if (argc != 5) {
 #if defined(CUPID_SDK_STAGE_I386)
-        fprintf(stderr, "usage: sdk-stage-link build-cohort ROOT BUNDLE SHA256 WORKERS\n"
+        fprintf(stderr, "usage: sdk-stage-link build-cohort ROOT REQUEST-SHA256 WORKERS\n"
                         "       sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n"
                         "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 elf32\n"
                         "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 pe32 STARTUP-SHA256 WORKERS\n"

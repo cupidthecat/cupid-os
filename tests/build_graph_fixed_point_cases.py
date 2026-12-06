@@ -340,13 +340,19 @@ class FixedPointGraphCases:
                 "contract_publisher",
                 "        if include_sdk_verifier:\n            worker = _build_sdk_stage_link_worker(\n",
                 "        if False:\n            worker = _build_sdk_stage_link_worker(\n",
-                r"must build both contract generations through one CupidBuild worker",
+                r"must capture its sources and build both contract generations through one CupidBuild worker",
             ),
             "native contract cohort dispatch selects the single-stage command": (
                 "contract_publisher",
-                '("build-cohort", workspace, bundle.relative_to(workspace).as_posix()',
-                '("build", workspace, bundle.relative_to(workspace).as_posix()',
-                r"must build both contract generations through one CupidBuild worker",
+                '("build-cohort", workspace, request_digest, str(workers))',
+                '("build", workspace, request_digest, str(workers))',
+                r"must capture its sources and build both contract generations through one CupidBuild worker",
+            ),
+            "current SDK bypasses the captured source request": (
+                "contract_publisher",
+                "private_root, worker, request_digest, workers,",
+                "private_root, worker, empty_digest, workers,",
+                r"must capture its sources and build both contract generations through one CupidBuild worker",
             ),
             "current SDK enters the legacy publication staging": (
                 "contract_publisher",

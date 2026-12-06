@@ -9,9 +9,9 @@ publisher to stage the ISO and selected WADs. WADs named in
 GNU Make schedules the hosted build on Windows and Linux. Checked Cupid
 tools compile, assemble, link and publish the OS disk. The checked
 CupidBuild schedules SDK stage two on both hosts. Stages three and four
-each use their predecessor's CupidBuild. CupidBuild bundles the sources,
-builds both contract generations in one worker and runs the stage-four i386
-runtime check. It captures the staged artifacts, source digests, and both
+each use their predecessor's CupidBuild. One worker bundles the sources,
+builds both contract generations, checks the stage-four i386 runtime and stages
+the SDK artifacts. CupidBuild captures those artifacts, source digests and both
 generations for the manifest author. CupidBuild runs the author and stages
 the manifest on both hosts, then installs the verified SDK.
 The one Python recipe builds `toolchain/build/cupidc-contracts/manifest.json`.

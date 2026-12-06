@@ -892,9 +892,7 @@ def _write_contract_bundle(
     return output, hashlib.sha256(payload).hexdigest()
 
 
-def _build_sdk_source_bundle(
-    workspace: Path, worker: Path, snapshot: dict[str, dict[str, object]],
-) -> tuple[Path, str]:
+def _write_sdk_source_bundle_request(workspace: Path, snapshot: dict[str, dict[str, object]]) -> str:
     request = bytearray(b"CUPSRQ1\n" + struct.pack("<I", len(snapshot)))
     for logical, identity in sorted(snapshot.items()):
         path = logical.encode("ascii")
@@ -905,14 +903,7 @@ def _build_sdk_source_bundle(
         request.extend(digest)
     with (workspace / "sdk-contracts.request").open("xb") as destination:
         destination.write(request)
-    report = _run_clean(
-        ToolRunner(workspace), worker, ("bundle", workspace, hashlib.sha256(request).hexdigest()),
-        "CupidBuild for the SDK source bundle", 360, capture_stdout=True,
-    )
-    digest = report.removesuffix("\n")
-    if report != digest + "\n" or not _valid_sha256(digest):
-        raise ContractError("CupidBuild returned an invalid SDK source bundle digest")
-    return workspace / "sdk-contracts.cupsrc", digest
+    return hashlib.sha256(request).hexdigest()
 
 
 ContractStage = tuple[dict[str, Path], dict[str, Path]]
@@ -921,11 +912,10 @@ ContractStage = tuple[dict[str, Path], dict[str, Path]]
 def _build_native_contract_cohort(
     source_root: Path,
     worker: Path,
-    source_bundle: tuple[Path, str],
+    request_digest: str,
     workers: int,
-) -> tuple[ContractStage, ContractStage, str]:
+) -> tuple[ContractStage, ContractStage, str, tuple[Path, str]]:
     workspace = source_root.parent
-    bundle, digest = source_bundle
     outputs = tuple(source_root / f"contract-{stage}" for stage in CONVERGED_GENERATIONS)
     (workspace / "publication").mkdir()
     for output in outputs:
@@ -937,17 +927,19 @@ def _build_native_contract_cohort(
     # Keep the tool budgets for each generation and the separate runtime check.
     stage_timeout = 2 * 420 + compile_waves * (ORDINARY_COMPILE_TIMEOUT + 60)
     stage_timeout += exclusive + 60 + link_waves * 420
-    _announce("CupidBuild started both SDK contract generations, the runtime check and staging")
+    _announce("CupidBuild started SDK source capture, both contract generations, the runtime check and staging")
     report = _run_clean(
         ToolRunner(source_root), worker,
-        ("build-cohort", workspace, bundle.relative_to(workspace).as_posix(), digest, str(workers)),
-        "hosted SDK contract generations and staging through CupidBuild",
-        2 * stage_timeout + 120 + 360,
+        ("build-cohort", workspace, request_digest, str(workers)),
+        "hosted SDK source capture, contract generations and staging through CupidBuild",
+        2 * stage_timeout + 120 + 2 * 360,
         capture_stdout=True,
     )
-    runtime_digest = report.removesuffix("\n")
-    if report != runtime_digest + "\n" or not _valid_sha256(runtime_digest):
-        raise ContractError("CupidBuild returned an invalid SDK runtime digest")
+    receipt = report.split("\n")
+    if len(receipt) != 3 or receipt[2] or not all(_valid_sha256(digest) for digest in receipt[:2]):
+        raise ContractError("CupidBuild returned an invalid SDK cohort receipt")
+    bundle_digest, runtime_digest, _ = receipt
+    bundle = workspace / "sdk-contracts.cupsrc", bundle_digest
     stages: list[ContractStage] = []
     for output in outputs:
         objects = {plan.name: output / f"{plan.name}-contract.o" for plan in CONTRACT_PLANS}
@@ -960,7 +952,7 @@ def _build_native_contract_cohort(
             _validate_static_i386_elf(path, TARGET_ENTRY)
         stages.append((objects, executables))
     stage_three, stage_four = stages
-    return stage_three, stage_four, runtime_digest
+    return stage_three, stage_four, runtime_digest, bundle
 
 
 def _build_contract_stage(
@@ -2667,12 +2659,12 @@ def build_contracts(
                 private_root, bootstrap_output / CONVERGED_GENERATIONS[1],
                 private_root / "sdk-stage-link",
             )
-            bundle = _build_sdk_source_bundle(
-                workspace, worker,
+            request_digest = _write_sdk_source_bundle_request(
+                workspace,
                 {**bootstrap_inputs["files"], **snapshot},
             )
-            stage_three, stage_four, runtime_digest = _build_native_contract_cohort(
-                private_root, worker, bundle, workers,
+            stage_three, stage_four, runtime_digest, bundle = _build_native_contract_cohort(
+                private_root, worker, request_digest, workers,
             )
         else:
             stage_three = _build_contract_stage(

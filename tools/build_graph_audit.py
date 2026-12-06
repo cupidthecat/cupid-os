@@ -13414,6 +13414,8 @@ return tuple(
 
         native_contract_builds = live_build_calls("_build_native_contract_cohort")
         legacy_contract_builds = live_build_calls("_build_contract_stage")
+        source_requests = live_build_calls("_write_sdk_source_bundle_request")
+        source_assignment = build_parents.get(source_requests[0]) if len(source_requests) == 1 else None
         native_assignment = build_parents.get(native_contract_builds[0]) if len(native_contract_builds) == 1 else None
         generation_choice = build_parents.get(native_assignment) if native_assignment else None
         cohort_function = publisher_functions["_build_native_contract_cohort"][0]
@@ -13422,16 +13424,22 @@ return tuple(
             isinstance(generation_choice, ast.If)
             and ast.unparse(generation_choice.test) == "include_sdk_verifier"
             and native_assignment in generation_choice.body
+            and isinstance(source_assignment, ast.Assign)
+            and [ast.unparse(target) for target in source_assignment.targets] == ["request_digest"]
+            and source_assignment in generation_choice.body
+            and generation_choice.body.index(source_assignment) < generation_choice.body.index(native_assignment)
+            and len(native_contract_builds[0].args) == 4
+            and ast.unparse(native_contract_builds[0].args[2]) == "request_digest"
             and len(legacy_contract_builds) == 2
             and all(build_parents.get(call) in generation_choice.orelse for call in legacy_contract_builds)
             and len(worker_calls) == 1 and len(worker_calls[0].args) >= 3
             and ast.unparse(worker_calls[0].args[2])
-            == "('build-cohort', workspace, bundle.relative_to(workspace).as_posix(), digest, str(workers))"
+            == "('build-cohort', workspace, request_digest, str(workers))"
             and any(argument.arg == "capture_stdout" and isinstance(argument.value, ast.Constant)
                     and argument.value.value is True for argument in worker_calls[0].keywords)
         ):
             publisher_protocol_errors.append(
-                "the current SDK must build both contract generations through one CupidBuild worker"
+                "the current SDK must capture its sources and build both contract generations through one CupidBuild worker"
             )
 
         def has_request_forward(call: ast.Call, keyword: str) -> bool:

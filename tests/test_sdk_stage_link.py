@@ -23,9 +23,10 @@ from tools.cupidc_toolchain_contracts import (
     CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES, ContractError,
     KERNEL_LANG_SOURCES, MANIFEST_AUTHOR_SOURCE, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY, TOOL_PUBLIC_NAMES,
     _append_author_bytes, _append_author_observations, _append_author_pairs,
-    _append_author_seed_reference, _append_author_tail, _build_sdk_source_bundle, _capture_stage_pairs,
+    _append_author_seed_reference, _append_author_tail, _capture_stage_pairs,
     _encode_manifest_seed_context,
     _snapshot_contract_inputs, _stage_sdk_author_request, _write_contract_bundle,
+    _write_sdk_source_bundle_request,
 )
 
 
@@ -641,7 +642,10 @@ class SdkBundleWorkerTests(unittest.TestCase):
         self.payload.write_bytes(bytes(range(256)) * 300)
         self.snapshot = _snapshot_contract_inputs(self.source, (self.payload, self.empty))
         self.request = self.root / "sdk-contracts.request"
-        self.bundle, self.digest = _build_sdk_source_bundle(self.root, self.worker, self.snapshot)
+        self.bundle = self.root / "sdk-contracts.cupsrc"
+        result = self.run_worker(_write_sdk_source_bundle_request(self.root, self.snapshot))
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.digest = result.stdout.removesuffix("\n")
         self.previous = self.bundle.read_bytes(), self.bundle.stat().st_mtime_ns
 
     def run_worker(self, digest=None):
@@ -682,7 +686,8 @@ class SdkBundleWorkerTests(unittest.TestCase):
         digest = hashlib.sha256(self.request.read_bytes()).hexdigest()
         replacement = {self.payload.name: self.snapshot[self.payload.name]}
         self.request.unlink()
-        _build_sdk_source_bundle(self.root, self.worker, replacement)
+        result = self.run_worker(_write_sdk_source_bundle_request(self.root, replacement))
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
         self.previous = self.bundle.read_bytes(), self.bundle.stat().st_mtime_ns
         result = self.run_worker(digest)
         self.assertNotEqual(result.returncode, 0)
@@ -968,7 +973,7 @@ class SdkStageBuildTests(unittest.TestCase):
         self.assertEqual((manifest.read_bytes(), manifest.stat().st_mtime_ns), receipt)
         self.assertEqual(list(publication.iterdir()), [manifest])
 
-    def make_bundle(self, *, omit=None, runtime_source=None):
+    def write_contract_sources(self, root, *, omit=None, runtime_source=None):
         shared = "kernel/lang/as_elf.cc"
         runtime = "toolchain/tests/hosted_i386_runtime_contract.cc"
         sources = [shared, runtime]
@@ -977,7 +982,7 @@ class SdkStageBuildTests(unittest.TestCase):
         for logical in sources:
             if logical == omit:
                 continue
-            path = self.root / logical
+            path = root / logical
             path.parent.mkdir(parents=True, exist_ok=True)
             function = "shared_fixture" if logical == shared else "main"
             source = runtime_source if logical == runtime and runtime_source is not None else (
@@ -985,10 +990,12 @@ class SdkStageBuildTests(unittest.TestCase):
             )
             path.write_bytes(source.encode("ascii"))
             inputs.append(path)
+        return _snapshot_contract_inputs(root, inputs)
+
+    def make_bundle(self, *, omit=None):
+        snapshot = self.write_contract_sources(self.root, omit=omit)
         name = "partial.cupsrc" if omit else "full.cupsrc"
-        return _write_contract_bundle(
-            self.root, self.root / name, _snapshot_contract_inputs(self.root, inputs),
-        )
+        return _write_contract_bundle(self.root, self.root / name, snapshot)
 
     def run_build(self, bundle, digest, workers, stage=None):
         return self.runner.run(
@@ -1014,12 +1021,12 @@ class SdkStageBuildTests(unittest.TestCase):
         (self.root / "publication").mkdir()
         return contracts
 
-    def run_cohort(self, bundle, digest, workers="2"):
+    def run_cohort(self, request_digest, workers="2"):
         return self.runner.run(
-            self.worker, ("build-cohort", self.root, bundle.name, digest, workers), 360,
+            self.worker, ("build-cohort", self.root, request_digest, workers), 360,
         )
 
-    def make_cohort_bundle_with_working_runtime(self):
+    def write_cohort_request(self, *, working_runtime=False):
         runtime = '''
             typedef struct fixture_file FILE;
             extern FILE *fopen(const char *, const char *);
@@ -1032,12 +1039,15 @@ class SdkStageBuildTests(unittest.TestCase):
                 return puts("printf-ok 7\\nputs-ok\\nfputs-ok\\nruntime-ok") < 0;
             }
         '''
-        return self.make_bundle(runtime_source=runtime)
+        snapshot = self.write_contract_sources(
+            self.root / "source", runtime_source=runtime if working_runtime else None,
+        )
+        return _write_sdk_source_bundle_request(self.root, snapshot)
 
     def test_build_cohort_runs_both_generations_and_checks_the_last_runtime(self):
         stage_three, stage_four = self.prepare_cohort()
-        bundle, digest = self.make_cohort_bundle_with_working_runtime()
-        result = self.run_cohort(bundle, digest)
+        request_digest = self.write_cohort_request(working_runtime=True)
+        result = self.run_cohort(request_digest)
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         expected = {"as_elf.o", *(f"{role}-contract.o" for role, _ in CONTRACT_IMAGES),
                     *(name for _, name in CONTRACT_IMAGES)}
@@ -1046,7 +1056,11 @@ class SdkStageBuildTests(unittest.TestCase):
         for name in expected:
             self.assertEqual((stage_three / name).read_bytes(), (stage_four / name).read_bytes(), name)
         runtime_bytes = (stage_four / "cupidc-runtime-contract.elf").read_bytes()
-        self.assertEqual(result.stdout, hashlib.sha256(runtime_bytes).hexdigest() + "\n")
+        bundle = self.root / "sdk-contracts.cupsrc"
+        self.assertEqual(result.stdout.splitlines(), [
+            hashlib.sha256(bundle.read_bytes()).hexdigest(),
+            hashlib.sha256(runtime_bytes).hexdigest(),
+        ])
         self.assertEqual((self.root / "runtime-contract.txt").read_bytes(), b"ok -12 0000002A\n")
         staged = {name: stage_four / name for _, name in CONTRACT_IMAGES}
         staged.update({
@@ -1058,11 +1072,21 @@ class SdkStageBuildTests(unittest.TestCase):
         for name, source in staged.items():
             self.assertEqual((publication / name).read_bytes(), source.read_bytes(), name)
 
+    def test_build_cohort_checks_sources_before_starting_a_generation(self):
+        stage_three, stage_four = self.prepare_cohort()
+        request_digest = self.write_cohort_request()
+        (self.root / "source/kernel/lang/as_elf.cc").write_bytes(b"changed after capture")
+        result = self.run_cohort(request_digest)
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("cannot capture expected input kernel/lang/as_elf.cc", result.stderr)
+        self.assertFalse((self.root / "sdk-contracts.cupsrc").exists())
+        for output in (stage_three, stage_four, self.root / "publication"):
+            self.assertEqual(list(output.iterdir()), [])
+
     def test_build_cohort_stops_after_a_failed_generation(self):
         stage_three, stage_four = self.prepare_cohort()
         (self.root / "bootstrap/stage-four/cupidc.elf").unlink()
-        bundle, digest = self.make_bundle()
-        result = self.run_cohort(bundle, digest)
+        result = self.run_cohort(self.write_cohort_request())
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("SDK cohort: could not build bootstrap/stage-four", result.stderr)
         self.assertTrue((stage_three / "cupidc-runtime-contract.elf").is_file())
@@ -1075,8 +1099,7 @@ class SdkStageBuildTests(unittest.TestCase):
         publication = self.root / "publication"
         existing = publication / "core-contract.elf"
         existing.write_bytes(b"previous stage")
-        bundle, digest = self.make_cohort_bundle_with_working_runtime()
-        result = self.run_cohort(bundle, digest)
+        result = self.run_cohort(self.write_cohort_request(working_runtime=True))
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("staging requires an empty private publication directory", result.stderr)
         self.assertEqual((self.root / "runtime-contract.txt").read_bytes(), b"ok -12 0000002A\n")
@@ -1085,8 +1108,7 @@ class SdkStageBuildTests(unittest.TestCase):
 
     def test_build_cohort_withholds_the_digest_if_the_runtime_check_fails(self):
         stage_three, stage_four = self.prepare_cohort()
-        bundle, digest = self.make_bundle()
-        result = self.run_cohort(bundle, digest)
+        result = self.run_cohort(self.write_cohort_request())
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("the runtime output differs from the contract", result.stderr)
         self.assertEqual(list((self.root / "publication").iterdir()), [])
