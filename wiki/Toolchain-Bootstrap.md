@@ -22,8 +22,8 @@ functions, which cuts the three example programs' i386 code by 74 percent.
 The seeds come from the same 144-file source snapshot and pass the i386
 checks for unions by value and records passed through variadic calls.
 Cold builds on Windows and WSL produced the same disk image and example
-programs. The compiler built from current source forwards fixed cdecl
-callbacks through table members and emits 1,975 code bytes for the
+programs. The checked compiler forwards fixed cdecl callbacks through
+table members and emits 1,975 code bytes for the
 three example programs. The [bootstrap records](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md)
 track source-head results and the remaining work inside Cupid OS.
 

@@ -1,5 +1,29 @@
 # Bootstrapping log
 
+## 2026-12-06 — Install the callback-forwarding seed pair
+
+The six-tool seed release comes from `ffcd9901`. Only CupidC changed
+on either host. Linux passed 146 behavior checks and 52 final-stage
+comparisons. Windows passed 121 behavior checks and 62 comparisons.
+Readback matched all 342 rebuilt artifacts against the preparations.
+The release record has SHA-256
+`54a91a85d03f7aaf546989b3f5b94cdd283bd389fee7c73a9f9a306e4a82d5bd`.
+
+Cold Windows and WSL builds passed all 16 exact artifact checks. Their
+433 pass-one objects, boot code, kernel, ISO and complete 200 MiB
+release match the previous release. The disk has SHA-256
+`e8fa35304189af0b2647d69a042c27c25872f88d7cf801843530120e9701bc2a`.
+The three user objects and executables match across both hosts and
+reproduce 1,975 code bytes from the checked compiler.
+
+Both public bootstrap commands reproduced all six installed tools in
+stage two. Stages three and four matched on both hosts.
+
+The source disk matched all 1,457 checkout files, the boot code, kernel
+and staged assets. The manifest lists 15 generated paths. A four-CPU
+guest ran the editable wide-type demo. The disk SHA-256 is
+`9817b8dfeb00e446856ea75196075dffb3ffc8dcd8fe6a3c1998cee40ee0d8aa`.
+
 ## 2026-12-06 — Forward fixed cdecl calls through callback tables
 
 The emitter uses a load and indirect jump for wrappers that pass their

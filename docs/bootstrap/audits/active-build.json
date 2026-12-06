@@ -67933,11 +67933,11 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "fa8a1dc3948650c4c183135280a85d0217cbdbda378bbdc30a84f48c6e535a91"
+        "sha256": "182f39a5529c00263a2df0a0930ef41c0610563fab268a0af9a5dd15569dab32"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
-        "sha256": "e502677d2c7736943b910859fe8bd59fbe30e625ecc09aab6eb8ce3f47afec8b"
+        "sha256": "ee4d131ecca5417eb05239ad0e322252fca57969f71737ae8c36fac82a836951"
       },
       {
         "path": "tools/build_graph_features.py",

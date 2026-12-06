@@ -32,8 +32,8 @@
       "file": "cupidc.elf",
       "name": "cupidc",
       "producer": true,
-      "sha256": "560c5a8addd5e9df01c0322cd41054325c3251b237f8e4dc90fd88e275840f24",
-      "size": 2558032
+      "sha256": "2b8e5831b0bd307a6cb3ce7916cb7cb58ad1c1d6e86e93c8cec1b7f2e548db93",
+      "size": 2566316
     },
     {
       "file": "cupidbuild.elf",
@@ -378,8 +378,8 @@
     "artifact_generation": "paired-stage-four-six-tool",
     "fixed_point_command": "make bootstrap-from-seed",
     "fixed_point_result": "pass",
-    "parent_seed_manifest_sha256": "e014c61731c0466e884ac3045d2b595ab945c5ff4fd34bd9b7a3b344fd5aae7c",
-    "parent_seed_source_revision": "f3d0086e715a4b62273b75d27eff259da5c25a8b",
+    "parent_seed_manifest_sha256": "10ab8612a3fbf8148a8fb2e763140d074666421d2a51c2d59cc221fd5f069299",
+    "parent_seed_source_revision": "6d754d6833f4022e58955a3cabed3ca2177cad1c",
     "producer_lineage": {
       "assembly": "stage-three CupidASM from the checked-seed bootstrap",
       "c": "stage-three CupidC from the checked-seed bootstrap",
@@ -387,8 +387,8 @@
     },
     "seed_generation": "stage-four",
     "source_input_count": 144,
-    "source_revision": "6d754d6833f4022e58955a3cabed3ca2177cad1c",
-    "source_snapshot_sha256": "5e0e3adad8f9160e2376023161eb1dfb8fcd72f37578cb16b2418260eb1cda25"
+    "source_revision": "ffcd99016a9e41b319a0d1ffc85fcacc15c260b9",
+    "source_snapshot_sha256": "d8343bafed2d6ffb299a5bc1b9a7288f79b9d1413d3399bfb9b3f77fb91cd1d3"
   },
   "schema": "cupid.bootstrap-seed.v2",
   "target": {
