@@ -1,5 +1,32 @@
 # Bootstrapping log
 
+## 2026-12-06 — Pack short cdecl argument lists
+
+Calls with one or two word arguments reuse registers to put the
+completed arguments in cdecl order. An i386 assembly check verified
+argument order and all four alignment gaps. Dedicated tests cover
+direct and indirect calls, a live caller operand, and the longer
+stack-copy path.
+
+The first WSL object run passed 99 of 122 cases. The remaining
+checks reached changed object bytes, hashes, linked sizes or
+instruction checks. After both hosts reproduced the changed
+outputs, WSL passed all 122 cases. Windows passed 121 cases before a
+WSL path translation failed during the static fixed-point test.
+That test passed on retry. Both native compilers and the two
+Cupid-built stage-three compilers passed 11 stack-transfer tests.
+
+The three user programs use 1,765 code bytes with this compiler,
+down from 1,975. A four-CPU guest checked their output and image
+release. A fixture checked ten million direct and ten million
+indirect calls. Median process CPU time in nine alternating WSL
+runs fell from 241.45 ms to 221.95 ms.
+
+Both public bootstrap runs reached the installed release check,
+which rejected the new tool cohorts. The paired preparations
+reproduced the final tool generations. A new seed release and a
+full OS build with those seeds still need qualification.
+
 ## 2026-12-06 — Run more CupidC demos from saved executables
 
 The guest corpus now runs the saved top-level, class, allocation and

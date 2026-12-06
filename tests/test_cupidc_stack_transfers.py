@@ -85,6 +85,17 @@ class CupidCStackTransferTests(FrameToolCase):
             with self.subTest(name=name):
                 self.assertIn(bytes.fromhex('ffd0'), self.code[name])
 
+    def test_short_calls_pack_words_in_cdecl_order(self):
+        self.assertIn(bytes.fromhex("5983ec0451e8"), self.code["pack_one"])
+        self.assertIn(bytes.fromhex("595a5152e8"), self.code["pack_two"])
+        self.assertIn(bytes.fromhex("595a83ec0851528b442410ffd0"),
+                      self.code["pack_indirect"])
+
+    def test_unpadded_single_words_and_three_words_keep_their_paths(self):
+        self.assertIn(bytes.fromhex("50e8"), self.code["pack_unpadded_one"])
+        self.assertIn(bytes.fromhex("8b4c24088b142489542408890c24"),
+                      self.code["pack_three"])
+
 
 class CupidCStackEntryTests(FrameToolCase):
     entry_mode = ()

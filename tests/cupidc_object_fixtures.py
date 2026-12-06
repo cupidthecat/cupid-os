@@ -15,23 +15,23 @@ TOOLCHAIN_ROOT = REPO_ROOT / "toolchain"
 DOOM_TREE_FRONTIER_FAILURES = {}
 DOOM_COMPAT_OBJECTS = {
     "/kernel/doom/dglibc.cc": (
-        88008,
-        '4dd0c5e7d4202f3cc5ea06cf047d92be3d85da3b17feccd2a295a769fa3c99fd',
+        84984,
+        "060c0f0711635bb726a27caa56ea2d5308e9c6744a4a32744c6ddeef3f3d8c00",
     ),
     "/kernel/doom/doom_libc_stubs.cc": (
-                                           16136,
-                                           "8ac1971586b322ff112291c45251b74f"
-                                           "34da8e5b9199ddeb8beb32b9b66e96d1",
-                                       ),
+        16108,
+        "231e85949a5c5c9fa471fbfcd92668c61e262a25af9db2b8603e486e6bcbc17d",
+    ),
     "/kernel/doom/doomgeneric_cupidos.cc": (
-        10320,
-        "f4e6a3cae1bb0c0f35e8a6ecc4ea900b029a3d0eaf1870161b101a69cb948891",
+        10156,
+        "8ebae6fce97de85dd753731eab798e3329d3cf787a6370d9405320816006a2f4",
     ),
 }
-DOOM_I_VIDEO_OBJECT_SIZE = 10712
+DOOM_I_VIDEO_OBJECT_SIZE = 10468
 DOOM_I_VIDEO_OBJECT_SHA256 = (
-    "98f8129be9b79cc777fdf0460865fe24653a77440af48d926e2d7d7c4c8efc6b"
+    "ebd3ab210e7347431fa57b5ed9d218ffa0df48b8186209f05705ab55bd51792c"
 )
+
 LIBM_SOURCE_SIZE = 46508
 LIBM_SOURCE_SHA256 = (
     '2b10a62a7aefdafa09020e69205fafc278fd130477f95944e6c6ac3bda378169'

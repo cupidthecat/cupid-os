@@ -2532,8 +2532,8 @@ static int validate_pointer_value_object(ctool_job_t *job, const ctool_elf32_obj
         0x00u, 0x00u, 0x59u, 0x58u, 0x89u, 0x08u, 0x51u, 0x58u, 0xc9u, 0xc3u, 0x55u, 0x89u, 0xe5u,
         0x68u, 0x00u, 0x00u, 0x00u, 0x00u, 0x58u, 0x8bu, 0x00u, 0x50u, 0x58u, 0x50u, 0x58u, 0x8bu,
         0x00u, 0x89u, 0xc0u, 0xc9u, 0xc3u, 0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u,
-        0x00u, 0x50u, 0x83u, 0xecu, 0x04u, 0x8bu, 0x4cu, 0x24u, 0x04u, 0x89u, 0x0cu, 0x24u, 0xe8u,
-        0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x08u, 0x50u, 0x58u, 0xc9u, 0xc3u};
+        0x00u, 0x50u, 0x59u, 0x83u, 0xecu, 0x04u, 0x51u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
+        0xc4u, 0x08u, 0x50u, 0x58u, 0xc9u, 0xc3u};
     static const char *const function_names[] = {
         "read_indirect",      "address_member",       "write_indirect",     "pass_pointer",
         "qualify_pointer",    "erase_pointer",        "restore_pointer",    "copy_pointer",
@@ -2541,8 +2541,8 @@ static int validate_pointer_value_object(ctool_job_t *job, const ctool_elf32_obj
     static const ctool_u32 function_offsets[] = {0u,  17u,  30u,  55u,  68u,  81u,
                                                  94u, 107u, 135u, 158u, 179u, 200u};
     static const ctool_u32 function_sizes[] = {17u, 13u, 25u, 13u, 13u, 13u,
-                                               13u, 28u, 23u, 21u, 21u, 32u};
-    static const ctool_u32 relocation_offsets[] = {21u, 139u, 162u, 183u, 221u};
+                                               13u, 28u, 23u, 21u, 21u, 27u};
+    static const ctool_u32 relocation_offsets[] = {21u, 139u, 162u, 183u, 216u};
     static const char *const relocation_symbols[] = {
         "global_value", "global_pointer", "global_pointer", "global_pointer", "pass_pointer"};
     static const ctool_u32 relocation_types[] = {CTOOL_ELF32_R_386_32, CTOOL_ELF32_R_386_32,
@@ -3955,11 +3955,10 @@ static int validate_do_object(ctool_job_t *job, const ctool_elf32_object_t *obje
         0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x0cu, 0x50u, 0x59u, 0x58u, 0x89u, 0x08u,
         0x51u, 0x58u, 0x8du, 0x45u, 0xf8u, 0x50u, 0x8bu, 0x45u, 0xfcu, 0x50u, 0x8bu, 0x85u, 0x08u,
         0x00u, 0x00u, 0x00u, 0x89u, 0xc1u, 0x58u, 0x29u, 0xc8u, 0x89u, 0xc1u, 0x58u, 0x89u, 0x08u,
-        0x51u, 0x58u, 0x68u, 0x01u, 0x00u, 0x00u, 0x00u, 0x83u, 0xecu, 0x0cu, 0x8bu, 0x4cu, 0x24u,
-        0x0cu, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x10u, 0x8bu,
+        0x51u, 0x58u, 0x68u, 0x01u, 0x00u, 0x00u, 0x00u, 0x59u, 0x83u, 0xecu, 0x0cu, 0x51u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x10u, 0x8bu,
         0x45u, 0xf8u, 0x50u, 0x68u, 0x00u, 0x00u, 0x00u, 0x00u, 0x59u, 0x58u, 0x39u, 0xc8u, 0x0fu,
         0x9eu, 0xc0u, 0x0fu, 0xb6u, 0xc0u, 0x50u, 0x58u, 0x85u, 0xc0u, 0x0fu, 0x84u, 0x05u, 0x00u,
-        0x00u, 0x00u, 0xe9u, 0x97u, 0xffu, 0xffu, 0xffu, 0xc9u, 0xc3u};
+        0x00u, 0x00u, 0xe9u, 0x9cu, 0xffu, 0xffu, 0xffu, 0xc9u, 0xc3u};
     static const ctool_x86_mnemonic_t instructions[] = {
         CTOOL_X86_MN_PUSH,  CTOOL_X86_MN_MOV,  CTOOL_X86_MN_SUB,   CTOOL_X86_MN_LEA,
         CTOOL_X86_MN_PUSH,  CTOOL_X86_MN_SUB,  CTOOL_X86_MN_CALL,  CTOOL_X86_MN_ADD,
@@ -3968,12 +3967,12 @@ static int validate_do_object(ctool_job_t *job, const ctool_elf32_object_t *obje
         CTOOL_X86_MN_MOV,   CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,   CTOOL_X86_MN_MOV,
         CTOOL_X86_MN_POP,   CTOOL_X86_MN_SUB,  CTOOL_X86_MN_MOV,   CTOOL_X86_MN_POP,
         CTOOL_X86_MN_MOV,   CTOOL_X86_MN_PUSH, CTOOL_X86_MN_POP,   CTOOL_X86_MN_PUSH,
-        CTOOL_X86_MN_SUB,   CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,   CTOOL_X86_MN_CALL,
+        CTOOL_X86_MN_POP,   CTOOL_X86_MN_SUB,  CTOOL_X86_MN_PUSH,  CTOOL_X86_MN_CALL,
         CTOOL_X86_MN_ADD,   CTOOL_X86_MN_MOV,  CTOOL_X86_MN_PUSH,  CTOOL_X86_MN_PUSH,
         CTOOL_X86_MN_POP,   CTOOL_X86_MN_POP,  CTOOL_X86_MN_CMP,   CTOOL_X86_MN_SETLE,
         CTOOL_X86_MN_MOVZX, CTOOL_X86_MN_PUSH, CTOOL_X86_MN_POP,   CTOOL_X86_MN_TEST,
         CTOOL_X86_MN_JE,    CTOOL_X86_MN_JMP,  CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
-    static const ctool_u32 branch_targets[] = {111u, 6u};
+    static const ctool_u32 branch_targets[] = {106u, 6u};
     const ctool_elf32_section_t *text = find_section(object, ".text");
     const ctool_elf32_section_t *rel_text = find_section(object, ".rel.text");
     const ctool_elf32_symbol_t *function = find_symbol(object, "doom_wait_tick");
@@ -4001,7 +4000,7 @@ static int validate_do_object(ctool_job_t *job, const ctool_elf32_object_t *obje
         object->relocations[1].relocation_section_file_index != rel_text->file_index ||
         object->relocations[1].entry_index != 1u ||
         object->relocations[1].target_section_file_index != text->file_index ||
-        object->relocations[1].offset != 70u ||
+        object->relocations[1].offset != 65u ||
         object->relocations[1].symbol_file_index != sleep->file_index ||
         object->relocations[1].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[1].addend_known != CTOOL_TRUE || object->relocations[1].addend != -4 ||
@@ -4441,10 +4440,9 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
                                                 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
                                                 0xc4u, 0x08u, 0x50u, 0x58u, 0xc9u, 0xc3u};
     static const ctool_u8 call_external_bytes[] = {
-        0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x8bu,
-        0x85u, 0x0cu, 0x00u, 0x00u, 0x00u, 0x50u, 0x8bu, 0x4cu, 0x24u, 0x04u, 0x8bu,
-        0x14u, 0x24u, 0x89u, 0x54u, 0x24u, 0x04u, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu,
-        0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x08u, 0x50u, 0x58u, 0xc9u, 0xc3u};
+        0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x8bu, 0x85u, 0x0cu,
+        0x00u, 0x00u, 0x00u, 0x50u, 0x59u, 0x5au, 0x51u, 0x52u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu,
+        0x83u, 0xc4u, 0x08u, 0x50u, 0x58u, 0xc9u, 0xc3u};
     static const ctool_u8 call_nested_bytes[] = {
         0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x83u, 0xecu,
         0x04u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x04u, 0x50u, 0x8bu, 0x85u,
@@ -4454,9 +4452,8 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
         0x04u, 0x8bu, 0x4cu, 0x24u, 0x14u, 0x89u, 0x4cu, 0x24u, 0x08u, 0xe8u, 0xfcu, 0xffu,
         0xffu, 0xffu, 0x83u, 0xc4u, 0x18u, 0x50u, 0x58u, 0xc9u, 0xc3u};
     static const ctool_u8 call_void_bytes[] = {
-        0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u,
-        0x83u, 0xecu, 0x04u, 0x8bu, 0x4cu, 0x24u, 0x04u, 0x89u, 0x0cu, 0x24u,
-        0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x08u, 0xc9u, 0xc3u};
+        0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x59u, 0x83u, 0xecu,
+        0x04u, 0x51u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x08u, 0xc9u, 0xc3u};
     static const ctool_u8 add2_bytes[] = {
         0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x8bu, 0x85u, 0x0cu,
         0x00u, 0x00u, 0x00u, 0x89u, 0xc1u, 0x58u, 0x01u, 0xc8u, 0x89u, 0xc0u, 0xc9u, 0xc3u};
@@ -4468,11 +4465,9 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
         0x89u, 0xc1u, 0x58u, 0x01u, 0xc8u, 0x89u, 0xc0u, 0xc9u, 0xc3u};
     static const ctool_u8 local_call_bytes[] = {
         0x55u, 0x89u, 0xe5u, 0x83u, 0xecu, 0x04u, 0x8du, 0x45u, 0xfcu, 0x50u, 0x8bu, 0x85u, 0x08u,
-        0x00u, 0x00u, 0x00u, 0x50u, 0x68u, 0x02u, 0x00u, 0x00u, 0x00u, 0x8bu, 0x4cu, 0x24u, 0x04u,
-        0x8bu, 0x14u, 0x24u, 0x89u, 0x54u, 0x24u, 0x04u, 0x89u, 0x0cu, 0x24u, 0x83u, 0xecu, 0x08u,
-        0x8bu, 0x4cu, 0x24u, 0x08u, 0x89u, 0x0cu, 0x24u, 0x8bu, 0x4cu, 0x24u, 0x0cu, 0x89u, 0x4cu,
-        0x24u, 0x04u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x10u, 0x50u, 0x59u, 0x58u,
-        0x89u, 0x08u, 0x8bu, 0x45u, 0xfcu, 0x89u, 0xc0u, 0xc9u, 0xc3u};
+        0x00u, 0x00u, 0x00u, 0x50u, 0x68u, 0x02u, 0x00u, 0x00u, 0x00u, 0x59u, 0x5au, 0x83u, 0xecu,
+        0x08u, 0x51u, 0x52u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x10u, 0x50u, 0x59u,
+        0x58u, 0x89u, 0x08u, 0x8bu, 0x45u, 0xfcu, 0x89u, 0xc0u, 0xc9u, 0xc3u};
     static const ctool_u8 uninitialized_local_bytes[] = {
         0x55u, 0x89u, 0xe5u, 0x83u, 0xecu, 0x04u, 0x8bu, 0x45u, 0xfcu, 0x89u, 0xc0u, 0xc9u, 0xc3u};
     static const ctool_u8 vga_flip_ready_bytes[] = {
@@ -4534,10 +4529,10 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
         CTOOL_X86_MN_CALL, CTOOL_X86_MN_ADD,   CTOOL_X86_MN_PUSH,
         CTOOL_X86_MN_POP,  CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
     static const ctool_x86_mnemonic_t call_external_instructions[] = {
-        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,   CTOOL_X86_MN_PUSH,
-        CTOOL_X86_MN_MOV,  CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,   CTOOL_X86_MN_MOV,
-        CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,  CTOOL_X86_MN_CALL,  CTOOL_X86_MN_ADD,
-        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_POP,  CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
+        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV, CTOOL_X86_MN_MOV, CTOOL_X86_MN_PUSH,
+        CTOOL_X86_MN_MOV, CTOOL_X86_MN_PUSH, CTOOL_X86_MN_POP, CTOOL_X86_MN_POP,
+        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_PUSH, CTOOL_X86_MN_CALL, CTOOL_X86_MN_ADD,
+        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_POP, CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
     static const ctool_x86_mnemonic_t call_nested_instructions[] = {
         CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,   CTOOL_X86_MN_MOV, CTOOL_X86_MN_PUSH,
         CTOOL_X86_MN_SUB,  CTOOL_X86_MN_CALL,  CTOOL_X86_MN_ADD, CTOOL_X86_MN_PUSH,
@@ -4547,9 +4542,9 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
         CTOOL_X86_MN_MOV,  CTOOL_X86_MN_CALL,  CTOOL_X86_MN_ADD, CTOOL_X86_MN_PUSH,
         CTOOL_X86_MN_POP,  CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
     static const ctool_x86_mnemonic_t call_void_instructions[] = {
-        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,   CTOOL_X86_MN_MOV, CTOOL_X86_MN_PUSH,
-        CTOOL_X86_MN_SUB,  CTOOL_X86_MN_MOV,   CTOOL_X86_MN_MOV, CTOOL_X86_MN_CALL,
-        CTOOL_X86_MN_ADD,  CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
+        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV, CTOOL_X86_MN_MOV, CTOOL_X86_MN_PUSH,
+        CTOOL_X86_MN_POP, CTOOL_X86_MN_SUB, CTOOL_X86_MN_PUSH, CTOOL_X86_MN_CALL,
+        CTOOL_X86_MN_ADD, CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
     static const ctool_x86_mnemonic_t add2_instructions[] = {
         CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,   CTOOL_X86_MN_MOV, CTOOL_X86_MN_PUSH,
         CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,   CTOOL_X86_MN_POP, CTOOL_X86_MN_ADD,
@@ -4563,13 +4558,12 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
         CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,   CTOOL_X86_MN_POP,  CTOOL_X86_MN_ADD,
         CTOOL_X86_MN_MOV,  CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
     static const ctool_x86_mnemonic_t local_call_instructions[] = {
-        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,   CTOOL_X86_MN_SUB,  CTOOL_X86_MN_LEA,
-        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,   CTOOL_X86_MN_PUSH, CTOOL_X86_MN_PUSH,
-        CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,   CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,
-        CTOOL_X86_MN_SUB,  CTOOL_X86_MN_MOV,   CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,
-        CTOOL_X86_MN_MOV,  CTOOL_X86_MN_CALL,  CTOOL_X86_MN_ADD,  CTOOL_X86_MN_PUSH,
-        CTOOL_X86_MN_POP,  CTOOL_X86_MN_POP,   CTOOL_X86_MN_MOV,  CTOOL_X86_MN_MOV,
-        CTOOL_X86_MN_MOV,  CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
+        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV, CTOOL_X86_MN_SUB, CTOOL_X86_MN_LEA,
+        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV, CTOOL_X86_MN_PUSH, CTOOL_X86_MN_PUSH,
+        CTOOL_X86_MN_POP, CTOOL_X86_MN_POP, CTOOL_X86_MN_SUB, CTOOL_X86_MN_PUSH,
+        CTOOL_X86_MN_PUSH, CTOOL_X86_MN_CALL, CTOOL_X86_MN_ADD, CTOOL_X86_MN_PUSH,
+        CTOOL_X86_MN_POP, CTOOL_X86_MN_POP, CTOOL_X86_MN_MOV, CTOOL_X86_MN_MOV,
+        CTOOL_X86_MN_MOV, CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
     static const ctool_x86_mnemonic_t uninitialized_local_instructions[] = {
         CTOOL_X86_MN_PUSH, CTOOL_X86_MN_MOV,   CTOOL_X86_MN_SUB, CTOOL_X86_MN_MOV,
         CTOOL_X86_MN_MOV,  CTOOL_X86_MN_LEAVE, CTOOL_X86_MN_RET};
@@ -4689,40 +4683,40 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
                         123u, 18u) ||
         !symbol_matches(call_external, call_external->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        141u, 43u) ||
+                        141u, 33u) ||
         !symbol_matches(call_nested, call_nested->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        184u, 81u) ||
+                        174u, 81u) ||
         !symbol_matches(call_void, call_void->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        265u, 30u) ||
+                        255u, 25u) ||
         !symbol_matches(add2, add2->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        295u, 25u) ||
+                        280u, 25u) ||
         !symbol_matches(local_round_trip, local_round_trip->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        320u, 57u) ||
+                        305u, 57u) ||
         !symbol_matches(local_call, local_call->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        377u, 74u) ||
+                        362u, 49u) ||
         !symbol_matches(uninitialized_local, uninitialized_local->file_index,
                         CTOOL_ELF32_BIND_GLOBAL, CTOOL_ELF32_SYMBOL_FUNCTION,
-                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 451u, 13u) ||
+                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 411u, 13u) ||
         !symbol_matches(vga_flip_ready, vga_flip_ready->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        464u, 57u) ||
+                        424u, 57u) ||
         !symbol_matches(read_external_clock, read_external_clock->file_index,
                         CTOOL_ELF32_BIND_GLOBAL, CTOOL_ELF32_SYMBOL_FUNCTION,
-                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 521u, 15u) ||
+                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 481u, 15u) ||
         !symbol_matches(signed_greater_equal, signed_greater_equal->file_index,
                         CTOOL_ELF32_BIND_GLOBAL, CTOOL_ELF32_SYMBOL_FUNCTION,
-                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 536u, 31u) ||
+                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 496u, 31u) ||
         !symbol_matches(power_of_two, power_of_two->file_index, CTOOL_ELF32_BIND_LOCAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        567u, (ctool_u32)sizeof(power_of_two_bytes)) ||
+                        527u, (ctool_u32)sizeof(power_of_two_bytes)) ||
         !symbol_matches(bool_valid, bool_valid->file_index, CTOOL_ELF32_BIND_LOCAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        698u, (ctool_u32)sizeof(bool_valid_bytes)) ||
+                        658u, (ctool_u32)sizeof(bool_valid_bytes)) ||
         !symbol_matches(external_sum, external_sum->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_UNDEFINED,
                         CTOOL_ELF32_NO_SECTION, 0u, 0u) ||
@@ -4750,7 +4744,7 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
         data->contents.data[0] != 7u || data->contents.data[1] != 0u ||
         data->contents.data[2] != 0u || data->contents.data[3] != 0u || implemented->size == 0u ||
         helper->size == 0u || signed_greater->size == 0u || idle->size == 0u ||
-        bool_valid->size == 0u || text->contents.size != 817u ||
+        bool_valid->size == 0u || text->contents.size != 777u ||
         object->relocations[0].relocation_section_file_index != rel_text->file_index ||
         object->relocations[0].entry_index != 0u ||
         object->relocations[0].target_section_file_index != text->file_index ||
@@ -4761,63 +4755,63 @@ static int validate_function_object(ctool_job_t *job, const ctool_elf32_object_t
         object->relocations[1].relocation_section_file_index != rel_text->file_index ||
         object->relocations[1].entry_index != 1u ||
         object->relocations[1].target_section_file_index != text->file_index ||
-        object->relocations[1].offset != 173u ||
+        object->relocations[1].offset != 163u ||
         object->relocations[1].symbol_file_index != external_sum->file_index ||
         object->relocations[1].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[1].addend_known != CTOOL_TRUE || object->relocations[1].addend != -4 ||
         object->relocations[2].relocation_section_file_index != rel_text->file_index ||
         object->relocations[2].entry_index != 2u ||
         object->relocations[2].target_section_file_index != text->file_index ||
-        object->relocations[2].offset != 198u ||
+        object->relocations[2].offset != 188u ||
         object->relocations[2].symbol_file_index != call_local->file_index ||
         object->relocations[2].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[2].addend_known != CTOOL_TRUE || object->relocations[2].addend != -4 ||
         object->relocations[3].relocation_section_file_index != rel_text->file_index ||
         object->relocations[3].entry_index != 3u ||
         object->relocations[3].target_section_file_index != text->file_index ||
-        object->relocations[3].offset != 254u ||
+        object->relocations[3].offset != 244u ||
         object->relocations[3].symbol_file_index != external_three->file_index ||
         object->relocations[3].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[3].addend_known != CTOOL_TRUE || object->relocations[3].addend != -4 ||
         object->relocations[4].relocation_section_file_index != rel_text->file_index ||
         object->relocations[4].entry_index != 4u ||
         object->relocations[4].target_section_file_index != text->file_index ||
-        object->relocations[4].offset != 286u ||
+        object->relocations[4].offset != 271u ||
         object->relocations[4].symbol_file_index != external_sink->file_index ||
         object->relocations[4].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[4].addend_known != CTOOL_TRUE || object->relocations[4].addend != -4 ||
         object->relocations[5].relocation_section_file_index != rel_text->file_index ||
         object->relocations[5].entry_index != 5u ||
         object->relocations[5].target_section_file_index != text->file_index ||
-        object->relocations[5].offset != 334u ||
+        object->relocations[5].offset != 319u ||
         object->relocations[5].symbol_file_index != timer_get_uptime_ms->file_index ||
         object->relocations[5].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[5].addend_known != CTOOL_TRUE || object->relocations[5].addend != -4 ||
         object->relocations[6].relocation_section_file_index != rel_text->file_index ||
         object->relocations[6].entry_index != 6u ||
         object->relocations[6].target_section_file_index != text->file_index ||
-        object->relocations[6].offset != 432u ||
+        object->relocations[6].offset != 392u ||
         object->relocations[6].symbol_file_index != initializer_sum->file_index ||
         object->relocations[6].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[6].addend_known != CTOOL_TRUE || object->relocations[6].addend != -4 ||
         object->relocations[7].relocation_section_file_index != rel_text->file_index ||
         object->relocations[7].entry_index != 7u ||
         object->relocations[7].target_section_file_index != text->file_index ||
-        object->relocations[7].offset != 475u ||
+        object->relocations[7].offset != 435u ||
         object->relocations[7].symbol_file_index != timer_get_uptime_ms->file_index ||
         object->relocations[7].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[7].addend_known != CTOOL_TRUE || object->relocations[7].addend != -4 ||
         object->relocations[8].relocation_section_file_index != rel_text->file_index ||
         object->relocations[8].entry_index != 8u ||
         object->relocations[8].target_section_file_index != text->file_index ||
-        object->relocations[8].offset != 489u ||
+        object->relocations[8].offset != 449u ||
         object->relocations[8].symbol_file_index != last_flip_ms->file_index ||
         object->relocations[8].type != CTOOL_ELF32_R_386_32 ||
         object->relocations[8].addend_known != CTOOL_TRUE || object->relocations[8].addend != 0 ||
         object->relocations[9].relocation_section_file_index != rel_text->file_index ||
         object->relocations[9].entry_index != 9u ||
         object->relocations[9].target_section_file_index != text->file_index ||
-        object->relocations[9].offset != 525u ||
+        object->relocations[9].offset != 485u ||
         object->relocations[9].symbol_file_index != external_clock->file_index ||
         object->relocations[9].type != CTOOL_ELF32_R_386_32 ||
         object->relocations[9].addend_known != CTOOL_TRUE || object->relocations[9].addend != 0) {
@@ -8879,9 +8873,28 @@ static int validate_function_pointer_call_object(ctool_job_t *job,
         0x24u, 0x08u, 0x8bu, 0x14u, 0x24u, 0x89u, 0x54u, 0x24u, 0x08u, 0x89u, 0x0cu, 0x24u, 0x83u,
         0xecu, 0x08u, 0x8bu, 0x4cu, 0x24u, 0x08u, 0x89u, 0x0cu, 0x24u, 0x8bu, 0x4cu, 0x24u, 0x0cu,
         0x89u, 0x4cu, 0x24u, 0x04u, 0x8bu, 0x4cu, 0x24u, 0x10u, 0x89u, 0x4cu, 0x24u, 0x08u, 0x8bu,
-        0x44u, 0x24u, 0x14u, 0xffu, 0xd0u, 0x83u, 0xc4u, 0x18u, 0x50u, 0x58u, 0xc9u, 0xc3u};
+        0x44u, 0x24u, 0x14u, 0xffu, 0xd0u, 0x83u, 0xc4u, 0x18u, 0x50u, 0x58u, 0xc9u, 0xc3u, 0x55u,
+        0x89u, 0xe5u, 0x83u, 0xecu, 0x04u, 0x8du, 0x45u, 0xfcu, 0x50u, 0x8bu, 0x85u, 0x08u, 0x00u,
+        0x00u, 0x00u, 0x50u, 0x59u, 0x58u, 0x89u, 0x08u, 0x68u, 0x00u, 0x00u, 0x00u, 0x00u, 0x8bu,
+        0x45u, 0xfcu, 0x50u, 0x59u, 0x58u, 0x89u, 0x08u, 0x51u, 0x58u, 0x68u, 0x00u, 0x00u, 0x00u,
+        0x00u, 0x58u, 0x8bu, 0x00u, 0x50u, 0x58u, 0xc9u, 0xc3u, 0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u,
+        0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x58u, 0x85u, 0xc0u, 0x0fu, 0x84u, 0x0cu, 0x00u, 0x00u,
+        0x00u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0xe9u, 0x05u, 0x00u, 0x00u, 0x00u,
+        0x68u, 0x00u, 0x00u, 0x00u, 0x00u, 0x58u, 0xc9u, 0xc3u, 0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u,
+        0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x8bu, 0x85u, 0x0cu, 0x00u, 0x00u, 0x00u, 0x50u, 0x59u,
+        0x58u, 0x39u, 0xc8u, 0x0fu, 0x94u, 0xc0u, 0x0fu, 0xb6u, 0xc0u, 0x89u, 0xc0u, 0xc9u, 0xc3u,
+        0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x68u, 0x00u, 0x00u,
+        0x00u, 0x00u, 0x59u, 0x58u, 0x39u, 0xc8u, 0x0fu, 0x94u, 0xc0u, 0x0fu, 0xb6u, 0xc0u, 0x89u,
+        0xc0u, 0xc9u, 0xc3u, 0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u,
+        0x58u, 0x85u, 0xc0u, 0x0fu, 0x94u, 0xc0u, 0x0fu, 0xb6u, 0xc0u, 0x89u, 0xc0u, 0x85u, 0xc0u,
+        0x0fu, 0x94u, 0xc0u, 0x0fu, 0xb6u, 0xc0u, 0x89u, 0xc0u, 0xc9u, 0xc3u, 0x55u, 0x89u, 0xe5u,
+        0x68u, 0x00u, 0x00u, 0x00u, 0x00u, 0x68u, 0x00u, 0x00u, 0x00u, 0x00u, 0x59u, 0x58u, 0x89u,
+        0x08u, 0x51u, 0x58u, 0x68u, 0x00u, 0x00u, 0x00u, 0x00u, 0x58u, 0x8bu, 0x00u, 0x50u, 0x58u,
+        0xc9u, 0xc3u, 0x55u, 0x89u, 0xe5u, 0x8bu, 0x85u, 0x08u, 0x00u, 0x00u, 0x00u, 0x50u, 0x59u,
+        0x83u, 0xecu, 0x04u, 0x51u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x08u, 0x50u,
+        0x58u, 0xc9u, 0xc3u};
     static const ctool_u32 relocation_offsets[] = {34u,  45u,  216u, 231u, 274u,
-                                                   378u, 383u, 394u, 426u, 0u};
+                                                   378u, 383u, 394u, 421u, 0u};
     static const ctool_u32 relocation_types[] = {
         CTOOL_ELF32_R_386_32,   CTOOL_ELF32_R_386_32, CTOOL_ELF32_R_386_32, CTOOL_ELF32_R_386_32,
         CTOOL_ELF32_R_386_32,   CTOOL_ELF32_R_386_32, CTOOL_ELF32_R_386_32, CTOOL_ELF32_R_386_32,
@@ -8919,7 +8932,7 @@ static int validate_function_pointer_call_object(ctool_job_t *job,
         select == NULL || equal == NULL || missing == NULL || present == NULL || install == NULL ||
         forward == NULL || object->relocations == NULL || object->relocation_count != 10u ||
         text->relocation_count != 9u || data->relocation_count != 1u ||
-        object->symbol_count != 17u || text->contents.size != 437u ||
+        object->symbol_count != 17u || text->contents.size != 432u ||
         memcmp(text->contents.data, expected_text, sizeof(expected_text)) != 0 ||
         data->type != CTOOL_ELF32_SHT_PROGBITS || data->alignment != 4u || data->size != 4u ||
         data->contents.size != 4u || data->contents.data == NULL || data->contents.data[0] != 0u ||
@@ -8969,7 +8982,7 @@ static int validate_function_pointer_call_object(ctool_job_t *job,
                         374u, 31u) ||
         !symbol_matches(forward, forward->file_index, CTOOL_ELF32_BIND_GLOBAL,
                         CTOOL_ELF32_SYMBOL_FUNCTION, CTOOL_ELF32_SYMBOL_DEFINED, text->file_index,
-                        405u, 32u)) {
+                        405u, 27u)) {
         (void)fprintf(stderr, "function pointer object inventory differs\n");
         return 0;
     }
@@ -10267,19 +10280,17 @@ static int validate_automatic_object(ctool_job_t *job, const ctool_elf32_object_
         0xf8u, 0x50u, 0x58u, 0x83u, 0xc0u, 0x04u, 0x50u, 0x58u, 0x8bu, 0x00u, 0x89u, 0xc0u, 0xc9u,
         0xc3u, 0x55u, 0x89u, 0xe5u, 0x83u, 0xecu, 0x04u, 0x8du, 0x45u, 0xfdu, 0x50u, 0xe8u, 0xfcu,
         0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x04u, 0xc9u, 0xc3u, 0x55u, 0x89u, 0xe5u, 0x83u, 0xecu,
-        0x0cu, 0x8du, 0x45u, 0xfdu, 0x50u, 0x8du, 0x45u, 0xf4u, 0x50u, 0x8bu, 0x4cu, 0x24u, 0x04u,
-        0x8bu, 0x14u, 0x24u, 0x89u, 0x54u, 0x24u, 0x04u, 0x89u, 0x0cu, 0x24u, 0x83u, 0xecu, 0x04u,
-        0x8bu, 0x4cu, 0x24u, 0x04u, 0x89u, 0x0cu, 0x24u, 0x8bu, 0x4cu, 0x24u, 0x08u, 0x89u, 0x4cu,
-        0x24u, 0x04u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x0cu, 0xc9u, 0xc3u, 0x55u,
-        0x89u, 0xe5u, 0x83u, 0xecu, 0x0cu, 0x8du, 0x45u, 0xf4u, 0x50u, 0x8bu, 0x85u, 0x08u, 0x00u,
-        0x00u, 0x00u, 0x50u, 0x59u, 0x58u, 0xbau, 0x04u, 0x00u, 0x00u, 0x00u, 0x0fu, 0xafu, 0xcau,
-        0x01u, 0xc8u, 0x50u, 0x83u, 0xecu, 0x08u, 0x8bu, 0x4cu, 0x24u, 0x08u, 0x89u, 0x0cu, 0x24u,
-        0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x0cu, 0xc9u, 0xc3u};
+        0x0cu, 0x8du, 0x45u, 0xfdu, 0x50u, 0x8du, 0x45u, 0xf4u, 0x50u, 0x59u, 0x5au, 0x83u, 0xecu,
+        0x04u, 0x51u, 0x52u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x0cu, 0xc9u, 0xc3u,
+        0x55u, 0x89u, 0xe5u, 0x83u, 0xecu, 0x0cu, 0x8du, 0x45u, 0xf4u, 0x50u, 0x8bu, 0x85u, 0x08u,
+        0x00u, 0x00u, 0x00u, 0x50u, 0x59u, 0x58u, 0xbau, 0x04u, 0x00u, 0x00u, 0x00u, 0x0fu, 0xafu,
+        0xcau, 0x01u, 0xc8u, 0x50u, 0x59u, 0x83u, 0xecu, 0x08u, 0x51u, 0xe8u, 0xfcu, 0xffu, 0xffu,
+        0xffu, 0x83u, 0xc4u, 0x0cu, 0xc9u, 0xc3u};
     static const char *const function_names[] = {"automatic_array", "automatic_record",
                                                  "automatic_bytes", "automatic_mixed",
                                                  "automatic_children"};
-    static const ctool_u32 function_offsets[] = {0u, 74u, 118u, 138u, 194u};
-    static const ctool_u32 function_sizes[] = {74u, 44u, 20u, 56u, 50u};
+    static const ctool_u32 function_offsets[] = {0u, 74u, 118u, 138u, 169u};
+    static const ctool_u32 function_sizes[] = {74u, 44u, 20u, 31u, 45u};
     const ctool_elf32_section_t *text = find_section(object, ".text");
     const ctool_elf32_section_t *rel_text = find_section(object, ".rel.text");
     const ctool_elf32_symbol_t *consume = find_symbol(object, "consume_bytes");
@@ -10324,14 +10335,14 @@ static int validate_automatic_object(ctool_job_t *job, const ctool_elf32_object_
         object->relocations[1].relocation_section_file_index != rel_text->file_index ||
         object->relocations[1].entry_index != 1u ||
         object->relocations[1].target_section_file_index != text->file_index ||
-        object->relocations[1].offset != 185u ||
+        object->relocations[1].offset != 160u ||
         object->relocations[1].symbol_file_index != consume_layout->file_index ||
         object->relocations[1].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[1].addend_known != CTOOL_TRUE || object->relocations[1].addend != -4 ||
         object->relocations[2].relocation_section_file_index != rel_text->file_index ||
         object->relocations[2].entry_index != 2u ||
         object->relocations[2].target_section_file_index != text->file_index ||
-        object->relocations[2].offset != 235u ||
+        object->relocations[2].offset != 205u ||
         object->relocations[2].symbol_file_index != consume_child->file_index ||
         object->relocations[2].type != CTOOL_ELF32_R_386_PC32 ||
         object->relocations[2].addend_known != CTOOL_TRUE || object->relocations[2].addend != -4) {
@@ -18456,8 +18467,8 @@ static int validate_wide_return_object(ctool_job_t *job, const ctool_elf32_objec
     ctool_u32 index;
     ctool_u32 low;
     ctool_u32 high;
-    if (text == NULL || rel_text == NULL || text->contents.size != 419u ||
-        structure_text_fingerprint(text->contents) != 0xc09505b3u || text->relocation_first != 0u ||
+    if (text == NULL || rel_text == NULL || text->contents.size != 399u ||
+        structure_text_fingerprint(text->contents) != 0x8a7a467fu || text->relocation_first != 0u ||
         text->relocation_count != 4u || object->relocation_count != 4u ||
         object->relocations == NULL || object->symbol_count != 7u || object->symbols == NULL) {
         (void)fprintf(stderr, "wide object inventory differs\n");
@@ -22293,8 +22304,8 @@ static int validate_floating_transport_object(ctool_job_t *job,
         global_float->section_file_index != bss->file_index ||
         global_double->section_file_index != bss->file_index || global_float->size != 4u ||
         global_double->size != 8u || (global_float->value & 3u) != 0u ||
-        (global_double->value & 3u) != 0u || text->contents.size != 4399u ||
-        structure_text_fingerprint(text->contents) != 0x401d05d1u || bss->size != 24u ||
+        (global_double->value & 3u) != 0u || text->contents.size != 4359u ||
+        structure_text_fingerprint(text->contents) != 0x227adb6fu || bss->size != 24u ||
         object->symbol_count != 48u || object->relocation_count != 38u ||
         !wide_function_symbol_is_valid(object, text, return_float) ||
         !wide_function_symbol_is_valid(object, text, return_double) ||
@@ -23640,7 +23651,7 @@ static int validate_floating_arithmetic_object(ctool_job_t *job,
     const ctool_elf32_section_t *bss = find_section(object, ".bss");
     ctool_u32 index;
     if (job == NULL || object == NULL || text == NULL || text->contents.data == NULL ||
-        text->contents.size != 2674u || structure_text_fingerprint(text->contents) != 0xca09a411u ||
+        text->contents.size != 2594u || structure_text_fingerprint(text->contents) != 0x3e2333b3u ||
         (bss != NULL && bss->size != 0u) || object->symbol_count != 25u ||
         object->relocation_count != 25u) {
         (void)fprintf(stderr,
@@ -24635,8 +24646,8 @@ static int validate_floating_conversion_object(ctool_job_t *job,
     ctool_u32 case_count = (ctool_u32)(sizeof(cases) / sizeof(cases[0]));
     ctool_u32 index;
     if (job == NULL || object == NULL || text == NULL || text->contents.data == NULL ||
-        text->contents.size != 12889u ||
-        structure_text_fingerprint(text->contents) != 0xba1017c6u ||
+        text->contents.size != 11859u ||
+        structure_text_fingerprint(text->contents) != 0x7227d579u ||
         (bss != NULL && bss->size != 0u) || object->symbol_count != 75u ||
         object->relocation_count != 135u) {
         (void)fprintf(stderr,
@@ -25339,12 +25350,12 @@ static int validate_floating_scalar_object(ctool_job_t *job, const ctool_elf32_o
     }
     if (!wide_function_symbol_is_valid(object, text, wide_low_symbol) ||
         !wide_function_symbol_is_valid(object, text, wide_high_symbol) ||
-        wide_low_symbol->size != 245u ||
+        wide_low_symbol->size != 235u ||
         structure_text_fingerprint(ctool_bytes(text->contents.data + wide_low_symbol->value,
-                                               wide_low_symbol->size)) != 0x42e4a1f2u ||
-        wide_high_symbol->size != 322u ||
+                                               wide_low_symbol->size)) != 0xd4d771c6u ||
+        wide_high_symbol->size != 297u ||
         structure_text_fingerprint(ctool_bytes(text->contents.data + wide_high_symbol->value,
-                                               wide_high_symbol->size)) != 0x479e0d12u) {
+                                               wide_high_symbol->size)) != 0x70a5a944u) {
         (void)fprintf(stderr, "double to uint64 i386 shape differs\n");
         return 0;
     }
@@ -28336,15 +28347,18 @@ static int validate_active_self_host_frontier_objects(const char *host_root, cto
         "/kernel/lang/as_elf.cc"};
     static const ctool_u32 expected_functions[] = {65u,  141u, 82u, 145u, 31u, 143u, 270u,
                                                    378u, 463u, 91u, 37u,  65u, 46u};
-    static const ctool_u32 expected_text_sizes[] = {38668u,  192529u, 107997u, 177416u, 39036u,
-                                                    176040u, 465803u, 569623u, 859359u, 148108u,
-                                                    64216u,  80016u,  68406u};
-    static const ctool_u32 expected_object_sizes[] = {43272u,  223128u, 126964u, 215040u,  46308u,
-                                                      212404u, 504864u, 641404u, 1027832u, 169608u,
-                                                      73196u,  136108u, 75716u};
+    static const ctool_u32 expected_text_sizes[] = {
+        37693u, 190979u, 103007u, 173481u, 38661u, 171505u,
+        444478u, 554051u, 830164u, 147393u, 63196u, 78161u,
+        67141u};
+    static const ctool_u32 expected_object_sizes[] = {
+        42296u, 221580u, 121976u, 211108u, 45932u, 207872u,
+        483536u, 625844u, 998636u, 168892u, 72176u, 134256u,
+        74452u};
     static const ctool_u32 expected_text_fingerprints[] = {
-        0xce485b4eu, 0xde4265c0u, 0x0a88da1au, 0x9ba89960u, 0x4183d364u, 0x66834032u, 0x897d9d42u,
-        0x2ff250fau, 0x629efff1u, 0x81f1ce57u, 0x9414825au, 0x52663bbbu, 0x98038db6u};
+        0xf1f1b16fu, 0xdde7ca5eu, 0xff264bd8u, 0x511691a9u, 0xd1778d0fu, 0x5bafe2bbu,
+        0x0033c39bu, 0xf73ea707u, 0x1c875794u, 0x92df03fau, 0xf99451a0u, 0x2075a741u,
+        0x05e246f1u};
     ctool_u32 index;
     int all_matched = 1;
     if (first_index > past_last_index ||
@@ -28673,11 +28687,11 @@ static int run_self_host_hosted_adapters(const char *host_root) {
                                                      "strncmp",
                                                      "strlen"};
     static const hosted_adapter_case_t cases[] = {
-        {"/toolchain/ctool_host.cc", 11u, 5058u, 6480u, 0xabb3ee69u, ctool_host_undefined, 10u, 25u,
+        {"/toolchain/ctool_host.cc", 11u, 4918u, 6340u, 0x4f3466afu, ctool_host_undefined, 10u, 25u,
          38u, 28u, 10u},
-        {"/toolchain/cupidasm_main.cc", 47u, 46547u, 54804u, 0x2cef590du, cupidasm_undefined, 41u,
+        {"/toolchain/cupidasm_main.cc", 47u, 44287u, 52544u, 0x4c41be2bu, cupidasm_undefined, 41u,
          127u, 368u, 319u, 49u},
-        {"/toolchain/cupiddis_main.cc", 21u, 30392u, 38812u, 0xa54f14f9u, cupiddis_undefined, 40u,
+        {"/toolchain/cupiddis_main.cc", 21u, 29422u, 37844u, 0x820cd395u, cupiddis_undefined, 40u,
          117u, 256u, 177u, 79u}};
     ctool_u32 index;
     for (index = 0u; index < (ctool_u32)(sizeof(cases) / sizeof(cases[0])); index++) {
@@ -29638,7 +29652,7 @@ static int run_self_host_link_ctool_host(const char *host_root, const char *outp
         first_result.imported_symbol_count != 0u || first_result.imported_library_count != 0u ||
         executable.program_header_count != 5u || executable.section_count != 8u ||
         executable.symbol_count != 25u || executable.relocation_count != 0u ||
-        linked_text == NULL || linked_text->contents.size != 5365u || linked_rodata == NULL ||
+        linked_text == NULL || linked_text->contents.size != 5225u || linked_rodata == NULL ||
         linked_rodata->contents.size != 9u || linked_data == NULL ||
         linked_data->contents.size != 2u || linked_bss == NULL || linked_bss->size != 16u ||
         linked_image_has_no_undefined_symbols(&executable) == 0 ||
@@ -42253,22 +42267,22 @@ static int validate_returns_twice_call_object(const ctool_elf32_object_t *object
     static const ctool_u8 direct_tail[] = {0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu,
                                            0x83u, 0xc4u, 0x08u, 0x50u};
     static const ctool_u8 assignment_spill[] = {
-        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xf8u, 0xffu, 0xffu, 0xffu, 0x83u, 0xecu, 0x08u,
-        0x8bu, 0x4cu, 0x24u, 0x08u, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
+        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xf8u, 0xffu, 0xffu, 0xffu, 0x59u, 0x83u, 0xecu, 0x08u, 0x51u,
+        0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
         0xc4u, 0x0cu, 0x8bu, 0x8du, 0xf8u, 0xffu, 0xffu, 0xffu, 0x89u, 0x0cu, 0x24u, 0x50u};
     static const ctool_u8 addition_spill[] = {
-        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xecu, 0x0cu,
-        0x8bu, 0x4cu, 0x24u, 0x0cu, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
+        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x59u, 0x83u, 0xecu, 0x0cu, 0x51u,
+        0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
         0xc4u, 0x10u, 0x8bu, 0x8du, 0xfcu, 0xffu, 0xffu, 0xffu, 0x89u, 0x0cu, 0x24u, 0x50u};
     static const ctool_u8 first_call_spill[] = {
-        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xecu, 0x08u,
-        0x8bu, 0x4cu, 0x24u, 0x08u, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
+        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x59u, 0x83u, 0xecu, 0x08u, 0x51u,
+        0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
         0xc4u, 0x0cu, 0x8bu, 0x8du, 0xfcu, 0xffu, 0xffu, 0xffu, 0x89u, 0x0cu, 0x24u, 0x50u};
     static const ctool_u8 second_call_spill[] = {
-        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xf8u, 0xffu, 0xffu, 0xffu, 0x83u, 0xecu, 0x08u,
-        0x8bu, 0x4cu, 0x24u, 0x08u, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
+        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xf8u, 0xffu, 0xffu, 0xffu, 0x59u, 0x83u, 0xecu, 0x08u, 0x51u,
+        0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
         0xc4u, 0x0cu, 0x8bu, 0x8du, 0xf8u, 0xffu, 0xffu, 0xffu, 0x89u, 0x0cu, 0x24u, 0x50u};
-    static const ctool_u32 relocation_offsets[] = {21u, 70u, 139u, 219u, 277u};
+    static const ctool_u32 relocation_offsets[] = {16u, 60u, 124u, 199u, 252u};
     const ctool_elf32_section_t *text = find_section(object, ".text");
     const ctool_elf32_section_t *rel_text = find_section(object, ".rel.text");
     const ctool_elf32_symbol_t *restart = find_symbol(object, "restart");
@@ -42280,21 +42294,21 @@ static int validate_returns_twice_call_object(const ctool_elf32_object_t *object
     ctool_u32 fingerprint =
         text == (const ctool_elf32_section_t *)0 ? 0u : structure_text_fingerprint(text->contents);
     if (text == (const ctool_elf32_section_t *)0 || rel_text == (const ctool_elf32_section_t *)0 ||
-        text->contents.data == (const ctool_u8 *)0 || text->contents.size != 302u ||
-        fingerprint != 0xd1a0a528u || text->relocation_first != 0u ||
+        text->contents.data == (const ctool_u8 *)0 || text->contents.size != 277u ||
+        fingerprint != 0x3a1bab31u || text->relocation_first != 0u ||
         text->relocation_count != 5u || object->symbol_count != 6u ||
         object->relocation_count != 5u ||
         object->relocations == (const ctool_elf32_relocation_t *)0 ||
         !symbol_matches(restart, 1u, CTOOL_ELF32_BIND_GLOBAL, CTOOL_ELF32_SYMBOL_FUNCTION,
                         CTOOL_ELF32_SYMBOL_UNDEFINED, CTOOL_ELF32_NO_SECTION, 0u, 0u) ||
         !symbol_matches(direct, 2u, CTOOL_ELF32_BIND_GLOBAL, CTOOL_ELF32_SYMBOL_FUNCTION,
-                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 0u, 32u) ||
+                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 0u, 27u) ||
         !symbol_matches(assignment, 3u, CTOOL_ELF32_BIND_GLOBAL, CTOOL_ELF32_SYMBOL_FUNCTION,
-                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 32u, 66u) ||
+                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 27u, 61u) ||
         !symbol_matches(addition, 4u, CTOOL_ELF32_BIND_GLOBAL, CTOOL_ELF32_SYMBOL_FUNCTION,
-                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 98u, 66u) ||
+                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 88u, 61u) ||
         !symbol_matches(twice, 5u, CTOOL_ELF32_BIND_GLOBAL, CTOOL_ELF32_SYMBOL_FUNCTION,
-                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 164u, 138u)) {
+                        CTOOL_ELF32_SYMBOL_DEFINED, text->file_index, 149u, 128u)) {
         (void)fprintf(stderr,
                       "returns_twice call inventory differs: text=%u fingerprint=%08x "
                       "symbols=%u relocations=%u\n",
@@ -42486,19 +42500,19 @@ static int validate_returns_twice_shape_object(ctool_job_t *job,
         0x24u, 0x08u, 0xe8u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x10u, 0x8bu, 0x8du,
         0xfcu, 0xffu, 0xffu, 0xffu, 0x89u, 0x0cu, 0x24u, 0x50u};
     static const ctool_u8 void_sequence[] = {
-        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x83u,
-        0xecu, 0x0cu, 0x8bu, 0x4cu, 0x24u, 0x0cu, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu,
+        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xfcu, 0xffu, 0xffu, 0xffu, 0x59u,
+        0x83u, 0xecu, 0x0cu, 0x51u, 0xe8u, 0xfcu,
         0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x10u, 0x8bu, 0x8du, 0xfcu, 0xffu, 0xffu,
         0xffu, 0x89u, 0x0cu, 0x24u, 0x68u, 0x01u, 0x00u, 0x00u, 0x00u};
     static const ctool_u8 wide_sequence[] = {
-        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xe4u, 0xffu, 0xffu, 0xffu, 0x83u,
-        0xecu, 0x04u, 0x8bu, 0x4cu, 0x24u, 0x04u, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu,
+        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xe4u, 0xffu, 0xffu, 0xffu, 0x59u,
+        0x83u, 0xecu, 0x04u, 0x51u, 0xe8u, 0xfcu,
         0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x08u, 0x8bu, 0x8du, 0xe4u, 0xffu, 0xffu,
         0xffu, 0x89u, 0x0cu, 0x24u, 0x89u, 0x85u, 0xf0u, 0xffu, 0xffu, 0xffu, 0x89u,
         0x95u, 0xf4u, 0xffu, 0xffu, 0xffu, 0x8du, 0x45u, 0xf0u, 0x50u};
     static const ctool_u8 double_sequence[] = {
-        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xe4u, 0xffu, 0xffu, 0xffu, 0x83u,
-        0xecu, 0x04u, 0x8bu, 0x4cu, 0x24u, 0x04u, 0x89u, 0x0cu, 0x24u, 0xe8u, 0xfcu,
+        0x8bu, 0x44u, 0x24u, 0x04u, 0x89u, 0x85u, 0xe4u, 0xffu, 0xffu, 0xffu, 0x59u,
+        0x83u, 0xecu, 0x04u, 0x51u, 0xe8u, 0xfcu,
         0xffu, 0xffu, 0xffu, 0x83u, 0xc4u, 0x08u, 0x8bu, 0x8du, 0xe4u, 0xffu, 0xffu,
         0xffu, 0x89u, 0x0cu, 0x24u, 0xddu, 0x5du, 0xf0u, 0x8du, 0x45u, 0xf0u, 0x50u};
     static const char *const spill_names[] = {"zero_argument_restart", "many_argument_restart",
@@ -42691,7 +42705,7 @@ static int execute_returns_twice_second_return(ctool_job_t *job, const ctool_elf
 static int validate_returns_twice_execution_object(ctool_job_t *job,
                                                    const ctool_elf32_object_t *object) {
     static const ctool_u32 left_value = 0x11223344u;
-    static const ctool_u32 relative_offsets[] = {45u, 157u};
+    static const ctool_u32 relative_offsets[] = {45u, 132u};
     const ctool_elf32_section_t *text = find_section(object, ".text");
     const ctool_elf32_section_t *rel_text = find_section(object, ".rel.text");
     const ctool_elf32_symbol_t *restart = find_symbol(object, "runtime_restart");
