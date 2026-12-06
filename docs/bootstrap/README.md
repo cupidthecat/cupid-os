@@ -18,6 +18,8 @@ CupidBuild runs the author and stages its manifest on
 both hosts. CupidBuild installs the verified SDK. Python coordinates
 the hosted build and independently compares the fixed-point evidence.
 The Linux and Windows seeds come from the same 144-file source snapshot.
+Both compiler seeds pass the i386 checks for unions by value and
+records passed through variadic calls.
 Cold builds on both hosts matched the kernel and user programs. Ubuntu 24.04
 also reproduced the disk and passed the four-CPU shell and ISO checks.
 A WSL build passed all sixteen size checks with GCC, NASM, Clang and GNU

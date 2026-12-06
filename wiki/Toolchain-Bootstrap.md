@@ -20,8 +20,9 @@ Hosted toolchain rebuilds have reached a fixed point on Linux and Windows.
 A fixed point means two consecutive stages produce identical checked objects
 and tools. Both installed CupidC seeds omit unused internal inline
 functions, which cuts the three example programs' i386 code by 74 percent.
-The seeds come from the same 144-file source snapshot. Cold builds on
-Windows and WSL produced the same disk image and example
+The seeds come from the same 144-file source snapshot and pass the i386
+checks for unions by value and records passed through variadic calls.
+Cold builds on Windows and WSL produced the same disk image and example
 programs. The [bootstrap records](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md)
 track the remaining work on building inside Cupid OS.
 

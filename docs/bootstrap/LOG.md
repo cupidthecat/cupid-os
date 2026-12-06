@@ -1,5 +1,51 @@
 # Bootstrapping log
 
+## 2026-12-05 — Install the qualified CupidC seed pair
+
+The Linux and Windows seeds take CupidC from `6d754d68`. Both
+preparations froze the same 144 source inputs with SHA-256
+`5e0e3adad8f9160e2376023161eb1dfb8fcd72f37578cb16b2418260eb1cda25`.
+The six-tool release record has SHA-256
+`561302b41cc1584c6960c06a515e74420ba6c793452e02282908dcf8a03c43f0`.
+
+Linux passed 146 behavior checks and reproduced all 156 prepared files.
+Windows passed 121 checks and reproduced all 186 prepared files. The
+last two stages match across 52 Linux and 62 Windows artifact pairs.
+Each rebuilt compiler passed the i386 checks for unions by value and
+records passed through a variadic call. The qualification report hashes
+are `39e403ed9606d3126f63ddb9ea33ae5ac939d9f4ee6b8e07a4d2d47175af1e36`
+for Linux and `2b26a9937b61d513b16dd9f55416d2d5476dae3474e8f4f3dfc0ce8782f1c1a9`
+for Windows.
+
+Cold release builds with the replacement seeds passed all 16 artifact
+checks on both hosts. The 433 pass-one objects, the linked kernel and
+the three user executables matched byte for byte. The release image has
+SHA-256 `20194dc4f4fde86430a348610f9f81cfae47e9c5daf0973ff62245da6867b45f`.
+Four-CPU guests ran the shell `ls` and the rebuilt `hello` ELF on both
+hosts. Both replacement seeds also reproduced the five objects changed
+by the current const update. The combined checkout passed all 16 exact
+artifact checks. Its source disk matched all 1,457 checkout files, the
+ISO and Freedoom, then ran the editable demo in a four-CPU guest. The
+disk has SHA-256
+`ca63a7fb7a5af02571cebc45f75c209caa6781ca3465cd03ee56af15e565b778`.
+
+The authority and named-source checks ran 25 tests on each host. The
+Windows run recorded one platform skip. The WSL run used native Git to
+read the linked worktree's commits after the Windows Git shim rejected
+its translated path.
+
+Cold SDK builds on Windows and WSL each matched all 85 stage pairs.
+Their 22 published artifacts and manifest matched byte for byte. The
+checked verifier covered 126 SDK files and 141 bootstrap sources. The
+manifest has SHA-256
+`3a61c43b906c80ddf807e6bdeccd91fc10fdea976311692e4b769a6bd6821a42`.
+
+The first trials ran SDK and release Make in the same checkout. The
+Doom profile scan rejected the changed directory while the SDK created
+its workspace. A separate check reproduced the failure by changing only
+the SDK scratch directory. The successful cold builds used separate
+checkouts.
+
 ## 2026-12-05 — Reject writes to const numeric objects
 
 The shell compiler accepted plain writes to some const scalars and
