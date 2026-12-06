@@ -95,6 +95,9 @@ The same demo calls a const callback slot and writes through a const
 pointer to writable data. JIT and AOT reject reassignment of const
 pointers, including pointer members of const records.
 [Const pointer qualifiers](../adr/0539-keep-const-qualifiers-on-shell-pointers.md)
+The demo reads through a callback that returns `const int *`. Direct
+calls, callbacks and methods retain const qualifiers on their results.
+[Pointer result qualifiers](../adr/0540-keep-const-qualifiers-on-shell-call-results.md)
 Integer constant expressions keep both words through array bounds,
 enumerators, static initializers and switch labels. The guest corpus
 also runs the nested switch and loop demo.

@@ -605,6 +605,84 @@ class Integers1Cases:
             runtime = self._run_i386(root, int(result.stdout.strip()))
             self.assertEqual(runtime.returncode, 0, runtime.stdout + runtime.stderr)
 
+    def test_const_pointer_results_reject_stores_through_calls(self):
+        declarations = """
+            typedef const int *(*Reader)(void);
+            int value;
+            const int *read(void) { return &value; }
+            struct Readers { const int *(*raw)(void); Reader typed; };
+            class Box {
+                int value;
+                const int *Read() { return &self->value; }
+            };
+        """
+        cases = (
+            "*read() = 3;",
+            "Reader callback = read; *callback() += 3;",
+            "const int *(*raw)(void) = read; *raw() = 3;",
+            "struct Readers callbacks; callbacks.raw = read; *callbacks.raw() = 3;",
+            "struct Readers callbacks; callbacks.typed = read; *callbacks.typed() = 3;",
+            "const int *(*row[1])(void) = {read}; *row[0]() = 3;",
+            "Box box; *box.Read() = 3;",
+        )
+        for body in cases:
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = declarations + "int main() { " + body + " return 0; }"
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("assignment requires a modifiable integer lvalue", result.stderr)
+
+    def test_pointer_result_signatures_keep_pointee_const(self):
+        cases = (
+            ("const int *read(void); int *read(void) { return 0; }",
+             "function declaration does not match prior declaration"),
+            ("int value; const int *read(void) { return &value; } int *(*bad)(void) = read;",
+             "function-pointer initializer result does not match declaration"),
+            ("const int value = 0; int *read(void) { return &value; }",
+             "return discards const qualification from pointer target"),
+            ("int use(const int *(*read)(void)) { *read() = 2; return 0; }",
+             "assignment requires a modifiable integer lvalue"),
+        )
+        for declarations, diagnostic in cases:
+            for aot in (False, True):
+                with self.subTest(declarations=declarations, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = declarations + "int main() { return 0; }"
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(diagnostic, result.stderr)
+
+    def test_const_pointer_results_allow_reads_and_mutable_results_allow_stores(self):
+        source = """
+            typedef const int *(*Reader)(void);
+            int value;
+            int *write(void) { return &value; }
+            const int *read(void) { return write(); }
+            int inspect(const int *(*callback)(void)) { return callback()[0]; }
+            struct Readers { Reader callback; };
+            struct Record { int value; };
+            class Box {
+                struct Record record;
+                const int *Read() { return &self->record.value; }
+                int *Write() { return &self->record.value; }
+                const struct Record *View() { return &self->record; }
+            };
+            int main() {
+                struct Readers readers; readers.callback = read;
+                const int *(*row[1])(void) = {read};
+                Box box;
+                *write() = 4;
+                *box.Write() = 5;
+                if (inspect(read) != 4 || readers.callback()[0] != 4 || row[0]()[0] != 4)
+                    return 1;
+                return box.Read()[0] != 5 || box.View()->value != 5;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_const_record_does_not_qualify_a_separate_pointer_target(self):
         source = """
             typedef int (*Callback)(int);

@@ -1586,6 +1586,7 @@ static void cc_add_typedef_alias(cc_state_t *cc, const char *name, cc_type_t typ
     cc->typedef_function_pointer_signature_valid[cc->typedef_count] = 0;
     cc->typedef_function_pointer_return_types[cc->typedef_count] = TYPE_VOID;
     cc->typedef_function_pointer_return_struct_indices[cc->typedef_count] = -1;
+    cc->typedef_function_pointer_return_const_qualifiers[cc->typedef_count] = 0;
     cc->typedef_function_pointer_param_counts[cc->typedef_count] = 0;
     memset(cc->typedef_function_pointer_param_types[cc->typedef_count], 0,
            sizeof(cc->typedef_function_pointer_param_types[cc->typedef_count]));
@@ -1603,6 +1604,8 @@ static int cc_copy_function_pointer_typedef_signature(cc_state_t *cc, int typede
         return 0;
     symbol->function_pointer_return_type = cc->typedef_function_pointer_return_types[typedef_index];
     symbol->struct_index = cc->typedef_function_pointer_return_struct_indices[typedef_index];
+    symbol->return_const_qualifiers =
+        cc->typedef_function_pointer_return_const_qualifiers[typedef_index];
     symbol->param_count = cc->typedef_function_pointer_param_counts[typedef_index];
     memcpy(symbol->param_types, cc->typedef_function_pointer_param_types[typedef_index],
            sizeof(symbol->param_types));
@@ -1626,6 +1629,8 @@ static int cc_get_function_pointer_signature(cc_state_t *cc, int signature_handl
         signature->return_type = cc->typedef_function_pointer_return_types[signature_handle];
         signature->return_struct_index =
             cc->typedef_function_pointer_return_struct_indices[signature_handle];
+        signature->return_const_qualifiers =
+            cc->typedef_function_pointer_return_const_qualifiers[signature_handle];
         signature->param_count = cc->typedef_function_pointer_param_counts[signature_handle];
         memcpy(signature->param_types, cc->typedef_function_pointer_param_types[signature_handle],
                sizeof(signature->param_types));
@@ -1650,6 +1655,7 @@ static int cc_copy_function_pointer_signature_handle(cc_state_t *cc, int signatu
         return 0;
     symbol->function_pointer_return_type = signature.return_type;
     symbol->struct_index = signature.return_struct_index;
+    symbol->return_const_qualifiers = signature.return_const_qualifiers;
     symbol->param_count = signature.param_count;
     memcpy(symbol->param_types, signature.param_types, sizeof(symbol->param_types));
     memcpy(symbol->param_struct_indices, signature.param_struct_indices,
@@ -1721,6 +1727,7 @@ static int cc_function_pointer_signature_handles_compare_depth(
      * and this also gives future recursive typedef graphs a finite comparison. */
     cc_cache_function_pointer_signature_result(context, left_handle, right_handle, 1);
     if (left.return_type != right.return_type ||
+        left.return_const_qualifiers != right.return_const_qualifiers ||
         (left.return_type == TYPE_STRUCT_PTR &&
          left.return_struct_index != right.return_struct_index))
         goto mismatch;
@@ -1966,6 +1973,10 @@ static int cc_is_object_pointer_type(cc_type_t type) {
            type == TYPE_SHORT_PTR || type == TYPE_USHORT_PTR || type == TYPE_CHAR_PTR ||
            type == TYPE_STRUCT_PTR || type == TYPE_FLOAT_PTR || type == TYPE_DOUBLE_PTR ||
            cc_is_wide_pointer_type(type);
+}
+
+static uint32_t cc_pointer_result_qualifiers(cc_type_t type, uint32_t qualifiers) {
+    return cc_is_object_pointer_type(type) ? qualifiers & ~CC_CONST_OBJECT : 0;
 }
 
 static cc_type_t cc_pointed_object_type(cc_type_t type) {
@@ -3965,6 +3976,7 @@ static int cc_program_symbol_snapshot_count;
 void cc_sym_init(cc_state_t *cc) {
     cc->sym_count = 0;
     cc->current_return_type = TYPE_INT;
+    cc->current_return_const_qualifiers = 0;
 }
 
 cc_symbol_t *cc_sym_find(cc_state_t *cc, const char *name) {
@@ -4024,6 +4036,11 @@ static int cc_validate_kernel_binding_signature(cc_state_t *cc,
     if (!cc_kernel_binding_record_identity_is_valid(cc, signature->return_type,
                                                     signature->return_struct_index)) {
         cc_error(cc, "kernel binding result record identity is invalid");
+        return 0;
+    }
+    if (signature->return_const_qualifiers !=
+        cc_pointer_result_qualifiers(signature->return_type, signature->return_const_qualifiers)) {
+        cc_error(cc, "kernel binding result qualifiers are invalid");
         return 0;
     }
     if (signature->param_count < 0 || signature->param_count > CC_MAX_PARAMS) {
@@ -4112,6 +4129,7 @@ int cc_register_kernel_binding(cc_state_t *cc, const char *name, uint32_t addres
         return 0;
     symbol->address = address;
     symbol->struct_index = signature->return_struct_index;
+    symbol->return_const_qualifiers = signature->return_const_qualifiers;
     symbol->param_count = signature->param_count;
     memcpy(symbol->param_types, signature->param_types, sizeof(symbol->param_types));
     memcpy(symbol->param_struct_indices, signature->param_struct_indices,
@@ -5300,7 +5318,7 @@ static int cc_emit_retained_postfix_call(cc_state_t *cc, int signature_handle) {
         return_type == TYPE_DOUBLE2)
         cc_last_xmm = 0;
     cc_seed_pointer_subscript_metadata(cc, return_type, return_struct_index);
-    cc_last_expr_const_qualifiers = 0;
+    cc_last_expr_const_qualifiers = callee.return_const_qualifiers;
     cc_last_expr_direct_lvalue_sym = NULL;
     cc_last_expr_indirect_lvalue = 0;
     cc_clear_expr_callable_provenance();
@@ -5505,7 +5523,8 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
             }
         }
         cc_seed_pointer_subscript_metadata(cc, cc_last_expr_type, call_ret_struct_index);
-        cc_last_expr_const_qualifiers = 0;
+        cc_last_expr_const_qualifiers =
+            cc_is_object_pointer_type(cc_last_expr_type) && sym ? sym->return_const_qualifiers : 0;
         cc_last_expr_direct_lvalue_sym = NULL;
         cc_clear_expr_callable_provenance();
         cc_last_expr_indirect_lvalue = 0;
@@ -6482,7 +6501,8 @@ static void cc_parse_primary(cc_state_t *cc) {
                         cc_last_xmm = 0;
                     }
                     cc_seed_pointer_subscript_metadata(cc, mret, mret_si);
-                    cc_last_expr_const_qualifiers = 0;
+                    cc_last_expr_const_qualifiers =
+                        cc_is_object_pointer_type(mret) && msym2 ? msym2->return_const_qualifiers : 0;
                     cc_last_expr_direct_lvalue_sym = NULL;
                     cc_last_expr_indirect_lvalue = 0;
                     cc_clear_expr_callable_provenance();
@@ -10017,6 +10037,15 @@ static void cc_parse_return(cc_state_t *cc) {
     }
     if (cc_lex_peek_type(cc) != CC_TOK_SEMICOLON) {
         cc_parse_expression(cc, 1);
+        if (cc_is_object_pointer_type(cc->current_return_type) &&
+            cc_is_object_pointer_type(cc_last_expr_type)) {
+            uint32_t discarded = cc_last_expr_const_qualifiers &
+                                 ~cc->current_return_const_qualifiers;
+            if (discarded & (CC_CONST_OBJECT << 1)) {
+                cc_error(cc, "return discards const qualification from pointer target");
+                return;
+            }
+        }
         if ((cc->current_return_type == TYPE_FLOAT4 || cc->current_return_type == TYPE_DOUBLE2 ||
              cc_last_expr_type == TYPE_FLOAT4 || cc_last_expr_type == TYPE_DOUBLE2) &&
             cc_last_expr_type != cc->current_return_type) {
@@ -10299,6 +10328,7 @@ static int cc_parse_function_pointer_parameter_type(cc_state_t *cc, cc_type_t *o
     cc_type_t parameter_type = cc_parse_type(cc);
     int parameter_struct_index = cc_last_type_struct_index;
     int typedef_array_count = cc_last_type_array_count;
+    uint32_t parameter_const_qualifiers = cc_last_type_const_qualifiers;
     int function_pointer_signature_handle =
         cc_last_type_function_pointer_signature_handle(cc, parameter_type);
     if (cc->error)
@@ -10349,6 +10379,8 @@ static int cc_parse_function_pointer_parameter_type(cc_state_t *cc, cc_type_t *o
             nested_signature.return_type = parameter_type;
             nested_signature.return_struct_index =
                 parameter_type == TYPE_STRUCT_PTR ? parameter_struct_index : -1;
+            nested_signature.return_const_qualifiers =
+                cc_pointer_result_qualifiers(parameter_type, parameter_const_qualifiers);
             memset(nested_signature.param_struct_indices, -1,
                    sizeof(nested_signature.param_struct_indices));
             if (!cc_parse_function_pointer_signature_depth(
@@ -10483,6 +10515,7 @@ typedef struct {
 static int
 cc_parse_named_function_pointer_declarator(cc_state_t *cc, cc_type_t return_type,
                                            int return_struct_index, int return_array_count,
+                                           uint32_t return_const_qualifiers,
                                            cc_named_function_pointer_declarator_t *declarator) {
     if (!declarator)
         return 0;
@@ -10490,6 +10523,8 @@ cc_parse_named_function_pointer_declarator(cc_state_t *cc, cc_type_t return_type
     declarator->signature.return_type = return_type;
     declarator->signature.return_struct_index =
         return_type == TYPE_STRUCT_PTR ? return_struct_index : -1;
+    declarator->signature.return_const_qualifiers =
+        cc_pointer_result_qualifiers(return_type, return_const_qualifiers);
     memset(declarator->signature.param_struct_indices, -1,
            sizeof(declarator->signature.param_struct_indices));
 
@@ -10551,6 +10586,7 @@ static void cc_apply_named_function_pointer_declarator(
     symbol->const_qualifiers = declarator->const_qualifiers;
     symbol->function_pointer_return_type = declarator->signature.return_type;
     symbol->struct_index = declarator->signature.return_struct_index;
+    symbol->return_const_qualifiers = declarator->signature.return_const_qualifiers;
     symbol->param_count = declarator->signature.param_count;
     memcpy(symbol->param_types, declarator->signature.param_types, sizeof(symbol->param_types));
     memcpy(symbol->param_struct_indices, declarator->signature.param_struct_indices,
@@ -10565,6 +10601,7 @@ static int cc_raw_function_pointer_signatures_equal(cc_state_t *cc,
     int parameter_index;
     if (left->return_type != right->return_type ||
         left->return_struct_index != right->return_struct_index ||
+        left->return_const_qualifiers != right->return_const_qualifiers ||
         left->param_count != right->param_count ||
         left->has_param_types != right->has_param_types || left->is_variadic != right->is_variadic)
         return 0;
@@ -10625,7 +10662,8 @@ static int cc_parse_raw_function_pointer_field(cc_state_t *cc, cc_type_t return_
     if (!field_name || !signature_handle)
         return 0;
     if (!cc_parse_named_function_pointer_declarator(cc, return_type, return_struct_index,
-                                                    return_array_count, &declarator))
+                                                    return_array_count, *field_qualifiers,
+                                                    &declarator))
         return 0;
     if (declarator.array_count != 0) {
         cc_error(cc, "raw function-pointer arrays are not supported; use a callback typedef");
@@ -10660,7 +10698,8 @@ static int cc_parse_named_free_function_parameter(cc_state_t *cc, cc_type_t base
     if (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
         cc_named_function_pointer_declarator_t declarator;
         if (!cc_parse_named_function_pointer_declarator(cc, base_type, struct_index,
-                                                        typedef_array_count, &declarator))
+                                                        typedef_array_count, const_qualifiers,
+                                                        &declarator))
             return 0;
         if (declarator.array_count != 0) {
             cc_error(cc, "raw function-pointer array parameters are not supported");
@@ -10709,6 +10748,7 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
         int has_parameter_types;
         int is_variadic;
         int alias_index;
+        uint32_t return_const_qualifiers = cc_pointer_result_qualifiers(declared_type, qualifiers);
         cc_token_t alias_tok;
 
         cc_next(cc);
@@ -10740,6 +10780,7 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
         cc->typedef_function_pointer_return_types[alias_index] = declared_type;
         cc->typedef_function_pointer_return_struct_indices[alias_index] =
             declared_type == TYPE_STRUCT_PTR ? struct_index : -1;
+        cc->typedef_function_pointer_return_const_qualifiers[alias_index] = return_const_qualifiers;
         cc->typedef_function_pointer_param_counts[alias_index] = parameter_count;
         memcpy(cc->typedef_function_pointer_param_types[alias_index], parameter_types,
                sizeof(parameter_types));
@@ -10891,6 +10932,7 @@ static int cc_function_pointer_signatures_match(cc_state_t *cc, const cc_symbol_
     left_result = cc_function_pointer_designator_result_type(left);
     right_result = cc_function_pointer_designator_result_type(right);
     if (left_result != right_result ||
+        left->return_const_qualifiers != right->return_const_qualifiers ||
         (left_result == TYPE_STRUCT_PTR && left->struct_index != right->struct_index))
         return 0;
     if (!left->has_param_types || !right->has_param_types)
@@ -10923,6 +10965,7 @@ typedef struct {
     cc_signature_rollback_kind_t kind;
     cc_type_t prior_type;
     int prior_struct_index;
+    uint32_t prior_return_const_qualifiers;
 } cc_signature_rollback_entry_t;
 
 static cc_state_t *cc_signature_journal_owner;
@@ -10938,6 +10981,7 @@ static void cc_restore_signature_journal_entry(cc_state_t *cc,
         memset(target->param_struct_indices, -1, sizeof(target->param_struct_indices));
         target->type = entry->prior_type;
         target->struct_index = entry->prior_struct_index;
+        target->return_const_qualifiers = entry->prior_return_const_qualifiers;
         target->has_param_types = 0;
         target->function_signature_is_provisional = 0;
         target->is_variadic = 0;
@@ -10982,6 +11026,8 @@ static int cc_journal_function_signature(cc_state_t *cc, cc_symbol_t *target,
     cc_signature_journal[cc_signature_journal_count].kind = kind;
     cc_signature_journal[cc_signature_journal_count].prior_type = target->type;
     cc_signature_journal[cc_signature_journal_count].prior_struct_index = target->struct_index;
+    cc_signature_journal[cc_signature_journal_count].prior_return_const_qualifiers =
+        target->return_const_qualifiers;
     cc_signature_journal_count++;
     return 1;
 }
@@ -11004,6 +11050,7 @@ static void cc_seed_provisional_function_signature(cc_symbol_t *target,
                                                    const cc_symbol_t *pointer) {
     target->type = pointer->function_pointer_return_type;
     target->struct_index = pointer->struct_index;
+    target->return_const_qualifiers = pointer->return_const_qualifiers;
     target->param_count = pointer->param_count;
     memcpy(target->param_types, pointer->param_types, sizeof(target->param_types));
     memcpy(target->param_struct_indices, pointer->param_struct_indices,
@@ -11031,6 +11078,7 @@ static int cc_check_function_pointer_value_compatibility(cc_state_t *cc, const c
 
     target_result_type = cc_function_pointer_designator_result_type(target);
     if (pointer->function_pointer_return_type != target_result_type ||
+        pointer->return_const_qualifiers != target->return_const_qualifiers ||
         (target_result_type == TYPE_STRUCT_PTR && pointer->struct_index != target->struct_index)) {
         cc_error(cc, result_diagnostic);
         return 0;
@@ -11653,7 +11701,9 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
         if (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
             cc_named_function_pointer_declarator_t declarator;
             if (!cc_parse_named_function_pointer_declarator(cc, type, cc_last_type_struct_index,
-                                                            cc_last_type_array_count, &declarator))
+                                                            cc_last_type_array_count,
+                                                            cc_last_type_const_qualifiers,
+                                                            &declarator))
                 return;
             (void)cc_parse_data_backed_raw_function_pointer_declaration(cc, &declarator, 1);
             return;
@@ -11676,7 +11726,8 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
             cc_symbol_t *sym;
             if (!cc_parse_named_function_pointer_declarator(
                     cc, type, function_pointer_return_struct_index,
-                    function_pointer_return_array_count, &declarator))
+                    function_pointer_return_array_count, cc_last_type_const_qualifiers,
+                    &declarator))
                 return;
             if (declarator.array_count != 0) {
                 (void)cc_parse_automatic_raw_function_pointer_array_declaration(cc, &declarator);
@@ -12124,6 +12175,9 @@ static void cc_parse_function(cc_state_t *cc) {
     int function_patch_checkpoint = cc->patch_count;
     cc_type_t ret_type = cc_parse_type(cc);
     cc_type_t saved_return_type = cc->current_return_type;
+    uint32_t saved_return_const_qualifiers = cc->current_return_const_qualifiers;
+    uint32_t return_const_qualifiers =
+        cc_pointer_result_qualifiers(ret_type, cc_last_type_const_qualifiers);
     int ret_struct_index = cc_last_type_struct_index;
     int ret_array_count = cc_last_type_array_count;
     int symbol_count_before_registration;
@@ -12171,6 +12225,7 @@ static void cc_parse_function(cc_state_t *cc) {
         func_sym->kind = SYM_FUNC;
         func_sym->type = ret_type;
         func_sym->struct_index = ret_struct_index;
+        func_sym->return_const_qualifiers = return_const_qualifiers;
         func_sym->offset = (int32_t)cc->code_pos;
         func_sym->is_defined = 1;
         func_sym->has_param_types = 1;
@@ -12302,6 +12357,7 @@ static void cc_parse_function(cc_state_t *cc) {
     if (had_prior_signature) {
         int signature_matches =
             prior_function_symbol.type == ret_type &&
+            prior_function_symbol.return_const_qualifiers == return_const_qualifiers &&
             (ret_type != TYPE_STRUCT_PTR || prior_function_symbol.struct_index == ret_struct_index);
         if (signature_matches && prior_function_symbol.has_param_types) {
             signature_matches = func_sym && func_sym->has_param_types &&
@@ -12373,6 +12429,7 @@ static void cc_parse_function(cc_state_t *cc) {
 
     cc_labels_reset(cc);
     cc->current_return_type = ret_type;
+    cc->current_return_const_qualifiers = return_const_qualifiers;
 
     /* Emit function prologue */
     emit_prologue(cc);
@@ -12414,6 +12471,7 @@ static void cc_parse_function(cc_state_t *cc) {
     /* Restore scope */
     cc->sym_count = saved_scope;
     cc->current_return_type = saved_return_type;
+    cc->current_return_const_qualifiers = saved_return_const_qualifiers;
     /* Re-add function symbol (it was part of the saved scope) */
     if (func_sym) {
         cc_symbol_t *new_sym = cc_sym_add(cc, name_tok.text, SYM_FUNC, ret_type);
@@ -12421,6 +12479,7 @@ static void cc_parse_function(cc_state_t *cc) {
             new_sym->offset = func_sym->offset;
             new_sym->address = func_sym->address;
             new_sym->struct_index = func_sym->struct_index;
+            new_sym->return_const_qualifiers = func_sym->return_const_qualifiers;
             new_sym->param_count = func_sym->param_count;
             memcpy(new_sym->param_types, func_sym->param_types, sizeof(new_sym->param_types));
             memcpy(new_sym->param_struct_indices, func_sym->param_struct_indices,
@@ -12456,15 +12515,19 @@ function_failure:
     cc->max_local_offset = 0;
     cc->param_count = 0;
     cc->current_return_type = saved_return_type;
+    cc->current_return_const_qualifiers = saved_return_const_qualifiers;
 }
 
 static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret_type,
+                                  int ret_struct_index, uint32_t return_const_qualifiers,
                                   const char *method_name) {
     uint32_t method_code_checkpoint = cc->code_pos;
     uint32_t method_data_checkpoint = cc->data_pos;
     int method_patch_checkpoint = cc->patch_count;
     int method_symbol_checkpoint = cc->sym_count;
     cc_type_t saved_return_type = cc->current_return_type;
+    uint32_t saved_return_const_qualifiers = cc->current_return_const_qualifiers;
+    return_const_qualifiers = cc_pointer_result_qualifiers(ret_type, return_const_qualifiers);
     int saved_local_offset = cc->local_offset;
     int saved_max_local_offset = cc->max_local_offset;
     int saved_param_count = cc->param_count;
@@ -12491,6 +12554,8 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
     if (func_sym) {
         func_sym->kind = SYM_FUNC;
         func_sym->type = ret_type;
+        func_sym->struct_index = ret_struct_index;
+        func_sym->return_const_qualifiers = return_const_qualifiers;
         func_sym->offset = (int32_t)cc->code_pos;
         func_sym->is_defined = 1;
         func_sym->has_param_types = 1;
@@ -12632,6 +12697,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
     signature_transaction_active = 1;
 
     cc->current_return_type = ret_type;
+    cc->current_return_const_qualifiers = return_const_qualifiers;
     emit_prologue(cc);
     {
         uint32_t sub_esp_pos = cc->code_pos;
@@ -12663,12 +12729,15 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
 
     cc->sym_count = saved_scope;
     cc->current_return_type = saved_return_type;
+    cc->current_return_const_qualifiers = saved_return_const_qualifiers;
 
     if (func_sym) {
         cc_symbol_t *new_sym = cc_sym_add(cc, full_name, SYM_FUNC, ret_type);
         if (new_sym) {
             new_sym->offset = func_sym->offset;
             new_sym->address = func_sym->address;
+            new_sym->struct_index = func_sym->struct_index;
+            new_sym->return_const_qualifiers = func_sym->return_const_qualifiers;
             new_sym->param_count = func_sym->param_count;
             memcpy(new_sym->param_types, func_sym->param_types, sizeof(new_sym->param_types));
             memcpy(new_sym->param_struct_indices, func_sym->param_struct_indices,
@@ -12698,6 +12767,7 @@ method_failure:
     cc->control_depth = saved_control_depth;
     cc->statement_depth = saved_statement_depth;
     cc->current_return_type = saved_return_type;
+    cc->current_return_const_qualifiers = saved_return_const_qualifiers;
 }
 
 static void cc_apply_function_patch(cc_state_t *cc, const cc_patch_t *patch, uint32_t target) {
@@ -12732,6 +12802,7 @@ void cc_parse_program(cc_state_t *cc) {
     int program_max_local_offset_checkpoint = cc->max_local_offset;
     int program_param_count_checkpoint = cc->param_count;
     cc_type_t program_return_type_checkpoint = cc->current_return_type;
+    uint32_t program_return_const_checkpoint = cc->current_return_const_qualifiers;
     int program_scope_start_checkpoint = cc->scope_start;
     int program_in_top_level_checkpoint = cc->in_top_level;
     int program_main_called_checkpoint = cc->main_called_top_level;
@@ -12892,12 +12963,15 @@ void cc_parse_program(cc_state_t *cc) {
                     if (!member_is_raw_callback && after_member.type == CC_TOK_LPAREN) {
                         cc_type_t mret = cc_parse_type(cc);
                         int mret_array_count = cc_last_type_array_count;
+                        int mret_struct_index = cc_last_type_struct_index;
+                        uint32_t mret_const_qualifiers = cc_last_type_const_qualifiers;
                         cc_token_t mname = cc_next(cc);
                         if (mname.type != CC_TOK_IDENT) {
                             cc_error(cc, "expected method name");
                             break;
                         }
-                        cc_parse_class_method(cc, sidx, mret, mname.text);
+                        cc_parse_class_method(cc, sidx, mret, mret_struct_index,
+                                              mret_const_qualifiers, mname.text);
                         if (cc->error)
                             break;
                         if (mret_array_count > 0)
@@ -13239,7 +13313,8 @@ void cc_parse_program(cc_state_t *cc) {
                 cc_skip_attributes(cc);
                 if (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
                     if (!cc_parse_named_function_pointer_declarator(
-                            cc, gtype, gtype_si, gtype_array_count, &raw_function_pointer))
+                            cc, gtype, gtype_si, gtype_array_count, gtype_const_qualifiers,
+                            &raw_function_pointer))
                         break;
                     if (raw_function_pointer.array_count != 0) {
                         if (!cc_parse_data_backed_raw_function_pointer_declaration(
@@ -13601,6 +13676,7 @@ void cc_parse_program(cc_state_t *cc) {
         cc->max_local_offset = program_max_local_offset_checkpoint;
         cc->param_count = program_param_count_checkpoint;
         cc->current_return_type = program_return_type_checkpoint;
+        cc->current_return_const_qualifiers = program_return_const_checkpoint;
         cc->scope_start = program_scope_start_checkpoint;
         cc->in_top_level = program_in_top_level_checkpoint;
         cc->main_called_top_level = program_main_called_checkpoint;
@@ -13910,6 +13986,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
         cc_skip_attributes(cc);
         if (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
             if (!cc_parse_named_function_pointer_declarator(cc, gtype, gtype_si, gtype_array_count,
+                                                            gtype_const_qualifiers,
                                                             &raw_function_pointer))
                 return;
             if (raw_function_pointer.array_count != 0) {

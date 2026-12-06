@@ -1,5 +1,52 @@
 # Bootstrapping log
 
+## 2026-12-06 — Keep const qualifiers on shell call results
+
+Direct calls, callbacks and methods now carry the const qualifiers of
+the returned pointer's target. Declarations and callback assignments
+check the result type. A return to a mutable pointer rejects an
+implicit conversion from an immediately const target.
+
+The old parser accepted all 11 forbidden cases in both shell modes.
+Windows and WSL each passed 461 private compiler tests. GCC i386
+rejected the ten C11 cases and ran the positive call and store fixture.
+The finished function symbol needed to carry the same metadata as the
+symbol used while parsing its body.
+
+The strict four-CPU guest rejected a store through `*read()` in both
+`cc` and `ccc`, then ran the wide-type demo. The raw kernel shrank by
+16,480 bytes. Its symbol map locates most of the savings in
+`cc_register_kernel_bindings`.
+
+The cold WSL archive held Freedoom's Git LFS pointers. Packaging resumed
+after both assets were copied from the checkout and matched their LFS
+digests.
+
+Windows and WSL matched all 433 pass-one objects, the symbol object
+and the linked outputs. Both passed all 16 exact size checks and the
+build audit. The guest corpus compiled 107 embedded programs, the
+Notepad fragment and 24 Browser fragments. It passed 11 JIT demos, six
+saved ELF demos and the file move check.
+
+The Windows Make default staged the ISO alone. With the same pinned
+Freedoom WAD and ISO, the two 200 MiB images matched byte for byte.
+Their SHA-256 is
+`871394bd35039642350d0535d29a2824ff3786ab9b119a88cf1347d913f26531`.
+
+The 384 MiB work disk matched all 1,457 checkout files and
+ran the demo from `/home/project` on four CPUs. Its SHA-256 is
+`cda163aa9b0c243ca714b33d4ee5d3d9fa3391c0e2f614980d3f6e92cd08b333`.
+
+## 2026-12-06 — Measure indirect wrapper setup in the user programs
+
+Nineteen syscall wrappers use 951 bytes across `hello`, `ls` and `cat`.
+They forward their cdecl arguments unchanged. A checked CupidASM and
+CupidLD fixture passed the same argument order, stack alignment and
+return values with 8- and 11-byte indirect sibling jumps. It also
+reread the table after its target changed. Those encodings account for
+790 bytes of potential savings across the three objects. The compiler
+size gate remains open.
+
 ## 2026-12-06 — Keep const qualifiers on shell pointers
 
 A shell pointer now records which level each `const` qualifies. A const

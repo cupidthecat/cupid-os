@@ -369,6 +369,10 @@ also apply through typedefs.
 Const callback pointers can be called, and pointer arithmetic keeps the
 qualifier of the data the pointer addresses.
 
+If `read()` returns `const int *`, `read()[0]` can read the integer and
+`*read() = 7` fails. Direct calls, callbacks and methods follow the same
+rule. A pointer to mutable data can be returned as a pointer to const.
+
 The private JIT and AOT compiler keeps scalar `float` and `double` values in
 XMM registers. Unary signs preserve the floating width, and unary minus
 changes only the IEEE sign bit. The six equality and relational operators

@@ -13,8 +13,8 @@ const callback. Array decay carries the element qualifiers, and pointer
 arithmetic, casts, and conditional expressions carry the qualifiers
 for the resulting referent.
 
-The shell still needs to check for dropped qualifiers in implicit
-pointer conversions and carry pointee qualifiers through function
-results. Additional pointer depths share a generic pointer type.
+The shell still needs to check implicit pointer conversions outside
+returns. Additional pointer depths share a generic pointer type.
 
 [Implementation and test evidence](../bootstrap/LOG.md)
+[Pointer result qualifiers](0540-keep-const-qualifiers-on-shell-call-results.md)

@@ -233,6 +233,7 @@ typedef enum {
 typedef struct {
   cc_type_t return_type;
   int return_struct_index;
+  uint32_t return_const_qualifiers;
   int param_count;
   uint8_t param_types[CC_MAX_PARAMS];
   int8_t param_struct_indices[CC_MAX_PARAMS];
@@ -268,6 +269,7 @@ typedef struct {
   int is_defined;   /* has function body been emitted? */
   int is_array;     /* stack-allocated array? */
   uint32_t const_qualifiers; /* low bit qualifies the object or array element */
+  uint32_t return_const_qualifiers; /* pointed-to qualifiers of a callable result */
   cc_type_t function_pointer_return_type; /* declared result for named indirect calls */
   /* Retained callback signature for function-pointer arrays, or -1. */
   int function_pointer_signature_handle;
@@ -371,6 +373,7 @@ typedef struct {
   int scope_start;      /* symbol index at function start */
   int param_count;      /* params in current function */
   cc_type_t current_return_type; /* value type expected by return */
+  uint32_t current_return_const_qualifiers;
 
   /* Forward reference patches */
   cc_patch_t patches[CC_MAX_PATCHES];
@@ -412,6 +415,7 @@ typedef struct {
   int typedef_function_pointer_signature_valid[CC_MAX_TYPEDEFS];
   cc_type_t typedef_function_pointer_return_types[CC_MAX_TYPEDEFS];
   int typedef_function_pointer_return_struct_indices[CC_MAX_TYPEDEFS];
+  uint32_t typedef_function_pointer_return_const_qualifiers[CC_MAX_TYPEDEFS];
   int typedef_function_pointer_param_counts[CC_MAX_TYPEDEFS];
   uint8_t
       typedef_function_pointer_param_types[CC_MAX_TYPEDEFS][CC_MAX_PARAMS];
