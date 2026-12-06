@@ -11,7 +11,8 @@ a const result is allowed. The rule applies to the immediate target.
 Deeper pointer conversions still need complete pointer type information.
 
 Both shell modes diagnose an assignment through `*read()` when `read`
-returns `const int *`. Reading via `read()[0]` works. A subscript after a
-call still needs a statement path that can use it as a store destination.
+returns `const int *`. Reading via `read()[0]` works. The indexed store
+uses the same qualifier check.
+[Indexed call result stores](0544-store-through-indexed-shell-call-results.md)
 
 [Implementation and test evidence](../bootstrap/LOG.md)

@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-06 — Store through indexed shell call results
+
+The shell parser stopped at `[` after a named call in a statement. It now
+uses the returned scalar pointer to compute the indexed address once.
+The existing indirect store handles plain and compound assignment and
+checks the target's const qualifier.
+[Indexed call result stores](../adr/0544-store-through-indexed-shell-call-results.md)
+
+The first fixture reproduced the error in both JIT and saved ELF modes.
+Windows and WSL each passed 436 private compiler tests after the fix.
+The new cases cover call and index evaluation, scalar widths, typed
+callbacks and diagnostics for const targets and invalid indices.
+
+Both hosts passed all 16 size checks and produced the same 64 MiB image.
+The 433 kernel objects matched across hosts. Only the shell parser
+object changed from the retained release. The raw kernel is 9,406,992
+bytes. A four-CPU guest rejected the const store through both `cc` and
+`ccc`. Its JIT and saved ELF runs both reported values of -4 and 12
+with two calls.
+
 ## 2026-12-06 — Stage files on an existing disk with CupidBuild
 
 `cupidbuild image --existing-image` takes the disk size from the retained

@@ -633,6 +633,76 @@ class Integers1Cases:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("assignment requires a modifiable integer lvalue", result.stderr)
 
+    def test_indexed_call_result_assignments_evaluate_the_destination_once(self):
+        source = """
+            I16 values[3];
+            int calls;
+            I16 *pick(void) { calls += 1; return values + 1; }
+            int main() {
+                int index = 0;
+                values[0] = 71;
+                values[2] = 9;
+                pick()[index++] = -4;
+                pick()[index++] += 3;
+                if (calls != 2 || index != 2) return 1;
+                if (values[0] != 71 || values[1] != -4 || values[2] != 12) return 2;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_indexed_call_result_assignments_respect_the_returned_scalar_type(self):
+        source = """
+            typedef U64 *(*WideWriter)(void);
+            char bytes[2];
+            U64 counts[2];
+            double samples[2];
+            char *pick_bytes(void) { return bytes; }
+            U64 *pick_counts(void) { return counts; }
+            double *pick_samples(void) { return samples; }
+            int main() {
+                WideWriter writer = pick_counts;
+                pick_bytes()[1] = 211;
+                writer()[1] = 0x100000001ULL;
+                writer()[1] += 5u;
+                pick_samples()[1] = 1.5;
+                pick_samples()[1] *= 2.0;
+                if (bytes[0] != 0 || bytes[1] != 211) return 1;
+                if (counts[0] != 0 || counts[1] != 0x100000006ULL) return 2;
+                if (samples[0] != 0.0 || samples[1] != 3.0) return 3;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_indexed_call_result_assignment_rejects_invalid_destinations_and_indices(self):
+        declarations = """
+            typedef const I16 *(*Reader)(void);
+            I16 values[2];
+            I16 *pick(void) { return values; }
+            const I16 *read(void) { return values; }
+            int count(void) { return 2; }
+        """
+        cases = (
+            ("read()[0] = 7;", "assignment requires a modifiable integer lvalue"),
+            ("Reader reader = read; reader()[0] += 7;", "assignment requires a modifiable integer lvalue"),
+            ("count()[0] = 7;", "indexed call result assignment requires a pointer to a supported scalar"),
+            ("pick()[1.5] = 7;", "call result subscript requires a word-sized integer index"),
+        )
+        for body, diagnostic in cases:
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = declarations + "int main() { " + body + " return 0; }"
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(diagnostic, result.stderr)
+
     def test_pointer_result_signatures_keep_pointee_const(self):
         cases = (
             ("const int *read(void); int *read(void) { return 0; }",

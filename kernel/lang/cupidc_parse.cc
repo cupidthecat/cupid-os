@@ -8203,6 +8203,47 @@ static void cc_emit_scale_eax_by_stride(cc_state_t *cc, int32_t stride) {
     emit32(cc, (uint32_t)stride); /* imul eax, eax, stride */
 }
 
+static void cc_parse_call_result_subscript_assignment(cc_state_t *cc) {
+    cc_type_t pointer_type = cc_last_expr_type;
+    cc_type_t object_type = cc_pointed_object_type(pointer_type);
+    uint32_t qualifiers = cc_last_expr_const_qualifiers >> 1;
+    cc_token_t op;
+
+    if (pointer_type == TYPE_PTR || pointer_type == TYPE_FUNC_PTR ||
+        (!cc_is_integer_scalar_type(object_type) && !cc_is_wide_integer_type(object_type) &&
+         !cc_is_floating_scalar_type(object_type))) {
+        cc_error(cc, "indexed call result assignment requires a pointer to a supported scalar");
+        return;
+    }
+
+    emit_push_eax(cc);
+    cc_parse_expression(cc, 1);
+    if (cc->error)
+        return;
+    if (!cc_is_integer_scalar_type(cc_last_expr_type)) {
+        cc_error(cc, "call result subscript requires a word-sized integer index");
+        return;
+    }
+    cc_expect(cc, CC_TOK_RBRACK);
+    if (cc->error)
+        return;
+    op = cc_next(cc);
+    if (!cc_is_assignment_op(op.type)) {
+        cc_error(cc, "expected assignment operator after call result subscript");
+        return;
+    }
+
+    cc_emit_scale_eax_by_stride(cc, cc_type_size(cc, object_type, -1));
+    emit_pop_ebx(cc);
+    emit8(cc, 0x01);
+    emit8(cc, 0xD8); /* add eax, ebx */
+    emit_push_eax(cc);
+    cc_last_expr_const_qualifiers = qualifiers;
+    (void)cc_finish_indirect_assignment(
+        cc, object_type, op.type, "bitwise or shift compound assignment requires an integer lvalue",
+        -1);
+}
+
 /* EAX starts as the address of a record. Consume a member lvalue chain and
  * leave EAX at the selected scalar or aggregate slot. Array fields require
  * one index, after which traversal may continue through a record element. */
@@ -12139,6 +12180,8 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 /* We already consumed the identifier, so set it back as
                  * current and parse as expression*/
                 cc_parse_ident_expr(cc);
+                if (next.type == CC_TOK_LPAREN && !cc->error && cc_match(cc, CC_TOK_LBRACK))
+                    cc_parse_call_result_subscript_assignment(cc);
                 cc_expect(cc, CC_TOK_SEMICOLON);
             }
             break;
