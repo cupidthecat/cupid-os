@@ -1006,6 +1006,12 @@ class SdkStageBuildTests(unittest.TestCase):
             output = self.root / "source" / f"contract-{stage}"
             output.mkdir(parents=True)
             contracts.append(output)
+        for role in TOOL_PUBLIC_NAMES:
+            tool = f"{role}.elf"
+            path = self.root / "bootstrap/stage-four" / tool
+            if not path.exists():
+                shutil.copyfile(Path(BOOTSTRAP_STAGE) / tool, path)
+        (self.root / "publication").mkdir()
         return contracts
 
     def run_cohort(self, bundle, digest, workers="2"):
@@ -1013,8 +1019,7 @@ class SdkStageBuildTests(unittest.TestCase):
             self.worker, ("build-cohort", self.root, bundle.name, digest, workers), 360,
         )
 
-    def test_build_cohort_runs_both_generations_and_checks_the_last_runtime(self):
-        stage_three, stage_four = self.prepare_cohort()
+    def make_cohort_bundle_with_working_runtime(self):
         runtime = '''
             typedef struct fixture_file FILE;
             extern FILE *fopen(const char *, const char *);
@@ -1027,7 +1032,11 @@ class SdkStageBuildTests(unittest.TestCase):
                 return puts("printf-ok 7\\nputs-ok\\nfputs-ok\\nruntime-ok") < 0;
             }
         '''
-        bundle, digest = self.make_bundle(runtime_source=runtime)
+        return self.make_bundle(runtime_source=runtime)
+
+    def test_build_cohort_runs_both_generations_and_checks_the_last_runtime(self):
+        stage_three, stage_four = self.prepare_cohort()
+        bundle, digest = self.make_cohort_bundle_with_working_runtime()
         result = self.run_cohort(bundle, digest)
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         expected = {"as_elf.o", *(f"{role}-contract.o" for role, _ in CONTRACT_IMAGES),
@@ -1039,6 +1048,15 @@ class SdkStageBuildTests(unittest.TestCase):
         runtime_bytes = (stage_four / "cupidc-runtime-contract.elf").read_bytes()
         self.assertEqual(result.stdout, hashlib.sha256(runtime_bytes).hexdigest() + "\n")
         self.assertEqual((self.root / "runtime-contract.txt").read_bytes(), b"ok -12 0000002A\n")
+        staged = {name: stage_four / name for _, name in CONTRACT_IMAGES}
+        staged.update({
+            name: self.root / "bootstrap/stage-four" / f"{role}.elf"
+            for role, name in TOOL_PUBLIC_NAMES.items()
+        })
+        publication = self.root / "publication"
+        self.assertEqual({file.name for file in publication.iterdir()}, staged.keys())
+        for name, source in staged.items():
+            self.assertEqual((publication / name).read_bytes(), source.read_bytes(), name)
 
     def test_build_cohort_stops_after_a_failed_generation(self):
         stage_three, stage_four = self.prepare_cohort()
@@ -1050,6 +1068,20 @@ class SdkStageBuildTests(unittest.TestCase):
         self.assertTrue((stage_three / "cupidc-runtime-contract.elf").is_file())
         self.assertEqual(list(stage_four.iterdir()), [])
         self.assertFalse((self.root / "runtime-contract.txt").exists())
+        self.assertEqual(list((self.root / "publication").iterdir()), [])
+
+    def test_build_cohort_withholds_the_digest_if_staging_fails(self):
+        self.prepare_cohort()
+        publication = self.root / "publication"
+        existing = publication / "core-contract.elf"
+        existing.write_bytes(b"previous stage")
+        bundle, digest = self.make_cohort_bundle_with_working_runtime()
+        result = self.run_cohort(bundle, digest)
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("staging requires an empty private publication directory", result.stderr)
+        self.assertEqual((self.root / "runtime-contract.txt").read_bytes(), b"ok -12 0000002A\n")
+        self.assertEqual(list(publication.iterdir()), [existing])
+        self.assertEqual(existing.read_bytes(), b"previous stage")
 
     def test_build_cohort_withholds_the_digest_if_the_runtime_check_fails(self):
         stage_three, stage_four = self.prepare_cohort()
@@ -1057,6 +1089,7 @@ class SdkStageBuildTests(unittest.TestCase):
         result = self.run_cohort(bundle, digest)
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("the runtime output differs from the contract", result.stderr)
+        self.assertEqual(list((self.root / "publication").iterdir()), [])
         for stage in (stage_three, stage_four):
             self.assertTrue((stage / "cupidc-runtime-contract.elf").is_file())
 

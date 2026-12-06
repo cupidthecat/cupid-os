@@ -11,12 +11,11 @@ all 384 MiB of its starting work disk from source.
 GNU Make schedules the normal OS and user builds. CupidBuild participates
 in all 457 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.
-CupidBuild bundles the sources, builds both contract generations and checks
-the stage-four i386 runtime. It builds the manifest author and captures
-the staged artifacts, frozen seed, source digests and both generations.
-CupidBuild runs the author and stages its manifest on
-both hosts. CupidBuild installs the verified SDK. Python coordinates
-the hosted build and independently compares the fixed-point evidence.
+CupidBuild bundles the sources. One worker builds both contract generations,
+checks the stage-four i386 runtime and stages the SDK artifacts. CupidBuild
+then builds and runs the manifest author and installs the verified SDK.
+Python coordinates the hosted build and independently compares the
+fixed-point evidence.
 The Linux and Windows seeds come from the same 144-file source snapshot.
 Both compiler seeds pass the i386 checks for unions by value and
 records passed through variadic calls.

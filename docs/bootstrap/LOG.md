@@ -1,5 +1,32 @@
 # Bootstrapping log
 
+## 2026-12-05 — Stage SDK artifacts in the cohort worker
+
+CupidBuild builds both contract generations, runs the stage-four runtime
+check and stages the candidate SDK in one invocation. The worker emits
+the runtime digest after all three steps pass. Python still checks the
+live sources and reviewed seed release before manifest authoring and
+compares the fixed-point evidence before installation.
+
+The previous worker left the staging directory empty and reported a
+successful runtime even when that directory already had an artifact.
+The two regressions reproduced those outcomes. The new worker staged
+all 22 files byte for byte, preserved an existing artifact on a staging
+failure and emitted no digest after generation, runtime or staging
+failure. All eight worker tests passed. The SDK suite passed 100 tests
+on each host. The Windows build-graph regression passed as well.
+
+Cold SDK builds on Windows and WSL agreed on all 85 stage pairs.
+The 22 artifacts match each other and the previous SDK. Both seed
+verifiers accepted the installed packages. The new manifest records
+the changed worker and coordinator with SHA-256
+`a11589740af76eeb6831be84eb9e388f5f2402490a098cb7dd721395bae97f94`.
+
+The source audit passed. The 384 MiB work disk matched all 1,457 source
+files, the boot region, CupidBuild, the ISO and Freedoom. A four-CPU VM
+ran the editable demo. The disk has SHA-256
+`e4a939c09ef5b566944c3a2482168f089001367a4885c866693e00faf372c890`.
+
 ## 2026-12-05 — Reject reassignment of pointer members in const records
 
 Shell CupidC now checks the destination when a store targets a pointer

@@ -348,10 +348,10 @@ class FixedPointGraphCases:
                 '("build", workspace, bundle.relative_to(workspace).as_posix()',
                 r"must build both contract generations through one CupidBuild worker",
             ),
-            "publication staging bypasses the native worker": (
+            "current SDK enters the legacy publication staging": (
                 "contract_publisher",
-                '("stage-publication", workspace)',
-                '("bundle", workspace)',
+                "        if not include_sdk_verifier:\n            publication.mkdir()",
+                "        if include_sdk_verifier:\n            publication.mkdir()",
                 r"must stage publication through CupidBuild before authoring",
             ),
             "current SDK copies a publication artifact through Python": (

@@ -1678,7 +1678,7 @@ static int sdk_build_cohort(const char *root, const char *bundle, const char *di
         }
     }
     return sdk_check_runtime(root, stages[1].contracts, NULL, runtime_digest) &&
-           sdk_print_digest(runtime_digest);
+           sdk_stage_publication(root) && sdk_print_digest(runtime_digest);
 }
 
 static unsigned int sdk_worker_count(const char *argument) {

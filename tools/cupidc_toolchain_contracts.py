@@ -927,6 +927,7 @@ def _build_native_contract_cohort(
     workspace = source_root.parent
     bundle, digest = source_bundle
     outputs = tuple(source_root / f"contract-{stage}" for stage in CONVERGED_GENERATIONS)
+    (workspace / "publication").mkdir()
     for output in outputs:
         output.mkdir()
     ordinary = sum(not plan.exclusive_compile for plan in CONTRACT_PLANS)
@@ -936,11 +937,12 @@ def _build_native_contract_cohort(
     # Keep the tool budgets for each generation and the separate runtime check.
     stage_timeout = 2 * 420 + compile_waves * (ORDINARY_COMPILE_TIMEOUT + 60)
     stage_timeout += exclusive + 60 + link_waves * 420
-    _announce("CupidBuild started both SDK contract generations and the runtime check")
+    _announce("CupidBuild started both SDK contract generations, the runtime check and staging")
     report = _run_clean(
         ToolRunner(source_root), worker,
         ("build-cohort", workspace, bundle.relative_to(workspace).as_posix(), digest, str(workers)),
-        "hosted SDK contract generations through CupidBuild", 2 * stage_timeout + 120,
+        "hosted SDK contract generations and staging through CupidBuild",
+        2 * stage_timeout + 120 + 360,
         capture_stdout=True,
     )
     runtime_digest = report.removesuffix("\n")
@@ -2707,13 +2709,8 @@ def build_contracts(
         _require_behavior_request_live(behavior_request)
 
         publication = workspace / "publication"
-        publication.mkdir()
-        if include_sdk_verifier:
-            _run_clean(
-                ToolRunner(workspace), worker, ("stage-publication", workspace),
-                "CupidBuild for SDK publication staging", 360,
-            )
-        else:
+        if not include_sdk_verifier:
+            publication.mkdir()
             for plan in CONTRACT_PLANS:
                 shutil.copyfile(stage_four_executables[plan.name], publication / plan.artifact)
             shutil.copyfile(

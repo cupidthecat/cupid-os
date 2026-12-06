@@ -487,7 +487,8 @@ class CupidCToolchainContractPlanTests(
                 self.assertEqual(arguments, (
                     "build-cohort", root, "sources.cupsrc", digest, "2",
                 ))
-                self.assertGreater(timeout, 2 * 1800 + 120)
+                self.assertGreater(timeout, 2 * 1800 + 120 + 360)
+                self.assertEqual(list((root / "publication").iterdir()), [])
                 for label in ("stage-three", "stage-four"):
                     output = source_root / f"contract-{label}"
                     (output / "as_elf.o").touch()

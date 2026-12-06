@@ -67897,7 +67897,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "386e97e7f46f293a71f0308badc400a1df5e44f9d055dae7e367eba3cca9fe3e",
+    "active_source_digest": "e9bdea48012b238e38036dfbada43b57afe324d752ce12b865228be80468513f",
     "control_files": [
       {
         "path": "Makefile",
@@ -67958,7 +67958,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "601980460f7b7fc320a25f8d4cd5d601a031c551552663edb523c592174f5699"
+      "sha256": "ef3448578e617510104fc2c2e920678212c8fc7ee2806a97e15e42c1788c64f2"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -97588,7 +97588,7 @@
       "path": "toolchain/hosted/sdk_stage_link.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "22e52cbf8fefc8be11afff6c96e3fe6d7d841c7ff5fb69350cdd4da6c46c5161"
+      "sha256": "a79b3a9170fe0b319644560d6e8998002c66ce4b5046952940bb0ecdd1abb6de"
     },
     {
       "build_owners": [

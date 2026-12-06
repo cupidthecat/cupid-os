@@ -1003,9 +1003,9 @@ tools. The seed pair comes from the same reviewed 144-file source snapshot.
 The audited Make graph has 457 transforms. CupidBuild participates in all
 of them, including installation and verification of the hosted SDK. The
 checked CupidBuild schedules stage two on both hosts. Each later generation
-runs its predecessor's CupidBuild. The i386 SDK worker compiles and links
-the contracts. It captures the staged artifacts, source digests, and both
-generations for the manifest author. CupidBuild runs the author and
+runs its predecessor's CupidBuild. The i386 SDK cohort includes both
+contract generations, the stage-four runtime check and the artifacts
+staged for the manifest author. CupidBuild runs the author and
 stages the manifest on both hosts. The Windows runner is built from the
 same frozen bundle with the checked PE import profile.
 Python checks source and seed inputs and compares the fixed-point evidence.
