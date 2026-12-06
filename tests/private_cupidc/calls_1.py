@@ -6,6 +6,29 @@
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Calls1Cases:
+    def test_large_function_tables_preserve_direct_calls_and_class_methods(self):
+        count = 2200
+        definitions = "\n".join(f"int f{index}() {{ return {index}; }}" for index in range(count))
+        programs = (
+            definitions + f"\nint main() {{ return f0() != 0 || f{count - 1}() != {count - 1}; }}",
+            "class Helpers { int unused;\n" + definitions + "\n};\n" +
+            f"int main() {{ Helpers h; return h.f0() != 0 || h.f{count - 1}() != {count - 1}; }}",
+        )
+        for index, source in enumerate(programs):
+            for aot in (False, True):
+                with self.subTest(program=index, aot=aot):
+                    result = self._compile_and_run(source, aot=aot)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_large_function_table_reports_exhaustion_at_the_real_limit(self):
+        source = "\n".join(f"int f{index}() {{ return {index}; }}" for index in range(4100))
+        source += "\nint main() { return 0; }"
+        for aot in (False, True):
+            with self.subTest(aot=aot), tempfile.TemporaryDirectory() as temporary:
+                result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                self.assertNotEqual(result.returncode, 0, result.stderr)
+                self.assertIn("too many symbols", result.stderr)
+
     def test_four_word_call_keeps_the_popup_menu_argument_order(self):
         result = self._compile_and_run(
             """

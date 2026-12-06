@@ -98,6 +98,8 @@ pointers, including pointer members of const records.
 The demo reads through a callback that returns `const int *`. Direct
 calls, callbacks and methods retain const qualifiers on their results.
 [Pointer result qualifiers](../adr/0540-keep-const-qualifiers-on-shell-call-results.md)
+Both shell modes compile and run a guest fixture with 1,800 functions
+and 400 methods. [Function symbols](../adr/0541-retain-one-symbol-per-shell-function.md)
 Integer constant expressions keep both words through array bounds,
 enumerators, static initializers and switch labels. The guest corpus
 also runs the nested switch and loop demo.

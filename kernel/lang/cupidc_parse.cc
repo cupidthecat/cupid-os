@@ -12468,27 +12468,10 @@ static void cc_parse_function(cc_state_t *cc) {
     emit_mov_eax_imm(cc, 0);
     emit_epilogue(cc);
 
-    /* Restore scope */
+    /* The registered function is already part of the saved scope. */
     cc->sym_count = saved_scope;
     cc->current_return_type = saved_return_type;
     cc->current_return_const_qualifiers = saved_return_const_qualifiers;
-    /* Re-add function symbol (it was part of the saved scope) */
-    if (func_sym) {
-        cc_symbol_t *new_sym = cc_sym_add(cc, name_tok.text, SYM_FUNC, ret_type);
-        if (new_sym) {
-            new_sym->offset = func_sym->offset;
-            new_sym->address = func_sym->address;
-            new_sym->struct_index = func_sym->struct_index;
-            new_sym->return_const_qualifiers = func_sym->return_const_qualifiers;
-            new_sym->param_count = func_sym->param_count;
-            memcpy(new_sym->param_types, func_sym->param_types, sizeof(new_sym->param_types));
-            memcpy(new_sym->param_struct_indices, func_sym->param_struct_indices,
-                   sizeof(new_sym->param_struct_indices));
-            new_sym->has_param_types = func_sym->has_param_types;
-            new_sym->is_variadic = func_sym->is_variadic;
-            new_sym->is_defined = 1;
-        }
-    }
     if (ret_array_count > 0) {
         cc_error(cc, "function return type cannot be an array");
         goto function_failure;
@@ -12730,23 +12713,6 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
     cc->sym_count = saved_scope;
     cc->current_return_type = saved_return_type;
     cc->current_return_const_qualifiers = saved_return_const_qualifiers;
-
-    if (func_sym) {
-        cc_symbol_t *new_sym = cc_sym_add(cc, full_name, SYM_FUNC, ret_type);
-        if (new_sym) {
-            new_sym->offset = func_sym->offset;
-            new_sym->address = func_sym->address;
-            new_sym->struct_index = func_sym->struct_index;
-            new_sym->return_const_qualifiers = func_sym->return_const_qualifiers;
-            new_sym->param_count = func_sym->param_count;
-            memcpy(new_sym->param_types, func_sym->param_types, sizeof(new_sym->param_types));
-            memcpy(new_sym->param_struct_indices, func_sym->param_struct_indices,
-                   sizeof(new_sym->param_struct_indices));
-            new_sym->has_param_types = func_sym->has_param_types;
-            new_sym->is_variadic = func_sym->is_variadic;
-            new_sym->is_defined = 1;
-        }
-    }
     cc_finish_function_signature_transaction(cc, 0);
     return;
 

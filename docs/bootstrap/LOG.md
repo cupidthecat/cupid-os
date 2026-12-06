@@ -1,5 +1,31 @@
 # Bootstrapping log
 
+## 2026-12-06 — Retain one symbol per shell function
+
+Functions and methods already have an enclosing symbol when their
+local scopes close. Reusing that entry removes the duplicate at the end
+of each body. The old parser exhausted its table on the 2,200-function
+and 2,200-method fixtures. The new parser ran both and still rejected
+a source that exceeded the table limit.
+
+Windows and WSL each passed 463 private compiler tests. A four-CPU
+guest compiled 1,800 functions and 400 methods together, ran the JIT
+and saved ELF checks, and diagnosed the limit on the larger fixture.
+An independent comparison of seven WSL runs found byte-identical
+code, data and saved ELF output for 1,500 functions and 300 methods.
+Median JIT time fell from 52.4 to 37.8 ms. AOT fell from 50.5 to 40.8 ms.
+
+The rebuilt parser uses 1,290 fewer code bytes. Both hosts reused the
+432 unchanged pass-one objects, rebuilt the parser and linked both
+kernels. All 16 size checks passed. The two releases matched all
+209,715,200 bytes with the ISO and pinned Freedoom WAD. Their SHA-256 is
+`e8fa35304189af0b2647d69a042c27c25872f88d7cf801843530120e9701bc2a`.
+
+The 384 MiB work disk matched all 1,457 checkout files and booted with
+four CPUs. It ran the editable wide-type demo from `/home/project`.
+Its SHA-256 is
+`fcc01311ddc1f7a192dd301a1bd24ebe32adb8b33371c7a7262573ed4f7c3e0b`.
+
 ## 2026-12-06 — Keep const qualifiers on shell call results
 
 Direct calls, callbacks and methods now carry the const qualifiers of
