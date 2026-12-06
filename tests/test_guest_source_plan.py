@@ -194,35 +194,56 @@ class GuestCupidCorpusTests(unittest.TestCase):
     def test_aot_extension_commands_require_the_saved_demo_result_and_exit(self):
         sources = ("/bin/browser.cc", "/bin/feature16_asm_fpu.cc", "/bin/feature12_float.cc",
                    "/bin/feature13_derived_aot.cc", "/bin/feature14_simd.cc",
-                   "/bin/feature13_double.cc", "/bin/feature24_widetypes.cc")
+                   "/bin/feature13_double.cc", "/bin/feature24_widetypes.cc",
+                   "/bin/feature2_top_level.cc", "/bin/feature3_class.cc",
+                   "/bin/feature7_new_del.cc", "/bin/feature8_reg_noreg.cc")
         setup = cupid_corpus.aot_extension_commands(sources)
         self.assertEqual(setup[1::4], ["exec /tmp/p002.elf", "exec /tmp/p003.elf",
                                       "exec /tmp/p005.elf", "exec /tmp/p004.elf",
-                                      "exec /tmp/p001.elf", "exec /tmp/p006.elf"])
+                                      "exec /tmp/p001.elf", "exec /tmp/p006.elf",
+                                      "exec /tmp/p007.elf", "exec /tmp/p008.elf",
+                                      "exec /tmp/p009.elf", "exec /tmp/p010.elf"])
         with self.assertRaisesRegex(ValueError, "feature12_float.cc"):
             cupid_corpus.aot_extension_commands(tuple(source for source in sources if source != "/bin/feature12_float.cc"))
-        double_result = re.compile(setup[7], re.M | re.S)
+        patterns = {command.removeprefix("exec "): re.compile(pattern, re.M | re.S)
+                    for command, pattern in zip(setup[1::4], setup[3::4], strict=True)}
+        double_result = patterns["/tmp/p003.elf"]
         double_run = ('[elf] Loaded /tmp/p003.elf as PID 18 at 0x1100000\n'
                       '[feature13-derived-aot] PASS score=41 once=2 zero=0x80000000\n'
                       '[PROCESS] PID 18 "/tmp/p003.elf" exiting\n')
         self.assertRegex(double_run, double_result)
         self.assertNotRegex(double_run.replace("once=2", "once=3"), double_result)
-        repl_pattern = re.compile(setup[11], re.M | re.S)
+        repl_pattern = patterns["/tmp/p005.elf"]
         repl_run = ('[elf] Loaded /tmp/p005.elf as PID 21 at 0x1100000\n'
                     'PASS feature13_double\n[PROCESS] PID 21 "/tmp/p005.elf" exiting\n')
         self.assertRegex(repl_run, repl_pattern)
         self.assertNotRegex(repl_run.replace("PASS", "FAIL"), repl_pattern)
-        pattern = re.compile(setup[-5], re.M | re.S)
+        pattern = patterns["/tmp/p001.elf"]
         good = ('[elf] Loaded /tmp/p001.elf as PID 19 at 0x1100000\n'
                 'PASS feature16_asm_fpu\n[PROCESS] PID 19 "/tmp/p001.elf" exiting\n')
         self.assertRegex(good, pattern)
         self.assertNotRegex(good.replace("PASS", "FAIL"), pattern)
         self.assertNotRegex(good.replace("PID 19 \"", "PID 99 \""), pattern)
-        wide_pattern = re.compile(setup[-1], re.M | re.S)
+        wide_pattern = patterns["/tmp/p006.elf"]
         wide_run = ('[elf] Loaded /tmp/p006.elf as PID 20 at 0x1100000\n'
                     'PASS feature24_widetypes\n[PROCESS] PID 20 "/tmp/p006.elf" exiting\n')
         self.assertRegex(wide_run, wide_pattern)
         self.assertNotRegex(wide_run.replace("PASS", "FAIL"), wide_pattern)
+        answer = "[print_int] num=42 (hex)\n"
+        for index, result, incorrect in (
+            (7, answer + answer, answer),
+            (8, "[print_int] num=25 (hex)\n", "[print_int] num=24 (hex)\n"),
+            (9, "feature7_new_del: PASS\n", "feature7_new_del: FAIL\n"),
+            (10, answer, answer.replace("42", "41")),
+        ):
+            path = f"/tmp/p{index:03}.elf"
+            pattern = patterns[path]
+            loaded = f"[elf] Loaded {path} as PID 23 at 0x1100000\n"
+            exited = f'[PROCESS] PID 23 "{path}" exiting\n'
+            with self.subTest(path=path):
+                self.assertRegex(loaded + result + exited, pattern)
+                self.assertNotRegex(loaded + incorrect + exited, pattern)
+                self.assertNotRegex(loaded + result, pattern)
 
     def test_expected_browser_fragments_follow_nested_includes(self):
         with tempfile.TemporaryDirectory() as directory:

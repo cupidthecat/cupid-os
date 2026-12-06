@@ -22,12 +22,18 @@ SHARED_EXTENSION_RESULTS = (
 )
 FLOAT_RESULT = ("/bin/feature12_float.cc", r"^PASS feature12_float\r?$")
 DOUBLE_RESULT = ("/bin/feature13_double.cc", r"^PASS feature13_double\r?$")
+TOP_LEVEL_RESULT = (
+    "/bin/feature2_top_level.cc", r"\[print_int\] num=42 .*?\[print_int\] num=42 ",
+)
+CLASS_RESULT = ("/bin/feature3_class.cc", r"\[print_int\] num=25 ")
+ALLOCATION_RESULT = ("/bin/feature7_new_del.cc", r"^feature7_new_del: PASS\r?$")
+REGISTER_HINT_RESULT = ("/bin/feature8_reg_noreg.cc", r"\[print_int\] num=42 ")
 JIT_EXTENSION_RESULTS = (
-    ("/bin/feature2_top_level.cc", r"\[print_int\] num=42 .*?\[print_int\] num=42 "),
-    ("/bin/feature3_class.cc", r"\[print_int\] num=25 "),
+    TOP_LEVEL_RESULT,
+    CLASS_RESULT,
     ("/bin/feature6_exe.cc", r"\[print_int\] num=42 "),
-    ("/bin/feature7_new_del.cc", r"^feature7_new_del: PASS\r?$"),
-    ("/bin/feature8_reg_noreg.cc", r"\[print_int\] num=42 "),
+    ALLOCATION_RESULT,
+    REGISTER_HINT_RESULT,
     FLOAT_RESULT,
     DOUBLE_RESULT,
     ("/bin/feature25.cc", r"^\[feature25\] PASS .*\r?$"),
@@ -38,6 +44,10 @@ AOT_EXTENSION_RESULTS = (
     ("/bin/feature13_derived_aot.cc", r"^\[feature13-derived-aot\] PASS score=41 once=2 zero=0x80000000\r?$"),
     DOUBLE_RESULT,
     *SHARED_EXTENSION_RESULTS,
+    TOP_LEVEL_RESULT,
+    CLASS_RESULT,
+    ALLOCATION_RESULT,
+    REGISTER_HINT_RESULT,
 )
 MOVE_FIXTURE = b"move contents\n"
 MOVE_SETUP = """mkdir /tmp/from

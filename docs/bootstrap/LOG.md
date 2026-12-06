@@ -1,5 +1,13 @@
 # Bootstrapping log
 
+## 2026-12-06 — Run more CupidC demos from saved executables
+
+The guest corpus now runs the saved top-level, class, allocation and
+register-hint demos. Each check requires the program's expected result
+and exit from the same process. A focused four-CPU boot ran all four
+and released their image leases. The 49 guest-plan tests passed on
+Windows and WSL.
+
 ## 2026-12-06 — Reproduce the earlier source disk inside Cupid OS
 
 The guest rebuilt all six tools and 433 pass-one kernel objects from

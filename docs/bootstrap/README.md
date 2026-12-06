@@ -71,6 +71,8 @@ to compile the embedded commands and demos in a four-CPU guest. The same
 run checks JIT results for top-level execution, class methods, `#exe`,
 `new` and `del`, register hints and double precision. It runs the float,
 SIMD and inline CupidASM demos through both JIT and saved ELF execution.
+Saved ELFs also exercise top-level execution, class methods,
+`new` and `del`, and register hints.
 The full double demo runs in both modes, including its REPL calls from a
 saved ELF. A second saved ELF exercises updates through floating-point
 pointers and record members.
