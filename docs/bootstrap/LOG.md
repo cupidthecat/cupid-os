@@ -1,5 +1,36 @@
 # Bootstrapping log
 
+## 2026-12-05 — Initialize comma-separated floating locals
+
+The shell compiler rejected the comma after an initialized float or double.
+One initializer path now serves the first and later scalar locals. It
+evaluates initializers in order, converts each result to the declared type
+and keeps Cupid mode's zero initialization for omitted values.
+[Floating local declarations](../adr/0537-initialize-comma-separated-floating-locals.md)
+
+Windows and WSL each passed 449 private compiler tests. JIT and AOT
+tests cover a later initializer reading an earlier variable, float
+rounding, wide integer input and a pointer rejected in a later
+initializer. An independent i386 GCC test agreed on the initialized
+values. The generated source audit passed its deterministic check.
+
+Both hosts emitted identical parser objects. The i386 text shrank from
+443,710 to 442,112 bytes. The WSL relink verified 430 unchanged pass-one
+objects and rebuilt the parser, demo and manual. The raw kernel shrank
+from 9,580,180 to 9,578,900 bytes. The final ELF has 9,812,128 bytes and
+pass one has 9,676,960 bytes. All 16 exact artifact checks passed.
+
+The refreshed 384 MiB work disk matches all 1,457 checkout files, the
+checked ISO and the pinned Freedoom WAD. A four-CPU guest ran the updated
+demo directly from `/home/project`. The disk has SHA-256
+`c6512396ffe0ca121f41d20015e8e0645a5fd8344ce9351c5d0224fe65c2bd41`.
+
+Make forces every final kernel object to rebuild. That repeat was stopped
+in the scratch tree after the earlier cold build. The replay restored the
+unchanged terminal wrapper removed by Make and checked it against the
+same baseline bytes. An image command that placed the seed release after
+the seed manifest failed option validation.
+
 ## 2026-12-05 — Convert floating values at shell integer stores
 
 The baseline wrote stale integer register contents for plain signed and

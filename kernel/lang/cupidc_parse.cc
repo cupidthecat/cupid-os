@@ -9134,6 +9134,46 @@ static int cc_skip_brace_initializer(cc_state_t *cc) {
 }
 
 /* static local vars are lowered to data-backed globals with local scope. */
+static int cc_initialize_local_scalar(cc_state_t *cc, cc_type_t type, int32_t slot) {
+    int floating = cc_is_floating_scalar_type(type);
+    int wide = cc_is_wide_integer_type(type);
+    if (cc_match(cc, CC_TOK_EQ)) {
+        cc_parse_expression(cc, 1);
+        if (cc->error)
+            return 0;
+        if (floating) {
+            if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
+                cc_error(cc, type == TYPE_FLOAT
+                                 ? "float initializer requires an arithmetic scalar"
+                                   " (non-scalar initializer not supported)"
+                                 : "double initializer requires an arithmetic scalar"
+                                   " (non-scalar initializer not supported)");
+                return 0;
+            }
+            emit_convert_scalar_to_fp(cc, cc_last_expr_type, type, 0);
+            cc_last_xmm = 0;
+        } else if (!cc_coerce_integer_conversion(cc, type, cc_last_expr_type)) {
+            return 0;
+        }
+    } else if (floating || wide) {
+        emit8(cc, 0x0F);
+        emit8(cc, 0x57);
+        emit8(cc, 0xC0); /* xorps xmm0, xmm0 */
+    } else {
+        emit_mov_eax_imm(cc, 0);
+    }
+
+    if (type == TYPE_FLOAT)
+        emit_movss_local_xmm(cc, 0, slot);
+    else if (type == TYPE_DOUBLE || wide)
+        emit_movsd_local_xmm(cc, 0, slot);
+    else if (cc_is_halfword_type(type))
+        emit_store_local_halfword(cc, slot);
+    else
+        emit_store_local(cc, slot);
+    return 1;
+}
+
 static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
     int type_struct_index = cc_last_type_struct_index;
     int type_array_count = cc_last_type_array_count;
@@ -9672,72 +9712,12 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
         return;
     }
 
-    /* Check for initializer */
-    if (cc_lex_peek_type(cc) == CC_TOK_EQ) {
-        cc_next(cc); /* consume '=' */
-        cc_parse_expression(cc, 1);
-        if (!cc_coerce_integer_conversion(cc, type, cc_last_expr_type))
-            return;
-        if (type == TYPE_FLOAT) {
-            /* Coerce initializer into float if needed. */
-            if (cc_is_integer_scalar_type(cc_last_expr_type)) {
-                cc_emit_integer_to_fp(cc, cc_last_expr_type, TYPE_FLOAT, 0);
-                cc_last_xmm = 0;
-            } else if (cc_last_expr_type == TYPE_DOUBLE) {
-                emit_cvtsd2ss(cc, 0, 0);
-                cc_last_xmm = 0;
-            } else if (cc_last_expr_type != TYPE_FLOAT) {
-                cc_error(cc, "float initializer requires an arithmetic scalar"
-                             " (non-scalar initializer not supported)");
-            }
-            emit_movss_local_xmm(cc, 0, local_slot);
-        } else if (type == TYPE_DOUBLE) {
-            if (cc_is_integer_scalar_type(cc_last_expr_type)) {
-                cc_emit_integer_to_fp(cc, cc_last_expr_type, TYPE_DOUBLE, 0);
-                cc_last_xmm = 0;
-            } else if (cc_last_expr_type == TYPE_FLOAT) {
-                emit_cvtss2sd(cc, 0, 0);
-                cc_last_xmm = 0;
-            } else if (cc_last_expr_type != TYPE_DOUBLE) {
-                cc_error(cc, "double initializer requires an arithmetic scalar"
-                             " (non-scalar initializer not supported)");
-            }
-            emit_movsd_local_xmm(cc, 0, local_slot);
-        } else if (cc_is_wide_integer_type(type)) {
-            emit_movsd_local_xmm(cc, 0, local_slot);
-        } else if (cc_is_halfword_type(type)) {
-            emit_store_local_halfword(cc, local_slot);
-        } else {
-            emit_store_local(cc, local_slot);
-        }
-    } else {
-        /* Zero-initialize */
-        if (type == TYPE_FLOAT) {
-            /* XORPS xmm0, xmm0 then MOVSS [ebp+disp], xmm0 */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x57);
-            emit8(cc, 0xC0);
-            emit_movss_local_xmm(cc, 0, local_slot);
-        } else if (type == TYPE_DOUBLE || cc_is_wide_integer_type(type)) {
-            emit8(cc, 0x0F);
-            emit8(cc, 0x57);
-            emit8(cc, 0xC0); /* XORPS xmm0, xmm0 */
-            emit_movsd_local_xmm(cc, 0, local_slot);
-        } else {
-            emit_mov_eax_imm(cc, 0);
-            emit_store_local(cc, local_slot);
-        }
-    }
+    if (!cc_initialize_local_scalar(cc, type, local_slot))
+        return;
 
-    /* Multi-declarator support: `int a = 0, b = 0, c;` parses each
-     * comma-separated declarator with the same base type. Float/double
-     * multi-decl is intentionally not supported here (rare); fall back to
-     * separate statements for those.*/
     while (cc_lex_peek_type(cc) == CC_TOK_COMMA) {
-        if (type == TYPE_FLOAT || type == TYPE_DOUBLE || type == TYPE_FLOAT4 ||
-            type == TYPE_DOUBLE2 || type == TYPE_STRUCT) {
-            break; /* fall through to SEMICOLON expect (will likely error) */
-        }
+        if (type == TYPE_STRUCT)
+            break;
         cc_next(cc); /* consume ',' */
         cc_token_t next_name = cc_next(cc);
         if (next_name.type != CC_TOK_IDENT) {
@@ -9753,22 +9733,8 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
             sym2->is_const_qualified = type_is_const;
             sym2->struct_index = type_struct_index;
         }
-        if (cc_lex_peek_type(cc) == CC_TOK_EQ) {
-            cc_next(cc);
-            cc_parse_expression(cc, 1);
-            if (!cc_coerce_integer_conversion(cc, type, cc_last_expr_type))
-                return;
-            if (cc_is_wide_integer_type(type))
-                emit_movsd_local_xmm(cc, 0, next_local_slot);
-            else
-                emit_store_local(cc, next_local_slot);
-        } else if (cc_is_wide_integer_type(type)) {
-            emit_integer_xmm_op(cc, 0xEF, 0, 0); /* pxor xmm0, xmm0 */
-            emit_movsd_local_xmm(cc, 0, next_local_slot);
-        } else {
-            emit_mov_eax_imm(cc, 0);
-            emit_store_local(cc, next_local_slot);
-        }
+        if (!cc_initialize_local_scalar(cc, type, next_local_slot))
+            return;
     }
 
     cc_expect(cc, CC_TOK_SEMICOLON);

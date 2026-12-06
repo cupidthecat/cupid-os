@@ -88,6 +88,8 @@ on unsigned words and array elements.
 It also checks floating input in a plain byte store, a signed local
 initializer and a static halfword array.
 [Integer stores and initializers](../adr/0536-convert-floating-values-at-shell-integer-stores.md)
+The demo also initializes two floats and two doubles in shared local
+declarations. [Floating local declarations](../adr/0537-initialize-comma-separated-floating-locals.md)
 Integer constant expressions keep both words through array bounds,
 enumerators, static initializers and switch labels. The guest corpus
 also runs the nested switch and loop demo.

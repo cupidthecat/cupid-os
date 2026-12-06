@@ -255,6 +255,34 @@ class Floating1Cases:
                 result = self._compile_and_run(source, aot=aot)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_comma_separated_floating_locals_convert_and_initialize_in_order(self):
+        source = """
+            int calls;
+            double next() { calls++; return calls + 0.25; }
+            int main() {
+                float first = next(), second = next(), rounded = 16777217.0, zero;
+                double wide = 4294967297ULL, sum = first + second, other = next(), empty;
+                if (first != 1.25f || second != 2.25f || rounded != 16777216.0f) return 1;
+                if (wide != 4294967297.0 || sum != 3.5 || other != 3.25) return 2;
+                if (calls != 3 || zero != 0.0f || empty != 0.0) return 3;
+                other += 0.5;
+                return other == 3.75 && sum == 3.5 ? 0 : 4;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_comma_separated_floating_locals_reject_nonscalar_initializers(self):
+        for type_name in ("float", "double"):
+            source = f"int main() {{ int value; {type_name} first = 1.0, second = &value; return 0; }}"
+            for aot in (False, True):
+                with self.subTest(type_name=type_name, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"{type_name} initializer requires an arithmetic scalar", result.stderr)
+
     def test_floating_literals_initialize_integer_data_at_the_stored_width(self):
         source = """
             int signed_min = -2147483648.75;

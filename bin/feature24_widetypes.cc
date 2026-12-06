@@ -89,6 +89,8 @@ again:
     U64 counted = counter.Add(0x200000001ULL);
 
     float wide_float = (float)0x8000008000000001ULL;
+    float first = 1.25, second = first + 0.5f;
+    double large = 0x100000001ULL, sum = large + second;
     I64 from_double = -4294967297.75;
     double converted = loop == 3 ? counted : 0.0;
     U64 upper = 18446744073709549568.0;
@@ -110,6 +112,7 @@ again:
         signed_remainder == -1 && (negative >> 32) == -2LL && total == 91 && loop == 3 &&
         *(U32 *)&wide_float == 0x5f000001u && *(U32 *)&wide_float_initializer == 0x5f000001u &&
         from_double == -4294967295LL && converted == 12884901891.0 &&
+        second == 1.75f && sum == 4294967298.75 &&
         upper == 0xfffffffffffff800ULL && wide_table[0] == 0x100000000ULL &&
         check_wide_switch(wide_table[1]) == 6 && check_wide_switch(1) == 1 &&
         g == 10 && word_values[0] == 2147483647U && word_values[1] == 73 &&

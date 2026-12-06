@@ -356,6 +356,11 @@ initializers accept floating literals when the truncated value fits the
 destination type.
 [Integer stores and initializers](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/adr/0536-convert-floating-values-at-shell-integer-stores.md)
 
+A local declaration can initialize several `float` or `double` variables.
+For example, `double base = 1.5, total = base + 2.0;` stores `3.5` in
+`total`. Initializers run in declaration order and convert to the
+declared width.
+
 The private JIT and AOT compiler keeps scalar `float` and `double` values in
 XMM registers. Unary signs preserve the floating width, and unary minus
 changes only the IEEE sign bit. The six equality and relational operators
