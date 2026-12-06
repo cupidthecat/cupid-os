@@ -24,10 +24,11 @@ SHA-256 `20194dc4f4fde86430a348610f9f81cfae47e9c5daf0973ff62245da6867b45f`.
 Four-CPU guests ran the shell `ls` and the rebuilt `hello` ELF on both
 hosts. Both replacement seeds also reproduced the five objects changed
 by the current const update. The combined checkout passed all 16 exact
-artifact checks. Its source disk matched all 1,457 checkout files, the
-ISO and Freedoom, then ran the editable demo in a four-CPU guest. The
-disk has SHA-256
-`ca63a7fb7a5af02571cebc45f75c209caa6781ca3465cd03ee56af15e565b778`.
+artifact checks. The first disk from the scratch checkout carried two
+older test files. The disk rebuilt from the committed branch matched
+all 1,457 checkout files, CupidBuild, the ISO and Freedoom. A four-CPU
+guest ran the editable demo. The delivered disk has SHA-256
+`3d7d689e9554d2cf241ae1ed433e40ae58a30d7e31218397299fb2f10456c690`.
 
 The authority and named-source checks ran 25 tests on each host. The
 Windows run recorded one platform skip. The WSL run used native Git to
