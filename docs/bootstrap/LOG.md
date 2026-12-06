@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-06 — Rebuild the SDK with the installed seeds
+
+Fresh Windows and WSL builds passed the hosted runtime check and
+installed 22 SDK executables. Both builds compared all 85 stage
+pairs, and an independent readback matched each pair across the
+two hosts. The 22 published files and their manifest match byte for
+byte. Readback also checked 126 SDK inputs and 141 bootstrap inputs
+on each host.
+
+The manifest SHA-256 is
+`2a0242a57180f9bd33d2a3a09b92630db5d95589d381f2c01d96fc742e129fc9`.
+CupidBuild built and installed the SDK. Python started the checked
+bootstrap and checked the fixed-point results independently.
+
 ## 2026-12-06 — Run more CupidC demos from saved executables
 
 The guest corpus now runs the saved top-level, class, allocation and
