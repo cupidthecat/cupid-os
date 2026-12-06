@@ -67897,7 +67897,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "f8310839072a538eaf466a4074446b13070feec2c8e1991f3b31fe9926e1a7c0",
+    "active_source_digest": "f759197dd0b338bb8ff8e4d017f08aa63d39729c904d54a1ca39ee885a6cc515",
     "control_files": [
       {
         "path": "Makefile",
@@ -98384,7 +98384,7 @@
       "path": "toolchain/tests/cupidc_object_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "16769f0bbbdd5adcf3d584eec6c0ced6bd1ea86a1290587a31c56d383bf96397"
+      "sha256": "f8d507a68f68848f95949aba06ddde5c82601f94a86707bbaf40d4554c7a9497"
     },
     {
       "build_owners": [

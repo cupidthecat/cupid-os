@@ -39,6 +39,23 @@ SHA-256 is
 The guest tool manual now gives `I64` and `U64` their eight-byte width
 in both the standalone and Terminal compilers.
 
+The candidate work disk uses the installed kernel and worker and carries
+the updated checkout. Readback matched all 1,457 source files, the
+kernel and the staged assets. It also checked the 15 generated paths.
+A four-CPU guest ran the
+wide-type demo from `/home/project`. The disk SHA-256 is
+`11758a30d70ec043fd365dc92f6b8b6a20bcae4bd76279463043789064e4f53f`.
+
+The audit still recorded the old test source hash after the object
+fingerprint changed. Regenerating it updated that hash and the
+aggregate digest. Both hosts passed the refreshed audit.
+
+The paired preparation reproduced 52 Linux and 62 Windows artifact
+pairs. Independent readback matched all 144 producer inputs to
+`ffcd9901` and all 342 prepared artifacts. Only CupidC changed on both
+hosts. The unqualified release record has SHA-256
+`54a91a85d03f7aaf546989b3f5b94cdd283bd389fee7c73a9f9a306e4a82d5bd`.
+
 ## 2026-12-06 — Retain one symbol per shell function
 
 Functions and methods already have an enclosing symbol when their
