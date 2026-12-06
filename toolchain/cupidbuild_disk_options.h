@@ -28,6 +28,7 @@ typedef struct {
   const cupidbuild_disk_argument_stage_t *stages;
   size_t stage_count;
   unsigned int force_format;
+  unsigned int existing_image;
 } cupidbuild_disk_options_view_t;
 
 typedef struct cupidbuild_disk_options cupidbuild_disk_options_t;

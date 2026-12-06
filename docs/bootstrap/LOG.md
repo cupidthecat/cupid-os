@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-06 — Stage files on an existing disk with CupidBuild
+
+`cupidbuild image --existing-image` takes the disk size from the retained
+output and copies its boot region unchanged. It captures the requested
+payloads, stages them on FAT16 and publishes the completed image in one
+transaction. A missing image leaves its parent path unchanged. Invalid
+FAT16 data, absent payloads and conflicting format options stop publication.
+
+The staging prototype created directories before rejecting a missing
+image. The shared image opener now requires the image to exist in staging
+mode. Tests cover missing paths, invalid FAT16, a missing payload after a
+valid one, exact bytes and timestamp preservation on a repeated stage.
+All 24 staging, discovery and digest tests passed on Windows and WSL.
+The WSL digest caller was built with the checked CupidC and CupidLD.
+
+The source also takes the measured SHA-256 change from the staging trial.
+Each group of eight rounds rotates the roles of the state words and
+returns them to their original order. The independent digest and timing
+checks are recorded below. Seed qualification precedes the Make handoff.
+
 ## 2026-12-06 — Check the staged CupidBuild before rebuilding the kernel
 
 The callback-forwarding disk booted from an older `/b`. The guest rebuilt

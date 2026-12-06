@@ -10,7 +10,7 @@ import time
 import unittest
 
 from tests import test_cupidbuild_observer as observer_fixtures
-from tools.hostbuild_disk import StageFile, _wad_dest, create_or_update_image
+from tools.hostbuild_disk import StageFile, _wad_dest, create_or_update_image, stage_files
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +75,80 @@ class CupidBuildDiskCommandTests(unittest.TestCase):
     def run_image(self, *options, kernel='../external/kernel.bin'):
         return subprocess.run(self.image_command(*options, kernel=kernel), cwd=self.project,
                               capture_output=True, text=True, encoding='utf-8', timeout=180)
+
+    def stage_existing_image(self, *options):
+        command = [self.program, 'image', '--root', self.project, '--seed-release', 'release.json',
+                   '--seed-manifest', '../external/checked/manifest.json',
+                   '--image', '../products/nested/image.img', '--fat-start-lba', '32',
+                   '--existing-image', *options]
+        return subprocess.run(command, cwd=self.project, capture_output=True, text=True,
+                              encoding='utf-8', timeout=180)
+
+    def test_existing_image_stages_files_without_rebuilding_boot_or_kernel(self):
+        payload = self.external / 'payload.bin'
+        payload.write_bytes(b'original payload')
+        first = self.run_image('--stage', '../external/payload.bin:/KEEP.BIN')
+        self.assertEqual(first.returncode, 0, first.stderr)
+        expected = self.root / 'expected.img'
+        shutil.copyfile(self.output, expected)
+        boot_prefix = self.output.read_bytes()[:32 * 512]
+        self.boot.unlink()
+        self.kernel.unlink()
+        payload.write_bytes(b'new payload\0' * 103)
+        stage_files(expected, 32, [StageFile(payload, '/DOCS/Straße.txt')])
+
+        stage = ('--stage', '../external/payload.bin:/DOCS/Straße.txt')
+        result = self.stage_existing_image(*stage)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = self.output.read_bytes()
+        self.assertEqual(data[:32 * 512], boot_prefix)
+        self.assertEqual(data, expected.read_bytes())
+        identity = file_identity(self.output)
+        result = self.stage_existing_image(*stage)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(file_identity(self.output), identity)
+
+    def test_existing_image_rejects_missing_image_or_payload_without_publishing(self):
+        payload = self.external / 'payload.bin'
+        payload.write_bytes(b'staged bytes')
+        stage = ('--stage', '../external/payload.bin:/DATA.BIN')
+        result = self.stage_existing_image(*stage)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.output.parent.parent.exists())
+        self.assertIn('existing image cannot be retained', result.stderr)
+        self.output.parent.mkdir(parents=True)
+        result = self.stage_existing_image(*stage)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('existing image cannot be retained', result.stderr)
+        self.assertEqual(list(self.output.parent.iterdir()), [])
+
+        first = self.run_image()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        before = file_identity(self.output)
+        result = self.stage_existing_image(*stage, '--stage', '../external/missing.bin:/MISSING.BIN')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('image inputs cannot be frozen', result.stderr)
+        self.assertEqual(file_identity(self.output), before)
+        for options in (('--force-format',), ('--hdd-mb', '8'), ('--bootloader', 'boot.bin')):
+            with self.subTest(options=options):
+                result = self.stage_existing_image(*stage, *options)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('invalid image options or geometry', result.stderr)
+                self.assertEqual(file_identity(self.output), before)
+
+    def test_existing_image_preserves_unrecognized_fat16(self):
+        payload = self.external / 'payload.bin'
+        payload.write_bytes(b'staged bytes')
+        first = self.run_image()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        with self.output.open('r+b') as image:
+            image.seek(32 * 512 + 510)
+            image.write(b'\x00\x00')
+        before = file_identity(self.output)
+        result = self.stage_existing_image('--stage', '../external/payload.bin:/DATA.BIN')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('image cannot be composed or published', result.stderr)
+        self.assertEqual(file_identity(self.output), before)
 
     def test_external_seed_output_and_wad_stages_match_python(self):
         payload = self.external / 'payload.bin'

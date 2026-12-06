@@ -29,6 +29,7 @@ struct cupidbuild_disk_input_discovery {
     char *working;
     char *image;
     cupidbuild_source_file_view_t required[3];
+    size_t required_count;
     cupidbuild_disk_input_stage_view_t *stages;
     input_root_t roots[INPUT_ROOT_LIMIT + 1u];
     cupidbuild_host_file_request_group_t request_groups[INPUT_ROOT_LIMIT + 1u];
@@ -531,7 +532,7 @@ static int input_prepare_requests(cupidbuild_disk_input_discovery_t *owner) {
     size_t root, index, start;
     size_t count = 0u;
     owner->file_requests = (cupidbuild_host_file_request_t *)calloc(
-        owner->stage_count + 3u, sizeof(*owner->file_requests));
+        owner->stage_count + owner->required_count, sizeof(*owner->file_requests));
     if (owner->stage_count)
         owner->missing_requests = (const char **)calloc(owner->stage_count,
                                                        sizeof(*owner->missing_requests));
@@ -548,7 +549,7 @@ static int input_prepare_requests(cupidbuild_disk_input_discovery_t *owner) {
         cupidbuild_host_file_request_group_t *group = &owner->request_groups[root];
         group->observer = owner->roots[root].observer;
         start = count;
-        for (index = 0u; index < 3u; index++) {
+        for (index = 0u; index < owner->required_count; index++) {
             const cupidbuild_source_file_view_t *file = &owner->required[index];
             if (file->observer == group->observer)
                 input_record_request(&owner->file_requests[count++], file, 0);
@@ -565,7 +566,7 @@ static int input_prepare_requests(cupidbuild_disk_input_discovery_t *owner) {
     owner->requests.groups = owner->request_groups;
     owner->requests.group_count = owner->root_count;
     owner->requests.missing = owner->missing_requests;
-    return count + owner->requests.missing_count == owner->stage_count + 3u;
+    return count + owner->requests.missing_count == owner->stage_count + owner->required_count;
 }
 
 static int input_validate(cupidbuild_disk_input_discovery_t *owner) {
@@ -607,6 +608,7 @@ int cupidbuild_disk_input_discovery_open_quota(const char *working_root,
     owner->quota = entry_quota;
     owner->external_limit = external_root_limit;
     owner->stage_count = options->stage_count;
+    owner->required_count = options->existing_image ? 1u : 3u;
     owner->hdd_mb = options->hdd_mb;
     owner->fat_start_lba = options->fat_start_lba;
     owner->force_format = options->force_format;
@@ -629,9 +631,9 @@ int cupidbuild_disk_input_discovery_open_quota(const char *working_root,
     }
     free(request);
     if (valid) {
-        valid = owner->stage_count <= (size_t)-1 / sizeof(*pending) - 3u;
+        valid = owner->stage_count <= (size_t)-1 / sizeof(*pending) - owner->required_count;
         if (valid) {
-            pending_count = owner->stage_count + 3u;
+            pending_count = owner->stage_count + owner->required_count;
             pending = (input_pending_t *)calloc(pending_count, sizeof(*pending));
             valid = pending != (input_pending_t *)0;
         }
@@ -639,7 +641,7 @@ int cupidbuild_disk_input_discovery_open_quota(const char *working_root,
     required[0] = options->seed_manifest;
     required[1] = options->bootloader;
     required[2] = options->kernel;
-    for (index = 0u; valid && index < 3u; index++) {
+    for (index = 0u; valid && index < owner->required_count; index++) {
         request = input_argument(required[index]);
         valid = request && input_select(owner, request, 0, &owner->required[index],
                                         (cupidbuild_host_entry_kind_t *)0, &pending[index]);
@@ -656,6 +658,7 @@ int cupidbuild_disk_input_discovery_open_quota(const char *working_root,
     for (index = 0u; valid && index < owner->stage_count; index++) {
         cupidbuild_source_stage_view_t selected;
         input_stage_selection_t *row = &selection_rows[index];
+        input_pending_t *stage_pending = &pending[index + owner->required_count];
         (void)memset(&selected, 0, sizeof(selected));
         selected.kind = row->kind;
         selected.file.requested_absolute = row->requested;
@@ -671,11 +674,11 @@ int cupidbuild_disk_input_discovery_open_quota(const char *working_root,
                               options->stages[index].destination.size);
         valid = request && owner->stages[index].destination &&
                 input_adopt_selection(owner, request, 1, &owner->stages[index].file,
-                                      &owner->stages[index].kind, &pending[index + 3u], &selected);
+                                      &owner->stages[index].kind, stage_pending, &selected);
         if (valid && row->kind == CUPIDBUILD_ENTRY_FILE) {
             input_selection_group_t *group = &selection_groups[row->group];
-            pending[index + 3u].selection_observer = &group->observer;
-            pending[index + 3u].selection_remaining = &group->remaining;
+            stage_pending->selection_observer = &group->observer;
+            stage_pending->selection_remaining = &group->remaining;
         }
         free(request);
     }

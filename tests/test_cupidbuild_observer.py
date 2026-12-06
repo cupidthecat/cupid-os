@@ -394,7 +394,7 @@ static int image_output_case(const char *absolute) {
   cupidbuild_host_snapshot_t snapshot;
   const char *parent = NULL, *leaf = NULL;
   int result = 2;
-  if (cupidbuild_host_image_output_prepare(absolute, &observer, &parent, &leaf) &&
+  if (cupidbuild_host_image_output_prepare(absolute, 1, &observer, &parent, &leaf) &&
       cupidbuild_host_publication_transaction_open_bounded(parent, leaf, 4096u, &transaction) &&
       cupidbuild_host_transaction_borrow_observer(transaction, observer) &&
       cupidbuild_host_candidate_store_open(transaction, 3u) &&

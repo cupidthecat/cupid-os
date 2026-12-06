@@ -22,7 +22,8 @@ enum {
     OPTION_FAT,
     OPTION_STAGE,
     OPTION_FORCE,
-    OPTION_WADS
+    OPTION_WADS,
+    OPTION_EXISTING_IMAGE
 };
 
 typedef struct {
@@ -40,7 +41,7 @@ struct cupidbuild_disk_options {
 
 static const char *const option_names[] = {
     "--help",   "--seed-manifest", "--image", "--bootloader",   "--kernel",
-    "--hdd-mb", "--fat-start-lba", "--stage", "--force-format", "--wads"};
+    "--hdd-mb", "--fat-start-lba", "--stage", "--force-format", "--wads", "--existing-image"};
 
 static size_t scalar_width(const char *text) {
     unsigned int first = (unsigned char)text[0];
@@ -380,6 +381,12 @@ cupidbuild_disk_options_open(size_t argc, const char *const *argv, unsigned int 
             owner->view.force_format = 1u;
             continue;
         }
+        if (token.option == OPTION_EXISTING_IMAGE) {
+            if (value)
+                goto done;
+            owner->view.existing_image = 1u;
+            continue;
+        }
         if (token.option == OPTION_WADS) {
             if (value) {
                 wad_start = index;
@@ -427,8 +434,15 @@ cupidbuild_disk_options_open(size_t argc, const char *const *argv, unsigned int 
             explicit_stages++;
         }
     }
-    if (extras || seen != 126u)
+    if (extras)
         goto done;
+    if (owner->view.existing_image) {
+        const unsigned int required = (1u << OPTION_SEED) | (1u << OPTION_IMAGE) | (1u << OPTION_FAT);
+        if (seen != required || owner->view.force_format || (!explicit_stages && !wad_count))
+            goto done;
+    } else if (seen != 126u) {
+        goto done;
+    }
     if (explicit_stages > stage_capacity || wad_count > stage_capacity - explicit_stages) {
         status = CUPIDBUILD_DISK_OPTIONS_CAPACITY;
         goto done;

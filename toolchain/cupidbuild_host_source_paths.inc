@@ -1085,7 +1085,7 @@ int cupidbuild_host_source_missing(const char *requested_absolute) {
     return cupidbuild_host_path_missing(requested_absolute);
 }
 
-int cupidbuild_host_image_output_prepare(const char *absolute,
+int cupidbuild_host_image_output_prepare(const char *absolute, int allow_create,
     cupidbuild_host_observer_t **observer_out, const char **physical_out, const char **leaf_out) {
     char parent[CUPIDBUILD_HOST_PATH_BYTES];
     char ancestor[CUPIDBUILD_HOST_PATH_BYTES];
@@ -1118,7 +1118,7 @@ int cupidbuild_host_image_output_prepare(const char *absolute,
                                                               &ancestor_snapshot);
         if (handle != CUPIDBUILD_OBSERVER_INVALID)
             break;
-        if (!cupidbuild_host_source_missing(ancestor) ||
+        if (!allow_create || !cupidbuild_host_source_missing(ancestor) ||
             !cupidbuild_observer_request_parent(ancestor, next, &component) ||
             !cupidbuild_host_copy_text(ancestor, sizeof(ancestor), next))
             return 0;
@@ -1143,7 +1143,7 @@ int cupidbuild_host_image_output_prepare(const char *absolute,
     if (valid)
         valid = cupidbuild_host_observer_resolve_source_root_quota(
                     parent, CUPIDBUILD_HOST_PATH_BYTES, &observer, &resolved) &&
-                cupidbuild_output_resolve_leaf(observer->root->handle, leaf, 1);
+                cupidbuild_output_resolve_leaf(observer->root->handle, leaf, allow_create);
     if (valid) {
         const cupidbuild_observer_stat_t *expected =
             preparation ? &preparation->leaf->captured : &ancestor_snapshot;

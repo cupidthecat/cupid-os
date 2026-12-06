@@ -362,6 +362,21 @@ static cupidbuild_sha_word_t cupidbuild_sha_load(const unsigned char *bytes) {
            ((cupidbuild_sha_word_t)bytes[2] << 8u) | (cupidbuild_sha_word_t)bytes[3];
 }
 
+#define CUPIDBUILD_SHA_ROUND(a, b, c, d, e, f, g, h, position) do { \
+        cupidbuild_sha_word_t choose = (e & f) ^ ((~e) & g); \
+        cupidbuild_sha_word_t majority = (a & b) ^ (a & c) ^ (b & c); \
+        cupidbuild_sha_word_t high = cupidbuild_sha_rotate(a, 2u) ^ \
+                                     cupidbuild_sha_rotate(a, 13u) ^ \
+                                     cupidbuild_sha_rotate(a, 22u); \
+        cupidbuild_sha_word_t low = cupidbuild_sha_rotate(e, 6u) ^ \
+                                    cupidbuild_sha_rotate(e, 11u) ^ \
+                                    cupidbuild_sha_rotate(e, 25u); \
+        cupidbuild_sha_word_t temporary_first = \
+            h + low + choose + cupidbuild_sha_constants[position] + words[position]; \
+        d += temporary_first; \
+        h = temporary_first + high + majority; \
+    } while (0)
+
 static void cupidbuild_sha_block(cupidbuild_sha_word_t state[8], const unsigned char block[64]) {
     cupidbuild_sha_word_t words[64];
     cupidbuild_sha_word_t first = state[0];
@@ -385,27 +400,18 @@ static void cupidbuild_sha_block(cupidbuild_sha_word_t state[8], const unsigned 
                                       (words[index - 2u] >> 10u);
         words[index] = words[index - 16u] + left + words[index - 7u] + right;
     }
-    for (index = 0u; index < 64u; index++) {
-        cupidbuild_sha_word_t choose = (fifth & sixth) ^ ((~fifth) & seventh);
-        cupidbuild_sha_word_t majority = (first & second) ^ (first & third) ^ (second & third);
-        cupidbuild_sha_word_t high = cupidbuild_sha_rotate(first, 2u) ^
-                                     cupidbuild_sha_rotate(first, 13u) ^
-                                     cupidbuild_sha_rotate(first, 22u);
-        cupidbuild_sha_word_t low = cupidbuild_sha_rotate(fifth, 6u) ^
-                                    cupidbuild_sha_rotate(fifth, 11u) ^
-                                    cupidbuild_sha_rotate(fifth, 25u);
-        cupidbuild_sha_word_t temporary_first =
-            eighth + low + choose + cupidbuild_sha_constants[index] + words[index];
-        cupidbuild_sha_word_t temporary_second = high + majority;
-        eighth = seventh;
-        seventh = sixth;
-        sixth = fifth;
-        fifth = fourth + temporary_first;
-        fourth = third;
-        third = second;
-        second = first;
-        first = temporary_first + temporary_second;
+    /* The state words return to their original roles after eight rounds. */
+    for (index = 0u; index < 64u; index += 8u) {
+        CUPIDBUILD_SHA_ROUND(first, second, third, fourth, fifth, sixth, seventh, eighth, index);
+        CUPIDBUILD_SHA_ROUND(eighth, first, second, third, fourth, fifth, sixth, seventh, index + 1u);
+        CUPIDBUILD_SHA_ROUND(seventh, eighth, first, second, third, fourth, fifth, sixth, index + 2u);
+        CUPIDBUILD_SHA_ROUND(sixth, seventh, eighth, first, second, third, fourth, fifth, index + 3u);
+        CUPIDBUILD_SHA_ROUND(fifth, sixth, seventh, eighth, first, second, third, fourth, index + 4u);
+        CUPIDBUILD_SHA_ROUND(fourth, fifth, sixth, seventh, eighth, first, second, third, index + 5u);
+        CUPIDBUILD_SHA_ROUND(third, fourth, fifth, sixth, seventh, eighth, first, second, index + 6u);
+        CUPIDBUILD_SHA_ROUND(second, third, fourth, fifth, sixth, seventh, eighth, first, index + 7u);
     }
+#undef CUPIDBUILD_SHA_ROUND
     state[0] += first;
     state[1] += second;
     state[2] += third;

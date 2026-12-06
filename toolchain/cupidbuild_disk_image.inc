@@ -32,6 +32,7 @@ typedef struct {
     ctool_u32 fat_start_lba;
     ctool_fat16_name_profile_t name_profile;
     ctool_bool force_format;
+    ctool_bool existing_image;
 } cupidbuild_disk_contents_t;
 
 typedef struct {
@@ -101,6 +102,21 @@ static ctool_status_t cupidbuild_disk_write_range(void *context, ctool_u64 offse
     /* A newly sized private image already contains zeroes in unwritten ranges. */
     writer->position += count;
     return CTOOL_OK;
+}
+
+static ctool_status_t cupidbuild_disk_copy_previous(cupidbuild_disk_writer_t *writer,
+                                                     ctool_disk_source_t previous,
+                                                     ctool_u8 *buffer) {
+    ctool_status_t status = CTOOL_OK;
+    while (status == CTOOL_OK && writer->position < previous.size) {
+        ctool_u64 remaining = previous.size - writer->position;
+        ctool_u32 count = remaining < CUPIDBUILD_DISK_BLOCK_BYTES
+                              ? (ctool_u32)remaining : CUPIDBUILD_DISK_BLOCK_BYTES;
+        status = previous.read_exact(previous.context, writer->position, buffer, count);
+        if (status == CTOOL_OK)
+            status = cupidbuild_disk_write_range(writer, writer->position, buffer, count);
+    }
+    return status;
 }
 
 static ctool_status_t cupidbuild_disk_read_sector(void *context, ctool_u32 sector,
@@ -204,11 +220,17 @@ static ctool_status_t cupidbuild_disk_write_serialized(cupidbuild_host_transacti
     range_target.context = &writer;
     range_target.sector_count = contents->sector_count;
     range_target.write_range = cupidbuild_disk_write_range;
-    status = ctool_disk_image_compose_ranges(&request, range_target, buffer,
-                                            CUPIDBUILD_DISK_BLOCK_BYTES, &composed);
+    if (contents->existing_image) {
+        status = cupidbuild_disk_copy_previous(&writer, request.previous, buffer);
+    } else {
+        status = ctool_disk_image_compose_ranges(&request, range_target, buffer,
+                                                CUPIDBUILD_DISK_BLOCK_BYTES, &composed);
+        if (status == CTOOL_OK && !composed.ready)
+            status = CTOOL_ERR_IO;
+    }
     if (status != CTOOL_OK)
         goto done;
-    if (!composed.ready || writer.position != extent) {
+    if (writer.position != extent) {
         status = CTOOL_ERR_IO;
         goto done;
     }
@@ -406,14 +428,14 @@ static int cupidbuild_disk_seed_capture(cupidbuild_disk_capture_t *capture,
 
 static int cupidbuild_disk_capture_stages(cupidbuild_disk_capture_t *capture,
                                          const cupidbuild_disk_input_discovery_view_t *view,
-                                         cupidbuild_disk_stage_t *stages) {
+                                         cupidbuild_disk_stage_t *stages, ctool_bool require_present) {
     size_t index;
     for (index = 0u; index < view->stage_count; index++) {
         const cupidbuild_disk_input_stage_view_t *source = &view->stages[index];
         char name[40];
         stages[index].destination = source->destination;
         if (source->kind == CUPIDBUILD_ENTRY_NONE) {
-            if (!strcmp(source->file.requested_absolute, view->image_requested_absolute))
+            if (require_present || !strcmp(source->file.requested_absolute, view->image_requested_absolute))
                 return 0;
             continue;
         }
@@ -482,32 +504,36 @@ int cupidbuild_publish_disk_image(const char *working_root, const char *seed_rel
                                           CUPIDBUILD_DISK_STAGE_COUNT, &options);
     if (parsed == CUPIDBUILD_DISK_OPTIONS_HELP) {
         puts("cupidbuild image [--root ROOT] [--seed-release RELEASE] --seed-manifest PATH "
-             "--image PATH --bootloader PATH --kernel PATH --hdd-mb MB --fat-start-lba LBA "
-             "[--force-format] [--stage SOURCE:DEST] [--wads WAD ...]");
+             "--image PATH --fat-start-lba LBA "
+             "(--existing-image | --bootloader PATH --kernel PATH --hdd-mb MB [--force-format]) "
+             "[--stage SOURCE:DEST] [--wads WAD ...]");
         return 0;
     }
     if (parsed != CUPIDBUILD_DISK_OPTIONS_OK ||
         cupidbuild_disk_options_view(options, &option_view) != CUPIDBUILD_DISK_OPTIONS_OK ||
-        !option_view.hdd_mb.magnitude_fits_u32 || option_view.hdd_mb.zero ||
-        option_view.hdd_mb.negative || !option_view.fat_start_lba.magnitude_fits_u32 ||
-        option_view.fat_start_lba.negative || option_view.fat_start_lba.magnitude <= 5u) {
+        !option_view.fat_start_lba.magnitude_fits_u32 || option_view.fat_start_lba.negative ||
+        (!option_view.existing_image && (!option_view.hdd_mb.magnitude_fits_u32 ||
+            option_view.hdd_mb.zero || option_view.hdd_mb.negative || option_view.fat_start_lba.magnitude <= 5u))) {
         error = "invalid image options or geometry";
         goto done;
     }
-    extent = (ctool_u64)option_view.hdd_mb.magnitude * 1048576ull;
-    if (extent / 512u > 0xffffffffull ||
-        option_view.fat_start_lba.magnitude >= extent / 512u) {
-        error = "image geometry exceeds the bounded store";
-        goto done;
+    extent = 0u;
+    if (!option_view.existing_image) {
+        extent = (ctool_u64)option_view.hdd_mb.magnitude * 1048576ull;
+        if (extent / 512u > 0xffffffffull || option_view.fat_start_lba.magnitude >= extent / 512u) {
+            error = "image geometry exceeds the bounded store";
+            goto done;
+        }
     }
     if (!cupidbuild_source_path_absolute(working_root, option_view.image.data,
                                          requested_output, sizeof(requested_output))) {
         error = "image output pathname is invalid";
         goto done;
     }
-    if (!cupidbuild_host_image_output_prepare(requested_output, &output_observer, &output_root,
-                                              &output_leaf)) {
-        error = "image output directory cannot be retained";
+    if (!cupidbuild_host_image_output_prepare(requested_output, !option_view.existing_image,
+                                              &output_observer, &output_root, &output_leaf)) {
+        error = option_view.existing_image ? "existing image cannot be retained"
+                                           : "image output directory cannot be retained";
         goto done;
     }
     if (!cupidbuild_disk_input_discovery_open_quota(working_root, &option_view, 8192u,
@@ -525,6 +551,14 @@ int cupidbuild_publish_disk_image(const char *working_root, const char *seed_rel
         goto done;
     }
     capture.primary = output_observer;
+    contents.existing_image = option_view.existing_image ? CTOOL_TRUE : CTOOL_FALSE;
+    if (contents.existing_image) {
+        extent = cupidbuild_host_initial_output_extent(capture.transaction);
+        if (extent % 512u || extent / 512u > 0xffffffffull || view.fat_start_lba.magnitude >= extent / 512u) {
+            error = "existing image is absent or has invalid geometry";
+            goto done;
+        }
+    }
     contents.sector_count = (ctool_u32)(extent / 512u);
     contents.fat_start_lba = view.fat_start_lba.magnitude;
     contents.force_format = view.force_format != 0u ? CTOOL_TRUE : CTOOL_FALSE;
@@ -539,12 +573,13 @@ int cupidbuild_publish_disk_image(const char *working_root, const char *seed_rel
     contents.stages = stages;
     contents.stage_count = view.stage_count;
     if (!cupidbuild_disk_seed_capture(&capture, &view, seed_release, &seed) ||
-        !cupidbuild_disk_capture_file(&capture, &view.bootloader, "image-boot.bin",
-                                     CUPIDBUILD_DISK_INPUT_CAPACITY, &contents.bootloader, NULL, 1) ||
-        !cupidbuild_disk_capture_file(&capture, &view.kernel, "image-kernel.bin",
-                                     (ctool_u64)contents.fat_start_lba * 512u - 2560u,
-                                     &contents.kernel, NULL, 1) ||
-        !cupidbuild_disk_capture_stages(&capture, &view, stages)) {
+        (!contents.existing_image &&
+         (!cupidbuild_disk_capture_file(&capture, &view.bootloader, "image-boot.bin",
+                                        CUPIDBUILD_DISK_INPUT_CAPACITY, &contents.bootloader, NULL, 1) ||
+          !cupidbuild_disk_capture_file(&capture, &view.kernel, "image-kernel.bin",
+                                        (ctool_u64)contents.fat_start_lba * 512u - 2560u,
+                                        &contents.kernel, NULL, 1))) ||
+        !cupidbuild_disk_capture_stages(&capture, &view, stages, contents.existing_image)) {
         error = "image inputs cannot be frozen";
         goto done;
     }
@@ -557,7 +592,7 @@ int cupidbuild_publish_disk_image(const char *working_root, const char *seed_rel
         }
         contents.previous.size = snapshot.size;
     }
-    if (!cupidbuild_disk_prepare_template(capture.transaction, &seed, &contents) ||
+    if ((!contents.existing_image && !cupidbuild_disk_prepare_template(capture.transaction, &seed, &contents)) ||
         cupidbuild_disk_write_serialized(capture.transaction, &contents, &snapshot) != CTOOL_OK ||
         !cupidbuild_host_publish_if_changed(capture.transaction, &changed)) {
         error = "image cannot be composed or published";
