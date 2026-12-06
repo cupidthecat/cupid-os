@@ -40,10 +40,9 @@ Run from the repository root.
 The [ownership audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
 shows which tool produces each part of the current build.
 
-A CupidBuild rebuilt from the checkout supports `image --existing-image`
-for staging files on FAT16. It keeps the boot and kernel bytes and replaces
-the image only after the full write passes. Seed qualification precedes the
-Make staging handoff.
+`make sync-demos` and `make sync-user` call `image --existing-image` in
+the checked CupidBuild. The command stages the files on FAT16, keeps the
+boot and kernel bytes and replaces the image after the full write passes.
 
 ## Prepare a kernel build inside Cupid OS
 

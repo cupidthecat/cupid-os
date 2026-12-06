@@ -98,9 +98,12 @@ class ExternalUserRuntimeContractTests(unittest.TestCase):
             recipe,
         )
 
-        fixture_recipe = " ".join(
-            model.rules["sync-user-runtime"].recipe
-        )
+        staging_rule = model.rules["sync-user-runtime"]
+        self.assertIn("user-programs", staging_rule.prerequisites)
+        self.assertNotIn("sync-user", staging_rule.prerequisites)
+        fixture_recipe = " ".join(staging_rule.recipe)
+        self.assertEqual(fixture_recipe.count("$(CUPIDBUILD_STAGE_EXISTING)"), 1)
+        self.assertIn("$(USER_IMAGE_STAGES)", fixture_recipe)
         self.assertIn(
             "$(USER_CUPIDC_RUNTIME_FIXTURE):/catfix.txt",
             fixture_recipe,

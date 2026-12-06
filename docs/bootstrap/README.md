@@ -26,10 +26,10 @@ A WSL build passed all sixteen size checks with GCC, NASM, Clang and GNU
 binutils replaced by commands that fail if called.
 [Ubuntu run](https://github.com/cupidthecat/cupid-os/actions/runs/46343812978)
 
-CupidBuild built from this checkout can stage files on an existing FAT16
-image with `image --existing-image`. It takes the disk size and boot region
-from that image and publishes the completed copy in one transaction.
-Seed qualification precedes the Make staging handoff.
+`make sync-demos`, `make sync-user` and the user runtime check use checked
+CupidBuild to stage files on the existing FAT16 disk. The command derives
+the disk size from the image, keeps the boot region and publishes the
+completed copy in one transaction.
 
 ## Build inside Cupid OS
 

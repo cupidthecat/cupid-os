@@ -8,9 +8,10 @@ Run the worker ELF with exec.
 On a host, make -C toolchain builds the SDK from the checked seeds.
 Python starts the build and freezes its inputs. CupidBuild compares both
 generations, writes the manifest, and installs the verified SDK.
-A hosted CupidBuild rebuilt from this checkout can stage files into an
-existing FAT16 disk with image --existing-image. It keeps the disk size
-and boot region and publishes the completed image in one transaction.
+On the host, make sync-demos and make sync-user use the checked
+CupidBuild to stage files on an existing FAT16 disk. The command keeps
+the disk size and boot region and publishes the completed image in one
+transaction.
 If work-disk preparation reports a Git LFS pointer, fetch the Freedoom
 WAD on the host with git lfs pull.
 

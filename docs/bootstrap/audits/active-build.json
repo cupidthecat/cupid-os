@@ -67904,7 +67904,7 @@
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "5a593749dd83d2267c40d812d129b8689587108d694fd2c9a911f90e803e3eeb"
+        "sha256": "a0e328dfa58f739417e33e0bc7dd93578cc6098cd0afa3341c07b332b5aced58"
       },
       {
         "path": "user/Makefile",
@@ -67912,7 +67912,7 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "7547559864915007263f40c1724b21956072d8b4bbd7c533f979a82ba39e575e"
+        "sha256": "80b8fd2babdc8933916857f6adcc509944bf1f99267092159481e24980953352"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
@@ -67936,11 +67936,11 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "db39d0a6a2cc96fe2917ead11f5c2b3b29d05e7f3599f783bc3b5518eb02646c"
+        "sha256": "e07175142912b55f6eed5d0ca9adaac45717e99d22fe2cf6c16abaa4ee0dd29d"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
-        "sha256": "83c61333ab70505b4049571975f8887408e356232ff56169c0eab755d5d906bf"
+        "sha256": "4042e1b6cdf23544fb66c3b36b5f739fa450b39bc1c836a640f957108000ff80"
       },
       {
         "path": "tools/build_graph_features.py",

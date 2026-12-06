@@ -888,8 +888,7 @@ test: $(CONTRACT_MANIFEST) \
       $(CUPIDC_PP_ACTIVE_CASES) $(CUPIDC_HOSTED_I386_RUNTIME) \
       $(NATIVE_CUPIDBUILD_JPEG_CONTRACT) \
       $(NATIVE_CUPIDBUILD_HOST_RUNNER_CONTRACT)
-	$(PYTHON) ../tools/cupidc_toolchain_contracts.py verify \
-		--root .. --output $(CONTRACT_DIR)
+	$(TOOLCHAIN_MANIFEST_CONTRACT)
 	$(CONTRACT) foundations
 	$(CONTRACT) paths
 	$(CONTRACT) diagnostics
@@ -1214,8 +1213,7 @@ test: $(CONTRACT_MANIFEST) \
 # build and execution even under parallel Make.  A missing file is not a skip.
 test-cupidc-pp-active-generated: $(CONTRACT_MANIFEST) \
                                  $(CUPIDC_PP_ACTIVE_CASES)
-	$(PYTHON) ../tools/cupidc_toolchain_contracts.py verify \
-		--root .. --output $(CONTRACT_DIR)
+	$(TOOLCHAIN_MANIFEST_CONTRACT)
 	$(MAKE) -C .. $(patsubst ../%,%,$(CUPIDC_PP_GENERATED_SOURCES))
 	$(CUPIDC_PP_CONTRACT) active-corpus-generated ..
 

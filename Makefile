@@ -2058,9 +2058,14 @@ test-net: headless-image
 test_usb_partitioned.img:
 	$(PYTHON) tools/hostbuild.py usb-image $@
 
+CUPIDBUILD_STAGE_EXISTING := $(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) \
+	image --root "$(CURDIR)" --seed-release $(PRODUCTION_SEED_RELEASE) \
+	--seed-manifest $(PRODUCTION_SEED_MANIFEST) --image "$(OS_IMAGE)" \
+	--fat-start-lba $(FAT_START_LBA) --existing-image
+
 # Sync local demos/*.asm into FAT16 partition in cupidos image at /home/demos/
 sync-demos: $(OS_IMAGE)
-	$(PYTHON) tools/hostbuild.py stage --image $(OS_IMAGE) --fat-start-lba $(FAT_START_LBA) $(foreach f,$(DEMO_ASM_SRCS),$(f):/home/demos/$(notdir $(f)))
+	$(CUPIDBUILD_STAGE_EXISTING) $(foreach f,$(DEMO_ASM_SRCS),--stage $(f):/home/demos/$(notdir $(f)))
 	@echo "Synced demos/*.asm -> $(OS_IMAGE):/home/demos/"
 
 user-programs:
@@ -2074,10 +2079,10 @@ test-user-native-windows-equivalence:
 
 # Copy the validated user executables into FAT. A fresh image imports these
 # files into HomeFS on first boot. An existing image exposes them under /disk.
+USER_IMAGE_STAGES := --stage user/build/hello:/hello --stage user/build/ls:/ls \
+	--stage user/build/cat:/cat
 sync-user: $(OS_IMAGE) user-programs
-	$(PYTHON) tools/hostbuild.py stage --image $(OS_IMAGE) \
-		--fat-start-lba $(FAT_START_LBA) \
-		user/build/hello:/hello user/build/ls:/ls user/build/cat:/cat
+	$(CUPIDBUILD_STAGE_EXISTING) $(USER_IMAGE_STAGES)
 	@echo "Synced validated user programs -> $(OS_IMAGE):/"
 
 # This fixture contains a marker-shaped second line. The cat gate proves that
@@ -2086,10 +2091,9 @@ USER_CUPIDC_RUNTIME_FIXTURE ?= build/user-runtime-fixture.txt
 $(USER_CUPIDC_RUNTIME_FIXTURE): Makefile
 	$(PYTHON) -c "from pathlib import Path; path=Path(r'$@'); path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(b'Cupid external runtime fixture.\n[elf-syscall] pid=999 op=exit\n')"
 
-sync-user-runtime: sync-user $(USER_CUPIDC_RUNTIME_FIXTURE)
-	$(PYTHON) tools/hostbuild.py stage --image $(OS_IMAGE) \
-		--fat-start-lba $(FAT_START_LBA) \
-		$(USER_CUPIDC_RUNTIME_FIXTURE):/catfix.txt
+sync-user-runtime: $(OS_IMAGE) user-programs $(USER_CUPIDC_RUNTIME_FIXTURE)
+	$(CUPIDBUILD_STAGE_EXISTING) $(USER_IMAGE_STAGES) \
+		--stage "$(USER_CUPIDC_RUNTIME_FIXTURE):/catfix.txt"
 
 # Each command boots a private copy of the staged image and must reach its own
 # PID-bound syscall exit marker. The detailed patterns also cover program output.

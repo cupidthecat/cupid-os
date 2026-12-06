@@ -18,7 +18,43 @@ The WSL digest caller was built with the checked CupidC and CupidLD.
 The source also takes the measured SHA-256 change from the staging trial.
 Each group of eight rounds rotates the roles of the state words and
 returns them to their original order. The independent digest and timing
-checks are recorded below. Seed qualification precedes the Make handoff.
+checks are recorded below.
+
+The Linux and Windows seed releases use the same 144-file source snapshot.
+Qualification passed 146 behavior cases on Linux and 121 on Windows.
+Readback accounted for all 342 qualified artifacts and matched all 114
+final stage pairs. CupidBuild was the only changed executable on each host.
+
+Make now uses the checked staging command for demos and user programs.
+The runtime test stages its three executables and marker fixture together.
+Both SDK test recipes verify with the checked CupidBuild. Windows and WSL
+staged the three programs, fixture and 22 demos into the same 200 MiB image.
+All disk bytes matched the Python staging run. The checked i386 command
+took 495.15 seconds for the 26 files. Guest runs on both hosts passed the
+external hello, ls and cat tests, including each program's PID-bound exit.
+The installed seeds produced identical runtime disks. WSL needed a longer
+boot timeout while the cold builds were running. All three commands then
+passed from the same staged disk.
+
+The build-graph audit and 27 compiler and ABI tests passed on both hosts.
+The first ABI run needed the stack-entry test harness. Compiling the
+harness let the installed tools run the full selection.
+
+The first cold OS and SDK builds shared one checkout. SDK workspace changes
+triggered the Doom profile directory check. The retries used separate trees
+and generated the profile before running the parallel kernel recipes.
+Both hosts passed all 16 size checks and matched the 433 kernel objects,
+linked products and six user outputs. The image recipe with the bundled
+Freedoom WAD matched the guest-built 200 MiB release on both hosts. The
+first WSL WAD image attempt overlapped a separate image publication and
+failed to freeze an input. The isolated retry passed.
+
+The refreshed source disk matched 1,457 checkout files, 15 generated
+entries, the boot code, kernel, CupidBuild, ISO and Freedoom WAD. The first
+four-CPU check timed out while writing the user linker outputs to HomeFS.
+With more time for that step, the guest rebuilt all three programs and ran
+`hello.elf` through image-lease release. The disk has SHA-256
+`26e22f2da0c97b86602604abe8abdc35f03f32cad385820ecf0f31bc58402b3d`.
 
 ## 2026-12-06 — Check the staged CupidBuild before rebuilding the kernel
 
@@ -46,8 +82,7 @@ It booted with four CPUs, rebuilt the three user programs and ran
 A private CupidBuild stage-only command preserved the boot and kernel
 prefix and matched Python staging across the full 200 MiB disk. That
 image passed four-CPU boot and staged-file readback. The Cupid-built
-i386 command took 461.93 seconds, so the Make staging recipes still use
-their existing publisher.
+i386 command took 461.93 seconds during the initial trial.
 
 A separate checked i386 SHA-256 probe matched all 228 digest cases.
 Rotating the state across eight rounds cut median user CPU time from
@@ -60,7 +95,11 @@ matched-order 200 MiB run from 461.93 to 402.28 seconds. All disk bytes
 matched the boot-tested image, and both focused stage tests passed. An
 earlier run staged the two files in reverse order. It matched a Python
 oracle with that order and allocated the two files to different clusters.
-Seed qualification and the normal staging recipe handoff remain open.
+
+A second scratch probe read each repeated message word once per schedule
+step. It matched all 228 digest cases. Across nine alternating 40 MiB
+runs, median user CPU fell from 4.010 to 3.665 seconds and `.text` shrank
+by 100 bytes. Both variants ran while the consumer builds were active.
 
 ## 2026-12-06 — Rebuild a release inside Cupid OS
 
@@ -69,8 +108,18 @@ a 200 MiB release from its editable checkout. The exported release
 matches its hosted image byte for byte, with SHA-256
 `e8fa35304189af0b2647d69a042c27c25872f88d7cf801843530120e9701bc2a`.
 
-The newer call-packing work disk also rebuilt all six tools and
-released its compiler image lease. Its release replay is running.
+The call-packing work disk rebuilt all six tools and released its
+compiler image lease. Its native build exported a 200 MiB release that
+matches the hosted image byte for byte. Its SHA-256 is
+`bac1448edcaecc80e8635981627be1dc37e6fa5371265d8caa25bfbc477c5812`.
+The exported release passed the four-CPU shell check. The same bytes ran
+the Windows Freedoom timedemo through all 7,117 game ticks and returned
+to Terminal.
+The guest also repacked its editable disk. The exported 384 MiB matched
+its starting disk byte for byte, with SHA-256
+`7f0e5f389e170c194758e1d988ac3beaeb872f1b0465cae1c63c00028d1a1fbb`.
+The reproduced disk booted on four CPUs and rebuilt, ran and reaped
+`hello.elf` from the editable checkout.
 
 ## 2026-12-06 — Replay the call-packing SDK and embedded programs
 
