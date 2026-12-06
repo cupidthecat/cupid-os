@@ -6,9 +6,8 @@ programs, Doom, and the guest, Linux, and Windows toolchain sources.
 Run the worker ELF with exec.
 
 On a host, make -C toolchain builds the SDK from the checked seeds.
-CupidBuild builds the manifest author and captures the staged artifacts,
-source digests, and both generations for the author to check.
-CupidBuild also runs the author and stages the manifest on both hosts.
+Python starts the build and freezes its inputs. CupidBuild compares both
+generations, writes the manifest, and installs the verified SDK.
 If work-disk preparation reports a Git LFS pointer, fetch the Freedoom
 WAD on the host with git lfs pull.
 
@@ -131,6 +130,9 @@ a reboot.
 A prepared work disk already has the checkout in /home/project and
 CupidBuild at /disk/b. Keep that disk to edit and build again. The new
 release image stays in /home/project/build/cupidos.img.
+Prepare the disk with CupidBuild built from the same checkout. The host
+fixed-point check compares the rebuilt worker with /disk/b before it
+starts the kernel build.
 
 Install the source tree in HomeFS with bootstrap/guest/kernel.layout.
 Put these lines in its cupidbuild.job:

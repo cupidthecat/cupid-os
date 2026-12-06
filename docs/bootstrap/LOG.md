@@ -14,7 +14,23 @@ as the tools finish. A work disk prepared with `--production-root` gets
 its `/b` from the selected checkout. Windows and WSL prepared byte-identical
 disks from separate production roots. The checker rejected the older
 worker and accepted the call-packing worker in saved guest runs. The
-call-packing guest also matched all 29 tool objects to the hosted build.
+call-packing guest matched all 29 objects and six executables to the
+checked hosted build. The refreshed source disk holds 1,457 checkout
+files and 15 generated entries, including the guest tool guide.
+
+## 2026-12-06 — Measure native disk staging
+
+A private CupidBuild stage-only command preserved the boot and kernel
+prefix and matched Python staging across the full 200 MiB disk. That
+image passed four-CPU boot and staged-file readback. The Cupid-built
+i386 command took 461.93 seconds, so the Make staging recipes still use
+their existing publisher.
+
+A separate checked i386 SHA-256 probe matched all 228 digest cases.
+Rotating the state across eight rounds cut median user CPU time from
+2.183 to 2.040 seconds over 40 MiB and added 3,210 bytes to the measured
+object's text and read-only data. The change stays in the experiment
+until measured through a complete disk publication.
 
 ## 2026-12-06 — Rebuild a release inside Cupid OS
 
