@@ -158,7 +158,7 @@ def boot_user_project(scratch: Path, disk: Path, smoke: tuple[str, ...]) -> None
 
 
 def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: float,
-                      *, key_pause: float = 2.2) -> None:
+                      *, key_pause: float = 2.2, reference_release: Path | None = None) -> None:
     running = scratch / "build.img"
     shutil.copyfile(source_disk, running)
     tools = "/home/project/bootstrap/guest/selfhost"
@@ -192,7 +192,12 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
             *arguments, "--command", command, "--success-pattern", success)
         if name == "release":
             # Preserve the release before freeing its HomeFS backing on the working copy.
-            export_file(running, release, scratch / "release.img")
+            saved_release = scratch / "release.img"
+            export_file(running, release, saved_release)
+            if reference_release is not None:
+                if not filecmp.cmp(reference_release, saved_release, shallow=False):
+                    raise ValueError("the rebuilt release differs from the hosted image")
+                print("The native release matches the hosted image.", flush=True)
     produced = scratch / "next.img"
     export_file(running, output, produced)
     if not filecmp.cmp(source_disk, produced, shallow=False):
@@ -201,7 +206,7 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
     print("Cupid OS reproduced the entire editable work disk and booted the copy.", flush=True)
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--native", action="store_true")
@@ -209,12 +214,20 @@ if __name__ == "__main__":
     mode.add_argument("--source-disk", type=Path, help="test every listed file and release asset from a prepared work disk")
     mode.add_argument("--fixed-point", type=Path, metavar="DISK",
                       help="build the tools, release and next work disk entirely from a copy of the prepared disk")
+    parser.add_argument("--reference-release", type=Path, metavar="IMAGE",
+                        help="compare the exported native release with this hosted image during a fixed-point check")
     parser.add_argument("--qemu", default="qemu-system-i386")
-    parser.add_argument("--timeout", type=float, default=3600)
+    parser.add_argument("--timeout", type=positive_delay,
+                        help="seconds per guest command (14400 for a full rebuild, 3600 for publication only)")
     parser.add_argument("--key-pause", type=positive_delay,
                         help="seconds between emulated key reports (2.2 for a full rebuild, 0.75 for publication only)")
     parser.add_argument("--work-directory", type=Path, help="create and keep a new directory for the disks and serial logs")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.reference_release is not None:
+        if args.fixed_point is None:
+            parser.error("--reference-release requires --fixed-point")
+        if not args.reference_release.is_file():
+            parser.error("--reference-release requires an existing hosted image file")
     with tempfile.TemporaryDirectory(prefix="cupid-checkout-") as temporary:
         scratch = args.work_directory or Path(temporary)
         if args.work_directory:
@@ -222,8 +235,13 @@ if __name__ == "__main__":
         if args.native:
             check_native(scratch)
         elif args.fixed_point:
-            check_fixed_point(scratch, args.fixed_point, args.qemu, args.timeout,
-                              key_pause=args.key_pause if args.key_pause is not None else 2.2)
+            check_fixed_point(scratch, args.fixed_point, args.qemu, args.timeout or 14400,
+                              key_pause=args.key_pause if args.key_pause is not None else 2.2,
+                              reference_release=args.reference_release)
         else:
-            check_guest(scratch, args.production_root.resolve(), args.qemu, args.timeout, args.source_disk,
+            check_guest(scratch, args.production_root.resolve(), args.qemu, args.timeout or 3600, args.source_disk,
                         key_pause=args.key_pause if args.key_pause is not None else 0.75)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,7 @@
 ## @file
 #  @brief Check the source-only guest plan and its output inventory.
 
+from io import StringIO
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import os
 import re
@@ -545,6 +546,8 @@ class GuestSourcePlanTests(unittest.TestCase):
                 scratch = Path(directory)
                 source = scratch / "source.img"
                 source.write_bytes(b"checked disk")
+                reference = scratch / "hosted.img"
+                reference.write_bytes(b"preserved release")
 
                 def export(disk, name, out):
                     self.assertEqual(disk, scratch / "build.img")
@@ -563,7 +566,9 @@ class GuestSourcePlanTests(unittest.TestCase):
                       patch.object(checkout, "export_file", side_effect=export),
                       patch.object(checkout, "boot_user_project") as boot):
                     if rebuilt == source.read_bytes():
-                        checkout.check_fixed_point(scratch, source, "qemu", 75, key_pause=3.0)
+                        checkout.check_fixed_point(
+                            scratch, source, "qemu", 75, key_pause=3.0, reference_release=reference,
+                        )
                         boot.assert_called_once()
                         smoke = boot.call_args.args[2]
                         self.assertEqual(smoke[smoke.index("--key-pause") + 1], "3.0")
@@ -584,6 +589,87 @@ class GuestSourcePlanTests(unittest.TestCase):
                     self.assertEqual(args[args.index("--image") + 1], str(scratch / "build.img"))
                     self.assertEqual(args[args.index("--key-pause") + 1], pause)
                 self.assertEqual(source.read_bytes(), b"checked disk")
+
+    def test_checkout_cli_gives_the_fixed_point_a_longer_default_timeout(self):
+        for options, expected, long_run in (
+            (["--fixed-point", "source.img"], 14400, True),
+            (["--source-disk", "source.img"], 3600, False),
+            (["--fixed-point", "source.img", "--timeout", "75"], 75, True),
+            (["--source-disk", "source.img", "--timeout", "75"], 75, False),
+        ):
+            with self.subTest(options=options):
+                with (patch.object(checkout, "check_fixed_point") as fixed_point,
+                      patch.object(checkout, "check_guest") as publish):
+                    checkout.main(options)
+                if long_run:
+                    self.assertEqual(fixed_point.call_args.args[3], expected)
+                    publish.assert_not_called()
+                else:
+                    self.assertEqual(publish.call_args.args[3], expected)
+                    fixed_point.assert_not_called()
+
+    def test_checkout_cli_rejects_invalid_timeouts_before_launching_qemu(self):
+        for timeout in ("0", "-1", "nan", "inf"):
+            with self.subTest(timeout=timeout):
+                with (patch.object(sys, "stderr"),
+                      patch.object(checkout, "check_fixed_point") as fixed_point,
+                      self.assertRaises(SystemExit) as result):
+                    checkout.main(["--fixed-point", "source.img", "--timeout", timeout])
+                self.assertEqual(result.exception.code, 2)
+                fixed_point.assert_not_called()
+
+    def test_checkout_cli_accepts_a_reference_for_a_fixed_point(self):
+        with tempfile.TemporaryDirectory() as directory:
+            reference = Path(directory) / "hosted.img"
+            reference.touch()
+            with patch.object(checkout, "check_fixed_point") as fixed_point:
+                checkout.main(["--fixed-point", "source.img", "--reference-release", str(reference)])
+            self.assertEqual(fixed_point.call_args.kwargs["reference_release"], reference)
+
+    def test_checkout_cli_requires_a_reference_file_and_a_fixed_point(self):
+        with tempfile.TemporaryDirectory() as directory:
+            reference = Path(directory) / "hosted.img"
+            for mode, diagnostic in (
+                ("--fixed-point", "requires an existing hosted image file"),
+                ("--source-disk", "requires --fixed-point"),
+            ):
+                with self.subTest(mode=mode):
+                    output = StringIO()
+                    with (patch.object(sys, "stderr", output),
+                          patch.object(checkout, "check_fixed_point") as fixed_point,
+                          patch.object(checkout, "check_guest") as publish,
+                          self.assertRaises(SystemExit) as result):
+                        checkout.main([mode, "source.img", "--reference-release", str(reference)])
+                    self.assertEqual(result.exception.code, 2)
+                    self.assertIn(diagnostic, output.getvalue())
+                    fixed_point.assert_not_called()
+                    publish.assert_not_called()
+                reference.touch()
+
+    def test_work_disk_fixed_point_stops_if_the_exported_release_differs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            source = scratch / "source.img"
+            source.write_bytes(b"checked disk")
+            reference = scratch / "hosted.img"
+            reference.write_bytes(b"preserved release")
+
+            def export(disk, name, output):
+                self.assertEqual(name, "/home/project/build/cupidos.img")
+                output.write_bytes(b"preserved releasE")
+                stamp = reference.stat().st_mtime_ns
+                os.utime(output, ns=(stamp, stamp))
+
+            with (patch.object(checkout, "run") as run,
+                  patch.object(checkout, "export_file", side_effect=export) as export_file,
+                  patch.object(checkout, "boot_user_project") as boot):
+                with self.assertRaisesRegex(ValueError, "differs from the hosted image"):
+                    checkout.check_fixed_point(scratch, source, "qemu", 75, reference_release=reference)
+            self.assertEqual(run.call_count, 2)
+            export_file.assert_called_once()
+            boot.assert_not_called()
+            self.assertEqual((scratch / "release.img").read_bytes(), b"preserved releasE")
+            self.assertEqual(reference.read_bytes(), b"preserved release")
 
     def test_work_disk_fixed_point_keeps_the_guest_release_if_export_fails(self):
         with tempfile.TemporaryDirectory() as directory:

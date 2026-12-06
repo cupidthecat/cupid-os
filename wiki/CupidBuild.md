@@ -144,8 +144,9 @@ From `/home/project`, that executable builds the kernel and release disk.
 [Prepare and boot the work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
 
 Once the guest has built the tools and kernel, it can publish another
-editable work disk at `/home/project/build/work.img`. The source list
-controls which project files carry over. [Publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
+editable work disk at `/home/project/build/work.img`. Export and verify
+the release before freeing its HomeFS copy. The fixed-point checker can
+compare the release with a hosted image. [Publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
 
 The host QEMU check can save the first tool generation as a verified HomeFS
 snapshot. Use it to run the second generation in a separate boot.

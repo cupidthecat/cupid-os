@@ -1191,7 +1191,10 @@ phase boots the same working copy. The check keeps the saved release as
 `release.img` before removing its copy from HomeFS. It exports the published
 work disk as `next.img`, compares every byte with the starting disk, then
 boots it and runs the user build and `hello.elf`. Allow several hours for
-emulation.
+emulation. The checker gives each command four hours by default. Increase
+`--timeout` on a slower host.
+Pass `--reference-release cupidos.img` to compare the exported release
+with a hosted build made from the same checkout and release assets.
 The checker types a key report every 2.2 seconds. Increase `--key-pause`
 if a loaded host drops characters.
 

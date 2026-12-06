@@ -1,5 +1,27 @@
 # Bootstrapping log
 
+## 2026-12-05 — Compare the native release with a hosted image
+
+Pass `--reference-release` to compare the exported release before the
+next guest boot. A difference leaves the export available for diagnosis.
+The check compares file contents, including when size and timestamps
+match.
+
+The emulated release phase at `b7ff6c1c` took about two hours and 38
+minutes. The fixed-point checker now gives each guest command four
+hours. Publication-only checks get one hour. Both accept an explicit
+finite positive timeout.
+
+Windows and WSL each passed 129 source and terminal tests. The tests
+cover equal releases, a one-byte difference, invalid arguments and the
+default timeout. Windows and WSL produced byte-identical hosted release
+references with the ISO and Freedoom. The 200 MiB reference has SHA-256
+`7675f084b9790b1a2f998d37f4e1e7c95fda0731e1202321ac5cdfa50c3950f6`.
+
+The 384 MiB work disk matched all 1,457 sources and
+booted the editable wide-type demo on four CPUs. Its SHA-256 is
+`10e6ce862fe4f6e13c8c2a5c0e3ad8f228ca28aae2cac57eb76b9b711d31884f`.
+
 ## 2026-12-05 — Capture SDK sources in the cohort worker
 
 CupidBuild takes the source request digest, captures the bundle and uses
