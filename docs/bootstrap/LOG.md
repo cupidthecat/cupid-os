@@ -1,5 +1,26 @@
 # Bootstrapping log
 
+## 2026-12-05 — Measure shorter i386 immediate pushes
+
+The trial lets the shared x86 encoder choose the width of a constant
+push. A signed byte still occupies a four-byte stack slot. The boundary
+test checks -129, -128, -1, 0, 127 and 128. A symbol operand keeps its
+four-byte relocation. A separately GCC-built i386 callee read all seven
+arguments from both candidate objects and the checked seed object.
+
+The trial compiler emitted identical objects on Windows and WSL.
+A four-CPU guest ran all three linked programs and checked their
+output and exit.
+The three user objects shrank from 2,765 to 2,717 text bytes. `hello`
+stayed at 543, `ls` went from 1,339 to 1,309 and `cat` went from 883 to 865.
+This measures the push-width change alone. The earlier 2,624-byte trial
+also shortened some stack displacements.
+
+The baseline passed 59 native object contract modes. The trial passed
+36 on each host. The remaining 23 reported differences in object
+inventories, instruction shapes or source frontier bytes. The trial
+remains in a scratch checkout while those checks are reconciled.
+
 ## 2026-12-05 — Install the qualified CupidC seed pair
 
 The Linux and Windows seeds take CupidC from `6d754d68`. Both
