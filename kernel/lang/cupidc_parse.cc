@@ -1557,17 +1557,17 @@ static int cc_find_typedef_array_count(cc_state_t *cc, const char *name) {
     return 0;
 }
 
-static int cc_find_typedef_is_const_qualified(cc_state_t *cc, const char *name) {
+static uint32_t cc_find_typedef_const_qualifiers(cc_state_t *cc, const char *name) {
     int i;
     for (i = 0; i < cc->typedef_count; i++) {
         if (strcmp(cc->typedef_names[i], name) == 0)
-            return cc->typedef_is_const_qualified[i];
+            return cc->typedef_const_qualifiers[i];
     }
     return 0;
 }
 
 static void cc_add_typedef_alias(cc_state_t *cc, const char *name, cc_type_t type, int struct_index,
-                                 int array_count, int is_const_qualified) {
+                                 int array_count, uint32_t const_qualifiers) {
     if (cc->typedef_count >= CC_MAX_TYPEDEFS) {
         cc_error(cc, "too many typedef aliases");
         return;
@@ -1582,7 +1582,7 @@ static void cc_add_typedef_alias(cc_state_t *cc, const char *name, cc_type_t typ
     cc->typedef_types[cc->typedef_count] = type;
     cc->typedef_struct_indices[cc->typedef_count] = struct_index;
     cc->typedef_array_counts[cc->typedef_count] = array_count;
-    cc->typedef_is_const_qualified[cc->typedef_count] = is_const_qualified;
+    cc->typedef_const_qualifiers[cc->typedef_count] = const_qualifiers;
     cc->typedef_function_pointer_signature_valid[cc->typedef_count] = 0;
     cc->typedef_function_pointer_return_types[cc->typedef_count] = TYPE_VOID;
     cc->typedef_function_pointer_return_struct_indices[cc->typedef_count] = -1;
@@ -1825,7 +1825,10 @@ static int cc_last_expr_is_integer_constant_expression;
 static uint32_t cc_last_expr_integer_constant_value;
 static int cc_last_expr_integer_constant_is_unsigned;
 static int cc_last_expr_simd_lane;
-static int cc_last_expr_const_lvalue;
+/* Bit zero qualifies the current object. Each higher bit qualifies the
+ * next object reached by dereferencing it. */
+enum { CC_CONST_OBJECT = 1 };
+static uint32_t cc_last_expr_const_qualifiers;
 /* Inner-dimension stride for 3D-array expressions. When > 0, the
  * current expression still has another dimension to index into and
  * cc_last_expr_elem_size is the FIRST stride (rows); cc_last_expr_dim2
@@ -1841,7 +1844,8 @@ static int cc_last_type_struct_index; /* set by cc_parse_type */
 static cc_type_t cc_last_type_base;
 static int cc_last_type_pointer_depth;
 static int cc_last_type_array_count;
-static int cc_last_type_is_const_qualified;
+static uint32_t cc_last_type_const_qualifiers;
+static uint32_t cc_last_type_base_const_qualifiers;
 static int cc_last_type_typedef_index;
 static int cc_last_expr_elem_size; /* element size for array subscripts */
 /* Size of the array object produced by the most recent subscript. The next
@@ -1915,14 +1919,17 @@ static int cc_last_type_function_pointer_signature_handle(cc_state_t *cc, cc_typ
 
 static int cc_parse_raw_function_pointer_field(cc_state_t *cc, cc_type_t return_type,
                                                int return_struct_index, int return_array_count,
-                                               cc_token_t *field_name, int *signature_handle);
+                                               cc_token_t *field_name, int *signature_handle,
+                                               uint32_t *field_qualifiers);
 
 static int cc_parse_record_field_declarator(cc_state_t *cc, cc_type_t *field_type,
                                             int *field_struct_index, int *field_array_count,
-                                            cc_token_t *field_name, int *signature_handle) {
+                                            cc_token_t *field_name, int *signature_handle,
+                                            uint32_t *field_qualifiers) {
     if (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
         if (!cc_parse_raw_function_pointer_field(cc, *field_type, *field_struct_index,
-                                                 *field_array_count, field_name, signature_handle))
+                                                 *field_array_count, field_name, signature_handle,
+                                                 field_qualifiers))
             return 0;
         *field_type = TYPE_FUNC_PTR;
         *field_struct_index = -1;
@@ -2361,7 +2368,8 @@ static cc_type_t cc_const_cast_type(cc_state_t *cc) {
     cc_type_t old_base = cc_last_type_base;
     int old_depth = cc_last_type_pointer_depth;
     int old_count = cc_last_type_array_count;
-    int old_const = cc_last_type_is_const_qualified;
+    uint32_t old_const = cc_last_type_const_qualifiers;
+    uint32_t old_base_const = cc_last_type_base_const_qualifiers;
     int old_typedef = cc_last_type_typedef_index;
     cc_type_t target = cc_parse_type(cc);
     int is_array = cc_last_type_array_count != 0;
@@ -2369,7 +2377,8 @@ static cc_type_t cc_const_cast_type(cc_state_t *cc) {
     cc_last_type_base = old_base;
     cc_last_type_pointer_depth = old_depth;
     cc_last_type_array_count = old_count;
-    cc_last_type_is_const_qualified = old_const;
+    cc_last_type_const_qualifiers = old_const;
+    cc_last_type_base_const_qualifiers = old_base_const;
     cc_last_type_typedef_index = old_typedef;
     if (is_array || (!cc_is_integer_scalar_type(target) && !cc_is_wide_integer_type(target))) {
         cc_error(cc, "constant integer cast requires an integer type");
@@ -2762,13 +2771,14 @@ static int cc_parse_struct_body(cc_state_t *cc, int struct_index) {
         cc_type_t field_type = cc_parse_type(cc);
         int field_struct_index = cc_last_type_struct_index;
         int field_array_count = cc_last_type_array_count;
-        int field_is_const = cc_last_type_is_const_qualified;
+        uint32_t field_const_qualifiers = cc_last_type_const_qualifiers;
         int field_function_pointer_signature_handle =
             cc_last_type_function_pointer_signature_handle(cc, field_type);
         cc_token_t field_name;
         if (!cc_parse_record_field_declarator(cc, &field_type, &field_struct_index,
                                               &field_array_count, &field_name,
-                                              &field_function_pointer_signature_handle))
+                                              &field_function_pointer_signature_handle,
+                                              &field_const_qualifiers))
             return 0;
 
         cc_field_t *field = &sd->fields[sd->field_count++];
@@ -2781,7 +2791,7 @@ static int cc_parse_struct_body(cc_state_t *cc, int struct_index) {
         field->type = field_type;
         field->struct_index = field_struct_index;
         field->array_count = field_array_count;
-        field->is_const_qualified = field_is_const;
+        field->const_qualifiers = field_const_qualifiers;
         if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
             if (field_array_count > 0) {
                 cc_error(cc, "array declarator after typedef array is not supported");
@@ -2841,9 +2851,26 @@ static int cc_parse_struct_body(cc_state_t *cc, int struct_index) {
     return 1;
 }
 
+static uint32_t cc_parse_pointer_qualifiers(cc_state_t *cc) {
+    uint32_t qualifiers = 0;
+    cc_token_type_t token = cc_lex_peek_type(cc);
+    while (cc_is_type_prefix(token)) {
+        if (token == CC_TOK_ATTRIBUTE) {
+            cc_skip_attributes(cc);
+        } else {
+            if (token == CC_TOK_CONST)
+                qualifiers |= CC_CONST_OBJECT;
+            cc_next(cc);
+        }
+        token = cc_lex_peek_type(cc);
+    }
+    return qualifiers;
+}
+
 static cc_type_t cc_parse_type(cc_state_t *cc) {
     cc_token_t tok = cc_next(cc);
     cc_type_t base;
+    uint32_t base_qualifiers = 0;
     int saw_signed = 0;
     int saw_unsigned = 0;
     int saw_short = 0;
@@ -2852,7 +2879,8 @@ static cc_type_t cc_parse_type(cc_state_t *cc) {
     cc_last_type_base = TYPE_INT;
     cc_last_type_pointer_depth = 0;
     cc_last_type_array_count = 0;
-    cc_last_type_is_const_qualified = 0;
+    cc_last_type_const_qualifiers = 0;
+    cc_last_type_base_const_qualifiers = 0;
     cc_last_type_typedef_index = -1;
 
     /* Accept storage classes, qualifiers, and width modifiers around the base type. */
@@ -2878,7 +2906,7 @@ static cc_type_t cc_parse_type(cc_state_t *cc) {
             }
         }
         if (tok.type == CC_TOK_CONST)
-            cc_last_type_is_const_qualified = 1;
+            base_qualifiers |= CC_CONST_OBJECT;
         else if (tok.type == CC_TOK_SIGNED)
             saw_signed = 1;
         else if (tok.type == CC_TOK_UNSIGNED)
@@ -2957,8 +2985,7 @@ static cc_type_t cc_parse_type(cc_state_t *cc) {
                 cc_last_type_typedef_index = cc_find_typedef_index(cc, tok.text);
                 cc_last_type_struct_index = cc_find_typedef_struct_index(cc, tok.text);
                 cc_last_type_array_count = cc_find_typedef_array_count(cc, tok.text);
-                if (cc_find_typedef_is_const_qualified(cc, tok.text))
-                    cc_last_type_is_const_qualified = 1;
+                base_qualifiers |= cc_find_typedef_const_qualifiers(cc, tok.text);
                 base = td;
                 break;
             }
@@ -3057,7 +3084,7 @@ have_base:
             }
         }
         if (prefix == CC_TOK_CONST)
-            cc_last_type_is_const_qualified = 1;
+            base_qualifiers |= CC_CONST_OBJECT;
         else if (prefix == CC_TOK_SIGNED)
             saw_signed = 1;
         else if (prefix == CC_TOK_UNSIGNED)
@@ -3101,19 +3128,16 @@ have_base:
     }
 
     cc_last_type_base = base;
+    cc_last_type_base_const_qualifiers = base_qualifiers;
+    cc_last_type_const_qualifiers = base_qualifiers;
 
     /* Pointer depth support: T*, T**, ... */
     int pointer_depth = 0;
     while (cc_lex_peek_type(cc) == CC_TOK_STAR) {
         cc_next(cc);
         pointer_depth++;
-        /* Ignore pointer qualifiers: char *const, char *const * ... */
-        while (cc_is_type_prefix(cc_lex_peek_type(cc))) {
-            if (cc_lex_peek_type(cc) == CC_TOK_ATTRIBUTE)
-                cc_skip_attributes(cc);
-            else
-                cc_next(cc);
-        }
+        cc_last_type_const_qualifiers = (cc_last_type_const_qualifiers << 1) |
+                                        cc_parse_pointer_qualifiers(cc);
     }
     cc_last_type_pointer_depth = pointer_depth;
     if (pointer_depth > 0 && cc_last_type_array_count > 0) {
@@ -3396,7 +3420,7 @@ static int cc_emit_call_argument_push(cc_state_t *cc, cc_symbol_t *callee, int a
 }
 
 static int cc_bind_cdecl_parameter(cc_state_t *cc, const char *name, cc_type_t type,
-                                   int struct_index, int is_const_qualified,
+                                   int struct_index, uint32_t const_qualifiers,
                                    int function_pointer_signature_handle, int32_t offset) {
     int slot_size = cc_cdecl_slot_size(type);
     cc_symbol_t *symbol;
@@ -3410,7 +3434,7 @@ static int cc_bind_cdecl_parameter(cc_state_t *cc, const char *name, cc_type_t t
     if (!symbol)
         return 0;
     symbol->offset = offset;
-    symbol->is_const_qualified = is_const_qualified;
+    symbol->const_qualifiers = const_qualifiers;
     symbol->struct_index = struct_index;
     if (type == TYPE_FUNC_PTR)
         (void)cc_copy_function_pointer_signature_handle(cc, function_pointer_signature_handle,
@@ -3476,7 +3500,7 @@ static void cc_error_simd_assignment_target(cc_state_t *cc) {
 }
 
 static int cc_validate_variable_update(cc_state_t *cc, cc_symbol_t *sym) {
-    if (sym && sym->is_const_qualified && cc_is_simd_value_type(sym->type)) {
+    if (sym && (sym->const_qualifiers & CC_CONST_OBJECT) && cc_is_simd_value_type(sym->type)) {
         cc_error_simd_update_target(cc);
         return 0;
     }
@@ -3486,8 +3510,10 @@ static int cc_validate_variable_update(cc_state_t *cc, cc_symbol_t *sym) {
         cc_error(cc, "increment or decrement requires a scalar variable");
         return 0;
     }
-    if (sym->is_const_qualified && cc_is_arithmetic_scalar_type(sym->type)) {
-        cc_error(cc, "increment or decrement requires a modifiable scalar lvalue");
+    if (sym->const_qualifiers & CC_CONST_OBJECT) {
+        cc_error(cc, cc_is_object_pointer_type(sym->type)
+                         ? "increment or decrement requires a modifiable pointer lvalue"
+                         : "increment or decrement requires a modifiable scalar lvalue");
         return 0;
     }
     return 1;
@@ -3567,7 +3593,7 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
         else
             emit_lea_local(cc, sym->offset);
         emit_movsd_xmm_eax(cc, 0);
-        cc_last_expr_const_lvalue = sym->is_const_qualified;
+        cc_last_expr_const_qualifiers = sym->const_qualifiers;
         return cc_emit_indirect_update(cc, sym->type, decrement, preserve_old);
     }
 
@@ -3657,6 +3683,7 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
     }
 
     cc_last_expr_type = sym->type;
+    cc_last_expr_const_qualifiers = sym->const_qualifiers & ~CC_CONST_OBJECT;
     return 1;
 }
 
@@ -3665,11 +3692,12 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
  * in XMM0. Each path stores once and preserves the original value for postfix. */
 static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int decrement,
                                    int preserve_old) {
-    if (cc_last_expr_const_lvalue && cc_is_simd_value_type(object_type)) {
+    if ((cc_last_expr_const_qualifiers & CC_CONST_OBJECT) && cc_is_simd_value_type(object_type)) {
         cc_error_simd_update_target(cc);
         return 0;
     }
-    if (cc_last_expr_const_lvalue && cc_is_arithmetic_scalar_type(object_type)) {
+    if ((cc_last_expr_const_qualifiers & CC_CONST_OBJECT) &&
+        cc_is_arithmetic_scalar_type(object_type)) {
         cc_error(cc, "increment or decrement requires a modifiable scalar lvalue");
         return 0;
     }
@@ -3699,7 +3727,7 @@ static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int de
         cc_last_expr_indirect_lvalue = 0;
         cc_last_expr_direct_lvalue_sym = NULL;
         cc_last_expr_simd_lane = 0;
-        cc_last_expr_const_lvalue = 0;
+        cc_last_expr_const_qualifiers = 0;
         return 1;
     }
     if (object_type != TYPE_FLOAT && object_type != TYPE_DOUBLE &&
@@ -3732,7 +3760,7 @@ static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int de
     cc_last_expr_indirect_lvalue = 0;
     cc_last_expr_direct_lvalue_sym = NULL;
     cc_last_expr_simd_lane = 0;
-    cc_last_expr_const_lvalue = 0;
+    cc_last_expr_const_qualifiers = 0;
     cc_last_xmm = 0;
     return 1;
 }
@@ -5272,7 +5300,7 @@ static int cc_emit_retained_postfix_call(cc_state_t *cc, int signature_handle) {
         return_type == TYPE_DOUBLE2)
         cc_last_xmm = 0;
     cc_seed_pointer_subscript_metadata(cc, return_type, return_struct_index);
-    cc_last_expr_const_lvalue = 0;
+    cc_last_expr_const_qualifiers = 0;
     cc_last_expr_direct_lvalue_sym = NULL;
     cc_last_expr_indirect_lvalue = 0;
     cc_clear_expr_callable_provenance();
@@ -5477,7 +5505,7 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
             }
         }
         cc_seed_pointer_subscript_metadata(cc, cc_last_expr_type, call_ret_struct_index);
-        cc_last_expr_const_lvalue = 0;
+        cc_last_expr_const_qualifiers = 0;
         cc_last_expr_direct_lvalue_sym = NULL;
         cc_clear_expr_callable_provenance();
         cc_last_expr_indirect_lvalue = 0;
@@ -5629,7 +5657,7 @@ static void cc_parse_primary(cc_state_t *cc) {
     cc_last_expr_direct_lvalue_sym = NULL;
     cc_clear_expr_callable_provenance();
     cc_last_expr_simd_lane = 0;
-    cc_last_expr_const_lvalue = 0;
+    cc_last_expr_const_qualifiers = 0;
     cc_token_t tok = cc_next(cc);
     int address_of_array_element = 0;
     int address_of_member = 0;
@@ -5699,7 +5727,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                     cc_last_expr_direct_lvalue_sym = sym;
                 }
                 if (sym)
-                    cc_last_expr_const_lvalue = sym->is_const_qualified;
+                    cc_last_expr_const_qualifiers = sym->const_qualifiers << (sym->is_array != 0);
             }
             cc_parse_ident_expr(cc);
             break;
@@ -5830,8 +5858,8 @@ static void cc_parse_primary(cc_state_t *cc) {
                 cc_type_t cast_type = cc_parse_type(cc);
                 int cast_si = cc_last_type_struct_index;
                 int cast_array_count = cc_last_type_array_count;
-                int cast_referent_is_const = cc_last_type_is_const_qualified &&
-                                             cc_is_object_pointer_type(cast_type);
+                uint32_t cast_const_qualifiers = cc_is_object_pointer_type(cast_type)
+                    ? cc_last_type_const_qualifiers & ~CC_CONST_OBJECT : 0;
                 cc_expect(cc, CC_TOK_RPAREN);
                 cc_parse_primary(cc);
                 if (cc_reject_incomplete_simd_row(cc))
@@ -5893,7 +5921,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                 if (cc_is_halfword_type(cast_type) && !cc_is_floating_scalar_type(src_type))
                     emit_normalize_halfword(cc, cast_type);
                 cc_seed_pointer_subscript_metadata(cc, cast_type, cast_si);
-                cc_last_expr_const_lvalue = cast_referent_is_const;
+                cc_last_expr_const_qualifiers = cast_const_qualifiers;
                 cc_last_expr_type = cast_type;
                 cc_last_expr_struct_index = cast_si;
                 cc_last_expr_direct_lvalue_sym = NULL;
@@ -5943,6 +5971,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                 cc_error(cc, "dereference requires a supported pointer");
                 return;
             }
+            cc_last_expr_const_qualifiers >>= 1;
             (void)cc_emit_indirect_scalar_load(cc, object_type);
             cc_last_expr_indirect_lvalue = 1;
             cc_last_expr_direct_lvalue_sym = NULL;
@@ -5987,9 +6016,8 @@ static void cc_parse_primary(cc_state_t *cc) {
             }
             cc_token_type_t designator = cc_lex_peek_type(cc);
             address_of_member = designator == CC_TOK_DOT || designator == CC_TOK_ARROW;
-            cc_last_expr_const_lvalue = sym->is_const_qualified &&
-                                       (designator == CC_TOK_ARROW || sym->is_array ||
-                                        !cc_is_object_pointer_type(sym->type));
+            cc_last_expr_const_qualifiers =
+                sym->const_qualifiers << (designator != CC_TOK_ARROW);
             if (designator == CC_TOK_ARROW) {
                 if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
                     emit_load_local(cc, sym->offset);
@@ -6454,7 +6482,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                         cc_last_xmm = 0;
                     }
                     cc_seed_pointer_subscript_metadata(cc, mret, mret_si);
-                    cc_last_expr_const_lvalue = 0;
+                    cc_last_expr_const_qualifiers = 0;
                     cc_last_expr_direct_lvalue_sym = NULL;
                     cc_last_expr_indirect_lvalue = 0;
                     cc_clear_expr_callable_provenance();
@@ -6466,12 +6494,10 @@ static void cc_parse_primary(cc_state_t *cc) {
                 cc_error(cc, "unknown struct field");
                 return;
             }
-            /* A pointer member describes its own referent. Other member expressions
-             * select storage inside the current record. */
-            if (field->array_count == 0 && cc_is_object_pointer_type(field->type))
-                cc_last_expr_const_lvalue = field->is_const_qualified;
-            else
-                cc_last_expr_const_lvalue |= field->is_const_qualified;
+            uint32_t owner_qualifiers = cc_last_expr_const_qualifiers >>
+                                        (cc_last_expr_type == TYPE_STRUCT_PTR);
+            cc_last_expr_const_qualifiers =
+                field->const_qualifiers | (owner_qualifiers & CC_CONST_OBJECT);
 
             /* eax = base address of struct; add field offset */
             if (field->offset > 0) {
@@ -6482,6 +6508,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             if (address_of_member && after_field != CC_TOK_DOT && after_field != CC_TOK_ARROW &&
                 after_field != CC_TOK_LBRACK) {
                 cc_reset_expr_subscript_metadata();
+                cc_last_expr_const_qualifiers <<= 1;
                 cc_last_expr_type = cc_object_pointer_type(field->type);
                 cc_last_expr_struct_index = field->struct_index;
                 address_of_member = 0;
@@ -6496,6 +6523,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             if (field->array_count > 0) {
                 int32_t array_object_size;
                 /* Array field: address is already in eax, treat as pointer */
+                cc_last_expr_const_qualifiers <<= 1;
                 cc_last_expr_type = cc_object_pointer_type(field->type);
                 cc_last_expr_elem_size = cc_type_size(cc, field->type, field->struct_index);
                 if (!cc_checked_array_bytes(cc, field->array_count, cc_last_expr_elem_size,
@@ -6550,12 +6578,12 @@ static void cc_parse_primary(cc_state_t *cc) {
             int base_dim2 = cc_last_expr_dim2;
             int base_array_rank = cc_last_expr_array_rank;
             int base_si = cc_last_expr_struct_index;
-            int base_is_const = cc_last_expr_const_lvalue;
+            uint32_t base_const_qualifiers = cc_last_expr_const_qualifiers;
             int base_function_pointer_signature_handle = cc_last_expr_function_signature_handle;
             emit_push_eax(cc); /* push base address */
 
             cc_parse_expression(cc, 1);
-            cc_last_expr_const_lvalue = base_is_const;
+            cc_last_expr_const_qualifiers = base_const_qualifiers >> (base_array_rank <= 1);
 
             /* Scale index by element size */
             if (base_elem_size <= 1) {
@@ -6729,6 +6757,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                     selected_type == TYPE_FLOAT || selected_type == TYPE_DOUBLE ||
                     cc_is_wide_integer_type(selected_type) || selected_type == TYPE_STRUCT) {
                     cc_last_expr_type = cc_object_pointer_type(selected_type);
+                    cc_last_expr_const_qualifiers <<= 1;
                     cc_seed_pointer_subscript_metadata(cc, cc_last_expr_type,
                                                        selected_struct_index);
                 } else {
@@ -6814,7 +6843,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
 
         cc_type_t left_type = cc_last_expr_type;
         int32_t left_pointer_stride = cc_last_expr_elem_size;
-        int left_referent_is_const = cc_last_expr_const_lvalue;
+        uint32_t left_const_qualifiers = cc_last_expr_const_qualifiers;
         int left_struct_index = cc_last_expr_struct_index;
         int left_array_rank = cc_last_expr_array_rank;
         int32_t left_array_dim2 = cc_last_expr_dim2;
@@ -6845,7 +6874,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         cc_parse_expression(cc, prec + 1);
         cc_type_t right_type = cc_last_expr_type;
         int32_t right_pointer_stride = cc_last_expr_elem_size;
-        int right_referent_is_const = cc_last_expr_const_lvalue;
+        uint32_t right_const_qualifiers = cc_last_expr_const_qualifiers;
         int right_struct_index = cc_last_expr_struct_index;
         int right_array_rank = cc_last_expr_array_rank;
         int32_t right_array_dim2 = cc_last_expr_dim2;
@@ -6861,7 +6890,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         cc_last_expr_indirect_lvalue = 0;
         cc_last_expr_simd_lane = 0;
 
-        cc_last_expr_const_lvalue = 0;
+        cc_last_expr_const_qualifiers = 0;
 
         /* A binary expression is a computed value, not the array object that a
          * subscript operand may have produced. */
@@ -7105,7 +7134,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
             cc_emit_binop(cc, op.type, TYPE_INT);
             cc_last_expr_type = left_type;
             cc_seed_pointer_subscript_metadata(cc, left_type, left_struct_index);
-            cc_last_expr_const_lvalue = left_referent_is_const;
+            cc_last_expr_const_qualifiers = left_const_qualifiers & ~CC_CONST_OBJECT;
             if (left_array_rank > 0) {
                 cc_last_expr_elem_size = left_pointer_stride;
                 cc_last_expr_array_rank = left_array_rank;
@@ -7130,7 +7159,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
             emit8(cc, 0xD8); /* add eax, ebx */
             cc_last_expr_type = right_type;
             cc_seed_pointer_subscript_metadata(cc, right_type, right_struct_index);
-            cc_last_expr_const_lvalue = right_referent_is_const;
+            cc_last_expr_const_qualifiers = right_const_qualifiers & ~CC_CONST_OBJECT;
             if (right_array_rank > 0) {
                 cc_last_expr_elem_size = right_pointer_stride;
                 cc_last_expr_array_rank = right_array_rank;
@@ -7191,7 +7220,8 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         /* Parse true arm. */
         cc_parse_expression(cc, 1);
         cc_type_t true_type = cc_last_expr_type;
-        int true_referent_is_const = cc_is_object_pointer_type(true_type) && cc_last_expr_const_lvalue;
+        uint32_t true_const_qualifiers = cc_is_object_pointer_type(true_type)
+            ? cc_last_expr_const_qualifiers & ~CC_CONST_OBJECT : 0;
         int true_signature_erased = cc_last_expr_function_signature_erased;
         int true_is_null_pointer_constant = cc_last_expr_is_null_pointer_constant;
         int true_is_integer_constant = cc_last_expr_is_integer_constant_expression;
@@ -7220,7 +7250,8 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
          * a ? b : c ? d : e  => a ? b : (c ? d : e).*/
         cc_parse_expression(cc, 1);
         cc_type_t false_type = cc_last_expr_type;
-        int false_referent_is_const = cc_is_object_pointer_type(false_type) && cc_last_expr_const_lvalue;
+        uint32_t false_const_qualifiers = cc_is_object_pointer_type(false_type)
+            ? cc_last_expr_const_qualifiers & ~CC_CONST_OBJECT : 0;
         int false_signature_erased = cc_last_expr_function_signature_erased;
         int false_is_null_pointer_constant = cc_last_expr_is_null_pointer_constant;
         int false_is_integer_constant = cc_last_expr_is_integer_constant_expression;
@@ -7330,7 +7361,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         } else {
             cc_last_expr_function_signature_erased = 0;
         }
-        cc_last_expr_const_lvalue = true_referent_is_const || false_referent_is_const;
+        cc_last_expr_const_qualifiers = true_const_qualifiers | false_const_qualifiers;
         cc_last_expr_is_null_pointer_constant = 0;
         cc_last_expr_is_integer_constant_expression = 0;
         cc_last_expr_integer_constant_value = 0;
@@ -7602,21 +7633,20 @@ static void emit_peek_saved_address(cc_state_t *cc) {
     emit8(cc, 0x24); /* mov eax, [esp] */
 }
 
-static int cc_validate_arithmetic_assignment(cc_state_t *cc, cc_type_t type, int is_const) {
-    if (!is_const || !cc_is_arithmetic_scalar_type(type))
+static int cc_validate_const_assignment(cc_state_t *cc, cc_type_t type, uint32_t qualifiers) {
+    if (!(qualifiers & CC_CONST_OBJECT))
         return 1;
-    cc_error(cc, cc_is_integer_scalar_type(type)
-                     ? "assignment requires a modifiable integer lvalue"
-                     : "assignment requires a modifiable scalar lvalue");
-    return 0;
-}
-
-static int cc_validate_member_pointer_assignment(cc_state_t *cc, cc_type_t type,
-                                                 int destination_is_const) {
-    if (!destination_is_const || (!cc_is_object_pointer_type(type) && type != TYPE_FUNC_PTR))
-        return 1;
-    cc_error(cc, "assignment requires a modifiable pointer lvalue");
-    return 0;
+    if (cc_is_object_pointer_type(type) || type == TYPE_FUNC_PTR) {
+        cc_error(cc, "assignment requires a modifiable pointer lvalue");
+        return 0;
+    }
+    if (cc_is_arithmetic_scalar_type(type)) {
+        cc_error(cc, cc_is_integer_scalar_type(type)
+                         ? "assignment requires a modifiable integer lvalue"
+                         : "assignment requires a modifiable scalar lvalue");
+        return 0;
+    }
+    return 1;
 }
 
 /* Finish an assignment whose destination address is already saved on the
@@ -7624,7 +7654,7 @@ static int cc_validate_member_pointer_assignment(cc_state_t *cc, cc_type_t type,
 static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, cc_token_type_t op,
                                          const char *fp_operator_error,
                                          int function_pointer_signature_handle) {
-    if (!cc_validate_arithmetic_assignment(cc, object_type, cc_last_expr_const_lvalue))
+    if (!cc_validate_const_assignment(cc, object_type, cc_last_expr_const_qualifiers))
         return 0;
     if (cc_is_wide_integer_type(object_type)) {
         cc_parse_expression(cc, 1);
@@ -7816,13 +7846,13 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
         cc_error(cc, "undefined variable in assignment");
         return;
     }
-    if (sym->is_const_qualified && cc_is_simd_value_type(sym->type)) {
+    if ((sym->const_qualifiers & CC_CONST_OBJECT) && cc_is_simd_value_type(sym->type)) {
         cc_error_simd_assignment_target(cc);
         return;
     }
 
     cc_token_t op = cc_next(cc); /* consume =, +=, etc. */
-    if (!cc_validate_arithmetic_assignment(cc, sym->type, sym->is_const_qualified))
+    if (!cc_validate_const_assignment(cc, sym->type, sym->const_qualifiers))
         return;
 
     cc_parse_expression(cc, 1);
@@ -8126,6 +8156,7 @@ static void cc_parse_deref_assignment(cc_state_t *cc) {
     }
 
     emit_push_eax(cc);
+    cc_last_expr_const_qualifiers >>= 1;
     (void)cc_finish_indirect_assignment(
         cc, object_type, op.type, "bitwise or shift compound assignment requires an integer lvalue",
         -1);
@@ -8157,7 +8188,7 @@ static void cc_emit_scale_eax_by_stride(cc_state_t *cc, int32_t stride) {
  * one index, after which traversal may continue through a record element. */
 static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_type_t *leaf_type,
                                         int *leaf_function_pointer_signature_handle,
-                                        int *leaf_is_const) {
+                                        uint32_t *leaf_qualifiers) {
     cc_type_t current_type = TYPE_STRUCT;
     int current_struct_index = struct_index;
     int current_function_pointer_signature_handle = -1;
@@ -8183,8 +8214,7 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
         }
 
         current_type = field->type;
-        if (!cc_is_object_pointer_type(current_type))
-            *leaf_is_const |= field->is_const_qualified;
+        *leaf_qualifiers = field->const_qualifiers | (*leaf_qualifiers & CC_CONST_OBJECT);
         current_struct_index = field->struct_index;
         current_function_pointer_signature_handle = field->function_pointer_signature_handle;
         if (field->array_count > 0 || cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
@@ -8195,7 +8225,7 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
                     return 0;
                 }
                 emit_deref_dword(cc);
-                *leaf_is_const = field->is_const_qualified;
+                *leaf_qualifiers >>= 1;
                 current_type = element;
                 current_function_pointer_signature_handle = -1;
             }
@@ -8218,7 +8248,7 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
             if (current_type == TYPE_STRUCT_PTR &&
                 (cc_lex_peek_type(cc) == CC_TOK_DOT || cc_lex_peek_type(cc) == CC_TOK_ARROW)) {
                 emit_deref_dword(cc);
-                *leaf_is_const = field->is_const_qualified;
+                *leaf_qualifiers >>= 1;
                 continue;
             }
             if (current_type == TYPE_STRUCT &&
@@ -8230,7 +8260,7 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
         if (current_type == TYPE_STRUCT_PTR &&
             (cc_lex_peek_type(cc) == CC_TOK_DOT || cc_lex_peek_type(cc) == CC_TOK_ARROW)) {
             emit_deref_dword(cc);
-            *leaf_is_const = field->is_const_qualified;
+            *leaf_qualifiers >>= 1;
             continue;
         }
         if (current_type == TYPE_STRUCT &&
@@ -8329,7 +8359,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
 
     cc_expect(cc, CC_TOK_RBRACK);
 
-    int destination_is_const = sym->is_const_qualified;
+    uint32_t destination_qualifiers = sym->const_qualifiers >> !sym->is_array;
 
     /* Determine final store type */
     int is_char = (sym->type == TYPE_CHAR_PTR || sym->type == TYPE_CHAR);
@@ -8340,10 +8370,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         (cc_lex_peek_type(cc) == CC_TOK_DOT || cc_lex_peek_type(cc) == CC_TOK_ARROW)) {
         int si = sym->struct_index;
         if (!cc_parse_member_lvalue_chain(cc, si, &elem_type, &function_pointer_signature_handle,
-                                          &destination_is_const))
-            return;
-        if (cc_is_assignment_op(cc_lex_peek_type(cc)) &&
-            !cc_validate_member_pointer_assignment(cc, elem_type, destination_is_const))
+                                          &destination_qualifiers))
             return;
         is_char = elem_type == TYPE_CHAR;
         is_fp = elem_type == TYPE_FLOAT || elem_type == TYPE_DOUBLE;
@@ -8502,7 +8529,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         return;
     }
 
-    if (destination_is_const && is_simd) {
+    if ((destination_qualifiers & CC_CONST_OBJECT) && is_simd) {
         cc_token_type_t mutation = cc_lex_peek_type(cc);
         if (mutation == CC_TOK_PLUSPLUS || mutation == CC_TOK_MINUSMINUS)
             cc_error_simd_update_target(cc);
@@ -8528,7 +8555,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
             return;
         }
         cc_last_expr_indirect_lvalue = 1;
-        cc_last_expr_const_lvalue = destination_is_const;
+        cc_last_expr_const_qualifiers = destination_qualifiers;
         if (!cc_emit_indirect_update(cc, elem_type, decrement, 0))
             return;
         return;
@@ -8596,8 +8623,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         return;
     }
 
+    cc_last_expr_const_qualifiers = destination_qualifiers;
     if (is_fp || cc_is_integer_scalar_type(elem_type) || cc_is_wide_integer_type(elem_type)) {
-        cc_last_expr_const_lvalue = destination_is_const;
         (void)cc_finish_indirect_assignment(
             cc, elem_type, assign_op.type,
             "bitwise/shift compound assignment not valid on FP arrays", -1);
@@ -8611,6 +8638,9 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
             function_pointer_signature_handle);
         return;
     }
+
+    if (!cc_validate_const_assignment(cc, elem_type, destination_qualifiers))
+        return;
 
     if (assign_op.type != CC_TOK_EQ) {
         /* Compound assignment: load current value from [address] first */
@@ -9219,7 +9249,7 @@ static int cc_initialize_local_scalar(cc_state_t *cc, cc_type_t type, int32_t sl
 static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
     int type_struct_index = cc_last_type_struct_index;
     int type_array_count = cc_last_type_array_count;
-    int type_is_const = cc_last_type_is_const_qualified;
+    uint32_t type_const_qualifiers = cc_last_type_const_qualifiers;
     cc_skip_attributes(cc);
     cc_token_t name_tok = cc_next(cc);
     if (name_tok.type != CC_TOK_IDENT) {
@@ -9336,7 +9366,7 @@ static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
                 return;
             sym->address = cc->data_base + cc->data_pos;
             sym->is_array = 1;
-            sym->is_const_qualified = type_is_const;
+            sym->const_qualifiers = type_const_qualifiers;
             sym->struct_index = type_struct_index;
             sym->array_elem_size = aes;
             sym->array_object_size = array_object_size;
@@ -9373,7 +9403,7 @@ static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
             if (!cc_data_reserve(cc, (uint32_t)alloc_size))
                 return;
             sym->address = cc->data_base + cc->data_pos;
-            sym->is_const_qualified = type_is_const;
+            sym->const_qualifiers = type_const_qualifiers;
             sym->struct_index = type_struct_index;
             memset(cc->data + cc->data_pos, 0, (size_t)alloc_size);
             cc->data_pos += (uint32_t)alloc_size;
@@ -9397,7 +9427,7 @@ static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
         if (!cc_data_reserve(cc, (uint32_t)scalar_size))
             return;
         sym->address = cc->data_base + cc->data_pos;
-        sym->is_const_qualified = type_is_const;
+        sym->const_qualifiers = type_const_qualifiers;
         sym->struct_index = type_struct_index;
         memset(cc->data + cc->data_pos, 0, (size_t)scalar_size);
         cc->data_pos += (uint32_t)scalar_size;
@@ -9435,7 +9465,7 @@ static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
 static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
     int type_struct_index = cc_last_type_struct_index;
     int type_array_count = cc_last_type_array_count;
-    int type_is_const = cc_last_type_is_const_qualified;
+    uint32_t type_const_qualifiers = cc_last_type_const_qualifiers;
     int type_typedef_index = cc_last_type_typedef_index;
     int type_has_function_pointer_signature = 0;
     cc_skip_attributes(cc);
@@ -9569,7 +9599,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
             if (sym) {
                 sym->offset = local_slot;
                 sym->is_array = 1;
-                sym->is_const_qualified = type_is_const;
+                sym->const_qualifiers = type_const_qualifiers;
                 sym->struct_index = type_struct_index;
                 sym->array_elem_size = aes;
                 sym->array_object_size = array_object_size;
@@ -9621,7 +9651,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
         cc_symbol_t *sym = cc_sym_add(cc, name_tok.text, SYM_LOCAL, TYPE_STRUCT);
         if (sym) {
             sym->offset = local_slot;
-            sym->is_const_qualified = type_is_const;
+            sym->const_qualifiers = type_const_qualifiers;
             sym->struct_index = type_struct_index;
         }
         /* Zero-initialize the struct */
@@ -9664,7 +9694,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
         cc_symbol_t *sym = cc_sym_add(cc, name_tok.text, SYM_LOCAL, type);
         if (sym) {
             sym->offset = local_slot;
-            sym->is_const_qualified = type_is_const;
+            sym->const_qualifiers = type_const_qualifiers;
             sym->struct_index = -1;
         }
 
@@ -9718,7 +9748,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
     cc_symbol_t *sym = cc_sym_add(cc, name_tok.text, SYM_LOCAL, type);
     if (sym) {
         sym->offset = local_slot;
-        sym->is_const_qualified = type_is_const;
+        sym->const_qualifiers = type_const_qualifiers;
         sym->struct_index = type_struct_index;
         if (type == TYPE_FUNC_PTR)
             type_has_function_pointer_signature =
@@ -9742,7 +9772,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
             next_symbol = cc_sym_add(cc, next_name.text, SYM_LOCAL, TYPE_FUNC_PTR);
             if (next_symbol) {
                 next_symbol->offset = next_local_slot;
-                next_symbol->is_const_qualified = type_is_const;
+                next_symbol->const_qualifiers = type_const_qualifiers;
                 next_symbol->struct_index = type_struct_index;
                 (void)cc_copy_function_pointer_typedef_signature(cc, type_typedef_index,
                                                                  next_symbol);
@@ -9772,7 +9802,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
         cc_symbol_t *sym2 = cc_sym_add(cc, next_name.text, SYM_LOCAL, type);
         if (sym2) {
             sym2->offset = next_local_slot;
-            sym2->is_const_qualified = type_is_const;
+            sym2->const_qualifiers = type_const_qualifiers;
             sym2->struct_index = type_struct_index;
         }
         if (!cc_initialize_local_scalar(cc, type, next_local_slot))
@@ -10445,6 +10475,7 @@ static int cc_parse_function_pointer_signature(cc_state_t *cc, uint8_t param_typ
 typedef struct {
     cc_token_t name;
     cc_function_pointer_signature_t signature;
+    uint32_t const_qualifiers;
     /* 0 is scalar, -1 is inferred from an initializer, positive is fixed. */
     int array_count;
 } cc_named_function_pointer_declarator_t;
@@ -10468,6 +10499,7 @@ cc_parse_named_function_pointer_declarator(cc_state_t *cc, cc_type_t return_type
     cc_expect(cc, CC_TOK_STAR);
     if (cc->error)
         return 0;
+    declarator->const_qualifiers = cc_parse_pointer_qualifiers(cc);
     declarator->name = cc_next(cc);
     if (declarator->name.type != CC_TOK_IDENT) {
         cc_error(cc, "expected function pointer name");
@@ -10516,6 +10548,7 @@ static void cc_apply_named_function_pointer_declarator(
     cc_symbol_t *symbol, const cc_named_function_pointer_declarator_t *declarator) {
     if (!symbol || !declarator)
         return;
+    symbol->const_qualifiers = declarator->const_qualifiers;
     symbol->function_pointer_return_type = declarator->signature.return_type;
     symbol->struct_index = declarator->signature.return_struct_index;
     symbol->param_count = declarator->signature.param_count;
@@ -10585,7 +10618,8 @@ int cc_retain_kernel_binding_callback_signature(cc_state_t *cc,
 
 static int cc_parse_raw_function_pointer_field(cc_state_t *cc, cc_type_t return_type,
                                                int return_struct_index, int return_array_count,
-                                               cc_token_t *field_name, int *signature_handle) {
+                                               cc_token_t *field_name, int *signature_handle,
+                                               uint32_t *field_qualifiers) {
     cc_named_function_pointer_declarator_t declarator;
 
     if (!field_name || !signature_handle)
@@ -10598,6 +10632,7 @@ static int cc_parse_raw_function_pointer_field(cc_state_t *cc, cc_type_t return_
         return 0;
     }
     *field_name = declarator.name;
+    *field_qualifiers = declarator.const_qualifiers;
     *signature_handle = cc_intern_raw_function_pointer_signature(cc, &declarator.signature);
     return *signature_handle >= 0;
 }
@@ -10606,20 +10641,20 @@ typedef struct {
     cc_token_t name;
     cc_type_t type;
     int struct_index;
-    int is_const_qualified;
+    uint32_t const_qualifiers;
     int function_pointer_signature_handle;
 } cc_named_parameter_declarator_t;
 
 static int cc_parse_named_free_function_parameter(cc_state_t *cc, cc_type_t base_type,
                                                   int struct_index, int typedef_array_count,
-                                                  int is_const_qualified, int typedef_index,
+                                                  uint32_t const_qualifiers, int typedef_index,
                                                   cc_named_parameter_declarator_t *parameter) {
     if (!parameter)
         return 0;
     memset(parameter, 0, sizeof(*parameter));
     parameter->type = base_type;
     parameter->struct_index = struct_index;
-    parameter->is_const_qualified = is_const_qualified;
+    parameter->const_qualifiers = const_qualifiers;
     parameter->function_pointer_signature_handle = typedef_index;
 
     if (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
@@ -10633,6 +10668,7 @@ static int cc_parse_named_free_function_parameter(cc_state_t *cc, cc_type_t base
         }
         parameter->name = declarator.name;
         parameter->type = TYPE_FUNC_PTR;
+        parameter->const_qualifiers = declarator.const_qualifiers;
         parameter->struct_index = declarator.signature.return_struct_index;
         parameter->function_pointer_signature_handle =
             cc_intern_raw_function_pointer_signature(cc, &declarator.signature);
@@ -10644,6 +10680,8 @@ static int cc_parse_named_free_function_parameter(cc_state_t *cc, cc_type_t base
         cc_error(cc, "expected parameter name");
         return 0;
     }
+    parameter->const_qualifiers <<= (typedef_array_count > 0 ||
+                                      cc_lex_peek_type(cc) == CC_TOK_LBRACK);
     parameter->type = cc_adjust_array_parameter_declarator(cc, base_type, typedef_array_count);
     return !cc->error;
 }
@@ -10655,7 +10693,8 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
     cc_type_t base_type = cc_last_type_base;
     int struct_index = cc_last_type_struct_index;
     int array_count = cc_last_type_array_count;
-    int is_const = cc_last_type_is_const_qualified;
+    uint32_t qualifiers = cc_last_type_const_qualifiers;
+    uint32_t base_qualifiers = cc_last_type_base_const_qualifiers;
     int pointer_depth;
     int semicolon_consumed = 0;
 
@@ -10674,6 +10713,7 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
 
         cc_next(cc);
         cc_expect(cc, CC_TOK_STAR);
+        qualifiers = cc_parse_pointer_qualifiers(cc);
         alias_tok = cc_next(cc);
         if (alias_tok.type != CC_TOK_IDENT) {
             cc_error(cc, "expected function-pointer typedef name");
@@ -10693,7 +10733,7 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
                                                  &is_variadic))
             return 0;
         alias_index = cc->typedef_count;
-        cc_add_typedef_alias(cc, alias_tok.text, TYPE_FUNC_PTR, struct_index, 0, is_const);
+        cc_add_typedef_alias(cc, alias_tok.text, TYPE_FUNC_PTR, struct_index, 0, qualifiers);
         if (cc->error)
             return 0;
         cc->typedef_function_pointer_signature_valid[alias_index] = 1;
@@ -10719,8 +10759,10 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
         cc_type_t alias_type;
         int alias_array_count;
 
-        while (cc_match(cc, CC_TOK_STAR))
+        while (cc_match(cc, CC_TOK_STAR)) {
             pointer_depth++;
+            qualifiers = (qualifiers << 1) | cc_parse_pointer_qualifiers(cc);
+        }
         alias_tok = cc_next(cc);
         if (alias_tok.type != CC_TOK_IDENT) {
             semicolon_consumed = alias_tok.type == CC_TOK_SEMICOLON;
@@ -10738,10 +10780,11 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
                                                &alias_array_count))
             break;
         cc_add_typedef_alias(cc, alias_tok.text, alias_type, struct_index, alias_array_count,
-                             is_const);
+                             qualifiers);
         if (cc->error || !cc_match(cc, CC_TOK_COMMA))
             break;
         pointer_depth = 0;
+        qualifiers = base_qualifiers;
     }
     if (!cc->error && require_semicolon && !semicolon_consumed)
         cc_expect(cc, CC_TOK_SEMICOLON);
@@ -11367,6 +11410,7 @@ static int cc_parse_data_backed_raw_function_pointer_declaration(
             return 0;
         symbol->address = cc->data_base + data_offset;
         symbol->is_array = 1;
+        symbol->const_qualifiers = declarator->const_qualifiers;
         symbol->array_elem_size = 4;
         symbol->array_rank = 1;
         symbol->array_elem_type = TYPE_FUNC_PTR;
@@ -11536,6 +11580,7 @@ static int cc_parse_automatic_raw_function_pointer_array_declaration(
         return 0;
     symbol->offset = local_slot;
     symbol->is_array = 1;
+    symbol->const_qualifiers = declarator->const_qualifiers;
     symbol->array_elem_size = 4;
     symbol->array_object_size = total_bytes;
     symbol->array_rank = 1;
@@ -11968,10 +12013,11 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                  * slot address for the assignment below. */
                 cc_type_t ftype = TYPE_INT;
                 int function_pointer_signature_handle = -1;
-                int destination_is_const = sym->is_const_qualified;
+                uint32_t destination_qualifiers = sym->const_qualifiers >>
+                                                  (sym->type == TYPE_STRUCT_PTR);
                 if (!cc_parse_member_lvalue_chain(cc, si, &ftype,
                                                   &function_pointer_signature_handle,
-                                                  &destination_is_const))
+                                                  &destination_qualifiers))
                     break;
 
                 /* Expect assignment operator */
@@ -11993,7 +12039,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                         cc_error(cc, "indirect increment or decrement is not supported");
                         break;
                     }
-                    cc_last_expr_const_lvalue = destination_is_const;
+                    cc_last_expr_const_qualifiers = destination_qualifiers;
                     if (!cc_emit_indirect_scalar_load(cc, ftype))
                         break;
                     cc_last_expr_indirect_lvalue = 1;
@@ -12008,11 +12054,9 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                     cc_expect(cc, CC_TOK_SEMICOLON);
                     break;
                 }
-                if (!cc_validate_member_pointer_assignment(cc, ftype, destination_is_const))
-                    break;
                 cc_next(cc);       /* consume assignment op */
                 emit_push_eax(cc); /* save field address */
-                cc_last_expr_const_lvalue = destination_is_const;
+                cc_last_expr_const_qualifiers = destination_qualifiers;
                 (void)cc_finish_indirect_assignment(
                     cc, ftype, assign_op.type,
                     "bitwise or shift compound assignment requires an integer lvalue",
@@ -12165,14 +12209,14 @@ static void cc_parse_function(cc_state_t *cc) {
             cc_type_t ptype = cc_parse_type(cc);
             int psi = cc_last_type_struct_index;
             int ptype_array_count = cc_last_type_array_count;
-            int ptype_is_const = cc_last_type_is_const_qualified;
+            uint32_t ptype_const_qualifiers = cc_last_type_const_qualifiers;
             int ptype_typedef_index = cc_last_type_typedef_index;
 
             /* Special-case: foo(void) */
             if (!(ptype == TYPE_VOID && cc_lex_peek_type(cc) == CC_TOK_RPAREN)) {
                 cc_named_parameter_declarator_t parameter;
                 if (!cc_parse_named_free_function_parameter(cc, ptype, psi, ptype_array_count,
-                                                            ptype_is_const, ptype_typedef_index,
+                                                            ptype_const_qualifiers, ptype_typedef_index,
                                                             &parameter))
                     goto function_failure;
                 /* `T name[N]` decays to a pointer per C99 §6.7.5.3p7. Consume
@@ -12180,7 +12224,7 @@ static void cc_parse_function(cc_state_t *cc) {
                  * pointer type).*/
                 ptype = parameter.type;
                 psi = parameter.struct_index;
-                ptype_is_const = parameter.is_const_qualified;
+                ptype_const_qualifiers = parameter.const_qualifiers;
                 ptype_typedef_index = parameter.function_pointer_signature_handle;
                 if (cc->param_count >= CC_MAX_PARAMS) {
                     cc_error(cc, "too many parameters");
@@ -12194,7 +12238,7 @@ static void cc_parse_function(cc_state_t *cc) {
                     func_sym->param_struct_indices[cc->param_count] = (int8_t)ptype_typedef_index;
                 {
                     int slot_size =
-                        cc_bind_cdecl_parameter(cc, parameter.name.text, ptype, psi, ptype_is_const,
+                        cc_bind_cdecl_parameter(cc, parameter.name.text, ptype, psi, ptype_const_qualifiers,
                                                 ptype_typedef_index, param_offset);
                     if (slot_size == 0)
                         goto function_failure;
@@ -12213,16 +12257,16 @@ static void cc_parse_function(cc_state_t *cc) {
                 ptype = cc_parse_type(cc);
                 psi = cc_last_type_struct_index;
                 ptype_array_count = cc_last_type_array_count;
-                ptype_is_const = cc_last_type_is_const_qualified;
+                ptype_const_qualifiers = cc_last_type_const_qualifiers;
                 ptype_typedef_index = cc_last_type_typedef_index;
                 cc_named_parameter_declarator_t parameter;
                 if (!cc_parse_named_free_function_parameter(cc, ptype, psi, ptype_array_count,
-                                                            ptype_is_const, ptype_typedef_index,
+                                                            ptype_const_qualifiers, ptype_typedef_index,
                                                             &parameter))
                     goto function_failure;
                 ptype = parameter.type;
                 psi = parameter.struct_index;
-                ptype_is_const = parameter.is_const_qualified;
+                ptype_const_qualifiers = parameter.const_qualifiers;
                 ptype_typedef_index = parameter.function_pointer_signature_handle;
                 if (cc->param_count >= CC_MAX_PARAMS) {
                     cc_error(cc, "too many parameters");
@@ -12236,7 +12280,7 @@ static void cc_parse_function(cc_state_t *cc) {
                     func_sym->param_struct_indices[cc->param_count] = (int8_t)ptype_typedef_index;
                 {
                     int slot_size =
-                        cc_bind_cdecl_parameter(cc, parameter.name.text, ptype, psi, ptype_is_const,
+                        cc_bind_cdecl_parameter(cc, parameter.name.text, ptype, psi, ptype_const_qualifiers,
                                                 ptype_typedef_index, param_offset);
                     if (slot_size == 0)
                         goto function_failure;
@@ -12487,7 +12531,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
             cc_type_t ptype = cc_parse_type(cc);
             int psi = cc_last_type_struct_index;
             int ptype_array_count = cc_last_type_array_count;
-            int ptype_is_const = cc_last_type_is_const_qualified;
+            uint32_t ptype_const_qualifiers = cc_last_type_const_qualifiers;
             int ptype_typedef_index = cc_last_type_typedef_index;
 
             if (!(ptype == TYPE_VOID && cc_lex_peek_type(cc) == CC_TOK_RPAREN)) {
@@ -12496,6 +12540,8 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
                     cc_error(cc, "expected parameter name");
                     goto method_failure;
                 }
+                ptype_const_qualifiers <<= (ptype_array_count > 0 ||
+                                             cc_lex_peek_type(cc) == CC_TOK_LBRACK);
                 ptype = cc_adjust_array_parameter_declarator(cc, ptype, ptype_array_count);
                 if (cc->error)
                     goto method_failure;
@@ -12513,7 +12559,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
                     func_sym->param_struct_indices[cc->param_count] = (int8_t)ptype_typedef_index;
                 {
                     int slot_size =
-                        cc_bind_cdecl_parameter(cc, pname.text, ptype, psi, ptype_is_const,
+                        cc_bind_cdecl_parameter(cc, pname.text, ptype, psi, ptype_const_qualifiers,
                                                 ptype_typedef_index, param_offset);
                     if (slot_size == 0)
                         goto method_failure;
@@ -12532,13 +12578,15 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
                 ptype = cc_parse_type(cc);
                 psi = cc_last_type_struct_index;
                 ptype_array_count = cc_last_type_array_count;
-                ptype_is_const = cc_last_type_is_const_qualified;
+                ptype_const_qualifiers = cc_last_type_const_qualifiers;
                 ptype_typedef_index = cc_last_type_typedef_index;
                 cc_token_t pname = cc_next(cc);
                 if (pname.type != CC_TOK_IDENT) {
                     cc_error(cc, "expected parameter name");
                     goto method_failure;
                 }
+                ptype_const_qualifiers <<= (ptype_array_count > 0 ||
+                                             cc_lex_peek_type(cc) == CC_TOK_LBRACK);
                 ptype = cc_adjust_array_parameter_declarator(cc, ptype, ptype_array_count);
                 if (cc->error)
                     goto method_failure;
@@ -12556,7 +12604,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
                     func_sym->param_struct_indices[cc->param_count] = (int8_t)ptype_typedef_index;
                 {
                     int slot_size =
-                        cc_bind_cdecl_parameter(cc, pname.text, ptype, psi, ptype_is_const,
+                        cc_bind_cdecl_parameter(cc, pname.text, ptype, psi, ptype_const_qualifiers,
                                                 ptype_typedef_index, param_offset);
                     if (slot_size == 0)
                         goto method_failure;
@@ -12866,7 +12914,7 @@ void cc_parse_program(cc_state_t *cc) {
                         cc_type_t ftype = cc_parse_type(cc);
                         int fsi = cc_last_type_struct_index;
                         int ftype_array_count = cc_last_type_array_count;
-                        int field_is_const = cc_last_type_is_const_qualified;
+                        uint32_t field_const_qualifiers = cc_last_type_const_qualifiers;
                         int function_pointer_signature_handle =
                             cc_last_type_function_pointer_signature_handle(cc, ftype);
                         if (cc->error)
@@ -12874,7 +12922,8 @@ void cc_parse_program(cc_state_t *cc) {
                         cc_token_t fname;
                         if (!cc_parse_record_field_declarator(cc, &ftype, &fsi, &ftype_array_count,
                                                               &fname,
-                                                              &function_pointer_signature_handle))
+                                                              &function_pointer_signature_handle,
+                                                              &field_const_qualifiers))
                             break;
 
                         cc_field_t *f = &sd->fields[sd->field_count++];
@@ -12887,7 +12936,7 @@ void cc_parse_program(cc_state_t *cc) {
                         f->type = ftype;
                         f->struct_index = fsi;
                         f->array_count = ftype_array_count;
-                        f->is_const_qualified = field_is_const;
+                        f->const_qualifiers = field_const_qualifiers;
                         if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
                             if (ftype_array_count > 0) {
                                 cc_error(cc,
@@ -13026,7 +13075,7 @@ void cc_parse_program(cc_state_t *cc) {
                     cc_type_t ftype = cc_parse_type(cc);
                     int fsi = cc_last_type_struct_index;
                     int ftype_array_count = cc_last_type_array_count;
-                    int field_is_const = cc_last_type_is_const_qualified;
+                    uint32_t field_const_qualifiers = cc_last_type_const_qualifiers;
                     int function_pointer_signature_handle =
                         cc_last_type_function_pointer_signature_handle(cc, ftype);
                     if (cc->error)
@@ -13034,7 +13083,8 @@ void cc_parse_program(cc_state_t *cc) {
                     cc_token_t fname;
                     if (!cc_parse_record_field_declarator(cc, &ftype, &fsi, &ftype_array_count,
                                                           &fname,
-                                                          &function_pointer_signature_handle))
+                                                          &function_pointer_signature_handle,
+                                                          &field_const_qualifiers))
                         break;
                     cc_field_t *f = &sd->fields[sd->field_count++];
                     int fi = 0;
@@ -13046,7 +13096,7 @@ void cc_parse_program(cc_state_t *cc) {
                     f->type = ftype;
                     f->struct_index = fsi;
                     f->array_count = ftype_array_count;
-                    f->is_const_qualified = field_is_const;
+                    f->const_qualifiers = field_const_qualifiers;
                     /* Check for array field: name[N] */
                     if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
                         if (ftype_array_count > 0) {
@@ -13181,7 +13231,7 @@ void cc_parse_program(cc_state_t *cc) {
                 cc_type_t gtype = cc_parse_type(cc);
                 int gtype_si = cc_last_type_struct_index;
                 int gtype_array_count = cc_last_type_array_count;
-                int gtype_is_const = cc_last_type_is_const_qualified;
+                uint32_t gtype_const_qualifiers = cc_last_type_const_qualifiers;
                 int gtype_typedef_index = cc_last_type_typedef_index;
                 int has_raw_function_pointer_declarator = 0;
                 cc_named_function_pointer_declarator_t raw_function_pointer;
@@ -13327,7 +13377,7 @@ void cc_parse_program(cc_state_t *cc) {
                             break;
                         gsym->address = cc->data_base + cc->data_pos;
                         gsym->is_array = 1;
-                        gsym->is_const_qualified = gtype_is_const;
+                        gsym->const_qualifiers = gtype_const_qualifiers;
                         gsym->struct_index = gtype_si;
                         gsym->array_elem_size = aes;
                         gsym->array_object_size = array_object_size;
@@ -13354,7 +13404,7 @@ void cc_parse_program(cc_state_t *cc) {
                         if (!cc_data_reserve(cc, (uint32_t)alloc_size))
                             break;
                         gsym->address = cc->data_base + cc->data_pos;
-                        gsym->is_const_qualified = gtype_is_const;
+                        gsym->const_qualifiers = gtype_const_qualifiers;
                         gsym->struct_index = gtype_si;
                         memset(cc->data + cc->data_pos, 0, (size_t)alloc_size);
                         cc->data_pos += (uint32_t)alloc_size;
@@ -13378,7 +13428,7 @@ void cc_parse_program(cc_state_t *cc) {
                         if (!cc_data_reserve(cc, (uint32_t)scalar_size))
                             break;
                         gsym->address = cc->data_base + cc->data_pos;
-                        gsym->is_const_qualified = gtype_is_const;
+                        gsym->const_qualifiers = gtype_const_qualifiers;
                         gsym->struct_index = gtype_si;
                         if (has_raw_function_pointer_declarator)
                             cc_apply_named_function_pointer_declarator(gsym, &raw_function_pointer);
@@ -13723,12 +13773,13 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                 cc_type_t ftype = cc_parse_type(cc);
                 int fsi = cc_last_type_struct_index;
                 int ftype_array_count = cc_last_type_array_count;
-                int field_is_const = cc_last_type_is_const_qualified;
+                uint32_t field_const_qualifiers = cc_last_type_const_qualifiers;
                 int function_pointer_signature_handle =
                     cc_last_type_function_pointer_signature_handle(cc, ftype);
                 cc_token_t fname;
                 if (!cc_parse_record_field_declarator(cc, &ftype, &fsi, &ftype_array_count, &fname,
-                                                      &function_pointer_signature_handle))
+                                                      &function_pointer_signature_handle,
+                                                      &field_const_qualifiers))
                     return;
                 cc_field_t *f = &sd->fields[sd->field_count++];
                 int fi = 0;
@@ -13740,7 +13791,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                 f->type = ftype;
                 f->struct_index = fsi;
                 f->array_count = ftype_array_count;
-                f->is_const_qualified = field_is_const;
+                f->const_qualifiers = field_const_qualifiers;
                 if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
                     if (ftype_array_count > 0) {
                         cc_error(cc, "array declarator after typedef array is not supported");
@@ -13851,7 +13902,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
         cc_type_t gtype = cc_parse_type(cc);
         int gtype_si = cc_last_type_struct_index;
         int gtype_array_count = cc_last_type_array_count;
-        int gtype_is_const = cc_last_type_is_const_qualified;
+        uint32_t gtype_const_qualifiers = cc_last_type_const_qualifiers;
         int gtype_typedef_index = cc_last_type_typedef_index;
         int has_raw_function_pointer_declarator = 0;
         cc_named_function_pointer_declarator_t raw_function_pointer;
@@ -13978,7 +14029,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                     return;
                 gsym->address = cc->data_base + cc->data_pos;
                 gsym->is_array = 1;
-                gsym->is_const_qualified = gtype_is_const;
+                gsym->const_qualifiers = gtype_const_qualifiers;
                 gsym->struct_index = gtype_si;
                 gsym->array_elem_size = elem_size;
                 gsym->array_object_size = array_object_size;
@@ -14007,7 +14058,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                 if (!cc_data_reserve(cc, (uint32_t)alloc_size))
                     return;
                 gsym->address = cc->data_base + cc->data_pos;
-                gsym->is_const_qualified = gtype_is_const;
+                gsym->const_qualifiers = gtype_const_qualifiers;
                 gsym->struct_index = gtype_si;
                 memset(cc->data + cc->data_pos, 0, (size_t)alloc_size);
                 cc->data_pos += (uint32_t)alloc_size;
@@ -14033,7 +14084,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                 if (!cc_data_reserve(cc, (uint32_t)scalar_size))
                     return;
                 gsym->address = cc->data_base + cc->data_pos;
-                gsym->is_const_qualified = gtype_is_const;
+                gsym->const_qualifiers = gtype_const_qualifiers;
                 gsym->struct_index = gtype_si;
                 if (has_raw_function_pointer_declarator)
                     cc_apply_named_function_pointer_declarator(gsym, &raw_function_pointer);

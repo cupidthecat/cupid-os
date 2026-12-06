@@ -91,9 +91,10 @@ initializer and a static halfword array.
 [Integer stores and initializers](../adr/0536-convert-floating-values-at-shell-integer-stores.md)
 The demo also initializes two floats and two doubles in shared local
 declarations. [Floating local declarations](../adr/0537-initialize-comma-separated-floating-locals.md)
-The same demo updates writable data through a pointer in a const record.
-JIT and AOT reject reassignment of the const record's pointer members.
-[Const numeric objects](../adr/0538-reject-writes-to-const-numeric-objects.md)
+The same demo calls a const callback slot and writes through a const
+pointer to writable data. JIT and AOT reject reassignment of const
+pointers, including pointer members of const records.
+[Const pointer qualifiers](../adr/0539-keep-const-qualifiers-on-shell-pointers.md)
 Integer constant expressions keep both words through array bounds,
 enumerators, static initializers and switch labels. The guest corpus
 also runs the nested switch and loop demo.

@@ -113,7 +113,13 @@ again:
     byte = 230.5;
     int view_value = 5;
     WideView view; view.data = &view_value;
-    int advanced = advance_view(&view);
+    int (*const steps[1])(const WideView *) = {advance_view};
+    int advanced = steps[0](&view);
+    int pinned_value = 5;
+    int *const pinned = &pinned_value;
+    const int *reader = &view_value;
+    reader = pinned;
+    *pinned += 2;
 
     if (sizeof(h) == 8 && sizeof(n) == 8 && sizeof(values) == 16 &&
         old == 0x100000001ULL && values[0] == 0x100000002ULL &&
@@ -123,6 +129,7 @@ again:
         *(U32 *)&wide_float == 0x5f000001u && *(U32 *)&wide_float_initializer == 0x5f000001u &&
         from_double == -4294967295LL && converted == 12884901891.0 &&
         second == 1.75f && sum == 4294967298.75 && advanced == 8 && view_value == 8 &&
+        reader[0] == 7 && pinned_value == 7 &&
         upper == 0xfffffffffffff800ULL && wide_table[0] == 0x100000000ULL &&
         check_wide_switch(wide_table[1]) == 6 && check_wide_switch(1) == 1 &&
         g == 10 && word_values[0] == 2147483647U && word_values[1] == 73 &&

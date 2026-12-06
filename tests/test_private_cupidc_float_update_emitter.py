@@ -159,13 +159,13 @@ int main(void) {{
                 "cc_is_wide_pointer_type",
                 "cc_is_simd_value_type",
                 "cc_is_direct_update_type",
-                "cc_is_floating_scalar_type",
-                "cc_is_arithmetic_scalar_type",
+                "cc_is_object_pointer_type",
                 "cc_error_simd_update_target",
                 "cc_validate_variable_update",
             )
         )
         harness = f"""
+#include <stdint.h>
 #include <stdio.h>
 
 typedef enum {{
@@ -208,8 +208,10 @@ typedef struct {{
   cc_symbol_kind_t kind;
   cc_type_t type;
   int is_array;
-  int is_const_qualified;
+  uint32_t const_qualifiers;
 }} cc_symbol_t;
+
+enum {{ CC_CONST_OBJECT = 1 }};
 
 typedef struct {{
   int error;

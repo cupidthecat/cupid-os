@@ -267,7 +267,7 @@ typedef struct {
   int is_variadic;     /* fixed parameters may be followed by ellipsis */
   int is_defined;   /* has function body been emitted? */
   int is_array;     /* stack-allocated array? */
-  int is_const_qualified; /* object or fixed-array element is const */
+  uint32_t const_qualifiers; /* low bit qualifies the object or array element */
   cc_type_t function_pointer_return_type; /* declared result for named indirect calls */
   /* Retained callback signature for function-pointer arrays, or -1. */
   int function_pointer_signature_handle;
@@ -296,7 +296,7 @@ typedef struct {
   int32_t offset;   /* byte offset within struct */
   int struct_index; /* if type is struct, which struct */
   int array_count;  /* >0 if this field is a fixed array */
-  int is_const_qualified; /* const member or pointer's referenced type */
+  uint32_t const_qualifiers; /* low bit qualifies the member or array element */
   /* Retained callback signature, or -1 for other field types. */
   int function_pointer_signature_handle;
 } cc_field_t;
@@ -408,7 +408,7 @@ typedef struct {
   cc_type_t typedef_types[CC_MAX_TYPEDEFS];
   int typedef_struct_indices[CC_MAX_TYPEDEFS];
   int typedef_array_counts[CC_MAX_TYPEDEFS];
-  int typedef_is_const_qualified[CC_MAX_TYPEDEFS];
+  uint32_t typedef_const_qualifiers[CC_MAX_TYPEDEFS];
   int typedef_function_pointer_signature_valid[CC_MAX_TYPEDEFS];
   cc_type_t typedef_function_pointer_return_types[CC_MAX_TYPEDEFS];
   int typedef_function_pointer_return_struct_indices[CC_MAX_TYPEDEFS];

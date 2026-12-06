@@ -361,9 +361,12 @@ For example, `double base = 1.5, total = base + 2.0;` stores `3.5` in
 `total`. Initializers run in declaration order and convert to the
 declared width.
 
-Shell CupidC rejects stores and updates to const numeric objects,
-including array elements and record members. A const record can hold a
-pointer to writable data elsewhere. Pointer arithmetic keeps the
+Shell CupidC rejects stores and updates to const numeric and pointer
+objects, including array elements and record members. In
+`const int *reader`, the integer is read-only. In `int *const pinned`,
+the pointer is read-only and the integer can be written. These rules
+also apply through typedefs.
+Const callback pointers can be called, and pointer arithmetic keeps the
 qualifier of the data the pointer addresses.
 
 The private JIT and AOT compiler keeps scalar `float` and `double` values in

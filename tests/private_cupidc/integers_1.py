@@ -498,6 +498,113 @@ class Integers1Cases:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("assignment requires a modifiable pointer lvalue", result.stderr)
 
+    def test_const_pointer_objects_reject_assignment_and_update(self):
+        declarations = """
+            typedef int *IntPointer;
+            typedef int *const FixedPointer;
+            typedef int (*Callback)(int);
+            int value;
+            int other;
+            int *const file_pointer = 0;
+            struct Slots { int *const data; int *const items[2]; int (*const direct)(int); };
+            int identity(int arg) { return arg; }
+            int (*const file_callbacks[2])(int) = {identity, identity};
+        """
+        cases = (
+            ("", "file_pointer = &other;", "assignment"),
+            ("", "int *const fixed = &value; fixed = &other;", "assignment"),
+            ("", "int *const fixed = &value; fixed += 1;", "assignment"),
+            ("", "int *const fixed = &value; fixed++;", "increment or decrement"),
+            ("", "int *const fixed = &value; ++fixed;", "increment or decrement"),
+            ("", "static int *const fixed; fixed = &other;", "assignment"),
+            ("", "FixedPointer fixed = &value; fixed = &other;", "assignment"),
+            ("", "const IntPointer fixed = &value; fixed = &other;", "assignment"),
+            ("", "const Callback action = identity; action = identity;", "assignment"),
+            ("", "int (*const action)(int) = identity; action = identity;", "assignment"),
+            ("", "file_callbacks[0] = identity;", "assignment"),
+            ("", "int (*const actions[2])(int) = {identity, identity}; actions[0] = identity;", "assignment"),
+            ("", "struct Slots owner; owner.data = &other;", "assignment"),
+            ("", "struct Slots owner; owner.items[0] = &other;", "assignment"),
+            ("", "struct Slots owner; owner.direct = identity;", "assignment"),
+            ("", "FixedPointer row[2]; row[0] = &other;", "assignment"),
+            ("int change(int *const fixed) { fixed = &other; return 0; }", "", "assignment"),
+        )
+        for function, body, operation in cases:
+            for aot in (False, True):
+                with self.subTest(function=function, body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = declarations + function + "int main() { " + body + " return 0; }"
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0, result.stderr)
+                    self.assertIn(f"{operation} requires a modifiable pointer lvalue", result.stderr)
+
+    def test_const_pointer_objects_preserve_access_to_referenced_objects(self):
+        source = """
+            typedef int *IntPointer;
+            typedef const int *ReadPointer, ReadValue;
+            typedef int (*Callback)(int);
+            struct Record { int payload; };
+            int plus_two(int value) { return value + 2; }
+            int (*const callbacks[2])(int) = {plus_two, plus_two};
+            int update(int *const pair, const IntPointer slot,
+                       struct Record *const record, const Callback call) {
+                pair[0] += 2;
+                *(pair + 1) = call(*slot);
+                record->payload = pair[1];
+                return record->payload;
+            }
+            int main() {
+                int pair[2]; pair[0] = 3; pair[1] = 4;
+                ReadPointer reader = pair + 1;
+                reader = pair;
+                struct Record record;
+                if (update(pair, pair, &record, plus_two) != 7) return 1;
+                if (reader[0] != 5 || pair[1] != 7) return 2;
+                ReadValue original = reader[0];
+                int (*const actions[1])(int) = {callbacks[1]};
+                if (actions[0](original) != 7) return 3;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_pointer_qualification_survives_addressing_and_array_decay(self):
+        cases = (
+            ("const int value = 1; *(&value) = 2;", "integer"),
+            ("const int values[2]; *(&values[0]) = 2;", "integer"),
+            ("int value; ReadPointer reader = &value; *reader = 2;", "integer"),
+            ("const int *reader; *(reader + 1) = 2;", "integer"),
+            ("int *const fixed = 0; *(&fixed) = 0;", "(?:integer|pointer)"),
+            ("int *const fixed = 0; *(int *const *)(&fixed) = 0;", "(?:integer|pointer)"),
+        )
+        for body, kind in cases:
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = "typedef const int *ReadPointer; int main() {" + body + "return 0;}"
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertRegex(result.stderr, rf"assignment requires a modifiable {kind} lvalue")
+        for aot in (False, True):
+            with self.subTest(aot=aot), tempfile.TemporaryDirectory() as temporary:
+                source = "int change(const int values[]) { values[0] = 2; return 0; } int main() { return 0; }"
+                result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("assignment requires a modifiable integer lvalue", result.stderr)
+
+    def test_repl_rejected_const_pointer_reassignment_keeps_the_pointer(self):
+        with tempfile.TemporaryDirectory(prefix="private-repl-const-pointer-") as temporary:
+            root = Path(temporary)
+            result, _, _ = self._compile_repl_after_struct_failure(root, (
+                "int *const frozen = 0;",
+                "frozen = (int *)1;",
+                "int main() { return frozen == 0 ? 0 : 1; }",
+            ))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            runtime = self._run_i386(root, int(result.stdout.strip()))
+            self.assertEqual(runtime.returncode, 0, runtime.stdout + runtime.stderr)
+
     def test_const_record_does_not_qualify_a_separate_pointer_target(self):
         source = """
             typedef int (*Callback)(int);

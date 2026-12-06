@@ -1,5 +1,49 @@
 # Bootstrapping log
 
+## 2026-12-06 — Keep const qualifiers on shell pointers
+
+A shell pointer now records which level each `const` qualifies. A const
+slot rejects reassignment while its mutable target remains writable.
+Typedefs, array decay, member access and callback slots carry the same
+qualifiers. Pointer conversions and function results still need checks.
+
+The old parser accepted 12 of the forbidden stores in both JIT and AOT.
+Windows and WSL each passed 458 private compiler and emitter tests.
+GCC i386 rejected all 17 const-pointer stores and updates in the
+independent fixture. It also ran the positive callback and store case.
+
+Making the qualifier mask an enum removed 18 parser object relocations
+and saved 72 bytes of code. Windows and WSL matched all 433 pass-one
+objects, the symbol object and the boot and kernel outputs. Both passed
+all 16 exact artifact size checks. The WSL verifier needed its output
+log outside the build tree to keep the observed directory stable.
+The hosted release images matched all 209,715,200 bytes with the ISO
+and Freedoom staged. The release has SHA-256
+`663e0eb38289e52a0a490ee19c141477ebb2a24db75e04a975e8bb9188c92653`.
+
+A four-CPU guest rejected a const-pointer store in `cc` and `ccc`, then
+ran the wide-type demo. The full guest corpus compiled 107 embedded
+programs, the Notepad fragment and 24 Browser fragments. It also passed
+11 JIT demos, six saved ELF demos and the file move check.
+
+The 384 MiB work disk matched all 1,457 source files, the boot code,
+the kernel and the three staged assets. A four-CPU guest ran the demo
+from its editable source under `/home/project`. The disk has SHA-256
+`eea8176ce09f253d34c104c45e2ebed3663ae4892586e33f6fb717db093a820e`.
+
+## 2026-12-06 — Measure stack traffic in the user examples
+
+The checked CupidC emitted 543, 1,339 and 883 bytes of code for
+`hello`, `ls` and `cat`. Local functions accounted for 1,297 bytes
+across the three objects. Disassembly found 75 adjacent push and pop
+pairs using the same register and 38 wide immediate pushes followed by
+a register pop. Those patterns account for up to 188 bytes of savings.
+
+GCC 15.2 reproduced the 963-byte i386 `-O2` baseline. Adding
+`-fno-inline` raised the total to 1,123 bytes. Disabling sibling calls
+as well raised it to 1,188 bytes. That puts GCC's build with inlining
+disabled within the 20 percent gate while sibling calls remain enabled.
+
 ## 2026-12-05 — Compare the native release with a hosted image
 
 Pass `--reference-release` to compare the exported release before the

@@ -15,6 +15,7 @@ Pointer arithmetic keeps the qualifier of the pointer operand. A cast
 uses the target type's qualifier. A conditional pointer uses the
 qualifiers from both pointer arms. Pointer object qualifiers such as
 `int *const` and qualifiers on function return pointers need separate
-type support.
+type support. [ADR 0539](0539-keep-const-qualifiers-on-shell-pointers.md)
+adds qualifiers on pointer objects.
 
 [Implementation and test evidence](../bootstrap/LOG.md)
