@@ -99,6 +99,91 @@ class CupidCToolchainContractPlanTests(
             verify_report.assert_called_once_with("report", {})
             fallback.assert_called_once()
 
+    def test_checked_sdk_can_publish_with_native_comparison_or_both_comparisons(self):
+        sdk = cupidc_toolchain_contracts
+        with tempfile.TemporaryDirectory(prefix="cupid-sdk-comparison-") as temporary:
+            root = Path(temporary).resolve()
+            source = root / sdk.SDK_STAGE_LINK_SOURCE
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"source")
+            manifest = root / "seed.json"
+            manifest.write_bytes(b"seed")
+            output = root / "toolchain/build/cupidc-contracts"
+            fixture = root / "fixture"
+            self._write_publication(fixture)
+            report = json.loads((fixture / "manifest.json").read_bytes())
+            files = {sdk.MANIFEST_AUTHOR_SOURCE: {"size": 1, "sha256": "4" * 64}}
+            bootstrap_inputs = {"count": len(files), "files": files, "sha256": sdk._snapshot_sha256(files)}
+            seed_digest = sdk._sha256(manifest)
+            report["bootstrap"] = {
+                "build_plan_sha256": sdk.CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
+                "seed_manifest": {"path": "seed.json", "sha256": seed_digest},
+                "source_inputs": bootstrap_inputs,
+            }
+            report["inputs"] = sdk._snapshot_contract_inputs(root, (source,))
+            report["tool_fixed_point"] = sdk._tool_fixed_point_record(include_sdk_verifier=True)
+            runtime = fixture / "cupidc-runtime-contract.elf"
+            executables = {plan.name: fixture / plan.artifact for plan in sdk.CONTRACT_PLANS}
+            executables["runtime"] = runtime
+            objects = {}
+            for name in report["object_comparisons"]:
+                obj = fixture / f"{name}.o"
+                obj.write_bytes(name.encode("ascii"))
+                objects[name] = obj
+                report["object_comparisons"][name] = {"size": obj.stat().st_size, "sha256": sdk._sha256(obj)}
+
+            def bootstrap(_manifest, _root, bootstrap_output, **_options):
+                for generation in sdk.CONVERGED_GENERATIONS:
+                    stage = bootstrap_output / generation
+                    stage.mkdir(parents=True)
+                    stage_objects, stage_tools = sdk._bootstrap_stage_paths(stage, include_sdk_verifier=True)
+                    for path in (*stage_objects.values(), *stage_tools.values()):
+                        path.write_bytes(path.name.encode("ascii"))
+                return {"status": "pending-fixed-point-author", "seed_manifest_sha256": seed_digest,
+                        "candidate_build_plan_sha256": sdk.CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
+                        "source_inputs": bootstrap_inputs}
+
+            stage = (objects, executables)
+
+            def build_cohort(private_root, _worker, _request, _workers):
+                publication = private_root.parent / "publication"
+                publication.mkdir()
+                for image in fixture.glob("*.elf"):
+                    (publication / image.name).write_bytes(image.read_bytes())
+                return stage, stage, sdk._sha256(runtime), None
+
+            def author(_root, _three, _four, workspace, *_args, **_options):
+                payload = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("ascii")
+                (workspace / "publication" / "manifest.json").write_bytes(payload)
+                return payload
+
+            request = SimpleNamespace(require_live=lambda: None, linux_seed=SimpleNamespace(artifact_bytes=()))
+            with (
+                mock.patch.object(sdk, "_contract_input_paths", return_value=(source,)),
+                mock.patch.object(sdk, "_capture_behavior_request", return_value=request),
+                mock.patch.object(sdk, "_bootstrap_for_manifest_author", side_effect=bootstrap),
+                mock.patch.object(sdk, "_freeze_contract_inputs"),
+                mock.patch.object(sdk, "_build_sdk_stage_link_worker", return_value=root / "worker"),
+                mock.patch.object(sdk, "_write_sdk_source_bundle_request"),
+                mock.patch.object(sdk, "_build_native_contract_cohort", side_effect=build_cohort),
+                mock.patch.object(sdk, "_checked_manifest_author_bytes", side_effect=author),
+                mock.patch.object(sdk, "_compare_stage_files", wraps=sdk._compare_stage_files) as compare,
+                mock.patch.object(sdk, "_publish_prepared_sdk", return_value=True) as publish,
+            ):
+                self.assertEqual(sdk.build_contracts(root, manifest, output, behavior_release=root / "release.json"), report)
+                compare.assert_not_called()
+                publish.assert_called_once()
+
+                self.assertEqual(sdk.build_contracts(root, manifest, output, behavior_release=root / "release.json",
+                                                     compare_oracle=True), report)
+                self.assertEqual(compare.call_count, 4)
+                self.assertEqual(publish.call_count, 2)
+
+                report["inputs"][sdk.SDK_STAGE_LINK_SOURCE]["sha256"] = "5" * 64
+                with self.assertRaisesRegex(sdk.ContractError, "different SDK source or seed snapshot"):
+                    sdk.build_contracts(root, manifest, output, behavior_release=root / "release.json")
+                self.assertEqual(publish.call_count, 2)
+
     def test_active_manifest_matches_checked_runtime_profile_guards(self):
         import re
         from collections import Counter

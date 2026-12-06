@@ -80,8 +80,8 @@ class SDKSeedBehaviorReleaseTests(unittest.TestCase):
             mock.patch.object(sdk, "_validate_bootstrap_record"),
             mock.patch.object(sdk, "_freeze_contract_inputs"),
             mock.patch.object(sdk, "_build_sdk_stage_link_worker"),
-            mock.patch.object(sdk, "_build_sdk_source_bundle"),
-            mock.patch.object(sdk, "_build_native_contract_cohort", return_value=(stage, stage, checked)),
+            mock.patch.object(sdk, "_write_sdk_source_bundle_request"),
+            mock.patch.object(sdk, "_build_native_contract_cohort", return_value=(stage, stage, checked, None)),
             mock.patch.object(sdk, "_checked_manifest_author_bytes") as author,
         ):
             with self.assertRaisesRegex(sdk.ContractError, "runtime differs from the stage-four executable"):

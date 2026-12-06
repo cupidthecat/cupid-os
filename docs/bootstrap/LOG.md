@@ -1,5 +1,31 @@
 # Bootstrapping log
 
+## 2026-12-06 — Let CupidBuild decide the SDK fixed point
+
+On the reviewed seed path, CupidBuild compares all 85 stage pairs,
+writes the manifest and verifies the SDK before publication. Python
+still starts the bootstrap, freezes its inputs and checks that the
+authored manifest matches the captured sources, seed and runtime.
+`--compare-oracle` also compares the stages and manifest in Python.
+Compatibility builds without a reviewed release still run that check.
+
+The first audit run required four Python comparisons in the default
+build. The updated audit checks the optional oracle and the order of
+the native author and publisher. The tests also reject a changed source
+or runtime before publication. Two older test fixtures needed the current
+worker receipt and Windows scheduler parameters.
+
+Windows and WSL passed all 101 SDK coordinator tests and checked the
+same build graph. The 46 manifest tests passed with five Windows skips
+and two WSL skips. The first WSL run caught a repository change while
+the work-disk preparation created `build/`. The suite passed on retry.
+
+The refreshed 384 MiB source disk matched all 1,457 tracked source
+files, the boot code, kernel and staged assets. The four-CPU guest
+rebuilt all three user programs, ran `hello.elf` and released its
+image lease. The source disk SHA-256 is
+`31915461cafd5f09e90ad0d4a28b0fd687b6caaaf46457ce13fa2d53c1b2980c`.
+
 ## 2026-12-06 — Install the call-packing seeds
 
 The release comes from `1a84cc03`. All six tools changed on each host.

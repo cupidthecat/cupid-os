@@ -52006,6 +52006,7 @@
         "cupidld"
       ],
       "sdk_author_request_owner": "CupidBuild",
+      "sdk_checked_comparison_owner": "CupidBuild",
       "sdk_contract_generation_owner": "CupidBuild",
       "sdk_linux_author_execution_owner": "CupidBuild",
       "sdk_publication_staging_owner": "CupidBuild",
@@ -67958,7 +67959,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "2e6e9bb0b58cc9a8763154e92d6f2a28253de29d0f82230ba9c84c17fe4305bc"
+      "sha256": "93a3b25474a1b6aebb4e231d747a16419594b57580feb1d866a76bfe266afd55"
     },
     "text_hash_policy": "canonical_lf"
   },

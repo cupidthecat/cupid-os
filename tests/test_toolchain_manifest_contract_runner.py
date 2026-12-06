@@ -416,27 +416,32 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
                             "execution seed manifest",
                         )
 
-    def test_final_membership_rechecks_both_captured_windows_profiles(self):
+    def test_final_membership_rechecks_captured_windows_profiles(self):
         seed_bytes = (
             REPO_ROOT / "bootstrap/seeds/i386-linux/manifest.json"
         ).read_bytes()
         resolver = "toolchain/hosted/i386-windows/utf8_long_path_start.asm"
+        generation_clock = "toolchain/hosted/i386-windows/generation_clock.asm"
         inputs = (("toolchain/ctool.h", 1, 1, "0" * 64),)
-        for long_paths, aliases in ((False, False), (False, True), (True, False), (True, True)):
+        profiles = ((False, False, False), (False, True, False), (True, False, False),
+                    (True, True, False), (True, True, True))
+        for long_paths, aliases, scheduler in profiles:
             expected = ("toolchain/ctool.cc",) + ((resolver,) if long_paths else ()) + (
-                ("toolchain/hosted/i386-windows/final_path_start.asm",) if aliases else ())
+                ("toolchain/hosted/i386-windows/final_path_start.asm",) if aliases else ()) + (
+                (generation_clock,) if scheduler else ())
             expected = tuple(sorted(expected))
             observations = tuple((name, 1, 1, "0" * 64) for name in expected)
             current = expected
 
             def recapture(_reader, _plan, *, windows_long_paths=False, windows_user_link_aliases=False,
-                          windows_observer_workers=False):
+                          windows_observer_workers=False, windows_generation_scheduler=False):
                 self.assertEqual(windows_long_paths, long_paths)
                 self.assertEqual(windows_user_link_aliases, aliases)
                 self.assertTrue(windows_observer_workers)
+                self.assertEqual(windows_generation_scheduler, scheduler)
                 return current
 
-            with self.subTest(long_paths=long_paths, aliases=aliases), mock.patch.object(
+            with self.subTest(long_paths=long_paths, aliases=aliases, scheduler=scheduler), mock.patch.object(
                 toolchain_manifest_contract, "_contract_input_logical_paths",
                 return_value=("toolchain/ctool.h",),
             ), mock.patch.object(

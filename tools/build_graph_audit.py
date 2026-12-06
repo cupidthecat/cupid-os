@@ -13363,6 +13363,9 @@ return tuple(
             "ensure_contracts",
             "_capture_behavior_request",
             "_require_behavior_request_live",
+            "_require_sdk_oracle_agreement",
+            "_bind_native_sdk_manifest",
+            "_publish_prepared_sdk",
         )
     }
     if any(len(functions) != 1 for functions in publisher_functions.values()):
@@ -13642,7 +13645,6 @@ return tuple(
             )
 
         author_calls = live_build_calls("_checked_manifest_author_bytes")
-        comparison_calls = live_build_calls("_compare_stage_files")
         author = publisher_functions["_checked_manifest_author_bytes"][0]
         native_author_paths = [
             node for node in author.body
@@ -13735,36 +13737,41 @@ return tuple(
             publisher_protocol_errors.append(
                 "the current Windows SDK must start its native CupidBuild author runner"
             )
-        tool_fixed_point_assignments = [
-            node
-            for node in ast.walk(build_function)
-            if isinstance(node, ast.Assign)
-            and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Subscript)
-            and isinstance(node.targets[0].value, ast.Name)
-            and node.targets[0].value.id == "report"
-            and isinstance(node.targets[0].slice, ast.Constant)
-            and node.targets[0].slice.value == "tool_fixed_point"
-            and isinstance(node.value, ast.Call)
-            and isinstance(node.value.func, ast.Name)
-            and node.value.func.id == "_tool_fixed_point_record"
-            and not _ast_node_is_statically_dead(
-                node, build_function, build_parents
-            )
-        ]
-        protocol_order_is_exact = (
-            len(author_calls) == 1
-            and len(comparison_calls) == 4
-            and len(tool_fixed_point_assignments) == 1
-            and author_calls[0].lineno
-            < min(call.lineno for call in comparison_calls)
-            and max(call.lineno for call in comparison_calls)
-            < tool_fixed_point_assignments[0].lineno
-        )
-        if not protocol_order_is_exact:
+        def guarded_build_call(call: ast.Call, guard: str) -> bool:
+            statement = build_parents.get(call)
+            choice = build_parents.get(statement)
+            return isinstance(choice, ast.If) and ast.unparse(choice.test) == guard and statement in choice.body
+
+        oracle = publisher_functions["_require_sdk_oracle_agreement"][0]
+        oracle_calls = live_build_calls("_require_sdk_oracle_agreement")
+        comparisons = live_function_calls(oracle, "_compare_stage_files")
+        python_summaries = live_function_calls(oracle, "_tool_fixed_point_record")
+        native_bindings = live_build_calls("_bind_native_sdk_manifest")
+        native_publishes = live_build_calls("_publish_prepared_sdk")
+        keyword_defaults = dict(zip(
+            (arg.arg for arg in build_function.args.kwonlyargs), build_function.args.kw_defaults,
+        ))
+        oracle_default = keyword_defaults.get("compare_oracle")
+        if not (
+            isinstance(oracle_default, ast.Constant) and oracle_default.value is False
+            and [ast.unparse(value) for value in live_name_assignment_values(build_function, "native_publication")]
+            == ["worker is not None and behavior_request is not None"]
+            and [ast.unparse(value) for value in live_name_assignment_values(build_function, "need_oracle")]
+            == ["compare_oracle or not native_publication"]
+            and not live_build_calls("_compare_stage_files")
+            and not live_build_calls("_tool_fixed_point_record")
+            and len(author_calls) == len(oracle_calls) == len(native_bindings) == len(native_publishes) == 1
+            and guarded_build_call(oracle_calls[0], "need_oracle")
+            and guarded_build_call(native_bindings[0], "native_publication")
+            and guarded_build_call(native_publishes[0], "native_publication")
+            and ast.unparse(native_bindings[0])
+            == "_bind_native_sdk_manifest(authored_report, bootstrap_record, snapshot, runtime_digest)"
+            and author_calls[0].lineno < oracle_calls[0].lineno < native_bindings[0].lineno < native_publishes[0].lineno
+            and len(comparisons) == 4 and len(python_summaries) == 1
+            and max(call.lineno for call in comparisons) < python_summaries[0].lineno
+        ):
             publisher_protocol_errors.append(
-                "Cupid author, four Python comparisons, and fixed-point "
-                "summary must remain in that order"
+                "CupidBuild must author and install the checked SDK with the Python comparison optional"
             )
 
         comparison_guards = []
@@ -14058,6 +14065,7 @@ return tuple(
         "sdk_author_request_owner": "CupidBuild",
         "sdk_linux_author_execution_owner": "CupidBuild",
         "sdk_windows_author_execution_owner": "CupidBuild",
+        "sdk_checked_comparison_owner": "CupidBuild",
         "source_head_capabilities": [
             "cupid.cupidbuild_native_user_abi",
             "cupid.cupidbuild_checked_cupidc_runner",

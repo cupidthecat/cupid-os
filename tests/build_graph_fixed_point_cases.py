@@ -32,6 +32,7 @@ class FixedPointGraphCases:
         self.assertEqual(contract["sdk_author_request_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_linux_author_execution_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_windows_author_execution_owner"], "CupidBuild")
+        self.assertEqual(contract["sdk_checked_comparison_owner"], "CupidBuild")
         self.assertEqual(len(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS), 125)
         self.assertIn(
             "toolchain/x86.cc",
@@ -534,6 +535,18 @@ class FixedPointGraphCases:
                 "        authored_report = "
                 "_checked_manifest_author_bytes(\n",
                 r"manifest author decision order differs",
+            ),
+            "Python comparison becomes mandatory for the checked SDK": (
+                "contract_publisher",
+                "        need_oracle = compare_oracle or not native_publication\n",
+                "        need_oracle = True\n",
+                r"must author and install the checked SDK with the Python comparison optional",
+            ),
+            "SDK publisher loses the observed runtime digest": (
+                "contract_publisher",
+                "            report = _bind_native_sdk_manifest(authored_report, bootstrap_record, snapshot, runtime_digest)\n",
+                "            report = _bind_native_sdk_manifest(authored_report, bootstrap_record, snapshot, None)\n",
+                r"must author and install the checked SDK with the Python comparison optional",
             ),
             "stage evidence follows a path before opening it": (
                 "contract_publisher",

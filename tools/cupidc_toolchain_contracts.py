@@ -2034,6 +2034,17 @@ def _verify_publication_contents(
     member_names: Callable[[], set[str]],
     artifact_matches: Callable[[str, int, str], bool],
 ) -> dict[str, object]:
+    report = _parse_publication_manifest(manifest)
+    if member_names() != set(_expected_artifact_names()) | {"manifest.json"}:
+        raise ContractError("published contract directory is incomplete")
+    for record in sorted(report["artifacts"], key=lambda item: item["path"]):
+        name = record["path"]
+        if not artifact_matches(name, record["size"], record["sha256"]):
+            raise ContractError(f"published contract artifact differs: {name}")
+    return report
+
+
+def _parse_publication_manifest(manifest: bytes) -> dict[str, object]:
     expected_names = set(_expected_artifact_names())
     try:
         report = json.loads(manifest.decode("ascii"))
@@ -2116,15 +2127,6 @@ def _verify_publication_contents(
         records_by_name[name] = record
     if set(records_by_name) != expected_names:
         raise ContractError("published contract artifact inventory differs")
-
-    if member_names() != expected_names | {"manifest.json"}:
-        raise ContractError("published contract directory is incomplete")
-    for name in sorted(expected_names):
-        record = records_by_name[name]
-        if not artifact_matches(name, record["size"], record["sha256"]):
-            raise ContractError(
-                f"published contract artifact differs: {name}"
-            )
 
     comparisons = report.get("comparisons")
     expected_comparisons = {
@@ -2564,6 +2566,57 @@ def _require_sdk_verification_report(observed: str, report: dict[str, object]) -
         raise ContractError("CupidBuild verified a different SDK cohort")
 
 
+def _require_sdk_oracle_agreement(
+    report: dict[str, object],
+    authored_report: bytes,
+    bootstrap_output: Path,
+    stage_three: tuple[dict[str, Path], dict[str, Path]],
+    stage_four: tuple[dict[str, Path], dict[str, Path]],
+    *,
+    include_sdk_verifier: bool,
+) -> None:
+    stage_three_objects, stage_three_executables = stage_three
+    stage_four_objects, stage_four_executables = stage_four
+    object_digests = _compare_stage_files(stage_three_objects, stage_four_objects, "contract object")
+    object_comparisons = {
+        name: {"sha256": digest, "size": stage_four_objects[name].stat().st_size}
+        for name, digest in object_digests.items()
+    }
+    comparisons = _compare_stage_files(stage_three_executables, stage_four_executables,
+                                      "contract executable")
+    bootstrap_three_objects, bootstrap_three_tools = _bootstrap_stage_paths(
+        bootstrap_output / CONVERGED_GENERATIONS[0], include_sdk_verifier=include_sdk_verifier,
+    )
+    bootstrap_four_objects, bootstrap_four_tools = _bootstrap_stage_paths(
+        bootstrap_output / CONVERGED_GENERATIONS[1], include_sdk_verifier=include_sdk_verifier,
+    )
+    _compare_stage_files(bootstrap_three_objects, bootstrap_four_objects, "bootstrap object")
+    _compare_stage_files(bootstrap_three_tools, bootstrap_four_tools, "bootstrap tool")
+    if report["object_comparisons"] != object_comparisons or report["comparisons"] != comparisons:
+        raise ContractError("Toolchain manifest evidence differs from the independent Python comparison")
+
+    report["tool_fixed_point"] = _tool_fixed_point_record(include_sdk_verifier=include_sdk_verifier)
+    oracle_report = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("ascii")
+    if authored_report != oracle_report:
+        raise ContractError("Toolchain manifest author output differs from the independent Python oracle")
+    count = len(object_comparisons) + len(comparisons) + len(bootstrap_four_objects) + len(TOOL_NAMES)
+    _announce(f"Cupid author and Python oracle agree on all {count} stage pairs")
+
+
+def _bind_native_sdk_manifest(
+    authored: bytes,
+    bootstrap: dict[str, object],
+    inputs: dict[str, dict[str, object]],
+    runtime_digest: str | None,
+) -> dict[str, object]:
+    report = _parse_publication_manifest(authored)
+    if report["bootstrap"] != bootstrap or report["inputs"] != inputs:
+        raise ContractError("CupidBuild authored a different SDK source or seed snapshot")
+    if runtime_digest is None or report["comparisons"]["runtime"] != runtime_digest:
+        raise ContractError("CupidBuild authored a different SDK runtime from the checked executable")
+    return report
+
+
 def build_contracts(
     root: Path,
     manifest: Path,
@@ -2573,6 +2626,7 @@ def build_contracts(
     windows_long_paths: bool = False,
     windows_user_link_aliases: bool = True,
     behavior_release: Path | None = None,
+    compare_oracle: bool = False,
 ) -> dict[str, object]:
     if type(windows_user_link_aliases) is not bool:
         raise ContractError("Windows user-link alias selection must be Boolean")
@@ -2678,22 +2732,11 @@ def build_contracts(
             runtime_digest = None
         stage_three_objects, stage_three_executables = stage_three
         stage_four_objects, stage_four_executables = stage_four
-        object_comparisons = {
-            name: {
-                "sha256": _sha256(path),
-                "size": path.stat().st_size,
-            }
-            for name, path in sorted(stage_four_objects.items())
-        }
-        comparisons = {
-            name: _sha256(path)
-            for name, path in sorted(stage_four_executables.items())
-        }
         if runtime_digest is None:
             _run_runtime_contract(
                 private_root, stage_four_executables["runtime"], workspace
             )
-        elif comparisons["runtime"] != runtime_digest:
+        elif _sha256(stage_four_executables["runtime"]) != runtime_digest:
             raise ContractError("checked SDK runtime differs from the stage-four executable")
         _announce("hosted runtime contract passed")
         _require_inputs_unchanged(root, snapshot)
@@ -2714,26 +2757,26 @@ def build_contracts(
                     publication / TOOL_PUBLIC_NAMES[tool_name],
                 )
         artifacts = [publication / name for name in _expected_artifact_names()]
-
+        native_publication = worker is not None and behavior_request is not None
+        need_oracle = compare_oracle or not native_publication
         report: dict[str, object] = {
-            "artifacts": [
-                _artifact_record(path)
-                for path in sorted(artifacts, key=lambda path: path.name)
-            ],
             "bootstrap": bootstrap_record,
-            "comparisons": comparisons,
-            "input_count": len(snapshot),
             "inputs": snapshot,
-            "object_comparisons": object_comparisons,
-            "schema": REPORT_SCHEMA,
-            "status": "pass",
-            "target": {
-                "architecture": "i386",
-                "entry": TARGET_ENTRY,
-                "linkage": "static",
-                "operating_system": "linux",
-            },
         }
+        if need_oracle:
+            report.update(
+                artifacts=[_artifact_record(path) for path in sorted(artifacts, key=lambda path: path.name)],
+                comparisons={name: _sha256(path) for name, path in sorted(stage_four_executables.items())},
+                input_count=len(snapshot),
+                object_comparisons={
+                    name: {"sha256": _sha256(path), "size": path.stat().st_size}
+                    for name, path in sorted(stage_four_objects.items())
+                },
+                schema=REPORT_SCHEMA,
+                status="pass",
+                target={"architecture": "i386", "entry": TARGET_ENTRY,
+                        "linkage": "static", "operating_system": "linux"},
+            )
         authored_report = _checked_manifest_author_bytes(
             private_root,
             bootstrap_output / CONVERGED_GENERATIONS[0],
@@ -2751,68 +2794,14 @@ def build_contracts(
             source_bundle=bundle,
             workers=workers,
         )
-        object_digests = _compare_stage_files(
-            stage_three_objects,
-            stage_four_objects,
-            "contract object",
-        )
-        oracle_object_comparisons = {
-            name: {
-                "sha256": digest,
-                "size": stage_four_objects[name].stat().st_size,
-            }
-            for name, digest in object_digests.items()
-        }
-        oracle_comparisons = _compare_stage_files(
-            stage_three_executables,
-            stage_four_executables,
-            "contract executable",
-        )
-        bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
-            _bootstrap_stage_paths(bootstrap_output / CONVERGED_GENERATIONS[0],
-                                   include_sdk_verifier=include_sdk_verifier)
-        )
-        bootstrap_stage_four_objects, bootstrap_stage_four_tools = (
-            _bootstrap_stage_paths(bootstrap_output / CONVERGED_GENERATIONS[1],
-                                   include_sdk_verifier=include_sdk_verifier)
-        )
-        _compare_stage_files(
-            bootstrap_stage_three_objects,
-            bootstrap_stage_four_objects,
-            "bootstrap object",
-        )
-        _compare_stage_files(
-            bootstrap_stage_three_tools,
-            bootstrap_stage_four_tools,
-            "bootstrap tool",
-        )
-        report["tool_fixed_point"] = _tool_fixed_point_record(include_sdk_verifier=include_sdk_verifier)
-        if (
-            object_comparisons != oracle_object_comparisons
-            or comparisons != oracle_comparisons
-        ):
-            raise ContractError(
-                "Toolchain manifest evidence differs from the "
-                "independent Python comparison"
+        if need_oracle:
+            _require_sdk_oracle_agreement(
+                report, authored_report, bootstrap_output, stage_three, stage_four,
+                include_sdk_verifier=include_sdk_verifier,
             )
-        stage_pair_count = (
-            len(object_comparisons)
-            + len(comparisons)
-            + len(bootstrap_stage_four_objects)
-            + len(TOOL_NAMES)
-        )
-        _announce(
-            "Cupid author and Python oracle agree on all "
-            f"{stage_pair_count} stage pairs"
-        )
-        oracle_report = (
-            json.dumps(report, indent=2, sort_keys=True) + "\n"
-        ).encode("ascii")
-        if authored_report != oracle_report:
-            raise ContractError(
-                "Toolchain manifest author output differs from the "
-                "independent Python oracle"
-            )
+        if native_publication:
+            report = _bind_native_sdk_manifest(authored_report, bootstrap_record, snapshot, runtime_digest)
+            _announce("CupidBuild verified the SDK fixed point")
         _require_inputs_unchanged(root, snapshot)
         report_path = publication / "manifest.json"
         if worker is not None:
@@ -2822,7 +2811,7 @@ def build_contracts(
             report_path.write_bytes(authored_report)
         _require_behavior_publication_tools(report, behavior_request)
         _require_behavior_request_live(behavior_request)
-        if include_sdk_verifier and behavior_request is not None:
+        if native_publication:
             native_install = _publish_prepared_sdk(
                 root, publication, output,
                 bootstrap_output / CONVERGED_GENERATIONS[1] / "cupidbuild.elf",
@@ -3319,6 +3308,8 @@ def _build_parser() -> argparse.ArgumentParser:
     build.add_argument("--manifest", required=True, type=Path)
     build.add_argument("--behavior-release", type=Path,
                        help="reuse an explicitly reviewed, byte-identical seed cohort for behavior")
+    build.add_argument("--compare-oracle", action="store_true",
+                       help="also compare the SDK stages and manifest independently in Python")
     build.add_argument("--output", required=True, type=Path)
     build.add_argument("--workers", type=int, default=2)
     build.add_argument("--windows-long-paths", action="store_true")
@@ -3378,6 +3369,7 @@ def main(argv: list[str] | None = None) -> int:
                 arguments.workers,
                 windows_long_paths=arguments.windows_long_paths,
                 windows_user_link_aliases=arguments.windows_user_link_aliases,
+                compare_oracle=arguments.compare_oracle,
                 **({"behavior_release": arguments.behavior_release} if arguments.behavior_release is not None else {}),
             )
             print(
