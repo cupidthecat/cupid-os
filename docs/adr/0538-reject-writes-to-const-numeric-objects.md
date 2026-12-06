@@ -1,0 +1,17 @@
+# Reject writes to const numeric objects in the shell compiler
+
+Shell CupidC checks the destination before it emits a numeric store.
+Assignments, compound assignments, increments and decrements report
+an error for const integer and floating objects.
+
+Record declarations keep each member's qualifier. Inline members and
+array elements inherit the qualifier of their containing object. A
+pointer member carries the qualifier of the object it points to.
+
+Pointer arithmetic keeps the qualifier of the pointer operand. A cast
+uses the target type's qualifier. A conditional pointer uses the
+qualifiers from both pointer arms. Pointer object qualifiers such as
+`int *const` and qualifiers on function return pointers need separate
+type support.
+
+[Implementation and test evidence](../bootstrap/LOG.md)

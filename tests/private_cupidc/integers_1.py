@@ -435,6 +435,86 @@ class Integers1Cases:
             }
         ''')
 
+    def test_numeric_mutations_reject_const_objects(self):
+        cases = (
+            ("const int target = 3; target = 4;", "assignment"),
+            ("const short target = 3; target += 1;", "assignment"),
+            ("const U64 target = 3; target++;", "increment or decrement"),
+            ("const float target = 3; ++target;", "increment or decrement"),
+            ("const double target = 3; target /= 2;", "assignment"),
+            ("const double target[2]; target[0]--;", "increment or decrement"),
+            ("const int target[2]; target[0] |= 4;", "assignment"),
+            ("const int *target; *target = 3;", "assignment"),
+            ("const int target = 1; *(&target) = 3;", "assignment"),
+            ("const int *target; *(target + 1) = 3;", "assignment"),
+            ("const int *target; *(1 + target) = 3;", "assignment"),
+            ("int value; *((const int *)&value) = 3;", "assignment"),
+            ("const int *target; int *other; *(0 ? target : other) = 3;", "assignment"),
+            ("const int *target; *(0 ? 0 : target) = 3;", "assignment"),
+            ("const double *target; target[0] += 3;", "assignment"),
+            ("const Record target; target.inner.count = 4;", "assignment"),
+            ("const Record target; target.inner.values[0]++;", "increment or decrement"),
+            ("const Record target; ++target.inner.rate;", "increment or decrement"),
+            ("Record target; target.immutable = 1;", "assignment"),
+            ("Record target; target.readonly[0]++;", "increment or decrement"),
+            ("Record target; target.pinned[0] = 4;", "assignment"),
+        )
+        records = """
+            struct Inner { int count; double values[2]; float rate; };
+            struct Record { Inner inner; const int immutable; const double readonly[1]; const int *pinned; };
+        """
+        for body, operation in cases:
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = records + "int main() { " + body + " return 0; }"
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertRegex(result.stderr, rf"{operation} requires a modifiable (integer|scalar) lvalue")
+
+    def test_repl_rejected_const_store_preserves_the_value(self):
+        with tempfile.TemporaryDirectory(prefix="private-repl-const-store-") as temporary:
+            root = Path(temporary)
+            result, _, _ = self._compile_repl_after_struct_failure(root, (
+                "const int word = 7;",
+                "word = 12;",
+                "int main() { return word == 7 ? 0 : 1; }",
+            ))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            runtime = self._run_i386(root, int(result.stdout.strip()))
+            self.assertEqual(runtime.returncode, 0, runtime.stdout + runtime.stderr)
+
+    def test_const_owners_leave_separate_pointer_targets_writable(self):
+        source = """
+            struct Inner { int value; };
+            struct Record { int *data; Inner *inner; };
+            int update(const Record *view) {
+                view->data[0] += 2;
+                view->inner->value++;
+                ++view->data[0];
+                ++view->inner->value;
+                return view->data[0] + view->inner->value;
+            }
+            int main() {
+                int values[2]; values[0] = 2; values[1] = 4;
+                const int *reader = &values[0];
+                reader = &values[1];
+                reader--;
+                const int immutable = 6;
+                Inner inner; inner.value = 3;
+                Record record; record.data = values; record.inner = &inner;
+                if (update(&record) != 10) return 1;
+                if (reader[0] != 5 || values[1] != 4) return 2;
+                const int index = 1;
+                *(values + index) += 2;
+                *(index + values) += 1;
+                return immutable == 6 && values[1] == 7 ? 0 : 3;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_halfword_records_have_two_byte_fields_and_alignment(self):
         self._assert_halfword_runtime('''
             struct Pair { U16 a; I16 b; int tail; };

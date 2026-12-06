@@ -34,6 +34,13 @@ int check_wide_switch(U64 value) {
     return score;
 }
 
+struct WideView { int *data; };
+
+int advance_view(const WideView *view) {
+    view->data[0] += 2;
+    return ++view->data[0];
+}
+
 class WideCounter {
     U64 value;
 
@@ -104,6 +111,9 @@ again:
     int signed_word = -24.75f;
     char byte;
     byte = 230.5;
+    int view_value = 5;
+    WideView view; view.data = &view_value;
+    int advanced = advance_view(&view);
 
     if (sizeof(h) == 8 && sizeof(n) == 8 && sizeof(values) == 16 &&
         old == 0x100000001ULL && values[0] == 0x100000002ULL &&
@@ -112,7 +122,7 @@ again:
         signed_remainder == -1 && (negative >> 32) == -2LL && total == 91 && loop == 3 &&
         *(U32 *)&wide_float == 0x5f000001u && *(U32 *)&wide_float_initializer == 0x5f000001u &&
         from_double == -4294967295LL && converted == 12884901891.0 &&
-        second == 1.75f && sum == 4294967298.75 &&
+        second == 1.75f && sum == 4294967298.75 && advanced == 8 && view_value == 8 &&
         upper == 0xfffffffffffff800ULL && wide_table[0] == 0x100000000ULL &&
         check_wide_switch(wide_table[1]) == 6 && check_wide_switch(1) == 1 &&
         g == 10 && word_values[0] == 2147483647U && word_values[1] == 73 &&

@@ -159,6 +159,8 @@ int main(void) {{
                 "cc_is_wide_pointer_type",
                 "cc_is_simd_value_type",
                 "cc_is_direct_update_type",
+                "cc_is_floating_scalar_type",
+                "cc_is_arithmetic_scalar_type",
                 "cc_error_simd_update_target",
                 "cc_validate_variable_update",
             )

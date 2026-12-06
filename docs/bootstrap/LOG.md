@@ -1,5 +1,36 @@
 # Bootstrapping log
 
+## 2026-12-05 — Reject writes to const numeric objects
+
+The shell compiler accepted plain writes to some const scalars and
+updates to their floating fields. It also let the qualifier of a
+const record leak through a member pointer into its writable target.
+Both JIT and AOT now check the destination's qualifier for assignments
+and updates. Address-of, pointer arithmetic, casts and conditional
+pointer expressions carry the qualifier of the referenced type.
+[Const numeric objects](../adr/0538-reject-writes-to-const-numeric-objects.md)
+
+Windows and WSL each passed 452 compiler tests. The regression covers
+21 rejected stores and updates in both modes, a valid write through
+a pointer in a const record and a failed REPL store that preserves
+the earlier value. Independent i386 GCC agreed on the 21 diagnostics
+and the writable pointers. The source audit passed.
+
+Cold builds on Windows and WSL passed all 16 exact size checks and
+matched all 433 pass-one objects and seven boot, symbol and linked
+files. The parser object has 534,484 bytes. The raw kernel grew by 1,560
+bytes to 9,580,460 bytes. The final ELF has 9,812,180 bytes and pass
+one has 9,681,108 bytes.
+
+The 384 MiB source work disk matched 1,457 checkout files, the ISO and
+Freedoom. In a four-CPU guest, JIT and AOT both rejected the same const
+store. The guest then ran the updated demo from `/home/project`. The
+disk has SHA-256 `e716d53e093ea0b21b33beb58da4f7c13b3e46ef48326b47753053ee833d2160`.
+
+The four-CPU corpus compiled all 107 embedded programs, the Notepad
+fragment and 24 Browser fragments. All 11 JIT demos, six saved ELF demos
+and both file moves passed.
+
 ## 2026-12-05 — Initialize comma-separated floating locals
 
 The shell compiler rejected the comma after an initialized float or double.

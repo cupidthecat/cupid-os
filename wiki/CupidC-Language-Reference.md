@@ -361,6 +361,11 @@ For example, `double base = 1.5, total = base + 2.0;` stores `3.5` in
 `total`. Initializers run in declaration order and convert to the
 declared width.
 
+Shell CupidC rejects stores and updates to const numeric objects,
+including array elements and record members. A const record can hold a
+pointer to writable data elsewhere. Pointer arithmetic keeps the
+qualifier of the data the pointer addresses.
+
 The private JIT and AOT compiler keeps scalar `float` and `double` values in
 XMM registers. Unary signs preserve the floating width, and unary minus
 changes only the IEEE sign bit. The six equality and relational operators
