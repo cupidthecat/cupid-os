@@ -1,5 +1,6 @@
 ## @file
 #  @brief Test QEMU terminal input, serial checks, and capture validation.
+import errno
 import io
 import itertools
 import subprocess
@@ -318,6 +319,37 @@ class GuiTerminalInputTests(unittest.TestCase):
         self.assertEqual(data, "marker\n")
         self.assertEqual(read_bytes.call_count, 2)
         collect.assert_called_once_with()
+
+    def test_read_log_retries_a_transient_no_data_error(self):
+        log = Path("serial.log")
+        with (
+            mock.patch.object(
+                Path,
+                "read_bytes",
+                side_effect=[OSError(errno.ENODATA, "No data available"), b"marker\n"],
+            ) as read_bytes,
+            mock.patch("tools.gui_terminal_smoke.time.sleep") as sleep,
+        ):
+            self.assertEqual(gui_terminal_smoke.read_log(log), "marker\n")
+
+        self.assertEqual(read_bytes.call_count, 2)
+        sleep.assert_called_once()
+
+    def test_read_log_surfaces_persistent_and_unrelated_io_errors(self):
+        log = Path("serial.log")
+        for code, attempts in ((errno.ENODATA, 2), (errno.EACCES, 1)):
+            with (
+                self.subTest(code=code),
+                mock.patch.object(
+                    Path, "read_bytes", side_effect=OSError(code, "read failed")
+                ) as read_bytes,
+                mock.patch("tools.gui_terminal_smoke.time.sleep"),
+                self.assertRaises(OSError) as failure,
+            ):
+                gui_terminal_smoke.read_log(log)
+
+            self.assertEqual(failure.exception.errno, code)
+            self.assertEqual(read_bytes.call_count, attempts)
 
     def test_read_log_reports_a_persistent_host_allocation_failure(self):
         with tempfile.TemporaryDirectory() as temporary:

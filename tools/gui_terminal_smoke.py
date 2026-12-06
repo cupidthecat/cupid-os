@@ -11,6 +11,7 @@ Build a normal GUI image first (`make`), then run:
 from __future__ import annotations
 
 import argparse
+import errno
 import gc
 import os
 import re
@@ -444,6 +445,10 @@ def read_log(path: Path) -> str:
             raise FrontierRuntimeContractError(
                 f"serial log allocation failed for {path} ({size} bytes)"
             ) from None
+        except OSError as error:
+            if error.errno != errno.ENODATA or attempt != 0:
+                raise
+            time.sleep(0.1)
     raise AssertionError("unreachable serial-log retry state")
 
 

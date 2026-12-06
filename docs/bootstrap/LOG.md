@@ -31,6 +31,19 @@ unchanged terminal wrapper removed by Make and checked it against the
 same baseline bytes. An image command that placed the seed release after
 the seed manifest failed option validation.
 
+## 2026-12-05 — Retry an empty-data read of the QEMU serial log
+
+A WSL boot check aborted when a serial log on the Windows mount returned
+`OSError: No data available`. The reader now waits briefly and retries
+once. It still reports a repeated error and preserves unrelated I/O
+errors. A successful retry returns the full log so command checks keep
+the correct starting offset.
+
+The regression reproduced the abort with the same error. Windows and
+WSL each passed all 80 GUI terminal harness tests after the fix.
+A WSL guest also booted and ran the shell with its serial log on the
+Windows mount.
+
 ## 2026-12-05 — Convert floating values at shell integer stores
 
 The baseline wrote stale integer register contents for plain signed and
