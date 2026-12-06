@@ -27,7 +27,7 @@ Use include for quoted and angle headers, angle for angle headers alone,
 define NAME=VALUE for macros, and force for an absolute header path.
 Use cupid on its own line to select Cupid types such as U64 and I64 in
 the standalone compiler. These types use eight bytes in a worker build.
-Terminal cc and ccc still use four bytes for them. Use doom for the Doom
+Terminal cc and ccc use eight bytes for them too. Use doom for the Doom
 compatibility rules.
 Choose only one of these profiles. The compiler defaults to C11.
 When a job has options, list all include roots in search order.
@@ -40,6 +40,8 @@ and variadic i386 calls. It can read them with __builtin_va_arg.
 CupidC built from the current source omits unreachable internal inline
 functions in files without assembly. Functions with attributes such as
 used and section keep their object definitions.
+It can also jump through a callback table when a wrapper forwards its
+fixed word-sized cdecl arguments in order.
 
 To compile several sources with the same profile, use a list path first,
 a /home output ending in .iso second and bundle third. Put any profile

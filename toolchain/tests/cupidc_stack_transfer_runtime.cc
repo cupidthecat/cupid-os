@@ -50,6 +50,93 @@ void narrow_store(volatile unsigned char *output, unsigned int value) {
     *output = (unsigned char)value;
 }
 
+struct ForwardingTable {
+    unsigned int (*combine)(unsigned int, unsigned int);
+    void (*store)(volatile unsigned int *, unsigned int);
+    unsigned char (*narrow)(unsigned char);
+    unsigned char padding[128];
+    unsigned int (*far_combine)(unsigned int, unsigned int);
+    unsigned int (*no_arguments)(void);
+    const char *(*label)(void);
+};
+
+static struct ForwardingTable *forwarding_table;
+
+static unsigned int subtract_words(unsigned int left, unsigned int right) {
+    return left - right;
+}
+
+static void store_word(volatile unsigned int *output, unsigned int value) {
+    *output = value;
+}
+
+static unsigned char narrow_word(unsigned char value) {
+    return value;
+}
+
+static unsigned int provide_word(void) {
+    return 0x98765432u;
+}
+
+static const char *provide_label(void) {
+    return "ready";
+}
+
+unsigned int forward_words(unsigned int left, unsigned int right) {
+    return forwarding_table->combine(left, right);
+}
+
+void forward_store(volatile unsigned int *output, unsigned int value) {
+    forwarding_table->store(output, value);
+}
+
+unsigned int forward_far(unsigned int left, unsigned int right) {
+    return forwarding_table->far_combine(left, right);
+}
+
+unsigned int forward_no_arguments(void) {
+    return forwarding_table->no_arguments();
+}
+
+const char *forward_label(void) {
+    return forwarding_table->label();
+}
+
+unsigned int forward_reordered(unsigned int left, unsigned int right) {
+    return forwarding_table->combine(right, left);
+}
+
+unsigned int forward_volatile(volatile unsigned int left, unsigned int right) {
+    return forwarding_table->combine(left, right);
+}
+
+unsigned char forward_narrow(unsigned char value) {
+    return forwarding_table->narrow(value);
+}
+
+static int check_forwarding(void) {
+    struct ForwardingTable table;
+    volatile unsigned int stored = 0u;
+    table.combine = binary_words;
+    table.store = store_word;
+    table.narrow = narrow_word;
+    table.far_combine = subtract_words;
+    table.no_arguments = provide_word;
+    table.label = provide_label;
+    forwarding_table = &table;
+    forward_store(&stored, 0xfedcba98u);
+    if (stored != 0xfedcba98u || forward_words(0xf0000000u, 0x01234567u) != 0xf1234567u ||
+        forward_far(0x80000000u, 1u) != 0x7fffffffu ||
+        forward_no_arguments() != 0x98765432u || forward_label()[0] != 'r' ||
+        forward_narrow(0xffu) != 0xffu)
+        return 4;
+    table.combine = subtract_words;
+    if (forward_words(17u, 9u) != 8u || forward_reordered(9u, 17u) != 8u ||
+        forward_volatile(17u, 9u) != 8u)
+        return 5;
+    return 0;
+}
+
 int main(void) {
     static const unsigned int values[6] = {0u,          1u,          0xffffffffu,
                                            0x80000000u, 0x01234567u, 0xa5a5a5a5u};
@@ -86,5 +173,5 @@ int main(void) {
         if (loop_words(observed, 31u) != expected)
             return 2;
     }
-    return 0;
+    return check_forwarding();
 }

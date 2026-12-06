@@ -68,6 +68,23 @@ class CupidCStackTransferTests(FrameToolCase):
     def test_pointer_reads_branch_loops_and_complete_values_execute(self):
         self.execute_runtime()
 
+    def test_fixed_word_wrappers_jump_through_the_live_callback_table(self):
+        load_table = bytes.fromhex('a100000000')
+        for name, jump in (
+            ('forward_words', 'ff20'),
+            ('forward_store', 'ff6004'),
+            ('forward_far', 'ffa08c000000'),
+            ('forward_no_arguments', 'ffa090000000'),
+            ('forward_label', 'ffa094000000'),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(self.code[name], load_table + bytes.fromhex(jump))
+
+    def test_reordered_volatile_and_narrow_arguments_keep_normal_calls(self):
+        for name in ('forward_reordered', 'forward_volatile', 'forward_narrow'):
+            with self.subTest(name=name):
+                self.assertIn(bytes.fromhex('ffd0'), self.code[name])
+
 
 class CupidCStackEntryTests(FrameToolCase):
     entry_mode = ()

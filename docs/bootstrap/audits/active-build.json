@@ -57151,7 +57151,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5889
+      "occurrences": 5890
     },
     {
       "category": "control",
@@ -57481,7 +57481,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5051
+      "occurrences": 5052
     },
     {
       "category": "control",
@@ -58017,7 +58017,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46273
+      "occurrences": 46288
     },
     {
       "category": "control",
@@ -58450,7 +58450,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28729
+      "occurrences": 28744
     },
     {
       "category": "control",
@@ -63080,7 +63080,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19317
+      "occurrences": 19327
     },
     {
       "category": "qualifier",
@@ -63688,7 +63688,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10896
+      "occurrences": 10898
     },
     {
       "category": "type",
@@ -64414,7 +64414,7 @@
         "toolchain/x86.h"
       ],
       "id": "c.type.enum",
-      "occurrences": 273
+      "occurrences": 274
     },
     {
       "category": "type",
@@ -67897,7 +67897,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "fb33b8671ddb39f1b8cd642e2550f61ff4c5fa201879e409805886fe9f4e7929",
+    "active_source_digest": "f8310839072a538eaf466a4074446b13070feec2c8e1991f3b31fe9926e1a7c0",
     "control_files": [
       {
         "path": "Makefile",
@@ -95370,12 +95370,12 @@
         "toolchain/x86.h"
       ],
       "language": "cupid_c",
-      "lines": 14636,
+      "lines": 14772,
       "origin": "tracked",
       "path": "toolchain/cupidc_emit.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9d656f21d0e534ac2d20f06b45c99cfa7231c734eac786b8f86f6279ae282bbc"
+      "sha256": "46a1fcb44fdb82a02af5dc975420a24d2cdebb395fa6a854f4b7f6917880e6f6"
     },
     {
       "build_owners": [
@@ -100933,11 +100933,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 90,
+      "lines": 177,
       "path": "toolchain/tests/cupidc_stack_transfer_runtime.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "606ed5a6b56f5c7b1a98986d4ad60d2c36aacd5caf316d20c311341aa8884a1f"
+      "sha256": "546ad8e7a713ba65a4f8c5553b3b1dd6554ad630c4e5d476434c42ec869fe039"
     },
     {
       "classification": "not_reached",

@@ -13969,6 +13969,131 @@ static ctool_status_t cemit_fold_frame_load(cemit_context_t *context, ctool_u32 
     return status;
 }
 
+static ctool_status_t cemit_emit_member_sibling_jump(cemit_context_t *context, ctool_u32 symbol,
+                                                     ctool_u32 member_offset) {
+    ctool_x86_instruction_t instruction = cemit_x86_instruction(CTOOL_X86_MN_MOV, 32u);
+    ctool_x86_operand_t memory =
+        cemit_x86_memory_operand(cemit_x86_register(CTOOL_X86_REG_NONE, 0u), 0, 32u);
+    ctool_x86_encoding_t encoding;
+    ctool_u32 offset;
+    ctool_status_t status;
+    memory.as.memory.displacement.kind = CTOOL_X86_VALUE_REFERENCE;
+    memory.as.memory.displacement.reference = symbol;
+    instruction.operand_count = 2u;
+    instruction.operands[0] = cemit_x86_register_operand(CTOOL_X86_REG_GPR32, 0u);
+    instruction.operands[1] = memory;
+    status = cemit_x86_encode(context, &instruction, &encoding, &offset);
+    if (status != CTOOL_OK) {
+        return status;
+    }
+    if (encoding.field_count != 1u || encoding.fields[0].kind != CTOOL_X86_FIELD_DISPLACEMENT ||
+        encoding.fields[0].relocation != CTOOL_X86_RELOC_ABSOLUTE ||
+        encoding.fields[0].operand_index != 1u || encoding.fields[0].byte_width != 4u ||
+        encoding.fields[0].pc_bias != 0u || encoding.fields[0].reference != symbol ||
+        encoding.fields[0].encoded_addend != 0 || encoding.size < 4u ||
+        encoding.fields[0].byte_offset > encoding.size - 4u ||
+        cemit_add_overflows(offset, encoding.fields[0].byte_offset) == CTOOL_TRUE) {
+        return CTOOL_ERR_INTERNAL;
+    }
+    status = cemit_add_relocation(context, context->active_text_section,
+                                  offset + encoding.fields[0].byte_offset, symbol,
+                                  CTOOL_ELF32_R_386_32, 0);
+    if (status != CTOOL_OK) {
+        return status;
+    }
+    instruction = cemit_x86_instruction(CTOOL_X86_MN_JMP, 32u);
+    instruction.operand_count = 1u;
+    instruction.operands[0] = cemit_x86_memory_operand(
+        cemit_x86_register(CTOOL_X86_REG_GPR32, 0u), (ctool_i32)member_offset, 0u);
+    return cemit_x86_encode(context, &instruction, (ctool_x86_encoding_t *)0, (ctool_u32 *)0);
+}
+
+/* The ordinary emitter has validated the whole body. Replace only a call
+ * through a file-scope table pointer followed immediately by its return.
+ * The target sees the original cdecl argument slots and return address. */
+static ctool_status_t cemit_fold_member_sibling_call(
+    cemit_context_t *context, const ctool_c_ir_function_t *function,
+    const ctool_c_type_node_t *function_type, ctool_u32 function_start, ctool_u32 relocation_start) {
+    enum { TARGET_INSTRUCTIONS = 5, CALL_AND_RETURN = 2 };
+    const ctool_c_ir_instruction_t *body = &context->ir.instructions[function->first_instruction];
+    ctool_u32 count = function_type->parameter_count;
+    ctool_u32 fixed_instructions = TARGET_INSTRUCTIONS + CALL_AND_RETURN;
+    const ctool_c_ir_instruction_t *call;
+    const ctool_c_type_node_t *pointer;
+    const ctool_c_type_node_t *target;
+    const ctool_elf32_relocation_spec_t *relocation;
+    cemit_member_info_t member;
+    ctool_u32 argument;
+    ctool_u32 table_symbol;
+    ctool_status_t status;
+    if (function_type->has_prototype == CTOOL_FALSE || function_type->variadic == CTOOL_TRUE ||
+        function->instruction_count < fixed_instructions ||
+        (function->instruction_count - fixed_instructions) / 2u != count ||
+        (function->instruction_count - fixed_instructions) % 2u != 0u ||
+        context->relocation_count - relocation_start != 1u ||
+        body[0].kind != CTOOL_C_IR_INSTRUCTION_FILE_ADDRESS ||
+        body[1].kind != CTOOL_C_IR_INSTRUCTION_LOAD ||
+        body[2].kind != CTOOL_C_IR_INSTRUCTION_DEREFERENCE ||
+        body[3].kind != CTOOL_C_IR_INSTRUCTION_MEMBER_ADDRESS ||
+        body[4].kind != CTOOL_C_IR_INSTRUCTION_LOAD ||
+        body[0].type != body[1].input_type || body[1].type != body[2].input_type ||
+        body[2].type != body[3].input_type || body[3].type != body[4].input_type) {
+        return CTOOL_OK;
+    }
+    call = body + TARGET_INSTRUCTIONS + 2u * count;
+    if (call->kind != CTOOL_C_IR_INSTRUCTION_CALL_INDIRECT || call->argument_count != count ||
+        body[4].type != call->input_type) {
+        return CTOOL_OK;
+    }
+    if (call[1].kind == CTOOL_C_IR_INSTRUCTION_RETURN_VOID) {
+        if (cemit_ir_type_is_void(context, call->type) == CTOOL_FALSE)
+            return CTOOL_OK;
+    } else if (call[1].kind != CTOOL_C_IR_INSTRUCTION_RETURN_VALUE ||
+               call[1].input_type != call->type ||
+               cemit_ir_type_is_i32_scalar(context, call[1].type) == CTOOL_FALSE ||
+               cemit_ir_type_is_i32_scalar(context, call->type) == CTOOL_FALSE) {
+        return CTOOL_OK;
+    }
+    pointer = cemit_unwrapped_type(context, call->input_type);
+    target = cemit_unwrapped_type(context, pointer->referenced_type);
+    if (target->has_prototype == CTOOL_FALSE || target->variadic == CTOOL_TRUE ||
+        cemit_ir_function_types_match(context, function->declared_type, pointer->referenced_type) ==
+            CTOOL_FALSE) {
+        return context->relation_status;
+    }
+    for (argument = 0u; argument < count; argument++) {
+        const ctool_c_ir_instruction_t *address = body + TARGET_INSTRUCTIONS + 2u * argument;
+        const ctool_c_ir_instruction_t *load = address + 1u;
+        const ctool_c_type_node_t *node;
+        ctool_u32 qualifiers;
+        if (address->kind != CTOOL_C_IR_INSTRUCTION_PARAMETER_ADDRESS ||
+            address->reference != function_type->first_parameter + argument ||
+            load->kind != CTOOL_C_IR_INSTRUCTION_LOAD || load->input_type != address->type ||
+            cemit_ir_type_is_i32_scalar(context, load->type) == CTOOL_FALSE ||
+            cemit_underlying_type(context, address->type, &qualifiers, &node) == CTOOL_FALSE ||
+            (qualifiers & (CTOOL_C_QUAL_VOLATILE | CTOOL_C_QUAL_ATOMIC)) != 0u) {
+            return CTOOL_OK;
+        }
+    }
+    relocation = &context->relocations[relocation_start];
+    table_symbol = context->binding_symbols[body[0].reference];
+    if (relocation->target_section != context->active_text_section ||
+        relocation->offset < function_start || relocation->symbol != table_symbol ||
+        relocation->type != CTOOL_ELF32_R_386_32 || relocation->addend != 0) {
+        return CTOOL_OK;
+    }
+    status = cemit_validate_member_instruction(context, &body[3], CTOOL_C_CONVERSION_NONE, &member);
+    if (status != CTOOL_OK) {
+        return status;
+    }
+    status = ctool_buffer_rewind(context->active_text, function_start);
+    if (status != CTOOL_OK) {
+        return status;
+    }
+    context->relocation_count = relocation_start;
+    return cemit_emit_member_sibling_jump(context, table_symbol, member.member_layout->byte_offset);
+}
+
 static ctool_status_t cemit_place_function(cemit_context_t *context, ctool_u32 function_index) {
     const ctool_c_function_definition_t *definition =
         &context->unit->function_definitions[function_index];
@@ -13983,6 +14108,7 @@ static ctool_status_t cemit_place_function(cemit_context_t *context, ctool_u32 f
     ctool_u32 function_start;
     ctool_u32 function_size;
     ctool_u32 frame_size;
+    ctool_u32 relocation_start;
     ctool_u32 symbol_index = CTOOL_C_AST_NONE;
     ctool_u32 *instruction_offsets = (ctool_u32 *)0;
     ctool_u32 *branch_patches = (ctool_u32 *)0;
@@ -14065,6 +14191,7 @@ static ctool_status_t cemit_place_function(cemit_context_t *context, ctool_u32 f
         return CTOOL_ERR_INTERNAL;
     }
     function_start = ctool_buffer_view(context->active_text).size;
+    relocation_start = context->relocation_count;
     status = cemit_alloc_array(context, function->instruction_count + 1u,
                                (ctool_u32)sizeof(ctool_u32), (void **)&instruction_offsets);
     if (status == CTOOL_OK) {
@@ -14226,6 +14353,15 @@ static ctool_status_t cemit_place_function(cemit_context_t *context, ctool_u32 f
             if (status != CTOOL_OK) {
                 return status;
             }
+        }
+    }
+    if (frame_size == 0u && definition->label_count == 0u && binding->attributes == 0u &&
+        function->function_codegen_attributes == 0u && kernel_entry_stack_reset == CTOOL_FALSE &&
+        rotate_leaf == CTOOL_FALSE) {
+        status = cemit_fold_member_sibling_call(context, function, function_type, function_start,
+                                               relocation_start);
+        if (status != CTOOL_OK) {
+            return status;
         }
     }
     function_size = ctool_buffer_view(context->active_text).size - function_start;

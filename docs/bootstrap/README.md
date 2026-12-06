@@ -108,9 +108,11 @@ Standalone and hosted CupidC pass supported C structs and unions through
 fixed and variadic i386 calls. GNU mode can read them with `va_arg`.
 [Record arguments and `va_arg`](../adr/0526-pass-records-through-i386-variadics.md)
 
-The installed CupidC cuts the three user examples from 10,562 to 2,765
-bytes of i386 code by omitting unused inline helpers. GCC 15.2 at `-O2`
+The installed CupidC emits 2,765 bytes of i386 code for the three user
+examples. A compiler built from current source emits 1,975 bytes by
+forwarding fixed cdecl calls through callback tables. GCC 15.2 at `-O2`
 emits 963 bytes for the same sources. The 20 percent size gate remains open.
+[Callback forwarding](../adr/0542-forward-fixed-cdecl-calls-through-table-members.md)
 
 The full installed-tree release finished all 7,117 ticks of Freedoom's
 `demo1` and returned to the shell on Windows and WSL. Both hosts also

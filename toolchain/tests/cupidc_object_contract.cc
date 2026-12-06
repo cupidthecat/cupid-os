@@ -28335,16 +28335,16 @@ static int validate_active_self_host_frontier_objects(const char *host_root, cto
         "/toolchain/cupidasm.cc",  "/toolchain/elf32.cc",       "/toolchain/x86.cc",
         "/kernel/lang/as_elf.cc"};
     static const ctool_u32 expected_functions[] = {65u,  141u, 82u, 145u, 31u, 143u, 270u,
-                                                   376u, 463u, 91u, 37u,  65u, 46u};
+                                                   378u, 463u, 91u, 37u,  65u, 46u};
     static const ctool_u32 expected_text_sizes[] = {38668u,  192529u, 107997u, 177416u, 39036u,
-                                                    176040u, 465803u, 562373u, 859359u, 148108u,
+                                                    176040u, 465803u, 569623u, 859359u, 148108u,
                                                     64216u,  80016u,  68406u};
     static const ctool_u32 expected_object_sizes[] = {43272u,  223128u, 126964u, 215040u,  46308u,
-                                                      212404u, 504864u, 633880u, 1027832u, 169608u,
+                                                      212404u, 504864u, 641404u, 1027832u, 169608u,
                                                       73196u,  136108u, 75716u};
     static const ctool_u32 expected_text_fingerprints[] = {
         0xce485b4eu, 0xde4265c0u, 0x0a88da1au, 0x9ba89960u, 0x4183d364u, 0x66834032u, 0x897d9d42u,
-        0x2c287220u, 0x629efff1u, 0x81f1ce57u, 0x9414825au, 0x52663bbbu, 0x98038db6u};
+        0x2ff250fau, 0x629efff1u, 0x81f1ce57u, 0x9414825au, 0x52663bbbu, 0x98038db6u};
     ctool_u32 index;
     int all_matched = 1;
     if (first_index > past_last_index ||

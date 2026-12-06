@@ -1,5 +1,44 @@
 # Bootstrapping log
 
+## 2026-12-06 — Forward fixed cdecl calls through callback tables
+
+The emitter uses a load and indirect jump for wrappers that pass their
+word-sized cdecl arguments through unchanged. The callback reads the
+same argument slots and returns to the original caller. The first
+match missed pointer results whose compatible types had separate graph
+indices. Matching the return operand picked up `shell_get_cwd` as well.
+
+The initial byte checks found ordinary calls in all four word wrappers.
+Both native compilers passed thirteen stack and frame tests after the
+change. The tests cover short and long table offsets, a pointer result,
+reordered and volatile arguments, narrow values and a replaced callback.
+The Cupid-built stage-three Linux compiler and stage-two Windows
+compiler passed the same tests and emitted the same three user objects.
+
+The source-head compiler emits 369, 1,045 and 561 code bytes for
+`hello`, `ls` and `cat`. The three objects and their linked executables
+match across Windows and WSL. A four-CPU guest ran all three, checked
+their syscall output and observed their exit and image release.
+The total is 1,975 bytes. The GCC comparison is still 963 bytes.
+A ten-million-call i386 fixture checked the same independent result
+with both compilers. Median CPU time across nine WSL runs fell from
+222.5 ms with the installed compiler to 131.3 ms with stage three.
+
+The emitter source object changed to 378 functions and 569,623 code
+bytes. Windows and WSL independently produced the same 641,404-byte
+object and fingerprint `2ff250fa`. The corrected exact lock passed on
+both hosts, and all 122 object tests passed in WSL. The stage-release
+checks passed on both hosts with one Windows platform skip.
+The installed release correctly rejected the new tool
+cohorts during both public bootstrap runs. The older seed still builds
+the normal release. A cold WSL build passed all 16 artifact checks and
+reproduced the 200 MiB image with the ISO and pinned Freedoom WAD. Its
+SHA-256 is
+`e8fa35304189af0b2647d69a042c27c25872f88d7cf801843530120e9701bc2a`.
+
+The guest tool manual now gives `I64` and `U64` their eight-byte width
+in both the standalone and Terminal compilers.
+
 ## 2026-12-06 — Retain one symbol per shell function
 
 Functions and methods already have an enclosing symbol when their
