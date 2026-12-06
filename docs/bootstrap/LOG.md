@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-06 — Check the staged CupidBuild before rebuilding the kernel
+
+The callback-forwarding disk booted from an older `/b`. The guest rebuilt
+CupidBuild with the forwarding code and packed it into the next disk.
+The boot region, all 1,472 archive entries and both release assets matched
+the starting disk. Changing only `/b` in a hosted repack reproduced all
+384 MiB of the guest export. The exported disk booted on four CPUs,
+rebuilt the three user programs and ran `hello.elf` through exit.
+
+The fixed-point check now saves and compares the rebuilt worker as soon
+as the tools finish. A work disk prepared with `--production-root` gets
+its `/b` from the selected checkout. Windows and WSL prepared byte-identical
+disks from separate production roots. The checker rejected the older
+worker and accepted the call-packing worker in saved guest runs. The
+call-packing guest also matched all 29 tool objects to the hosted build.
+
 ## 2026-12-06 — Rebuild a release inside Cupid OS
 
 The callback-forwarding work disk rebuilt all six tools and produced

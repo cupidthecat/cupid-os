@@ -1057,6 +1057,8 @@ python3 bootstrap/guest/check_guest_source_plan.py --temporary-objects \
 In PowerShell, use `python` and enter the preparation command on one
 line. The disk writer uses the checked Windows seed on that host.
 If the WAD is a Git LFS pointer, run `git lfs pull` before preparing the disk.
+When using `--production-root`, run both Make commands in that checkout.
+The source files, kernel and guest CupidBuild come from the selected root.
 After adding or removing a tracked source, run
 `python3 bootstrap/guest/check_guest_source_plan.py --write-checkout-inventory`
 and commit the updated inventory. Source exports can use the saved list.
@@ -1185,9 +1187,11 @@ python3 bootstrap/guest/check_guest_checkout.py --source-disk build/guest-engine
 ```
 
 To test a full rebuild, start from a freshly prepared work disk. This
-check copies it, builds the six tools with the seed and runs the new
-CupidBuild for the kernel, release, archiver and next work disk. Each
-phase boots the same working copy. The check keeps the saved release as
+check copies it and builds all six tools with the seed. It saves
+`rebuilt-cupidbuild.elf` and compares it with `/b` before starting the
+kernel build. A worker mismatch stops the check and prints both hashes.
+The new CupidBuild builds the kernel, release, archiver and next work
+disk. Each phase boots the same working copy. The check keeps the release as
 `release.img` before removing its copy from HomeFS. It exports the published
 work disk as `next.img`, compares every byte with the starting disk, then
 boots it and runs the user build and `hello.elf`. Allow several hours for

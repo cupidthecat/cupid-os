@@ -157,6 +157,19 @@ def boot_user_project(scratch: Path, disk: Path, smoke: tuple[str, ...]) -> None
         r"\[PROCESS\] PID (?P=pid) released external image lease [0-9]+")
 
 
+def check_rebuilt_worker(source_disk: Path, running: Path, worker: str, saved_worker: Path) -> None:
+    export_file(running, worker, saved_worker)
+    seed = read_disk_file(source_disk, "/b")
+    rebuilt = saved_worker.read_bytes()
+    if seed != rebuilt:
+        seed_hash = hashlib.sha256(seed).hexdigest()
+        rebuilt_hash = hashlib.sha256(rebuilt).hexdigest()
+        raise ValueError(f"rebuilt CupidBuild differs from /b on the starting disk "
+                         f"({seed_hash} staged, {rebuilt_hash} rebuilt). "
+                         "Prepare the work disk with CupidBuild built from the same checkout.")
+    print("The rebuilt CupidBuild matches /b on the starting disk.", flush=True)
+
+
 def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: float,
                       *, key_pause: float = 2.2, reference_release: Path | None = None) -> None:
     running = scratch / "build.img"
@@ -190,7 +203,9 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
         run(*smoke, "--smp", "1", "--image", str(running), "--log", str(scratch / f"{name}.log"),
             "--failure-pattern", BUILD_FAILURE_PATTERN + r"|\[checkout\] could not publish|\[exec\] Cannot open|\[cupidc\] error",
             *arguments, "--command", command, "--success-pattern", success)
-        if name == "release":
+        if name == "tools":
+            check_rebuilt_worker(source_disk, running, worker, scratch / "rebuilt-cupidbuild.elf")
+        elif name == "release":
             # Preserve the release before freeing its HomeFS backing on the working copy.
             saved_release = scratch / "release.img"
             export_file(running, release, saved_release)

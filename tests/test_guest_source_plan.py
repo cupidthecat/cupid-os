@@ -531,6 +531,8 @@ class GuestSourcePlanTests(unittest.TestCase):
                                                 (Path("edited.cc"), Path("cupidbuild.job")),
                                                 native_plan={Path("cupidbuild.job"): b"plan"}, image_assets=stages)
             entries = dict(calls["write_homefs"].call_args.args[1])
+            self.assertIn(f"{root / 'build/guest-engine/cupidbuild-guest.elf'}:/b",
+                          calls["create_disk"].call_args.args)
             directory = b"project/bootstrap/guest/workdisk/"
             members = entries[directory + b"files.lst"].splitlines()
             self.assertEqual([b"project/" + path for path in members], list(entries))
@@ -572,6 +574,11 @@ class GuestSourcePlanTests(unittest.TestCase):
 
                 def export(disk, name, out):
                     self.assertEqual(disk, scratch / "build.img")
+                    if name == "/home/project/bootstrap/guest/selfhost/build/cupidbuild.elf":
+                        self.assertEqual(out, scratch / "rebuilt-cupidbuild.elf")
+                        self.assertEqual(run.call_count, 1)
+                        out.write_bytes(b"checked worker")
+                        return
                     if name == "/home/project/build/cupidos.img":
                         self.assertEqual(out, scratch / "release.img")
                         self.assertEqual(run.call_count, 2)
@@ -584,6 +591,7 @@ class GuestSourcePlanTests(unittest.TestCase):
                     os.utime(out, ns=(stamp, stamp))
 
                 with (patch.object(checkout, "run") as run,
+                      patch.object(checkout, "read_disk_file", return_value=b"checked worker") as read_worker,
                       patch.object(checkout, "export_file", side_effect=export),
                       patch.object(checkout, "boot_user_project") as boot):
                     if rebuilt == source.read_bytes():
@@ -597,6 +605,7 @@ class GuestSourcePlanTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "differs from the starting disk"):
                             checkout.check_fixed_point(scratch, source, "qemu", 75)
                         boot.assert_not_called()
+                read_worker.assert_called_once_with(source, "/b")
                 commands = [args[args.index("--command") + 1] for args, _ in run.call_args_list]
                 self.assertEqual(commands, ["exec /disk/b", "exec bootstrap/guest/selfhost/build/cupidbuild.elf",
                                             "exec ../../selfhost/build/cupidbuild.elf"])
@@ -610,6 +619,28 @@ class GuestSourcePlanTests(unittest.TestCase):
                     self.assertEqual(args[args.index("--image") + 1], str(scratch / "build.img"))
                     self.assertEqual(args[args.index("--key-pause") + 1], pause)
                 self.assertEqual(source.read_bytes(), b"checked disk")
+
+    def test_work_disk_fixed_point_stops_if_the_rebuilt_worker_differs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            source = scratch / "source.img"
+            source.write_bytes(b"checked disk")
+
+            def export(disk, name, output):
+                self.assertEqual(disk, scratch / "build.img")
+                self.assertEqual(name, "/home/project/bootstrap/guest/selfhost/build/cupidbuild.elf")
+                output.write_bytes(b"fresh worker")
+
+            with (patch.object(checkout, "run") as run,
+                  patch.object(checkout, "read_disk_file", return_value=b"stale worker"),
+                  patch.object(checkout, "export_file", side_effect=export),
+                  patch.object(checkout, "boot_user_project") as boot):
+                with self.assertRaisesRegex(ValueError, "rebuilt CupidBuild differs from /b"):
+                    checkout.check_fixed_point(scratch, source, "qemu", 75)
+            run.assert_called_once()
+            boot.assert_not_called()
+            self.assertEqual((scratch / "rebuilt-cupidbuild.elf").read_bytes(), b"fresh worker")
+            self.assertEqual(source.read_bytes(), b"checked disk")
 
     def test_checkout_cli_gives_the_fixed_point_a_longer_default_timeout(self):
         for options, expected, long_run in (
@@ -676,18 +707,22 @@ class GuestSourcePlanTests(unittest.TestCase):
             reference.write_bytes(b"preserved release")
 
             def export(disk, name, output):
+                if name == "/home/project/bootstrap/guest/selfhost/build/cupidbuild.elf":
+                    output.write_bytes(b"checked worker")
+                    return
                 self.assertEqual(name, "/home/project/build/cupidos.img")
                 output.write_bytes(b"preserved releasE")
                 stamp = reference.stat().st_mtime_ns
                 os.utime(output, ns=(stamp, stamp))
 
             with (patch.object(checkout, "run") as run,
+                  patch.object(checkout, "read_disk_file", return_value=b"checked worker"),
                   patch.object(checkout, "export_file", side_effect=export) as export_file,
                   patch.object(checkout, "boot_user_project") as boot):
                 with self.assertRaisesRegex(ValueError, "differs from the hosted image"):
                     checkout.check_fixed_point(scratch, source, "qemu", 75, reference_release=reference)
             self.assertEqual(run.call_count, 2)
-            export_file.assert_called_once()
+            self.assertEqual(export_file.call_count, 2)
             boot.assert_not_called()
             self.assertEqual((scratch / "release.img").read_bytes(), b"preserved releasE")
             self.assertEqual(reference.read_bytes(), b"preserved release")
@@ -698,11 +733,13 @@ class GuestSourcePlanTests(unittest.TestCase):
             source = scratch / "source.img"
             source.write_bytes(b"checked disk")
             with (patch.object(checkout, "run") as run,
+                  patch.object(checkout, "check_rebuilt_worker") as check_worker,
                   patch.object(checkout, "export_file", side_effect=OSError("export failed")) as export,
                   patch.object(checkout, "boot_user_project") as boot):
                 with self.assertRaisesRegex(OSError, "export failed"):
                     checkout.check_fixed_point(scratch, source, "qemu", 75)
             self.assertEqual(run.call_count, 2)
+            check_worker.assert_called_once()
             export.assert_called_once_with(
                 scratch / "build.img", "/home/project/build/cupidos.img", scratch / "release.img",
             )
@@ -733,12 +770,15 @@ class GuestSourcePlanTests(unittest.TestCase):
             destination.write_bytes(b"previous image")
             asset = guest_plan.StageFile(folder / "hello.iso", "/hello.iso")
             asset.source.write_bytes(b"release ISO")
-            (folder / "cupidbuild-guest.elf").write_bytes(b"guest worker")
+            production = folder / "production"
+            worker = production / guest_plan.WORK_DISK_WORKER
+            worker.parent.mkdir(parents=True)
+            worker.write_bytes(b"guest worker")
             staged = {"/homefs.sys": b"checkout", "/b": b"guest worker", "/release/a0": b"release ISO"}
 
             def prepare(scratch, root, image, temporary_objects, **options):
                 self.assertEqual(scratch.parent, output)
-                self.assertEqual(root, self.root)
+                self.assertEqual(root, production)
                 self.assertTrue(temporary_objects)
                 self.assertEqual(options, {"image_mib": 200, "image_assets": (asset,),
                                            "native_project": True, "disk_mib": 384})
@@ -746,19 +786,18 @@ class GuestSourcePlanTests(unittest.TestCase):
                 (scratch / "homefs.sys").write_bytes(b"checkout")
                 image.write_bytes(b"bootable disk")
 
-            with (patch.object(guest_plan, "BUILD", folder),
-                  patch.object(guest_plan, "prepare_installed_tree", side_effect=prepare)):
+            with patch.object(guest_plan, "prepare_installed_tree", side_effect=prepare):
                 for path in staged:
                     damaged = {**staged, path: b"damaged"}
                     with self.subTest(path=path), patch.object(
                         guest_plan, "read_disk_file", side_effect=lambda image, name: damaged[name],
                     ), self.assertRaisesRegex(ValueError, re.escape(path)):
-                        guest_plan.save_work_disk(destination, self.root, True, image_mib=200, image_assets=(asset,))
+                        guest_plan.save_work_disk(destination, production, True, image_mib=200, image_assets=(asset,))
                     self.assertEqual(destination.read_bytes(), b"previous image")
                     self.assertEqual(list(output.iterdir()), [destination])
 
                 with patch.object(guest_plan, "read_disk_file", side_effect=lambda image, name: staged[name]):
-                    guest_plan.save_work_disk(destination, self.root, True, image_mib=200, image_assets=(asset,))
+                    guest_plan.save_work_disk(destination, production, True, image_mib=200, image_assets=(asset,))
                 self.assertEqual(destination.read_bytes(), b"bootable disk")
                 self.assertEqual(list(output.iterdir()), [destination])
 

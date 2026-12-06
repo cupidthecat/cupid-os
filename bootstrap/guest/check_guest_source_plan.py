@@ -38,6 +38,7 @@ INSTALLED_BUILD_NAME = "build"
 INSTALLED_BUILD = f"{INSTALLED_ROOT}/{INSTALLED_BUILD_NAME}"
 WORK_DISK_MIB = 384
 WORK_DISK_PROJECT = Path("bootstrap/guest/workdisk")
+WORK_DISK_WORKER = Path("build/guest-engine/cupidbuild-guest.elf")
 WORK_DISK_FILES = tuple(WORK_DISK_PROJECT / name for name in (
     "checkout.cc", "cupidbuild.job", "source.job", "link.job", "publish/cupidbuild.job", "publish/work.job",
 ))
@@ -325,7 +326,8 @@ def stage_installed_tree(scratch: Path, root: Path, image: Path,
         files.extend(work_disk_inventory(files, len(image_assets)))
     homefs = scratch / "homefs.sys"
     write_homefs(homefs, tuple(files))
-    create_disk(image, f"{homefs}:/homefs.sys", f"{BUILD / 'cupidbuild-guest.elf'}:/b",
+    worker = root / WORK_DISK_WORKER if native_plan is not None else BUILD / WORK_DISK_WORKER.name
+    create_disk(image, f"{homefs}:/homefs.sys", f"{worker}:/b",
                 *staged, *asset_media, production_root=root, disk_mib=disk_mib)
 
 
@@ -399,7 +401,7 @@ def save_work_disk(destination: Path, root: Path, temporary_objects: bool, *,
         image = scratch / "work.img"
         prepare_installed_tree(scratch, root, image, temporary_objects, image_mib=image_mib,
                                image_assets=image_assets, native_project=True, disk_mib=WORK_DISK_MIB)
-        files = {"/homefs.sys": scratch / "homefs.sys", "/b": BUILD / "cupidbuild-guest.elf"}
+        files = {"/homefs.sys": scratch / "homefs.sys", "/b": root / WORK_DISK_WORKER}
         files.update((f"/release/a{index}", asset.source) for index, asset in enumerate(image_assets))
         for path, source in files.items():
             if read_disk_file(image, path) != source.read_bytes():

@@ -186,10 +186,9 @@ those formats. With two lines, it reads ELF32.
 
 The editable work disk also includes the hosted Cupid tool sources and
 the OS sources outside the build plan under `/home/project`.
-Its `kernel` job takes the pass-one object list and runs both links,
-symbol generation, and disk-prefix publication. HomeFS starts fresh for
-outputs. Linux or WSL still prepares the ISOs.
-[Source-only replay](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#build-a-bootable-kernel-from-source-in-one-guest-plan)
+The fixed-point check compares the rebuilt CupidBuild with `/b` before
+building the kernel. It then compares the complete exported disk and
+boots the copy. [Prepare and replay the work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
 
 One CupidBuild command also compiles and links `cat`, `hello` and `ls`
 from a source ISO. All six files match the hosted build, and each program
