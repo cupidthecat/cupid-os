@@ -93,6 +93,7 @@ initializer and a static halfword array.
 The demo also initializes two floats and two doubles in shared local
 declarations. [Floating local declarations](../adr/0537-initialize-comma-separated-floating-locals.md)
 The same demo updates writable data through a pointer in a const record.
+JIT and AOT reject reassignment of the const record's pointer members.
 [Const numeric objects](../adr/0538-reject-writes-to-const-numeric-objects.md)
 Integer constant expressions keep both words through array bounds,
 enumerators, static initializers and switch labels. The guest corpus

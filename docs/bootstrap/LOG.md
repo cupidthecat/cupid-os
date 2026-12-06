@@ -1,5 +1,42 @@
 # Bootstrapping log
 
+## 2026-12-05 — Reject reassignment of pointer members in const records
+
+Shell CupidC now checks the destination when a store targets a pointer
+member of a const record. This covers object and function pointers and
+members reached through indexed records or pointer arrays. Following a
+member pointer to a writable record still allows writes to that record
+and its members.
+
+The baseline accepted seven invalid stores in both modes. The regression
+now covers nine stores. The positive test rebinds writable
+members across a pointer, updates the referenced data and calls a
+function through an updated member. Windows and WSL passed 454 private
+compiler and emitter tests each. An independent i386 GCC check rejected
+all nine stores and ran the writable example.
+
+Windows and WSL built identical pass-one objects and boot, ISO, symbol
+and linked products. Only the parser and embedded manual changed among
+the 433 pass-one objects. The parser has 535,112 bytes. The raw kernel has
+9,581,044 bytes, the final ELF has 9,816,328 and pass one has 9,681,160.
+The old WSL size policy rejected the three changed products. The updated
+policy passed all sixteen checks on both hosts. The Windows Make build
+and WSL CupidBuild publication produced the same 200 MiB release,
+SHA-256 `729fd8c8607ce8d76cf048a32bb1fcaefd96da8bb7a9ffd0aef45ccd9b16c72b`.
+
+The first WSL source copy caught files changing during the Windows build.
+The cold WSL build used an archive of the tracked tree and the reviewed
+edits.
+
+The source disk matched all 1,457 checkout files, CupidBuild, the ISO and
+Freedoom. A four-CPU guest rejected the same store through JIT and AOT,
+then ran the editable wide-types demo. The disk has SHA-256
+`f8129437276ccfed05844d535a78de7c7801f15cd3a79c457a94b2ed34247d76`.
+
+The full four-CPU replay compiled 107 embedded programs, the Notepad
+fragment and 24 Browser fragments. All eleven JIT demos, six saved ELF
+demos and both file moves passed.
+
 ## 2026-12-05 — Measure shorter i386 immediate pushes
 
 The trial lets the shared x86 encoder choose the width of a constant

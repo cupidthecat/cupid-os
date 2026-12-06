@@ -7611,6 +7611,14 @@ static int cc_validate_arithmetic_assignment(cc_state_t *cc, cc_type_t type, int
     return 0;
 }
 
+static int cc_validate_member_pointer_assignment(cc_state_t *cc, cc_type_t type,
+                                                 int destination_is_const) {
+    if (!destination_is_const || (!cc_is_object_pointer_type(type) && type != TYPE_FUNC_PTR))
+        return 1;
+    cc_error(cc, "assignment requires a modifiable pointer lvalue");
+    return 0;
+}
+
 /* Finish an assignment whose destination address is already saved on the
  * stack. The address is evaluated once, including for compound assignment. */
 static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, cc_token_type_t op,
@@ -8333,6 +8341,9 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         int si = sym->struct_index;
         if (!cc_parse_member_lvalue_chain(cc, si, &elem_type, &function_pointer_signature_handle,
                                           &destination_is_const))
+            return;
+        if (cc_is_assignment_op(cc_lex_peek_type(cc)) &&
+            !cc_validate_member_pointer_assignment(cc, elem_type, destination_is_const))
             return;
         is_char = elem_type == TYPE_CHAR;
         is_fp = elem_type == TYPE_FLOAT || elem_type == TYPE_DOUBLE;
@@ -11997,6 +12008,8 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                     cc_expect(cc, CC_TOK_SEMICOLON);
                     break;
                 }
+                if (!cc_validate_member_pointer_assignment(cc, ftype, destination_is_const))
+                    break;
                 cc_next(cc);       /* consume assignment op */
                 emit_push_eax(cc); /* save field address */
                 cc_last_expr_const_lvalue = destination_is_const;

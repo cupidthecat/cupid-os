@@ -56317,7 +56317,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2275
+      "occurrences": 2276
     },
     {
       "category": "control",
@@ -58017,7 +58017,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46272
+      "occurrences": 46275
     },
     {
       "category": "control",
@@ -58450,7 +58450,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28721
+      "occurrences": 28724
     },
     {
       "category": "control",
@@ -63688,7 +63688,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10891
+      "occurrences": 10892
     },
     {
       "category": "type",
@@ -65087,7 +65087,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26887
+      "occurrences": 26889
     },
     {
       "category": "type",
@@ -67897,7 +67897,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "26dc5f3b13fd7b59bcb1065d49901cc784a4271ddcc3f055a6554d86a6930969",
+    "active_source_digest": "386e97e7f46f293a71f0308badc400a1df5e44f9d055dae7e367eba3cca9fe3e",
     "control_files": [
       {
         "path": "Makefile",
@@ -89117,12 +89117,12 @@
         "kernel/lang/cupidc.h"
       ],
       "language": "cupid_c",
-      "lines": 14120,
+      "lines": 14133,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "058273f4506a5cb5f3251f793989f88c058cc26a5f56a801bef193a1707e690c"
+      "sha256": "8421f0b36d70ee48198d3d34c1711168adb1148d7738c4fa264ec11c49762a3d"
     },
     {
       "build_owners": [

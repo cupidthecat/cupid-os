@@ -471,6 +471,60 @@ class Integers1Cases:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertRegex(result.stderr, rf"{operation} requires a modifiable (integer|scalar) lvalue")
 
+    def test_const_record_blocks_writes_to_pointer_members(self):
+        declarations = """
+            typedef int (*Callback)(int);
+            struct MemberRecord { int *data; const int *reader; Callback action; };
+            struct Holder { struct MemberRecord records[1]; };
+            struct PointerSlots { int *parts[2]; };
+            int identity(int value) { return value; }
+        """
+        cases = (
+            "const struct MemberRecord item; item.data = &other;",
+            "const struct MemberRecord item; item.data += 1;",
+            "const struct MemberRecord *view; view->data = &other;",
+            "const struct MemberRecord row[2]; row[0].data = &other;",
+            "const struct Holder owner; owner.records[0].data = &other;",
+            "const struct Holder owner; owner.records[0].reader = &other;",
+            "const struct PointerSlots item; item.parts[1] = &other;",
+            "const struct MemberRecord row[2]; row[0].action = identity;",
+            "const struct MemberRecord item; item.action = identity;",
+        )
+        for body in cases:
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = declarations + "int main() { int other = 1; " + body + " return 0; }"
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("assignment requires a modifiable pointer lvalue", result.stderr)
+
+    def test_const_record_does_not_qualify_a_separate_pointer_target(self):
+        source = """
+            typedef int (*Callback)(int);
+            struct Target { int *data; const int *reader; Callback action; };
+            struct Holder { struct Target *target; };
+            int plus_two(int value) { return value + 2; }
+            int update(const struct Holder *view, int *values) {
+                view->target->data = values;
+                view->target->reader = values + 1;
+                view->target->action = plus_two;
+                view->target->data[0] += 3;
+                return view->target->action(view->target->reader[0]);
+            }
+            int main() {
+                int values[2]; values[0] = 3; values[1] = 4;
+                struct Target target;
+                struct Holder owner; owner.target = &target;
+                if (update(&owner, values) != 6 || values[0] != 6) return 1;
+                if (target.data != values || target.reader != values + 1) return 2;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_repl_rejected_const_store_preserves_the_value(self):
         with tempfile.TemporaryDirectory(prefix="private-repl-const-store-") as temporary:
             root = Path(temporary)
