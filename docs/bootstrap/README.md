@@ -82,6 +82,9 @@ Both shell modes use eight bytes for `long long`, `I64` and `U64`.
 The wide-integer demo checks storage, division, updates, calls and
 conversions to and from `float` and `double` in both modes.
 [Wide floating conversions](../adr/0529-convert-wide-shell-integers-and-floating-values.md)
+The same demo checks arithmetic compound assignment with floating operands
+on unsigned words and array elements.
+[Integer compound assignments](../adr/0535-use-floating-arithmetic-for-shell-integer-compounds.md)
 Integer constant expressions keep both words through array bounds,
 enumerators, static initializers and switch labels. The guest corpus
 also runs the nested switch and loop demo.

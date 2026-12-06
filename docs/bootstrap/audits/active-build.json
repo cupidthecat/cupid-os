@@ -58017,7 +58017,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46279
+      "occurrences": 46283
     },
     {
       "category": "control",
@@ -58450,7 +58450,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28714
+      "occurrences": 28716
     },
     {
       "category": "control",
@@ -65085,7 +65085,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26863
+      "occurrences": 26864
     },
     {
       "category": "type",
@@ -67833,7 +67833,7 @@
         "bin/wget.cc"
       ],
       "id": "cupid_c.type.u32",
-      "occurrences": 61
+      "occurrences": 62
     },
     {
       "category": "type",
@@ -67893,7 +67893,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "dd6c7939049c1474a60c73cb6eb737cd96d86d396725a62430cb03febb102771",
+    "active_source_digest": "53cbe7878be5c93496ad194e607b2f6ace5d8000f27a317315b87c681fb27b0b",
     "control_files": [
       {
         "path": "Makefile",
@@ -70684,12 +70684,12 @@
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 111,
+      "lines": 118,
       "origin": "tracked",
       "path": "bin/feature24_widetypes.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "233800f0eef149d0942a1052c0881a865910aab7b76bd969f599bfb5c463d3e4"
+      "sha256": "85e63d33465d450a6ab43b1ddec202a1d1393aa215cb78796594f431d295eefd"
     },
     {
       "build_owners": [
@@ -89109,12 +89109,12 @@
         "kernel/lang/cupidc.h"
       ],
       "language": "cupid_c",
-      "lines": 14116,
+      "lines": 14117,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "cd11662efd0ff5030af91c80a33d4c906bc26ac3537c95920159b003c8bfdbe7"
+      "sha256": "6746efb5817e579d89c717079e44a2d7f141240101f99626edeafe29ae688911"
     },
     {
       "build_owners": [

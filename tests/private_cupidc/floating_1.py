@@ -238,6 +238,60 @@ class Floating1Cases:
             }
         ''')
 
+    def test_scalar_integer_floating_compounds_use_the_declared_width(self):
+        source = """
+            struct Row { U32 value; int neighbor; };
+            U32 global = 4000000000U;
+            int calls;
+            int index() { calls++; return 1; }
+            U32 *address(U32 *target) { calls++; return target; }
+            U32 scale(U32 value) { value /= 2.0f; return value; }
+
+            int main() {
+                unsigned int word = 4U;
+                word *= 1.5f;
+                if (word != 6 || scale(2147483904U) != 1073741952U) return 1;
+
+                global -= 0.25;
+                if (global != 3999999999U) return 2;
+                U32 values[2]; values[0] = 4; values[1] = 2147483712U;
+                values[index()] /= 2.0;
+                *address(&values[0]) *= 1.5;
+                if (values[0] != 6 || values[1] != 1073741856U || calls != 2) return 3;
+
+                struct Row row; row.value = 2147483648U; row.neighbor = 73;
+                row.value -= 0.5;
+                if (row.value != 2147483647U || row.neighbor != 73) return 4;
+                int signed_word = -7; signed_word += 1.5;
+                char byte = 63; byte *= 0.5;
+                if (signed_word != -5 || byte != 31) return 5;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_scalar_integer_floating_compounds_reject_invalid_operators_and_const(self):
+        cases = (
+            ("U32 value = 4; value %= 1.5;", "requires +=, -=, *=, or /="),
+            ("U32 value = 4; U32 *p = &value; *p &= 1.5;", "requires +=, -=, *=, or /="),
+            ("int value = 4; value <<= 1.5;", "requires +=, -=, *=, or /="),
+            ("const U32 value = 4; value *= 1.5;", "requires a modifiable integer lvalue"),
+            ("const U32 values[1]; values[0] *= 1.5;",
+             "requires a modifiable integer lvalue"),
+            ("const U32 *value; *value *= 1.5;", "requires a modifiable integer lvalue"),
+        )
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
+            root = Path(temporary)
+            for body, diagnostic in cases:
+                for aot in (False, True):
+                    with self.subTest(body=body, aot=aot):
+                        result, _, _ = self._compile(root, f"int main() {{ {body} }}", aot=aot)
+                        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                        self.assertIn(diagnostic, result.stderr)
+
     def test_two_double_parameters_keep_their_full_cdecl_width(self):
         result = self._compile_and_run(
             """
@@ -577,9 +631,9 @@ class Floating1Cases:
     def test_unsupported_floating_to_word_forms_report_and_recover(self):
         cases = (
             (
-                "compound assignment",
-                "int main() { uint32_t value = 3u; value *= 0.5; return 0; }",
-                "floating compound assignment to unsigned is not supported",
+                "compound shift",
+                "int main() { uint32_t value = 3u; value >>= 0.5; return 0; }",
+                "integer floating compound requires +=, -=, *=, or /=",
             ),
             (
                 "pointer target",
@@ -600,8 +654,8 @@ class Floating1Cases:
                 result, _code_path, _data_path = self._compile(
                     Path(temporary), source
                 )
-            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-            self.assertIn(diagnostic, result.stderr)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn(diagnostic, result.stderr)
 
         with tempfile.TemporaryDirectory(
             prefix="private-cupidc-float-to-unsigned-recovery-",
@@ -610,7 +664,7 @@ class Floating1Cases:
             root = Path(temporary)
             recovery, _code_path, _data_path = self._compile_after_failure(
                 root,
-                "int main() { uint32_t value = 3u; value *= 0.5; return 0; }",
+                cases[0][1],
                 """
                 int main() {
                   uint32_t maximum = 4294967295.9999995;

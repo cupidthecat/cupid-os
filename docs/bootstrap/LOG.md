@@ -1,5 +1,39 @@
 # Bootstrapping log
 
+## 2026-12-05 — Calculate shell integer compounds in the floating type
+
+The guest rejected `unsigned int n=4U; n*=1.5;`. The extracted compiler
+also accepted a signed integer shift with a floating count. JIT and AOT
+now calculate arithmetic compounds at the floating operand's width and
+convert the result for storage. Both modes keep a single destination
+address for a pointer, element or field.
+[Integer compound assignments](../adr/0535-use-floating-arithmetic-for-shell-integer-compounds.md)
+
+Windows and WSL each passed 418 private compiler and emitter tests.
+The regression checks cover the high half of an unsigned word, single
+evaluation of a derived address, signed and byte storage, const
+destinations, and invalid operators. The recovery fixture now uses an
+invalid shift in place of the formerly unsupported multiplication.
+
+The checked Windows and WSL seeds emitted identical parser objects.
+The parser's i386 text fell from 445,866 to 444,610 bytes. The raw kernel
+fell from 9,581,540 to 9,580,552 bytes. Both ELF outputs are four bytes
+smaller. The measured sizes pass all 16 exact artifact checks, and
+the regenerated source audit passes its deterministic check.
+
+The refreshed 384 MiB disk matches all 1,457 checkout files, the checked
+ISO and the pinned Freedoom WAD. A four-CPU guest booted it and ran the
+updated wide-types demo directly from `/home/project`. Its SHA-256 is
+`69c7409794ff778c53f634da65db8085cb2c632fc50bd9a9522512c9ced813c6`.
+CupidBuild also published a 200 MiB release with SHA-256
+`e0e43ef8701eb262c5d48e2ce7d5efc83fe94d2316d4d509abf4c99e0e017429`.
+Freedoom completed the demo, returned to Terminal and produced stereo
+AC97 audio at 44,100 Hz.
+
+The four-CPU corpus compiled all 107 embedded programs, the Notepad
+fragment and 24 Browser fragments. It passed all 11 JIT demos, six saved
+ELF demos and both file moves.
+
 ## 2026-12-05 — Capture SDK seed files in CupidBuild
 
 The SDK worker now reads the frozen seed manifest and hashes the six
@@ -21,6 +55,16 @@ The refreshed 384 MiB work disk contains all 1,457 checkout files,
 the checked ISO and the pinned Freedoom WAD. It booted on four CPUs and
 ran the wide integer demo directly from `/home/project`. Its SHA-256 is
 `0906c32e5ca2858feb0f1fc8b6ef0f47127c9a445a07b092c28c81d02577fcf6`.
+
+The direct cold SDK invocation without the behavior release stopped at
+the seed provenance check. The Makefile supplied the reviewed release
+and stopped when stage-three CupidC differed from the installed cohort.
+The union and variadic changes are newer than that cohort. Paired seed
+preparations from `6d754d68` use the same Windows long-path plan as the
+installed release. Both hosts checked 144 producer inputs with snapshot
+SHA-256 `5e0e3adad8f9160e2376023161eb1dfb8fcd72f37578cb16b2418260eb1cda25`.
+Independent readback confirmed all 156 Linux artifacts and 52 identical
+pairs across stages three and four. Behavior qualification is pending.
 
 ## 2026-12-05 — Read token kinds from the shell lexer cache
 

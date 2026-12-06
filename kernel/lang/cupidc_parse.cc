@@ -1269,18 +1269,15 @@ static int cc_coerce_unsigned_assignment(cc_state_t *cc, cc_type_t target_type,
         cc_error(cc, "wide integer compound assignment is not supported");
         return 0;
     }
+    if (operation != CC_TOK_EQ && cc_is_integer_scalar_type(target_type) &&
+        cc_is_floating_scalar_type(source_type))
+        return 1;
     if (cc_is_halfword_type(target_type) && operation != CC_TOK_EQ) {
-        if (!cc_is_integer_scalar_type(source_type) && source_type != TYPE_FLOAT &&
-            source_type != TYPE_DOUBLE) {
+        if (!cc_is_integer_scalar_type(source_type)) {
             cc_error(cc, "halfword compound assignment requires an integer operand");
             return 0;
         }
         return 1;
-    }
-    if (target_type == TYPE_UINT && operation != CC_TOK_EQ &&
-        (source_type == TYPE_FLOAT || source_type == TYPE_DOUBLE)) {
-        cc_error(cc, "floating compound assignment to unsigned is not supported");
-        return 0;
     }
     return cc_coerce_unsigned_conversion(cc, target_type, source_type);
 }
@@ -7445,9 +7442,9 @@ static int cc_coerce_fp_assignment(cc_state_t *cc, cc_type_t target_type) {
     return 1;
 }
 
-/* Combine normalized integer EAX with floating RHS XMM0 before narrowing. */
-static int cc_emit_halfword_fp_compound(cc_state_t *cc, cc_type_t target_type,
-                                        cc_type_t source_type, cc_token_type_t operation) {
+/* Combine integer EAX with floating RHS XMM0 before converting for storage. */
+static int cc_emit_integer_fp_compound(cc_state_t *cc, cc_type_t target_type,
+                                       cc_type_t source_type, cc_token_type_t operation) {
     uint8_t opcode;
     switch (operation) {
         case CC_TOK_PLUSEQ:
@@ -7463,18 +7460,17 @@ static int cc_emit_halfword_fp_compound(cc_state_t *cc, cc_type_t target_type,
             opcode = 0x5E;
             break;
         default:
-            cc_error(cc, "halfword floating compound requires +=, -=, *=, or /=");
+            cc_error(cc, "integer floating compound requires +=, -=, *=, or /=");
             return 0;
     }
     cc_emit_integer_to_fp(cc, target_type, source_type, 1);
     emit_sse_scalar_op(cc, source_type == TYPE_DOUBLE, opcode, 1, 0);
     emit_movaps_xmm_xmm(cc, 0, 1);
-    if (source_type == TYPE_DOUBLE)
-        emit_cvttsd2si(cc, 0);
-    else
-        emit_cvttss2si(cc, 0);
-    emit_normalize_halfword(cc, target_type);
-    cc_last_expr_type = target_type;
+    cc_last_expr_type = source_type;
+    if (!cc_coerce_cdecl_argument(cc, target_type))
+        return 0;
+    if (target_type == TYPE_CHAR)
+        emit_movzx_eax_al(cc);
     return 1;
 }
 
@@ -7706,11 +7702,13 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
             return 0;
     }
     if (op != CC_TOK_EQ && !wide_compound) {
-        if (cc_is_halfword_type(object_type) &&
-            (cc_last_expr_type == TYPE_FLOAT || cc_last_expr_type == TYPE_DOUBLE)) {
-            cc_type_t source_type = cc_last_expr_type;
+        if (cc_is_integer_scalar_type(object_type) && cc_is_floating_scalar_type(rhs)) {
+            if (const_destination) {
+                cc_error(cc, "floating compound assignment requires a modifiable integer lvalue");
+                return 0;
+            }
             emit_pop_eax(cc);
-            if (!cc_emit_halfword_fp_compound(cc, object_type, source_type, op))
+            if (!cc_emit_integer_fp_compound(cc, object_type, rhs, op))
                 return 0;
         } else {
             cc_type_t operation_type =
@@ -8028,13 +8026,11 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
 
     /* Handle compound assignment */
     if (op.type != CC_TOK_EQ) {
-        if (cc_is_halfword_type(sym->type) &&
-            (cc_last_expr_type == TYPE_FLOAT || cc_last_expr_type == TYPE_DOUBLE)) {
-            cc_type_t source_type = cc_last_expr_type;
-            emit_load_halfword_symbol(cc, sym);
-            if (!cc_emit_halfword_fp_compound(cc, sym->type, source_type, op.type))
-                return;
-            emit_store_halfword_symbol(cc, sym);
+        cc_type_t source_type = cc_last_expr_type;
+        int floating_rhs = cc_is_integer_scalar_type(sym->type) &&
+                           cc_is_floating_scalar_type(source_type);
+        if (floating_rhs && sym->is_const_qualified) {
+            cc_error(cc, "floating compound assignment requires a modifiable integer lvalue");
             return;
         }
         if (cc_is_object_pointer_type(sym->type) &&
@@ -8049,10 +8045,8 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
                 return;
             cc_emit_scale_eax_by_stride(cc, stride);
         }
-        cc_type_t operation_type =
-            cc_integer_operation_type(cc, op.type, sym->type, cc_last_expr_type);
-        /* Load current value into ebx */
-        emit_push_eax(cc); /* save RHS */
+        if (!floating_rhs)
+            emit_push_eax(cc);
         if (cc_is_halfword_type(sym->type)) {
             emit_load_halfword_symbol(cc, sym);
         } else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
@@ -8061,10 +8055,17 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
             emit8(cc, 0xA1);
             emit32(cc, sym->address);
         }
-        emit8(cc, 0x89);
-        emit8(cc, 0xC3);  /* mov ebx, eax (current val) */
-        emit_pop_eax(cc); /* restore RHS */
-        cc_emit_compound_from_rhs_old(cc, op.type, operation_type);
+        if (floating_rhs) {
+            if (!cc_emit_integer_fp_compound(cc, sym->type, source_type, op.type))
+                return;
+        } else {
+            cc_type_t operation_type =
+                cc_integer_operation_type(cc, op.type, sym->type, source_type);
+            emit8(cc, 0x89);
+            emit8(cc, 0xC3);  /* mov ebx, eax (current val) */
+            emit_pop_eax(cc);
+            cc_emit_compound_from_rhs_old(cc, op.type, operation_type);
+        }
     }
 
     cc_store_integer_symbol(cc, sym);

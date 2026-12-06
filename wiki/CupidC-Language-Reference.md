@@ -340,6 +340,13 @@ signed truncation outside its range.
 records the original runtime rules. [ADR 0249](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/adr/0249-complete-private-unsigned-word-conversions-and-remainder-assignment.md)
 records `%=` and floating input.
 
+For `+=`, `-=`, `*=` and `/=` with a floating right operand, the shell
+compiler calculates in that operand's `float` or `double` type, then
+converts the result for storage. This works for integer variables and
+through pointers, arrays and record members. For example, `U32 x = 4;`
+followed by `x *= 1.5;` stores `6`.
+[Integer compound assignments](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/adr/0535-use-floating-arithmetic-for-shell-integer-compounds.md)
+
 ## In-kernel floating rules
 
 The private JIT and AOT compiler keeps scalar `float` and `double` values in

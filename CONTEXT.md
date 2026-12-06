@@ -758,7 +758,14 @@ A private JIT, AOT, or persistent REPL alias that retains one positive element c
 _Avoid_: scalar alias, multidimensional array typedef, pointer to array
 
 **Private unsigned word**:
-A four-byte unsigned value retained by the in-kernel compiler through objects, pointers, calls, kernel binding results, enum symbols, unary and conditional expressions, `sizeof`, usual arithmetic conversion, scalar returns, and conversion to or from `float` and `double` within C's defined ranges. Relations, division, remainder, and right shift use unsigned i386 behavior. `/=`, `%=`, and `>>=` keep that rule and evaluate their destination once. The Browser array-length lane uses this type through the ECMAScript maximum length.
+A four-byte unsigned value retained by the in-kernel compiler through
+objects, pointers, calls, kernel binding results, enum symbols, unary and
+conditional expressions, `sizeof`, and arithmetic. Relations, division,
+remainder and right shift use unsigned i386 behavior. Compound assignments
+evaluate their destination once. With a `float` or `double` right operand,
+arithmetic compound assignments compute in that floating type and convert
+the result back to the integer within C's defined range. The Browser uses
+this type for array lengths through the ECMAScript maximum.
 _Avoid_: signed int bits, wide integer value, defined out-of-range floating conversion
 
 **Private halfword type**:
