@@ -221,6 +221,108 @@ class Floating1Cases:
             }
         ''')
 
+    def test_floating_values_convert_in_plain_integer_stores(self):
+        source = """
+            struct Row { int field; char byte; char sentinel; };
+            int calls;
+            int index() { calls++; return 1; }
+            int *address(int *value) { calls++; return value; }
+            int main() {
+                int first = 6.75f, second = -11.75;
+                static int cached = 42.5;
+                char byte = 255.75;
+                if (first != 6 || second != -11 || cached != 42 || byte != 255) return 1;
+                first = -2147483648.75;
+                byte = -0.75f;
+                if (first != -2147483647 - 1 || byte != 0) return 2;
+
+                int words[2]; words[0] = 70;
+                words[index()] = -12.75;
+                *address(&second) = 2147483647.75;
+                if (words[0] != 70 || words[1] != -12 || second != 2147483647 || calls != 2)
+                    return 3;
+
+                struct Row row; row.sentinel = 71;
+                row.field = 218.5f;
+                row.byte = 173.9;
+                if (row.field != 218 || row.byte != 173 || row.sentinel != 71)
+                    return 4;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_floating_literals_initialize_integer_data_at_the_stored_width(self):
+        source = """
+            int signed_min = -2147483648.75;
+            I16 short_min = -32768.75;
+            U32 unsigned_max = 4294967295.75;
+            char byte_max = 255.75f;
+            U16 near_zero = -0.75;
+            int words[3] = {1.75f, -2.5, -3 + 1};
+            char bytes[4] = {+254.5, -0.75, 238};
+            int tick() {
+                static U16 counts[2] = {250.75f, 65535.75};
+                if (counts[1] != 65535) return 0;
+                return ++counts[0];
+            }
+            int main() {
+                if (signed_min != -2147483647 - 1 || short_min != -32768)
+                    return 1;
+                if (unsigned_max != 4294967295U || byte_max != 255 || near_zero != 0)
+                    return 2;
+                if (words[0] != 1 || words[1] != -2 || words[2] != -2)
+                    return 3;
+                if (bytes[0] != 254 || bytes[1] != 0 || bytes[2] != 238 || bytes[3] != 0)
+                    return 4;
+                if (tick() != 251 || tick() != 252)
+                    return 5;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_plain_floating_integer_stores_reject_const_and_static_overflow(self):
+        cases = (
+            ("int main() { const int value = 2; value = 1.5; }", "requires a modifiable integer lvalue"),
+            ("int main() { const char bytes[1]; bytes[0] = 1.5; }", "requires a modifiable integer lvalue"),
+            ("int main() { const int *value; *value = 1.5; }", "requires a modifiable integer lvalue"),
+            ("int outside = 2147483648.0;", "out of range for integer initializer"),
+            ("I16 outside = -32769.0;", "out of range for integer initializer"),
+            ("U32 outside = 4294967296.0;", "out of range for integer initializer"),
+            ("char outside[1] = {-1.0};", "out of range for integer initializer"),
+            ("char outside = 256.0f;", "out of range for integer initializer"),
+        )
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
+            root = Path(temporary)
+            for source, diagnostic in cases:
+                for aot in (False, True):
+                    with self.subTest(source=source, aot=aot):
+                        result, _, _ = self._compile(root, source, aot=aot)
+                        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                        self.assertIn(diagnostic, result.stderr)
+
+    def test_repl_floating_integer_initializer_rolls_back_after_overflow(self):
+        with tempfile.TemporaryDirectory(prefix="private-repl-float-integer-") as temporary:
+            root = Path(temporary)
+            result, _code, data = self._compile_repl_after_struct_failure(root, (
+                "I16 words[2] = {-12.75, 31.5f};",
+                "char bytes[2] = {42.75, 256.0};",
+                "char bytes[2] = {215.9, -0.75};",
+                "int main() { return words[0] != -12 || words[1] != 31 || "
+                "bytes[0] != 215 || bytes[1] != 0; }",
+            ))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(data.stat().st_size, 8)
+            runtime = self._run_i386(root, int(result.stdout.strip()))
+            self.assertEqual(runtime.returncode, 0, runtime.stdout + runtime.stderr)
+
     def test_halfword_floating_compounds_compute_before_narrow_store(self):
         self._assert_halfword_runtime('''
             struct Pair { I16 a; U16 b; };

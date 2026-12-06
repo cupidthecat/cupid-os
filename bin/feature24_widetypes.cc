@@ -8,6 +8,7 @@ extern int unused_extern_var;
 static float wide_float_initializer = 0x8000008000000001ULL;
 enum WideFixture { WideBase = 1ULL << 32, WideNext };
 static U64 wide_table[WideNext - WideBase + 1] = { WideBase, WideNext };
+static I16 narrow_table[2] = { -32.75, 17.5f };
 
 inline int square_inline(int x) {
     return x * x;
@@ -98,6 +99,9 @@ again:
     word_values[0] = 2147483648U;
     word_values[1] = 73;
     word_values[0] -= 0.5;
+    int signed_word = -24.75f;
+    char byte;
+    byte = 230.5;
 
     if (sizeof(h) == 8 && sizeof(n) == 8 && sizeof(values) == 16 &&
         old == 0x100000001ULL && values[0] == 0x100000002ULL &&
@@ -108,7 +112,8 @@ again:
         from_double == -4294967295LL && converted == 12884901891.0 &&
         upper == 0xfffffffffffff800ULL && wide_table[0] == 0x100000000ULL &&
         check_wide_switch(wide_table[1]) == 6 && check_wide_switch(1) == 1 &&
-        g == 10 && word_values[0] == 2147483647U && word_values[1] == 73) {
+        g == 10 && word_values[0] == 2147483647U && word_values[1] == 73 &&
+        signed_word == -24 && byte == 230 && narrow_table[0] == -32 && narrow_table[1] == 17) {
         serial_printf("PASS feature24_widetypes\n");
         println("PASS feature24_widetypes");
     } else {

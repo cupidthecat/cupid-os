@@ -378,7 +378,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.return"
         )
-        self.assertEqual(feature["occurrences"], 28716)
+        self.assertEqual(feature["occurrences"], 28715)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_for_statement_inventory_is_drift_gated(self):
@@ -424,9 +424,9 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
-        self.assertEqual(features["c.control.if"]["occurrences"], 46283)
+        self.assertEqual(features["c.control.if"]["occurrences"], 46278)
         self.assertEqual(len(features["c.control.if"]["files"]), 438)
-        self.assertEqual(features["c.control.else"]["occurrences"], 5898)
+        self.assertEqual(features["c.control.else"]["occurrences"], 5897)
         self.assertEqual(len(features["c.control.else"]["files"]), 337)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.if"]["files"])
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.else"]["files"])

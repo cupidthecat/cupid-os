@@ -349,6 +349,13 @@ followed by `x *= 1.5;` stores `6`.
 
 ## In-kernel floating rules
 
+Plain assignment and local initialization truncate a `float` or `double`
+toward zero when storing into an integer. The same conversion applies
+through pointers, fields and indices. Static scalar and flat-array
+initializers accept floating literals when the truncated value fits the
+destination type.
+[Integer stores and initializers](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/adr/0536-convert-floating-values-at-shell-integer-stores.md)
+
 The private JIT and AOT compiler keeps scalar `float` and `double` values in
 XMM registers. Unary signs preserve the floating width, and unary minus
 changes only the IEEE sign bit. The six equality and relational operators

@@ -1,5 +1,40 @@
 # Bootstrapping log
 
+## 2026-12-05 — Convert floating values at shell integer stores
+
+The baseline wrote stale integer register contents for plain signed and
+byte stores. It also rejected floating literals in signed static data.
+Named stores, indirect stores and local initialization now share the
+floating-to-integer conversion used by casts and fixed arguments. Static
+scalars and flat arrays truncate first, then check the destination range.
+[Integer stores and initializers](../adr/0536-convert-floating-values-at-shell-integer-stores.md)
+
+Windows and WSL each passed 422 private compiler and emitter tests.
+The new tests cover both integer boundaries, single evaluation of a
+derived address, adjacent byte storage, const destinations and rejected
+static overflow. A failed REPL array initializer preserves the old data
+and lets the next declaration reuse the rejected name.
+
+An independent i386 GCC run matched the conversion boundaries. The
+checked Windows and WSL seeds emitted identical parser objects. The
+parser's i386 text shrank from 444,610 to 443,710 bytes, and the raw
+kernel shrank from 9,580,552 to 9,580,180 bytes. The regenerated source
+audit and all 16 exact artifact checks passed.
+
+The refreshed work disk matches all 1,457 checkout files, the checked
+ISO and the pinned Freedoom WAD. The four-CPU guest ran the updated
+wide-types demo directly from `/home/project`. Its SHA-256 is
+`c08b42b3060e16f796b7db1d3f8589749ae93d5de52fb1c2465d58e13122c19e`.
+CupidBuild published a 200 MiB release with SHA-256
+`9e41ea7a33bcc6a3244acbe1b3b13e30320e64bbf8c142b1ad7366e16cea6434`.
+Both images carry the checked bootloader code and the exact raw kernel.
+Freedoom completed playback, returned to Terminal and produced stereo
+AC97 audio at 44,100 Hz.
+
+The four-CPU corpus compiled all 107 embedded programs, the Notepad
+fragment and 24 Browser fragments. All 11 JIT demos, six saved ELF demos
+and both file moves passed.
+
 ## 2026-12-05 — Calculate shell integer compounds in the floating type
 
 The guest rejected `unsigned int n=4U; n*=1.5;`. The extracted compiler
