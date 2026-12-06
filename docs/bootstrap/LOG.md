@@ -17,6 +17,9 @@ worker and accepted the call-packing worker in saved guest runs. The
 call-packing guest matched all 29 objects and six executables to the
 checked hosted build. The refreshed source disk holds 1,457 checkout
 files and 15 generated entries, including the guest tool guide.
+It booted with four CPUs, rebuilt the three user programs and ran
+`hello.elf` through image-lease release. Its SHA-256 is
+`3666d0862d0c26c04d9b0508e25eb5febc9bd7f5c6c0beb1b6429ad24fc03429`.
 
 ## 2026-12-06 — Measure native disk staging
 
@@ -29,8 +32,15 @@ their existing publisher.
 A separate checked i386 SHA-256 probe matched all 228 digest cases.
 Rotating the state across eight rounds cut median user CPU time from
 2.183 to 2.040 seconds over 40 MiB and added 3,210 bytes to the measured
-object's text and read-only data. The change stays in the experiment
-until measured through a complete disk publication.
+object's text and read-only data. Windows and WSL produced the same
+probe objects.
+
+Replacing only the host object in the stage-only publisher cut the
+matched-order 200 MiB run from 461.93 to 402.28 seconds. All disk bytes
+matched the boot-tested image, and both focused stage tests passed. An
+earlier run staged the two files in reverse order. It matched a Python
+oracle with that order and allocated the two files to different clusters.
+Seed qualification and the normal staging recipe handoff remain open.
 
 ## 2026-12-06 — Rebuild a release inside Cupid OS
 
@@ -58,6 +68,11 @@ The four-CPU guest compiled all 107 embedded programs along with the
 Notepad fragment and 24 browser fragments. It verified every saved
 ELF, passed 11 JIT and 10 saved ELF demos, and checked the contents
 after both file moves.
+
+The published compiler object contract passed 14 C11 and i386 checks
+through each host's SDK runner. The cases cover pointers and callbacks,
+automatic storage, bit-fields, aggregate initialization and calls,
+variadics, stack alignment, and floating-point transport and arithmetic.
 
 ## 2026-12-06 — Let CupidBuild decide the SDK fixed point
 
