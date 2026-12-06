@@ -3,83 +3,83 @@
     {
       "format": "elf32",
       "name": "cupidasm",
-      "sha256": "5e4e0eddd22e4de8fff53f7b3315eec976834e7283e89137c0917534a3cc3ae7",
-      "size": 489664
+      "sha256": "45425d1e4986512d4634299dc98ea3e0d06453e97762055de841ce9f3f60f14b",
+      "size": 481472
     },
     {
       "format": "elf32",
       "name": "cupiddis",
-      "sha256": "63a4c44c6c2df86bf7f10fba3ea8238fc1d3cddfcfc70bb498bb6aa778aae5bc",
-      "size": 518968
+      "sha256": "d10facf9fa3e13695651564f40dce3aa66d4a3edc40e949c9788b80cd7cab158",
+      "size": 510776
     },
     {
       "format": "elf32",
       "name": "cupidld",
-      "sha256": "54e768fcf371b4a23d522ae889405ed7639256f8f30401171708d02650cb8cb4",
-      "size": 297404
+      "sha256": "3626e53339a3d0d7edd2f3cf614906cd6e6056b20b790d6aabfb08d8e700450b",
+      "size": 289212
     },
     {
       "format": "elf32",
       "name": "cupidobj",
-      "sha256": "400b98b20bcee9b670e23bb77e670bdf4727d976aa471693e62ba71a39b36fce",
-      "size": 398284
+      "sha256": "0897a683ae0eeddbde0d2f8a40a362dff074d9915261b94e5af113ac30c41d1f",
+      "size": 390092
     },
     {
       "format": "elf32",
       "name": "cupidc",
-      "sha256": "2b8e5831b0bd307a6cb3ce7916cb7cb58ad1c1d6e86e93c8cec1b7f2e548db93",
-      "size": 2566316
+      "sha256": "11ccbbe2f58ef59cd2b8690c11963f133ed9fb4ba06222fa0a0287d46bdc04f1",
+      "size": 2488496
     },
     {
       "format": "elf32",
       "name": "cupidbuild",
-      "sha256": "ac47e7b86f56edfda759fa76bf69a9bb476f3c99775b2b986e88920b7079752b",
-      "size": 1492252
+      "sha256": "d577598020f59250ffdfed611f67842d87e8a356909fc05c5067c69d6bab6abe",
+      "size": 1443100
     },
     {
       "format": "pe32",
       "name": "cupidasm",
-      "sha256": "856079ed600a456d34f8395e992b98f8f90c73e20f14ae6efc3a8d2191e7b9a5",
-      "size": 484352
+      "sha256": "6af53871cebe63548d1f16e53659f5dfa674bc0f6fb2ddbde18c8ced38b448bb",
+      "size": 476672
     },
     {
       "format": "pe32",
       "name": "cupiddis",
-      "sha256": "81835db09d39ac2d19f07c806535b790d954ebdd30e99b82014cc694dfd8b972",
-      "size": 513536
+      "sha256": "f3f6172b83e8d66ef57975e3e790113ca39571203eac02c238da53c2590d52d3",
+      "size": 505856
     },
     {
       "format": "pe32",
       "name": "cupidld",
-      "sha256": "0c07b2a8d4b206211d06369a7849dadefd9116d36688117bf5464de91bfaa9ff",
-      "size": 300544
+      "sha256": "3c2a98dcaee1baba8044474cf9af99da52a32779d8b59668727df1a0408a62d6",
+      "size": 291328
     },
     {
       "format": "pe32",
       "name": "cupidobj",
-      "sha256": "525806f63ab2b2767330d1619eb63843d4e19ce601c9583527791a9d64361703",
-      "size": 394240
+      "sha256": "f52a350091ed592600dc4e60f5bad05bbed3c35a2f3d9edbd79b3396e96f1fea",
+      "size": 386048
     },
     {
       "format": "pe32",
       "name": "cupidc",
-      "sha256": "d41b9df78e4ee22feecd956db2698a7b487a344d581d5982ae182a6a98e8815c",
-      "size": 2509824
+      "sha256": "9a719ab13d96a4182470ce3ab31036c2e9b9a3459935c7e42f07830151178db1",
+      "size": 2432512
     },
     {
       "format": "pe32",
       "name": "cupidbuild",
-      "sha256": "afdb073e613047b0b66610fe29e8e6004391f64688f389b9ffe70b5d9b64d645",
-      "size": 1473536
+      "sha256": "439564ce54d1dcf77b8b6c7d7ac0a55e2def09d645f38a3b208966e4f431e85b",
+      "size": 1423360
     }
   ],
   "linux_plan_sha256": "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be",
-  "parent_linux_manifest_sha256": "10ab8612a3fbf8148a8fb2e763140d074666421d2a51c2d59cc221fd5f069299",
-  "parent_source_revision": "6d754d6833f4022e58955a3cabed3ca2177cad1c",
-  "parent_windows_manifest_sha256": "e502677d2c7736943b910859fe8bd59fbe30e625ecc09aab6eb8ce3f47afec8b",
+  "parent_linux_manifest_sha256": "56189f34aecbe376a36cac8f9f3865780413682cd1d7550663684cd96784897b",
+  "parent_source_revision": "ffcd99016a9e41b319a0d1ffc85fcacc15c260b9",
+  "parent_windows_manifest_sha256": "ee4d131ecca5417eb05239ad0e322252fca57969f71737ae8c36fac82a836951",
   "schema": "cupid.seed-release.v1",
   "source_input_count": 144,
-  "source_revision": "ffcd99016a9e41b319a0d1ffc85fcacc15c260b9",
-  "source_snapshot_sha256": "d8343bafed2d6ffb299a5bc1b9a7288f79b9d1413d3399bfb9b3f77fb91cd1d3",
+  "source_revision": "1a84cc03b6181a49568d5d35a11ec10374ef7464",
+  "source_snapshot_sha256": "a0a81720b52b23fc728cc1e99dd2c49a02cdb947bbd72f547624197f52b910d1",
   "windows_plan_sha256": "2b2396821d32fb8eb69d3a3765a943a7825b16ea06732c0ae7a2eff06d4b4be2"
 }

@@ -1,6 +1,36 @@
 # Bootstrapping log
 
-## 2026-12-06 — Rebuild the SDK with the installed seeds
+## 2026-12-06 — Install the call-packing seeds
+
+The release comes from `1a84cc03`. All six tools changed on each host.
+Linux passed 146 behavior checks and 52 final-stage comparisons.
+Windows passed 121 checks and 62 comparisons. Readback matched all
+342 rebuilt artifacts to their preparations. The release SHA-256 is
+`54ae63166d72026010d32ab103fb301c63c05344e76e5a8ad85e686610f6220c`.
+
+Both public bootstrap commands reproduced all six seeds in stage two.
+Stages three and four matched on both hosts. The active build audit
+also matched across Windows and WSL.
+
+Both hosts built the same 433 pass-one objects, linked kernels and
+200 MiB release disk. They passed all 16 artifact-size checks.
+The raw kernel shrank from 9,565,172 to 9,405,444 bytes.
+The image SHA-256 is
+`bac1448edcaecc80e8635981627be1dc37e6fa5371265d8caa25bfbc477c5812`.
+
+The four-CPU release passed the shell, ISO and Notepad readback
+checks. Freedoom ran all 7,117 ticks and returned to Terminal.
+Both hosts also matched the three user objects and executables.
+
+The guest workers matched across both hosts. The source disk matched
+all 1,457 checkout files, the boot code, kernel and staged assets.
+The first boot check lost access to its serial log on the Windows
+mount while the guest was compiling. A retry with the log on the
+WSL filesystem rebuilt all three user programs and ran `hello.elf`
+through exit. The source disk SHA-256 is
+`7f0e5f389e170c194758e1d988ac3beaeb872f1b0465cae1c63c00028d1a1fbb`.
+
+## 2026-12-06 — Rebuild the SDK with the callback-forwarding seeds
 
 Fresh Windows and WSL builds passed the hosted runtime check and
 installed 22 SDK executables. Both builds compared all 85 stage
@@ -13,6 +43,33 @@ The manifest SHA-256 is
 `2a0242a57180f9bd33d2a3a09b92630db5d95589d381f2c01d96fc742e129fc9`.
 CupidBuild built and installed the SDK. Python started the checked
 bootstrap and checked the fixed-point results independently.
+
+## 2026-12-06 — Pack short cdecl argument lists
+
+Calls with one or two word arguments reuse registers to put the
+completed arguments in cdecl order. An i386 assembly check verified
+argument order and all four alignment gaps. Dedicated tests cover
+direct and indirect calls, a live caller operand, and the longer
+stack-copy path.
+
+The first WSL object run passed 99 of 122 cases. The remaining
+checks reached changed object bytes, hashes, linked sizes or
+instruction checks. After both hosts reproduced the changed
+outputs, WSL passed all 122 cases. Windows passed 121 cases before a
+WSL path translation failed during the static fixed-point test.
+That test passed on retry. Both native compilers and the two
+Cupid-built stage-three compilers passed 11 stack-transfer tests.
+
+The three user programs use 1,765 code bytes with this compiler,
+down from 1,975. A four-CPU guest checked their output and image
+release. A fixture checked ten million direct and ten million
+indirect calls. Median process CPU time in nine alternating WSL
+runs fell from 241.45 ms to 221.95 ms.
+
+Both public bootstrap runs reached the installed release check,
+which rejected the new tool cohorts. The paired preparations
+reproduced the final tool generations before the new release passed
+qualification.
 
 ## 2026-12-06 — Run more CupidC demos from saved executables
 

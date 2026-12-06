@@ -56,8 +56,8 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_usb` | 8 | 3170 |
 | `kernel_util` | 2 | 692 |
 | `project_source` | 1 | 5 |
-| `toolchain_contract` | 25 | 138613 |
-| `toolchain_core` | 131 | 122418 |
+| `toolchain_contract` | 25 | 138627 |
+| `toolchain_core` | 131 | 122420 |
 | `toolchain_host_adapter` | 2 | 255 |
 | `toolchain_kernel_adapter` | 2 | 579 |
 | `user_program` | 3 | 139 |
@@ -100,7 +100,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1679 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98727 |
+| `c.control` | 12 | 98728 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3932 |
 | `c.expression` | 2 | 6928 |
@@ -263,7 +263,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/tests/cupidc_rotate_call_runtime.cc` | `cupid_c` | `not_reached` | 134 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/cupidc_rotate_leaf_runtime.cc` | `cupid_c` | `not_reached` | 80 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/cupidc_stack_transfer_entry_contract.cc` | `cupid_c` | `not_reached` | 135 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_stack_transfer_runtime.cc` | `cupid_c` | `not_reached` | 177 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc_stack_transfer_runtime.cc` | `cupid_c` | `not_reached` | 218 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/cupidc_wide_pointer_runtime.cc` | `cupid_c` | `not_reached` | 102 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/cupiddis_kernel_adapter_contract.cc` | `cupid_c` | `host_oracle` | 634 | native public kernel-adapter contract outside production build roots |
 | `toolchain/tests/cupidobj_disk_stream_contract.cc` | `cupid_c` | `not_reached` | 531 | not reachable from the supported Make target or include closure |

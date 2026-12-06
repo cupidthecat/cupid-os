@@ -23,9 +23,9 @@ The seeds come from the same 144-file source snapshot and pass the i386
 checks for unions by value and records passed through variadic calls.
 Cold builds on Windows and WSL produced the same disk image and example
 programs. The checked compiler forwards fixed cdecl callbacks through
-table members and emits 1,975 code bytes for the
-three example programs. The [bootstrap records](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md)
-track source-head results and the remaining work inside Cupid OS.
+table members and packs short cdecl argument lists. It emits 1,765
+code bytes for the three example programs.
+[Bootstrap records](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/README.md)
 
 ## Rebuild from checked seeds
 

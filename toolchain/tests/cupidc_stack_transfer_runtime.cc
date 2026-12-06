@@ -137,6 +137,44 @@ static int check_forwarding(void) {
     return 0;
 }
 
+static unsigned int pack_one_target(unsigned int value) {
+    return value ^ 0x11223344u;
+}
+
+static unsigned int pack_three_target(unsigned int first, unsigned int second, unsigned int third) {
+    return first - second - second + third;
+}
+
+unsigned int pack_one(unsigned int value) {
+    return pack_one_target(value);
+}
+
+unsigned int pack_two(unsigned int first, unsigned int second) {
+    return subtract_words(first, second);
+}
+
+unsigned int pack_three(unsigned int first, unsigned int second, unsigned int third) {
+    return pack_three_target(first, second, third);
+}
+
+unsigned int pack_indirect(unsigned int (*callback)(unsigned int, unsigned int),
+                           unsigned int first, unsigned int second) {
+    return 11u + callback(first, second);
+}
+
+unsigned int pack_unpadded_one(unsigned int value) {
+    return 3u + pack_one_target(value);
+}
+
+static int check_call_packing(void) {
+    if (pack_one(0xfedcba98u) != 0xeffe89dcu || pack_two(9999u, 97u) != 9902u ||
+        pack_three(994u, 23u, 79u) != 1027u ||
+        pack_indirect(subtract_words, 67u, 13u) != 65u ||
+        pack_unpadded_one(0x11223344u) != 3u)
+        return 6;
+    return 0;
+}
+
 int main(void) {
     static const unsigned int values[6] = {0u,          1u,          0xffffffffu,
                                            0x80000000u, 0x01234567u, 0xa5a5a5a5u};
@@ -173,5 +211,8 @@ int main(void) {
         if (loop_words(observed, 31u) != expected)
             return 2;
     }
-    return check_forwarding();
+    int forwarding = check_forwarding();
+    if (forwarding != 0)
+        return forwarding;
+    return check_call_packing();
 }

@@ -360,8 +360,8 @@ class ObjectAssemblyCases:
                 (len(objects[0]), digest),
                 (
                     6632,
-                    "c9ccaa9a23a5e1f9b3076ca81c2971a9"
-                    "02fa85b7ae78a409ec37e7b93253f956",
+                    "05759217404210785bde80b6939342ba"
+                    "5c4491aaa0e0f6fec8949eed8121132a",
                 ),
                 (
                     "percpu object lock changed: "
@@ -443,9 +443,9 @@ class ObjectAssemblyCases:
             self.assertEqual(
                 (len(objects[0]), digest),
                 (
-                    6484,
-                    "d732a346a4db31320379bfc7f48d1056"
-                    "bd5a37e164d33588b3c3b7ca9490a622",
+                    6384,
+                    "e76925f1d642da557333a55f528ada28"
+                    "42d814abe94db1a94973bbdca8b2a091",
                 ),
                 f"FPU object lock changed: {len(objects[0])} {digest}",
             )
@@ -738,8 +738,8 @@ class ObjectAssemblyCases:
             self.assertEqual(
                 (len(objects[0]), digest),
                 (
-                    27788,
-                    "611bb560c1e906d82839cc0bafb2dac725cce78b894b048d22e70a46ba5fcd73",
+                    26508,
+                    "b6f300f9fbddf7fc13b29f635c358893d6b3e6cb7ee512ac07ae173f2bf34fc1",
                 ),
                 (
                     "kernel object lock changed: "
@@ -1077,8 +1077,8 @@ class ObjectAssemblyCases:
             self.assertEqual(
                 (len(objects[0]), digest),
                 (
-                    9292,
-                    "db4d757bc564e4aacce749d0c9af437681053f30d8fab97e9808aee9cbb70208",
+                    9228,
+                    "32a1f46227f4ee70ff083461fcac8df9b70224a2851ce8f77a89cac7712c1248",
                 ),
                 f"SMP object lock changed: {len(objects[0])} {digest}",
             )

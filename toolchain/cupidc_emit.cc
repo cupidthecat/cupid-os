@@ -4693,24 +4693,61 @@ static ctool_status_t cemit_call_stack_padding(ctool_u32 stack_base_residue, cto
     return (*padding_out & 3u) == 0u ? CTOOL_OK : CTOOL_ERR_INTERNAL;
 }
 
-static ctool_status_t cemit_x86_shift_call_arguments(cemit_context_t *context,
-                                                     ctool_u32 argument_bytes, ctool_u32 padding) {
-    ctool_u32 offset;
-    ctool_status_t status;
-    if ((argument_bytes & 3u) != 0u || (padding & 3u) != 0u || padding > 12u) {
+/* Arguments are evaluated in source order and pushed on the semantic
+ * stack. Starting with the top word and pushing the saved words in that
+ * order both reverses them and leaves the alignment gap above them. */
+static ctool_status_t cemit_x86_prepare_word_arguments(cemit_context_t *context,
+                                                       ctool_u32 count, ctool_u32 padding) {
+    ctool_u32 index;
+    ctool_u32 bytes;
+    ctool_status_t status = CTOOL_OK;
+    if ((padding & 3u) != 0u || padding > 12u ||
+        cemit_multiply_overflows(count, 4u) == CTOOL_TRUE) {
         return CTOOL_ERR_INTERNAL;
     }
-    if (padding == 0u) {
-        return CTOOL_OK;
+    if (count == 0u || (count == 1u && padding == 0u)) {
+        return cemit_x86_reserve_locals(context, padding);
     }
+    if (count <= 2u) {
+        for (index = 0u; status == CTOOL_OK && index < count; index++) {
+            status = cemit_x86_one_register(context, CTOOL_X86_MN_POP, CTOOL_X86_REG_GPR32,
+                                           (ctool_u8)(1u + index), 32u);
+        }
+        if (status == CTOOL_OK) {
+            status = cemit_x86_reserve_locals(context, padding);
+        }
+        for (index = 0u; status == CTOOL_OK && index < count; index++) {
+            status = cemit_x86_one_register(context, CTOOL_X86_MN_PUSH, CTOOL_X86_REG_GPR32,
+                                           (ctool_u8)(1u + index), 32u);
+        }
+        return status;
+    }
+    for (index = 0u; status == CTOOL_OK && index < count / 2u; index++) {
+        ctool_u32 low_offset = index * 4u;
+        ctool_u32 high_offset = (count - 1u - index) * 4u;
+        status = cemit_x86_load_stack(context, 1u, high_offset);
+        if (status == CTOOL_OK) {
+            status = cemit_x86_load_stack(context, 2u, low_offset);
+        }
+        if (status == CTOOL_OK) {
+            status = cemit_x86_store_stack(context, high_offset, 2u);
+        }
+        if (status == CTOOL_OK) {
+            status = cemit_x86_store_stack(context, low_offset, 1u);
+        }
+    }
+    if (status != CTOOL_OK || padding == 0u) {
+        return status;
+    }
+    bytes = count * 4u;
     status = cemit_x86_reserve_locals(context, padding);
-    for (offset = 0u; status == CTOOL_OK && offset < argument_bytes; offset += 4u) {
-        if (cemit_add_overflows(padding, offset) == CTOOL_TRUE) {
+    for (index = 0u; status == CTOOL_OK && index < bytes; index += 4u) {
+        if (cemit_add_overflows(padding, index) == CTOOL_TRUE) {
             return CTOOL_ERR_OVERFLOW;
         }
-        status = cemit_x86_load_stack(context, 1u, padding + offset);
+        status = cemit_x86_load_stack(context, 1u, padding + index);
         if (status == CTOOL_OK) {
-            status = cemit_x86_store_stack(context, offset, 1u);
+            status = cemit_x86_store_stack(context, index, 1u);
         }
     }
     return status;
@@ -6906,7 +6943,6 @@ cemit_emit_direct_call(cemit_context_t *context, const ctool_c_ir_instruction_t 
     ctool_bool uses_outgoing_area;
     ctool_bool rotate_folded = CTOOL_FALSE;
     ctool_bool returns_twice;
-    ctool_u32 argument;
     ctool_u32 argument_bytes;
     ctool_u32 padding;
     ctool_u32 symbol;
@@ -6994,28 +7030,10 @@ cemit_emit_direct_call(cemit_context_t *context, const ctool_c_ir_instruction_t 
             return status;
         }
     }
-    for (argument = 0u; status == CTOOL_OK && argument < instruction->argument_count / 2u;
-         argument++) {
-        ctool_u32 low_offset = argument * 4u;
-        ctool_u32 high_offset = (instruction->argument_count - 1u - argument) * 4u;
-        status = cemit_x86_load_stack(context, 1u, high_offset);
-        if (status == CTOOL_OK) {
-            status = cemit_x86_load_stack(context, 2u, low_offset);
-        }
-        if (status == CTOOL_OK) {
-            status = cemit_x86_store_stack(context, high_offset, 2u);
-        }
-        if (status == CTOOL_OK) {
-            status = cemit_x86_store_stack(context, low_offset, 1u);
-        }
-    }
-    if (status != CTOOL_OK) {
-        return status;
-    }
     argument_bytes = instruction->argument_count * 4u;
     status = cemit_call_stack_padding(stack_base_residue, frame_size, stack_depth, 0u, &padding);
     if (status == CTOOL_OK) {
-        status = cemit_x86_shift_call_arguments(context, argument_bytes, padding);
+        status = cemit_x86_prepare_word_arguments(context, instruction->argument_count, padding);
     }
     if (status == CTOOL_OK) {
         status = cemit_x86_call_symbol(context, symbol);
@@ -7071,7 +7089,6 @@ static ctool_status_t cemit_emit_indirect_call(cemit_context_t *context,
     const ctool_c_type_node_t *pointer_type;
     const ctool_c_type_node_t *function_type;
     ctool_bool uses_outgoing_area;
-    ctool_u32 argument;
     ctool_u32 argument_bytes;
     ctool_u32 consumed_bytes;
     ctool_u32 padding;
@@ -7108,28 +7125,13 @@ static ctool_status_t cemit_emit_indirect_call(cemit_context_t *context,
                                              CTOOL_C_AST_NONE, temporary_offset, stack_base_residue,
                                              frame_size, stack_depth);
     }
-    for (argument = 0u; status == CTOOL_OK && argument < instruction->argument_count / 2u;
-         argument++) {
-        ctool_u32 low_offset = argument * 4u;
-        ctool_u32 high_offset = (instruction->argument_count - 1u - argument) * 4u;
-        status = cemit_x86_load_stack(context, 1u, high_offset);
-        if (status == CTOOL_OK) {
-            status = cemit_x86_load_stack(context, 2u, low_offset);
-        }
-        if (status == CTOOL_OK) {
-            status = cemit_x86_store_stack(context, high_offset, 2u);
-        }
-        if (status == CTOOL_OK) {
-            status = cemit_x86_store_stack(context, low_offset, 1u);
-        }
-    }
     argument_bytes = instruction->argument_count * 4u;
     if (status == CTOOL_OK) {
         status =
             cemit_call_stack_padding(stack_base_residue, frame_size, stack_depth, 0u, &padding);
     }
     if (status == CTOOL_OK) {
-        status = cemit_x86_shift_call_arguments(context, argument_bytes, padding);
+        status = cemit_x86_prepare_word_arguments(context, instruction->argument_count, padding);
     }
     if (status == CTOOL_OK && cemit_add_overflows(argument_bytes, padding) == CTOOL_TRUE) {
         return CTOOL_ERR_OVERFLOW;
