@@ -20,6 +20,15 @@ bytes. A four-CPU guest rejected the const store through both `cc` and
 `ccc`. Its JIT and saved ELF runs both reported values of -4 and 12
 with two calls.
 
+The full guest corpus compiled 107 embedded programs, the Notepad
+fragment and 24 browser fragments. The guest passed 11 JIT demos and 10
+saved ELF demos. Both `mv` runs preserved the file contents.
+
+The editable disk contains the updated kernel and matches all 1,457
+checkout files. It booted on four CPUs, rebuilt the three user programs
+and ran `hello.elf` through image-lease release. Its SHA-256 is
+`c8a44601549b755b821540a7b9218fa54e2d0d7e4c035ddb6c80b45a0f72b3b9`.
+
 ## 2026-12-06 — Stage files on an existing disk with CupidBuild
 
 `cupidbuild image --existing-image` takes the disk size from the retained
@@ -68,6 +77,12 @@ linked products and six user outputs. The image recipe with the bundled
 Freedoom WAD matched the guest-built 200 MiB release on both hosts. The
 first WSL WAD image attempt overlapped a separate image publication and
 failed to freeze an input. The isolated retry passed.
+
+The cold SDK builds matched all 85 stage pairs and the 22 installed
+executables. The checked verifier reread 126 SDK inputs and 141 bootstrap
+inputs on both hosts, including after the indexed-store change. The two
+SDK manifests have SHA-256
+`712833323c63c0c7cf85200ec00b29c32fcea9063ef873c2a8679c7edf396c71`.
 
 The refreshed source disk matched 1,457 checkout files, 15 generated
 entries, the boot code, kernel, CupidBuild, ISO and Freedoom WAD. The first

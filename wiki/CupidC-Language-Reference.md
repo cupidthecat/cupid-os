@@ -372,8 +372,9 @@ qualifier of the data the pointer addresses.
 If `read()` returns `const int *`, `read()[0]` can read the integer and
 `*read() = 7` fails. Direct calls, callbacks and methods follow the same
 rule. A pointer to mutable data can be returned as a pointer to const.
-A named function or callback that returns a mutable scalar pointer can
-serve as a store destination. `write()[i] += 2` runs the call and index once.
+When `write()` returns a mutable scalar pointer, `write()[i] += 2` updates
+the indexed element. The call and index each run once. The same form
+works through a callable variable.
 
 The private JIT and AOT compiler keeps scalar `float` and `double` values in
 XMM registers. Unary signs preserve the floating width, and unary minus
