@@ -164,6 +164,7 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
     tools = "/home/project/bootstrap/guest/selfhost"
     worker = f"{tools}/build/cupidbuild.elf"
     project = "/home/project/bootstrap/guest/workdisk"
+    release = "/home/project/build/cupidos.img"
     output = "/home/project/build/work.img"
     completed = r"\[terminal\] command complete"
     smoke = ("tools/gui_terminal_smoke.py", "--qemu", qemu, "--cpu", "max", "--nic", "e1000",
@@ -174,8 +175,9 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
          "exec /disk/b", worker_publication("/disk/b", "cupidld", worker)),
         ("release", (("cd /home/project", completed),),
          "exec bootstrap/guest/selfhost/build/cupidbuild.elf",
-         worker_publication(worker, "cupiddisk", "/home/project/build/cupidos.img")),
-        ("publish", (("cd " + project, completed),
+         worker_publication(worker, "cupiddisk", release)),
+        ("publish", ((f"rm {release}", completed),
+                     ("cd " + project, completed),
                      ("exec ../selfhost/build/cupidbuild.elf",
                       worker_publication(worker, "cupidld", project + "/build/checkout.elf")),
                      ("exec build/checkout.elf", r"\[checkout\] wrote /home/project/build/checkout[.]sys.*?released external image lease"),
@@ -188,6 +190,9 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
         run(*smoke, "--smp", "1", "--image", str(running), "--log", str(scratch / f"{name}.log"),
             "--failure-pattern", BUILD_FAILURE_PATTERN + r"|\[checkout\] could not publish|\[exec\] Cannot open|\[cupidc\] error",
             *arguments, "--command", command, "--success-pattern", success)
+        if name == "release":
+            # Preserve the release before freeing its HomeFS backing on the working copy.
+            export_file(running, release, scratch / "release.img")
     produced = scratch / "next.img"
     export_file(running, output, produced)
     if not filecmp.cmp(source_disk, produced, shallow=False):

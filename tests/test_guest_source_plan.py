@@ -548,6 +548,11 @@ class GuestSourcePlanTests(unittest.TestCase):
 
                 def export(disk, name, out):
                     self.assertEqual(disk, scratch / "build.img")
+                    if name == "/home/project/build/cupidos.img":
+                        self.assertEqual(out, scratch / "release.img")
+                        self.assertEqual(run.call_count, 2)
+                        out.write_bytes(b"preserved release")
+                        return
                     self.assertEqual(name, "/home/project/build/work.img")
                     out.write_bytes(rebuilt)
                     # A shallow size-and-time comparison would accept the changed byte.
@@ -569,13 +574,33 @@ class GuestSourcePlanTests(unittest.TestCase):
                 commands = [args[args.index("--command") + 1] for args, _ in run.call_args_list]
                 self.assertEqual(commands, ["exec /disk/b", "exec bootstrap/guest/selfhost/build/cupidbuild.elf",
                                             "exec ../../selfhost/build/cupidbuild.elf"])
-                self.assertIn("exec ../selfhost/build/cupidbuild.elf", run.call_args_list[2].args)
+                publish = run.call_args_list[2].args
+                self.assertIn("exec ../selfhost/build/cupidbuild.elf", publish)
+                self.assertIn("rm /home/project/build/cupidos.img", publish)
+                self.assertEqual((scratch / "release.img").read_bytes(), b"preserved release")
                 pause = "3.0" if rebuilt == source.read_bytes() else "2.2"
                 for call in run.call_args_list:
                     args = call.args
                     self.assertEqual(args[args.index("--image") + 1], str(scratch / "build.img"))
                     self.assertEqual(args[args.index("--key-pause") + 1], pause)
                 self.assertEqual(source.read_bytes(), b"checked disk")
+
+    def test_work_disk_fixed_point_keeps_the_guest_release_if_export_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            source = scratch / "source.img"
+            source.write_bytes(b"checked disk")
+            with (patch.object(checkout, "run") as run,
+                  patch.object(checkout, "export_file", side_effect=OSError("export failed")) as export,
+                  patch.object(checkout, "boot_user_project") as boot):
+                with self.assertRaisesRegex(OSError, "export failed"):
+                    checkout.check_fixed_point(scratch, source, "qemu", 75)
+            self.assertEqual(run.call_count, 2)
+            export.assert_called_once_with(
+                scratch / "build.img", "/home/project/build/cupidos.img", scratch / "release.img",
+            )
+            boot.assert_not_called()
+            self.assertEqual(source.read_bytes(), b"checked disk")
 
     def test_installed_tree_stages_disk_manifest_and_payload(self):
         with tempfile.TemporaryDirectory() as temporary:

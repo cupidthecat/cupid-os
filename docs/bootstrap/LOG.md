@@ -1,5 +1,45 @@
 # Bootstrapping log
 
+## 2026-12-05 — Keep the release before publishing the next work disk
+
+The fixed-point check exports `release.img` after the release VM stops.
+The next VM frees the release from the working copy before publication.
+If the export fails, the check stops before opening the publish VM.
+Windows and WSL each passed 124 guest source and publication tests.
+
+The native rebuild at `b7ff6c1c` built all six tools and the release.
+Publication ran out of the 256 MiB kernel heap while HomeFS held the
+release and source archive. A 1 GiB QEMU retry faulted during ACPI
+discovery. The recovery used the original 512 MiB configuration.
+
+The exported 200 MiB release booted with four CPUs and ran `ls`.
+Its raw kernel and ISO matched the hosted build. The release SHA-256 is
+`37da104c6279d5570a605f20a7c0187ac9b5c2e0dedfce33a42af99bfd3b7857`.
+After freeing the saved release from HomeFS, the native publisher
+reproduced all 402,653,184 bytes of the starting disk. The new disk
+booted with four CPUs, built all three user programs and ran
+`hello.elf` through exit. Its SHA-256 is
+`f4c14aee2768ffc90f3a2ce5fe4bafb0dda464ca700dc74839dc8b4b91fb34da`.
+
+The current source disk matched all 1,457 files and ran the editable
+demo in a four-CPU VM. Its SHA-256 is
+`9935c866c0c96fd128547ecbe5e306bc9c837b0fdb48bea3ccc9b9e0315daf78`.
+
+## 2026-12-05 — Measure one compiler translation in the native rebuild
+
+The in-guest release rebuild of `b7ff6c1c` spent about 21 minutes
+between the completed object before `kernel/lang/cupidc.cc` and the
+compiler's object. It ran in QEMU TCG with one CPU, `-cpu max` and
+512 MiB of RAM. A separate clean guest reached the same compile and
+hit its 900-second deadline. The original rebuild continued.
+
+Three hosted WSL runs compiled the same source with the kernel
+profile in 87.314, 87.438 and 89.041 seconds. All three reproduced the
+checked 309,484-byte object with SHA-256
+`2dd9e0826603de05bb0c7e5198c8d1e64abd7e0b5401738cb0f923c090a37938`.
+The guest interval includes time to write the object. The runs used
+different host adapters and ran alongside other builds.
+
 ## 2026-12-05 — Stage SDK artifacts in the cohort worker
 
 CupidBuild builds both contract generations, runs the stage-four runtime

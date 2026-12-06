@@ -1130,8 +1130,17 @@ after the new file has been written and synced.
 ## Publish the next source work disk inside Cupid OS
 
 Build the six tools in `/home/project/bootstrap/guest/selfhost` and the
-kernel in `/home/project` first. Save your edits. Then run these commands
-in Terminal.
+kernel in `/home/project` first. Save your edits. If you built a release,
+export it from the stopped work disk before publishing the next checkout.
+
+```sh
+python3 bootstrap/guest/export_guest_file.py build/guest-engine/checkout.img \
+  /home/project/build/cupidos.img build/guest-engine/release.img
+```
+
+After verifying the export, reopen the working disk and run
+`rm /home/project/build/cupidos.img` in Terminal. This frees the release's
+HomeFS memory for publication. Then run these commands.
 
 ```text
 cd /home/project/bootstrap/guest/workdisk
@@ -1178,9 +1187,11 @@ python3 bootstrap/guest/check_guest_checkout.py --source-disk build/guest-engine
 To test a full rebuild, start from a freshly prepared work disk. This
 check copies it, builds the six tools with the seed and runs the new
 CupidBuild for the kernel, release, archiver and next work disk. Each
-phase boots the same working copy. The check exports the published work
-disk, compares every byte with the starting disk, then boots it and runs
-the user build and `hello.elf`. Allow several hours for emulation.
+phase boots the same working copy. The check keeps the saved release as
+`release.img` before removing its copy from HomeFS. It exports the published
+work disk as `next.img`, compares every byte with the starting disk, then
+boots it and runs the user build and `hello.elf`. Allow several hours for
+emulation.
 The checker types a key report every 2.2 seconds. Increase `--key-pause`
 if a loaded host drops characters.
 
