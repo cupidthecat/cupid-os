@@ -1,7 +1,14 @@
+/**
+ * @file pit.h
+ * @brief Programmable interval timer registers, modes, and channel controls.
+ */
+
 #ifndef PIT_H
 #define PIT_H
 
 #include "types.h"
+
+#define PIT_BASE_HZ 1193182u
 
 // PIT ports
 #define PIT_CHANNEL0 0x40
@@ -19,8 +26,10 @@
 // Function declarations
 void pit_init(uint32_t channel, uint32_t frequency);
 void pit_set_frequency(uint32_t channel, uint32_t frequency);
+/* Measure timestamp-counter ticks over a channel 2 interval before the speaker starts. */
+uint64_t pit_measure_tsc(uint16_t count);
 
 // Configure PIT channel 0 for 100Hz scheduler ticks (10ms time slices)
 void pit_set_scheduler_mode(void);
 
-#endif 
+#endif

@@ -1,0 +1,76 @@
+{
+  "artifacts": [
+    {
+      "file": "cupidasm.exe",
+      "name": "cupidasm",
+      "producer": true,
+      "sha256": "856079ed600a456d34f8395e992b98f8f90c73e20f14ae6efc3a8d2191e7b9a5",
+      "size": 484352
+    },
+    {
+      "file": "cupiddis.exe",
+      "name": "cupiddis",
+      "producer": false,
+      "sha256": "81835db09d39ac2d19f07c806535b790d954ebdd30e99b82014cc694dfd8b972",
+      "size": 513536
+    },
+    {
+      "file": "cupidld.exe",
+      "name": "cupidld",
+      "producer": true,
+      "sha256": "0c07b2a8d4b206211d06369a7849dadefd9116d36688117bf5464de91bfaa9ff",
+      "size": 300544
+    },
+    {
+      "file": "cupidobj.exe",
+      "name": "cupidobj",
+      "producer": false,
+      "sha256": "525806f63ab2b2767330d1619eb63843d4e19ce601c9583527791a9d64361703",
+      "size": 394240
+    },
+    {
+      "file": "cupidc.exe",
+      "name": "cupidc",
+      "producer": true,
+      "sha256": "ccf30f0f4cf1e75b0da760daccc8ee45b20ac1fd5488b05e3ec119d6bc1c8928",
+      "size": 2501120
+    },
+    {
+      "file": "cupidbuild.exe",
+      "name": "cupidbuild",
+      "producer": false,
+      "sha256": "afdb073e613047b0b66610fe29e8e6004391f64688f389b9ffe70b5d9b64d645",
+      "size": 1473536
+    }
+  ],
+  "provenance": {
+    "artifact_generation": "paired-stage-four-six-tool-native-windows",
+    "fixed_point_command": "make bootstrap-windows-from-seed",
+    "fixed_point_result": "pass",
+    "linux_candidate_build_plan_sha256": "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be",
+    "native_build_plan_sha256": "2b2396821d32fb8eb69d3a3765a943a7825b16ea06732c0ae7a2eff06d4b4be2",
+    "parent_execution_seed_manifest_sha256": "c9b73c25cf42f5acee285da34886c910fd3b240a8efcf631ad3531178b378c9c",
+    "parent_execution_seed_source_revision": "585df80e92dd14c136c1c7c25ff142c34442921b",
+    "parent_plan_seed_manifest_sha256": "208676105e2bfaab5e8c45ebb51aa781267eba2b2ae134fbc1a701f6c60972b7",
+    "parent_plan_seed_source_revision": "585df80e92dd14c136c1c7c25ff142c34442921b",
+    "plan_seed_manifest_sha256": "e014c61731c0466e884ac3045d2b595ab945c5ff4fd34bd9b7a3b344fd5aae7c",
+    "producer_lineage": {
+      "assembly": "native stage-three CupidASM from the checked i386 Windows bootstrap",
+      "c": "native stage-three CupidC from the checked i386 Windows bootstrap",
+      "link": "native stage-three CupidLD from the checked i386 Windows bootstrap"
+    },
+    "source_input_count": 144,
+    "source_revision": "f3d0086e715a4b62273b75d27eff259da5c25a8b",
+    "source_snapshot_sha256": "ddc5534f0d4ce3fa8e70560138f2a43ee4856e2e8b754671f7ce6153ad9ee139"
+  },
+  "schema": "cupid.execution-seed.v2",
+  "target": {
+    "abi": "windows-stdcall-imports",
+    "architecture": "i386",
+    "byte_order": "little",
+    "entry": 4198400,
+    "linkage": "kernel32-imports",
+    "operating_system": "windows",
+    "pe_class": 32
+  }
+}

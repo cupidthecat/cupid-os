@@ -1,0 +1,4 @@
+/home/project/bootstrap/guest/selfhost/build/hello-check.elf
+0x01c00000
+_start
+/home/project/user/build/hello.o

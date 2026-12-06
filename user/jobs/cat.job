@@ -1,0 +1,4 @@
+build/cat.elf
+0x01c00000
+_start
+build/cat.o

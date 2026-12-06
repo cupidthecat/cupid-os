@@ -106,6 +106,19 @@ char shell_jit_program_pollchar(void);
  * @return 1 on success, 0 on failure (e.g., unable to snapshot nested JIT state).
 */
 int shell_jit_program_start(const char *name);
+/* Called under the BKL before an ELF loader writes to a reserved region. */
+bool shell_jit_uses_region(uint32_t start, uint32_t end);
+
+/**
+ * Mark that a JIT program with explicitly placed code/data regions is about
+ * to start.  Nested programs snapshot the regions owned by the current JIT
+ * program, which allows CupidC and CupidASM to use distinct fixed addresses.
+ */
+int shell_jit_program_start_regions(const char *name,
+                                    uint32_t code_address,
+                                    uint32_t code_bytes,
+                                    uint32_t data_address,
+                                    uint32_t data_bytes);
 
 /**
  * Mark that a JIT program has finished execution.

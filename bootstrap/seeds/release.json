@@ -1,0 +1,85 @@
+{
+  "artifacts": [
+    {
+      "format": "elf32",
+      "name": "cupidasm",
+      "sha256": "5e4e0eddd22e4de8fff53f7b3315eec976834e7283e89137c0917534a3cc3ae7",
+      "size": 489664
+    },
+    {
+      "format": "elf32",
+      "name": "cupiddis",
+      "sha256": "63a4c44c6c2df86bf7f10fba3ea8238fc1d3cddfcfc70bb498bb6aa778aae5bc",
+      "size": 518968
+    },
+    {
+      "format": "elf32",
+      "name": "cupidld",
+      "sha256": "54e768fcf371b4a23d522ae889405ed7639256f8f30401171708d02650cb8cb4",
+      "size": 297404
+    },
+    {
+      "format": "elf32",
+      "name": "cupidobj",
+      "sha256": "400b98b20bcee9b670e23bb77e670bdf4727d976aa471693e62ba71a39b36fce",
+      "size": 398284
+    },
+    {
+      "format": "elf32",
+      "name": "cupidc",
+      "sha256": "691bec8fc2241c02a1824ed44b50d270f1bd5add3e189b6786cf978f4582ad35",
+      "size": 2558052
+    },
+    {
+      "format": "elf32",
+      "name": "cupidbuild",
+      "sha256": "ac47e7b86f56edfda759fa76bf69a9bb476f3c99775b2b986e88920b7079752b",
+      "size": 1492252
+    },
+    {
+      "format": "pe32",
+      "name": "cupidasm",
+      "sha256": "856079ed600a456d34f8395e992b98f8f90c73e20f14ae6efc3a8d2191e7b9a5",
+      "size": 484352
+    },
+    {
+      "format": "pe32",
+      "name": "cupiddis",
+      "sha256": "81835db09d39ac2d19f07c806535b790d954ebdd30e99b82014cc694dfd8b972",
+      "size": 513536
+    },
+    {
+      "format": "pe32",
+      "name": "cupidld",
+      "sha256": "0c07b2a8d4b206211d06369a7849dadefd9116d36688117bf5464de91bfaa9ff",
+      "size": 300544
+    },
+    {
+      "format": "pe32",
+      "name": "cupidobj",
+      "sha256": "525806f63ab2b2767330d1619eb63843d4e19ce601c9583527791a9d64361703",
+      "size": 394240
+    },
+    {
+      "format": "pe32",
+      "name": "cupidc",
+      "sha256": "ccf30f0f4cf1e75b0da760daccc8ee45b20ac1fd5488b05e3ec119d6bc1c8928",
+      "size": 2501120
+    },
+    {
+      "format": "pe32",
+      "name": "cupidbuild",
+      "sha256": "afdb073e613047b0b66610fe29e8e6004391f64688f389b9ffe70b5d9b64d645",
+      "size": 1473536
+    }
+  ],
+  "linux_plan_sha256": "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be",
+  "parent_linux_manifest_sha256": "208676105e2bfaab5e8c45ebb51aa781267eba2b2ae134fbc1a701f6c60972b7",
+  "parent_source_revision": "585df80e92dd14c136c1c7c25ff142c34442921b",
+  "parent_windows_manifest_sha256": "c9b73c25cf42f5acee285da34886c910fd3b240a8efcf631ad3531178b378c9c",
+  "schema": "cupid.seed-release.v1",
+  "source_input_count": 144,
+  "source_revision": "f3d0086e715a4b62273b75d27eff259da5c25a8b",
+  "source_snapshot_sha256": "ddc5534f0d4ce3fa8e70560138f2a43ee4856e2e8b754671f7ce6153ad9ee139",
+  "windows_plan_sha256": "2b2396821d32fb8eb69d3a3765a943a7825b16ea06732c0ae7a2eff06d4b4be2"
+}
