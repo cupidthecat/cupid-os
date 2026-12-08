@@ -26,6 +26,48 @@ The 200 MiB Windows image booted with four max-model CPUs and e1000.
 The `ls` command completed in the desktop terminal. The regenerated
 build audit passed its canonical check.
 
+The four-CPU WSL guest compiled all 107 embedded programs, the Notepad
+fragment and 24 browser fragments. Feature 24 passed in JIT and saved
+ELF mode. The corpus found all 107 outputs valid. It passed 11 JIT demos and
+10 saved ELF demos. Both `mv` runs preserved the file contents.
+
+The rebuilt 384 MiB work disk matched all 1,457 checkout files. Its
+four-CPU guest rebuilt the three user programs and ran `hello.elf`
+through image lease release. The work disk SHA-256 is
+`b999d0c414fc0e2e4d60696eda09394a5c020bd3a45463ec23c192b24bea8efc`.
+
+The WSL `make -j8 all` replay passed all 16 size checks with Python,
+the host C compiler, assembler, linker, symbol reader and object copier
+set to `false`. The same control passed `make -j3 -C user all`.
+The OS replay took 15m37s. Make forces the kernel recipes on each run,
+so this replay compiled the kernel again after the policy correction.
+The build audit shows one Python action in the supported graph. It
+starts the hosted SDK bootstrap.
+
+The 200 MiB WSL release had SHA-256
+`dd68eaf63d6b5bccb76a0ecdcb7a355b7a245456031688dd1580078557b4281c`.
+The staged Freedoom WAD matched the source bytes. A private copy
+booted with four max-model CPUs and e1000. Doom ran `-timedemo demo1`
+for 7,117 gametics in 2,129 realtics and returned to the terminal.
+
+## 2026-12-08 — Measure short instructions in the user programs
+
+Using the unchanged `hello`, `ls` and `cat` sources, the checked seed
+and a native build of the same compiler produced identical objects.
+The three objects used 1,765 bytes of text. GCC 15.2 used 963 bytes
+with the same i386 freestanding `-O2` flags as the December 2 comparison.
+
+The trial let the x86 encoder choose the width of immediate pushes
+and frame displacements. Short pushes alone reduced the total to 1,717
+bytes. Both changes together used 1,678 bytes. An independent GCC caller
+checked frame offsets 124, 128 and 132. A GCC callee checked the immediate
+boundary values and the relocated pointer argument.
+
+The union and variadic-record calls passed with the trial. The rotate
+test initially expected 19-byte leaves. It passed after checking the
+new 13-byte leaves and both argument offsets. The trial still exceeds
+the 20 percent size ceiling and needs staged bootstrap qualification.
+
 ## 2026-12-06 — Store through indexed shell call results
 
 The shell parser stopped at `[` after a named call in a statement. It now
