@@ -1,5 +1,31 @@
 # Bootstrapping log
 
+## 2026-12-08 — Update through indexed shell call results
+
+The shell compiler now accepts plain and compound stores and postfix
+updates through indexed scalar pointers returned by methods, callback
+fields and callback arrays. Named calls also accept postfix updates.
+The call, callback slot and index each run once. Stores and updates
+through pointers to const still fail.
+[Indexed call results](../adr/0545-mutate-indexed-shell-call-results.md)
+
+The first two tests reproduced the statement parser failures in JIT
+and saved ELF mode. Windows and WSL each passed 502 tests covering the
+private compiler, kernel bindings and guest source plans. The new
+checks cover halfword and double operations, side effects and const
+diagnostics. The installed Feature 24 demo checks a wide update through
+a method and a compound store through an indexed callback.
+
+The first WSL build reached the size gate, which rejected three old kernel
+sizes. That build and the Windows build matched all 434 objects, both ELF
+links, the generated symbol source, the raw kernel, the boot code, the SMP
+trampoline and the ISO fixture. The raw kernel is 9,408,700 bytes, with
+SHA-256 `6c7068242b8b1bc44c38392408337dfc76607c1c041480bf64ccf154e60798e8`.
+The Windows gate passed all 16 exact checks with the measured sizes.
+The 200 MiB Windows image booted with four max-model CPUs and e1000.
+The `ls` command completed in the desktop terminal. The regenerated
+build audit passed its canonical check.
+
 ## 2026-12-06 — Store through indexed shell call results
 
 The shell parser stopped at `[` after a named call in a statement. It now

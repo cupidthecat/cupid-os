@@ -681,6 +681,70 @@ class Integers1Cases:
                 result = self._compile_and_run(source, aot=aot)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_indexed_member_call_results_support_scalar_stores_and_updates(self):
+        source = """
+            I16 values[3];
+            int calls;
+            I16 *pick(int offset) { calls += 1; return values + offset; }
+            typedef I16 *(*Writer)(int);
+            struct Callbacks { I16 *(*raw)(int); Writer typed; };
+            struct Wrapper { struct Callbacks callbacks; };
+            class Counter {
+                double samples[2];
+                double *Pick() { calls += 1; return self->samples; }
+            };
+            int main() {
+                int index = 0;
+                struct Wrapper wrapper;
+                struct Callbacks *callbacks = &wrapper.callbacks;
+                wrapper.callbacks.raw = pick;
+                callbacks->typed = pick;
+                wrapper.callbacks.raw(1)[index++] = -4;
+                callbacks->typed(1)[index++] += 9;
+                I16 *(*row[1])(int) = {pick};
+                int slot = 0;
+                row[slot++](1)[--index]++;
+                pick(0)[0]--;
+                Counter counter;
+                Counter *ptr = &counter;
+                counter.Pick()[0] = 1.5;
+                ptr->Pick()[0]++;
+                counter.Pick()[1] = 3.0;
+                ptr->Pick()[1]--;
+                if (calls != 8 || index != 1 || slot != 1) return 1;
+                if (values[0] != -1 || values[1] != -4 || values[2] != 10) return 2;
+                return counter.samples[0] != 2.5 || counter.samples[1] != 2.0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_indexed_member_call_results_reject_const_stores_and_updates(self):
+        declarations = """
+            I16 value;
+            const I16 *read(void) { return &value; }
+            typedef const I16 *(*Reader)(void);
+            struct Callbacks { const I16 *(*raw)(void); Reader typed; };
+            class Counter { const I16 *Read() { return &value; } };
+        """
+        cases = (
+            ("struct Callbacks c; c.raw = read; c.raw()[0] = 1;", "assignment requires a modifiable integer lvalue"),
+            ("struct Callbacks c; c.typed = read; c.typed()[0]++;", "increment or decrement requires a modifiable scalar lvalue"),
+            ("Counter c; c.Read()[0] += 1;", "assignment requires a modifiable integer lvalue"),
+            ("const I16 *(*row[1])(void) = {read}; row[0]()[0] = 1;",
+             "assignment requires a modifiable integer lvalue"),
+            ("read()[0]--;", "increment or decrement requires a modifiable scalar lvalue"),
+        )
+        for body, diagnostic in cases:
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = declarations + "int main() { " + body + " return 0; }"
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(diagnostic, result.stderr)
+
     def test_indexed_call_result_assignment_rejects_invalid_destinations_and_indices(self):
         declarations = """
             typedef const I16 *(*Reader)(void);

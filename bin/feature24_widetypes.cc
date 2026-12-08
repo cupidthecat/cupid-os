@@ -48,11 +48,19 @@ const int *read_view(const WideView *view) {
 class WideCounter {
     U64 value;
 
+    U64 *Value() {
+        return &self->value;
+    }
+
     U64 Add(U64 amount) {
         self->value += amount;
         return self->value;
     }
 };
+
+U64 *counter_value(WideCounter *counter) {
+    return counter->Value();
+}
 
 void main() {
     int a = 1;
@@ -98,6 +106,11 @@ again:
     WideCounter counter;
     counter.value = values[0];
     U64 counted = counter.Add(0x200000001ULL);
+    counter.Value()[0]++;
+
+    U64 *(*writers[1])(WideCounter *) = {counter_value};
+    int writer_index = 0;
+    writers[writer_index++](&counter)[0] += 2;
 
     float wide_float = (float)0x8000008000000001ULL;
     float first = 1.25, second = first + 0.5f;
@@ -130,6 +143,7 @@ again:
     if (sizeof(h) == 8 && sizeof(n) == 8 && sizeof(values) == 16 &&
         old == 0x100000001ULL && values[0] == 0x100000002ULL &&
         values[1] == 0x300000003ULL && counted == 0x300000003ULL &&
+        counter.value == 0x300000006ULL && writer_index == 1 &&
         dividend == 0xfedcba95ULL && remainder == 0x79be0251ULL &&
         signed_remainder == -1 && (negative >> 32) == -2LL && total == 91 && loop == 3 &&
         *(U32 *)&wide_float == 0x5f000001u && *(U32 *)&wide_float_initializer == 0x5f000001u &&

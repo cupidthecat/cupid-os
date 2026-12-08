@@ -8203,11 +8203,10 @@ static void cc_emit_scale_eax_by_stride(cc_state_t *cc, int32_t stride) {
     emit32(cc, (uint32_t)stride); /* imul eax, eax, stride */
 }
 
-static void cc_parse_call_result_subscript_assignment(cc_state_t *cc) {
+static void cc_parse_call_result_subscript_mutation(cc_state_t *cc) {
     cc_type_t pointer_type = cc_last_expr_type;
     cc_type_t object_type = cc_pointed_object_type(pointer_type);
     uint32_t qualifiers = cc_last_expr_const_qualifiers >> 1;
-    cc_token_t op;
 
     if (pointer_type == TYPE_PTR || pointer_type == TYPE_FUNC_PTR ||
         (!cc_is_integer_scalar_type(object_type) && !cc_is_wide_integer_type(object_type) &&
@@ -8227,9 +8226,9 @@ static void cc_parse_call_result_subscript_assignment(cc_state_t *cc) {
     cc_expect(cc, CC_TOK_RBRACK);
     if (cc->error)
         return;
-    op = cc_next(cc);
-    if (!cc_is_assignment_op(op.type)) {
-        cc_error(cc, "expected assignment operator after call result subscript");
+    cc_token_type_t op = cc_next(cc).type;
+    if (!cc_is_assignment_op(op) && op != CC_TOK_PLUSPLUS && op != CC_TOK_MINUSMINUS) {
+        cc_error(cc, "expected assignment or update after call result subscript");
         return;
     }
 
@@ -8237,10 +8236,16 @@ static void cc_parse_call_result_subscript_assignment(cc_state_t *cc) {
     emit_pop_ebx(cc);
     emit8(cc, 0x01);
     emit8(cc, 0xD8); /* add eax, ebx */
-    emit_push_eax(cc);
     cc_last_expr_const_qualifiers = qualifiers;
+    if (op == CC_TOK_PLUSPLUS || op == CC_TOK_MINUSMINUS) {
+        if (cc_emit_indirect_scalar_load(cc, object_type))
+            (void)cc_emit_indirect_update(cc, object_type, op == CC_TOK_MINUSMINUS, 0);
+        return;
+    }
+
+    emit_push_eax(cc);
     (void)cc_finish_indirect_assignment(
-        cc, object_type, op.type, "bitwise or shift compound assignment requires an integer lvalue",
+        cc, object_type, op, "bitwise or shift compound assignment requires an integer lvalue",
         -1);
 }
 
@@ -8587,6 +8592,17 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
             cc_error(cc, is_simd ? "SIMD array assignment requires every subscript"
                                  : "array assignment requires every subscript");
         }
+        return;
+    }
+
+    if (elem_type == TYPE_FUNC_PTR && function_pointer_signature_handle >= 0 &&
+        cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
+        emit_deref_dword(cc);
+        cc_last_expr_type = TYPE_FUNC_PTR;
+        cc_set_expr_function_signature_handle(function_pointer_signature_handle);
+        if (cc_emit_retained_postfix_call(cc, function_pointer_signature_handle) &&
+            cc_match(cc, CC_TOK_LBRACK))
+            cc_parse_call_result_subscript_mutation(cc);
         return;
     }
 
@@ -11958,7 +11974,8 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                           dot_or_arrow_tok.type == CC_TOK_ARROW) &&
                          member_tok.type == CC_TOK_IDENT && cc_lex_peek_type(cc) == CC_TOK_LPAREN &&
                          sym->struct_index >= 0 && sym->struct_index < cc->struct_count &&
-                         (sym->type == TYPE_STRUCT || sym->type == TYPE_STRUCT_PTR));
+                         (sym->type == TYPE_STRUCT || sym->type == TYPE_STRUCT_PTR) &&
+                         !cc_find_field(cc, sym->struct_index, member_tok.text));
 
                     cc->pos = saved_pos;
                     cc->line = saved_line;
@@ -12081,6 +12098,12 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                                 emit_add_esp(cc, (int32_t)total_arg_bytes);
                         }
 
+                        if (!cc->error && cc_match(cc, CC_TOK_LBRACK)) {
+                            cc_last_expr_type = method_sym ? method_sym->type : TYPE_INT;
+                            cc_last_expr_const_qualifiers =
+                                method_sym ? method_sym->return_const_qualifiers : 0;
+                            cc_parse_call_result_subscript_mutation(cc);
+                        }
                         cc_expect(cc, CC_TOK_SEMICOLON);
                         break;
                     }
@@ -12121,6 +12144,8 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                     cc_set_expr_function_signature_handle(function_pointer_signature_handle);
                     if (!cc_emit_retained_postfix_call(cc, function_pointer_signature_handle))
                         break;
+                    if (cc_match(cc, CC_TOK_LBRACK))
+                        cc_parse_call_result_subscript_mutation(cc);
                     cc_expect(cc, CC_TOK_SEMICOLON);
                     break;
                 }
@@ -12181,7 +12206,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                  * current and parse as expression*/
                 cc_parse_ident_expr(cc);
                 if (next.type == CC_TOK_LPAREN && !cc->error && cc_match(cc, CC_TOK_LBRACK))
-                    cc_parse_call_result_subscript_assignment(cc);
+                    cc_parse_call_result_subscript_mutation(cc);
                 cc_expect(cc, CC_TOK_SEMICOLON);
             }
             break;

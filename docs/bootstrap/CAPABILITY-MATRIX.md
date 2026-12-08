@@ -15,6 +15,9 @@ It rejects malformed operands, embedded null bytes and incomplete reads.
 The parser accepts writes through indexed pointer fields such as
 `text->data[text->length] = 0` in the line editor. Object size determines
 the stride. Indexing a scalar or a void pointer produces a diagnostic.
+Plain and compound stores and postfix updates also work through indexed
+scalar pointers returned by functions, methods and typed callbacks.
+[Indexed call results](../adr/0545-mutate-indexed-shell-call-results.md)
 
 The shell compiler keeps source after the matching `#exe` brace in both
 modes. JIT runs the block once before entry. AOT skips its body and keeps
