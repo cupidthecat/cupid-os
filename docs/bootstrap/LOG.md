@@ -68,6 +68,15 @@ test initially expected 19-byte leaves. It passed after checking the
 new 13-byte leaves and both argument offsets. The trial still exceeds
 the 20 percent size ceiling and needs staged bootstrap qualification.
 
+An additional trial reused comparison flags when the result was used
+only by the next conditional branch. The three objects used 1,568
+bytes of text, down from 1,765 in the checked compiler. A GCC i386
+caller checked signed, unsigned and pointer comparisons, retained
+boolean values, `goto` and short-circuit expressions. The three
+trial programs ran in the four-CPU guest and returned to the desktop
+terminal. The change remains experimental. The target is at most
+1,155 bytes for these inputs.
+
 ## 2026-12-06 — Store through indexed shell call results
 
 The shell parser stopped at `[` after a named call in a statement. It now
