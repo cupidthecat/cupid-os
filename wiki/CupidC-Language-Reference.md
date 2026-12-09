@@ -26,12 +26,15 @@ retains later writes; persistent REPL data survives subsequent input units.
 U16 ports[3] = {65537, 54321,};
 ```
 
-The elements contain `1`, `54321` and `0`. Excess elements, nonconstant calls
-and division by zero receive errors. A rejected REPL declaration restores
-previous data and names and allows the same name to be declared afterward.
+The elements contain `1`, `54321` and `0`. Constant lists reject excess
+elements, nonconstant calls and division by zero. A rejected REPL declaration
+restores previous data and names so the name can be used again.
 
-These rules cover flat integer lists. General scalar and aggregate initializer
-semantics, nested lists and inferred bounds require separate qualification.
+Inside a function, fixed one-dimensional arrays of arithmetic scalars
+accept brace lists with runtime expressions. Each expression runs once
+in list order. Omitted elements are zero. Array typedefs and trailing
+commas are supported. Nested lists and inferred bounds remain separate work.
+
 Pointer difference and indirect integer `++` or `--` remain separate work;
 supported compound assignment and direct scalar updates keep their behavior.
 Native callback signatures retain complete four-byte lanes for halfword

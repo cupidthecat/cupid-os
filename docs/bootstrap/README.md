@@ -70,9 +70,10 @@ ran `hello.elf`.
 
 ## Remaining checks
 
-The shell compiler supports halfword storage, integer array lists,
-typed native calls and `#exe` blocks. It can inspect raw files with CupidDis. The
-[capability matrix](CAPABILITY-MATRIX.md) tracks the remaining language gaps.
+The shell compiler supports halfword storage, automatic arithmetic array
+initializers, typed native calls and `#exe` blocks. It can inspect raw
+files with CupidDis. The [capability matrix](CAPABILITY-MATRIX.md)
+tracks the remaining language gaps.
 After a host image build, run `python3 bootstrap/guest/check_guest_cupid_corpus.py`
 to compile the embedded commands and demos in a four-CPU guest. The same
 run checks JIT results for top-level execution, class methods, `#exe`,

@@ -95,6 +95,10 @@ element's declared one-, two-, four- or eight-byte width. The compiler leaves
 omitted elements zero and accepts a trailing comma.
 A block-static list initializes once, so later calls retain modifications.
 
+Automatic one-dimensional arrays of arithmetic scalars accept brace lists
+with runtime expressions. Each expression runs once in list order.
+Omitted elements are zero.
+
 Excess elements, nonconstant calls and division by zero receive errors. A
 failed REPL declaration restores the preceding data and names. Flat lists
 retain the existing integer constant parser's scope; nested lists and indirect

@@ -1,5 +1,43 @@
 # Bootstrapping log
 
+## 2026-12-08 — Initialize automatic arithmetic arrays
+
+Feature 24 can use an automatic halfword array with a brace initializer.
+Shell CupidC evaluates each listed expression at the declaration, applies
+the scalar initializer conversion and writes the element at its declared
+width. A counted byte store clears the remaining elements without
+generating code for each zero.
+[Automatic array initialization](../adr/0550-initialize-automatic-arithmetic-arrays.md)
+
+The first fixture stopped at `=` in JIT and saved ELF mode. The fixed
+fixture checks byte, halfword, word, wide integer, float and double arrays.
+It also checks expression order, repeated initialization inside a loop,
+typedef bounds, trailing commas and comma-separated declarations.
+Excess elements, a pointer expression, a missing brace list and a later
+write to a const element get diagnostics.
+
+Windows and WSL each passed all 604 focused tests. The installed seeds
+produced identical parser objects. The WSL build disabled the conventional
+compiler, assembler, linker and Python. It produced a 9,411,272-byte raw
+kernel and 9,644,600-byte and 9,509,432-byte final and pass-one ELFs.
+The size policy verified all 16 artifacts. Comparing all 434 objects
+with the baseline found four changes in the parser, demo, manual and
+generated symbol table. The 200 MiB image has SHA-256
+`6a4b8a86d592a515748b30b3a2aba4bc87977cb4ae9a0d1b73e22eb31c7bed41`.
+The editable work disk inventory still matches its 1,456 tracked inputs.
+
+A Windows-hosted four-CPU guest booted that kernel. Feature 24 passed
+through shell JIT and saved ELF execution, including the zero-filled
+halfword. The saved program exited under its loader PID and released
+its compiler image lease. The first smoke attempt timed out waiting
+for the Windows build, before it launched QEMU.
+
+The full WSL guest check validated all 107 saved ELFs. It kept the
+Notepad fragment and all 24 browser fragments, ran 11 JIT demos and
+10 saved demos, and checked both moves of the same file. The checked
+guest kernel layout matches the production recipes. The regenerated
+build audit and 32 wiki pages passed validation.
+
 ## 2026-12-08 — Fix indexed halfword pointer writes
 
 Indexed assignments and updates through named `I16 *` and `U16 *`

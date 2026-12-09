@@ -6,6 +6,51 @@
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Storage1Cases:
+    def test_automatic_array_initializers_store_elements_and_zero_the_tail(self):
+        self._assert_halfword_runtime(r'''
+            int calls;
+            int next(void) { return ++calls; }
+            typedef U16 Halfwords[5];
+            int main(void) {
+                char bytes[4] = {31, next(), 33,}, more[2] = {41};
+                const Halfwords halfwords = {next(), 65000, halfwords[1] - 3};
+                I64 wide[3] = {-4294967297LL, next()};
+                double values[3] = {1.25, next()};
+                float small[3] = {3.5f, next()};
+                int total = 0;
+                for (int i = 0; i < 2; i++) {
+                    int loop_values[4] = {i + 1, i + 2};
+                    total += loop_values[0] + loop_values[1] + loop_values[3];
+                    loop_values[3] = 7;
+                }
+                if (calls != 5 || total != 8) return 1;
+                if (bytes[0] != 31 || bytes[1] != 1 || bytes[2] != 33 ||
+                    bytes[3] != 0 || more[0] != 41 || more[1] != 0) return 2;
+                if (halfwords[0] != 2 || halfwords[1] != 65000 || halfwords[2] != 64997 ||
+                    halfwords[3] != 0 || halfwords[4] != 0) return 3;
+                if (wide[0] != -4294967297LL || wide[1] != 3 || wide[2] != 0) return 4;
+                if (values[0] != 1.25 || values[1] != 4.0 || values[2] != 0.0) return 5;
+                if (small[0] != 3.5f || small[1] != 5.0f || small[2] != 0.0f) return 6;
+                return 0;
+            }
+        ''')
+
+    def test_automatic_array_initializers_reject_invalid_elements_and_excess_values(self):
+        cases = (
+            ("U16 words[2] = {1, 2, 3};", "too many automatic array initializer elements"),
+            ("int words[2] = {&marker};", "array initializer requires an arithmetic scalar"),
+            ("int words[2] = marker;", "array initializer requires a brace list"),
+            ("const U16 words[2] = {1}; words[0] = 2;",
+             "assignment requires a modifiable integer lvalue"),
+        )
+        for body, diagnostic in cases:
+            source = "int marker; int main(void) { " + body + " return 0; }"
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(diagnostic, result.stderr)
+
     def test_indexed_pointer_fields_store_through_the_pointer(self):
         self._assert_halfword_runtime(r'''
             struct Pair { int first; int second; };

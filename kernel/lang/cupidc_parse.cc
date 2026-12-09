@@ -9284,47 +9284,113 @@ static int cc_skip_brace_initializer(cc_state_t *cc) {
     return !cc->error;
 }
 
-/* static local vars are lowered to data-backed globals with local scope. */
-static int cc_initialize_local_scalar(cc_state_t *cc, cc_type_t type, int32_t slot) {
-    int floating = cc_is_floating_scalar_type(type);
-    int wide = cc_is_wide_integer_type(type);
-    if (cc_match(cc, CC_TOK_EQ)) {
-        cc_parse_expression(cc, 1);
-        if (cc->error)
-            return 0;
-        if (floating) {
-            if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
-                cc_error(cc, type == TYPE_FLOAT
-                                 ? "float initializer requires an arithmetic scalar"
-                                   " (non-scalar initializer not supported)"
-                                 : "double initializer requires an arithmetic scalar"
-                                   " (non-scalar initializer not supported)");
-                return 0;
-            }
-            emit_convert_scalar_to_fp(cc, cc_last_expr_type, type, 0);
-            cc_last_xmm = 0;
-        } else if (!cc_coerce_integer_conversion(cc, type, cc_last_expr_type)) {
+static int cc_convert_local_initializer(cc_state_t *cc, cc_type_t type) {
+    if (cc->error)
+        return 0;
+    if (cc_is_floating_scalar_type(type)) {
+        if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
+            cc_error(cc, type == TYPE_FLOAT
+                             ? "float initializer requires an arithmetic scalar"
+                               " (non-scalar initializer not supported)"
+                             : "double initializer requires an arithmetic scalar"
+                               " (non-scalar initializer not supported)");
             return 0;
         }
-    } else if (floating || wide) {
+        emit_convert_scalar_to_fp(cc, cc_last_expr_type, type, 0);
+        cc_last_xmm = 0;
+        return !cc->error;
+    }
+    return cc_coerce_integer_conversion(cc, type, cc_last_expr_type);
+}
+
+static void cc_store_local_initializer(cc_state_t *cc, cc_type_t type, int32_t slot,
+                                        int packed) {
+    if (type == TYPE_FLOAT)
+        emit_movss_local_xmm(cc, 0, slot);
+    else if (type == TYPE_DOUBLE || cc_is_wide_integer_type(type))
+        emit_movsd_local_xmm(cc, 0, slot);
+    else if (cc_is_halfword_type(type))
+        emit_store_local_halfword(cc, slot);
+    else if (type == TYPE_CHAR && packed) {
+        emit8(cc, 0x88);
+        emit8(cc, 0x85);
+        emit32(cc, (uint32_t)slot); /* mov byte [ebp + slot], al */
+    } else
+        emit_store_local(cc, slot);
+}
+
+static int cc_initialize_local_scalar(cc_state_t *cc, cc_type_t type, int32_t slot) {
+    if (cc_match(cc, CC_TOK_EQ)) {
+        cc_parse_expression(cc, 1);
+        if (!cc_convert_local_initializer(cc, type))
+            return 0;
+    } else if (cc_is_floating_scalar_type(type) || cc_is_wide_integer_type(type)) {
         emit8(cc, 0x0F);
         emit8(cc, 0x57);
         emit8(cc, 0xC0); /* xorps xmm0, xmm0 */
     } else {
         emit_mov_eax_imm(cc, 0);
     }
-
-    if (type == TYPE_FLOAT)
-        emit_movss_local_xmm(cc, 0, slot);
-    else if (type == TYPE_DOUBLE || wide)
-        emit_movsd_local_xmm(cc, 0, slot);
-    else if (cc_is_halfword_type(type))
-        emit_store_local_halfword(cc, slot);
-    else
-        emit_store_local(cc, slot);
-    return 1;
+    cc_store_local_initializer(cc, type, slot, 0);
+    return !cc->error;
 }
 
+static void cc_zero_local_array_tail(cc_state_t *cc, int32_t slot, int32_t bytes) {
+    if (bytes == 0)
+        return;
+    emit8(cc, 0x57); /* push edi */
+    emit8(cc, 0x8D);
+    emit8(cc, 0xBD);
+    emit32(cc, (uint32_t)slot); /* lea edi, [ebp + slot] */
+    emit8(cc, 0xB9);
+    emit32(cc, (uint32_t)bytes); /* mov ecx, bytes */
+    emit8(cc, 0x31);
+    emit8(cc, 0xC0); /* xor eax, eax */
+    emit8(cc, 0xFC); /* cld */
+    emit8(cc, 0xF3);
+    emit8(cc, 0xAA); /* rep stosb */
+    emit8(cc, 0x5F); /* pop edi */
+}
+
+static int cc_initialize_local_array(cc_state_t *cc, cc_type_t type, int32_t slot,
+                                     int32_t count, int32_t stride) {
+    int32_t index = 0;
+    if (!cc_is_arithmetic_scalar_type(type)) {
+        cc_error(cc, "automatic array initializer requires an arithmetic element type");
+        return 0;
+    }
+    if (!cc_match(cc, CC_TOK_LBRACE)) {
+        cc_error(cc, "automatic array initializer requires a brace list");
+        return 0;
+    }
+    while (cc_lex_peek_type(cc) != CC_TOK_RBRACE) {
+        if (index == count) {
+            cc_error(cc, "too many automatic array initializer elements");
+            return 0;
+        }
+        cc_parse_expression(cc, 1);
+        if (cc->error)
+            return 0;
+        if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
+            cc_error(cc, "array initializer requires an arithmetic scalar");
+            return 0;
+        }
+        if (!cc_convert_local_initializer(cc, type))
+            return 0;
+        cc_store_local_initializer(cc, type, slot + index * stride, 1);
+        index++;
+        if (cc->error)
+            return 0;
+        if (!cc_match(cc, CC_TOK_COMMA))
+            break;
+    }
+    if (!cc_expect(cc, CC_TOK_RBRACE))
+        return 0;
+    cc_zero_local_array_tail(cc, slot + index * stride, (count - index) * stride);
+    return !cc->error;
+}
+
+/* static local vars are lowered to data-backed globals with local scope. */
 static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
     int type_struct_index = cc_last_type_struct_index;
     int type_array_count = cc_last_type_array_count;
@@ -9687,6 +9753,14 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
                 sym->array_elem_type = type;
             }
 
+            if (cc_match(cc, CC_TOK_EQ)) {
+                if (has_inner_dim) {
+                    cc_error(cc, "automatic array initializers require one dimension");
+                    return;
+                }
+                if (!cc_initialize_local_array(cc, type, local_slot, arr_size, aes))
+                    return;
+            }
             if (!cc_match(cc, CC_TOK_COMMA))
                 break;
             name_tok = cc_next(cc);

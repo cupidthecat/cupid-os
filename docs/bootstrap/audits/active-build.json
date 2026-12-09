@@ -56318,7 +56318,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2275
+      "occurrences": 2276
     },
     {
       "category": "control",
@@ -58018,7 +58018,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46325
+      "occurrences": 46339
     },
     {
       "category": "control",
@@ -58451,7 +58451,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28771
+      "occurrences": 28785
     },
     {
       "category": "control",
@@ -58893,7 +58893,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3127
+      "occurrences": 3128
     },
     {
       "category": "declaration",
@@ -63691,7 +63691,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10902
+      "occurrences": 10905
     },
     {
       "category": "type",
@@ -65090,7 +65090,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26870
+      "occurrences": 26871
     },
     {
       "category": "type",
@@ -66938,7 +66938,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16002
+      "occurrences": 16004
     },
     {
       "category": "declaration",
@@ -67901,7 +67901,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "a82069812da213210ec639fd2f2927e9dde515b9f986f141a69decc09f1289a7",
+    "active_source_digest": "a873e69b0c3d0dab5ddb1bb2a5e95f9a5dd84495809aa073ac4a303887001ac8",
     "control_files": [
       {
         "path": "Makefile",
@@ -70702,7 +70702,7 @@
       "path": "bin/feature24_widetypes.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "24b7acaec344b17e6379de92207e9d2a9efb441b0f760a9bf0a22f24a2b98e65"
+      "sha256": "f3693f62485042bc55d22a7737f5fa3c2c9c7a527a425a6c1af42e9756cb08f9"
     },
     {
       "build_owners": [
@@ -89122,12 +89122,12 @@
         "kernel/lang/cupidc.h"
       ],
       "language": "cupid_c",
-      "lines": 14297,
+      "lines": 14371,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "092dc9b54382e5d879182ad076970583937b25c74a6ac73dacc0a29036c16b0e"
+      "sha256": "5543adab0561d38ccb30cb58e38052eb8b975e516a8492386452823356e97c07"
     },
     {
       "build_owners": [

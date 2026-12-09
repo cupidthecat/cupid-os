@@ -26,6 +26,11 @@ call results. Named halfword pointers use a two-byte stride for reads,
 stores and updates.
 [Halfword pointer stores](../adr/0548-scale-named-halfword-pointer-stores.md)
 
+Automatic one-dimensional arrays of arithmetic scalars accept flat
+brace lists. Expressions run at the declaration and omitted elements
+are zero-filled. Both shell JIT and saved ELF execution use this path.
+[Automatic array initialization](../adr/0550-initialize-automatic-arithmetic-arrays.md)
+
 The shell compiler keeps source after the matching `#exe` brace in both
 modes. JIT runs the block once before entry. AOT skips its body and keeps
 its line breaks. An unclosed block fails in the file that opened it.
