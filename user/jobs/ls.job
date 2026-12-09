@@ -1,0 +1,4 @@
+build/ls.elf
+0x01c00000
+_start
+build/ls.o

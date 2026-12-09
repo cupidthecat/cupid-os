@@ -1,0 +1,16 @@
+build/cupidc.elf
+0x01e00000
+cupidc_guest_run
+build/i000.o
+build/i001.o
+build/i002.o
+build/i003.o
+build/i004.o
+build/i005.o
+build/i006.o
+build/i007.o
+build/i008.o
+build/i009.o
+build/i010.o
+build/i011.o
+build/i012.o

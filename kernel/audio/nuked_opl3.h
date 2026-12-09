@@ -1,3 +1,8 @@
+/**
+ * @file nuked_opl3.h
+ * @brief Declare the OPL3 emulator state and controls.
+ */
+
 /* Vendored from https://github.com/nukeykt/Nuked-OPL3
  * Commit: cfedb09efc03f1d7b5fc1f04dd449d77d8c49d50 (HEAD as of 2026-05-06)
  * License: LGPL-2.1
@@ -87,6 +92,7 @@ struct _opl3_slot {
     uint8_t key;
     uint32_t pg_reset;
     uint32_t pg_phase;
+    uint32_t pg_step;
     uint16_t pg_phase_out;
     uint8_t slot_num;
 };

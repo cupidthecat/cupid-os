@@ -58,8 +58,8 @@ void NetUpdate (void);
 //  to notify of game exit
 void D_QuitNetGame (void);
 
-//? how many ticks to run?
-void TryRunTics (void);
+// Advance any ready game tics. Startup and network play can wait for input.
+void TryRunTics (boolean wait_for_tic);
 
 // Called at start of game loop to initialize timers
 void D_StartGameLoop(void);

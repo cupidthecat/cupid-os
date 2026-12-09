@@ -40,6 +40,8 @@ void DG_DrawFrame();
 void DG_SleepMs(uint32_t ms);
 uint32_t DG_GetTicksMs();
 int DG_GetKey(int* pressed, unsigned char* key);
+int DG_StartMouse(void);
+int DG_GetMouse(int *buttons, int *dx, int *dy);
 void DG_SetWindowTitle(const char * title);
 
 #ifdef __cplusplus

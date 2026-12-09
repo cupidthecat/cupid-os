@@ -1,0 +1,101 @@
+{
+  "artifacts": [
+    {
+      "exact_bytes": 2560,
+      "path": "boot/boot.bin",
+      "producer": "CupidASM",
+      "reason": "The disk builder consumes exactly five boot sectors, so extra output would be ignored."
+    },
+    {
+      "exact_bytes": 481472,
+      "path": "bootstrap/seeds/i386-linux/cupidasm.elf",
+      "producer": "CupidASM",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 1447244,
+      "path": "bootstrap/seeds/i386-linux/cupidbuild.elf",
+      "producer": "CupidBuild",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 2488496,
+      "path": "bootstrap/seeds/i386-linux/cupidc.elf",
+      "producer": "CupidC",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 510776,
+      "path": "bootstrap/seeds/i386-linux/cupiddis.elf",
+      "producer": "CupidDis",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 289212,
+      "path": "bootstrap/seeds/i386-linux/cupidld.elf",
+      "producer": "CupidLD",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 390092,
+      "path": "bootstrap/seeds/i386-linux/cupidobj.elf",
+      "producer": "CupidObj",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 476672,
+      "path": "bootstrap/seeds/i386-windows/cupidasm.exe",
+      "producer": "CupidASM",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 1430016,
+      "path": "bootstrap/seeds/i386-windows/cupidbuild.exe",
+      "producer": "CupidBuild",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 2432512,
+      "path": "bootstrap/seeds/i386-windows/cupidc.exe",
+      "producer": "CupidC",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 505856,
+      "path": "bootstrap/seeds/i386-windows/cupiddis.exe",
+      "producer": "CupidDis",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 291328,
+      "path": "bootstrap/seeds/i386-windows/cupidld.exe",
+      "producer": "CupidLD",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 386048,
+      "path": "bootstrap/seeds/i386-windows/cupidobj.exe",
+      "producer": "CupidObj",
+      "reason": "The checked seed is immutable between reviewed promotions."
+    },
+    {
+      "exact_bytes": 9411272,
+      "path": "kernel/kernel.bin",
+      "producer": "CupidObj",
+      "reason": "CupidObj emits deterministic bytes, and the disk image copies this output verbatim."
+    },
+    {
+      "exact_bytes": 9644600,
+      "path": "kernel/kernel.elf",
+      "producer": "CupidLD",
+      "reason": "The final CupidLD link is deterministic for a fixed source and object cohort."
+    },
+    {
+      "exact_bytes": 9509432,
+      "path": "kernel/kernel.elf.pass1",
+      "producer": "CupidLD",
+      "reason": "The pass-one CupidLD link is deterministic for a fixed source and object cohort."
+    }
+  ],
+  "schema": "cupid.artifact-size-policy.v1"
+}

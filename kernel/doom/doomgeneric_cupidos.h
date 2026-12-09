@@ -8,5 +8,6 @@
  * Returns to shell on user quit (F10 -> Y) or fatal error.
 */
 int doom_main(int argc, char **argv);
+uint32_t cup_doom_ticks_ms(void);
 
 #endif /* KERNEL_DOOM_PLATFORM_H */

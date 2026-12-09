@@ -1,0 +1,403 @@
+{
+  "artifacts": [
+    {
+      "file": "cupidasm.elf",
+      "name": "cupidasm",
+      "producer": true,
+      "sha256": "45425d1e4986512d4634299dc98ea3e0d06453e97762055de841ce9f3f60f14b",
+      "size": 481472
+    },
+    {
+      "file": "cupiddis.elf",
+      "name": "cupiddis",
+      "producer": false,
+      "sha256": "d10facf9fa3e13695651564f40dce3aa66d4a3edc40e949c9788b80cd7cab158",
+      "size": 510776
+    },
+    {
+      "file": "cupidld.elf",
+      "name": "cupidld",
+      "producer": true,
+      "sha256": "3626e53339a3d0d7edd2f3cf614906cd6e6056b20b790d6aabfb08d8e700450b",
+      "size": 289212
+    },
+    {
+      "file": "cupidobj.elf",
+      "name": "cupidobj",
+      "producer": false,
+      "sha256": "0897a683ae0eeddbde0d2f8a40a362dff074d9915261b94e5af113ac30c41d1f",
+      "size": 390092
+    },
+    {
+      "file": "cupidc.elf",
+      "name": "cupidc",
+      "producer": true,
+      "sha256": "11ccbbe2f58ef59cd2b8690c11963f133ed9fb4ba06222fa0a0287d46bdc04f1",
+      "size": 2488496
+    },
+    {
+      "file": "cupidbuild.elf",
+      "name": "cupidbuild",
+      "producer": false,
+      "sha256": "e83dbee1f5a8da7bda89b004a7a07c78d738cbf7950d04ac96888c39555e1c79",
+      "size": 1447244
+    }
+  ],
+  "build_plan": {
+    "include_arguments": [
+      "-I",
+      "/toolchain",
+      "--include-angle",
+      "/toolchain/hosted/i386-linux/include"
+    ],
+    "links": {
+      "cupidasm": [
+        "start",
+        "cupidasm_main",
+        "cupidasm",
+        "ctool_host",
+        "ctool",
+        "elf32",
+        "x86",
+        "runtime"
+      ],
+      "cupidbuild": [
+        "start",
+        "cupidbuild_main",
+        "cupidbuild",
+        "cupidbuild_host",
+        "ctool_host",
+        "ctool",
+        "elf32",
+        "seed_manifest",
+        "seed_release",
+        "contract_parse_internal",
+        "cupidbuild_artifacts",
+        "artifact_size_policy",
+        "user_syscall_abi",
+        "cupidbuild_user_abi",
+        "iso_fixture_bundle",
+        "cupidbuild_iso",
+        "cupidbuild_iso_capture",
+        "cupidbuild_iso_image",
+        "cupidbuild_iso_publication",
+        "fat16_stage",
+        "fat16_names",
+        "disk_image",
+        "cupidbuild_source_path",
+        "cupidbuild_source_file",
+        "cupidbuild_source_stage",
+        "cupidbuild_disk_integer",
+        "cupidbuild_disk_options",
+        "cupidbuild_disk_input_discovery",
+        "path_encoding",
+        "runtime",
+        "cupidbuild_sdk_manifest"
+      ],
+      "cupidc": [
+        "start",
+        "cupidc_main",
+        "cupidc_emit",
+        "cupidc_ir",
+        "cupidc_frontend",
+        "cupidc_type",
+        "cupidc_pp",
+        "ctool_host",
+        "ctool",
+        "elf32",
+        "x86",
+        "runtime"
+      ],
+      "cupiddis": [
+        "start",
+        "cupiddis_main",
+        "cupiddis",
+        "ctool_host",
+        "ctool",
+        "elf32",
+        "x86",
+        "runtime"
+      ],
+      "cupidld": [
+        "start",
+        "cupidld_main",
+        "cupidld",
+        "ctool_host",
+        "ctool",
+        "elf32",
+        "runtime"
+      ],
+      "cupidobj": [
+        "start",
+        "cupidobj_main",
+        "cupidobj",
+        "iso_fixture_bundle",
+        "ctool_host",
+        "ctool",
+        "elf32",
+        "runtime"
+      ]
+    },
+    "producer_tools": [
+      "cupidc",
+      "cupidasm",
+      "cupidld"
+    ],
+    "sources": [
+      {
+        "gnu_extensions": true,
+        "name": "runtime",
+        "path": "/toolchain/hosted/i386-linux/runtime.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "ctool",
+        "path": "/toolchain/ctool.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "ctool_host",
+        "path": "/toolchain/ctool_host.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "elf32",
+        "path": "/toolchain/elf32.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "x86",
+        "path": "/toolchain/x86.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidasm",
+        "path": "/toolchain/cupidasm.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidasm_main",
+        "path": "/toolchain/cupidasm_main.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupiddis",
+        "path": "/toolchain/cupiddis.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupiddis_main",
+        "path": "/toolchain/cupiddis_main.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidobj",
+        "path": "/toolchain/cupidobj.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidobj_main",
+        "path": "/toolchain/cupidobj_main.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidld",
+        "path": "/toolchain/cupidld.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidld_main",
+        "path": "/toolchain/cupidld_main.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidc_pp",
+        "path": "/toolchain/cupidc_pp.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidc_type",
+        "path": "/toolchain/cupidc_type.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidc_frontend",
+        "path": "/toolchain/cupidc_frontend.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidc_ir",
+        "path": "/toolchain/cupidc_ir.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidc_emit",
+        "path": "/toolchain/cupidc_emit.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidc_main",
+        "path": "/toolchain/cupidc_main.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild",
+        "path": "/toolchain/cupidbuild.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_host",
+        "path": "/toolchain/cupidbuild_host.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_main",
+        "path": "/toolchain/cupidbuild_main.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "seed_manifest",
+        "path": "/toolchain/seed_manifest.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "seed_release",
+        "path": "/toolchain/seed_release.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "contract_parse_internal",
+        "path": "/toolchain/contract_parse_internal.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_artifacts",
+        "path": "/toolchain/cupidbuild_artifacts.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "artifact_size_policy",
+        "path": "/toolchain/artifact_size_policy.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "user_syscall_abi",
+        "path": "/toolchain/user_syscall_abi.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_user_abi",
+        "path": "/toolchain/cupidbuild_user_abi.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "iso_fixture_bundle",
+        "path": "/toolchain/iso_fixture_bundle.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_iso",
+        "path": "/toolchain/cupidbuild_iso.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_iso_capture",
+        "path": "/toolchain/cupidbuild_iso_capture.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_iso_image",
+        "path": "/toolchain/cupidbuild_iso_image.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_iso_publication",
+        "path": "/toolchain/cupidbuild_iso_publication.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "fat16_stage",
+        "path": "/toolchain/fat16_stage.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "fat16_names",
+        "path": "/toolchain/fat16_names.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "disk_image",
+        "path": "/toolchain/disk_image.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_source_path",
+        "path": "/toolchain/cupidbuild_source_path.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_source_file",
+        "path": "/toolchain/cupidbuild_source_file.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_source_stage",
+        "path": "/toolchain/cupidbuild_source_stage.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_disk_integer",
+        "path": "/toolchain/cupidbuild_disk_integer.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_disk_options",
+        "path": "/toolchain/cupidbuild_disk_options.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_disk_input_discovery",
+        "path": "/toolchain/cupidbuild_disk_input_discovery.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "path_encoding",
+        "path": "/toolchain/path_encoding.cc"
+      },
+      {
+        "gnu_extensions": false,
+        "name": "cupidbuild_sdk_manifest",
+        "path": "/toolchain/tests/toolchain_manifest_contract.cc"
+      }
+    ],
+    "startup": "/toolchain/hosted/i386-linux/start.asm",
+    "workers": 2
+  },
+  "build_plan_sha256": "f2b49c96aaa306f7e77701d504f0ae39fb67e830d99d0b4cfbd4678295f6e1be",
+  "provenance": {
+    "artifact_generation": "paired-stage-four-six-tool",
+    "fixed_point_command": "make bootstrap-from-seed",
+    "fixed_point_result": "pass",
+    "parent_seed_manifest_sha256": "60d7070d2c6d1c39d90f06bf9849f4effc3143dfccb16e3f4b4719e78c39af02",
+    "parent_seed_source_revision": "1a84cc03b6181a49568d5d35a11ec10374ef7464",
+    "producer_lineage": {
+      "assembly": "stage-three CupidASM from the checked-seed bootstrap",
+      "c": "stage-three CupidC from the checked-seed bootstrap",
+      "link": "stage-three CupidLD from the checked-seed bootstrap"
+    },
+    "seed_generation": "stage-four",
+    "source_input_count": 144,
+    "source_revision": "22ff38cdd1be86149c8d97d4e329513395a0a51f",
+    "source_snapshot_sha256": "083b62d1a44a311481ff115d0d766e63aa9018e75b8f05d71f9f8d6d26335350"
+  },
+  "schema": "cupid.bootstrap-seed.v2",
+  "target": {
+    "abi": "linux-int80",
+    "architecture": "i386",
+    "byte_order": "little",
+    "elf_class": 32,
+    "entry": 134512640,
+    "linkage": "static",
+    "operating_system": "linux"
+  }
+}
