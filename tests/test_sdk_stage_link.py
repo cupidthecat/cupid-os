@@ -166,9 +166,9 @@ class SdkAuthorRequestTests(unittest.TestCase):
                 stages.append({name: source})
             self.lanes.append(tuple(stages))
 
-    def stage_request(self):
+    def stage_request(self, checkout=None):
         _stage_sdk_author_request(self.root, self.worker, self.prefix, self.observations,
-                                  self.bootstrap_snapshot, self.seed_path, self.lanes)
+                                  self.bootstrap_snapshot, self.seed_path, self.lanes, checkout=checkout)
 
     def expected_request(self):
         expected = bytearray(self.prefix)
@@ -188,6 +188,30 @@ class SdkAuthorRequestTests(unittest.TestCase):
         self.stage_request()
         self.assertEqual(self.output.read_bytes(), self.expected_request())
         self.assertFalse(any(path.name.startswith(".cupidbuild-") for path in self.root.iterdir()))
+
+    def test_captures_checkout_sources_without_private_source_copies(self):
+        expected = self.expected_request()
+        with tempfile.TemporaryDirectory(prefix="cupid SDK checkout ") as temporary:
+            checkout = Path(temporary).resolve()
+            for names in self.observations[1:]:
+                for name in names:
+                    original = self.root / "source" / name
+                    if original.is_file():
+                        target = checkout / name
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        original.replace(target)
+            self.stage_request(checkout)
+            self.assertEqual(self.output.read_bytes(), expected)
+
+            (checkout / "types.h").unlink()
+            plan = self.root / "sdk-author.plan"
+            digest = hashlib.sha256(plan.read_bytes()).hexdigest()
+            result = ToolRunner(self.root).run(
+                self.worker, ("stage-author-request", self.root, digest, checkout), 120,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("cannot observe types.h", result.stderr)
+            self.assertEqual(self.output.read_bytes(), expected)
 
     def test_legacy_plan_replays_the_precomputed_seed_tail(self):
         self.stage_request()
@@ -665,6 +689,25 @@ class SdkBundleWorkerTests(unittest.TestCase):
         self.assert_bundle_preserved()
         self.assertCountEqual(self.root.iterdir(), (self.source, self.request, self.bundle, expected))
 
+    def test_captures_checkout_sources_and_rejects_changes_before_publication(self):
+        with tempfile.TemporaryDirectory(prefix="cupid SDK checkout ") as temporary:
+            checkout = Path(temporary).resolve()
+            for path in self.source.iterdir():
+                path.replace(checkout / path.name)
+            self.source.rmdir()
+            digest = hashlib.sha256(self.request.read_bytes()).hexdigest()
+            command = ("bundle", self.root, digest, checkout)
+            result = ToolRunner(self.root).run(self.worker, command, 120)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, self.digest + "\n", ""))
+            self.assert_bundle_preserved()
+
+            source = checkout / "data.h"
+            source.write_bytes(b"X" + source.read_bytes()[1:])
+            result = ToolRunner(self.root).run(self.worker, command, 120)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("cannot capture expected input data.h", result.stderr)
+            self.assert_bundle_preserved()
+
     def test_same_size_content_drift_and_missing_source_keep_the_previous_bundle(self):
         original = self.payload.read_bytes()
         self.payload.write_bytes(b"X" + original[1:])
@@ -887,6 +930,32 @@ class SdkStageBuildTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
         self.assertEqual((pe_path.read_bytes(), pe_path.stat().st_mtime_ns), expected)
 
+    def test_author_preparation_captures_windows_startup_from_checkout(self):
+        _, output, bundle, digest = self.prepare_author(windows=True)
+        logical = Path("toolchain/hosted/i386-windows/tool_start.asm")
+        startup = self.root / "source" / logical
+        with tempfile.TemporaryDirectory(prefix="cupid SDK checkout ") as temporary:
+            checkout = Path(temporary).resolve()
+            external = checkout / logical
+            external.parent.mkdir(parents=True)
+            startup.replace(external)
+            original = external.read_bytes()
+            startup_digest = hashlib.sha256(original).hexdigest()
+            target = ("pe32", startup_digest, "2", checkout)
+            result = self.run_author_preparation(bundle, digest, *target)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+            pe_image = output / "toolchain-manifest-author.exe"
+            _validate_static_i386_pe32(pe_image, int(EXPECTED_WINDOWS_TARGET["entry"]), WINDOWS_TOOL_IMPORTS)
+            previous = (pe_image.read_bytes(), pe_image.stat().st_mtime_ns)
+            if os.name == "nt":
+                self.assertEqual(self.runner.run(pe_image, (), 60).returncode, 42)
+
+            external.write_bytes(original + b"\n; changed after capture\n")
+            result = self.run_author_preparation(bundle, digest, *target)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("frozen Windows startup digest changed", result.stderr)
+            self.assertEqual((pe_image.read_bytes(), pe_image.stat().st_mtime_ns), previous)
+
     def test_author_preparation_rejects_a_changed_bundle_and_missing_stage_parser(self):
         stage, output, bundle, digest = self.prepare_author()
         result = self.run_author_preparation(bundle, "0" * 64, "elf32")
@@ -1021,12 +1090,11 @@ class SdkStageBuildTests(unittest.TestCase):
         (self.root / "publication").mkdir()
         return contracts
 
-    def run_cohort(self, request_digest, workers="2"):
-        return self.runner.run(
-            self.worker, ("build-cohort", self.root, request_digest, workers), 360,
-        )
+    def run_cohort(self, request_digest, workers="2", *, checkout=None):
+        arguments = ("build-cohort", self.root, request_digest, workers)
+        return self.runner.run(self.worker, (*arguments, *((checkout,) if checkout else ())), 360)
 
-    def write_cohort_request(self, *, working_runtime=False):
+    def write_cohort_request(self, *, working_runtime=False, checkout=None):
         runtime = '''
             typedef struct fixture_file FILE;
             extern FILE *fopen(const char *, const char *);
@@ -1040,7 +1108,7 @@ class SdkStageBuildTests(unittest.TestCase):
             }
         '''
         snapshot = self.write_contract_sources(
-            self.root / "source", runtime_source=runtime if working_runtime else None,
+            checkout or (self.root / "source"), runtime_source=runtime if working_runtime else None,
         )
         return _write_sdk_source_bundle_request(self.root, snapshot)
 
@@ -1071,6 +1139,29 @@ class SdkStageBuildTests(unittest.TestCase):
         self.assertEqual({file.name for file in publication.iterdir()}, staged.keys())
         for name, source in staged.items():
             self.assertEqual((publication / name).read_bytes(), source.read_bytes(), name)
+
+    def test_build_cohort_uses_checkout_and_rejects_drift_before_compiling(self):
+        stage_three, stage_four = self.prepare_cohort()
+        with tempfile.TemporaryDirectory(prefix="cupid SDK checkout ") as temporary:
+            checkout = Path(temporary).resolve()
+            digest = self.write_cohort_request(working_runtime=True, checkout=checkout)
+            source = checkout / "kernel/lang/as_elf.cc"
+            original = source.read_bytes()
+            source.write_bytes(b"changed after capture")
+            result = self.run_cohort(digest, checkout=checkout)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("cannot capture expected input kernel/lang/as_elf.cc", result.stderr)
+            for output in (stage_three, stage_four, self.root / "publication"):
+                self.assertEqual(list(output.iterdir()), [])
+
+            source.write_bytes(original)
+            result = self.run_cohort(digest, checkout=checkout)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertEqual(
+                (stage_three / "core-contract.elf").read_bytes(),
+                (stage_four / "core-contract.elf").read_bytes(),
+            )
+            self.assertFalse((self.root / "source/kernel").exists())
 
     def test_build_cohort_checks_sources_before_starting_a_generation(self):
         stage_three, stage_four = self.prepare_cohort()

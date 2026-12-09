@@ -1004,8 +1004,8 @@ The audited Make graph has 457 transforms. CupidBuild participates in all
 of them, including installation and verification of the hosted SDK. The
 checked CupidBuild schedules stage two on both hosts. Each later generation
 runs its predecessor's CupidBuild. The i386 SDK cohort captures its source
-bundle, builds both contract generations, checks the stage-four runtime
-and stages the artifacts in one CupidBuild invocation. CupidBuild runs the
+bundle from the checkout, builds both contract generations, checks the
+stage-four runtime and stages the artifacts in one CupidBuild invocation. CupidBuild runs the
 author and stages the manifest on both hosts. The Windows runner is built from the
 same frozen bundle with the checked PE import profile.
 Python checks source and seed inputs and compares the fixed-point evidence.

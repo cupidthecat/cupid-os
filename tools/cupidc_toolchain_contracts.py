@@ -129,6 +129,15 @@ CONTRACT_CONTROL_INPUTS = (
 )
 
 SDK_STAGE_LINK_SOURCE = "toolchain/hosted/sdk_stage_link.cc"
+SDK_STAGE_LINK_INPUTS = (
+    SDK_STAGE_LINK_SOURCE,
+    "toolchain/contract_parse_internal.h",
+    "toolchain/cupidbuild.h",
+    "toolchain/cupidbuild_host.h",
+    *(f"toolchain/hosted/i386-linux/include/{header}" for header in (
+        "cupid_host_abi.h", "stddef.h", "stdint.h", "stdio.h", "stdlib.h", "string.h",
+    )),
+)
 CONTRACT_BUNDLE_MAX_INPUTS = 512
 CONTRACT_BUNDLE_MAX_BYTES = 64 * 1024 * 1024
 MANIFEST_AUTHOR_SOURCE = "toolchain/tests/toolchain_manifest_contract.cc"
@@ -805,9 +814,12 @@ def _compile_source(
     *,
     definitions: Sequence[str] = (),
     gnu_extensions: bool | None = None,
+    source_bundle: Path | None = None,
 ) -> None:
     logical_output = "/" + output.relative_to(source_root).as_posix()
     arguments: list[str | Path] = ["--root", source_root]
+    if source_bundle is not None:
+        arguments.extend(("--source-bundle", source_bundle))
     for definition in definitions:
         arguments.extend(("-D", definition))
     use_gnu_extensions = (
@@ -836,14 +848,23 @@ def _compile_source(
     _validate_i386_relocatable(output)
 
 
-def _build_sdk_stage_link_worker(source_root: Path, stage: Path, output: Path) -> Path:
-    output.mkdir()
+def _build_sdk_stage_link_worker(
+    source_root: Path, stage: Path, output: Path, checkout: Path,
+    snapshot: dict[str, dict[str, object]],
+) -> Path:
+    output.mkdir(parents=True)
+    try:
+        inputs = {name: snapshot[name] for name in SDK_STAGE_LINK_INPUTS}
+    except KeyError as error:
+        raise ContractError(f"SDK worker input is missing: {error.args[0]}") from error
+    bundle, _ = _write_contract_bundle(checkout, output / "worker.cupsrc", inputs)
     runner = ToolRunner(source_root)
     object_path = output / "sdk_stage_link.o"
     _compile_source(
         runner, stage / "cupidc.elf", source_root, SDK_STAGE_LINK_SOURCE, object_path,
         "CupidC for the SDK stage worker", ORDINARY_COMPILE_TIMEOUT,
         definitions=("CUPID_SDK_STAGE_I386=1",),
+        source_bundle=bundle,
     )
     executable = output / "sdk-stage-link.elf"
     objects = tuple(
@@ -914,6 +935,8 @@ def _build_native_contract_cohort(
     worker: Path,
     request_digest: str,
     workers: int,
+    *,
+    checkout: Path | None = None,
 ) -> tuple[ContractStage, ContractStage, str, tuple[Path, str]]:
     workspace = source_root.parent
     outputs = tuple(source_root / f"contract-{stage}" for stage in CONVERGED_GENERATIONS)
@@ -930,7 +953,7 @@ def _build_native_contract_cohort(
     _announce("CupidBuild started SDK source capture, both contract generations, the runtime check and staging")
     report = _run_clean(
         ToolRunner(source_root), worker,
-        ("build-cohort", workspace, request_digest, str(workers)),
+        ("build-cohort", workspace, request_digest, str(workers), *((checkout,) if checkout else ())),
         "hosted SDK source capture, contract generations and staging through CupidBuild",
         2 * stage_timeout + 120 + 2 * 360,
         capture_stdout=True,
@@ -1142,6 +1165,7 @@ def _build_manifest_author(
     source_bundle: tuple[Path, str] | None = None,
     startup_digest: str | None = None,
     workers: int = 2,
+    checkout: Path | None = None,
 ) -> Path:
     output.mkdir()
     runner = ToolRunner(source_root)
@@ -1158,7 +1182,7 @@ def _build_manifest_author(
         if windows:
             if not isinstance(startup_digest, str) or not _valid_sha256(startup_digest):
                 raise ContractError("CupidBuild requires the captured Windows author startup digest")
-            target = ("pe32", startup_digest, str(workers))
+            target = ("pe32", startup_digest, str(workers), *((checkout,) if checkout else ()))
             timeout += 120
             if workers == 1:
                 timeout += ORDINARY_COMPILE_TIMEOUT
@@ -1294,6 +1318,8 @@ def _build_windows_sdk_author_runner(
     source_bundle: tuple[Path, str],
     inputs: dict[str, object],
     workers: int,
+    *,
+    checkout: Path | None = None,
 ) -> Path:
     startup_digests = []
     for logical in WINDOWS_SDK_AUTHOR_RUNNER_STARTUP:
@@ -1307,7 +1333,7 @@ def _build_windows_sdk_author_runner(
     _run_clean(
         ToolRunner(workspace), stage_worker,
         ("prepare-author-runner", workspace, bundle.relative_to(workspace).as_posix(),
-         digest, *startup_digests, str(workers)),
+         digest, *startup_digests, str(workers), *((checkout,) if checkout else ())),
         "CupidBuild for the Windows SDK author runner", waves * ORDINARY_COMPILE_TIMEOUT + 660,
     )
     runner = workspace / "source" / "manifest-author-build" / "sdk-author-runner.exe"
@@ -1703,6 +1729,8 @@ def _stage_sdk_author_request(
     bootstrap_snapshot_sha256: str,
     seed_path: str,
     lanes: Sequence[tuple[dict[str, Path], dict[str, Path]]],
+    *,
+    checkout: Path | None = None,
 ) -> None:
     payload = bytearray(b"CUPARQ3\n")
     _append_author_bytes(payload, prefix)
@@ -1732,7 +1760,8 @@ def _stage_sdk_author_request(
         plan.write(payload)
     _run_clean(
         ToolRunner(workspace), worker,
-        ("stage-author-request", workspace, hashlib.sha256(payload).hexdigest()),
+        ("stage-author-request", workspace, hashlib.sha256(payload).hexdigest(),
+         *((checkout,) if checkout else ())),
         "CupidBuild for the SDK author request", 360,
     )
 
@@ -1753,6 +1782,7 @@ def _checked_manifest_author_bytes(
     *, stage_worker: Path | None = None,
     source_bundle: tuple[Path, str] | None = None,
     workers: int = 2,
+    checkout: Path | None = None,
 ) -> bytes:
     try:
         seed = freeze_seed_inputs(
@@ -1779,7 +1809,7 @@ def _checked_manifest_author_bytes(
     ):
         raise ContractError("manifest author evidence differs")
 
-    _require_inputs_unchanged(source_root, inputs)
+    _require_inputs_unchanged(checkout or source_root, inputs)
 
     bootstrap_files = source_inputs["files"]
     include_sdk_verifier = bootstrap.get("build_plan_sha256") == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
@@ -1808,6 +1838,7 @@ def _checked_manifest_author_bytes(
             captured_manifest.write(seed.manifest_bytes)
         _stage_sdk_author_request(
             workspace, stage_worker, prefix, observations, source_inputs.get("sha256"), manifest_relative, lanes,
+            checkout=checkout,
         )
     else:
         seed_observations = tuple(
@@ -1851,6 +1882,7 @@ def _checked_manifest_author_bytes(
         source_bundle=source_bundle,
         startup_digest=startup_digest,
         workers=workers,
+        checkout=checkout,
     )
     try:
         require_live_seed_inputs(seed)
@@ -1860,20 +1892,20 @@ def _checked_manifest_author_bytes(
                 if source_bundle is None:
                     raise ContractError("CupidBuild requires the frozen source bundle for the Windows author runner")
                 author_runner = _build_windows_sdk_author_runner(
-                    workspace, stage_worker, source_bundle, inputs, workers,
+                    workspace, stage_worker, source_bundle, inputs, workers, checkout=checkout,
                 )
             _run_clean(
                 ToolRunner(workspace), author_runner, ("run-author", workspace),
                 "CupidBuild for the SDK manifest author invocation", 420,
             )
             require_live_seed_inputs(seed)
-            _require_inputs_unchanged(source_root, inputs)
+            _require_inputs_unchanged(checkout or source_root, inputs)
             return (workspace / "publication" / "manifest.json").read_bytes()
         result = ToolRunner(source_root).run(
             executable, ("author", request_path), 360
         )
         require_live_seed_inputs(seed)
-        _require_inputs_unchanged(source_root, inputs)
+        _require_inputs_unchanged(checkout or source_root, inputs)
     except (BootstrapError, OSError, subprocess.TimeoutExpired) as error:
         raise ContractError(
             f"Toolchain manifest author could not run: {error}"
@@ -2701,26 +2733,22 @@ def build_contracts(
         private_root = workspace / "source"
         worker = None
         bundle = None
-        _freeze_contract_inputs(
-            root,
-            private_root,
-            inputs,
-            snapshot,
-            bootstrap_inputs["files"],
-        )
         if include_sdk_verifier:
+            bootstrap_files = bootstrap_inputs["files"]
+            shared_inputs = bootstrap_files.keys() & snapshot.keys()
+            if any(bootstrap_files[name] != snapshot[name] for name in shared_inputs):
+                raise ContractError("SDK and bootstrap input snapshots disagree")
+            source_snapshot = {**bootstrap_files, **snapshot}
             worker = _build_sdk_stage_link_worker(
                 private_root, bootstrap_output / CONVERGED_GENERATIONS[1],
-                private_root / "sdk-stage-link",
+                private_root / "sdk-stage-link", root, source_snapshot,
             )
-            request_digest = _write_sdk_source_bundle_request(
-                workspace,
-                {**bootstrap_inputs["files"], **snapshot},
-            )
+            request_digest = _write_sdk_source_bundle_request(workspace, source_snapshot)
             stage_three, stage_four, runtime_digest, bundle = _build_native_contract_cohort(
-                private_root, worker, request_digest, workers,
+                private_root, worker, request_digest, workers, checkout=root,
             )
         else:
+            _freeze_contract_inputs(root, private_root, inputs, snapshot, bootstrap_inputs["files"])
             stage_three = _build_contract_stage(
                 private_root, bootstrap_output / CONVERGED_GENERATIONS[0],
                 private_root / "contract-stage-three", "stage three", workers,
@@ -2793,6 +2821,7 @@ def build_contracts(
             stage_worker=worker,
             source_bundle=bundle,
             workers=workers,
+            checkout=root if include_sdk_verifier else None,
         )
         if need_oracle:
             _require_sdk_oracle_agreement(

@@ -291,11 +291,15 @@ static int sdk_bundle_measure(binary_reader_t reader, uint32_t count, uint32_t *
 
 static int sdk_bundle_capture_sources(binary_reader_t *reader, uint32_t count,
                                       cupidbuild_host_observer_t *observer,
-                                      sdk_candidate_writer_t *writer, error_context_t *error) {
+                                      const char *directory, sdk_candidate_writer_t *writer,
+                                      error_context_t *error) {
     unsigned char header[SDK_BUNDLE_HEADER_BYTES] = "CUPSRC1\n";
     unsigned char row[9u];
-    char observed_path[sizeof("source/") + SDK_BUNDLE_PATH_BYTES] = "source/";
+    char observed_path[sizeof("source/") + SDK_BUNDLE_PATH_BYTES];
+    size_t prefix = strlen(directory);
+    char *logical = observed_path + prefix;
     uint32_t index;
+    (void)memcpy(observed_path, directory, prefix);
     sdk_put_u32(header + 8u, count);
     if (!sdk_write_bytes(writer, header, sizeof(header))) {
         return 0;
@@ -306,7 +310,6 @@ static int sdk_bundle_capture_sources(binary_reader_t *reader, uint32_t count,
         byte_slice_t sha256;
         uint32_t size;
         cupidbuild_host_stream_observation_t observed;
-        char *logical = observed_path + sizeof("source/") - 1u;
         if (!sdk_bundle_read_row(error, reader, &path, &size, &sha256)) {
             return 0;
         }
@@ -332,12 +335,13 @@ static int sdk_bundle_capture_sources(binary_reader_t *reader, uint32_t count,
 static const char sdk_source_bundle[] = "sdk-contracts.cupsrc";
 
 static int sdk_make_source_bundle(const char *root, const char *request_digest,
-                                  unsigned char bundle_digest[32]) {
+                                  const char *checkout, unsigned char bundle_digest[32]) {
     char request_path[SDK_PATH_BYTES];
     char message[128] = "";
     error_context_t error = {message, sizeof(message), 0};
     cupidbuild_host_transaction_t *transaction = NULL;
     cupidbuild_host_observer_t *observer = NULL;
+    cupidbuild_host_observer_t *sources = NULL;
     cupidbuild_host_snapshot_t request;
     cupidbuild_host_snapshot_t candidate;
     sdk_candidate_writer_t writer;
@@ -377,14 +381,17 @@ static int sdk_make_source_bundle(const char *root, const char *request_digest,
     }
     if (!sdk_bundle_measure(reader, count, &extent, &error) ||
         !cupidbuild_host_candidate_store_open(transaction, extent) ||
-        !cupidbuild_host_observer_open(root, &observer)) {
+        !cupidbuild_host_observer_open(root, &observer) ||
+        (checkout != NULL && !cupidbuild_host_observer_open(checkout, &sources))) {
         goto done;
     }
     writer.transaction = transaction;
     writer.offset = 0u;
-    ok = sdk_bundle_capture_sources(&reader, count, observer, &writer, &error) &&
+    ok = sdk_bundle_capture_sources(&reader, count, sources ? sources : observer,
+                                     sources ? "" : "source/", &writer, &error) &&
          writer.offset == extent &&
          cupidbuild_host_transaction_borrow_observer(transaction, observer) &&
+         (!sources || cupidbuild_host_transaction_borrow_external_source_observer(transaction, sources)) &&
          cupidbuild_host_candidate_store_finish(transaction, &candidate) &&
          cupidbuild_host_require_candidate(transaction, &candidate) &&
          cupidbuild_host_publish_if_changed(transaction, &changed);
@@ -396,7 +403,7 @@ done:
     free(bytes);
     transaction_closed = cupidbuild_host_transaction_close(transaction);
     observer_closed = cupidbuild_host_observer_close(observer);
-    if (!transaction_closed || !observer_closed) {
+    if (!cupidbuild_host_observer_close(sources) || !transaction_closed || !observer_closed) {
         fprintf(stderr, "SDK source bundle: cleanup failed\n");
         return 0;
     }
@@ -482,9 +489,8 @@ static char *sdk_author_add_observation(sdk_author_plan_t *plan, const char *dir
 
 static int sdk_author_capture_observations(binary_reader_t *reader, sdk_author_plan_t *plan,
                                            size_t lane, cupidbuild_host_observer_t *observer,
-                                           error_context_t *error) {
+                                           const char *directory, error_context_t *error) {
     sdk_author_observations_t *records = &plan->observations[lane];
-    const char *directory = lane == 0u ? "publication/" : "source/";
     const char *logical_paths[SDK_AUTHOR_OBSERVATIONS];
     cupidbuild_host_file_observation_t metadata[SDK_AUTHOR_OBSERVATIONS];
     uint32_t count;
@@ -703,15 +709,32 @@ static int sdk_author_capture_lane(binary_reader_t *reader, sdk_author_plan_t *p
 
 static int sdk_author_stream_request(sdk_author_plan_t *plan, byte_slice_t prefix, byte_slice_t tail,
                                       cupidbuild_host_observer_t *observer,
+                                      cupidbuild_host_observer_t *sources,
                                       sdk_candidate_writer_t *writer, error_context_t *error) {
     const sdk_author_seed_t *seed = &plan->seed;
     size_t index;
     /* Hash observations and stream pairs under one retained capture. Fill the
      * reserved prefix once the observation digests are available. */
     writer->offset = plan->pair_offset;
-    if (!cupidbuild_host_candidate_store_open(writer->transaction, plan->extent) ||
-        !cupidbuild_host_observer_files_stream_retained(observer, plan->reads,
-            plan->observation_count + plan->count, plan->observed) || writer->offset != plan->extent) {
+    if (!cupidbuild_host_candidate_store_open(writer->transaction, plan->extent)) {
+        return 0;
+    }
+    if (sources) {
+        size_t first = plan->observations[1].first;
+        size_t count = plan->observations[1].count + plan->observations[2].count;
+        size_t tail_start = first + count;
+        if (!cupidbuild_host_observer_files_stream_retained(
+                sources, plan->reads + first, count, plan->observed + first) ||
+            !cupidbuild_host_observer_files_stream_retained(observer, plan->reads, first, plan->observed) ||
+            !cupidbuild_host_observer_files_stream_retained(observer, plan->reads + tail_start,
+                plan->observation_count + plan->count - tail_start, plan->observed + tail_start)) {
+            return 0;
+        }
+    } else if (!cupidbuild_host_observer_files_stream_retained(observer, plan->reads,
+                   plan->observation_count + plan->count, plan->observed)) {
+        return 0;
+    }
+    if (writer->offset != plan->extent) {
         return 0;
     }
     for (index = 0u; index < plan->count; index++) {
@@ -748,7 +771,7 @@ static int sdk_author_stream_request(sdk_author_plan_t *plan, byte_slice_t prefi
     return writer->offset == plan->pair_offset;
 }
 
-static int sdk_make_author_request(const char *root, const char *digest) {
+static int sdk_make_author_request(const char *root, const char *digest, const char *checkout) {
     static const char *const directories[] = {
         "source/contract-stage-", "source/contract-stage-", "bootstrap/stage-", "bootstrap/stage-"
     };
@@ -758,6 +781,7 @@ static int sdk_make_author_request(const char *root, const char *digest) {
     error_context_t error = {message, sizeof(message), 0};
     cupidbuild_host_transaction_t *transaction = NULL;
     cupidbuild_host_observer_t *observer = NULL;
+    cupidbuild_host_observer_t *sources = NULL;
     cupidbuild_host_snapshot_t input;
     cupidbuild_host_snapshot_t candidate;
     sdk_author_plan_t *plan = NULL;
@@ -796,14 +820,18 @@ static int sdk_make_author_request(const char *root, const char *digest) {
         goto done;
     }
     plan = (sdk_author_plan_t *)calloc(1u, sizeof(*plan));
-    if (plan == NULL || !cupidbuild_host_observer_open(root, &observer)) {
+    if (plan == NULL || !cupidbuild_host_observer_open(root, &observer) ||
+        (checkout != NULL && !cupidbuild_host_observer_open(checkout, &sources))) {
         (void)cupid_contract_set_error(&error, "cannot retain author inputs");
         goto done;
     }
     writer = (sdk_candidate_writer_t){transaction, 0u};
     plan->extent = prefix.size;
     for (lane = 0u; lane < SDK_AUTHOR_OBSERVATION_LANES; lane++) {
-        if (!sdk_author_capture_observations(&reader, plan, lane, observer, &error)) {
+        int from_checkout = sources && lane != 0u;
+        const char *directory = from_checkout ? "" : lane == 0u ? "publication/" : "source/";
+        if (!sdk_author_capture_observations(&reader, plan, lane,
+                                             from_checkout ? sources : observer, directory, &error)) {
             goto done;
         }
     }
@@ -827,8 +855,9 @@ static int sdk_make_author_request(const char *root, const char *digest) {
         (void)cupid_contract_set_error(&error, "author plan has trailing input");
         goto done;
     }
-    ok = sdk_author_stream_request(plan, prefix, tail, observer, &writer, &error) &&
+    ok = sdk_author_stream_request(plan, prefix, tail, observer, sources, &writer, &error) &&
          cupidbuild_host_transaction_borrow_observer(transaction, observer) &&
+         (!sources || cupidbuild_host_transaction_borrow_external_source_observer(transaction, sources)) &&
          cupidbuild_host_candidate_store_finish(transaction, &candidate) &&
          cupidbuild_host_require_candidate(transaction, &candidate) &&
          cupidbuild_host_publish_if_changed(transaction, &changed);
@@ -850,6 +879,9 @@ done:
         ok = 0;
     }
     if (!cupidbuild_host_observer_close(observer)) {
+        ok = 0;
+    }
+    if (!cupidbuild_host_observer_close(sources)) {
         ok = 0;
     }
     return ok;
@@ -1337,10 +1369,12 @@ static const sdk_contract_compile_t sdk_author_compile = {
 };
 
 static int sdk_assemble_author_start(const char *root, const char *source, const char *object,
-                                     const char *digest) {
+                                     const char *digest, const char *checkout) {
     char startup[SDK_PATH_BYTES];
     char output[SDK_PATH_BYTES];
     cupidbuild_host_transaction_t *transaction = NULL;
+    cupidbuild_host_observer_t *observer = NULL;
+    cupidbuild_host_observer_t *sources = NULL;
     cupidbuild_host_snapshot_t input;
     cupidbuild_host_snapshot_t candidate;
     const char *assembler;
@@ -1349,14 +1383,28 @@ static int sdk_assemble_author_start(const char *root, const char *source, const
     unsigned char *bytes = NULL;
     int changed;
     int ok = 0;
-    if (!sdk_path(startup, sizeof(startup), root, source) ||
-        !sdk_path(output, sizeof(output), sdk_author_output, object) ||
+    if (!sdk_path(output, sizeof(output), sdk_author_output, object) ||
         !cupidbuild_host_publication_transaction_open_bounded(root, output, SDK_IMAGE_BYTES,
                                                               &transaction) ||
         !sdk_freeze_stage_input(transaction, root, sdk_author_stage, "cupidasm.elf",
-                                SDK_STAGE_ASSEMBLER, &assembler) ||
-        !cupidbuild_host_freeze_input_bounded(transaction, startup, "tool_start.asm", 65536u,
-                                              &frozen, &input)) {
+                                SDK_STAGE_ASSEMBLER, &assembler)) {
+        goto done;
+    }
+    if (checkout) {
+        const char *logical = source + sizeof("source/") - 1u;
+        uint64_t size;
+        if (!cupidbuild_host_observer_open(root, &observer) ||
+            !cupidbuild_host_observer_open(checkout, &sources) ||
+            !cupidbuild_host_observer_file(sources, logical, 0u, NULL, &size) ||
+            !cupidbuild_host_transaction_borrow_observer(transaction, observer) ||
+            !cupidbuild_host_transaction_borrow_external_source_observer(transaction, sources) ||
+            !cupidbuild_host_freeze_external_input(transaction, sources, logical,
+                                                 "tool_start.asm", 65536u, &frozen, &input)) {
+            goto done;
+        }
+    } else if (!sdk_path(startup, sizeof(startup), root, source) ||
+               !cupidbuild_host_freeze_input_bounded(transaction, startup, "tool_start.asm", 65536u,
+                                                     &frozen, &input)) {
         goto done;
     }
     if (!sdk_snapshot_matches_digest(&input, digest)) {
@@ -1375,7 +1423,13 @@ done:
     if (!ok) {
         fprintf(stderr, "SDK manifest author startup: %s\n", cupidbuild_host_error(transaction));
     }
-    return cupidbuild_host_transaction_close(transaction) && ok;
+    if (!cupidbuild_host_transaction_close(transaction)) {
+        ok = 0;
+    }
+    if (!cupidbuild_host_observer_close(sources)) {
+        ok = 0;
+    }
+    return cupidbuild_host_observer_close(observer) && ok;
 }
 
 typedef struct {
@@ -1443,6 +1497,7 @@ typedef struct {
     const char *bundle;
     const char *digest;
     const char *startup_digest;
+    const char *checkout;
 } sdk_pe_author_request_t;
 
 static int sdk_run_pe_author_input(const void *context, size_t index) {
@@ -1453,14 +1508,14 @@ static int sdk_run_pe_author_input(const void *context, size_t index) {
     const sdk_pe_author_request_t *request = (const sdk_pe_author_request_t *)context;
     if (index == 2u) {
         return sdk_assemble_author_start(request->root, "source/toolchain/hosted/i386-windows/tool_start.asm",
-                                         "manifest-author-start.o", request->startup_digest);
+                                         "manifest-author-start.o", request->startup_digest, request->checkout);
     }
     return sdk_compile_contract(request->root, sdk_author_stage, sdk_author_output, request->bundle,
                                 request->digest, index == 0u ? &sdk_author_compile : &runtime);
 }
 
 static int sdk_prepare_manifest_author(const char *root, const char *bundle, const char *digest,
-                                       const char *startup_digest, unsigned int workers) {
+                                       const char *startup_digest, unsigned int workers, const char *checkout) {
     static const sdk_contract_link_t link = {
         "manifest-author", "toolchain-manifest-author.elf",
         {"contract_parse_internal.o", "ctool_host.o", "ctool.o"},
@@ -1481,7 +1536,7 @@ static int sdk_prepare_manifest_author(const char *root, const char *bundle, con
             {sdk_author_stage, "contract_parse_internal.o"},
             {sdk_author_output, "manifest-author-runtime-contract.o"},
         };
-        const sdk_pe_author_request_t request = {root, bundle, digest, startup_digest};
+        const sdk_pe_author_request_t request = {root, bundle, digest, startup_digest, checkout};
         return cupidbuild_host_run_batch(sdk_run_pe_author_input, &request, 3u, workers) &&
                sdk_link_author_pe(root, "toolchain-manifest-author.exe", SDK_STAGE_COMPILER, 1,
                                   imports, sizeof(imports) / sizeof(imports[0]),
@@ -1521,6 +1576,7 @@ typedef struct {
     const char *bundle;
     const char *digest;
     char *const *startup_digests;
+    const char *checkout;
 } sdk_author_runner_request_t;
 
 static int sdk_run_author_runner_input(const void *context, size_t index) {
@@ -1532,7 +1588,8 @@ static int sdk_run_author_runner_input(const void *context, size_t index) {
     }
     index -= compiles;
     return sdk_assemble_author_start(request->root, sdk_author_runner_starts[index].source,
-                                     sdk_author_runner_starts[index].object, request->startup_digests[index]);
+                                     sdk_author_runner_starts[index].object, request->startup_digests[index],
+                                     request->checkout);
 }
 
 static int sdk_prepare_author_runner(const sdk_author_runner_request_t *request, unsigned int workers) {
@@ -1675,7 +1732,8 @@ static int sdk_build_stage(const sdk_stage_request_t *request, unsigned int work
     return sdk_stage_parallel(request, tasks, index, workers);
 }
 
-static int sdk_build_cohort(const char *root, const char *request_digest, unsigned int workers) {
+static int sdk_build_cohort(const char *root, const char *request_digest,
+                            unsigned int workers, const char *checkout) {
     char digest[65];
     const sdk_stage_request_t stages[] = {
         {root, "bootstrap/stage-three", "source/contract-stage-three", sdk_source_bundle, digest},
@@ -1684,7 +1742,7 @@ static int sdk_build_cohort(const char *root, const char *request_digest, unsign
     unsigned char bundle_digest[32];
     unsigned char runtime_digest[32];
     size_t index;
-    if (!sdk_make_source_bundle(root, request_digest, bundle_digest)) {
+    if (!sdk_make_source_bundle(root, request_digest, checkout, bundle_digest)) {
         return 0;
     }
     sdk_encode_digest(bundle_digest, digest);
@@ -1714,17 +1772,17 @@ int main(int argc, char **argv) {
     }
     if (argc >= 2 && strcmp(argv[1], "prepare-author") == 0) {
         int link_elf = argc == 6 && strcmp(argv[5], "elf32") == 0;
-        int link_pe = argc == 8 && strcmp(argv[5], "pe32") == 0;
+        int link_pe = (argc == 8 || argc == 9) && strcmp(argv[5], "pe32") == 0;
         unsigned int workers = link_pe ? sdk_worker_count(argv[7]) : 1u;
         if ((!link_elf && !link_pe) || !sdk_relative_path_valid(argv[3]) || workers == 0u) {
             fprintf(stderr, "SDK manifest author: invalid bundle path, target or worker count\n");
             return 2;
         }
         return sdk_prepare_manifest_author(argv[2], argv[3], argv[4], link_pe ? argv[6] : NULL,
-                                            workers) ? 0 : 1;
+                                            workers, link_pe ? argv[8] : NULL) ? 0 : 1;
     }
-    if (argc == 11 && strcmp(argv[1], "prepare-author-runner") == 0) {
-        const sdk_author_runner_request_t request = {argv[2], argv[3], argv[4], argv + 5};
+    if ((argc == 11 || argc == 12) && strcmp(argv[1], "prepare-author-runner") == 0) {
+        const sdk_author_runner_request_t request = {argv[2], argv[3], argv[4], argv + 5, argv[11]};
         unsigned int workers = sdk_worker_count(argv[10]);
         if (!sdk_relative_path_valid(request.bundle) || workers == 0u) {
             fprintf(stderr, "SDK author runner: invalid bundle path or worker count\n");
@@ -1732,13 +1790,13 @@ int main(int argc, char **argv) {
         }
         return sdk_prepare_author_runner(&request, workers) ? 0 : 1;
     }
-    if (argc == 5 && strcmp(argv[1], "build-cohort") == 0) {
+    if ((argc == 5 || argc == 6) && strcmp(argv[1], "build-cohort") == 0) {
         unsigned int workers = sdk_worker_count(argv[4]);
         if (workers == 0u) {
             fprintf(stderr, "SDK cohort: invalid worker count\n");
             return 2;
         }
-        return sdk_build_cohort(argv[2], argv[3], workers) ? 0 : 1;
+        return sdk_build_cohort(argv[2], argv[3], workers, argv[5]) ? 0 : 1;
     }
     if (argc == 8 && strcmp(argv[1], "build") == 0) {
         sdk_stage_request_t request = {argv[2], argv[3], argv[4], argv[5], argv[6]};
@@ -1751,12 +1809,12 @@ int main(int argc, char **argv) {
         return sdk_build_stage(&request, workers) ? 0 : 1;
     }
 #endif
-    if (argc == 4 && strcmp(argv[1], "bundle") == 0) {
+    if ((argc == 4 || argc == 5) && strcmp(argv[1], "bundle") == 0) {
         unsigned char digest[32];
-        return sdk_make_source_bundle(argv[2], argv[3], digest) && sdk_print_digest(digest) ? 0 : 1;
+        return sdk_make_source_bundle(argv[2], argv[3], argv[4], digest) && sdk_print_digest(digest) ? 0 : 1;
     }
-    if (argc == 4 && strcmp(argv[1], "stage-author-request") == 0) {
-        return sdk_make_author_request(argv[2], argv[3]) ? 0 : 1;
+    if ((argc == 4 || argc == 5) && strcmp(argv[1], "stage-author-request") == 0) {
+        return sdk_make_author_request(argv[2], argv[3], argv[4]) ? 0 : 1;
     }
     if (argc == 3 && strcmp(argv[1], "stage-publication") == 0) {
         return sdk_stage_publication(argv[2]) ? 0 : 1;
@@ -1787,18 +1845,18 @@ int main(int argc, char **argv) {
     }
     if (argc != 5) {
 #if defined(CUPID_SDK_STAGE_I386)
-        fprintf(stderr, "usage: sdk-stage-link build-cohort ROOT REQUEST-SHA256 WORKERS\n"
+        fprintf(stderr, "usage: sdk-stage-link build-cohort ROOT REQUEST-SHA256 WORKERS [CHECKOUT]\n"
                         "       sdk-stage-link build ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 WORKERS\n"
                         "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 elf32\n"
-                        "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 pe32 STARTUP-SHA256 WORKERS\n"
+                        "       sdk-stage-link prepare-author ROOT BUNDLE SHA256 pe32 STARTUP-SHA256 WORKERS [CHECKOUT]\n"
                         "       sdk-stage-link prepare-author-runner ROOT BUNDLE SHA256 "
                         "TOOL-START-SHA256 PUBLICATION-START-SHA256 BUILD-START-SHA256 "
-                        "FINAL-PATH-SHA256 OBSERVER-THREAD-SHA256 WORKERS\n");
+                        "FINAL-PATH-SHA256 OBSERVER-THREAD-SHA256 WORKERS [CHECKOUT]\n");
 #endif
         fprintf(stderr, "usage: sdk-stage-link ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY ROLE\n"
                         "       sdk-stage-link compile ROOT STAGE-DIRECTORY CONTRACT-DIRECTORY BUNDLE SHA256 ROLE\n"
-                        "       sdk-stage-link bundle ROOT SHA256\n"
-                        "       sdk-stage-link stage-author-request ROOT SHA256\n"
+                        "       sdk-stage-link bundle ROOT SHA256 [CHECKOUT]\n"
+                        "       sdk-stage-link stage-author-request ROOT SHA256 [CHECKOUT]\n"
                         "       sdk-stage-link stage-publication ROOT\n"
                         "       sdk-stage-link run-author ROOT\n"
                         "       sdk-stage-link runtime ROOT CONTRACT-DIRECTORY SHA256\n");

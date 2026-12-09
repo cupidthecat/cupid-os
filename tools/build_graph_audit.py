@@ -13433,11 +13433,14 @@ return tuple(
             and generation_choice.body.index(source_assignment) < generation_choice.body.index(native_assignment)
             and len(native_contract_builds[0].args) == 4
             and ast.unparse(native_contract_builds[0].args[2]) == "request_digest"
+            and [ast.unparse(k.value) for k in native_contract_builds[0].keywords if k.arg == "checkout"] == ["root"]
+            and len(live_build_calls("_freeze_contract_inputs")) == 1
+            and build_parents.get(live_build_calls("_freeze_contract_inputs")[0]) in generation_choice.orelse
             and len(legacy_contract_builds) == 2
             and all(build_parents.get(call) in generation_choice.orelse for call in legacy_contract_builds)
             and len(worker_calls) == 1 and len(worker_calls[0].args) >= 3
             and ast.unparse(worker_calls[0].args[2])
-            == "('build-cohort', workspace, request_digest, str(workers))"
+            == "('build-cohort', workspace, request_digest, str(workers), *((checkout,) if checkout else ()))"
             and any(argument.arg == "capture_stdout" and isinstance(argument.value, ast.Constant)
                     and argument.value.value is True for argument in worker_calls[0].keywords)
         ):
@@ -13671,7 +13674,8 @@ return tuple(
             and len(node.value.args) >= 3
             and [ast.unparse(argument) for argument in node.value.args[:3]] == [
                 "ToolRunner(workspace)", "worker",
-                "('stage-author-request', workspace, hashlib.sha256(payload).hexdigest())",
+                "('stage-author-request', workspace, hashlib.sha256(payload).hexdigest(), "
+                "*((checkout,) if checkout else ()))",
             ]
         ]
         worker_sources = live_name_assignment_values(build_function, "worker")
@@ -13680,11 +13684,13 @@ return tuple(
             and [ast.unparse(value) for value in worker_sources] == [
                 "None",
                 "_build_sdk_stage_link_worker(private_root, bootstrap_output / CONVERGED_GENERATIONS[1], "
-                "private_root / 'sdk-stage-link')",
+                "private_root / 'sdk-stage-link', root, source_snapshot)",
             ]
             and len(author_calls) == 1
             and [ast.unparse(keyword.value) for keyword in author_calls[0].keywords
                  if keyword.arg == "stage_worker"] == ["worker"]
+            and [ast.unparse(keyword.value) for keyword in author_calls[0].keywords
+                 if keyword.arg == "checkout"] == ["root if include_sdk_verifier else None"]
             and native_author is not None
             and len(stage_request_calls) == 1
             and len(author_protocol_calls(author.body, "_stage_sdk_author_request")) == 1
@@ -13692,7 +13698,7 @@ return tuple(
                 native_author.body, "_stage_sdk_author_request"
             )] == [
                 "_stage_sdk_author_request(workspace, stage_worker, prefix, observations, "
-                "source_inputs.get('sha256'), manifest_relative, lanes)"
+                "source_inputs.get('sha256'), manifest_relative, lanes, checkout=checkout)"
             ]
             and [ast.unparse(value) for value in live_name_assignment_values(
                 author, "observations"
@@ -13730,7 +13736,7 @@ return tuple(
         ]
         if (
             [ast.unparse(value) for value in live_name_assignment_values(author, "author_runner")]
-            != ["stage_worker", "_build_windows_sdk_author_runner(workspace, stage_worker, source_bundle, inputs, workers)"]
+            != ["stage_worker", "_build_windows_sdk_author_runner(workspace, stage_worker, source_bundle, inputs, workers, checkout=checkout)"]
             or len(windows_author_paths) != 1
             or len(author_protocol_calls(windows_author_paths[0].body, "_build_windows_sdk_author_runner")) != 1
         ):

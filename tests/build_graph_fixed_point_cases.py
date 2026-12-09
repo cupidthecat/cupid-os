@@ -339,13 +339,13 @@ class FixedPointGraphCases:
             **bootstrap_mutations(native_build_loop_feature),
             "current SDK bypasses the native contract cohort": (
                 "contract_publisher",
-                "        if include_sdk_verifier:\n            worker = _build_sdk_stage_link_worker(\n",
-                "        if False:\n            worker = _build_sdk_stage_link_worker(\n",
+                "        if include_sdk_verifier:\n            bootstrap_files = bootstrap_inputs[\"files\"]\n",
+                "        if False:\n            bootstrap_files = bootstrap_inputs[\"files\"]\n",
                 r"must capture its sources and build both contract generations through one CupidBuild worker",
             ),
             "native contract cohort dispatch selects the single-stage command": (
                 "contract_publisher",
-                '("build-cohort", workspace, request_digest, str(workers))',
+                '("build-cohort", workspace, request_digest, str(workers), *((checkout,) if checkout else ()))',
                 '("build", workspace, request_digest, str(workers))',
                 r"must capture its sources and build both contract generations through one CupidBuild worker",
             ),
@@ -376,8 +376,8 @@ class FixedPointGraphCases:
             ),
             "current SDK dispatches a different author request operation": (
                 "contract_publisher",
-                '("stage-author-request", workspace, hashlib.sha256(payload).hexdigest())',
-                '("bundle", workspace, hashlib.sha256(payload).hexdigest())',
+                '("stage-author-request", workspace, hashlib.sha256(payload).hexdigest(),',
+                '("bundle", workspace, hashlib.sha256(payload).hexdigest(),',
                 r"must capture stage pairs and file observations through CupidBuild",
             ),
             "current SDK omits a file observation list": (

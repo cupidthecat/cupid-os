@@ -145,7 +145,8 @@ class CupidCToolchainContractPlanTests(
 
             stage = (objects, executables)
 
-            def build_cohort(private_root, _worker, _request, _workers):
+            def build_cohort(private_root, _worker, _request, _workers, *, checkout):
+                self.assertEqual(checkout, root)
                 publication = private_root.parent / "publication"
                 publication.mkdir()
                 for image in fixture.glob("*.elf"):
@@ -162,7 +163,7 @@ class CupidCToolchainContractPlanTests(
                 mock.patch.object(sdk, "_contract_input_paths", return_value=(source,)),
                 mock.patch.object(sdk, "_capture_behavior_request", return_value=request),
                 mock.patch.object(sdk, "_bootstrap_for_manifest_author", side_effect=bootstrap),
-                mock.patch.object(sdk, "_freeze_contract_inputs"),
+                mock.patch.object(sdk, "_freeze_contract_inputs") as freeze_sources,
                 mock.patch.object(sdk, "_build_sdk_stage_link_worker", return_value=root / "worker"),
                 mock.patch.object(sdk, "_write_sdk_source_bundle_request"),
                 mock.patch.object(sdk, "_build_native_contract_cohort", side_effect=build_cohort),
@@ -172,6 +173,7 @@ class CupidCToolchainContractPlanTests(
             ):
                 self.assertEqual(sdk.build_contracts(root, manifest, output, behavior_release=root / "release.json"), report)
                 compare.assert_not_called()
+                freeze_sources.assert_not_called()
                 publish.assert_called_once()
 
                 self.assertEqual(sdk.build_contracts(root, manifest, output, behavior_release=root / "release.json",
@@ -181,6 +183,12 @@ class CupidCToolchainContractPlanTests(
 
                 report["inputs"][sdk.SDK_STAGE_LINK_SOURCE]["sha256"] = "5" * 64
                 with self.assertRaisesRegex(sdk.ContractError, "different SDK source or seed snapshot"):
+                    sdk.build_contracts(root, manifest, output, behavior_release=root / "release.json")
+                self.assertEqual(publish.call_count, 2)
+
+                files[sdk.SDK_STAGE_LINK_SOURCE] = {"size": 1, "sha256": "6" * 64}
+                bootstrap_inputs.update(count=len(files), sha256=sdk._snapshot_sha256(files))
+                with self.assertRaisesRegex(sdk.ContractError, "SDK and bootstrap input snapshots disagree"):
                     sdk.build_contracts(root, manifest, output, behavior_release=root / "release.json")
                 self.assertEqual(publish.call_count, 2)
 

@@ -1,5 +1,40 @@
 # Bootstrapping log
 
+## 2026-12-08 — Capture SDK sources from the checkout
+
+CupidBuild now reads SDK sources directly from the checkout. It checks
+the recorded sizes and digests, then uses the resulting bundle to build
+both contract generations. Manifest observations use the same checkout.
+Python still inventories the inputs and writes a ten-file bundle to
+build the first SDK worker. Older seeds still use the private tree.
+[SDK input capture](../adr/0546-capture-hosted-sdk-inputs-from-the-checkout.md)
+
+The first Windows startup fixture found that the assembler transaction
+needs an observed file before it can freeze the input. The worker now
+records that file and verifies its digest. Changing `tool_start.asm`
+then failed assembly preparation and preserved the previous PE image.
+
+The Windows plan suite and build-audit drift check passed 91 tests.
+The canonical source audit passed. A native harness passed 18 bundle,
+manifest request and publication fixture tests, using the checked
+Cupid tools for the PE author preparation.
+
+A stage-four CupidC built the worker from the ten-file bundle. That
+worker passed 18 tests under WSL, including both contract generations,
+the runtime receipt and the external-source drift checks. On Windows,
+the same worker built the PE author from checkout assembly. The native
+author returned the expected result before the drift check.
+
+The production bundle held 197 files. A separate Windows check used
+that bundle to build the native author runner with all five startup
+files read from the checkout. It ran the author, rejected a changed
+request and preserved the previous report.
+
+The cold WSL SDK build matched all 85 stage pairs. The checked verifier
+reread 22 published executables. Their bytes also matched the earlier
+Linux checkout-capture build. The manifest has SHA-256
+`639ebd28f15011eeba0af20a2c66192051b695aa90a4d8e003ccefe41f6e5460`.
+
 ## 2026-12-08 — Check integer indices in the shell compiler
 
 Reads, stores and updates now use the same runtime index check. The shell

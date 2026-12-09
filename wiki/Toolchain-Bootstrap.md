@@ -6,11 +6,11 @@ The normal OS and user builds use checked CupidC, CupidASM, CupidLD, CupidObj,
 CupidDis and CupidBuild seeds. GNU Make schedules the build. CupidBuild
 publishes the disk image. The checked Linux and Windows seeds start the SDK
 rebuild. Each generation uses the preceding generation's tools. One
-CupidBuild worker bundles the sources, builds both contract generations,
-checks the stage-four i386 runtime and stages the SDK artifacts. CupidBuild
-then runs the manifest author, compares the stages and installs the verified
-SDK. Python starts the hosted build and freezes its inputs. Use
-`--compare-oracle` with the SDK build script for a separate Python
+CupidBuild worker bundles sources from the checkout, builds both contract
+generations, checks the stage-four i386 runtime and stages the SDK artifacts.
+CupidBuild then runs the manifest author, compares the stages and installs
+the verified SDK. Python starts the hosted build and prepares the SDK worker.
+Use `--compare-oracle` with the SDK build script for a separate Python
 comparison. GCC and NASM are optional comparison tools.
 See [CupidBuild](CupidBuild) for normal build commands and
 [Getting Started](Getting-Started) for host setup.

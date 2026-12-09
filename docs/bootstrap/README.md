@@ -11,10 +11,11 @@ all 384 MiB of its starting work disk from source.
 GNU Make schedules the normal OS and user builds. CupidBuild participates
 in all 457 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.
-One CupidBuild worker bundles the sources, builds both contract generations,
-checks the stage-four i386 runtime and stages the SDK artifacts. CupidBuild
-then runs the manifest author, compares the stages and installs the verified
-SDK. Python starts the hosted bootstrap and freezes its inputs. Add
+One CupidBuild worker bundles sources from the checkout, builds both
+contract generations, checks the stage-four i386 runtime and stages the
+SDK artifacts. CupidBuild then runs the manifest author, compares the
+stages and installs the verified SDK. Python starts the hosted bootstrap
+and prepares the SDK worker. Add
 `--compare-oracle` to the `cupidc_toolchain_contracts.py build` command to
 compare the stages and manifest independently in Python as well.
 The Linux and Windows seeds come from the same 144-file source snapshot.
