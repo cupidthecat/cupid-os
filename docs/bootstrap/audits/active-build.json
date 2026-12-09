@@ -57152,7 +57152,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5895
+      "occurrences": 5887
     },
     {
       "category": "control",
@@ -58018,7 +58018,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46332
+      "occurrences": 46325
     },
     {
       "category": "control",
@@ -58451,7 +58451,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28770
+      "occurrences": 28771
     },
     {
       "category": "control",
@@ -63083,7 +63083,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19338
+      "occurrences": 19339
     },
     {
       "category": "qualifier",
@@ -63691,7 +63691,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10901
+      "occurrences": 10902
     },
     {
       "category": "type",
@@ -67718,7 +67718,7 @@
         "bin/feature24_widetypes.cc"
       ],
       "id": "cupid_c.type.i64",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "category": "type",
@@ -67793,10 +67793,11 @@
       "files": [
         "bin/feature1_types.cc",
         "bin/feature22_net_server.cc",
-        "bin/feature23_full_access.cc"
+        "bin/feature23_full_access.cc",
+        "bin/feature24_widetypes.cc"
       ],
       "id": "cupid_c.type.u16",
-      "occurrences": 11
+      "occurrences": 13
     },
     {
       "category": "type",
@@ -67900,7 +67901,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "3c5c420c7bcfbb57c96c6948da7f3de4ba20a5a4afcd58a99816da0c51fc7c5c",
+    "active_source_digest": "a82069812da213210ec639fd2f2927e9dde515b9f986f141a69decc09f1289a7",
     "control_files": [
       {
         "path": "Makefile",
@@ -70690,17 +70691,18 @@
         "cupid_c.delivery.embedded_source",
         "cupid_c.type.i16",
         "cupid_c.type.i64",
+        "cupid_c.type.u16",
         "cupid_c.type.u32",
         "cupid_c.type.u64"
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 163,
+      "lines": 170,
       "origin": "tracked",
       "path": "bin/feature24_widetypes.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7bbebf679337873e6873902893c6a631068d3944b5042ad657746c20be5d8146"
+      "sha256": "24b7acaec344b17e6379de92207e9d2a9efb441b0f760a9bf0a22f24a2b98e65"
     },
     {
       "build_owners": [
@@ -89120,12 +89122,12 @@
         "kernel/lang/cupidc.h"
       ],
       "language": "cupid_c",
-      "lines": 14321,
+      "lines": 14297,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7ca8da93469d3b48efa1a487b5c4faff6386d375b29fc6e99ebfbc7073da9fe5"
+      "sha256": "092dc9b54382e5d879182ad076970583937b25c74a6ac73dacc0a29036c16b0e"
     },
     {
       "build_owners": [

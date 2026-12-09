@@ -8,7 +8,8 @@ cdecl argument slots occupy four bytes. Both halfword types promote to `int`
 for default arguments. Loads and results extend according to signedness;
 stores and explicit halfword conversions retain the low sixteen bits.
 
-Pointer arithmetic on a halfword scalar address advances by two bytes.
+Halfword pointers advance by two bytes per index when reading, writing
+or updating an element.
 Dereferenced fixed arrays retain their remaining row size for `sizeof`.
 `_mm_set1_ps` and `_mm_set1_pd` accept halfword scalar arguments. Explicit
 halfword casts accept arithmetic scalars and represented object or function

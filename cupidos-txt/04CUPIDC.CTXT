@@ -55,8 +55,9 @@ The private compiler gives short, I16 and U16 two-byte storage. Fixed native
 arguments still occupy four-byte cdecl slots. Signed loads and results
 sign-extend; unsigned values zero-extend.
 
-Scalar addresses advance by two bytes. Dereferenced fixed arrays retain their
-row sizes for sizeof. SIMD broadcasts accept halfword scalar arguments.
+Halfword pointer indices advance by two bytes for reads, writes and updates.
+Dereferenced fixed arrays retain their row sizes for sizeof. SIMD broadcasts
+accept halfword scalar arguments.
 Explicit halfword casts accept arithmetic scalars and represented addresses;
 vectors, records and void values receive errors.
 

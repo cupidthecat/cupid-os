@@ -8378,8 +8378,6 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
     if (!cc_parse_runtime_subscript_index(cc))
         return;
 
-    /* Get element size for scaling */
-    int elem_size;
     int function_pointer_signature_handle = -1;
     cc_type_t elem_type = sym->is_array ? sym->array_elem_type : cc_pointed_object_type(sym->type);
     if (sym->is_array && elem_type == TYPE_FUNC_PTR)
@@ -8388,38 +8386,16 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         elem_type = TYPE_INT;
     int is_fp = elem_type == TYPE_FLOAT || elem_type == TYPE_DOUBLE;
     int is_simd = elem_type == TYPE_FLOAT4 || elem_type == TYPE_DOUBLE2;
-    if (sym->is_array && sym->array_elem_size > 0)
-        elem_size = sym->array_elem_size;
-    else if (sym->type == TYPE_STRUCT_PTR && sym->struct_index >= 0 &&
-             sym->struct_index < cc->struct_count)
-        elem_size = cc->structs[sym->struct_index].total_size;
-    else if (sym->type == TYPE_CHAR_PTR || sym->type == TYPE_CHAR)
-        elem_size = 1;
-    else if (sym->type == TYPE_FLOAT_PTR)
-        elem_size = 4;
-    else if (sym->type == TYPE_DOUBLE_PTR || cc_is_wide_pointer_type(sym->type))
-        elem_size = 8;
-    else
-        elem_size = 4;
+    int elem_size = sym->is_array && sym->array_elem_size > 0
+                        ? sym->array_elem_size
+                        : cc_type_size(cc, elem_type, sym->struct_index);
+    if (elem_size <= 0) {
+        cc_error(cc, "subscript requires a complete element type");
+        return;
+    }
     int array_rank_remaining = sym->is_array && sym->array_rank > 0 ? sym->array_rank - 1 : 0;
 
-    /* Scale index by element size */
-    if (elem_size <= 1) {
-        /* no scaling */
-    } else if (elem_size == 2) {
-        emit8(cc, 0xC1);
-        emit8(cc, 0xE0);
-        emit8(cc, 0x01); /* shl eax, 1 */
-    } else if (elem_size == 4) {
-        emit8(cc, 0xC1);
-        emit8(cc, 0xE0);
-        emit8(cc, 0x02); /* shl eax, 2 */
-    } else {
-        /* imul eax, eax, imm32 */
-        emit8(cc, 0x69);
-        emit8(cc, 0xC0);
-        emit32(cc, (uint32_t)elem_size);
-    }
+    cc_emit_scale_eax_by_stride(cc, elem_size);
 
     /* Compute address = base + scaled_index */
     emit_push_eax(cc);

@@ -53,8 +53,9 @@ native cdecl argument slots remain four bytes. Signed loads and results
 sign-extend; unsigned values zero-extend. Both halfword types promote to `int`
 for default arguments. The existing unsigned-word conversions remain intact.
 
-Scalar pointer arithmetic uses the two-byte element stride. Dereferenced fixed
-arrays retain their remaining row shape for `sizeof`, and `_mm_set1_ps` and
+Halfword pointer arithmetic and subscripts use the two-byte element stride,
+including for assignments and updates. Dereferenced fixed arrays retain
+their remaining row shape for `sizeof`, and `_mm_set1_ps` and
 `_mm_set1_pd` accept halfword scalar arguments. Explicit halfword casts accept
 arithmetic scalars and represented object or function addresses; vector, record
 and void operands receive errors.

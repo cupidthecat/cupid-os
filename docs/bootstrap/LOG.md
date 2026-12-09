@@ -1,5 +1,53 @@
 # Bootstrapping log
 
+## 2026-12-08 — Fix indexed halfword pointer writes
+
+Indexed assignments and updates through named `I16 *` and `U16 *`
+pointers stepped four bytes between elements. Reads stepped two bytes.
+The write path now uses the pointee size and the shared scaling emitter.
+Fixed arrays still use their recorded row stride. An incomplete record
+element fails with a diagnostic.
+[Halfword pointer stores](../adr/0548-scale-named-halfword-pointer-stores.md)
+
+The first regression fixture hit a separate limit. The shell compiler
+rejects a file-scope pointer initializer that names an array. After
+moving the initialization into `main`, the fixture reproduced the
+wrong-element write in JIT and saved ELF execution. Both hosts then
+passed 602 tests. The new tests check adjacent signed and unsigned
+elements, local and global pointers, and parameters. A negative index
+runs once. Const and incomplete pointees get diagnostics.
+
+The first guest run also rejected an automatic array brace initializer.
+Feature 24 uses the shell compiler's block-static array initializer to
+set up the indexed-write check.
+
+The build audit passed after regeneration. Windows and WSL matched 447
+artifacts, including 434 kernel objects, both ELF links, the symbol
+source, boot code, SMP trampoline, ISO and six user products. Both kernel
+and user builds ran with Python and the host compiler, assembler, linker,
+symbol reader and object copier set to `false`.
+The parser object shrank by 784 bytes. The 9,408,820-byte raw
+kernel has SHA-256
+`06c8ac9f127bc4e0ac7af1dda1432bb2d2d799b0648ab54b82cbe7a7082f5706`.
+The two ELF sizes stayed the same, so only the flat kernel size changed
+in the artifact policy. Both hosts passed all 16 size checks and published
+the same 200 MiB disk with SHA-256
+`a3a1705f52cccb004a3dcf0536004e84060ad4120b71b5c59be6d0ecf08bc8f4`.
+
+A four-CPU Windows guest ran the corrected Feature 24 through both the
+shell JIT and a saved ELF. Both runs printed the pass marker. The saved
+program exited and released its image lease.
+The four-CPU WSL guest compiled 107 embedded programs, including
+the Notepad and 24 browser fragments they include, and verified all
+107 saved ELF outputs.
+It passed 11 JIT demos and 10 saved ELF demos, including Feature 24
+in both modes. Both `mv` runs preserved the file contents.
+
+The checked user compiler still emits 1,765 bytes of `.text` across
+`cat`, `hello` and `ls`. GCC 15.2 at the recorded freestanding `-O2`
+settings emits 963 bytes. The user code-size gate remains open at
+1,155 bytes.
+
 ## 2026-12-08 — Capture SDK sources from the checkout
 
 CupidBuild now reads SDK sources directly from the checkout. It checks

@@ -140,6 +140,12 @@ again:
     reader = pinned;
     *pinned += 2;
 
+    static U16 halfwords[3] = {81, 60000, 82};
+    U16 *const halfword = halfwords + 2;
+    I64 previous = -1;
+    halfword[previous] += 5000;
+    halfword[0]--;
+
     if (sizeof(h) == 8 && sizeof(n) == 8 && sizeof(values) == 16 &&
         old == 0x100000001ULL && values[0] == 0x100000002ULL &&
         values[1] == 0x300000003ULL && counted == 0x300000003ULL &&
@@ -153,7 +159,8 @@ again:
         upper == 0xfffffffffffff800ULL && wide_table[0] == 0x100000000ULL &&
         check_wide_switch(wide_table[1]) == 6 && check_wide_switch(1) == 1 &&
         g == 10 && word_values[0] == 2147483647U && word_values[1] == 73 &&
-        signed_word == -24 && byte == 230 && narrow_table[0] == -32 && narrow_table[1] == 17) {
+        signed_word == -24 && byte == 230 && narrow_table[0] == -32 && narrow_table[1] == 17 &&
+        halfwords[0] == 81 && halfwords[1] == 65000 && halfwords[2] == 81) {
         serial_printf("PASS feature24_widetypes\n");
         println("PASS feature24_widetypes");
     } else {

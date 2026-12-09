@@ -22,7 +22,9 @@ scalar pointers returned by functions, methods and typed callbacks.
 Runtime subscripts accept signed and unsigned integers through 64 bits.
 The parser rejects floating-point and pointer indices in reads and stores.
 Each index runs once, including in array rows, record fields and indexed
-call results.
+call results. Named halfword pointers use a two-byte stride for reads,
+stores and updates.
+[Halfword pointer stores](../adr/0548-scale-named-halfword-pointer-stores.md)
 
 The shell compiler keeps source after the matching `#exe` brace in both
 modes. JIT runs the block once before entry. AOT skips its body and keeps

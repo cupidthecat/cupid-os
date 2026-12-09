@@ -633,6 +633,59 @@ class Integers1Cases:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("assignment requires a modifiable integer lvalue", result.stderr)
 
+    def test_named_halfword_pointer_mutations_use_the_pointee_stride(self):
+        source = """
+            I16 signed_words[4] = {91, 12, 13, 92};
+            U16 unsigned_words[4] = {81, 60000, 501, 82};
+            U16 *global_words;
+            void update(I16 *words) {
+                words[1] = -4;
+                words[2] += 8;
+                words[1]++;
+            }
+            int main() {
+                update(signed_words);
+                global_words = unsigned_words;
+                U16 *const local_words = global_words + 2;
+                I64 previous = -1;
+                local_words[previous++] += 5000;
+                global_words[2]--;
+                if (previous != 0) return 3;
+                if (signed_words[0] != 91 || signed_words[1] != -3 ||
+                    signed_words[2] != 21 || signed_words[3] != 92) return 1;
+                if (unsigned_words[0] != 81 || unsigned_words[1] != 65000 ||
+                    unsigned_words[2] != 500 || unsigned_words[3] != 82) return 2;
+                return 0;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_named_halfword_pointer_mutations_reject_const_pointees(self):
+        for body, message in (
+            ("words[1] = 7;", "assignment requires a modifiable integer lvalue"),
+            ("words[1]++;", "increment or decrement requires a modifiable scalar lvalue"),
+        ):
+            source = "int main() { U16 data[2]; const U16 *words = data; " + body + " return 0; }"
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(message, result.stderr)
+
+    def test_named_pointer_mutation_requires_a_sized_element(self):
+        source = """
+            struct Opaque;
+            void update(struct Opaque *objects) { objects[1].field = 7; }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot), tempfile.TemporaryDirectory() as temporary:
+                result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("subscript requires a complete element type", result.stderr)
+
     def test_indexed_call_result_assignments_evaluate_the_destination_once(self):
         source = """
             I16 values[3];
