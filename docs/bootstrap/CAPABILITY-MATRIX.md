@@ -19,6 +19,11 @@ Plain and compound stores and postfix updates also work through indexed
 scalar pointers returned by functions, methods and typed callbacks.
 [Indexed call results](../adr/0545-mutate-indexed-shell-call-results.md)
 
+Runtime subscripts accept signed and unsigned integers through 64 bits.
+The parser rejects floating-point and pointer indices in reads and stores.
+Each index runs once, including in array rows, record fields and indexed
+call results.
+
 The shell compiler keeps source after the matching `#exe` brace in both
 modes. JIT runs the block once before entry. AOT skips its body and keeps
 its line breaks. An unclosed block fails in the file that opened it.

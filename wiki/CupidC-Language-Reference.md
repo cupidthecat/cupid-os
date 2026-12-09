@@ -373,9 +373,10 @@ If `read()` returns `const int *`, `read()[0]` can read the integer and
 `*read() = 7` fails. Direct calls, callbacks and methods follow the same
 rule. A pointer to mutable data can be returned as a pointer to const.
 When `write()` returns a mutable scalar pointer, `write()[i] += 2` updates
-the indexed element. The call and index each run once. This also works through a method, a
-callback field or a callback array. An indexed element also accepts postfix
-`++` and `--`. A const target can be read but cannot be changed.
+the indexed element. The call and index each run once. Subscripts accept
+signed and unsigned integers through 64 bits. Methods, callback fields and
+callback arrays follow the same rule. Indexed elements also accept postfix
+`++` and `--` on writable targets.
 
 The private JIT and AOT compiler keeps scalar `float` and `double` values in
 XMM registers. Unary signs preserve the floating width, and unary minus

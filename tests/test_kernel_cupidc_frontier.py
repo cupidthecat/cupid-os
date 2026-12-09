@@ -30,8 +30,8 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 
 FRONTIER_INPUT_FINGERPRINT = (
-    530,
-    '675e78467c9fde241f6864f5c16332ce993ee88ea14e12ca6e8a06b2778dfb03',
+    532,
+    '9b332847cd66517f26dd4bdfc5996ee19d989f203bcc70e95cab8730b477df1d',
 )
 
 
@@ -1606,7 +1606,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4277048,
+                4192928,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1615,144 +1615,136 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(
                 object_records["kernel/smp/acpi.cc"],
                 (
-                    5360,
-                    "446ff25ac8e3ecf0f7cf1292b989487d"
-                    "cef4c48bb7e263bf7cef4743cdbd0955",
+                    5216,
+                    '4a03119180c1333c14502499ab565d67565c21ddb4f314967c43c8716117e6b5',
                 ),
             )
             self.assertEqual(
                 object_records["kernel/smp/mp_tables.cc"],
                 (
-                    3960,
-                    "3d3b5d3cfc539fb82dab1b780de69580"
-                    "4a8f6f1d26b3be770986b176ee2d30f5",
+                    3852,
+                    '59e1f997799012395bcb7fb00949b11d795aadc42062ca48491eb13593ba6cfb',
                 ),
             )
             self.assertEqual(
                 object_records["kernel/smp/percpu.cc"],
                 (
                     6632,
-                    "c9ccaa9a23a5e1f9b3076ca81c2971a9"
-                    "02fa85b7ae78a409ec37e7b93253f956",
+                    '05759217404210785bde80b6939342ba5c4491aaa0e0f6fec8949eed8121132a',
                 ),
             )
             self.assertEqual(
                 object_records["kernel/smp/smp.cc"],
                 (
-                    8032,
-                    '2d89990c376bbb0ef122c0b360728cf3eb0d8dd7b7c3d7694b4cf0c3d6824f86',
+                    9228,
+                    '32a1f46227f4ee70ff083461fcac8df9b70224a2851ce8f77a89cac7712c1248',
                 ),
             )
             self.assertEqual(
                 object_records["drivers/e1000.cc"],
                 (
-                    8160,
-                    'be9b51c997347556e77e56fc092946506d03b3ea0a1d858cd46d73381b915563',
+                    7784,
+                    '1bcf59d5d4cc2d33f911175954b56d5fb1c113f516ecda9da2b23dc4c1f68b0e',
                 ),
             )
             self.assertEqual(
                 object_records["kernel/gui/desktop.cc"],
                 (
-                    111152,
-                    '2b356cb9fbc68a52866bf136e17e76602e094b7cebb496f853de536a4611ae53',
+                    108952,
+                    '045eb621cef39d3e9e8d10e38b91c11ca907842b3ea081d2d9a2a8c86f21ae77',
                 ),
             )
             self.assertEqual(
                 object_records["kernel/network/socket.cc"],
                 (
-                    11552,
-                    '789399da0a1728046f11eaf5f36915ef34bd3c685b7d3b609eeeea2fc3e7b16e',
+                    11408,
+                    '00a074692f53f7990779c792220f629cc189f34cb26b3ff9d15f77601a00b084',
                 ),
             )
             self.assertEqual(
                 object_records["kernel/network/tcp.cc"],
                 (
-                    18356,
-                    '69f2f867d868a96d252978c17d97873c7c8f9945ae390e26175ba4daf23a3682',
+                    18332,
+                    '15bbc637e1ac20000a1a9fc82136edc391cefd35d7d1a0da077972eccc934910',
                 ),
             )
             self.assertEqual(
                 object_records["toolchain/x86.cc"],
                 (
-                    136108,
-                    "0535e2150e21c2b8976bff460f0f6d8"
-                    "6a2f8e8224e631e09f4f6e490e6850cf9",
+                    134256,
+                    'c2d0ceada389e5755657db449d1888c44eef46726feb69cc447eaa89e6e21a3e',
                 ),
             )
             self.assertEqual(
                 object_records["kernel/lang/exec.cc"],
                 (
-                    20600,
-                    '888a1551672277aa5332d76c8400d1e4cb46cfb23c6aecc19ebc0e6afe56488a',
+                    19904,
+                    '06c44b79a4d7e728aebc3ef89ac3abfcb761b01407e8ccc14fe10a5b5ed7f699',
                 ),
             )
             self.assertEqual(
                 object_records["toolchain/cupidasm.cc"],
                 (
-                    169608,
-                    "1980bda1a6fdc4fcbc4ee8edc0d61fbc572180706012a21fc48d163d3e04a471",
+                    168892,
+                    'c6a46b03efd04c02427f744d2e477f0d1973fc88a6504ef4e135b8d50d60dab6',
                 ),
             )
             port_io_object_records = {
                 "drivers/ata.cc": (
-                                      10536,
-                                      '1e3696c551a4f873c3ece8532b748fc57440f6be41e2941960c366cb417d158d',
+                                      10116,
+                                      '853db001acc3acf3a19457100e4cc243d0f74a3304ed946ed98f4a1c36002aa2',
                                   ),
                 "drivers/keyboard.cc": (
-                    11652,
-                    '989c3222fb9ca74b4fe70ad6bf2a7768eaf8210ad2e42a3bf974028cdb551008',
+                    11544,
+                    'ba00fc561cfcff45dbcccdd7b6cf9d4080f4d262efd63f80ff5f46a1c98dad33',
                 ),
                 "drivers/mouse.cc": (
-                                        14652,
-                                        '47c95b0b2e12eef761b1899ac48914147717affc1c4657aa6ab094aef50f2ea1',
+                                        14372,
+                                        'efca0b8bcc27f7b8e97b86e0eeef3df47fc1d81f7048ba63f16aa87a342e77b2',
                                     ),
                 "drivers/pci.cc": (
-                                      6880,
-                                      "15201d88616602fc37bd18edf6c9faf3"
-                                      "b23db8f245afecf22e81eeea537ef1df",
+                                      6844,
+                                      'ec40c0bd3da51b0eed7812a91564f4d642a0c959639e0f589c93967cddedea66',
                                   ),
                 "drivers/pit.cc": (
-                                      1768,
-                                      "b81285f9221049d49879832c77492295"
-                                      "935eef5fa73708a8dacab84cae0b953a",
+                                      2672,
+                                      '188303039cb046fd2f15e4b8f0732b0dad55e62c953283f3655916cb6d8186a0',
                                   ),
                 "drivers/rtc.cc": (
-                                      7356,
-                                      "3ba79a5ea4e0990a8d45006ca2677855"
-                                      "dd4f535f8b461e21cf8486e6e09f6ac7",
+                                      7156,
+                                      'e0a808713e9bc1a67958b71fcad47f54ca6852103e28617220c5ee009a45d73b',
                                   ),
                 "drivers/rtl8139.cc": (
-                                          7944,
-                                          '1de8bddecd8a09098aff8e423420ca6d6c8dde173058afed99da2718976f6c76',
+                                          7536,
+                                          '6217913903922c53d813ed341af547f09044435bea1e591f1207a7f163a14944',
                                       ),
                 "drivers/speaker.cc": (
-                                          1560,
-                                          '464d12405eff6c936d21ecad0fe8d328c9fd9b514d91c38e73a385ffa3c0dade',
+                                          1460,
+                                          'd770f50c3ab40a10cf62130496a941b3f0ab4232b5d3aaca2fcddfc88bd0dac3',
                                       ),
                 "drivers/vga.cc": (
-                                      4572,
-                                      "8bbda29c6b7d4f38a4215a6aef1f1f6d"
-                                      "bafc2bb995afcd4fbc47939c11667786",
+                                      4808,
+                                      'b6943064f79756dcc26697a4a61dc982a39b716c6963327084568ae736d0f38e',
                                   ),
                 "kernel/audio/ac97.cc": (
-                                            13716,
-                                            '7b20cece1f4939b4d3aecf042a11547e7108aa4841b2e23c900edf425c2bfa1b',
+                                            13268,
+                                            '251db1cdd4bb1dfbe978752bb918636752d07c4d738e96f9cbe3ba3d5d7839af',
                                         ),
                 "kernel/core/syscall.cc": (
-                                              12496,
-                                              'f901a3daec51edbb9d6e3206c24d79a2da48ae78bf60ee337d20c27f48546e28',
+                                              12388,
+                                              '98de7cbcb07a293caeb431624834e092280035d27380a1235576419906e7772a',
                                           ),
                 "kernel/lang/shell.cc": (
-                                            171620,
-                                            'f311677a4fb03623e3cda96b1ec4ef142e113fba4a1e0f8b6d81c9c8585b0d5a',
+                                            166236,
+                                            '11de3645be57276792e391fba060504a1747a3a5f41fa2d6f43c789e1794003b',
                                         ),
                 "kernel/usb/ehci.cc": (
-                                          21728,
-                                          '9bc3ca6d63ca6622cf4c936ecfab7a6331824bc943fcbaffca8b7c3d6ac704df',
+                                          20896,
+                                          '449507377a810c309f51461f8d8302b7fca5f251848e7cb4d91adfe07919188a',
                                       ),
                 "kernel/usb/uhci.cc": (
-                                          17452,
-                                          '689ecb3aa41dec90fce528afda8b8bd255d83353f8d99a64e8f27f0c5839e65a',
+                                          16884,
+                                          '9f633071b2eb0ade387fd581360bff4fd9321676919406fa9ad88f81ae411125',
                                       ),
             }
             self.assertEqual(
@@ -1764,33 +1756,32 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             )
             source_driven_object_records = {
                 "drivers/serial.cc": (
-                                         20464,
-                                         '9f28511ea2c46ddd3a8e86a798a6a87f30cc9b1c7e52715d8cd8f42af00d8c34',
+                                         20064,
+                                         '64abd9fa1b26f1f836b0ad001cd657c39ab15cf3c8ca956b02ba8296faeb6c95',
                                      ),
                 "drivers/timer.cc": (
-                                        6260,
-                                        '949d58396a7a7d4f7a2379c99a097a460ab4874161ef6e2f4571c92d457ed0d7',
+                                        6060,
+                                        'fb936ce9ef5991ed7774fec2abf4fe812f1f6e6e762e8e98271a584ebdfe5003',
                                     ),
                 "kernel/audio/nuked_opl3.cc": (
-                                                  37984,
-                                                  '6da24c8fc6b21fd15dfa72a865baf723a4cd12367590d315871b3dc7e38b6579',
+                                                  39616,
+                                                  '4df50681993db5c748e4bb9579915504ca4cfcf60a6f166c82963721283eef56',
                                               ),
                 "kernel/core/app_launch.cc": (
-                                                 5312,
-                                                 "a9e65976fdd78677b2f5d2cd3b5327ec"
-                                                 "9f6ffc63da7e25ccee9c1133edba2bf8",
+                                                 5088,
+                                                 '3aa8cd5aaae870bcedf3109ed6c38ff14a6ad03078b3a320e2e4b0589c0d7c56',
                                              ),
                 "kernel/core/kernel.cc": (
-                                             25968,
-                                             '745ea24c6b51659270b61476d817f7a6fd923b2355e966b872407cec47e7601e',
+                                             26508,
+                                             'b6f300f9fbddf7fc13b29f635c358893d6b3e6cb7ee512ac07ae173f2bf34fc1',
                                          ),
                 "kernel/core/panic.cc": (
-                                            9884,
-                                            '5bdf7643cba2e914ee9accff4894fad8c9ed13f8c49d1cd1784f2d5a6712bf8c',
+                                            9540,
+                                            '5a2f1698e6628c562a2317cfc3cd0bdb7e16206a8c2a0fc7d6eaf17bbc582b25',
                                         ),
                 "kernel/core/process.cc": (
-                                              35180,
-                                              '5b50ac279a81d4a905f88d3bd819402bcd9ce43fa7f28a28e362cdadc690fad1',
+                                              34476,
+                                              '63f9b2ba23648947373124806b9663a94b05d5324cc87f7b7ccad77c95116958',
                                           ),
                 "kernel/core/string.cc": (
                                              13820,
@@ -1798,23 +1789,20 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                              "86bf62ad6014eba8c703d5053f579a7d",
                                          ),
                 "kernel/cpu/fpu.cc": (
-                                         6484,
-                                         "d732a346a4db31320379bfc7f48d1056"
-                                         "bd5a37e164d33588b3c3b7ca9490a622",
+                                         6384,
+                                         'e76925f1d642da557333a55f528ada2842d814abe94db1a94973bbdca8b2a091',
                                      ),
                 "kernel/cpu/idt.cc": (
-                                         8640,
-                                         "84629994ef0de9dde25e9476cf9f2cab"
-                                         "bbe60ff9a956a2b72697cd0a026e1718",
+                                         8584,
+                                         '485dd1f3169b36da6ef9b69a4b83a9de96723a1fc1176c892002b3d5bbe48540',
                                      ),
                 "kernel/cpu/irq.cc": (
-                                         4112,
-                                         '2b83f2726449b1a029e5bafbd395cfcb06012479b766ec11d31019ab2e7ea63d',
+                                         3972,
+                                         '8e67cb35f182413088f7b9461932ecfb0934f5e618590e49dda356310bf107fd',
                                      ),
                 "kernel/cpu/ksyms.cc": (
-                                           2368,
-                                           "fdfb7d2b1307f2e6019c508ab157bb35"
-                                           "61a0907a69774126a7e66f56a7e41371",
+                                           2348,
+                                           '83b5dfdd3ac008c26450415b87d654e2f19f7594ff0e2651d1f7fe45ff9afb97',
                                        ),
                 "kernel/cpu/libm.cc": (
                                           16004,
@@ -1822,9 +1810,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                           "d5c44540ea77a78ed8abfb1ae83bcf36",
                                       ),
                 "kernel/cpu/pic.cc": (
-                                         2408,
-                                         "9e2714a677bb42f159ab6c11e292b688"
-                                         "aad4214b65de21863c2968a854ce8ab4",
+                                         2048,
+                                         'b04ad2fca2922212f52dadb77ac3fd84229f51bcbef8c3c91f22449992bcde5a',
                                      ),
                 "kernel/cpu/simd.cc": (
                                           8008,
@@ -1832,95 +1819,88 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                           "e0bbd53fc378e086a849da3495870378",
                                       ),
                 "kernel/fs/fat16.cc": (
-                                          63288,
-                                          "59efc9399894738b33e2725c30a307b66130415f0ffda7371471eaed16bd58a6",
+                                          60924,
+                                          'a6e84c3b441a68be77cc08cbc2a0562a14c0c08ceaf3d957130e8bbe10c0f343',
                                       ),
                 "kernel/fs/iso9660.cc": (
-                                            12284,
-                                            "0096dcb2106f8ef91fead6276762b268"
-                                            "996297e924aaded6c40db7898ecbc9eb",
+                                            12220,
+                                            '2ed3389343f9895ccc7dd4b425438ccf1a03329fa64236a4f15602ac85752f7b',
                                         ),
                 "kernel/fs/loopdev.cc": (
-                                            3172,
-                                            '5d609350fd9d1b4022f0422874d7ea8f6b425cf5ec3f3c5b8fb6f93dd470dc01',
+                                            3116,
+                                            '1dba008e865dad34b9626aae684e4c13a436433789ce07d37278400efb65a3c9',
                                         ),
                 "kernel/gfx/deflate.cc": (
-                                             9808,
-                                             "6ab5a09d0316ef7c506995d9106cb3af"
-                                             "a9ca075843a3f4e79233e888f187158e",
+                                             9584,
+                                             '5c28b81907ff87c3de6d743bffb3f6fd97904351d65c836f032be788696fc688',
                                          ),
                 "kernel/gfx/gfx2d.cc": (
-                                           166492,
-                                           '8fc25d72286839d1e39b0045cb092d35f4e4951f9b907693dc0e9c7f3edd9c92',
+                                           164712,
+                                           'dee34235a9dd36d7bf72135663a05b1973e17a431cb1b4a8483c44e8964ea80c',
                                        ),
                 "kernel/gfx/glyph_raster.cc": (
-                                                  10500,
-                                                  '2821f1375cdac07bcaa412158f32817eb242a399b97f82376c2f9994bf291f50',
+                                                  10456,
+                                                  'b75e68cefcc8911336417843dd976218c83f1cac8bb1a00771401b2e4e9a907f',
                                               ),
                 "kernel/gfx/jpeg.cc": (
-                                          19368,
-                                          '7c6daf093c9c2118cee91a4ac51a8c513ddca8cde3a3718b46a471b7d8d31571',
+                                          19164,
+                                          'a04b943b860e831ec28ffb016e7d67a7ae84f704a3884f48072de6bb935aaeb5',
                                       ),
                 "kernel/gfx/png.cc": (
-                                         21836,
-                                         'a321a6792ce792b8258bd2a80db3f672c58d7bdbd32b3401fa2d9f3896193ed5',
+                                         21516,
+                                         '0b41b0ff8e768cff969e54769dba7b804686f77e4e28088da938d63df91b6f12',
                                      ),
                 "kernel/gui/ed.cc": (
-                                        52172,
-                                        'c87bb805f5ac26502a91fa8b73d164e49560d218542650d9322db2c1cedb92b8',
+                                        51008,
+                                        'a302cf678f85aee346b6a25ba86d1483e87af4d67162140eb342c20bf39e41c1',
                                     ),
                 "kernel/lang/as.cc": (
-                                         160204,
-                                         'e973f3ca75d93d9bcb5b0c9040ff5b01f5bd817d0e11ab8e3584afdd310cfa0f',
+                                         156492,
+                                         'b108d6b0dd7ebff8d70c3db2b16e0431e62753a1d3bbf85b97b73514323510a2',
                                      ),
                 "kernel/lang/cupidc.cc": (
-                                             309200,
-                                             "55cf1c3be6d4da51d60bcfb2053709f1892e1b544f06930ffd6993a1e10a2f70",
+                                             287748,
+                                             '1a3478ae18f25bcd04943481cc6dd933fa1bdc2cf5a7b910e6fe5f63978ea6c6',
                                          ),
                 "kernel/lang/cupidc_lex.cc": (
-                                                 48324,
-                                                 "ff6916ae15c2b9f710273c0d67269557"
-                                                 "3238220187b68fe14077f9df6df136d4",
+                                                 48564,
+                                                 '80b58fdc5545e5cbfde06aa3f114191325ea48345d2b16d3245d38a0f3b25b54',
                                              ),
                 "kernel/lang/cupidc_parse.cc": (
-                                                   492288,
-                                                   "c358789bd5f3dfbd6dc4a658b70e9f05f8bcb94c313256b3134c4e16ff079596",
+                                                   494544,
+                                                   '77e93870ab2216ec963cac2bbd05d96ad685115959861071ae934148dea8c8a8',
                                                ),
                 "kernel/lang/cupidc_string.cc": (
-                                                    6824,
-                                                    "e10f067a4bf7e818a29a32a7e46b22a5"
-                                                    "29416df24cb1995909f9ca187b863334",
+                                                    6736,
+                                                    '3e77b73a5a73431804301a63a406a83111897d8edbe5022680681c09e9553fce',
                                                 ),
                 "kernel/lang/ssh_io.cc": (
-                                             11452,
-                                             '16b0c2d3691a3c498db12a98118e4e99609f553f882b8344d574d06619d87033',
+                                             11280,
+                                             'f1963cbbf25e96466335e13ccefdcc8f70d072aa6c4f542bfcc2d64aba998225',
                                          ),
                 "kernel/mm/memory.cc": (
-                                           17448,
-                                           '9fd04900604207211eac50d462ddfc456dcdfbafcbe818b98fc20122d19b7dbb',
+                                           17020,
+                                           'cfaa21985f11b0d2e8862043a88ea8bcc7b0a9d5b976647acd5c51a24386f0ff',
                                        ),
                 "kernel/mm/paging.cc": (
-                                           2180,
-                                           "9cae0d7bbbef42caaf41381ef03f206d"
-                                           "fd55f58411b4afd3b3a4fe3b71da8238",
+                                           2160,
+                                           'd05ed260c64d8f20da804d23157825405e25f4276289f7068d244a1d1bfab914',
                                        ),
                 "kernel/network/sshd.cc": (
-                                              45960,
-                                              'c49b4e3151f7db4a65f031744cf16b099ba0314198d4ad922965d2a34c35b02d',
+                                              44512,
+                                              'd9178da6446f4ef06263d811a02335e7cdd490c606091bb2641296f40df86916',
                                           ),
                 "kernel/network/udp.cc": (
-                                             2972,
-                                             '530500162ebd89fd747ed4ae3774c1d0f7ade641e1e16560268c5b0bc6e11141',
+                                             2940,
+                                             'cd9f3725faabca73732a22b2b358ada3bd1ce9991af0641306e3e7001af2abd6',
                                          ),
                 "kernel/smp/bkl.cc": (
-                                         3024,
-                                         "df27603bbf7764d84460f8b575ae15ce"
-                                         "9cab461692b426ccd2b7cb947b54bd17",
+                                         3016,
+                                         '577e3166bf3d19a3d1a104a7259e81a4313e40d085485da4fea3fabb68d8025d',
                                      ),
                 "kernel/smp/lapic.cc": (
-                                           4128,
-                                           "989ee78669365521b35f238cf850c715"
-                                           "93e48b245a021c483726709c30e9df79",
+                                           3764,
+                                           'f82ecdbc663452101a2c9c79f7d36bb325443013462e0b7f476b1fb321b12c24',
                                        ),
                 "kernel/tls/tls_ca_bundle.cc": (
                     388,

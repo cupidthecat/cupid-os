@@ -1,5 +1,37 @@
 # Bootstrapping log
 
+## 2026-12-08 — Check integer indices in the shell compiler
+
+Reads, stores and updates now use the same runtime index check. The shell
+compiler accepts signed and unsigned indices through 64 bits and rejects
+floating-point indices, pointer indices and scalar bases. It takes the
+low word of a wide index before scaling the i386 address. The index runs
+once in array rows, record fields and indexed call results.
+[Integer subscripts](../adr/0547-check-integer-indices-in-the-shell-compiler.md)
+
+The initial JIT and saved-ELF fixtures found six unchecked subscript
+forms and a rejected wide index. Windows and WSL each passed 504 private
+compiler, binding and guest source-plan tests after the fix. The installed
+Feature 24 demo updates through a method and a callback with wide indices.
+
+Both hosts passed all 16 exact size checks. All 434 kernel objects,
+both ELF links, the symbol source, raw kernel, boot code, SMP trampoline
+and ISO matched. The kernel is 9,409,296 bytes. The 200 MiB disk matched
+at SHA-256 `37a972493647c855c13461be842999a9cdc76f1183553bf47f13160259cb0c60`.
+The Windows guest ran Feature 24 in JIT and saved ELF mode on four CPUs.
+The saved program exited and released its image lease.
+
+The four-CPU WSL guest compiled all 107 embedded programs, the Notepad
+fragment and 24 browser fragments. It verified all 107 saved outputs,
+ran 11 JIT demos and 10 saved ELF demos, and checked the moved file
+after both runs of `mv`.
+
+The kernel frontier fixtures still expected the pre-promotion compiler
+and source inventory. A clean replay compiled all 156 sources twice.
+Both runs matched the normal kernel objects, which total 4,192,928 bytes.
+The source inventory now includes the Doom raster header and the Windows
+SDK generation include. The four inventory checks passed on both hosts.
+
 ## 2026-12-08 — Update through indexed shell call results
 
 The shell compiler now accepts plain and compound stores and postfix

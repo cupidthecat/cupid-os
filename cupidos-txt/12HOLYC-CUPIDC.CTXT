@@ -1090,8 +1090,8 @@ pointer result from inheriting an earlier array stride.
 When a function, method or callback returns a scalar pointer, you can write
 through the result. For example, counter.Value()[0]++ updates the counter and
 writers[i++](&counter)[0] += 2 calls one callback and advances i once. The
-index must fit in one i386 word. A pointer to const data allows reads and
-rejects stores and updates.
+index can be a signed or unsigned integer, including I64 and U64. A pointer
+to const data allows reads and rejects stores and updates.
 
 Decimal float and double tokens use a fixed 1536-bit integer workspace. The
 compiler forms the exact decimal ratio and rounds once to the requested IEEE

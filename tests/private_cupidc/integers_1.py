@@ -757,7 +757,7 @@ class Integers1Cases:
             ("read()[0] = 7;", "assignment requires a modifiable integer lvalue"),
             ("Reader reader = read; reader()[0] += 7;", "assignment requires a modifiable integer lvalue"),
             ("count()[0] = 7;", "indexed call result assignment requires a pointer to a supported scalar"),
-            ("pick()[1.5] = 7;", "call result subscript requires a word-sized integer index"),
+            ("pick()[1.5] = 7;", "subscript requires an integer index"),
         )
         for body, diagnostic in cases:
             for aot in (False, True):
@@ -766,6 +766,52 @@ class Integers1Cases:
                     result, _, _ = self._compile(Path(temporary), source, aot=aot)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(diagnostic, result.stderr)
+
+    def test_non_integer_indices_are_rejected_in_every_runtime_form(self):
+        declarations = '''
+            struct Box { int values[2]; };
+            int values[2];
+            int *pick(void) { return values; }
+        '''
+        cases = (
+            'return values[1.25];',
+            'return pick()[values];',
+            'return 1[0];',
+            'values[1.25] = 7; return 0;',
+            'struct Box box; box.values[values] = 7; return 0;',
+            'int grid[2][2]; grid[0][1.25] = 7; return 0;',
+        )
+        for body in cases:
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    source = declarations + 'int main() { ' + body + ' }'
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertRegex(result.stderr, 'subscript requires (an integer|a pointer)')
+
+    def test_signed_and_wide_indices_keep_the_same_address(self):
+        source = '''
+            int calls;
+            I16 items[4];
+            I16 *pick(void) { ++calls; return items + 1; }
+            struct Box { I16 values[2]; };
+            int main() {
+                I64 previous = -1;
+                U64 next = 1;
+                struct Box box;
+                I16 grid[2][2];
+                pick()[previous++] = 5;
+                pick()[next] = 9;
+                box.values[next] = pick()[0 - 1];
+                grid[next][next] = pick()[next];
+                return previous != 0 || calls != 4 || items[0] != 5 || items[2] != 9 ||
+                    box.values[next] != 5 || grid[next][next] != 9;
+            }
+        '''
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_pointer_result_signatures_keep_pointee_const(self):
         cases = (

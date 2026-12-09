@@ -106,11 +106,11 @@ again:
     WideCounter counter;
     counter.value = values[0];
     U64 counted = counter.Add(0x200000001ULL);
-    counter.Value()[0]++;
+    counter.Value()[0LL]++;
 
     U64 *(*writers[1])(WideCounter *) = {counter_value};
     int writer_index = 0;
-    writers[writer_index++](&counter)[0] += 2;
+    writers[writer_index++](&counter)[0ULL] += 2;
 
     float wide_float = (float)0x8000008000000001ULL;
     float first = 1.25, second = first + 0.5f;

@@ -57152,7 +57152,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5892
+      "occurrences": 5893
     },
     {
       "category": "control",
@@ -58018,7 +58018,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46310
+      "occurrences": 46322
     },
     {
       "category": "control",
@@ -58451,7 +58451,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28755
+      "occurrences": 28767
     },
     {
       "category": "control",
@@ -63691,7 +63691,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10900
+      "occurrences": 10901
     },
     {
       "category": "type",
@@ -65090,7 +65090,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26868
+      "occurrences": 26869
     },
     {
       "category": "type",
@@ -67900,7 +67900,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "bbfcab75561559a65f30bf1d33a1786c84b8901b59e7a0dd0d075c26b0c872be",
+    "active_source_digest": "8aef60e8cf84b7507dab25bcf755d6aa860dcecbf6e4c53d5bee04883459ccbe",
     "control_files": [
       {
         "path": "Makefile",
@@ -70700,7 +70700,7 @@
       "path": "bin/feature24_widetypes.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "bf826efceaaca0a8cdfd90d0053768dc9dc1bb57ff171024f2d6fbdeb419e8a6"
+      "sha256": "7bbebf679337873e6873902893c6a631068d3944b5042ad657746c20be5d8146"
     },
     {
       "build_owners": [
@@ -89120,12 +89120,12 @@
         "kernel/lang/cupidc.h"
       ],
       "language": "cupid_c",
-      "lines": 14295,
+      "lines": 14321,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8bfe307afdd579a7653fd4475811f1e895d7ca002e97d6bf93461b8fe0c37235"
+      "sha256": "7ca8da93469d3b48efa1a487b5c4faff6386d375b29fc6e99ebfbc7073da9fe5"
     },
     {
       "build_owners": [

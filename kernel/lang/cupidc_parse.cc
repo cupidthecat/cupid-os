@@ -4278,6 +4278,22 @@ static void cc_parse_statement(cc_state_t *cc);
 static void cc_parse_block(cc_state_t *cc);
 static void cc_parse_expression(cc_state_t *cc, int min_prec);
 static void cc_emit_scale_eax_by_stride(cc_state_t *cc, int32_t stride);
+
+/* A valid i386 element address uses the low word of the index. Wide
+ * expressions leave that word in XMM0, while narrow ones use EAX. */
+static int cc_parse_runtime_subscript_index(cc_state_t *cc) {
+    cc_parse_expression(cc, 1);
+    if (cc->error)
+        return 0;
+    if (cc_is_wide_integer_type(cc_last_expr_type))
+        emit_movd_from_xmm(cc, 0, 0);
+    else if (!cc_is_integer_scalar_type(cc_last_expr_type)) {
+        cc_error(cc, "subscript requires an integer index");
+        return 0;
+    }
+    return 1;
+}
+
 static void emit_wide_setcc(cc_state_t *cc, uint8_t condition) {
     emit8(cc, 0x0F);
     emit8(cc, condition);
@@ -6600,9 +6616,14 @@ static void cc_parse_primary(cc_state_t *cc) {
             int base_si = cc_last_expr_struct_index;
             uint32_t base_const_qualifiers = cc_last_expr_const_qualifiers;
             int base_function_pointer_signature_handle = cc_last_expr_function_signature_handle;
+            if (!cc_is_object_pointer_type(base_type)) {
+                cc_error(cc, "subscript requires a pointer or array");
+                return;
+            }
             emit_push_eax(cc); /* push base address */
 
-            cc_parse_expression(cc, 1);
+            if (!cc_parse_runtime_subscript_index(cc))
+                return;
             cc_last_expr_const_qualifiers = base_const_qualifiers >> (base_array_rank <= 1);
 
             /* Scale index by element size */
@@ -8216,13 +8237,8 @@ static void cc_parse_call_result_subscript_mutation(cc_state_t *cc) {
     }
 
     emit_push_eax(cc);
-    cc_parse_expression(cc, 1);
-    if (cc->error)
+    if (!cc_parse_runtime_subscript_index(cc))
         return;
-    if (!cc_is_integer_scalar_type(cc_last_expr_type)) {
-        cc_error(cc, "call result subscript requires a word-sized integer index");
-        return;
-    }
     cc_expect(cc, CC_TOK_RBRACK);
     if (cc->error)
         return;
@@ -8301,8 +8317,7 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
                 return 0;
             }
             emit_push_eax(cc);
-            cc_parse_expression(cc, 1);
-            if (cc->error)
+            if (!cc_parse_runtime_subscript_index(cc))
                 return 0;
             cc_emit_scale_eax_by_stride(cc, stride);
             emit_pop_ebx(cc);
@@ -8355,8 +8370,13 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         return;
     }
 
-    /* Parse index */
-    cc_parse_expression(cc, 1);
+    if (!sym->is_array && !cc_is_object_pointer_type(sym->type)) {
+        cc_error(cc, "subscript requires a pointer or array");
+        return;
+    }
+
+    if (!cc_parse_runtime_subscript_index(cc))
+        return;
 
     /* Get element size for scaling */
     int elem_size;
@@ -8446,7 +8466,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
     else if (is_char && array_rank_remaining > 0 && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
         cc_next(cc); /* consume '[' */
         emit_push_eax(cc);
-        cc_parse_expression(cc, 1);
+        if (!cc_parse_runtime_subscript_index(cc))
+            return;
         /* For 3D char arrays, the middle stride (dim2) scales the second
          * subscript. For pure 2D, inner is char (1 byte) and no scale.*/
         if (sym->array_dim2 > 0) {
@@ -8477,7 +8498,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         if (array_rank_remaining > 0 && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
             cc_next(cc);
             emit_push_eax(cc);
-            cc_parse_expression(cc, 1);
+            if (!cc_parse_runtime_subscript_index(cc))
+                return;
             /* Innermost is char (1 byte) - no scaling. */
             emit_pop_ebx(cc);
             emit8(cc, 0x01);
@@ -8494,7 +8516,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         int j_stride = sym->array_dim2 > 0 ? sym->array_dim2 : scalar_size;
         cc_next(cc);
         emit_push_eax(cc);
-        cc_parse_expression(cc, 1);
+        if (!cc_parse_runtime_subscript_index(cc))
+            return;
         if (j_stride == 2) {
             emit8(cc, 0xC1);
             emit8(cc, 0xE0);
@@ -8517,7 +8540,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         if (array_rank_remaining > 0 && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
             cc_next(cc);
             emit_push_eax(cc);
-            cc_parse_expression(cc, 1);
+            if (!cc_parse_runtime_subscript_index(cc))
+                return;
             if (scalar_size == 2) {
                 emit8(cc, 0xC1);
                 emit8(cc, 0xE0);
@@ -8543,7 +8567,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
              cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
         cc_next(cc); /* consume '[' */
         emit_push_eax(cc);
-        cc_parse_expression(cc, 1);
+        if (!cc_parse_runtime_subscript_index(cc))
+            return;
         /* For 3D int arrays, scale by dim2 (middle stride). Pure 2D scales
          * by 4 (a row of 32-bit ints).*/
         int j_stride = (sym->array_dim2 > 0) ? sym->array_dim2 : 4;
@@ -8572,7 +8597,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         if (array_rank_remaining > 0 && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
             cc_next(cc);
             emit_push_eax(cc);
-            cc_parse_expression(cc, 1);
+            if (!cc_parse_runtime_subscript_index(cc))
+                return;
             emit8(cc, 0xC1);
             emit8(cc, 0xE0);
             emit8(cc, 0x02); /* shl eax, 2 */
