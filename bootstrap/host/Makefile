@@ -1,3 +1,9 @@
+ifneq ($(if $(filter layout build/%,$(MAKECMDGOALS)),,$(wildcard ./toolchain/shared/ctool.cc)),)
+ENTRY_ROOT := .
+ENTRY_ARGS := -f bootstrap/host/Makefile
+ENTRY_DEFAULT := verify
+include $(ENTRY_ROOT)/bootstrap/host/entry.mk
+else
 .SUFFIXES:
 .DEFAULT_GOAL := verify
 ROOT := $(CURDIR)
@@ -19,12 +25,24 @@ RUN := $(BUILD) run $(CHECK) --timeout 600
 COMPILE := $(RUN) --tool cupidc -- --root "$(ROOT)" -I /toolchain --include-angle /toolchain/hosted/i386-linux/include
 HOST := toolchain/hosted/$(TARGET)
 HEADERS := $(wildcard toolchain/*.h toolchain/hosted/i386-linux/include/*.h)
+# The checked seeds still consume their original logical names. Only the
+# layout helper builds directly from the reorganized checkout.
+ifneq ($(wildcard toolchain/shared/ctool.cc),)
+COMPILE += -I /toolchain/shared -I /toolchain/cupidbuild/host -I /toolchain/cupidbuild
+HEADERS += $(wildcard toolchain/shared/*.h toolchain/cupidbuild/host/*.h toolchain/cupidbuild/*.h)
+vpath %.cc toolchain/shared toolchain/cupidbuild/host
+$(OUT)/cupidbuild_host.o: $(wildcard toolchain/cupidbuild/host/*.inc)
+$(OUT)/%.o: toolchain/shared/%.cc
+	$(COMPILE) $(FLAGS) -c /$< -o /$@
+$(OUT)/%.o: toolchain/cupidbuild/host/%.cc
+	$(COMPILE) $(FLAGS) -c /$< -o /$@
+endif
 CORE := driver observed_file object_receipt cupidbuild_host path_encoding seed_manifest seed_release contract_parse_internal runtime
 $(OUT)/seed_manifest.o: FLAGS := -D CUPIDBUILD_SDK_SEED_PROFILE=1
 $(OUT)/runtime.o: FLAGS := --gnu
 ifeq ($(OS),Windows_NT)
 $(OUT)/runtime.o: FLAGS += -D CUPID_WINDOWS_UTF8=1
-$(OUT)/driver.o $(OUT)/observed_file.o $(OUT)/object_receipt.o $(OUT)/cupidbuild_host.o $(OUT)/publication_runtime.o: FLAGS := -D _WIN32=1
+$(OUT)/layout.o $(OUT)/driver.o $(OUT)/observed_file.o $(OUT)/object_receipt.o $(OUT)/cupidbuild_host.o $(OUT)/publication_runtime.o: FLAGS := -D _WIN32=1
 $(OUT)/windows_utf8.o: FLAGS := --gnu -D _WIN32=1 -D CUPID_WINDOWS_BUILD=1 -D CUPID_WINDOWS_LONG_PATHS=1
 CORE += publication_runtime windows_utf8
 ASM := utf8_tool_start utf8_publication_start utf8_cupidbuild_start observer_thread generation_clock final_path_start
@@ -112,3 +130,14 @@ $(addprefix $(OUT)/,$(addsuffix .o,$(ASM))): $(OUT)/%.o: $(HOST)/%.asm
 	$(BUILD) assemble-cupidasm-object $(CHECK) --source $< --output $@
 $(DRIVER): $(OBJECTS)
 	$(RUN) --tool cupidld -- $(LINK) --entry _start -o $@ $(OBJECTS)
+
+# Keep source staging out of the seed's SDK generation and link order.
+LAYOUT := $(OUT)/source-layout.$(EXT)
+$(OUT)/layout.o: bootstrap/host/layout.cc bootstrap/host/Makefile $(INPUTS) $(HEADERS) | $(OUT)
+	$(COMPILE) $(FLAGS) -c /$< -o /$@
+$(LAYOUT): $(OUT)/layout.o $(filter-out $(OUT)/driver.o $(OUT)/object_receipt.o,$(OBJECTS))
+	$(RUN) --tool cupidld -- $(LINK) --entry _start -o $@ $^
+.PHONY: layout
+layout: $(LAYOUT)
+	$(LAYOUT) "$(ROOT)"
+endif

@@ -168,6 +168,81 @@ static ctool_status_t file_failure(int status) {
     return CTOOL_ERR_IO;
 }
 
+/* The checked compiler names files relative to the seed root. The work
+ * disk stores one editable copy at the checkout path. Other projects and
+ * mounted source bundles do not use this mapping. */
+#define CHECKOUT_ROOT "/home/project/"
+#define CHECKOUT_MAP CHECKOUT_ROOT "bootstrap/host/source-paths.txt"
+#define CHECKOUT_MAX_PATHS 1024u
+
+typedef struct {
+    char *name;
+    char *source;
+} checkout_path_t;
+
+static checkout_path_t checkout_paths[CHECKOUT_MAX_PATHS];
+static char checkout_map[65536];
+static int checkout_count = -1;
+
+static int load_checkout_paths(cupid_syscall_table_t *sys) {
+    cupid_stat_t st;
+    if (sys->vfs_stat(CHECKOUT_MAP, &st) == GUEST_ENOENT)
+        return 0;
+    int bytes = sys->vfs_read_all(CHECKOUT_MAP, checkout_map, sizeof(checkout_map) - 1u);
+    if (bytes <= 0 || bytes >= (int)sizeof(checkout_map) || checkout_map[bytes - 1] != '\n')
+        return -2;
+    char *cursor = checkout_map;
+    char *end = cursor + bytes;
+    int n = 0;
+    while (cursor < end) {
+        char *name = cupid_guest_next_job_line(&cursor, end);
+        if (!name || (unsigned)n == CHECKOUT_MAX_PATHS)
+            return -2;
+        char *source = name;
+        while (*source && *source != ' ')
+            source++;
+        if (!*source || source == name || !source[1])
+            return -2;
+        *source++ = '\0';
+        if (n && sys->strcmp(checkout_paths[n - 1].name, name) >= 0)
+            return -2;
+        checkout_paths[n].name = name;
+        checkout_paths[n].source = source;
+        n++;
+    }
+    return n;
+}
+
+static ctool_status_t checkout_path(cupid_syscall_table_t *sys, char path[VFS_MAX_PATH]) {
+    size_t base = sizeof(CHECKOUT_ROOT) - 1u;
+    if (sys->strncmp(path, CHECKOUT_ROOT, base) != 0)
+        return CTOOL_OK;
+    if (checkout_count == -1)
+        checkout_count = load_checkout_paths(sys);
+    if (checkout_count < 0)
+        return CTOOL_ERR_INPUT;
+
+    int low = 0, high = checkout_count;
+    while (low < high) {
+        int mid = low + (high - low) / 2;
+        int order = sys->strcmp(path + base, checkout_paths[mid].name);
+        if (order < 0)
+            high = mid;
+        else if (order > 0)
+            low = mid + 1;
+        else {
+            const char *source = checkout_paths[mid].source;
+            size_t size = sys->strlen(source);
+            if (size >= VFS_MAX_PATH - base)
+                return CTOOL_ERR_LIMIT;
+            sys->memcpy(path + base, source, size + 1u);
+            ctool_path_t mapped = {ctool_string(path)};
+            return ctool_path_is_canonical(&mapped) ? CTOOL_OK : CTOOL_ERR_PATH;
+        }
+    }
+    return CTOOL_OK;
+}
+
 static ctool_status_t input_path(const cupid_guest_io_t *io, ctool_string_t logical,
                                  char path[VFS_MAX_PATH]) {
     ctool_path_t candidate = {logical};
@@ -180,7 +255,7 @@ static ctool_status_t input_path(const cupid_guest_io_t *io, ctool_string_t logi
         io->sys->memcpy(path, io->input_prefix.data, prefix);
     io->sys->memcpy(path + prefix, logical.data, logical.size);
     path[prefix + logical.size] = '\0';
-    return CTOOL_OK;
+    return checkout_path(io->sys, path);
 }
 
 static ctool_status_t guest_size(void *context, ctool_string_t logical, ctool_u32 *size) {

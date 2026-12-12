@@ -30,14 +30,14 @@ object handoff, and ADR 0357 records the raw recipe handoff.
 Core files:
 
 ```
-kernel/smp/percpu.h / percpu.cc      per-CPU data, GS-base init
-kernel/smp/lapic.h  / lapic.cc       Local APIC driver
-kernel/smp/ioapic.h / ioapic.cc       IOAPIC driver
-kernel/smp/smp.h    / smp.cc         AP trampoline, bringup, IPI wrappers
-kernel/smp/bkl.h    / bkl.cc         big kernel lock (ticket spinlock)
-kernel/smp/mp_tables.h / mp_tables.cc MP table discovery
-kernel/smp/acpi.h / acpi.cc       ACPI MADT fallback
-kernel/lang/shell.cc              `smp` shell command
+src/kernel/smp/percpu.h / percpu.cc      per-CPU data, GS-base init
+src/kernel/smp/lapic.h  / lapic.cc       Local APIC driver
+src/kernel/smp/ioapic.h / ioapic.cc       IOAPIC driver
+src/kernel/smp/smp.h    / smp.cc         AP trampoline, bringup, IPI wrappers
+src/kernel/smp/bkl.h    / bkl.cc         big kernel lock (ticket spinlock)
+src/kernel/smp/mp_tables.h / mp_tables.cc MP table discovery
+src/kernel/smp/acpi.h / acpi.cc       ACPI MADT fallback
+src/kernel/lang/shell.cc              `smp` shell command
 ```
 
 ---
@@ -77,7 +77,7 @@ network stack.
 
 ## Per-CPU Data
 
-### `per_cpu_t` struct (kernel/smp/percpu.h)
+### `per_cpu_t` struct (src/kernel/smp/percpu.h)
 
 ```c
 typedef struct per_cpu_t {
@@ -127,7 +127,7 @@ Compiler-head CupidC represents the unchanged GDT setup directly. Its typed
 GNU assembly boundary accepts the packed six-byte GDTR, the exact AX and
 memory clobbers, and a 16-bit GS selector. CS reload uses a relative
 call-and-RETF trampoline, so the emitted object needs no local-label
-relocation. Two full compiles of `kernel/smp/percpu.cc` produce the same
+relocation. Two full compiles of `src/kernel/smp/percpu.cc` produce the same
 6,760-byte object with SHA-256
 `3c2c6f0e00e5edec1ca16cba91e9fc593d1c42e24f4ebd3591e5f574fb0dd772`.
 The normal build owns it through the checked wrapper.
@@ -517,7 +517,7 @@ void smp_call_on_cpu(uint32_t cpu, void (*fn)(void *), void *arg) {
 ## Shell Commands
 
 The `smp` command is implemented by `shell_smp_cmd` in
-`kernel/lang/shell.cc` and provides two views:
+`src/kernel/lang/shell.cc` and provides two views:
 
 ```
 smp              List per-CPU APIC, online, preemption, and PID state
@@ -543,9 +543,9 @@ me: 0
 
 ### Checked-seed ownership and smoke
 
-The normal build compiles `kernel/smp/acpi.cc`,
-`kernel/smp/mp_tables.cc`, `kernel/smp/lapic.cc`,
-`kernel/smp/percpu.cc`, and `kernel/smp/smp.cc` with checked-seed CupidC. The
+The normal build compiles `src/kernel/smp/acpi.cc`,
+`src/kernel/smp/mp_tables.cc`, `src/kernel/smp/lapic.cc`,
+`src/kernel/smp/percpu.cc`, and `src/kernel/smp/smp.cc` with checked-seed CupidC. The
 wrapper freezes and verifies the seed, uses the fixed kernel profile,
 validates each i386 ELF32 object, and only then replaces the production
 output. A forced build with an invalid host compiler proves that none of
@@ -618,7 +618,7 @@ The source image was unchanged at SHA-256
 
 The earlier `smp.c` compiler proof produced an 8,444-byte object with SHA-256
 `806509a6dd1ac7eb34b7ffcb67a1f8852950663a274145584d0260da76dcba54`.
-The checked production root is now `kernel/smp/smp.cc`. Its current hash is
+The checked production root is now `src/kernel/smp/smp.cc`. Its current hash is
 `bd3189b2a1a6d15728c559172f5d6acca0889103428085cec8cc1024742a22d1`;
 the existing `__FILE__` diagnostic accounts for the change.
 
@@ -684,17 +684,17 @@ Fine-grained locking would be required to remove this serialization.
 
 | File | Purpose |
 |---|---|
-| `kernel/smp/percpu.h` | `per_cpu_t` struct definition, `this_cpu()` macro |
-| `kernel/smp/percpu.cc` | BSP + AP per-CPU init, GDT slot allocation |
-| `kernel/smp/lapic.h` | LAPIC register offsets, API declarations |
-| `kernel/smp/lapic.cc` | MMIO map, software enable, PIT calibration, IPI send |
-| `kernel/smp/ioapic.h` | IOAPIC register layout, API |
-| `kernel/smp/ioapic.cc` | Redirection table init, GSI routing, ISA remap |
-| `kernel/smp/smp.h` | `cpu_table_t`, AP trampoline API |
-| `kernel/smp/smp.cc` | Trampoline placement, INIT/SIPI sequence, idle loop, and naked IPI entries |
-| `kernel/smp/bkl.h` | `bkl_lock` / `bkl_unlock` and target-stack handoff declarations |
-| `kernel/smp/bkl.cc` | Ticket spinlock implementation |
-| `kernel/smp/mp_tables.h` | MP table parser API |
-| `kernel/smp/mp_tables.cc` | `_MP_` scan and CPU/IOAPIC discovery |
-| `kernel/smp/acpi.h` / `kernel/smp/acpi.cc` | ACPI RSDP/RSDT/XSDT/MADT fallback |
-| `kernel/lang/shell.cc` | `smp` and `smp info` shell commands |
+| `src/kernel/smp/percpu.h` | `per_cpu_t` struct definition, `this_cpu()` macro |
+| `src/kernel/smp/percpu.cc` | BSP + AP per-CPU init, GDT slot allocation |
+| `src/kernel/smp/lapic.h` | LAPIC register offsets, API declarations |
+| `src/kernel/smp/lapic.cc` | MMIO map, software enable, PIT calibration, IPI send |
+| `src/kernel/smp/ioapic.h` | IOAPIC register layout, API |
+| `src/kernel/smp/ioapic.cc` | Redirection table init, GSI routing, ISA remap |
+| `src/kernel/smp/smp.h` | `cpu_table_t`, AP trampoline API |
+| `src/kernel/smp/smp.cc` | Trampoline placement, INIT/SIPI sequence, idle loop, and naked IPI entries |
+| `src/kernel/smp/bkl.h` | `bkl_lock` / `bkl_unlock` and target-stack handoff declarations |
+| `src/kernel/smp/bkl.cc` | Ticket spinlock implementation |
+| `src/kernel/smp/mp_tables.h` | MP table parser API |
+| `src/kernel/smp/mp_tables.cc` | `_MP_` scan and CPU/IOAPIC discovery |
+| `src/kernel/smp/acpi.h` / `src/kernel/smp/acpi.cc` | ACPI RSDP/RSDT/XSDT/MADT fallback |
+| `src/kernel/lang/shell.cc` | `smp` and `smp info` shell commands |

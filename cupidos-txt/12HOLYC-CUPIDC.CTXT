@@ -422,8 +422,8 @@ and publication until the native transaction is complete.
 Make invokes checked cupidbuild compile-production for the three generated
 installation tables. CupidObj still generates their source. Each compilation
 captures its source and five headers in a closed six-record CUPSRC1 bundle:
-drivers/serial.h, kernel/core/types.h, kernel/fs/homefs.h,
-kernel/fs/ramfs.h, and kernel/fs/vfs.h. All five headers are Make
+src/drivers/serial/serial.h, src/kernel/core/types.h, src/kernel/fs/homefs/homefs.h,
+src/kernel/fs/ramfs/ramfs.h, and kernel/fs/vfs.h. All five headers are Make
 prerequisites for every table, including the two that previously omitted
 homefs.h. The fixed kernel profile and 180-second compiler deadline remain
 unchanged. Complete input checks precede reuse of an equal object, whose
@@ -588,7 +588,7 @@ passed in 3,569.451 seconds.
 >h2 Purpose
 >tree open Purpose
 This page documents the HolyC-inspired features implemented in CupidC
-(kernel/lang/cupidc.cc and related files) and records their behavior. The
+(src/kernel/lang/cupidc.cc and related files) and records their behavior. The
 normal build compiles cupidc.cc with the checked CupidC seed.
 
 Try a quick REPL expression:
@@ -985,7 +985,7 @@ identities, prototype state, and variadic boundary through assignment, copying,
 argument conversion, and calls. Direct indexed calls and the explicit
 (*callbacks[index])(...) spelling use the same typed cdecl path, with one
 evaluation of the index. The private source contract follows Doom's active
-kernel/doom/src/f_wipe.cc declaration, static int (*wipes[])(int, int, int),
+src/kernel/doom/src/f_wipe.cc declaration, static int (*wipes[])(int, int, int),
 and its wipeno*3 phase dispatch. The
 production Doom object remains a checked-seed hosted CupidC output.
 
@@ -1014,7 +1014,7 @@ functions and methods restore emitted state, patches, signatures, labels, and
 control nesting. A failed source also restores touched prototypes, definitions,
 kernel bindings, and a reused __start. The implicit thunk is typed void(void).
 
-kernel/fs/iso9660.cc supplies the active scalar case with susp_entry_cb, whose
+src/kernel/fs/iso9660/iso9660.cc supplies the active scalar case with susp_entry_cb, whose
 three fixed parameters are preserved when susp_walk calls it. The feature14
 source adds a float4 callback typedef and uses it on a free-function parameter,
 a file object, a declaration-initialized automatic object, a Cupid class method
@@ -1061,7 +1061,7 @@ outer setter and inner drawer shapes. Function pointers cannot return records
 or arrays, and raw callback array parameters remain unsupported. Raw Cupid
 class method parameters, callback alias chains, and aggregate callback results
 also remain outside the retained path. Checked-seed hosted CupidC still owns
-the production kernel/lang/cupidc.cc object.
+the production src/kernel/lang/cupidc.cc object.
 
 Reviewed native kernel bindings publish complete fixed or variadic metadata
 through the existing function-pointer signature representation. Direct

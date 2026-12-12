@@ -42,7 +42,7 @@ an independent ELF renderer before publication.
 Create a `.cc` file that includes `cupid.h` and implements `_start()`:
 
 ```c
-/* user/examples/hello.cc */
+/* src/user/examples/hello.cc */
 #include "../cupid.h"
 
 void _start(cupid_syscall_table_t *sys) {
@@ -61,7 +61,7 @@ void _start(cupid_syscall_table_t *sys) {
 
 ```bash
 # From the cupid-os root directory:
-make -C user
+make -C src/user
 
 # Verify the deterministic object and executable frontier:
 make test-user-cupidc-frontier
@@ -200,7 +200,7 @@ copy them into `/home` from inside Cupid OS.
 
 The checked build is deliberately closed over `hello.cc`, `ls.cc`, and
 `cat.cc`. Adding another build-time ELF program means adding it to the
-`user/Makefile` program list and the production allowlist, then extending the
+`src/user/Makefile` program list and the production allowlist, then extending the
 frontier tests. This keeps a changed source or tool from bypassing the checked
 tool snapshot and ELF validators.
 
@@ -335,11 +335,11 @@ at byte 0 and `type` at byte 4.
 
 ### User Makefile
 
-The provided `user/Makefile` builds all example programs:
+The provided `src/user/Makefile` builds all example programs:
 
 ```bash
-make -C user          # Build all programs
-make -C user clean    # Clean build artifacts
+make -C src/user          # Build all programs
+make -C src/user clean    # Clean build artifacts
 ```
 
 The first command runs the checked Linux seed directly on Linux. On Windows,
@@ -351,7 +351,7 @@ explicit default goal rather than a side effect of target order.
 To add a new program:
 
 1. Create `user/examples/yourprog.cc`
-2. Add `yourprog` to the `PROGRAMS` list in `user/Makefile`
+2. Add `yourprog` to the `PROGRAMS` list in `src/user/Makefile`
 3. Add its path to the production source allowlist and frontier contract
 4. Run `make test-user-cupidc-frontier`
 
@@ -461,7 +461,7 @@ After calling `cupid_init(sys)`, you can use these wrapper functions directly (n
 
 ### Phase 4 / 5 - Networking + drivers (syscall table v3)
 
-`kernel/core/syscall.h` defines **`CUPID_SYSCALL_VERSION = 3`**. The layout is
+`src/kernel/core/syscall.h` defines **`CUPID_SYSCALL_VERSION = 3`**. The layout is
 append-only, so programs built against version 2 remain compatible. A program
 that uses version 3 fields should check `sys->version >= 3` and
 `sys->table_size >= sizeof(<largest field it touches>)` before calling them.
@@ -716,7 +716,7 @@ ELF binaries go on the FAT16 partition inside `cupidos.img`:
 
 ```bash
 # Build the programs
-make -C user
+make -C src/user
 
 # For /home import, stage into a fresh image before its first boot
 make clean-image
@@ -797,7 +797,7 @@ levels or a 33rd distinct source signature rejects the source and restores the
 signature pool and surrounding AOT transaction. A 33-record backing pool keeps
 that source budget after the active kernel descriptor occupies one record. The
 active `void (*p_icon_set_drawer)(int, void (*)(int, int))` binding in
-`kernel/lang/cupidc.cc` retains `void(int, int)` and publishes that handle for
+`src/kernel/lang/cupidc.cc` retains `void(int, int)` and publishes that handle for
 `set_icon_drawer`. The production
 compiler source remains built by checked-seed hosted CupidC; this private AOT
 rule does not transfer its ownership to in-OS CupidC.
@@ -822,7 +822,7 @@ and calls retain the signature, apply the existing compatibility and cdecl
 rules, and evaluate the index once.
 
 This private AOT rule represents the active six-entry `wipes` table in
-`kernel/doom/src/f_wipe.cc`, including its `wipeno*3`, `wipeno*3+1`, and
+`src/kernel/doom/src/f_wipe.cc`, including its `wipeno*3`, `wipeno*3+1`, and
 `wipeno*3+2` calls. Fixed-size automatic raw callback arrays use cleared local
 frame storage and retain their signature through brace initialization, indexed
 stores, copies, and calls. Unsized automatic arrays, raw callback array
@@ -992,7 +992,7 @@ The loader checks all of the following before loading:
 | External arena | `0x01C00000..0x01E00000` | Avoid kernel, stack, and Cupid JIT/AOT regions |
 | Max external image span | 2 MiB | The complete image must fit the external arena |
 | Entry/load range | Loads wholly inside one arena; entry in file-backed `PF_X` bytes | Prevent cross-region overwrite and non-code entry |
-| Link address | `0x01C00000` | Fixed base used by `user/Makefile` |
+| Link address | `0x01C00000` | Fixed base used by `src/user/Makefile` |
 
 The loader also preserves CupidC's `0x01100000..0x01A00000` and CupidASM's
 `0x01A00000..0x01C00000` fixed AOT ranges. An image must fit wholly inside

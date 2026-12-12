@@ -49,7 +49,7 @@ Links, trees, buttons, and sprites respond to input in rendered view.
 [02FILESYS.CTXT](open:02FILESYS.CTXT)  VFS layout and FAT16/homefs behavior
 [03CUPIDSC.CTXT](open:03CUPIDSC.CTXT)  CupidScript language guide
 [04CUPIDC.CTXT](open:04CUPIDC.CTXT)    CupidC language and workflow
-[05ELFPROG.CTXT](open:05ELFPROG.CTXT)  ELF user C programs with user/cupid.h
+[05ELFPROG.CTXT](open:05ELFPROG.CTXT)  ELF user C programs with src/user/cupid.h
 >endtree
 
 >tree open Tools And Environment

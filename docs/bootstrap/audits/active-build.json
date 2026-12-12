@@ -50801,13 +50801,13 @@
     },
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
-      "direct_angle_occurrences": 359,
-      "direct_quoted_occurrences": 2392,
-      "include_occurrences": 2751,
+      "direct_angle_occurrences": 362,
+      "direct_quoted_occurrences": 2393,
+      "include_occurrences": 2755,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2751,
+      "ordinary_marker_occurrences": 2755,
       "pp_token_operand_occurrences": 0,
-      "source_files": 803,
+      "source_files": 804,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -50820,7 +50820,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 803,
+      "source_files": 804,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -51666,9 +51666,9 @@
     "c_source_ownership": {
       "active": [],
       "active_tracked_c_sources": 0,
-      "active_tracked_cupid_c_sources": 438,
+      "active_tracked_cupid_c_sources": 439,
       "cupid_c_ownership_evidence": {
-        "checked_cupidc_compile": 249,
+        "checked_cupidc_compile": 250,
         "checked_cupidc_contract": 57,
         "explicit_runtime_delivery_policy": 132
       },
@@ -51680,10 +51680,10 @@
         "sha256": "c3e7c3bf22b00b600a50257318777e077d61586020630e9d47d29aa159f0e5b0",
         "unreachable_cupid_c_sources": 100
       },
-      "proven_cupidc_owned_tracked_cupid_c_sources": 438,
+      "proven_cupidc_owned_tracked_cupid_c_sources": 439,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 538,
+      "tracked_cupid_c_sources": 539,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -56335,18 +56335,19 @@
           "text": "if (!end) break;"
         },
         {
-          "line": 144,
-          "path": "drivers/ata.cc",
-          "text": "break;"
+          "line": 76,
+          "path": "bootstrap/host/layout.cc",
+          "text": "if (end == last) break;"
         },
         {
-          "line": 129,
-          "path": "drivers/e1000.cc",
-          "text": "break;"
+          "line": 92,
+          "path": "bootstrap/host/layout.cc",
+          "text": "if (fread(buffer, 1, n, file) != n || memcmp(buffer, input->bytes + offset, n)) break;"
         }
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -56571,7 +56572,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2260
+      "occurrences": 2265
     },
     {
       "category": "control",
@@ -56692,6 +56693,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/pci.cc",
         "drivers/serial.cc",
         "kernel/audio/ac97.cc",
@@ -56877,7 +56879,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1362
+      "occurrences": 1363
     },
     {
       "category": "control",
@@ -57432,6 +57434,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -57742,7 +57745,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5082
+      "occurrences": 5086
     },
     {
       "category": "control",
@@ -57840,6 +57843,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -58282,7 +58286,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46396
+      "occurrences": 46429
     },
     {
       "category": "control",
@@ -58305,6 +58309,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -58718,7 +58723,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28857
+      "occurrences": 28880
     },
     {
       "category": "control",
@@ -58827,18 +58832,19 @@
           "text": "while (*list) {"
         },
         {
-          "line": 43,
-          "path": "drivers/ata.cc",
-          "text": "while (timeout--) {"
+          "line": 61,
+          "path": "bootstrap/host/layout.cc",
+          "text": "while (line) {"
         },
         {
-          "line": 61,
-          "path": "drivers/ata.cc",
-          "text": "while (timeout--) {"
+          "line": 89,
+          "path": "bootstrap/host/layout.cc",
+          "text": "while (offset < input->size) {"
         }
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -59161,7 +59167,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3133
+      "occurrences": 3137
     },
     {
       "category": "declaration",
@@ -59586,6 +59592,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/keyboard.cc",
         "drivers/mouse.cc",
         "drivers/serial.cc",
@@ -59817,7 +59824,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6909
+      "occurrences": 6918
     },
     {
       "category": "extension",
@@ -60437,6 +60444,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -60940,7 +60948,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3605
+      "occurrences": 3610
     },
     {
       "category": "preprocessor",
@@ -61074,6 +61082,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.h",
         "drivers/keyboard.h",
         "drivers/mouse.h",
@@ -61468,7 +61477,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 1021
+      "occurrences": 1023
     },
     {
       "category": "preprocessor",
@@ -61780,13 +61789,14 @@
           "text": "#ifndef _WIN32"
         },
         {
-          "line": 10,
-          "path": "drivers/ata.h",
-          "text": "#ifndef ATA_H"
+          "line": 15,
+          "path": "bootstrap/host/layout.cc",
+          "text": "#ifndef _WIN32"
         }
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.h",
         "drivers/keyboard.h",
         "drivers/mouse.h",
@@ -62109,7 +62119,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.ifndef",
-      "occurrences": 356
+      "occurrences": 358
     },
     {
       "category": "preprocessor",
@@ -62132,6 +62142,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
@@ -62715,7 +62726,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2751
+      "occurrences": 2755
     },
     {
       "category": "preprocessor",
@@ -62955,6 +62966,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
@@ -63390,7 +63402,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19446
+      "occurrences": 19458
     },
     {
       "category": "qualifier",
@@ -63697,6 +63709,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -64000,7 +64013,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10966
+      "occurrences": 10979
     },
     {
       "category": "type",
@@ -64048,6 +64061,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/keyboard.cc",
@@ -64534,7 +64548,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13114
+      "occurrences": 13142
     },
     {
       "category": "type",
@@ -64805,6 +64819,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
@@ -65408,7 +65423,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26912
+      "occurrences": 26932
     },
     {
       "category": "type",
@@ -65674,6 +65689,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -65983,7 +65999,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1232
+      "occurrences": 1233
     },
     {
       "category": "type",
@@ -66006,6 +66022,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -66320,7 +66337,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1283
+      "occurrences": 1284
     },
     {
       "category": "type",
@@ -66380,6 +66397,7 @@
       ],
       "files": [
         "bootstrap/host/driver.cc",
+        "bootstrap/host/layout.cc",
         "drivers/mouse.cc",
         "drivers/rtc.cc",
         "kernel/audio/ac97.cc",
@@ -66591,7 +66609,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4971
+      "occurrences": 4976
     },
     {
       "category": "type",
@@ -68232,19 +68250,19 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "5f61881e170416ba93acbe223e63186fd6a0fbd5ccc829507c345b8b1c55210a",
+    "active_source_digest": "5f0d576e5fdbd0c988dad742cfecc713e318b66dfac3acfa3c0500a20ef898af",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "ccc13d72330b320f5865552b45ec8832579efd1d7350650172c49f0277c930fc"
+        "sha256": "a2891b0fe73638866837a60c10f8dd2b97ac18dc9fb93073e51c598e7fffdbe8"
       },
       {
         "path": "user/Makefile",
-        "sha256": "8cde76e3c367245667e78d89265f0cb09b24f80b3112833c861221489fccef79"
+        "sha256": "0dd7525c4d8a82efb4a18307e9eab88a45c34b1c29fe53492832e87d5cbf87ee"
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "57888133b0f421ec15a0132690b7e99c684201452fce022a74a09ff7926f980f"
+        "sha256": "5901f357ad5e4a827a2757d16cb4ed8436ef287c77d0a0912ae3dfd2939ad318"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
@@ -68297,7 +68315,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "1d5d9f6b9e239887201463612d2c72dbb08afc26368e3239b800541d7266c8cd"
+      "sha256": "e86d250ca9c4e5377e7f174d159a2d6371868960596873af4770180a91da51cc"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -68686,6 +68704,7 @@
         "rationale": "Includes, forced headers, conditionals, macro rescanning, paste/stringify, and packing affect every C cohort.",
         "sample_sources": [
           "bootstrap/host/driver.cc",
+          "bootstrap/host/layout.cc",
           "drivers/ata.cc",
           "drivers/ata.h",
           "drivers/e1000.cc",
@@ -68695,10 +68714,9 @@
           "drivers/mouse.h",
           "drivers/pci.cc",
           "drivers/pci.h",
-          "drivers/pit.cc",
-          "drivers/pit.h"
+          "drivers/pit.cc"
         ],
-        "source_count": 654,
+        "source_count": 655,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -68732,6 +68750,7 @@
         "rationale": "Kernel and user sources require ILP32 layout, 64-bit arithmetic, callbacks, aggregates, and volatile semantics.",
         "sample_sources": [
           "bootstrap/host/driver.cc",
+          "bootstrap/host/layout.cc",
           "drivers/ata.cc",
           "drivers/ata.h",
           "drivers/e1000.cc",
@@ -68741,10 +68760,9 @@
           "drivers/mouse.h",
           "drivers/pci.cc",
           "drivers/pci.h",
-          "drivers/pit.cc",
-          "drivers/pit.h"
+          "drivers/pit.cc"
         ],
-        "source_count": 766,
+        "source_count": 767,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -69066,6 +69084,49 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "76e662b44c303189bd2c77a15d59db530294e8bd1746ef4be4a2aed412a72cf4"
+    },
+    {
+      "build_owners": [
+        "cupid_assembler",
+        "cupid_builder",
+        "cupid_c_compiler",
+        "cupid_c_contract",
+        "cupid_linker"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "project_source",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.preprocessor.endif",
+        "c.preprocessor.ifndef",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.int",
+        "c.type.struct",
+        "c.type.typedef",
+        "c.type.unsigned"
+      ],
+      "includes": [
+        "toolchain/cupidbuild/observed_file.h"
+      ],
+      "language": "cupid_c",
+      "lines": 193,
+      "origin": "tracked",
+      "path": "bootstrap/host/layout.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "e0f0ea421eec026f399e13f18b11e95f0511d50ac5af90cafaacfc299d4e8de7"
     },
     {
       "build_owners": [
@@ -97482,7 +97543,7 @@
       "path": "toolchain/hosted/i386-linux/runtime.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "63768994b4c0a3ab33a90b5a14ce42b2a436100537124abe2ca340556bce5f33"
+      "sha256": "8f6639ca8f58f63a2cf9e228b3c9c26f6ce899cf0b08b0ace77d63554b05e42c"
     },
     {
       "build_owners": [
@@ -98033,7 +98094,7 @@
       "path": "toolchain/hosted/i386-windows/windows_utf8.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6775e656bdee1b2d45804cfd24e0f812439340f9923867cb42a5b03c502229f8"
+      "sha256": "4076b3829008a842944da5b8b0859d5c2ab0280bfea15a84d2b76f10f85c6033"
     },
     {
       "build_owners": [
@@ -99885,7 +99946,7 @@
     }
   ],
   "summary": {
-    "active_sources": 847,
+    "active_sources": 848,
     "features": 261,
     "transforms": 457,
     "unreachable_sources": 112
@@ -100576,6 +100637,10 @@
             "bootstrap/seeds/release.json",
             "bootstrap/host/Makefile",
             "bootstrap/host/driver.cc",
+            "bootstrap/host/layout.cc",
+            "bootstrap/host/entry.mk",
+            "bootstrap/host/source-paths.txt",
+            "bootstrap/host/extra-files.txt",
             "bootstrap/host/inputs.inc",
             "bootstrap/host/generations.inc",
             "bootstrap/host/sdk.inc",
@@ -101239,11 +101304,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 367,
+      "lines": 442,
       "path": "toolchain/shared/guest/guest_job.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "6479f69fc873d026e4a86992eb6de79d5344e243e7d792bc45f09ee817e50b7f"
+      "sha256": "93d8d5928aa4cb4b0d09b10579cb9cb94d3397109e4a67186c89e02def2edfb5"
     },
     {
       "classification": "not_reached",

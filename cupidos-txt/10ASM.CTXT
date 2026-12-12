@@ -244,16 +244,16 @@ parser, layout engine, instruction encoder, and artifact builder serve the
 hosted command and the in-kernel JIT/AOT commands.
 
 Source architecture:
-- toolchain/cupidasm.cc and .h: language, layout, RAW, ELF32 relocatable, and
+- toolchain/cupidasm/cupidasm.cc and .h: language, layout, RAW, ELF32 relocatable, and
   fixed-image semantics
-- toolchain/x86.cc: shared instruction encoding
-- toolchain/elf32.cc: shared relocatable-object output
-- kernel/lang/as.cc: 631 runtime definitions, VFS, fixed placement, and JIT/AOT
+- toolchain/shared/x86.cc: shared instruction encoding
+- toolchain/shared/elf32.cc: shared relocatable-object output
+- src/kernel/lang/as.cc: 631 runtime definitions, VFS, fixed placement, and JIT/AOT
   execution and artifact-publication policy; the checked CupidC seed owns its
   normal object
-- kernel/lang/as_elf.cc and .h: typed raw, relocatable, and executable request,
+- src/kernel/lang/as_elf.cc and .h: typed raw, relocatable, and executable request,
   raw-map rendering, rollback publication, and in-kernel CupidLD adapter
-- toolchain/cupidasm_main.cc: hosted cupidasm command adapter
+- toolchain/cupidasm/cupidasm_main.cc: hosted cupidasm command adapter
 
 The normal image runs CupidASM from a checked six-tool seed. It owns five
 production assembly transforms without first building a native hosted
@@ -957,7 +957,7 @@ code/data image, zeroes each full memory region including BSS, and runs main
 or _start immediately.
 
 JIT mode registers 631 case-insensitive constants and absolute kernel symbols
-so asm programs can call into the OS directly. Examples from kernel/lang/as.cc:
+so asm programs can call into the OS directly. Examples from src/kernel/lang/as.cc:
 - print, println (console output)
 - vfs_open, vfs_read, vfs_write, vfs_close, vfs_seek, vfs_stat, vfs_readdir
 - vfs_mkdir, vfs_unlink, vfs_rename, vfs_copy_file, vfs_read_all, vfs_write_all

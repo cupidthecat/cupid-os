@@ -7,32 +7,43 @@ and refresh the audit before counting. The report lists every directory,
 including the individual prototype folders. It leaves out TempleOS and
 third-party packages.
 
-Run `python tools/source_layout.py --moves` to list proposed destinations.
-The command checks for name collisions on case-insensitive filesystems
-and leaves the checkout alone. It lists 438 pending paths, including
-user jobs. The table below describes the current tree.
+Run `python tools/source_layout.py --moves` to check for misplaced files
+and case-insensitive name collisions. The December move left no pending
+paths. [The path list](../../bootstrap/host/source-paths.txt) records the
+old and new names of all 627 files in that move.
 
 ## Where the code lives
 
-| Directory | Responsibility and next step |
+| Directory | Responsibility |
 | --- | --- |
-| `src/boot` | BIOS entry and second-stage loader. The image build still consumes `boot/boot.bin`. |
-| `src/kernel/cpu`, `scheduler`, `smp`, `doom` | Interrupt entry, context switching, processor startup and Doom drawing routines. The CPU folder also holds the CupidC SIMD declarations. |
-| `src/kernel/scheduler/legacy`, `src/kernel/gui/legacy` | Earlier queue, editor and escape parser implementations. The kernel no longer builds them. |
-| `src/kernel/lang/runtime` | Experimental CupidC containers and their private header. |
-| `kernel/core`, `cpu`, `mm`, `smp`, `util` | Kernel startup, CPU support, memory, multiprocessor support and helpers. Move scheduler code with its private state. |
-| `kernel/audio`, `crypto`, `fs`, `gfx`, `gui`, `lang`, `network`, `tls`, `usb` | Keep these subsystem boundaries under `src/kernel`. Move private headers with their callers. |
-| `kernel/doom` | Cupid OS port. Keep imported sources in `src` separate from local compatibility headers in `src/include_stubs`, including `machine` and `sys`. |
-| `drivers` | Plan one folder per device under `src/drivers`. Move AC97 to `audio/ac97` and the USB stack to `usb`. |
-| `src/apps/bin`, `src/apps/bin/browser`, `src/apps/legacy` | Built-in programs, browser components and archived programs. Only the first two directories supply files for `/bin`. |
-| `demos`, `user`, `user/examples`, `user/jobs` | Assembly examples, user API, sample programs and their guest jobs. |
-| `bootstrap/guest`, `selfhost`, `workdisk`, `workdisk/publish` | Guest build rules, rebuild jobs, editable disk inventory and publishing jobs. |
-| `bootstrap/host`, `toolchain` | Host bootstrap driver and tool sources. Group each tool with its private code. Share object formats and job support across tools. |
-| `toolchain/cupidbuild` | The host driver shares file reads and hashes with the kernel object planner. |
-| `toolchain/<tool>/guest`, `toolchain/shared/guest` | Guest entry points and the job interfaces they share. See the list below. |
-| `toolchain/hosted` | SDK linking, `i386-linux` runtime and `include` headers, `i386-windows` runtime and `native-windows` adapters for comparison builds. |
-| `toolchain/tests`, `tests`, `test_iso` | Tool contracts, integration checks and ISO fixtures. Keep `tests/fixtures/ed`, `tests/fixtures/notepad`, `tests/kernel_contract_support`, `tests/private_cupidc`, `tests/support` and `test_iso/fixtures` with their suites. |
-| `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. Keep the `native-*` experiments outside production inputs. |
+| `src/boot` | BIOS entry and second-stage loader. Make exports `boot/boot.bin`. |
+| `src/kernel/core`, `cpu`, `scheduler`, `smp`, `mm` | Startup, interrupts, task switches, processor startup and memory. The live scheduler runs in `core/process.cc`. |
+| `src/kernel/fs` | `block` holds the cache and device layer. `vfs` routes file operations. Each filesystem has its own directory, including both FAT16 and ISO 9660 adapters. |
+| `src/kernel/audio`, `gfx`, `gui`, `lang`, `util` | Mixing, drawing, the desktop, in-kernel tools and helpers. |
+| `src/kernel/network`, `crypto`, `tls` | Network protocols, cryptography and secure connections. |
+| `src/kernel/doom` | OS integration and raster assembly. Imported code stays in `src` with local headers under `src/include_stubs`. |
+| `src/drivers` | One directory per device or bus. AC97 lives under `audio/ac97`. USB controllers and devices share `usb`. |
+| `src/apps/bin` | Programs, runtime headers and browser components. `src/apps/legacy` holds archived programs. |
+| `src/user`, `demos` | User API, ELF examples and jobs, and assembly examples. |
+| `toolchain/<tool>`, `toolchain/shared` | Tool entry points and implementations, common object formats and the ABI. Guest workers live under their owner's `guest` directory. |
+| `toolchain/cupidbuild` | `host` owns file transactions, `source` stages inputs, `iso` publishes fixtures and `disk` prepares disk images. |
+| `toolchain/hosted` | SDK linking, i386 runtimes and native Windows adapters. |
+| `bootstrap/host`, `bootstrap/guest` | Host bootstrap, the guest kernel layout, self-host jobs and work disk publishing. |
+| `toolchain/tests`, `tests`, `test_iso` | Tool contracts, OS integration checks, browser and editor fixtures, and ISO fixtures. |
+| `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. |
+
+## How the checked tools find sources
+
+Edit the files in the table above. The current seeds name their inputs
+in the old layout. `make seed-tree` uses CupidC and CupidBuild to stage
+the inputs under `build/seed`. Make does this automatically. The build
+audit and the checked recipes use the seed names. The editable guest disk
+uses the checkout names and translates requests as it opens each file.
+
+After adding a source, stage it in Git and run
+`python bootstrap/guest/check_guest_source_plan.py --write-checkout-inventory`.
+For a renamed seed input, update the path list in logical name order.
+Regenerate the kernel plan from the staged Make recipes if its inputs change.
 
 ## Moves and splits
 
@@ -44,24 +55,22 @@ user jobs. The table below describes the current tree.
 | `boot/boot.asm` | `src/boot/boot.asm` | BIOS loader. Its output stays in `boot/boot.bin`. |
 | `kernel/smp/smp_trampoline.S` | `src/kernel/smp/smp_trampoline.S` | AP startup. The wrapper moved from `kernel/smp/smp_trampoline.o` to `src/kernel/smp/smp_trampoline.o`. |
 | `kernel/doom/raster_i386.asm` | `src/kernel/doom/raster_i386.asm` | Doom drawing and fixed-point math. The object moved from `kernel/doom/raster_i386.o` to `src/kernel/doom/raster_i386.o`. Its C header stays in the Doom include path. |
-| `kernel/core/scheduler.cc`, `scheduler.h` | `src/kernel/scheduler/legacy/` | The archived queues stay together. The active scheduler lives in `kernel/core/process.cc`. |
-| `kernel/gui/notepad.cc`, `terminal_ansi.cc` | `src/kernel/gui/legacy/` | The desktop uses `src/apps/bin/notepad.cc` and the terminal uses `kernel/gui/ansi.cc`. The two old headers still have active callers under `kernel/`. |
+| `kernel/core/scheduler.cc`, `scheduler.h` | `src/kernel/scheduler/legacy/` | The archived queues stay together. The active scheduler lives in `src/kernel/core/process.cc`. |
+| `kernel/gui/notepad.cc`, `terminal_ansi.cc` | `src/kernel/gui/legacy/` | The desktop uses `src/apps/bin/notepad.cc` and the terminal uses `src/kernel/gui/ansi.cc`. The two old headers still have active callers under `src/kernel/`. |
 | `kernel/lang/cupidc_runtime.cc`, `cupidc_runtime.h` | `src/kernel/lang/runtime/` | Unlinked array and hash table draft. |
 | `bin/*.cc`, `bin/*.h` | `src/apps/bin/` | 107 programs, the shared `ctxt.cc` include and four runtime headers. |
 | `bin/browser/*.cc`, `bin/browser/*.h` | `src/apps/bin/browser/` | 24 browser fragments and three generated CSS headers. |
 | `bin/build.cup` | `src/apps/legacy/build.cup` | Historical script for compiling a short list of programs. |
 | `bin/legacy/*.cc` | `src/apps/legacy/*.cc` | Seven archived sources retain their filenames. |
 | `bin/old_cc2.cc`, `bin/old_cc2_single.cc` | `src/apps/legacy/old_cc2.cc`, `src/apps/legacy/old_cc2_single.cc` | The archived compiler and its fixture no longer need special exclusions from the app list. |
-| `toolchain/native_utf8.cc`, `native_utf8_entry.cc` | `toolchain/hosted/native-windows/` | Native Windows file and process calls, environment access and command-line conversion. All six tools share `toolchain/native_utf8.h`, which the SDK lists at its original path. |
+| `toolchain/native_utf8.cc`, `native_utf8_entry.cc` | `toolchain/hosted/native-windows/` | Native Windows file and process calls, environment access and command-line conversion. All six tools share `toolchain/shared/native_utf8.h`, which the SDK lists at its original path. |
 | `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/observed_file.cc` | Read observed files, hash their contents and format digests. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/object_receipt.cc` | Pair kernel objects with their inputs, check bytes before reuse and publish the new receipt. |
 
 The assembly files already built separately. The Python extraction changes
 how the audit runs. The two CupidBuild modules each have a private header and build
-as separate objects on Windows and Linux. The checked compiler driver uses ordered source lists in
-`toolchain/cupidbuild_compile_inputs.inc`. Moving kernel C files requires
-updating those lists and the checked tools that consume them.
+as separate objects on Windows and Linux.
 
 ### App paths
 
@@ -124,10 +133,10 @@ with its owner and split at a callable interface.
 | Area | Candidates, largest first within each group |
 | --- | --- |
 | Tool contracts in `toolchain/tests` | `cupidc_object_contract.cc`, `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `cupiddis_contract.cc`, `toolchain_manifest_contract.cc` |
-| Compiler in `toolchain` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
+| Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
-| Language and shell in `kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc`, `as.cc` |
-| Graphics, desktop and storage | `kernel/gfx/gfx2d.cc`, `kernel/gui/desktop.cc`, `kernel/fs/fat16.cc` |
+| Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc`, `as.cc` |
+| Graphics, desktop and storage | `src/kernel/gfx/gfx2d.cc`, `src/kernel/gui/desktop.cc`, `src/kernel/fs/fat16/fat16.cc` |
 | Apps | `src/apps/bin/browser/js_interp.cc`, `src/apps/bin/notepad.cc` |
 
 ## File headers
@@ -139,18 +148,13 @@ Assembly headers describe the filename, purpose, CPU mode and any
 register, stack or handoff requirements. Use semicolons for CupidASM
 and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
-[`ata.h`](../../drivers/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
+[`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-567 of 737 project files, all in C sources or headers. The earlier
+567 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.
-
-The next filesystem moves group block devices, the cache and loop devices
-in `src/kernel/fs/block`. Put VFS operations and helpers in `vfs`.
-Keep each filesystem with its adapter in `fat16`, `iso9660`, `devfs`,
-`homefs` or `ramfs`.
 
 The [suffix migration](../adr/0513-use-cc-for-retained-c-sources.md) left no
 tracked Cupid OS `.c` files. Host comparison fixtures still use C mode.
@@ -270,8 +274,8 @@ passed again across the new module paths.
 
 ## Doom libc shim
 
-`kernel/doom/dglibc.cc` contains the runtime adapters. Its private storage,
-formatting and lifecycle tests live in `kernel/doom/dglibc_selftest.inc`.
+`src/kernel/doom/dglibc.cc` contains the runtime adapters. Its private storage,
+formatting and lifecycle tests live in `src/kernel/doom/dglibc_selftest.inc`.
 CupidC still compiles them in one translation unit so the tests can use
 private helpers without exporting them. Make now tracks the included file
 along with the rest of the Doom compiler profile.
@@ -298,7 +302,7 @@ readback retained the second x86 object.
 ## Doom configuration
 
 The 2,540-line configuration source now keeps the default and extended
-variable tables in `kernel/doom/src/m_config_defaults.h`. The original file
+variable tables in `src/kernel/doom/src/m_config_defaults.h`. The original file
 keeps loading, saving and binding. The two files have 1,097 and 1,475 lines.
 The first split used an `.inc` file, which Make tracked but the source
 line count omitted. The private header keeps the tables in that count.
@@ -309,7 +313,7 @@ The guest compiler rebuilt the split source and matched the same object.
 
 ## Doom map object tables
 
-`kernel/doom/src/info.cc` now keeps actors, pickups and scenery in three
+`src/kernel/doom/src/info.cc` now keeps actors, pickups and scenery in three
 private headers. The table stays in enum order and uses one translation
 unit. The four files each stay below 1,600 lines. The fixed production
 recipe on Windows and WSL reproduced all 51,200 bytes of `info.o`.

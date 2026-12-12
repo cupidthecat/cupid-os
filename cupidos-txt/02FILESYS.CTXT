@@ -15,7 +15,7 @@ Verified against source on: 2026-08-04
 
 >h2 Mount Layout
 >tree open Mount Layout
-kernel/core/kernel.cc mounts:
+src/kernel/core/kernel.cc mounts:
 
   /      -> ramfs
   /dev   -> devfs
@@ -110,7 +110,7 @@ diagnostics.
 >h2 ISO9660 Loop-Mount
 >tree open ISO9660 Loop-Mount
 ISO 9660 images (.iso) can be mounted read-only at arbitrary mount points
-via the loop device adapter (kernel/fs/loopdev.cc + kernel/fs/iso9660_vfs.cc).
+via the loop device adapter (src/kernel/fs/block/loopdev.cc + src/kernel/fs/iso9660/iso9660_vfs.cc).
 
 Example:
   mount /disk/hello.iso /iso
@@ -153,7 +153,7 @@ Persistent workflow:
 2) run <name>
 3) the shell JIT-compiles it from /home/bin
 
-The command search order in kernel/lang/shell.cc includes /home/bin/<cmd> and
+The command search order in src/kernel/lang/shell.cc includes /home/bin/<cmd> and
 /home/bin/<cmd>.cc.
 >button ls /home/bin | shell:ls /home/bin
 >endtree

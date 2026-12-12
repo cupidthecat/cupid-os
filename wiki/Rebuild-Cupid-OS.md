@@ -8,12 +8,12 @@ CupidBuild at `/disk/b` reads `cupidbuild.job` in the current directory.
 | --- | --- | --- |
 | One kernel or driver file | [Set up a small plan](#check-a-kernel-change) in `/home/parts` | Object files for inspection |
 | Kernel, drivers, boot code, Doom or embedded files | `/home/project` | `build/cupidos.img` |
-| A user program | `/home/project/user` | `build/cat.elf`, `build/hello.elf`, `build/ls.elf` |
+| A user program | `/home/project/src/user` | `build/cat.elf`, `build/hello.elf`, `build/ls.elf` |
 | A compiler or build tool | `/home/project/bootstrap/guest/selfhost` | Six executables under `build` |
 
 ## Build a bootable release
 
-After editing a file such as `/home/project/kernel/fs/ramfs.cc`, save it
+After editing a file such as `/home/project/src/kernel/fs/ramfs/ramfs.cc`, save it
 and run these commands in Terminal.
 
 ```text
@@ -82,7 +82,9 @@ sources
 wq /home/parts/kernel.job
 ```
 
-CupidC resolves `/kernel/fs/ramfs.cc` under the selected root.
+The job uses the name from the kernel layout. The guest reads
+`src/kernel/fs/ramfs/ramfs.cc` under the selected root using the map in
+`bootstrap/host/source-paths.txt`.
 For another kernel file or driver, use its path from the `objects`
 section of `kernel.layout`. Add one source line and one distinct output
 line per file after `sources`. Keep each list to 256 pairs or fewer.
@@ -180,7 +182,7 @@ exec bootstrap/guest/selfhost/build/cupidbuild.elf
 For a quicker check of the new worker, build and run a user program.
 
 ```text
-cd /home/project/user
+cd /home/project/src/user
 exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
 exec build/hello.elf
 ```

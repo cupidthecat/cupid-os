@@ -117,12 +117,12 @@ Stack layers (top to bottom):
               vfs_read on the .iso file
 
 Source files:
-  kernel/fs/iso9660.h + iso9660.cc PVD parser, directory walker, SUSP/RR
-  kernel/fs/loopdev.cc           file-backed block device adapter
-  kernel/fs/iso9660_vfs.cc       VFS mount/open/read/readdir adapter
+  src/kernel/fs/iso9660/iso9660.h + iso9660.cc PVD parser, directory walker, SUSP/RR
+  src/kernel/fs/block/loopdev.cc           file-backed block device adapter
+  src/kernel/fs/iso9660/iso9660_vfs.cc       VFS mount/open/read/readdir adapter
   test_iso/big_pattern.asm       CupidASM source for the spanning read lane
   tools/hostbuild.py             freezer, independent verifier, and publisher
-  toolchain/cupidobj.cc          production ISO byte author
+  toolchain/cupidobj/cupidobj.cc          production ISO byte author
 >endtree
 
 >h2 Testing

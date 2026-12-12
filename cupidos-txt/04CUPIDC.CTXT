@@ -25,9 +25,9 @@ The build directory holds cupidc.elf, cupidasm.elf, cupiddis.elf,
 cupidld.elf, cupidobj.elf and cupidbuild.elf.
 Wait for CupidBuild to finish before starting the new worker.
 
-  cd /home/project/user
+  cd /home/project/src/user
   exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
-  exec /home/project/user/build/hello.elf
+  exec /home/project/src/user/build/hello.elf
 
 To build the release, run the same worker in /home/project. The kernel
 plan writes /home/project/build/cupidos.img. The checkout and your edits

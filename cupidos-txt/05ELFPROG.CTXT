@@ -1,5 +1,5 @@
 >comment CupidMark converted document
->h1 ELF User Programs (user/cupid.h)
+>h1 ELF User Programs (src/user/cupid.h)
 Verified against source on: 2026-09-19
 >style bg #F7F4EC
 >style body #1A1A1A
@@ -128,7 +128,7 @@ PE. Checked native CupidC, CupidLD, and CupidDis perform the output-bearing
 compile, link, and inspection. An optional native Windows check
 requires host-built CupidC and CupidLD output to match the checked seed.
 
-kernel/lang/exec.cc currently supports:
+src/kernel/lang/exec.cc currently supports:
 - ELF32 executables
 - i386 machine type
 - ET_EXEC
@@ -246,7 +246,7 @@ are recorded in ADR 0281.
 >h2 Entry Point
 >tree open Entry Point
 Use the wrapper header:
-  user/cupid.h
+  src/user/cupid.h
 
 Canonical entry:
   void _start(cupid_syscall_table_t *sys) {
@@ -261,7 +261,7 @@ the kernel.
 
 >h2 Loader Constraints
 >tree open Loader Constraints
-kernel/lang/exec.cc applies these loader checks:
+src/kernel/lang/exec.cc applies these loader checks:
 - ELF32 only
 - little-endian
 - executable type required
@@ -283,15 +283,15 @@ If the binary violates those rules, exec rejects it.
 >tree open Build Flow
 On a source work disk, build and run the examples in Terminal.
 
-  cd /home/project/user
+  cd /home/project/src/user
   exec /disk/b
-  exec /home/project/user/build/hello.elf
+  exec /home/project/src/user/build/hello.elf
 
 The plan reads hello.cc, ls.cc and cat.cc from examples, compiles them
 with the local cupid.h, and links three executables under user/build.
 Edit a source file, then run exec /disk/b again to rebuild.
 
-On Windows or Linux, run make -C user from the repository root.
+On Windows or Linux, run make -C src/user from the repository root.
 The host build also writes to user/build.
 
 The build freezes its CupidC, CupidLD, and CupidDis tool images, validates each
@@ -327,7 +327,7 @@ The shell prints the started PID when loading succeeds.
 
 >h2 Syscall Wrapper Surface
 >tree open Syscall Wrapper Surface
-user/cupid.h exposes wrappers around the syscall table for:
+src/user/cupid.h exposes wrappers around the syscall table for:
 - console I/O
 - memory allocation
 - string helpers

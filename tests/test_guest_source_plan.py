@@ -106,13 +106,13 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
     def test_checked_inventory_matches_git_and_covers_hosted_tool_sources(self):
         root = GUEST_TOOLS.parents[1]
         paths = guest_plan.checkout_source_paths(root)
-        for name in ("toolchain/cupidbuild_main.cc", "toolchain/cupiddis_main.cc",
+        for name in ("toolchain/cupidbuild/cupidbuild_main.cc", "toolchain/cupiddis/cupiddis_main.cc",
                      "toolchain/hosted/i386-linux/runtime.cc", "toolchain/hosted/i386-windows/runtime.cc",
                      "toolchain/cupidasm/guest/cupidasm_guest.cc", "toolchain/cupidbuild/guest/cupidbuild_kernel.cc",
                      "toolchain/cupidc/guest/cupidc_engine.h", "toolchain/cupiddis/guest/cupiddis_guest.cc",
                      "toolchain/cupidld/guest/cupidld_guest.cc", "toolchain/cupidobj/guest/cupidobj_guest.cc",
                      "toolchain/shared/guest/guest_job.h",
-                     "kernel/lang/cupidc.cc", "kernel/doom/src/d_main.cc", "tools/bootstrap_toolchain.py"):
+                     "src/kernel/lang/cupidc.cc", "src/kernel/doom/src/d_main.cc", "tools/bootstrap_toolchain.py"):
             self.assertTrue(Path(name) in paths, f"missing {name}")
         self.assertFalse(any(path.suffix in {".elf", ".exe", ".o"} for path in paths))
 
@@ -121,7 +121,25 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
         audit = json.loads((root / "docs/bootstrap/audits/active-build.json").read_bytes())
         active = {Path(row["path"]) for row in audit["sources"] if row["origin"] == "tracked"}
         self.assertTrue(active)
-        self.assertEqual(active - guest_plan.checkout_source_paths(root), set())
+        names = guest_plan.checkout_names(root)
+        self.assertEqual({names.get(p, p) for p in active} - guest_plan.checkout_source_paths(root), set())
+
+    def test_work_disk_has_one_editable_copy_per_source(self):
+        root = GUEST_TOOLS.parents[1]
+        old, new = Path("kernel/fs/ramfs.cc"), Path("src/kernel/fs/ramfs/ramfs.cc")
+        pairs = guest_plan.checkout_files(root, {old, new})
+        self.assertEqual(pairs, [(new, new if (root / new).is_file() else old)])
+        self.assertTrue((root / pairs[0][1]).is_file())
+
+    def test_checkout_rejects_ambiguous_or_escaping_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            mapping = root / "bootstrap/host/source-paths.txt"
+            mapping.parent.mkdir(parents=True)
+            for rows in ("a src/../b", "a src/x\nb src/x", "a src/x\na src/y", "b src/y\na src/x"):
+                mapping.write_text(rows + "\n", encoding="ascii")
+                with self.assertRaises(ValueError):
+                    guest_plan.checkout_names(root)
 
     def test_source_exports_reject_invalid_inventory_paths(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -652,10 +670,10 @@ class GuestSourcePlanTests(unittest.TestCase):
             checkout.boot_user_project(Path("scratch"), Path("work.img"), ("smoke",))
         args = run.call_args.args
         setup = [args[index + 1] for index, value in enumerate(args) if value == "--setup-command"]
-        self.assertEqual(setup, ["cd /home/project", "cd user", "exec /disk/b"])
+        self.assertEqual(setup, ["cd /home/project", "cd src/user", "exec /disk/b"])
         failure = args[args.index("--failure-pattern") + 1]
         self.assertRegex("[cupidbuild-guest] invalid request file: /home/cupidbuild.job", failure)
-        self.assertRegex("[exec] Cannot open /home/project/user/build/hello.elf", failure)
+        self.assertRegex("[exec] Cannot open /home/project/src/user/build/hello.elf", failure)
 
     def test_work_disk_fixed_point_runs_the_rebuilt_worker_and_checks_all_disk_bytes(self):
         for rebuilt in (b"checked disk", b"checked disK"):

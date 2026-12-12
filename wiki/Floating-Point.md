@@ -207,7 +207,7 @@ volatile even when the keyword is omitted. Linear IR evaluates the address
 once, and the emitter produces `D9 /5` through EAX. ADR 0258 records
 checked-seed carriage.
 The earlier compiler proof used `kernel/cpu/fpu.c`. The unchanged
-implementation is now `kernel/cpu/fpu.cc`, a checked CupidC production root.
+implementation is now `src/kernel/cpu/fpu.cc`, a checked CupidC production root.
 Two checked compiles produce the same validated 6,620-byte object with
 SHA-256
 `14c3ea232b7d4455ceabd561c69293cc5849abae24d9f210aa69d64ed8c8a5cb`.
@@ -224,7 +224,7 @@ x86 path emits `POP EAX`, `PUSH EAX`, and `POPF` with balanced ESP.
 It also accepts the CPUID leaf input sharing EAX with its
 compatible write-only output. It loads that leaf immediately before CPUID
 and keeps the four existing output snapshots. The checked seed also emits all
-six packed SSE2 statement shapes in `kernel/cpu/simd.cc`. It retains the
+six packed SSE2 statement shapes in `src/kernel/cpu/simd.cc`. It retains the
 ordered pointer and integer inputs and exact memory plus XMM0 through XMM7
 clobbers. The production wrapper freezes the source and its seven-header
 closure. Two checked builds produce the same validated 8,768-byte ELF32
@@ -253,7 +253,7 @@ remainder. Each unsigned-word step splits at 2^31 before the signed SSE
 truncation. The decoder-driven oracle covers positive and negative fractions
 and the active range through the largest binary64 value below 2^64. Two
 complete compiles of unchanged
-`kernel/core/string.cc` produce the same 14,460-byte object with SHA-256
+`src/kernel/core/string.cc` produce the same 14,460-byte object with SHA-256
 `d48bb6ea18b7124fbefeaca0d5d5ee8a517db950f21ea88e30ededd6c5c2a577`.
 The production wrapper freezes the source and its two headers, validates the
 ELF32 object, and publishes it without a host compiler. ADR 0181 records the
@@ -329,12 +329,12 @@ The `pow`, `hypot`, and `nextafter` pairs take two arguments. The `asin`,
 original cdecl argument words, calls the matching external implementation,
 reclaims the copy, and moves the ST(0) result into XMM0 at float or double
 width. The family has 558 text bytes and 18 PC-relative call relocations.
-Two complete compiles of corrected `kernel/cpu/libm.cc` produce the same
+Two complete compiles of corrected `src/kernel/cpu/libm.cc` produce the same
 16,164-byte ELF32 relocatable object with SHA-256
 `c0911732361f2e1ea78aa778f834719ba12208cc2d9f0a312455a5e6a38a75b4`.
 
-The normal `kernel/cpu/libm.cc` recipe now uses the checked CupidC wrapper.
-Its frozen closure contains `kernel/core/types.h` and `kernel/cpu/libm.h`.
+The normal `src/kernel/cpu/libm.cc` recipe now uses the checked CupidC wrapper.
+Its frozen closure contains `src/kernel/core/types.h` and `src/kernel/cpu/libm.h`.
 The guest smoke runs `/bin/feature15_libm.cc` and requires seven x87 range
 checks, all 29 checks, both zero-failure summaries, and `PASS feature15_libm`.
 Fresh four-CPU e1000 and RTL8139 runs pass that gate in 235.259 and 232.832
@@ -342,8 +342,8 @@ seconds, respectively.
 ADR 0176 records the production transfer, and ADR 0209 records the numerical
 correction.
 
-The normal build now compiles `kernel/gfx/jpeg.cc` and
-`kernel/gfx/glyph_raster.cc` with that seed. JPEG exercises exact static
+The normal build now compiles `src/kernel/gfx/jpeg.cc` and
+`src/kernel/gfx/glyph_raster.cc` with that seed. JPEG exercises exact static
 floating data, while glyph rasterization exercises the comparison path. The
 strong guest gate checks the TrueType path and every pixel of a byte-fixed
 baseline JPEG. ADR 0139 records the production transfer.
@@ -457,7 +457,7 @@ source declarations after the active kernel callback occupies one.
 A rejected depth, capacity, or mismatch restores the signature state before a
 later source or REPL unit runs. The active
 `void (*p_icon_set_drawer)(int, void (*)(int, int))` binding in
-`kernel/lang/cupidc.cc` publishes the retained `void(int, int)` child through
+`src/kernel/lang/cupidc.cc` publishes the retained `void(int, int)` child through
 that same higher-order shape. That production source remains built by
 checked-seed hosted CupidC,
 not by the private in-OS compiler.
@@ -469,7 +469,7 @@ later definitions receive absolute data patches. Indexed stores and calls keep
 the fixed and variadic parameter widths, check the callback signature, and
 evaluate the index once. This includes mixed `double` and integer parameter
 slots and floating results. The active six-entry `wipes` table in
-`kernel/doom/src/f_wipe.cc` uses three entries per wipe through indexes
+`src/kernel/doom/src/f_wipe.cc` uses three entries per wipe through indexes
 `wipeno*3`, `wipeno*3+1`, and `wipeno*3+2`. ADR 0330 records this data-backed
 array path and the matching block-static scalar path.
 
@@ -683,7 +683,7 @@ Interactive: boot QEMU graphical, type the command in the shell.
 
 ## Stress test
 
-`fpu_context_stress()` is defined in `kernel/cpu/fpu.cc`, but the normal boot
+`fpu_context_stress()` is defined in `src/kernel/cpu/fpu.cc`, but the normal boot
 does not call it. The checked CupidC production recipe does not consume host
 `CFLAGS`, so the old `-DFPU_STRESS` instruction is no longer a valid
 activation path.

@@ -50,6 +50,9 @@ class SourceLayoutTests(unittest.TestCase):
             ("kernel/fs/loopdev.cc", "src/kernel/fs/block/loopdev.cc"),
             ("kernel/fs/fat16_control.h", "src/kernel/fs/fat16/fat16_control.h"),
             ("kernel/fs/vfs_helpers.h", "src/kernel/fs/vfs/vfs_helpers.h"),
+            ("user/Makefile", "src/user/Makefile"),
+            ("kernel/doom/src/g_game.cc", "src/kernel/doom/src/g_game.cc"),
+            ("toolchain/cupidbuild_host.h", "toolchain/cupidbuild/host/cupidbuild_host.h"),
             ("user/jobs/ls.job", "src/user/jobs/ls.job"),
             ("bin/browser/dom.cc", "src/apps/bin/browser/dom.cc"),
             ("toolchain/cupidc_ir.cc", "toolchain/cupidc/cupidc_ir.cc"),
@@ -57,7 +60,10 @@ class SourceLayoutTests(unittest.TestCase):
         ):
             self.assertEqual(layout.destination(source), owner)
             self.assertEqual(layout.destination(owner), owner)
-        self.assertEqual(layout.pending_moves(["kernel/doom/src/g_game.cc", "TempleOS/x.cc"]), [])
+        self.assertEqual(layout.pending_moves(["src/kernel/doom/src/g_game.cc", "TempleOS/x.cc"]), [])
+        for name in ("src/kernel/doom/src/g_game.cc", "src/kernel/audio/memio.cc"):
+            self.assertEqual(layout.source_role(name), "vendored")
+        self.assertEqual(layout.source_role("src/kernel/tls/tls_ca_bundle_data.cc"), "generated")
         with self.assertRaisesRegex(ValueError, "both map"):
             layout.pending_moves(["drivers/ata.cc", "src/drivers/ata/ATA.cc"])
 

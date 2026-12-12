@@ -30,14 +30,14 @@ shell sees a unified input stream. Mass storage registers as a block device (`us
 
 | Subsystem | File | Notes |
 |-----------|------|-------|
-| PCI enumeration | `drivers/pci.cc` | Bus 0, dev 0-31, multi-function via header type bit 7 |
-| USB core | `kernel/usb/usb.cc` | Device model, durable reconciliation, address ownership |
-| HC vtable | `kernel/usb/usb_hc.h` | `usb_hc_t` interface |
-| UHCI driver | `kernel/usb/uhci.cc` | I/O-port registers, USB 1.1 |
-| EHCI driver | `kernel/usb/ehci.cc` | MMIO, USB 2.0, companion routing |
-| HID class | `kernel/usb/usb_hid.cc` | Boot protocol keyboard + mouse |
-| Hub class | `kernel/usb/usb_hub.cc` | Hub descriptor, status pipe, downstream ports |
-| Mass storage | `kernel/usb/usb_msc.cc` | BBB + SCSI, block-device lifetime |
+| PCI enumeration | `src/drivers/pci/pci.cc` | Bus 0, dev 0-31, multi-function via header type bit 7 |
+| USB core | `src/drivers/usb/usb.cc` | Device model, durable reconciliation, address ownership |
+| HC vtable | `src/drivers/usb/usb_hc.h` | `usb_hc_t` interface |
+| UHCI driver | `src/drivers/usb/uhci.cc` | I/O-port registers, USB 1.1 |
+| EHCI driver | `src/drivers/usb/ehci.cc` | MMIO, USB 2.0, companion routing |
+| HID class | `src/drivers/usb/usb_hid.cc` | Boot protocol keyboard + mouse |
+| Hub class | `src/drivers/usb/usb_hub.cc` | Hub descriptor, status pipe, downstream ports |
+| Mass storage | `src/drivers/usb/usb_msc.cc` | BBB + SCSI, block-device lifetime |
 
 ### Subsystem relationships
 
@@ -99,7 +99,7 @@ EHCI-to-UHCI order breaks companion handoff.
 
 ## PCI Layer
 
-Source: `drivers/pci.cc`, `drivers/pci.h`
+Source: `src/drivers/pci/pci.cc`, `src/drivers/pci/pci.h`
 
 ### Enumeration
 
@@ -156,7 +156,7 @@ which is the safe value for R/WC bits - zeros do not clear anything.
 
 ## USB Core
 
-Source: `kernel/usb/usb.cc`, `kernel/usb/usb_hc.h`, `kernel/usb/usb.h`
+Source: `src/drivers/usb/usb.cc`, `src/drivers/usb/usb_hc.h`, `src/drivers/usb/usb.h`
 
 ### Host controller vtable (`usb_hc_t`)
 
@@ -295,7 +295,7 @@ via `hc->submit_sync`. The controller receives an explicit timeout.
 
 ## UHCI Driver
 
-Source: `kernel/usb/uhci.cc`
+Source: `src/drivers/usb/uhci.cc`
 
 ### Register access
 
@@ -371,7 +371,7 @@ The EHCI driver serves USB 2.0 high-speed devices and sends low-speed
 ports to a companion controller when the hardware allows it.
 EHCI reads the retired descriptor after the asynchronous schedule stops.
 This preserves completions that arrive during the stop. The implementation
-is in `kernel/usb/ehci.cc`.
+is in `src/drivers/usb/ehci.cc`.
 
 ### MMIO mapping
 
@@ -424,7 +424,7 @@ bitmap for a later poll.
 
 ## HID Driver
 
-Source: `kernel/usb/usb_hid.cc`
+Source: `src/drivers/usb/usb_hid.cc`
 
 ### Probe and setup
 
@@ -478,7 +478,7 @@ PgUp / PgDn / Home / End / Insert / Delete and the cursor arrows are
 the make/break code. The driver tracks which HID keycodes need the
 prefix in `hid_is_extended[]` and injects two scancodes for them
 (`0xE0` then the scancode). `keyboard_inject_scancode()` in
-`drivers/keyboard.cc` recognises the `0xE0` prefix and routes the next
+`src/drivers/keyboard/keyboard.cc` recognises the `0xE0` prefix and routes the next
 byte through `handle_extended_key()`, the same path a real PS/2 IRQ
 takes - so the kernel's keyboard buffer ends up with `scancode = 0x49`,
 `character = 0` for PgUp (rather than the ASCII `9` it would otherwise
@@ -510,7 +510,7 @@ scroll events.
 
 ## Hub Driver
 
-Source: `kernel/usb/usb_hub.cc`
+Source: `src/drivers/usb/usb_hub.cc`
 
 ### Probe and descriptor fetch
 
@@ -571,7 +571,7 @@ EHCI uses these fields to set the `PORTSC.SPLIT_EN` and `TT*` fields in the QH f
 
 ## Mass Storage Driver
 
-Source: `kernel/usb/usb_msc.cc`
+Source: `src/drivers/usb/usb_msc.cc`
 
 ### Bulk-Only Transport (BBB)
 
@@ -666,7 +666,7 @@ FAT16 partition types detected: `0x04`, `0x06`, `0x0E`.
 > USB mass-storage devices register as raw block devices such as `usb0`, and
 > MBR partitions are detected and logged. Direct block reads and writes work,
 > but FAT16 filesystem operations on USB drives do not. The FAT16 VFS
-> implementation in `kernel/fs/fat16.cc` is a single instance tied to the ATA
+> implementation in `src/kernel/fs/fat16/fat16.cc` is a single instance tied to the ATA
 > block device. Supporting a second volume requires moving its state into a
 > heap-allocated instance passed through each VFS call, then connecting
 > `usb_msc_probe()` to `fat16_mount()`.

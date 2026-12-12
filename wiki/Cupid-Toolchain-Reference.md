@@ -67,7 +67,7 @@ tool seeds use the separate `-m i386pe` mode with explicit imports.
 If the linker reports an undefined symbol, inspect the input symbol and
 relocation tables with CupidDis. Check the input order and the entry
 name. In Cupid OS, run an installed executable with
-`exec /home/project/user/build/hello.elf`.
+`exec /home/project/src/user/build/hello.elf`.
 
 ## CupidDis
 
@@ -81,7 +81,7 @@ and data. `--require-known` turns an unknown decode into a failed check.
 "$tools/cupiddis.elf" --raw --mode 16 --base 0x7c00 "$out/boot.bin"
 ```
 
-In the guest, `dis /home/project/user/build/hello.elf` inspects an
+In the guest, `dis /home/project/src/user/build/hello.elf` inspects an
 ELF file. [Guest inspection commands](Shell-Commands)
 
 ## CupidObj
@@ -100,8 +100,8 @@ use CupidObj for ISO fixtures, kernel symbols and the disk template.
 
 The host driver verifies the selected manifest and seed images, freezes
 the inputs, runs the checked tool and validates the result before
-publishing. Start with `make -C user all` to build three linked programs.
-On a work disk, `cd /home/project/user` and `exec /disk/b` writes the
+publishing. Start with `make -C src/user all` to build three linked programs.
+On a work disk, `cd /home/project/src/user` and `exec /disk/b` writes the
 three executables under `build`.
 
 Build CupidBuild from source to check an existing hosted SDK. Pass the

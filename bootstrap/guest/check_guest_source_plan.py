@@ -45,12 +45,12 @@ WORK_DISK_FILES = tuple(WORK_DISK_PROJECT / name for name in (
 CHECKOUT_INVENTORY = WORK_DISK_PROJECT / "source-files.lst"
 CHECKOUT_ROOT_FILES = {"LICENSE", "Makefile", "README.md", "link.ld"}
 CHECKOUT_SOURCE_ROOTS = {
-    "boot", "bootstrap", "cupidos-txt", "demos", "drivers", "kernel", "src", "test_iso",
-    "tests", "toolchain", "tools", "user",
+    "boot", "bootstrap", "cupidos-txt", "demos", "src", "test_iso",
+    "tests", "toolchain", "tools",
 }
 CHECKOUT_SOURCE_SUFFIXES = {
     ".asm", ".c", ".cc", ".css", ".ctxt", ".cup", ".h", ".html", ".inc", ".job", ".json", ".layout",
-    ".ld", ".manifest", ".md", ".py", ".s", ".sh", ".txt",
+    ".ld", ".manifest", ".md", ".mk", ".py", ".s", ".sh", ".txt",
 }
 PROJECT_LAYOUT = Path("bootstrap/guest/kernel.layout")
 BUILD_STEP_LIMIT = 512
@@ -296,6 +296,35 @@ def work_disk_inventory(files: list[tuple[bytes, bytes]], asset_count: int) -> t
     return ((staging, job_contents(*assets)), (inventory, members))
 
 
+def checkout_names(root: Path) -> dict[Path, Path]:
+    """Map compiler names to the one editable path installed on a native work disk."""
+    manifest = root / "bootstrap/host/source-paths.txt"
+    if not manifest.exists():
+        return {}
+    names = {}
+    targets = set()
+    for line in manifest.read_text(encoding="ascii").splitlines():
+        old, new = line.split(" ")
+        for path in (old, new):
+            if not re.fullmatch(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*", path) or ".." in path.split("/"):
+                raise ValueError(f"invalid source mapping: {line}")
+        if Path(old) in names or Path(new) in targets or not new.startswith(("src/", "toolchain/")):
+            raise ValueError(f"ambiguous source mapping: {line}")
+        names[Path(old)] = Path(new)
+        targets.add(Path(new))
+    if list(names) != sorted(names, key=lambda p: p.as_posix()):
+        raise ValueError("source map must be sorted by logical name")
+    return names
+
+
+def checkout_files(root: Path, sources: Collection[Path]) -> list[tuple[Path, Path]]:
+    names = checkout_names(root)
+    logical = {target: source for source, target in names.items()}
+    installed = {names.get(path, path) for path in sources}
+    return [(path, path if (root / path).is_file() else logical.get(path, path))
+            for path in ordered_sources(installed)]
+
+
 def stage_installed_tree(scratch: Path, root: Path, image: Path,
                          steps: tuple[tuple[str, bytes, bytes], ...],
                          sources: Collection[Path], *staged: str, image_assets: tuple[StageFile, ...] = (),
@@ -311,8 +340,10 @@ def stage_installed_tree(scratch: Path, root: Path, image: Path,
     project = INSTALLED_ROOT.removeprefix("/home/")
     files = [(f"{project}/{path.as_posix()}".encode("ascii"), contents)
              for path, contents in plan.items()]
-    files.extend((f"{project}/{source.as_posix()}".encode("ascii"), (root / source).read_bytes())
-                 for source in ordered_sources(sources) if source not in plan)
+    pairs = (checkout_files(root, sources) if native_plan is not None else
+             [(path, path) for path in ordered_sources(sources)])
+    files.extend((f"{project}/{target.as_posix()}".encode("ascii"), (root / source).read_bytes())
+                 for target, source in pairs if target not in plan)
     asset_media = []
     if image_assets:
         pairs = []

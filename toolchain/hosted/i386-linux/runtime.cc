@@ -1831,7 +1831,7 @@ int cupid_windows_runtime_start(const char *command_line) {
 }
 
 #if defined(CUPID_WINDOWS_UTF8)
-#include "../../path_encoding.h"
+#include "path_encoding.h"
 
 char *cupid_windows_command_line_utf8(const unsigned short *wide) {
     size_t length = 0u;

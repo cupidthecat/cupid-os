@@ -8,6 +8,11 @@ all 384 MiB of its starting work disk from source.
 
 ## Build on a host
 
+The [source map](SOURCE-LAYOUT.md) lists the checkout paths. Make stages
+the names used by the checked tools under `build/seed`. Run standalone
+host scripts from that directory after `make seed-tree`.
+
+
 For repeated OS builds, run [`make -j8 incremental`](HOST-BUILDS.md#rebuild-the-os-after-an-edit)
 from the repository root. The first build records the objects for later runs.
 
@@ -63,7 +68,7 @@ In Terminal, change to one of these directories and run
 | Guest directory | What it builds |
 | --- | --- |
 | `/home/project` | A release disk in `build/cupidos.img` |
-| `/home/project/user` | `cat.elf`, `hello.elf` and `ls.elf` |
+| `/home/project/src/user` | `cat.elf`, `hello.elf` and `ls.elf` |
 | `/home/project/bootstrap/guest/selfhost` | CupidC, CupidASM, CupidDis, CupidLD, CupidObj and CupidBuild |
 
 After building the tools and kernel, save your edits and use the work

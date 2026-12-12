@@ -289,7 +289,7 @@ units retain their 32-entry budget. A depth or capacity failure rolls the
 new handles back with the surrounding source or REPL transaction, so a later
 valid compile can reuse the state. This covers the active
 `void (*p_icon_set_drawer)(int, void (*)(int, int))` binding for
-`set_icon_drawer` in `kernel/lang/cupidc.cc`. That source keeps its existing
+`set_icon_drawer` in `src/kernel/lang/cupidc.cc`. That source keeps its existing
 production owner, checked-seed hosted CupidC; this private parser capability
 does not move it to the in-OS compiler.
 
@@ -305,7 +305,7 @@ result-only path and retain their previous source-width arguments. ADR 0332
 records fixed native signatures, and ADR 0333 records the nested binding.
 
 The separate data-backed raw-array path serves the active six-entry table in
-`kernel/doom/src/f_wipe.cc`. The table groups three handlers per wipe and uses
+`src/kernel/doom/src/f_wipe.cc`. The table groups three handlers per wipe and uses
 indexes `wipeno*3`,
 `wipeno*3+1`, and `wipeno*3+2`. Fixed-size automatic raw callback arrays use
 cleared local frame storage and retain their signature through brace

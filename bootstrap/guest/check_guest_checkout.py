@@ -14,7 +14,7 @@ from check_guest_runtime import (
     BUILD, BUILD_FAILURE_PATTERN, ROOT, compare_homefs_files, create_disk, homefs_files,
     read_disk_file, read_homefs, run, write_homefs,
 )
-from check_guest_source_plan import WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PROJECT, work_disk_inventory
+from check_guest_source_plan import WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PROJECT, checkout_files, work_disk_inventory
 from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES
 from check_guest_kernel_plan import worker_publication
 from export_guest_file import export_file
@@ -97,11 +97,12 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
         files, assets = prepared_inputs(source_disk, scratch)
     else:
         source_names = (*WORK_DISK_FILES, *map(Path, USER_PROJECT_FILES))
-        files = [(f"project/{p.as_posix()}".encode(), (ROOT / p).read_bytes()) for p in source_names]
+        files = [(f"project/{p.as_posix()}".encode(), (ROOT / source).read_bytes())
+                 for p, source in checkout_files(ROOT, (*source_names, Path("bootstrap/host/source-paths.txt")))]
         files.extend(work_disk_inventory(files, 1))
         assets = [f"{asset}:/release/a0"]
     rebuilt = b"project/bootstrap/guest/selfhost/build/cupidbuild.elf"
-    edit_target = b"project/user/examples/hello.cc"
+    edit_target = b"project/src/user/examples/hello.cc"
     edited = dict(files)[edit_target] + b"\n/* Saved on the source work disk. */\n"
     homefs = scratch / "start.sys"
     write_homefs(homefs, (*files, (b"private", b"keep on the original work disk"), (b"edit.txt", edited),
@@ -119,7 +120,7 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
         "--failure-pattern", BUILD_FAILURE_PATTERN + r"|\[checkout\] could not publish",
         "--setup-command", "cd /home/project/bootstrap/guest/workdisk", "--setup-success-pattern", completed,
         "--setup-command", "exec /disk/b", "--setup-success-pattern", built,
-        "--setup-command", "cp /home/edit.txt /home/project/user/examples/hello.cc", "--setup-success-pattern", completed,
+        "--setup-command", "cp /home/edit.txt /home/project/src/user/examples/hello.cc", "--setup-success-pattern", completed,
         "--setup-command", "exec build/checkout.elf", "--setup-success-pattern",
         r"\[checkout\] wrote /home/project/build/checkout[.]sys.*?released external image lease",
         "--setup-command", "cd publish", "--setup-success-pattern", completed,
@@ -148,11 +149,11 @@ def boot_user_project(scratch: Path, disk: Path, smoke: tuple[str, ...]) -> None
         "--private-image", "--log", str(scratch / "next-boot.log"),
         "--failure-pattern", BUILD_FAILURE_PATTERN + r"|\[exec\] Cannot open|\[cupidc\] error",
         "--setup-command", "cd /home/project", "--setup-success-pattern", r"\[terminal\] command complete",
-        "--setup-command", "cd user", "--setup-success-pattern", r"\[terminal\] command complete",
+        "--setup-command", "cd src/user", "--setup-success-pattern", r"\[terminal\] command complete",
         "--setup-command", "exec /disk/b", "--setup-success-pattern",
-        worker_publication("/disk/b", "cupidld", "/home/project/user/build/ls.elf"),
+        worker_publication("/disk/b", "cupidld", "/home/project/src/user/build/ls.elf"),
         "--command", "exec build/hello.elf", "--success-pattern",
-        r"\[elf\] Loaded /home/project/user/build/hello[.]elf as PID (?P<pid>[1-9][0-9]*) .*?"
+        r"\[elf\] Loaded /home/project/src/user/build/hello[.]elf as PID (?P<pid>[1-9][0-9]*) .*?"
         rf"\[elf-syscall\] pid=(?P=pid) op={USER_OUTPUT['hello']}[\r\n]+.*?"
         r"\[elf-syscall\] pid=(?P=pid) op=exit[\r\n]+.*?"
         r"\[PROCESS\] PID (?P=pid) released external image lease [0-9]+")

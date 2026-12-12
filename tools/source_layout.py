@@ -29,9 +29,10 @@ def source_role(path: str) -> str | None:
     name = PurePosixPath(path)
     if name.parts[0] in {"TempleOS", "third_party"} or name.suffix.lower() not in SOURCE_TYPES:
         return None
-    if path in GENERATED:
+    logical = path.removeprefix("src/") if path.startswith("src/kernel/") else path
+    if logical in GENERATED:
         return "generated"
-    if name.parent.as_posix() == "kernel/doom/src" or path in AUDIO_IMPORTS:
+    if PurePosixPath(logical).parent.as_posix() == "kernel/doom/src" or logical in AUDIO_IMPORTS:
         return "vendored"
     return "project"
 
@@ -39,7 +40,9 @@ def source_role(path: str) -> str | None:
 def destination(path: str) -> str:
     """Return the intended owner without changing checked compiler paths."""
     name = PurePosixPath(path)
-    if source_role(path) != "project":
+    if path == "user/Makefile" or path == "kernel/doom/src/PROVENANCE.md":
+        return f"src/{path}"
+    if source_role(path) is None:
         return path
     base = name.parent.as_posix()
     if base == "kernel/core" and name.stem == "scheduler":
@@ -72,6 +75,10 @@ def destination(path: str) -> str:
         prefix = name.stem.split("_")[0]
         tools = {"cupidasm", "cupidbuild", "cupidc", "cupiddis", "cupidld", "cupidobj"}
         owner = prefix if prefix in tools else "shared"
+        if owner == "cupidbuild":
+            for group in ("host", "disk", "source", "iso"):
+                if name.stem.startswith(f"cupidbuild_{group}"):
+                    return f"toolchain/cupidbuild/{group}/{name.name}"
         return f"toolchain/{owner}/{name.name}"
     return path
 
@@ -155,8 +162,9 @@ def main() -> None:
             print(f"{old} -> {new}")
         return
     audit = json.loads((ROOT / "docs/bootstrap/audits/active-build.json").read_bytes())
-    dirs, headers, large, problems = inventory(ROOT, paths,
-                                               {row["path"] for row in audit["sources"]})
+    dirs, headers, large, problems = inventory(
+        ROOT, paths, {destination(row["path"]) for row in audit["sources"]}
+    )
     print("Tracked sources by directory, including imports and generated files")
     for path, count in sorted(dirs.items()):
         print(f"{count:5} {path}")

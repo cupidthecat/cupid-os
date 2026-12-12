@@ -391,7 +391,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.return"
         )
-        self.assertEqual(feature["occurrences"], 28715)
+        self.assertEqual(feature["occurrences"], 28880)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_for_statement_inventory_is_drift_gated(self):
@@ -400,7 +400,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.for"
         )
-        self.assertEqual(feature["occurrences"], 5051)
+        self.assertEqual(feature["occurrences"], 5086)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_while_statement_inventory_is_drift_gated(self):
@@ -409,8 +409,8 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.while"
         )
-        self.assertEqual(feature["occurrences"], 3125)
-        self.assertEqual(len(feature["files"]), 320)
+        self.assertEqual(feature["occurrences"], 3137)
+        self.assertEqual(len(feature["files"]), 322)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_do_statement_inventory_is_drift_gated(self):
@@ -419,7 +419,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.do"
         )
-        self.assertEqual(feature["occurrences"], 133)
+        self.assertEqual(feature["occurrences"], 137)
         self.assertEqual(len(feature["files"]), 60)
 
     def test_active_switch_label_inventory_is_drift_gated(self):
@@ -428,7 +428,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         features = {item["id"]: item for item in audit["features"]}
         self.assertEqual(features["c.control.switch"]["occurrences"], 244)
         self.assertEqual(len(features["c.control.switch"]["files"]), 74)
-        self.assertEqual(features["c.control.case"]["occurrences"], 1855)
+        self.assertEqual(features["c.control.case"]["occurrences"], 1853)
         self.assertEqual(len(features["c.control.case"]["files"]), 74)
         self.assertEqual(features["c.control.default"]["occurrences"], 174)
         self.assertEqual(len(features["c.control.default"]["files"]), 61)
@@ -437,10 +437,10 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
-        self.assertEqual(features["c.control.if"]["occurrences"], 46278)
-        self.assertEqual(len(features["c.control.if"]["files"]), 438)
-        self.assertEqual(features["c.control.else"]["occurrences"], 5897)
-        self.assertEqual(len(features["c.control.else"]["files"]), 337)
+        self.assertEqual(features["c.control.if"]["occurrences"], 46429)
+        self.assertEqual(len(features["c.control.if"]["files"]), 442)
+        self.assertEqual(features["c.control.else"]["occurrences"], 5889)
+        self.assertEqual(len(features["c.control.else"]["files"]), 339)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.if"]["files"])
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.else"]["files"])
 
@@ -450,8 +450,8 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.goto"
         )
-        self.assertEqual(feature["occurrences"], 3597)
-        self.assertEqual(len(feature["files"]), 50)
+        self.assertEqual(feature["occurrences"], 3609)
+        self.assertEqual(len(feature["files"]), 51)
 
     def test_active_implementation_fragments_have_a_compiled_owner(self):
         audit = json.loads((REPO_ROOT / "docs/bootstrap/audits/active-build.json").read_bytes())

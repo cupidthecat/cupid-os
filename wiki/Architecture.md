@@ -122,42 +122,19 @@ promotion and adoption.
 
 The bootloader lives in `src/boot`. The kernel uses assembly under
 `src/kernel` for interrupt entry, context switches, processor startup
-and Doom drawing. The running scheduler lives in `kernel/core/process.cc`.
+and Doom drawing. The running scheduler lives in `src/kernel/core/process.cc`.
 Bundled programs live in `src/apps/bin`. The browser includes its
 components from `src/apps/bin/browser`. At boot the kernel installs
 these files under `/bin`. Directories named `legacy` hold earlier implementations.
 
-The kernel compiler searches the following subsystem directories for
-headers. Most files can use a bare name such as `#include "process.h"`.
+The source tree groups hardware drivers by device. The kernel calls
+the block layer in `src/kernel/fs/block` and the virtual filesystem in
+`src/kernel/fs/vfs`. Each filesystem keeps its adapter in its own folder.
+For example, FAT16 lives in `src/kernel/fs/fat16`.
 
-```
-kernel/
-├── audio/      AC97 driver, mixer, OPL3, MIDI/MUS
-├── core/       kmain, panic, process, scheduler, syscall,
-│               app_launch, types, debug, ports, string
-├── cpu/        IDT, IRQ, PIC, FPU, libm, math, simd, ksyms
-├── crypto/     AES, ChaCha20, SHA, HMAC, HKDF, RSA, x25519,
-│               P-256, ECDSA, ASN.1, X.509, csprng
-├── doom/       vendored doomgeneric + dglibc shim
-├── fs/         VFS, FAT16, ISO9660, ramfs, devfs, homefs,
-│               loopdev, blockcache, blockdev
-├── gfx/        gfx2d, BMP/PNG/JPEG, font, graphics
-├── gui/        gui widgets, desktop, ed, terminal_app,
-│               ANSI, clipboard, ui
-├── lang/       CupidC compiler, CupidASM, CupidScript, shell,
-│               exec, godspeak, dis
-├── mm/         memory, paging, swap, swap_disk
-├── network/    ARP, IP, ICMP, UDP, TCP, DHCP, DNS, sockets,
-│               net_if
-├── smp/        SMP, MP tables, LAPIC, IOAPIC, BKL, per-CPU,
-│               ACPI
-├── tls/        TLS 1.2 / 1.3 record + handshake + CA bundle
-├── usb/        USB core, UHCI, EHCI, HID, hub, MSC
-└── util/       calendar, generated *_programs_gen.cc
-
-drivers/        ATA, keyboard, mouse, PIT, RTC, serial, speaker,
-                timer, VGA, PCI, RTL8139, E1000
-```
+Look under `src/drivers/usb` for USB controllers and devices. The AC97
+driver lives in `src/drivers/audio/ac97`. The mixer and music players live
+in `src/kernel/audio`.
 
 Guest workers live under `toolchain/<tool>/guest`. Look in
 `toolchain/tests/<tool>` for standalone fixtures and `toolchain/tests/hosted`
@@ -197,7 +174,7 @@ core     → (nothing)
 ### Kernel Core
 | Component | Files | Purpose |
 |-----------|-------|---------|
-| Kernel entry | `kernel/core/kernel.cc`, `kernel/core/kernel.h` | Fixed stack, linked BSS clear, non-returning entry handoff, VGA, initialization, and main print functions |
+| Kernel entry | `src/kernel/core/kernel.cc`, `src/kernel/core/kernel.h` | Fixed stack, linked BSS clear, non-returning entry handoff, VGA, initialization, and main print functions |
 | IDT | `idt.cc/h` | Interrupt descriptor table setup |
 | ISR/IRQ | `src/kernel/cpu/isr.asm`, `irq.cc/h` | Interrupt/exception dispatching |
 | PIC | `pic.cc/h` | Programmable interrupt controller |
@@ -261,7 +238,7 @@ core     → (nothing)
 IRQ0 sets a flag. The desktop and idle loops call `kernel_check_reschedule`
 when they can safely switch stacks. A task can also yield directly.
 
-In `kernel/core/process.cc`, `schedule_locked` scans the process table
+In `src/kernel/core/process.cc`, `schedule_locked` scans the process table
 in round-robin order. It skips tasks still running on another CPU.
 Each secondary CPU keeps its own idle context.
 

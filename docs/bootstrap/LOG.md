@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-12 - Group the remaining sources by subsystem (#37)
+
+Moved 627 files. Each has one tracked home. The checked tools still
+look up the original names, so Make builds a small CupidC program to
+stage those inputs in `build/seed`. The guest opens the editable files
+directly through the same map. A relative include in both host runtimes
+failed outside the flat tree. The runtimes now use the header search path.
+
+Windows and Linux staged 1,509 files. The block device and guest job
+objects matched byte for byte across hosts. The audit counts 848 active
+inputs. No full OS, boot or seed qualification runs were started.
+The path inventory has no pending moves. Removing the staging step
+still needs new build profiles and a paired seed release.
+
 ## 2026-12-12 - Give the SIMD declarations an explicit consumer
 
 Moved `simd_intrin.h` to `src/kernel/cpu` without changing its bytes.

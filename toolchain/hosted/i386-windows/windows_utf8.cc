@@ -1,6 +1,6 @@
 /* Checked-host UTF-8 boundary. Role selection changes
  * imports, not encoding semantics. All string lengths are UTF-8 bytes. */
-#include "../../path_encoding.h"
+#include "path_encoding.h"
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>

@@ -129,7 +129,7 @@ conversion, and ADR 0255 records static controls and finite width conversion.
 ADR 0256 records the canonical x87 decoder and special-value transport.
 
 The checked i386 Linux seed now carries static floating constant data and this
-complete comparison path. The normal build uses them in kernel/gfx/jpeg.cc
+complete comparison path. The normal build uses them in src/kernel/gfx/jpeg.cc
 and kernel/gfx/glyph_raster.cc. Their deterministic checked objects and guest
 JPEG and glyph paths pass. ADR 0139 records the production transfer.
 
@@ -150,7 +150,7 @@ no-output statement volatile even without that keyword. The emitter produces
 D9 /5 through EAX. ADR 0258 records checked-seed carriage.
 
 The earlier compiler proof used kernel/cpu/fpu.c. The
-unchanged implementation is now kernel/cpu/fpu.cc, a checked CupidC production
+unchanged implementation is now src/kernel/cpu/fpu.cc, a checked CupidC production
 root. Two checked compiles produce the same validated 6,620-byte object with
 SHA-256
 14c3ea232b7d4455ceabd561c69293cc5849abae24d9f210aa69d64ed8c8a5cb.
@@ -196,7 +196,7 @@ multiple, and derives the low word from the remainder. Each unsigned-word
 step splits at 2^31 before signed SSE truncation. The decoder-driven oracle
 covers positive and negative fractions and the active range through the
 largest binary64 value below 2^64.
-Full unchanged kernel/core/string.cc compiles twice to the same 14,460-byte
+Full unchanged src/kernel/core/string.cc compiles twice to the same 14,460-byte
 object with SHA-256
 d48bb6ea18b7124fbefeaca0d5d5ee8a517db950f21ea88e30ededd6c5c2a577.
 The production wrapper freezes the source and its two headers, validates the
@@ -266,9 +266,9 @@ cosh, tanh, and cbrt pairs take one. Each wrapper copies its original cdecl
 words, calls a matching external implementation, reclaims the copied words,
 and moves the ST(0) result into XMM0 at float or double width. The family
 adds 558 text bytes and 18 PC-relative call relocations. Corrected
-kernel/cpu/libm.cc emits a deterministic 16,164-byte ELF32 object through
-the checked production wrapper. The wrapper freezes kernel/core/types.h and
-kernel/cpu/libm.h with the source. The guest smoke runs
+src/kernel/cpu/libm.cc emits a deterministic 16,164-byte ELF32 object through
+the checked production wrapper. The wrapper freezes src/kernel/core/types.h and
+src/kernel/cpu/libm.h with the source. The guest smoke runs
 /bin/feature15_libm.cc and requires the seven-case x87 summary, all 29 checks,
 and PASS feature15_libm. ADR 0209 records the numerical correction.
 
@@ -382,7 +382,7 @@ argument conversion, and typed indirect calls. Direct indexed calls and
 cdecl slot rules, the variadic boundary, and represented result transport. The
 index runs once. The private contract uses the active Doom
 static int (*wipes[])(int, int, int) shape with wipeno*3 phase selection.
-Checked-seed hosted CupidC still owns the production kernel/doom/src/f_wipe.cc
+Checked-seed hosted CupidC still owns the production src/kernel/doom/src/f_wipe.cc
 object.
 
 Fixed-size automatic raw callback arrays use cleared four-byte local frame
@@ -419,7 +419,7 @@ outer call checks the inner drawer signature before using the normal cdecl
 word. Function pointers still cannot return records or arrays. Raw callback
 array parameters, raw Cupid class method parameters, callback alias chains,
 and aggregate callback results remain unsupported. Checked-seed hosted CupidC
-continues to own the production kernel/lang/cupidc.cc object; the standalone
+continues to own the production src/kernel/lang/cupidc.cc object; the standalone
 seeds do not contain this private parser.
 
 Reviewed native bindings use the same recursive signature record for fixed and
@@ -598,7 +598,7 @@ Interactive: boot QEMU graphical, type the command in the shell.
 
 >h2 Stress Test
 >tree open Stress Test
-fpu_context_stress() is defined in kernel/cpu/fpu.cc, but the normal boot does
+fpu_context_stress() is defined in src/kernel/cpu/fpu.cc, but the normal boot does
 not call it. The checked CupidC production recipe does not consume host
 CFLAGS, so the old -DFPU_STRESS instruction is no longer a valid activation
 path.

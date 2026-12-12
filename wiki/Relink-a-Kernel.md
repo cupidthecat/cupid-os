@@ -1,7 +1,7 @@
 # Relink after editing one kernel file
 
 This example replaces the RAMFS object and keeps the rest of a known
-build. Use it for a change confined to `kernel/fs/ramfs.cc`. Run a full
+build. Use it for a change confined to `src/kernel/fs/ramfs/ramfs.cc`. Run a full
 build after a shared header, toolchain, layout, asset or build option
 changes. CupidBuild uses the objects listed in the job without checking
 which sources changed.

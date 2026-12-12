@@ -193,7 +193,7 @@ Build-time generators:
 - kernel/util/demos_programs_gen.cc
 
 Tradeoff:
-- Avoids hardcoded strings in kernel/fs/fs.cc
+- Avoids hardcoded strings in src/kernel/fs/vfs/fs.cc
 - Requires Makefile and kernel generation changes
 
 >button List /docs | shell:ls /docs

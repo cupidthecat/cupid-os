@@ -1,3 +1,9 @@
+ifneq ($(wildcard ../../toolchain/shared/ctool.cc),)
+ENTRY_ROOT := ../..
+ENTRY_ARGS := -C bootstrap/guest
+ENTRY_DEFAULT := all
+include $(ENTRY_ROOT)/bootstrap/host/entry.mk
+else
 .SUFFIXES:
 .DEFAULT_GOAL := all
 
@@ -431,4 +437,5 @@ $(BUILD)/start.o: $(TOOLCHAIN)/hosted/i386-linux/start.asm Makefile $(SEED_INPUT
 		--root "$(ROOT)" --seed-manifest "$(abspath $(SEED_MANIFEST))" \
 		--seed-release "$(abspath $(SEED_RELEASE))" \
 		--source toolchain/hosted/i386-linux/start.asm --output build/guest-engine/start.o
+endif
 endif

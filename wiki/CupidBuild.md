@@ -17,7 +17,7 @@ Run these commands from the repository root:
 
 ```sh
 make
-make -C user
+make -C src/user
 ```
 
 GNU Make schedules the build graph. CupidBuild participates in all 457 steps.
@@ -154,7 +154,7 @@ available for the checkout and its builds.
 The source work disk keeps an editable checkout and CupidBuild together.
 Prepare it on Windows, Linux or WSL, then boot it to edit and build in Cupid OS.
 Run `exec /disk/b` in `/home/project` to build the release disk. Run it in
-`/home/project/user` to build the three user programs. Each plan writes
+`/home/project/src/user` to build the three user programs. Each plan writes
 to its own `build` directory. To rebuild the toolchain itself, run
 `exec /disk/b` in `/home/project/bootstrap/guest/selfhost`. Its
 `build` directory holds CupidC, CupidASM, CupidDis, CupidLD,
@@ -188,7 +188,7 @@ four CPUs under Windows and WSL. [Release results](https://github.com/cupidtheca
 python3 bootstrap/guest/check_guest_release_runtime.py build/guest-engine/checked-release.img
 ```
 
-Use `--notepad-source toolchain/cupidc_frontend.cc` to check a full
+Use `--notepad-source toolchain/cupidc/cupidc_frontend.cc` to check a full
 source file. The guest edits and saves a private copy, then the host
 compares each byte with the expected edit.
 

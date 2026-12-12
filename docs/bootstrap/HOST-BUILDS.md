@@ -4,6 +4,17 @@ Run GNU Make from the repository root. The checked binaries under
 `bootstrap/seeds` are the starting point. Linux needs support for static
 i386 executables. On Windows use PowerShell and a Windows build of Make.
 
+## Source paths
+
+Edit `src/` and `toolchain/` in the checkout. Make prepares `build/seed`
+using the [source map](SOURCE-LAYOUT.md). It compares file contents before
+updating a staged file. To run a host script that needs the seed names,
+run `make seed-tree` and then `cd build/seed`. Keep the staged files
+together. A fresh workspace takes longer to prepare.
+
+Paths below refer to that workspace unless noted. The root Makefile also
+exports the OS image and bootloader to the checkout.
+
 ## Rebuild the OS after an edit
 
 Run `make -j8 incremental` in the same checkout each time. Use GNU Make
@@ -23,7 +34,7 @@ build, let file edits finish and run the command again. Keep simultaneous
 builds in separate checkouts. Use `make all` for a full rebuild or a custom
 seed. Both targets write `cupidos.img`.
 
-To boot the image you just built, run `make -o cupidos.img run`. This
+To boot the image you just built, run `make -C build/seed -o cupidos.img run` from the checkout. This
 starts QEMU without rebuilding. It skips all checks, so use it only
 after a successful build with no further edits. Plain `make run` starts
 a full build first.

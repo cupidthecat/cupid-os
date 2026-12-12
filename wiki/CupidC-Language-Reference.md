@@ -167,7 +167,7 @@ REPL transaction before a later compile runs.
 
 The active private binding
 `void (*p_icon_set_drawer)(int, void (*)(int, int))` exposes
-`set_icon_drawer` from `kernel/lang/cupidc.cc`. That production source remains
+`set_icon_drawer` from `src/kernel/lang/cupidc.cc`. That production source remains
 built by checked-seed hosted CupidC. Retaining its nested signature in the
 private parser does not transfer the compiler source to in-OS CupidC.
 
@@ -193,7 +193,7 @@ records absolute data patches for later functions, and leaves uninitialized
 fixed-array entries at zero. Indexed assignment and calls preserve the
 signature and evaluate the index once.
 
-The active `kernel/doom/src/f_wipe.cc` declaration has six entries arranged as
+The active `src/kernel/doom/src/f_wipe.cc` declaration has six entries arranged as
 three callbacks per wipe. Its three call sites select `wipeno*3`,
 `wipeno*3+1`, and `wipeno*3+2`. Fixed-size automatic raw callback arrays use
 cleared four-byte frame slots and retain their signature through brace

@@ -1,3 +1,9 @@
+ifneq ($(wildcard ../../toolchain/shared/ctool.cc),)
+ENTRY_ROOT := ../..
+ENTRY_ARGS := -C user
+ENTRY_DEFAULT := all
+include $(ENTRY_ROOT)/bootstrap/host/entry.mk
+else
 # user/Makefile - Build Cupid OS ELF programs
 #
 # Usage:
@@ -315,3 +321,4 @@ print-bootstrap-artifacts:
 	@$(PYTHON) -c "import json,sys; print(json.dumps(sys.argv[1:]))" $(BOOTSTRAP_ARTIFACTS)
 
 .PHONY: all clean native-user-tools print-bootstrap-artifacts test-cupidc-frontier test-native-windows-equivalence test-syscall-abi
+endif

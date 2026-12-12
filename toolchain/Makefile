@@ -1,3 +1,9 @@
+ifneq ($(wildcard ../toolchain/shared/ctool.cc),)
+ENTRY_ROOT := ..
+ENTRY_ARGS := -C toolchain
+ENTRY_DEFAULT := all
+include $(ENTRY_ROOT)/bootstrap/host/entry.mk
+else
 .SUFFIXES:
 
 ifeq ($(OS),Windows_NT)
@@ -37,7 +43,8 @@ SDK_MAKE := $(WSL) --exec make
 else
 SDK_MAKE := $(MAKE)
 endif
-SDK_DRIVER := ../bootstrap/host/Makefile ../bootstrap/host/driver.cc \
+SDK_DRIVER := ../bootstrap/host/Makefile ../bootstrap/host/driver.cc ../bootstrap/host/layout.cc \
+	../bootstrap/host/entry.mk ../bootstrap/host/source-paths.txt ../bootstrap/host/extra-files.txt \
 	../bootstrap/host/inputs.inc ../bootstrap/host/generations.inc ../bootstrap/host/sdk.inc \
 	cupidbuild/observed_file.cc cupidbuild/observed_file.h \
 	cupidbuild/object_receipt.cc cupidbuild/object_receipt.h
@@ -1276,3 +1283,4 @@ print-bootstrap-artifacts:
 	test-cupidbuild-jpeg test-cupidbuild-user-elf \
 	native-oracles clean \
         print-bootstrap-artifacts
+endif

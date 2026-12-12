@@ -1,3 +1,9 @@
+ifneq ($(wildcard ./toolchain/shared/ctool.cc),)
+ENTRY_ROOT := .
+ENTRY_ARGS :=
+ENTRY_DEFAULT := all
+include $(ENTRY_ROOT)/bootstrap/host/entry.mk
+else
 # Compiler settings
 .SUFFIXES:
 QEMU ?= qemu-system-i386
@@ -2208,3 +2214,4 @@ distclean: clean clean-image
 	$(PYTHON) tools/hostbuild.py clean "test_usb_partitioned.img" "build" "toolchain/build"
 
 .PHONY: all test test-cupidc-fixed-point test-toolchain-fixed-point test-kernel-cupidc-frontier test-kernel-crypto-frontier test-generated-cupidc-frontier test-user-cupidc-frontier test-user-native-windows-equivalence test-user-cupidc-runtime verify-bootstrap-seed verify-windows-bootstrap-seed verify-artifact-sizes bootstrap-from-seed bootstrap-windows-from-seed nasm-assembly-oracle bootstrap-audit check-bootstrap-audit bootstrap-baseline bootstrap-host-comparison check-bootstrap-host-comparison print-bootstrap-artifacts run run-log sync-demos sync-user sync-user-runtime user-programs sync-iso stage-wads clean clean-image distclean
+endif

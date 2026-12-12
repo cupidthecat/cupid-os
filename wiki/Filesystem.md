@@ -57,7 +57,7 @@ homefs  -> /home  (backed by /disk/HOMEFS.SYS)
 
 ## VFS Layer
 
-The VFS implementation is in `kernel/fs/vfs.cc/h`. The shell, Notepad, and program loader access files through this API.
+The VFS implementation is in `src/kernel/fs/vfs/vfs.cc/h`. The shell, Notepad, and program loader access files through this API.
 
 ### Features
 
@@ -160,7 +160,7 @@ When `vfs_open("/home/README.TXT", O_RDONLY)` is called:
 
 ### VFS Helpers
 
-The helpers in `kernel/fs/vfs_helpers.cc/h` wrap common `vfs_open`, `vfs_read`, `vfs_write`, and `vfs_close` sequences in single calls. They are also available as CupidC bindings.
+The helpers in `src/kernel/fs/vfs/vfs_helpers.cc/h` wrap common `vfs_open`, `vfs_read`, `vfs_write`, and `vfs_close` sequences in single calls. They are also available as CupidC bindings.
 
 | Function | Description |
 |----------|-------------|
@@ -198,7 +198,7 @@ void main() {
 
 ## RamFS
 
-The RAM filesystem (`kernel/fs/ramfs.cc/h`) provides an in-memory directory tree used for the root filesystem and temporary storage.
+The RAM filesystem (`src/kernel/fs/ramfs/ramfs.cc/h`) provides an in-memory directory tree used for the root filesystem and temporary storage.
 
 ### Features
 
@@ -234,7 +234,7 @@ ramfs_node_t {
 
 ## DevFS
 
-The device filesystem (`kernel/fs/devfs.cc/h`) exposes hardware and pseudo-devices as regular files under `/dev`.
+The device filesystem (`src/kernel/fs/devfs/devfs.cc/h`) exposes hardware and pseudo-devices as regular files under `/dev`.
 
 ### Built-in Devices
 
@@ -259,7 +259,7 @@ The device filesystem (`kernel/fs/devfs.cc/h`) exposes hardware and pseudo-devic
 
 ## FAT16 VFS Wrapper
 
-The FAT16 VFS wrapper (`kernel/fs/fat16_vfs.cc/h`) adapts the existing FAT16 driver to the VFS interface, making raw disk files accessible at `/disk`. HomeFS separately serializes `/home` into `/disk/HOMEFS.SYS`.
+The FAT16 VFS wrapper (`src/kernel/fs/fat16/fat16_vfs.cc/h`) adapts the existing FAT16 driver to the VFS interface, making raw disk files accessible at `/disk`. HomeFS separately serializes `/home` into `/disk/HOMEFS.SYS`.
 
 ### How It Works
 
@@ -324,7 +324,7 @@ open.
 
 ## Program Loader
 
-The program loader (`kernel/lang/exec.cc/h`) loads and runs executables from the VFS. It supports two binary formats with automatic detection based on the first 4 bytes of the file.
+The program loader (`src/kernel/lang/exec.cc/h`) loads and runs executables from the VFS. It supports two binary formats with automatic detection based on the first 4 bytes of the file.
 
 ### Supported Formats
 
@@ -421,7 +421,7 @@ The VFS sits on top of the legacy disk I/O stack.
 
 ### Block Device Layer
 
-The block device abstraction (`kernel/fs/blockdev.cc`) provides a uniform interface between the filesystem and disk driver.
+The block device abstraction (`src/kernel/fs/block/blockdev.cc`) provides a uniform interface between the filesystem and disk driver.
 
 | Function | Description |
 |----------|-------------|
@@ -431,7 +431,7 @@ The block device abstraction (`kernel/fs/blockdev.cc`) provides a uniform interf
 
 ### Block Cache
 
-An LRU (Least Recently Used) write-back cache (`kernel/fs/blockcache.cc`) sits between the block device layer and the ATA driver.
+An LRU (Least Recently Used) write-back cache (`src/kernel/fs/block/blockcache.cc`) sits between the block device layer and the ATA driver.
 
 | Parameter | Value |
 |-----------|-------|
@@ -451,7 +451,7 @@ An LRU (Least Recently Used) write-back cache (`kernel/fs/blockcache.cc`) sits b
 
 ### ATA/IDE Driver
 
-The ATA driver (`drivers/ata.cc`) implements PIO (Programmed I/O) mode for IDE disk access.
+The ATA driver (`src/drivers/ata/ata.cc`) implements PIO (Programmed I/O) mode for IDE disk access.
 
 | Feature | Status |
 |---------|--------|
