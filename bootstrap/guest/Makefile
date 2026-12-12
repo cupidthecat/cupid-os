@@ -29,7 +29,9 @@ CORE_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(CORE)))
 PEER_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(PEERS)))
 OBJECTS := $(CORE_OBJECTS) $(BUILD)/cupidc_engine.o
 HOST_HEADERS := $(wildcard $(TOOLCHAIN)/hosted/i386-linux/include/*.h)
-HEADERS := $(addprefix $(TOOLCHAIN)/,$(addsuffix .h,$(CORE))) cupidc_engine.h $(HOST_HEADERS)
+HEADERS := $(addprefix $(TOOLCHAIN)/,$(addsuffix .h,$(CORE))) $(TOOLCHAIN)/cupidc/guest/cupidc_engine.h $(HOST_HEADERS)
+GUEST_JOB_HEADERS := $(TOOLCHAIN)/shared/guest/guest_job.h ../../user/cupid.h
+GUEST_BUILD_HEADERS := $(TOOLCHAIN)/shared/guest/guest_build.h $(GUEST_JOB_HEADERS)
 PUBLISH := /build/guest-engine
 ENGINE_LINK := $(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01100000 --entry ctool_c_engine_compile
 CFLAGS := --root "$(ROOT)" --gnu --freestanding -I /toolchain --include-angle /toolchain/hosted/i386-linux/include
@@ -54,8 +56,8 @@ $(BUILD)/cupidobj.o: $(addprefix $(TOOLCHAIN)/,$(CUPIDOBJ_FRAGMENTS))
 $(CORE_OBJECTS) $(PEER_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/%.h Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
 
-$(BUILD)/cupidc_engine.o: cupidc_engine.cc $(HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -c /bootstrap/guest/cupidc_engine.cc -o $(PUBLISH)/cupidc_engine.o
+$(BUILD)/cupidc_engine.o: $(TOOLCHAIN)/cupidc/guest/cupidc_engine.cc $(HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/cupidc/guest/cupidc_engine.cc -o $(PUBLISH)/cupidc_engine.o
 
 $(ENGINE): $(OBJECTS) Makefile $(SEED_INPUTS)
 	$(ENGINE_LINK) -o "$(abspath $@)" $(foreach obj,$(OBJECTS),"$(abspath $(obj))")
@@ -114,8 +116,8 @@ $(BUILD)/checkout.elf: $(BUILD)/checkout.o Makefile $(SEED_INPUTS)
 		-o "$(abspath $@)" "$(abspath $<)"
 guest-media-build: $(GUEST_MEDIA_BUILD)
 
-$(addprefix $(BUILD)/,cupidbuild_guest.o cupidbuild_kernel.o cupidbuild_project.o): $(BUILD)/%.o: %.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/$*.cc -o $(PUBLISH)/$*.o
+$(addprefix $(BUILD)/,cupidbuild_guest.o cupidbuild_kernel.o cupidbuild_project.o): $(BUILD)/%.o: $(TOOLCHAIN)/cupidbuild/guest/%.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidbuild/guest/$*.cc -o $(PUBLISH)/$*.o
 
 $(GUEST_BUILD): GUEST_BUILD_ENTRY := cupidbuild_guest_run
 $(GUEST_MEDIA_BUILD): GUEST_BUILD_ENTRY := cupidbuild_media_run
@@ -127,35 +129,35 @@ guest-install: $(GUEST_INSTALL)
 guest-ksyms: $(GUEST_KSYMS)
 guest-disk: $(GUEST_DISK)
 
-$(BUILD)/cupidc_guest.o: cupidc_guest.cc cupidc_bundle.h guest_build.h guest_job.h ../../user/cupid.h $(HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupidc_guest.cc -o $(PUBLISH)/cupidc_guest.o
+$(BUILD)/cupidc_guest.o: $(TOOLCHAIN)/cupidc/guest/cupidc_guest.cc $(TOOLCHAIN)/cupidc/guest/cupidc_bundle.h $(GUEST_BUILD_HEADERS) $(HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidc/guest/cupidc_guest.cc -o $(PUBLISH)/cupidc_guest.o
 
-$(BUILD)/cupidc_bundle.o: cupidc_bundle.cc cupidc_bundle.h guest_job.h ../../user/cupid.h $(HEADERS) $(TOOLCHAIN)/cupidobj.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupidc_bundle.cc -o $(PUBLISH)/cupidc_bundle.o
+$(BUILD)/cupidc_bundle.o: $(TOOLCHAIN)/cupidc/guest/cupidc_bundle.cc $(TOOLCHAIN)/cupidc/guest/cupidc_bundle.h $(GUEST_JOB_HEADERS) $(HEADERS) $(TOOLCHAIN)/cupidobj.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidc/guest/cupidc_bundle.cc -o $(PUBLISH)/cupidc_bundle.o
 
 $(GUEST_COMPILER): $(GUEST_COMPILER_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry $(GUEST_ENTRY) \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/guest_job.o: guest_job.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/guest_job.cc -o $(PUBLISH)/guest_job.o
+$(BUILD)/guest_job.o: $(TOOLCHAIN)/shared/guest/guest_job.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/shared/guest/guest_job.cc -o $(PUBLISH)/guest_job.o
 
-$(BUILD)/cupidasm_guest.o: cupidasm_guest.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupidasm.h $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupidasm_guest.cc -o $(PUBLISH)/cupidasm_guest.o
+$(BUILD)/cupidasm_guest.o: $(TOOLCHAIN)/cupidasm/guest/cupidasm_guest.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/cupidasm.h $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidasm/guest/cupidasm_guest.cc -o $(PUBLISH)/cupidasm_guest.o
 
 $(GUEST_ASSEMBLER): $(GUEST_ASSEMBLER_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupidasm_guest_run \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupiddis_guest.o: cupiddis_guest.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupiddis_guest.cc -o $(PUBLISH)/cupiddis_guest.o
+$(BUILD)/cupiddis_guest.o: $(TOOLCHAIN)/cupiddis/guest/cupiddis_guest.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupiddis/guest/cupiddis_guest.cc -o $(PUBLISH)/cupiddis_guest.o
 
 $(GUEST_DISASSEMBLER): $(GUEST_DISASSEMBLER_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupiddis_guest_run \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/guest_raw_assembly.o: guest_raw_assembly.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupidasm.h $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/guest_raw_assembly.cc -o $(PUBLISH)/guest_raw_assembly.o
+$(BUILD)/guest_raw_assembly.o: $(TOOLCHAIN)/cupidasm/guest/guest_raw_assembly.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/cupidasm.h $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidasm/guest/guest_raw_assembly.cc -o $(PUBLISH)/guest_raw_assembly.o
 
 $(GUEST_RAW): $(GUEST_RAW_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupidraw_guest_run \
@@ -164,29 +166,29 @@ $(GUEST_RAW): $(GUEST_RAW_OBJECTS) Makefile $(SEED_INPUTS)
 $(BUILD)/cupidld.o: $(TOOLCHAIN)/cupidld.cc $(TOOLCHAIN)/cupidld.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/cupidld.cc -o $(PUBLISH)/cupidld.o
 
-$(BUILD)/cupidld_guest.o: cupidld_guest.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupidld.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupidld_guest.cc -o $(PUBLISH)/cupidld_guest.o
+$(BUILD)/cupidld_guest.o: $(TOOLCHAIN)/cupidld/guest/cupidld_guest.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/cupidld.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidld/guest/cupidld_guest.cc -o $(PUBLISH)/cupidld_guest.o
 
 $(GUEST_LINKER): $(GUEST_LINKER_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupidld_guest_run \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidobj_guest.o: cupidobj_guest.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupidbuild_jpeg.h $(TOOLCHAIN)/cupidobj.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupidobj_guest.cc -o $(PUBLISH)/cupidobj_guest.o
+$(BUILD)/cupidobj_guest.o: $(TOOLCHAIN)/cupidobj/guest/cupidobj_guest.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/cupidbuild_jpeg.h $(TOOLCHAIN)/cupidobj.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidobj/guest/cupidobj_guest.cc -o $(PUBLISH)/cupidobj_guest.o
 
 $(GUEST_OBJECT): $(GUEST_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupidobj_guest_run \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidinstall_guest.o: cupidinstall_guest.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupidobj.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupidinstall_guest.cc -o $(PUBLISH)/cupidinstall_guest.o
+$(BUILD)/cupidinstall_guest.o: $(TOOLCHAIN)/cupidobj/guest/cupidinstall_guest.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/cupidobj.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidobj/guest/cupidinstall_guest.cc -o $(PUBLISH)/cupidinstall_guest.o
 
 $(GUEST_INSTALL): $(GUEST_INSTALL_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupidinstall_guest_run \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidksyms_guest.o: cupidksyms_guest.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/cupidobj.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/pe32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupidksyms_guest.cc -o $(PUBLISH)/cupidksyms_guest.o
+$(BUILD)/cupidksyms_guest.o: $(TOOLCHAIN)/cupiddis/guest/cupidksyms_guest.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/cupiddis.h $(TOOLCHAIN)/cupidobj.h $(TOOLCHAIN)/elf32.h $(TOOLCHAIN)/pe32.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupiddis/guest/cupidksyms_guest.cc -o $(PUBLISH)/cupidksyms_guest.o
 
 $(GUEST_KSYMS): $(GUEST_KSYMS_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupidksyms_guest_run \
@@ -198,8 +200,8 @@ $(BUILD)/fat16_stage.o $(BUILD)/fat16_names.o: $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
 
 $(BUILD)/cupiddisk_guest.o: $(TOOLCHAIN)/fat16_names.h $(TOOLCHAIN)/fat16_stage.h
-$(BUILD)/cupiddisk_guest.o: cupiddisk_guest.cc guest_build.h guest_job.h ../../user/cupid.h $(TOOLCHAIN)/cupidobj.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
-	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /bootstrap/guest/cupiddisk_guest.cc -o $(PUBLISH)/cupiddisk_guest.o
+$(BUILD)/cupiddisk_guest.o: $(TOOLCHAIN)/cupidbuild/guest/cupiddisk_guest.cc $(GUEST_BUILD_HEADERS) $(TOOLCHAIN)/cupidobj.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -I /user -c /toolchain/cupidbuild/guest/cupiddisk_guest.cc -o $(PUBLISH)/cupiddisk_guest.o
 
 $(GUEST_DISK): $(GUEST_DISK_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x01e00000 --entry cupiddisk_guest_run \
@@ -208,23 +210,25 @@ $(GUEST_DISK): $(GUEST_DISK_OBJECTS) Makefile $(SEED_INPUTS)
 # Preserve repository-relative paths so the guest can use the same logical
 # source and include names as the checked host compiler.
 ISO := $(BUILD)/engsrc.iso
+GUEST_TOOLS := cupidasm cupidbuild cupidc cupiddis cupidld cupidobj shared
 ISO_DIRS := bootstrap bootstrap/guest toolchain toolchain/hosted \
+	$(addprefix toolchain/,$(GUEST_TOOLS)) $(addprefix toolchain/,$(addsuffix /guest,$(GUEST_TOOLS))) \
 	toolchain/hosted/i386-linux toolchain/hosted/i386-linux/include user
 ISO_PEER_SOURCES := $(addprefix toolchain/,$(addsuffix .cc,$(PEERS)) \
 	$(addsuffix .h,$(PEERS)) $(CUPIDOBJ_FRAGMENTS) pe32.h pe32_impl.h)
 ISO_SOURCES := $(addprefix toolchain/,$(addsuffix .cc,$(CORE))) \
-	bootstrap/guest/cupidc_engine.cc bootstrap/guest/cupidc_engine.h \
-	bootstrap/guest/cupidc_guest.cc bootstrap/guest/cupidc_bundle.cc bootstrap/guest/cupidc_bundle.h \
-	bootstrap/guest/guest_job.cc bootstrap/guest/guest_job.h \
-	bootstrap/guest/cupidbuild_guest.cc bootstrap/guest/cupidbuild_kernel.cc bootstrap/guest/cupidbuild_project.cc \
-	bootstrap/guest/guest_build.h \
-	bootstrap/guest/cupidasm_guest.cc bootstrap/guest/cupiddis_guest.cc bootstrap/guest/cupidld_guest.cc bootstrap/guest/cupidobj_guest.cc \
-	bootstrap/guest/cupidinstall_guest.cc bootstrap/guest/guest_raw_assembly.cc \
-	bootstrap/guest/cupidksyms_guest.cc bootstrap/guest/cupiddisk_guest.cc bootstrap/guest/TOOLS.CTXT \
+	$(addprefix toolchain/cupidasm/guest/,cupidasm_guest.cc guest_raw_assembly.cc) \
+	$(addprefix toolchain/cupidbuild/guest/,cupidbuild_guest.cc cupidbuild_kernel.cc cupidbuild_project.cc cupiddisk_guest.cc) \
+	$(addprefix toolchain/cupidc/guest/,cupidc_engine.cc cupidc_bundle.cc cupidc_bundle.h cupidc_guest.cc) \
+	$(addprefix toolchain/cupiddis/guest/,cupiddis_guest.cc cupidksyms_guest.cc) \
+	$(addprefix toolchain/cupidld/guest/,cupidld_guest.cc) \
+	$(addprefix toolchain/cupidobj/guest/,cupidobj_guest.cc cupidinstall_guest.cc) \
+	$(addprefix toolchain/shared/guest/,guest_job.cc guest_job.h guest_build.h) \
+	bootstrap/guest/TOOLS.CTXT \
 	toolchain/fat16_names.cc toolchain/fat16_names.h toolchain/fat16_name_profiles.inc \
 	toolchain/fat16_stage.cc toolchain/fat16_stage.h \
 	toolchain/cupidbuild_jpeg.h toolchain/cupidld.cc toolchain/cupidld.h user/cupid.h $(ISO_PEER_SOURCES) \
-	$(patsubst ../../%,%,$(filter-out cupidc_engine.h,$(HEADERS)))
+	$(patsubst ../../%,%,$(HEADERS))
 ISO_ENGINE := cupidc-engine.elf
 
 ISO_LINUX_SEED_DIR := ../../bootstrap/seeds/i386-linux
@@ -262,7 +266,7 @@ $(GUEST_LINUX_CONTRACT): $(GUEST_LINUX_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidc_guest_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidc_guest_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/cupidc_guest_linux_contract.o
 
 GUEST_BUILD_CONTRACT := $(BUILD)/cupidbuild-guest-linux-contract.elf
@@ -276,7 +280,7 @@ check-project-layout:
 check-guest-build: $(GUEST_BUILD) $(GUEST_MEDIA_BUILD) $(GUEST_BUILD_CONTRACT)
 	$(PYTHON) check_guest_build.py
 
-$(BUILD)/checkout_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h \
+$(BUILD)/checkout_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) \
 	$(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=checkout_archive_run \
 		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/checkout_linux_contract.o
@@ -298,7 +302,7 @@ $(GUEST_BUILD_CONTRACT): $(GUEST_BUILD_CONTRACT_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidbuild_guest_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidbuild_guest_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=cupidbuild_guest_run \
 		-D CUPID_TEST_GUEST_MEDIA_ENTRY=cupidbuild_media_run \
 		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/cupidbuild_guest_linux_contract.o
@@ -315,7 +319,7 @@ $(GUEST_LINKER_CONTRACT): $(GUEST_LINKER_CONTRACT_OBJECTS) Makefile $(SEED_INPUT
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidld_guest_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidld_guest_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=cupidld_guest_run \
 		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/cupidld_guest_linux_contract.o
 
@@ -331,7 +335,7 @@ $(GUEST_OBJECT_CONTRACT): $(GUEST_OBJECT_CONTRACT_OBJECTS) Makefile $(SEED_INPUT
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidobj_guest_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidobj_guest_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=cupidobj_guest_run \
 		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/cupidobj_guest_linux_contract.o
 
@@ -347,7 +351,7 @@ $(GUEST_RAW_CONTRACT): $(GUEST_RAW_CONTRACT_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidraw_guest_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidraw_guest_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=cupidraw_guest_run \
 		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/cupidraw_guest_linux_contract.o
 
@@ -363,7 +367,7 @@ $(GUEST_INSTALL_CONTRACT): $(GUEST_INSTALL_CONTRACT_OBJECTS) Makefile $(SEED_INP
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidinstall_guest_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidinstall_guest_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=cupidinstall_guest_run \
 		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/cupidinstall_guest_linux_contract.o
 
@@ -379,7 +383,7 @@ $(GUEST_KSYMS_CONTRACT): $(GUEST_KSYMS_CONTRACT_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupidksyms_guest_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidksyms_guest_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=cupidksyms_guest_run \
 		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/cupidksyms_guest_linux_contract.o
 
@@ -395,7 +399,7 @@ $(GUEST_DISK_CONTRACT): $(GUEST_DISK_CONTRACT_OBJECTS) Makefile $(SEED_INPUTS)
 	$(RUN) --tool cupidld -- -m elf_i386 --text-address 0x08048000 --entry _start \
 		-o "$(abspath $@)" $(foreach obj,$(filter %.o,$^),"$(abspath $(obj))")
 
-$(BUILD)/cupiddisk_guest_linux_contract.o: cupidc_guest_linux_contract.cc guest_job.h ../../user/cupid.h $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupiddisk_guest_linux_contract.o: cupidc_guest_linux_contract.cc $(GUEST_JOB_HEADERS) $(TOOLCHAIN)/ctool_host.h $(TOOLCHAIN)/ctool.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(HOSTED_CFLAGS) -I /user -D CUPID_TEST_GUEST_ENTRY=cupiddisk_guest_run \
 		-c /bootstrap/guest/cupidc_guest_linux_contract.cc -o $(PUBLISH)/cupiddisk_guest_linux_contract.o
 

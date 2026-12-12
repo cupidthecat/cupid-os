@@ -948,6 +948,7 @@ DOOM_CUPIDC_HEADERS := $(sort $(wildcard drivers/*.h kernel/*.h kernel/*/*.h ker
 	                         kernel/doom/src/include_stubs/*.h \
 	                         kernel/doom/src/include_stubs/*/*.h \
 	                         toolchain/*.h toolchain/*.inc toolchain/cupidbuild/*.h \
+	                         toolchain/*/guest/*.h \
 	                         toolchain/hosted/i386-linux/include/*.h \
 	                         toolchain/tests/*.h toolchain/tests/*.inc))
 override DOOM_CUPIDC_INPUT_MANIFEST := build/bootstrap/doom-cupidc-inputs.json

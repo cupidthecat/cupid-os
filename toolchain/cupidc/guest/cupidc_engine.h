@@ -1,6 +1,9 @@
 /**
  * @file cupidc_engine.h
- * @brief Define the request ABI of the freestanding CupidC engine.
+ * @brief Define the request ABI for the freestanding CupidC engine.
+ *
+ * A request carries the ABI version, structure size, job configuration
+ * and language options. The caller owns the data until compilation ends.
  */
 
 #ifndef CUPID_C_ENGINE_H

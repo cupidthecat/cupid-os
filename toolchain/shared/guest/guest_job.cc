@@ -1,6 +1,10 @@
 /**
  * @file guest_job.cc
- * @brief Read worker requests and adapt Cupid OS files and memory to toolchain jobs.
+ * @brief Adapt Cupid OS files and memory to toolchain jobs.
+ *
+ * Resolve project paths, parse request lines and stage output under
+ * /home or /tmp before renaming it. The allocator caches up to 8 MiB
+ * of released blocks and retries allocation after draining the cache.
  */
 
 #include "guest_job.h"

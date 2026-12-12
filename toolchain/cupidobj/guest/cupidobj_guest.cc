@@ -1,10 +1,14 @@
 /**
  * @file cupidobj_guest.cc
- * @brief Flatten an ELF or produce wrapped kernel assets in HomeFS.
+ * @brief Extract a flat image or wrap guest assets in object files.
+ *
+ * Build symbols from logical paths or an explicit read-only stem.
+ * JPEG jobs check both the stream and the wrapped bytes. Jobs can
+ * publish separate objects or collect a set in one ISO.
  */
 
 #include "cupidobj.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define CUPIDBUILD_JPEG_GUEST
 #include "cupidbuild_jpeg.h"

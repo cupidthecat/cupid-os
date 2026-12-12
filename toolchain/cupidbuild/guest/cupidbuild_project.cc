@@ -1,9 +1,13 @@
 /**
  * @file cupidbuild_project.cc
- * @brief Build a kernel from an installed checkout and its source layout.
+ * @brief Turn an installed kernel layout into guest build requests.
+ *
+ * The layout assigns each input a role and a position in the final link.
+ * Compile and wrap inputs in batches while preserving that order. Object
+ * files can live under the project build directory or in /tmp.
  */
 
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define PROJECT_OUTPUT "build"
 #define PROJECT_ITEM_LIMIT (CUPID_GUEST_LINK_INPUT_LIMIT - 1u)

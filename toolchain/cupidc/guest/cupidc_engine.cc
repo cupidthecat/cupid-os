@@ -1,6 +1,10 @@
 /**
  * @file cupidc_engine.cc
- * @brief Compile a translation unit through the freestanding CupidC pipeline.
+ * @brief Compile a translation unit with the freestanding CupidC engine.
+ *
+ * Check the request ABI and require matching parser and preprocessor
+ * modes before opening a job. Stop at the first failed stage so object
+ * emission only runs after a successful parse.
  */
 
 #include "cupidc_engine.h"

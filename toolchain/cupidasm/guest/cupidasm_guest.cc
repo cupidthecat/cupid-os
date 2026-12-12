@@ -1,11 +1,14 @@
 /**
  * @file cupidasm_guest.cc
- * @brief Assemble and inspect a production relocatable object in Cupid OS.
+ * @brief Assemble and inspect a relocatable ELF32 object in Cupid OS.
+ *
+ * CupidASM starts in 32-bit mode. Before the object is saved, CupidDis
+ * checks instruction boundaries, local branch targets and code symbols.
  */
 
 #include "cupidasm.h"
 #include "cupiddis.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define ASM_JOB "/home/cupidasm.job"
 #define ASM_PENDING "/home/.cupidasm-pending.o"

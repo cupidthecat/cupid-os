@@ -65,7 +65,7 @@ def main(root, core_names, link):
     module = artifacts / "cupidc-engine.elf"
     harness = artifacts / "engine-linux-contract.elf"
     sources = [root / "toolchain" / (name + ".cc") for name in core_names]
-    sources.append(root / "bootstrap/guest/cupidc_engine.cc")
+    sources.append(root / "toolchain/cupidc/guest/cupidc_engine.cc")
 
     def logical(path):
         return "/" + path.relative_to(root).as_posix()

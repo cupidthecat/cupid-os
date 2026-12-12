@@ -1,11 +1,15 @@
 /**
  * @file guest_raw_assembly.cc
- * @brief Assemble and validate the bootloader and AP trampoline in Cupid OS.
+ * @brief Assemble flat boot and processor startup images in Cupid OS.
+ *
+ * The loader must occupy 2,560 bytes. The AP trampoline must match its
+ * 4 KiB layout at 0x8000. CupidDis checks the code ranges and control
+ * flow recorded by the assembler before either image is saved.
  */
 
 #include "cupidasm.h"
 #include "cupiddis.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define RAW_JOB "/home/cupidraw.job"
 #define RAW_PENDING "/home/.cupidraw-pending.bin"

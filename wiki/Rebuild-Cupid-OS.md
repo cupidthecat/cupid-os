@@ -159,6 +159,12 @@ Keep the options for each group in a separate job.
 
 ## Rebuild the tools
 
+Each tool has a guest directory under `/home/project/toolchain`.
+For example, CupidASM handles assembly jobs in
+`cupidasm/guest/cupidasm_guest.cc`. All six tools use the job reader
+in `shared/guest/guest_job.cc`. The build jobs live in
+`bootstrap/guest/selfhost` under the project root.
+
 Run the first two commands and wait for the build to finish. The
 `selfhost/build` directory now holds CupidC, CupidASM, CupidDis,
 CupidLD, CupidObj and CupidBuild. The last two commands use the newly

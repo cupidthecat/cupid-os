@@ -1,10 +1,14 @@
 /**
  * @file cupidld_guest.cc
- * @brief Link guest objects using the job's address or linker script.
+ * @brief Link guest objects into an ELF32 image.
+ *
+ * A job selects a fixed load address and entry symbol or supplies a
+ * linker script. The worker resolves project paths and preserves the
+ * input order when passing the objects to CupidLD.
  */
 
 #include "cupidld.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define LINK_JOB "/home/cupidld.job"
 #define LINK_PENDING "/home/.cupidld-pending.elf"

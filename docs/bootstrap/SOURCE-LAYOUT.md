@@ -24,9 +24,10 @@ user jobs. The table below describes the current tree.
 | `drivers` | Plan one folder per device under `src/drivers`. Move AC97 to `audio/ac97` and the USB stack to `usb`. |
 | `bin`, `bin/browser`, `src/apps/legacy` | Installed apps, browser components and archived programs. CupidObj uses the current `bin` paths to generate installation names. |
 | `demos`, `user`, `user/examples`, `user/jobs` | Assembly examples, user API, sample programs and their guest jobs. |
-| `bootstrap/guest`, `selfhost`, `workdisk` | Guest workers, rebuild jobs and editable disk inventory. |
+| `bootstrap/guest`, `selfhost`, `workdisk`, `workdisk/publish` | Guest build rules, rebuild jobs, editable disk inventory and publishing jobs. |
 | `bootstrap/host`, `toolchain` | Host bootstrap driver and tool sources. Group each tool with its private code. Share object formats and job support across tools. |
 | `toolchain/cupidbuild` | The host driver shares file reads and hashes with the kernel object planner. |
+| `toolchain/<tool>/guest`, `toolchain/shared/guest` | Guest entry points and the job interfaces they share. See the list below. |
 | `toolchain/hosted` | SDK linking, `i386-linux` runtime and `include` headers, and `i386-windows` runtime. |
 | `toolchain/tests`, `tests`, `test_iso` | Tool contracts, integration checks and ISO fixtures. Keep `tests/fixtures/ed`, `tests/fixtures/notepad`, `tests/kernel_contract_support`, `tests/private_cupidc`, `tests/support` and `test_iso/fixtures` with their suites. |
 | `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. Keep the `native-*` experiments outside production inputs. |
@@ -52,6 +53,22 @@ as separate objects on Windows and Linux. The checked compiler driver uses order
 `toolchain/cupidbuild_compile_inputs.inc`. Moving kernel C files requires
 updating those lists and the checked tools that consume them.
 
+### Guest workers
+
+These files moved from `bootstrap/guest/` and kept their filenames.
+The guest project still builds 29 objects in the order listed in
+[`sources.job`](../../bootstrap/guest/selfhost/sources.job).
+
+| Destination | Files |
+| --- | --- |
+| `toolchain/cupidasm/guest` | `cupidasm_guest.cc`, `guest_raw_assembly.cc` |
+| `toolchain/cupidbuild/guest` | `cupidbuild_guest.cc`, `cupidbuild_kernel.cc`, `cupidbuild_project.cc`, `cupiddisk_guest.cc` |
+| `toolchain/cupidc/guest` | `cupidc_engine.cc`, `cupidc_engine.h`, `cupidc_bundle.cc`, `cupidc_bundle.h`, `cupidc_guest.cc` |
+| `toolchain/cupiddis/guest` | `cupiddis_guest.cc`, `cupidksyms_guest.cc` |
+| `toolchain/cupidld/guest` | `cupidld_guest.cc` |
+| `toolchain/cupidobj/guest` | `cupidobj_guest.cc`, `cupidinstall_guest.cc` |
+| `toolchain/shared/guest` | `guest_job.cc`, `guest_job.h`, `guest_build.h` |
+
 ## Review queue on December 12, 2026
 
 The audit lists 22 active project files with at least 2,000 lines.
@@ -76,7 +93,7 @@ Assembly uses semicolon comments for the filename, purpose, CPU mode
 and any register, stack or handoff requirements. See
 [`ata.h`](../../drivers/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The stricter format scan flags 679 of 737 project files. The earlier
+The stricter format scan flags 661 of 737 project files. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

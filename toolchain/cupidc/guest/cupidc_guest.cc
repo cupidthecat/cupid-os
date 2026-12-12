@@ -1,10 +1,14 @@
 /**
  * @file cupidc_guest.cc
- * @brief Compile a source or a source list and publish its output to HomeFS.
+ * @brief Run CupidC on a source file or a list of guest inputs.
+ *
+ * Read include paths, macro definitions and language options from the
+ * job. A list publishes objects in order and stops on the first error.
+ * Bundle mode collects the objects into one ISO image.
  */
 
 #include "cupidc_bundle.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define SOURCE_MOUNT "/src"
 #define JOB_PATH "/home/cupidc.job"

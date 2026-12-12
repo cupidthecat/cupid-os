@@ -18,9 +18,8 @@ COMPILER_SOURCES = (
         "ctool", "elf32", "x86", "cupidc_pp", "cupidc_type", "cupidc_frontend",
         "cupidc_ir", "cupidc_emit",
     )),
-    *(f"bootstrap/guest/{name}.cc" for name in (
-        "cupidc_engine", "guest_job", "cupidc_guest", "cupidc_bundle",
-    )),
+    "toolchain/cupidc/guest/cupidc_engine.cc", "toolchain/shared/guest/guest_job.cc",
+    "toolchain/cupidc/guest/cupidc_guest.cc", "toolchain/cupidc/guest/cupidc_bundle.cc",
     "toolchain/cupidobj.cc",
 )
 
@@ -29,30 +28,30 @@ PEERS = {
     "cupidc": COMPILER_SOURCES,
     "cupidasm": (
         "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/x86.cc",
-        "toolchain/cupidasm.cc", "toolchain/cupiddis.cc", "bootstrap/guest/guest_job.cc",
-        "bootstrap/guest/cupidasm_guest.cc",
+        "toolchain/cupidasm.cc", "toolchain/cupiddis.cc", "toolchain/shared/guest/guest_job.cc",
+        "toolchain/cupidasm/guest/cupidasm_guest.cc",
     ),
     "cupiddis": (
         "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/x86.cc",
-        "toolchain/cupiddis.cc", "bootstrap/guest/guest_job.cc", "bootstrap/guest/cupiddis_guest.cc",
+        "toolchain/cupiddis.cc", "toolchain/shared/guest/guest_job.cc", "toolchain/cupiddis/guest/cupiddis_guest.cc",
     ),
     "cupidld": (
         "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/cupidld.cc",
-        "bootstrap/guest/guest_job.cc", "bootstrap/guest/cupidld_guest.cc",
+        "toolchain/shared/guest/guest_job.cc", "toolchain/cupidld/guest/cupidld_guest.cc",
     ),
     "cupidobj": (
         "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/cupidobj.cc",
-        "bootstrap/guest/guest_job.cc", "bootstrap/guest/cupidobj_guest.cc",
+        "toolchain/shared/guest/guest_job.cc", "toolchain/cupidobj/guest/cupidobj_guest.cc",
     ),
     "cupidbuild": (
         *COMPILER_SOURCES,
-        "toolchain/cupidld.cc", "bootstrap/guest/cupidld_guest.cc", "bootstrap/guest/cupidbuild_guest.cc",
-        "bootstrap/guest/cupidbuild_kernel.cc", "bootstrap/guest/cupidbuild_project.cc",
-        "toolchain/cupidasm.cc", "toolchain/cupiddis.cc", "bootstrap/guest/cupidasm_guest.cc",
-        "bootstrap/guest/guest_raw_assembly.cc", "bootstrap/guest/cupidinstall_guest.cc",
-        "bootstrap/guest/cupidksyms_guest.cc", "bootstrap/guest/cupidobj_guest.cc",
-        "bootstrap/guest/cupiddisk_guest.cc", "toolchain/fat16_stage.cc", "toolchain/fat16_names.cc",
-        "bootstrap/guest/cupiddis_guest.cc",
+        "toolchain/cupidld.cc", "toolchain/cupidld/guest/cupidld_guest.cc", "toolchain/cupidbuild/guest/cupidbuild_guest.cc",
+        "toolchain/cupidbuild/guest/cupidbuild_kernel.cc", "toolchain/cupidbuild/guest/cupidbuild_project.cc",
+        "toolchain/cupidasm.cc", "toolchain/cupiddis.cc", "toolchain/cupidasm/guest/cupidasm_guest.cc",
+        "toolchain/cupidasm/guest/guest_raw_assembly.cc", "toolchain/cupidobj/guest/cupidinstall_guest.cc",
+        "toolchain/cupiddis/guest/cupidksyms_guest.cc", "toolchain/cupidobj/guest/cupidobj_guest.cc",
+        "toolchain/cupidbuild/guest/cupiddisk_guest.cc", "toolchain/fat16_stage.cc", "toolchain/fat16_names.cc",
+        "toolchain/cupiddis/guest/cupiddis_guest.cc",
     ),
 }
 

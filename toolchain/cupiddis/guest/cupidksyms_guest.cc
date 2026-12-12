@@ -1,11 +1,14 @@
 /**
  * @file cupidksyms_guest.cc
- * @brief Generate kernel symbol source from a linked ELF.
+ * @brief Generate kernel symbol source from a linked ELF32 image.
+ *
+ * CupidDis renders the symbols in nm format. CupidObj consumes that
+ * listing in memory and writes the source for the final kernel link.
  */
 
 #include "cupiddis.h"
 #include "cupidobj.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define KSYMS_JOB "/home/cupidksyms.job"
 #define KSYMS_PENDING "/home/.cupidksyms-pending.cc"

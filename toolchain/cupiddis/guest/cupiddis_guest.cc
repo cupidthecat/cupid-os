@@ -1,10 +1,13 @@
 /**
  * @file cupiddis_guest.cc
- * @brief Inspect guest files and publish the CupidDis report.
+ * @brief Inspect guest binaries and write a CupidDis text report.
+ *
+ * Jobs default to ELF32. PE32 reports include imports, while raw inputs
+ * use the requested 16-bit or 32-bit decoding mode.
  */
 
 #include "cupiddis.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define DISASSEMBLER_JOB "/home/cupiddis.job"
 #define DISASSEMBLER_PENDING "/home/.cupiddis-pending.txt"

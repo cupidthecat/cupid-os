@@ -1,6 +1,10 @@
 /**
  * @file cupidc_bundle.cc
- * @brief Collect compiler outputs and publish them as a checked ISO.
+ * @brief Collect compiler outputs into a single ISO image.
+ *
+ * Read up to 256 source and member pairs. Compile against the source
+ * mount, retain each object in the job arena and pass the ordered
+ * inventory to CupidObj after all compilations succeed.
  */
 
 #include "cupidc_bundle.h"

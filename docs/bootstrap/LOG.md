@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-12 - Group guest workers by tool
+
+Moved 15 sources and four headers from `bootstrap/guest` into the
+[six tool directories and shared guest code](SOURCE-LAYOUT.md#guest-workers).
+Reviewed all 19 files and updated 18 file headers. The kernel worker
+already had the new header. The guest Makefile, source ISO list and
+self-hosting job now use the same paths and keep the object order.
+
+The four headers fall under the toolchain include root. Adding them
+to Make's dependency list brings the refreshed audit to 850 active
+inputs. The editable checkout inventory has the new paths. The disk
+image still needs rebuilding. Guest compilation, boot and fixed-point
+checks remain outstanding.
+
 ## 2026-12-12 - Group startup code and archive the old compiler
 
 The [layout inventory](SOURCE-LAYOUT.md) tracks the assembly sources

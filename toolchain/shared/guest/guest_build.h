@@ -1,6 +1,10 @@
 /**
  * @file guest_build.h
- * @brief Run individual toolchain requests from a guest build.
+ * @brief Declare the operations available to a guest build plan.
+ *
+ * Each step receives the syscall table and a job request. The kernel
+ * builder combines these operations and reserves one link input for
+ * the generated symbol table.
  */
 
 #ifndef CUPID_BOOTSTRAP_GUEST_BUILD_H

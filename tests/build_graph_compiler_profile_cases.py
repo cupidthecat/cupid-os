@@ -827,10 +827,10 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 846,
+                    "active_sources": 850,
                     "features": 261,
                     "transforms": 457,
-                    "unreachable_sources": 113,
+                    "unreachable_sources": 109,
                 },
             )
             features = {

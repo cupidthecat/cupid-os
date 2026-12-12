@@ -4,7 +4,7 @@
  */
 
 #include "ctool_host.h"
-#include "guest_job.h"
+#include "shared/guest/guest_job.h"
 
 #ifndef CUPID_TEST_GUEST_ENTRY
 #define CUPID_TEST_GUEST_ENTRY cupidc_guest_run

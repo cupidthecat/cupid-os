@@ -4,7 +4,7 @@
  */
 
 #include "ctool_host.h"
-#include "cupidc_engine.h"
+#include "cupidc/guest/cupidc_engine.h"
 #include "engine_image.h"
 
 #include <stdio.h>

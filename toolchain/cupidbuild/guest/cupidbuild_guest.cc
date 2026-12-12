@@ -1,9 +1,13 @@
 /**
  * @file cupidbuild_guest.cc
  * @brief Run an ordered build plan inside Cupid OS.
+ *
+ * Read up to 512 steps from the local project or the default plan.
+ * The media entry reads requests under /plan/jobs. Execution stops
+ * at the first failed operation.
  */
 
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define BUILD_PLAN_NAME "cupidbuild.job"
 #define BUILD_JOB "/home/" BUILD_PLAN_NAME

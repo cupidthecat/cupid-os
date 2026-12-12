@@ -7,7 +7,7 @@
  * a complete image and reports the first step that failed.
  */
 
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define BOOT_SOURCE "/src/boot/boot.asm"
 #define PASS_ONE_LIMIT (CUPID_GUEST_LINK_INPUT_LIMIT - 1u)

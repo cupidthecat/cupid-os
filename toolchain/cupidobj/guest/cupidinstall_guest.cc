@@ -1,10 +1,13 @@
 /**
  * @file cupidinstall_guest.cc
- * @brief Generate kernel installation sources from the guest build inventory.
+ * @brief Generate kernel installation tables from guest file lists.
+ *
+ * Read the ordered groups for apps, documentation or demos. Pass their
+ * logical names to CupidObj and save the generated source as a .cc file.
  */
 
 #include "cupidobj.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 
 #define INSTALL_JOB "/home/cupidinstall.job"
 #define INSTALL_PENDING "/home/.cupidinstall-pending.cc"

@@ -1,10 +1,14 @@
 /**
  * @file cupiddisk_guest.cc
- * @brief Write a bootable disk prefix or complete image from a guest job.
+ * @brief Write a bootable disk prefix or a complete guest image.
+ *
+ * CupidObj combines the bootloader and kernel. For a full image the
+ * worker reserves the requested extent under /home and can stage files
+ * on the FAT16 partition before publishing the image.
  */
 
 #include "cupidobj.h"
-#include "guest_build.h"
+#include "shared/guest/guest_build.h"
 #include "fat16_names.h"
 
 #define DISK_JOB "/home/cupiddisk.job"

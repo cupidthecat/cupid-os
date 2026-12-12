@@ -6,8 +6,8 @@ This file is generated deterministically by `tools/build_graph_audit.py` from th
 
 - Root Make target: `all`
 - Supplemental builds: `user:all`, `toolchain:all`
-- Active source inputs: 846
-- Unreachable source-like files: 113
+- Active source inputs: 850
+- Unreachable source-like files: 109
 - Reachable output transforms: 457
 - Distinct feature requirements: 261
 - Make conditionals use the canonical `OS=Windows_NT` graph and the C locale fixes wildcard order on every host. Direct Linux build tests cover the Linux execution branch.
@@ -21,7 +21,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | Language | Files |
 | --- | ---: |
 | `assembly` | 40 |
-| `c_header` | 364 |
+| `c_header` | 368 |
 | `cupid_c` | 442 |
 
 ## Source cohorts
@@ -57,7 +57,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_util` | 2 | 692 |
 | `project_source` | 2 | 455 |
 | `toolchain_contract` | 25 | 138638 |
-| `toolchain_core` | 135 | 122826 |
+| `toolchain_core` | 139 | 122996 |
 | `toolchain_host_adapter` | 2 | 255 |
 | `toolchain_kernel_adapter` | 2 | 579 |
 | `user_program` | 3 | 140 |
@@ -101,14 +101,14 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.relocation` | 1 | 97 |
 | `c.control` | 12 | 98993 |
 | `c.declaration` | 1 | 38 |
-| `c.declarator` | 4 | 3943 |
+| `c.declarator` | 4 | 3945 |
 | `c.expression` | 2 | 6944 |
 | `c.extension` | 20 | 433 |
 | `c.initializer` | 1 | 664 |
-| `c.preprocessor` | 18 | 9148 |
-| `c.qualifier` | 2 | 19710 |
+| `c.preprocessor` | 18 | 9174 |
+| `c.qualifier` | 2 | 19745 |
 | `c.storage` | 4 | 11807 |
-| `c.type` | 15 | 66377 |
+| `c.type` | 15 | 66429 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -139,15 +139,15 @@ It is also a declared Make prerequisite.
 
 | Rank | Capability | Source evidence |
 | ---: | --- | ---: |
-| 1 | `host_runnable_toolchain_core` - Establish a host-runnable shared Cupid Toolchain core | 184 |
+| 1 | `host_runnable_toolchain_core` - Establish a host-runnable shared Cupid Toolchain core | 188 |
 | 2 | `elf32_relocatable_interchange` - Emit and consume deterministic ELF32 relocatable objects | 249 |
 | 3 | `shared_i386_abi_and_instruction_model` - Share one i386 ABI and instruction model | 81 |
 | 4 | `cupiddis_object_inspection` - Make CupidDis inspect raw and ELF32 relocatable output | 23 |
 | 5 | `cupidasm_source_controls_and_expressions` - Implement the active Cupid ASM directives and expression language | 40 |
 | 6 | `cupidasm_encoding_and_raw_parity` - Reach byte parity for boot and trampoline binaries | 28 |
 | 7 | `cupidasm_symbols_and_relocations` - Emit ELF32 sections, symbols, and i386 relocations | 16 |
-| 8 | `cupidc_preprocessor` - Implement the active C and Cupid C preprocessing contract | 653 |
-| 9 | `cupidc_c11_types_initializers_and_abi` - Implement freestanding C11 type, initializer, and cdecl semantics | 765 |
+| 8 | `cupidc_preprocessor` - Implement the active C and Cupid C preprocessing contract | 657 |
+| 9 | `cupidc_c11_types_initializers_and_abi` - Implement freestanding C11 type, initializer, and cdecl semantics | 769 |
 | 10 | `cupidc_platform_extensions` - Implement required GNU attributes and extended inline assembly | 61 |
 | 11 | `cupidc_doom_compatibility` - Compile the complete Doom and compatibility cohort | 209 |
 | 12 | `cupid_mode_production_and_extensions` - Scale Cupid mode across embedded programs and browser fragments | 386 |
@@ -156,7 +156,7 @@ It is also a declared Make prerequisite.
 
 | Rank | Cohort step | Files | Rationale |
 | ---: | --- | ---: | --- |
-| 1 | `toolchain_sources` | 184 | Bootstrap the tools that transfer ownership to every later cohort. |
+| 1 | `toolchain_sources` | 188 | Bootstrap the tools that transfer ownership to every later cohort. |
 | 2 | `boot_and_kernel_assembly` | 5 | Keep the four boot and kernel transforms plus the ISO lane fixture CupidASM-owned while retaining NASM only as an optional parity oracle. |
 | 3 | `kernel_and_drivers` | 280 | Move foundational strict C before vendored compatibility cohorts. |
 | 4 | `doom_and_vendored_c` | 209 | Preserve upstream behavior under a deliberate compatibility mode. |
@@ -171,7 +171,7 @@ It is also a declared Make prerequisite.
 | `historical_copy` | 7 |
 | `host_fixture` | 13 |
 | `host_oracle` | 2 |
-| `not_reached` | 84 |
+| `not_reached` | 80 |
 | `superseded` | 6 |
 
 An exact content match does not by itself prove semantic duplication; path-sensitive compatibility headers remain removal-blocked.
@@ -182,29 +182,10 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bin/browser/gen_css_properties.h` | `c_header` | `not_reached` | 1302 | not reachable from the supported Make target or include closure |
 | `bin/browser/gen_media_features.h` | `c_header` | `not_reached` | 50 | not reachable from the supported Make target or include closure |
 | `bin/build.cup` | `cupid_script` | `not_reached` | 46 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidasm_guest.cc` | `cupid_c` | `not_reached` | 93 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidbuild_guest.cc` | `cupid_c` | `not_reached` | 166 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidbuild_kernel.cc` | `cupid_c` | `not_reached` | 194 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidbuild_project.cc` | `cupid_c` | `not_reached` | 357 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidc_bundle.cc` | `cupid_c` | `not_reached` | 108 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidc_bundle.h` | `c_header` | `not_reached` | 16 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidc_engine.cc` | `cupid_c` | `not_reached` | 35 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidc_engine.h` | `c_header` | `not_reached` | 27 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidc_guest.cc` | `cupid_c` | `not_reached` | 251 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidc_guest_linux_contract.cc` | `cupid_c` | `host_fixture` | 280 | Linux syscall fixture for the opt-in toolchain workers |
-| `bootstrap/guest/cupiddis_guest.cc` | `cupid_c` | `not_reached` | 103 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupiddisk_guest.cc` | `cupid_c` | `not_reached` | 244 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidinstall_guest.cc` | `cupid_c` | `not_reached` | 150 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidksyms_guest.cc` | `cupid_c` | `not_reached` | 85 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidld_guest.cc` | `cupid_c` | `not_reached` | 174 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidobj_guest.cc` | `cupid_c` | `not_reached` | 345 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/engine_image.cc` | `cupid_c` | `host_fixture` | 77 | external compiler image loader used by the Linux fixed-point test |
 | `bootstrap/guest/engine_image.h` | `c_header` | `host_fixture` | 28 | image-plan interface used by the Linux fixed-point test |
 | `bootstrap/guest/engine_linux_contract.cc` | `cupid_c` | `host_fixture` | 193 | Linux harness for the opt-in freestanding compiler fixed-point test |
-| `bootstrap/guest/guest_build.h` | `c_header` | `not_reached` | 36 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/guest_job.cc` | `cupid_c` | `not_reached` | 363 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/guest_job.h` | `c_header` | `not_reached` | 78 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/guest_raw_assembly.cc` | `cupid_c` | `not_reached` | 201 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 3 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 230 | not reachable from the supported Make target or include closure |
 | `demos/paint.cc` | `cupid_c` | `superseded` | 629 | superseded_by: `bin/paint.cc` |
@@ -233,8 +214,23 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `tests/usb_msc_lifetime_contract.cc` | `cupid_c` | `host_fixture` | 150 | native USB behavior fixture compiled by the host test harness |
 | `tests/usb_reconciliation_runtime.cc` | `cupid_c` | `host_fixture` | 728 | native USB behavior fixture compiled by the host test harness |
 | `tests/usb_uhci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 144 | native UHCI shutdown fixture compiled by the host test harness |
+| `toolchain/cupidasm/guest/cupidasm_guest.cc` | `cupid_c` | `not_reached` | 96 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidasm/guest/guest_raw_assembly.cc` | `cupid_c` | `not_reached` | 205 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidbuild/guest/cupidbuild_guest.cc` | `cupid_c` | `not_reached` | 170 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidbuild/guest/cupidbuild_kernel.cc` | `cupid_c` | `not_reached` | 194 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidbuild/guest/cupidbuild_project.cc` | `cupid_c` | `not_reached` | 361 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidbuild/guest/cupiddisk_guest.cc` | `cupid_c` | `not_reached` | 248 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidc/guest/cupidc_bundle.cc` | `cupid_c` | `not_reached` | 112 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidc/guest/cupidc_engine.cc` | `cupid_c` | `not_reached` | 39 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidc/guest/cupidc_guest.cc` | `cupid_c` | `not_reached` | 255 | not reachable from the supported Make target or include closure |
+| `toolchain/cupiddis/guest/cupiddis_guest.cc` | `cupid_c` | `not_reached` | 106 | not reachable from the supported Make target or include closure |
+| `toolchain/cupiddis/guest/cupidksyms_guest.cc` | `cupid_c` | `not_reached` | 88 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidld/guest/cupidld_guest.cc` | `cupid_c` | `not_reached` | 178 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidobj/guest/cupidinstall_guest.cc` | `cupid_c` | `not_reached` | 153 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidobj/guest/cupidobj_guest.cc` | `cupid_c` | `not_reached` | 349 | not reachable from the supported Make target or include closure |
 | `toolchain/native_utf8.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |
 | `toolchain/native_utf8_entry.cc` | `cupid_c` | `not_reached` | 28 | not reachable from the supported Make target or include closure |
+| `toolchain/shared/guest/guest_job.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/artifact_size_policy_contract.cc` | `cupid_c` | `not_reached` | 97 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/cupidbuild_artifact_allocation_contract.cc` | `cupid_c` | `not_reached` | 134 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/cupidbuild_artifact_race_contract.cc` | `cupid_c` | `not_reached` | 63 | not reachable from the supported Make target or include closure |
@@ -300,8 +296,8 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap_artifact_coverage` | `pass` | 434 linked objects; 441 declared artifacts; 0 missing |
 | `c_preprocessor_conditionals` | `pass` | 552 conditional expressions (523 #if, 29 #elif); 68 normalized expressions; 71 directive/expression pairs |
 | `c_preprocessor_cupid_exe` | `pass` | 1 Cupid #exe blocks (1 #, 0 %:); max conditional depth 0 |
-| `c_preprocessor_include_operands` | `pass` | 2748 C include operands (2389 quoted, 359 angle, 0 pp-token); 802 source files; max conditional depth 2 |
-| `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 802 source files; max conditional depth 0 |
+| `c_preprocessor_include_operands` | `pass` | 2754 C include operands (2395 quoted, 359 angle, 0 pp-token); 806 source files; max conditional depth 2 |
+| `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 806 source files; max conditional depth 0 |
 | `c_preprocessor_pragmas` | `pass` | 6 pragmas (2 once, 2 pack pushes, 2 pack pops); pack balanced: yes; max pack depth 1 |
 | `c_preprocessor_translation_units` | `pass` | 429 tracked + 4 generated translation units (KERNEL_I386=156, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=108, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=60, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 24 include-only, 4 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |
 | `c_source_ownership` | `pass` | 0 tracked .c sources; 0 active; 0 owned by CupidC; 0 unreachable; 538 tracked .cc sources; 438 active with independent CupidC evidence; 100 unreachable |

@@ -1,6 +1,9 @@
 /**
  * @file guest_job.h
- * @brief Declare the shared file and memory adapter for guest toolchain workers.
+ * @brief Define the requests and I/O state shared by guest tool workers.
+ *
+ * Requests can come from a job file or from a plan in memory. Each worker
+ * supplies its syscall table, source prefix and pending output path.
  */
 
 #ifndef CUPID_BOOTSTRAP_GUEST_JOB_H
