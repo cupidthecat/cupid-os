@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 from unittest import mock
+from tests.checkout import source_file
 from tests.build_graph_audit_fixtures import (
     AUDIT_TOOL,
     REPO_ROOT,
@@ -144,7 +145,7 @@ class BuildOwnershipCases:
         if make is None:
             self.skipTest("GNU Make is unavailable")
         module = _load_audit_module()
-        source = (REPO_ROOT / "user/Makefile").read_text(encoding="utf-8")
+        source = source_file(REPO_ROOT, "src/user/Makefile").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory(prefix="cupid-native-abi-binding-") as temporary:
             root = Path(temporary)
             target = root / "user/Makefile"

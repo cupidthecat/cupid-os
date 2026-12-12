@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.test_doom_input_handoff import function
 
 
@@ -113,7 +114,7 @@ class DoomMusicTimingTests(unittest.TestCase):
         table += "".join(f"    {{score_{index}, sizeof(score_{index})}},\n" for index in range(len(inputs)))
         table += "};\n"
 
-        source = (ROOT / "kernel/doom/i_sound_cupidos.cc").read_text(encoding="utf-8")
+        source = source_file(ROOT, "src/kernel/doom/i_sound_cupidos.cc").read_text(encoding="utf-8")
         midi = source[source.index("#define SMF_MAX_TRACKS"):source.index("/* Music producer/consumer ring buffer")]
         constants = "\n".join(line for line in source.splitlines()
                               if line.startswith(("#define MUS_BUF_FRAMES ", "#define MUSIC_SUBCHUNK ")))

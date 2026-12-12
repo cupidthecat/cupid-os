@@ -55,7 +55,7 @@ make
 
 To rebuild the Windows toolchain, run `make bootstrap-windows-from-seed`
 from PowerShell. The six executables land in
-`build/bootstrap/checked-windows-seed/stage-four`. The build compares
+`build/seed/build/bootstrap/checked-windows-seed/stage-four`. The build compares
 every object and executable with stage three.
 
 For the Linux SDK, enable WSL with `wsl --install` and install Make in
@@ -128,7 +128,7 @@ CupidBuild checks the source and object bytes before reusing an object.
 Headers share one profile, so editing a header triggers a larger rebuild.
 
 The kernel still goes through linking, verification and disk publication.
-After a successful build, run `make -o cupidos.img run` to boot that
+After a successful build, run `make -C build/seed -o cupidos.img run` to boot that
 image immediately. This skips every build check, so rebuild first if
 you edit anything. Use `make all` to rebuild every kernel object.
 

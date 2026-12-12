@@ -10,6 +10,8 @@ from . import test_cupidbuild_observer as observer
 from . import test_iso_fixture_bundle as bundle
 from . import test_cupidbuild_iso_image as image_checker
 
+from tests.checkout import include_flags, source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE_LIMIT = 64 * 1024 * 1024
@@ -197,8 +199,8 @@ class CupidBuildPrivateOutputBoundsTests(unittest.TestCase):
             caller = directory / "caller.cc"
             caller.write_text(CALLER, encoding="ascii")
             command = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-D_CRT_SECURE_NO_WARNINGS",
-                       "-I", str(ROOT / "toolchain"), "-x", "c", str(caller),
-                       str(ROOT / "toolchain/cupidbuild_host.cc"), str(ROOT / "toolchain/path_encoding.cc"),
+                       *include_flags(ROOT, "toolchain"), "-x", "c", str(caller),
+                       str(source_file(ROOT, "toolchain/cupidbuild/host/cupidbuild_host.cc")), str(source_file(ROOT, "toolchain/shared/path_encoding.cc")),
                        *(["-DNATIVE_OBSERVER_WINDOWS_WRITER", "-lntdll"] if os.name == "nt" else []), "-o", str(cls.program)]
             result = subprocess.run(command, capture_output=True, text=True, timeout=180)
             if result.returncode:

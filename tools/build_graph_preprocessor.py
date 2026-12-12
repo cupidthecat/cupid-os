@@ -621,3 +621,183 @@ def cupid_exe_contract(
         "max_conditional_depth": max_conditional_depth,
         "forms": forms,
     }
+
+
+@dataclass(frozen=True)
+class CPreprocessorProfile:
+    """Named policy for one exact active preprocessing cohort."""
+
+    name: str
+    mode: str
+    gnu_extensions: str
+    hosted_environment: str
+    implicit_function_declarations: str
+    compatibility_pointer_conversions: str
+
+
+@dataclass(frozen=True)
+class CPreprocessorActiveCasesManifest:
+    """Checked X-macro inputs for active CupidC preprocessing jobs."""
+
+    profiles: tuple[CPreprocessorProfile, ...]
+    include_roots: tuple[tuple[str, str, str], ...]
+    macros: tuple[tuple[str, str, str], ...]
+    forced_includes: tuple[tuple[str, str], ...]
+    active_cases: tuple[tuple[str, str], ...]
+    generated_cases: tuple[tuple[str, str], ...]
+    include_only: tuple[tuple[str, str], ...]
+    non_roots: tuple[tuple[str, str], ...]
+    deferred_hosted: tuple[tuple[str, str], ...]
+
+
+def translation_unit_contract(
+    manifest: CPreprocessorActiveCasesManifest,
+) -> dict[str, object]:
+    profiles = []
+    for profile_policy in manifest.profiles:
+        name = profile_policy.name
+        roots = [
+            {"path": path, "forms": forms}
+            for profile, path, forms in manifest.include_roots
+            if profile == name
+        ]
+        macros = [
+            {"name": macro_name, "replacement": replacement}
+            for profile, macro_name, replacement in manifest.macros
+            if profile == name
+        ]
+        forced = [
+            path
+            for profile, path in manifest.forced_includes
+            if profile == name
+        ]
+        profiles.append(
+            {
+                "name": name,
+                "mode": profile_policy.mode,
+                "gnu_extensions": (
+                    profile_policy.gnu_extensions == "CTOOL_TRUE"
+                ),
+                "hosted_environment": (
+                    profile_policy.hosted_environment == "CTOOL_TRUE"
+                ),
+                "implicit_function_declarations": (
+                    profile_policy.implicit_function_declarations
+                    == "CTOOL_TRUE"
+                ),
+                "compatibility_pointer_conversions": (
+                    profile_policy.compatibility_pointer_conversions
+                    == "CTOOL_TRUE"
+                ),
+                "tracked_translation_units": sum(
+                    profile == name for profile, _ in manifest.active_cases
+                ),
+                "generated_translation_units": sum(
+                    profile == name for profile, _ in manifest.generated_cases
+                ),
+                "include_roots": roots,
+                "macro_actions": macros,
+                "forced_includes": forced,
+            }
+        )
+    external_deferred = sum(
+        reason.startswith("external system headers/runtime")
+        for _, reason in manifest.deferred_hosted
+    )
+    hermetic_deferred = sum(
+        reason.startswith("hermetic unit")
+        for _, reason in manifest.deferred_hosted
+    )
+    return {
+        "status": "pass",
+        "tracked_translation_units": len(manifest.active_cases),
+        "generated_translation_units": len(manifest.generated_cases),
+        "total_translation_units": (
+            len(manifest.active_cases) + len(manifest.generated_cases)
+        ),
+        "include_only_fragments": len(manifest.include_only),
+        "delivered_non_root_headers": len(manifest.non_roots),
+        "deferred_hosted_translation_units": len(manifest.deferred_hosted),
+        "deferred_external_header_units": external_deferred,
+        "deferred_hermetic_units": hermetic_deferred,
+        "profiles": profiles,
+    }
+
+
+def _c_string_literal(value: str) -> str:
+    pieces = ['"']
+    for byte in value.encode("utf-8"):
+        if byte == 0x22:
+            pieces.append('\\"')
+        elif byte == 0x5C:
+            pieces.append("\\\\")
+        elif byte == 0x3F:
+            pieces.append("\\?")
+        elif 0x20 <= byte <= 0x7E:
+            pieces.append(chr(byte))
+        else:
+            pieces.append(f"\\{byte:03o}")
+    pieces.append('"')
+    return "".join(pieces)
+
+
+def render_active_cases(
+    manifest: CPreprocessorActiveCasesManifest,
+) -> str:
+    groups = (
+        [
+            f"CUPIDC_PP_PROFILE({profile.name}, {profile.mode}, "
+            f"{profile.gnu_extensions}, {profile.hosted_environment}, "
+            f"{profile.implicit_function_declarations}, "
+            f"{profile.compatibility_pointer_conversions})"
+            for profile in manifest.profiles
+        ],
+        [
+            f"CUPIDC_PP_INCLUDE_ROOT({name}, {_c_string_literal(path)}, {forms})"
+            for name, path, forms in manifest.include_roots
+        ],
+        [
+            f"CUPIDC_PP_MACRO({profile}, {_c_string_literal(name)}, "
+            f"{_c_string_literal(replacement)})"
+            for profile, name, replacement in manifest.macros
+        ],
+        [
+            f"CUPIDC_PP_FORCED_INCLUDE({profile}, {_c_string_literal(path)})"
+            for profile, path in manifest.forced_includes
+        ],
+        [
+            f"CUPIDC_PP_ACTIVE_CASE({profile}, {_c_string_literal(path)})"
+            for profile, path in manifest.active_cases
+        ],
+        [
+            f"CUPIDC_PP_GENERATED_CASE({profile}, {_c_string_literal(path)})"
+            for profile, path in manifest.generated_cases
+        ],
+        [
+            f"CUPIDC_PP_INCLUDE_ONLY({_c_string_literal(path)}, "
+            f"{_c_string_literal(owner)})"
+            for path, owner in manifest.include_only
+        ],
+        [
+            f"CUPIDC_PP_NON_ROOT({_c_string_literal(path)}, "
+            f"{_c_string_literal(reason)})"
+            for path, reason in manifest.non_roots
+        ],
+        [
+            f"CUPIDC_PP_DEFERRED_HOSTED({_c_string_literal(path)}, "
+            f"{_c_string_literal(reason)})"
+            for path, reason in manifest.deferred_hosted
+        ],
+    )
+    lines = [
+        "/* Checked active CupidC preprocessing cases.",
+        " * Generated by tools/build_graph_audit.py; do not edit.",
+        " * __GNUC__=1 is an active-source definedness compatibility marker,",
+        " * not the version of the compiler hosting the bootstrap.",
+        " */",
+        "",
+    ]
+    for group in groups:
+        lines.extend(group)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"

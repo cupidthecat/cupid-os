@@ -1,8 +1,9 @@
 /**
  * @file vfs_helpers.cc
- * @brief Read, write, and copy complete files through the VFS.
- * Simple read/write-all wrappers around the VFS layer so callers
- * don't need to manually open / read-loop / close.
+ * @brief Read, write and copy complete files through the VFS.
+ *
+ * Transfers use chunks of up to 512 bytes. Before truncating a copy
+ * destination, compare both paths with repeated slashes removed.
  */
 
 #include "vfs_helpers.h"

@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tests.checkout import source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 GUEST_TOOLS = ROOT / "bootstrap" / "guest"
@@ -17,13 +19,13 @@ with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
 
 class GuestUserProjectTests(unittest.TestCase):
     def test_shipped_plan_creates_outputs_and_builds_every_user_example(self):
-        lines = (ROOT / "user/cupidbuild.job").read_text(encoding="ascii").splitlines()
+        lines = source_file(ROOT, "src/user/cupidbuild.job").read_text(encoding="ascii").splitlines()
         self.assertEqual(list(zip(lines[::2], lines[1::2], strict=True)), [
             ("mkdir", "build"),
             ("compile-list", "jobs/examples.job"),
             *(("link", f"jobs/{Path(source).stem}.job") for source in user_runtime.USER_SOURCES),
         ])
-        sources = (ROOT / "user/jobs/examples.job").read_text(encoding="ascii").splitlines()
+        sources = source_file(ROOT, "src/user/jobs/examples.job").read_text(encoding="ascii").splitlines()
         self.assertEqual(sources[:3], ["root .", "include /", "sources"])
         self.assertEqual(list(zip(sources[3::2], sources[4::2], strict=True)), [
             ("/" + Path(source).relative_to("user").as_posix(), f"build/{Path(source).stem}.o")

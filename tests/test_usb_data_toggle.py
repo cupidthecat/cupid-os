@@ -6,6 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,10 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 class UsbDataToggleContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ehci = (ROOT / "kernel" / "usb" / "ehci.cc").read_text(
+        cls.ehci = source_file(ROOT, "src/drivers/usb/ehci.cc").read_text(
             encoding="utf-8"
         )
-        cls.uhci = (ROOT / "kernel" / "usb" / "uhci.cc").read_text(
+        cls.uhci = source_file(ROOT, "src/drivers/usb/uhci.cc").read_text(
             encoding="utf-8"
         )
 

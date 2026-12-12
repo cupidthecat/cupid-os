@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tools import cupidc_kernel_compile as kernel_compile
 from tools.bootstrap_toolchain import freeze_seed_inputs, run_seed_tool
 
@@ -73,7 +74,7 @@ class KernelFpuCodeGenerationContractTests(unittest.TestCase):
             object_path = Path(directory) / "fpu.o"
             kernel_compile.compile_kernel_source(
                 REPO_ROOT,
-                REPO_ROOT / "kernel" / "cpu" / "fpu.cc",
+                source_file(REPO_ROOT, "src/kernel/cpu/floating_point/fpu.cc"),
                 object_path,
             )
             object_image = object_path.read_bytes()

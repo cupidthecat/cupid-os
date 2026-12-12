@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -160,9 +162,9 @@ int main(void) {
 
 
 def contract_source(keyboard, hid):
-    types = (ROOT / "kernel/core/types.h").read_text(encoding="utf-8")
+    types = source_file(ROOT, "src/kernel/core/types.h").read_text(encoding="utf-8")
     types = types[types.index("#define KEYBOARD_BUFFER_SIZE"):types.index("// Timer calibration")]
-    header = (ROOT / "drivers/keyboard.h").read_text(encoding="utf-8")
+    header = source_file(ROOT, "src/drivers/keyboard/keyboard.h").read_text(encoding="utf-8")
     def without_includes(text):
         return re.sub(r"^#include [^\n]+\n", "", text, flags=re.M)
 
@@ -173,8 +175,8 @@ def contract_source(keyboard, hid):
 class UsbKeyboardOwnershipTests(unittest.TestCase):
     def test_boot_reports_and_ps2_events_preserve_other_owners_across_detach(self):
         source = contract_source(
-            (ROOT / "drivers/keyboard.cc").read_text(encoding="utf-8"),
-            (ROOT / "kernel/usb/usb_hid.cc").read_text(encoding="utf-8"),
+            source_file(ROOT, "src/drivers/keyboard/keyboard.cc").read_text(encoding="utf-8"),
+            source_file(ROOT, "src/drivers/usb/usb_hid.cc").read_text(encoding="utf-8"),
         )
         compiler = shlex.split(os.environ.get("CC", "clang" if os.name == "nt" else "cc"))
         with tempfile.TemporaryDirectory(prefix="cupid-usb-keyboard-") as temporary:

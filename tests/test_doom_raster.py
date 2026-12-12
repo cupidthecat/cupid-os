@@ -2,6 +2,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from tests.checkout import source_file
 from tests.test_doom_input_handoff import function
 from tests.test_doom_opl3 import START
 from tools.bootstrap_toolchain import ToolRunner
@@ -115,7 +116,7 @@ class DoomRasterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="raster-contract-", dir=build) as directory:
             fixture = Path(directory)
             logical = "/" + fixture.relative_to(ROOT).as_posix()
-            fixed = (ROOT / "kernel/doom/src/m_fixed.cc").read_text(encoding="utf-8")
+            fixed = source_file(ROOT, "src/kernel/doom/src/m_fixed.cc").read_text(encoding="utf-8")
             fixed_functions = function(fixed, "fixed_t FixedMul(") + function(fixed, "fixed_t FixedDiv(")
             (fixture / "raster.cc").write_text(
                 CONTRACT.replace("/* FIXED */", fixed_functions), encoding="ascii"

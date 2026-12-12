@@ -1,5 +1,10 @@
-/** @file loopdev.cc
- * @brief Read a VFS file as a block device. */
+/**
+ * @file loopdev.cc
+ * @brief Read a VFS file as a block device.
+ *
+ * The loop device maps 2,048-byte sectors onto an open image file.
+ * It holds the file descriptor until loopdev_destroy closes it.
+ */
 #include "loopdev.h"
 #include "memory.h"
 #include "serial.h"

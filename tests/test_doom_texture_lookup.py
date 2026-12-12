@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.test_doom_input_handoff import function
 
 
@@ -71,7 +72,7 @@ class DoomTextureLookupTests(unittest.TestCase):
         compiler = shutil.which("clang") or shutil.which("cc") or shutil.which("gcc")
         if compiler is None:
             self.skipTest("native C compiler unavailable")
-        source = (ROOT / "kernel/doom/src/r_data.cc").read_text(encoding="utf-8")
+        source = source_file(ROOT, "src/kernel/doom/src/r_data.cc").read_text(encoding="utf-8")
         lookup = function(source, "void R_GenerateLookup(") + function(source, "byte *R_GetColumn(")
         with tempfile.TemporaryDirectory(prefix="cupid-doom-textures-") as temporary:
             directory = Path(temporary)

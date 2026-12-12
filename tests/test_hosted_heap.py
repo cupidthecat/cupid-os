@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tests.checkout import source_file
 from tools.bootstrap_toolchain import (
     ToolRunner, WINDOWS_TOOL_IMPORTS, freeze_seed_inputs,
     require_live_seed_inputs, _windows_utf8_imports, _validate_static_i386_pe32,
@@ -316,7 +317,7 @@ class HostedThreadedHeapTests(HostedHeapTests):
         hook_path.parent.mkdir(parents=True)
         hook_path.write_text(source, encoding='utf8', newline='\n')
         header = hook_root / 'toolchain/path_encoding.h'
-        header.write_bytes((ROOT / 'toolchain/path_encoding.h').read_bytes())
+        header.write_bytes(source_file(ROOT, "toolchain/shared/path_encoding.h").read_bytes())
         cls.source_bytes.update({p: p.read_bytes() for p in [hook_path, header]})
         hook_runtime = cls.compile(hook_path.relative_to(ROOT).as_posix(), 'thread-hook-runtime.o',
                                    gnu=True, definitions=['CUPID_WINDOWS_UTF8=1'] if cls.utf8 else [])

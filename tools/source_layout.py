@@ -153,15 +153,51 @@ def inventory(root: Path, paths: list[str], active: set[str], checkout_names: di
     return directories, headers, sorted(large, reverse=True), problems
 
 
+COMPILER_TABLE = "static const cupidbuild_checkout_input_t cupidbuild_checkout_inputs[] = {"
+GENERATED_INPUTS = {
+    "kernel/cpu/ksyms_data.cc",
+    "kernel/util/bin_programs_gen.cc",
+    "kernel/util/docs_programs_gen.cc",
+    "kernel/util/demos_programs_gen.cc",
+}
+
+
+def compiler_paths(text: str, names: dict[str, str]) -> str:
+    """Bind each approved closure input to exactly one reviewed checkout name."""
+    prefix, marker, tail = text.partition(COMPILER_TABLE)
+    closures = re.findall(r"cupidbuild_compile_\w*closures\[\] = \{(.*?)\};", prefix, re.S)
+    if len(closures) != 3 or not marker or not tail.strip().endswith("};"):
+        raise ValueError("unexpected CupidBuild compile inventory")
+    paths = set(re.findall(r'"([^"]+)"', "\n".join(closures)))
+    if not GENERATED_INPUTS <= paths:
+        raise ValueError("generated compiler inputs changed")
+    entries = []
+    seen = set()
+    for logical in sorted(paths):
+        physical = "src/" + logical if logical in GENERATED_INPUTS else names.get(logical, "")
+        if (not re.fullmatch(r"(src|toolchain)(/[A-Za-z0-9_.-]+)+", physical)
+                or set(physical.split("/")) & {".", ".."} or physical.casefold() in seen):
+            raise ValueError(f"missing, invalid or repeated checkout path for {logical}")
+        seen.add(physical.casefold())
+        entries.append(f'    {{"{logical}", "{physical}"}},\n')
+    return prefix + marker + "\n" + "".join(entries) + "};\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--headers", action="store_true", help="list files needing a header review")
     parser.add_argument("--moves", action="store_true", help="print pending moves without editing files")
+    parser.add_argument("--write-compiler-paths", action="store_true",
+                        help="refresh CupidBuild's approved checkout inputs after a move")
     args = parser.parse_args()
     names = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     paths = list(filter(None, names))
     lines = (ROOT / "bootstrap/host/source-paths.txt").read_text(encoding="ascii").splitlines()
     checkout_names = dict(line.split() for line in lines)
+    if args.write_compiler_paths:
+        path = ROOT / "toolchain/cupidbuild/cupidbuild_compile_inputs.inc"
+        path.write_bytes(compiler_paths(path.read_text(encoding="ascii"), checkout_names).encode("ascii"))
+        return
     if args.moves:
         for old, new in pending_moves(paths, checkout_names):
             print(f"{old} -> {new}")

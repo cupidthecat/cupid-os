@@ -15,6 +15,25 @@ together. A fresh workspace takes longer to prepare.
 Paths below refer to that workspace unless noted. The root Makefile also
 exports the OS image and bootloader to the checkout.
 
+## Build one object or a native tool
+
+From the checkout, run `make src/kernel/network/link/arp.o`. Make looks
+up the checked recipe and copies the finished object beside `arp.cc`.
+You can request several objects in one command.
+
+Run `make -C toolchain -j4 native-tools` for all six host comparison tools.
+This target uses the host C compiler and the reorganized source directories.
+It writes to `toolchain/build` and leaves `bootstrap/seeds` alone. For
+one tool, use `make -C toolchain build/cupidbuild` on Linux or
+`make -C toolchain build/cupidbuild.exe` on Windows.
+
+The rebuilt CupidBuild accepts checkout paths for `compile-kernel`,
+`compile-production` and `compile-user`. A user program under `src/user`
+needs an output under `src/user`. A missing checkout header stops the
+compile even when the old tree still has a copy. The frozen input bundle
+keeps its original names so the same include directives work on both hosts.
+Doom's directory scan and full OS and SDK builds still use `build/seed`.
+
 ## Rebuild the OS after an edit
 
 Run `make -j8 incremental` in the same checkout each time. Use GNU Make

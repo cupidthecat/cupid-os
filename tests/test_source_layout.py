@@ -90,3 +90,16 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertEqual(dirs, {"src/kernel/audio/midi": 1, "src/kernel/tls/trust": 1})
         self.assertEqual(headers, {"vendored": 1, "generated": 1})
         self.assertEqual((large, issues), ([], []))
+
+    def test_checked_compiler_inputs_match_the_checkout(self):
+        root = Path(__file__).resolve().parents[1]
+        names = dict(line.split() for line in
+                     (root / "bootstrap/host/source-paths.txt").read_text().splitlines())
+        path = root / "toolchain/cupidbuild/cupidbuild_compile_inputs.inc"
+        if not path.is_file():
+            path = root / "toolchain/cupidbuild_compile_inputs.inc"
+        current = path.read_text(encoding="ascii")
+        self.assertEqual(layout.compiler_paths(current, names), current)
+        for replacement in ("", "../elsewhere.cc", names["kernel/core/process.cc"]):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                layout.compiler_paths(current, {**names, "kernel/cpu/math.cc": replacement})

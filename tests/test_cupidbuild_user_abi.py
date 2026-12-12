@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags, source_file
 from tools import user_syscall_abi as oracle
 
 
@@ -46,8 +47,7 @@ class CupidBuildUserAbiTests(unittest.TestCase):
             "user_syscall_abi", "cupidbuild_user_abi", "cupidbuild_host", "path_encoding",
         )]
         command = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                   "-D_CRT_SECURE_NO_WARNINGS", "-shared", "-x", "c", "-I",
-                   str(ROOT / "toolchain"), *map(str, sources), *exports]
+                   "-D_CRT_SECURE_NO_WARNINGS", "-shared", "-x", "c", *include_flags(ROOT, "toolchain"), *map(str, sources), *exports]
         if os.name == "nt":
             command.append("-lntdll")
         result = subprocess.run([*command, "-o", str(cls.library_path)],
@@ -70,15 +70,15 @@ class CupidBuildUserAbiTests(unittest.TestCase):
         cls.verify.argtypes = [ctypes.c_char_p, ctypes.POINTER(Report), ctypes.c_void_p, ctypes.c_size_t]
         cls.verify.restype = ctypes.c_int
         common = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                  "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"), "-x", "c"]
+                  "-D_CRT_SECURE_NO_WARNINGS", *include_flags(ROOT, "toolchain"), "-x", "c"]
         fault_object = directory / "semantic-fault.o"
         observer_object = directory / "observer-fault.o"
         jobs = (
             [*common, "-Dmalloc=abi_probe_malloc", "-Dcalloc=abi_probe_calloc",
-             "-Dfree=abi_probe_free", "-c", str(ROOT / "toolchain/user_syscall_abi.cc"), "-o", str(fault_object)],
+             "-Dfree=abi_probe_free", "-c", str(source_file(ROOT, "toolchain/shared/user_syscall_abi.cc")), "-o", str(fault_object)],
             [*common, "-Dcupidbuild_host_observer_require_unchanged=abi_probe_observer_unchanged",
              "-Dcupidbuild_host_observer_close=abi_probe_observer_close", "-c",
-             str(ROOT / "toolchain/cupidbuild_user_abi.cc"), "-o", str(observer_object)],
+             str(source_file(ROOT, "toolchain/cupidbuild/cupidbuild_user_abi.cc")), "-o", str(observer_object)],
         )
         if os.name != "nt":
             jobs = tuple([*job[:1], "-fPIC", *job[1:]] for job in jobs)

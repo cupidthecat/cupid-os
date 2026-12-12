@@ -1,5 +1,37 @@
 # Bootstrapping log
 
+## 2026-12-12 - Build from the nested checkout (#37)
+
+All 185 files in the 29 new kernel folders appear in CupidBuild's
+316-entry input table. The compiler still sees the same bundle names.
+The rebuilt coordinator opens the checkout paths and rejects a missing
+header even if the old copy exists. Mixing `user` and `src/user` in one
+compile also fails without overwriting the output. The checked release
+still needs the seed workspace for full builds and Doom discovery.
+
+All six native tools built on Windows and Linux with `PYTHON=false`.
+Checked CupidC produced the same CupidBuild object on both hosts.
+The rebuilt coordinator and the checked coordinator produced identical
+objects for SHA-256, CPU math, ARP, block devices and the hello program.
+Make also produced matching panic and ARP objects from checkout targets.
+
+The first native build failed on parent-relative includes in the SDK
+manifest checker. The native recipes now search each tool's directory.
+Fixture paths and include flags follow the checkout map. Checking for
+the shared directory alone picked the wrong layout because the guest
+worker lives there in both trees. The fixture helper now checks for
+the shared tool implementation.
+
+Moved the preprocessor manifest types, report and X-macro renderer out
+of the build audit. The refreshed audit still has 848 active sources
+and 457 transforms. The guest kernel plan matches the production rules.
+The same 23 layout, manifest, artifact, storage, USB and guest checks
+passed in both checkouts and in the Windows seed workspace.
+
+Reviewed six filesystem headers. Only the opening comments changed.
+The scan flags 561 project files and skips 186 imported and four
+generated files. No full boot or paired release qualification ran.
+
 ## 2026-12-12 - Group crowded kernel directories
 
 Moved 185 files into 29 subfolders across ten kernel subsystems. The Doom

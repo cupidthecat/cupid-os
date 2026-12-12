@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 KERNEL_INCLUDES = [
@@ -272,7 +274,7 @@ class KernelProcessImageContractTests(KernelContractCase):
 class KernelSmpRescheduleSourceContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = (REPO_ROOT / "kernel/smp/smp.cc").read_text()
+        cls.source = source_file(REPO_ROOT, "src/kernel/smp/smp.cc").read_text()
 
     def function_body(self, name):
         match = re.search(
@@ -313,7 +315,7 @@ class KernelSmpRescheduleSourceContractTests(unittest.TestCase):
 class KernelFpuInitializationSourceContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = (REPO_ROOT / "kernel/cpu/fpu.cc").read_text()
+        cls.source = source_file(REPO_ROOT, "src/kernel/cpu/floating_point/fpu.cc").read_text()
 
     def function_body(self, name):
         match = re.search(
@@ -382,7 +384,7 @@ class KernelInterruptGsSourceContractTests(unittest.TestCase):
 class KernelBlockCacheSourceContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = (REPO_ROOT / "kernel/fs/blockcache.cc").read_text()
+        cls.source = source_file(REPO_ROOT, "src/kernel/fs/block/blockcache.cc").read_text()
 
     def function_body(self, name):
         match = re.search(
@@ -414,7 +416,7 @@ class KernelBlockCacheSourceContractTests(unittest.TestCase):
         self.assertIn("blockcache_flush_all()", periodic)
 
     def test_periodic_writeback_uses_elapsed_ticks(self):
-        kernel = (REPO_ROOT / "kernel/core/kernel.cc").read_text()
+        kernel = source_file(REPO_ROOT, "src/kernel/core/kernel.cc").read_text()
         self.assertRegex(
             kernel,
             r"timer_configure_channel\(1,\s*100,\s*flush_blockcache_on_tick\)",

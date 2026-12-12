@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -168,18 +170,18 @@ int main(int argc, char **argv) {
 
 
 def contract_source():
-    driver = (ROOT / "drivers/keyboard.cc").read_text(encoding="utf-8")
-    shim = (ROOT / "kernel/doom/doomgeneric_cupidos.cc").read_text(encoding="utf-8")
-    types = (ROOT / "kernel/core/types.h").read_text(encoding="utf-8")
+    driver = source_file(ROOT, "src/drivers/keyboard/keyboard.cc").read_text(encoding="utf-8")
+    shim = source_file(ROOT, "src/kernel/doom/doomgeneric_cupidos.cc").read_text(encoding="utf-8")
+    types = source_file(ROOT, "src/kernel/core/types.h").read_text(encoding="utf-8")
     types = types[types.index("#define KEYBOARD_BUFFER_SIZE"):types.index("// Timer calibration")]
-    mouse_header = (ROOT / "drivers/mouse.h").read_text(encoding="utf-8")
+    mouse_header = source_file(ROOT, "src/drivers/mouse/mouse.h").read_text(encoding="utf-8")
     mouse_end = mouse_header.index("} mouse_relative_input_t;")
     mouse_declarations = mouse_header[mouse_header.index("#define CLAMP"):
                                       mouse_header.index("\n", mouse_end) + 1]
-    vga = (ROOT / "drivers/vga.h").read_text(encoding="utf-8")
+    vga = source_file(ROOT, "src/drivers/vga/vga.h").read_text(encoding="utf-8")
     vga_dimensions = vga[vga.index("#define VGA_GFX_WIDTH"):
                          vga.index("\n", vga.index("#define VGA_GFX_HEIGHT")) + 1]
-    mouse = (ROOT / "drivers/mouse.cc").read_text(encoding="utf-8")
+    mouse = source_file(ROOT, "src/drivers/mouse/mouse.cc").read_text(encoding="utf-8")
     mouse_state = mouse[mouse.index("mouse_state_t mouse ="):
                         mouse.index("static bool has_scroll_wheel")]
     mouse_capture = mouse[mouse.index("#define MOUSE_RELATIVE_REPORTS"):

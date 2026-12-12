@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags, source_file
 from tests.cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES
 from tools import artifact_size_policy as oracle
 
@@ -37,11 +38,11 @@ class CupidBuildArtifactTests(unittest.TestCase):
         cls.cli = folder / ("cupidbuild.exe" if os.name == "nt" else "cupidbuild")
         library = folder / ("artifacts.dll" if os.name == "nt" else "artifacts.so")
         common = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                  "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"), "-x", "c"]
+                  "-D_CRT_SECURE_NO_WARNINGS", *include_flags(ROOT, "toolchain"), "-x", "c"]
         sources = [str(ROOT / "toolchain" / (name + ".cc")) for name in SOURCES]
         extra = ["-lntdll"] if os.name == "nt" else []
         for output, additions in ((library, ["-shared", *(["-Wl,/export:cupidbuild_verify_artifact_sizes", "-Wl,/export:cupidbuild_verify_artifact_sizes_selected"] if os.name == "nt" else ["-fPIC"])]),
-                                  (cls.cli, [str(ROOT / "toolchain/cupidbuild_main.cc")])):
+                                  (cls.cli, [str(source_file(ROOT, "toolchain/cupidbuild/cupidbuild_main.cc"))])):
             result = subprocess.run([*common, *sources, *additions, *extra, "-o", str(output)],
                                     capture_output=True, timeout=300)
             if result.returncode:
@@ -249,7 +250,7 @@ class CupidBuildArtifactTests(unittest.TestCase):
         sources = [str(ROOT / "toolchain" / (name + ".cc"))
                    for name in SOURCES if name != "cupidbuild_artifacts"]
         command = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                   "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"), "-x", "c",
+                   "-D_CRT_SECURE_NO_WARNINGS", *include_flags(ROOT, "toolchain"), "-x", "c",
                    str(ROOT / "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_allocation_contract.cc"),
                    *sources, *(["-lntdll"] if os.name == "nt" else []), "-o", str(program)]
         built = subprocess.run(command, capture_output=True, timeout=300)
@@ -277,7 +278,7 @@ class CupidBuildArtifactTests(unittest.TestCase):
                    for name in SOURCES if name != "cupidbuild_artifacts"]
         built = subprocess.run(
             [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-             "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"), "-x", "c",
+             "-D_CRT_SECURE_NO_WARNINGS", *include_flags(ROOT, "toolchain"), "-x", "c",
              str(ROOT / "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_race_contract.cc"),
              *sources, *(["-lntdll"] if os.name == "nt" else []), "-o", str(program)],
             capture_output=True, timeout=300)

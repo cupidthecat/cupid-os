@@ -110,7 +110,7 @@ absolute repository root and the SDK directory relative to it.
 ```sh
 make -C toolchain build/cupidbuild
 toolchain/build/cupidbuild verify-sdk --root "$PWD" \
-  --output toolchain/build/cupidc-contracts
+  --output build/seed/toolchain/build/cupidc-contracts
 ```
 
 On Windows, use `build/cupidbuild.exe` as the Make target and run

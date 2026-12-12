@@ -6,6 +6,8 @@ import time
 import unittest
 from pathlib import Path
 
+from tests.checkout import include_flags, source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = r"""
@@ -66,9 +68,9 @@ class CompileDiscoveryTests(unittest.TestCase):
         if not compiler:
             raise unittest.SkipTest("hosted C compiler unavailable")
         command = [compiler, "-x", "c", "-std=gnu11", "-Wall", "-Wextra", "-Werror",
-                   "-I", str(ROOT / "toolchain"), str(source),
-                   str(ROOT / "toolchain/cupidbuild_host.cc"),
-                   str(ROOT / "toolchain/path_encoding.cc"), "-o", str(cls.executable)]
+                   *include_flags(ROOT, "toolchain"), str(source),
+                   str(source_file(ROOT, "toolchain/cupidbuild/host/cupidbuild_host.cc")),
+                   str(source_file(ROOT, "toolchain/shared/path_encoding.cc")), "-o", str(cls.executable)]
         if os.name == "nt":
             command += ["-lntdll"]
         result = subprocess.run(command, capture_output=True, text=True)

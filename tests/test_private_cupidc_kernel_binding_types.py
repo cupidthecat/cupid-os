@@ -3,9 +3,11 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-BINDING_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc.cc"
+BINDING_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.cc")
 
 DECLARATION_RE = re.compile(
     r"(?m)^[ \t]*"

@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tests.checkout import source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 GUEST_TOOLS = ROOT / "bootstrap" / "guest"
@@ -115,7 +117,7 @@ class GuestToolchainProjectTests(unittest.TestCase):
                 self.assertIn(f'/{name}.elf", "/home/project/bootstrap/guest/selfhost/build/previous-{name}.elf") != 0', save)
             self.assertLess(commands.index("cc /disk/save.cc"), commands.index("exec build/previous-cupidbuild.elf"))
             self.assertLess(commands.index("exec build/previous-cupidbuild.elf"), commands.index("exec build/cupidc.elf"))
-            shell = (ROOT / "kernel/lang/shell.cc").read_text(encoding="utf-8")
+            shell = source_file(ROOT, "src/kernel/lang/shell/shell.cc").read_text(encoding="utf-8")
             limit = int(re.search(r"#define MAX_INPUT_LEN ([0-9]+)", shell).group(1))
             self.assertTrue(all(len(command) < limit for command in commands))
             references = compare.call_args.args[1]

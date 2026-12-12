@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = REPO_ROOT / "toolchain/tests/bootstrap/artifact_size_policy_contract.cc"
@@ -57,8 +59,10 @@ def _host_compiler():
 def _build_contract(build):
     suffix = ".exe" if os.name == "nt" else ""
     output = build / ("artifact-size-policy-contract" + suffix)
+    shared = source_file(REPO_ROOT, "toolchain/shared/artifact_size_policy.cc").parent
     command = [
         _host_compiler(),
+        "-I", str(shared),
         "-std=c11",
         "-O2",
         "-pedantic",
@@ -76,8 +80,8 @@ def _build_contract(build):
         "-x",
         "c",
         str(SOURCE),
-        str(REPO_ROOT / "toolchain" / "artifact_size_policy.cc"),
-        str(REPO_ROOT / "toolchain" / "contract_parse_internal.cc"),
+        str(shared / "artifact_size_policy.cc"),
+        str(shared / "contract_parse_internal.cc"),
         "-o",
         str(output),
     ]

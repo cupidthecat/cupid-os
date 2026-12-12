@@ -8,6 +8,7 @@ import unittest
 import tempfile
 import textwrap
 from pathlib import Path
+from tests.checkout import source_file
 from tests.c_source_spelling import _c_spelling_ranges
 from tests.build_graph_bootstrap_mutations import bootstrap_mutations
 from tests.build_graph_audit_fixtures import (
@@ -85,7 +86,7 @@ class FixedPointGraphCases:
                 "cupid.windows_runtime_probe",
             ],
         )
-        driver = (REPO_ROOT / "toolchain" / "cupidc_main.cc").read_text(
+        driver = source_file(REPO_ROOT, "toolchain/cupidc/cupidc_main.cc").read_text(
             encoding="utf-8"
         )
         test = (
@@ -125,13 +126,13 @@ class FixedPointGraphCases:
             / "i386-windows"
             / "publication_start.asm"
         ).read_text(encoding="utf-8")
-        linker_header = (REPO_ROOT / "toolchain" / "cupidld.h").read_text(
+        linker_header = source_file(REPO_ROOT, "toolchain/cupidld/cupidld.h").read_text(
             encoding="utf-8"
         )
-        linker_cli = (REPO_ROOT / "toolchain" / "cupidld_main.cc").read_text(
+        linker_cli = source_file(REPO_ROOT, "toolchain/cupidld/cupidld_main.cc").read_text(
             encoding="utf-8"
         )
-        linker_core = (REPO_ROOT / "toolchain" / "cupidld.cc").read_text(
+        linker_core = source_file(REPO_ROOT, "toolchain/cupidld/cupidld.cc").read_text(
             encoding="utf-8"
         )
         verifier_start = linker_cli.index(

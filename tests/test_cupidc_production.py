@@ -12,6 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+from tests.checkout import source_file
 from tests.cupidc_production_fixtures import (
     REPO_ROOT,
     SEED_MANIFEST,
@@ -1048,7 +1049,7 @@ class ProductionBuildContractTests(unittest.TestCase):
             )
 
     def test_user_makefile_has_no_host_compiler_or_host_linker_recipe(self):
-        makefile = (REPO_ROOT / "user/Makefile").read_text(encoding="utf-8")
+        makefile = source_file(REPO_ROOT, "src/user/Makefile").read_text(encoding="utf-8")
         logical = makefile.replace("\\\n", " ")
         self.assertNotIn("$(CC)", makefile)
         self.assertIn(
@@ -1428,7 +1429,7 @@ class ProductionBuildContractTests(unittest.TestCase):
             self.assertIn(f'--command "exec /disk/{program}"', commands)
 
     def test_external_elf_print_has_a_serial_runtime_contract(self):
-        source = (REPO_ROOT / "kernel/core/syscall.cc").read_text(
+        source = source_file(REPO_ROOT, "src/kernel/core/process/syscall.cc").read_text(
             encoding="utf-8"
         )
         wrapper = re.search(

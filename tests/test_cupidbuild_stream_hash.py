@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import source_file
+
 ROOT = Path(__file__).resolve().parents[1]
 LENGTHS = (0, 1, 3, 55, 56, 57, 63, 64, 65, 127, 128, 129,
            511, 512, 513, 65535, 65536, 65537, 131073)
@@ -58,7 +60,7 @@ int main(void) {
 def caller_source():
     # Compile the actual pure hash implementation, including its public wrapper.
     # Regular file reads do not reliably force short, non-block-aligned returns.
-    source = (ROOT / 'toolchain/cupidbuild_host.cc').read_text(encoding='utf-8')
+    source = source_file(ROOT, "toolchain/cupidbuild/host/cupidbuild_host.cc").read_text(encoding='utf-8')
     first = 'typedef unsigned int cupidbuild_sha_word_t;'
     last = 'static int cupidbuild_host_copy_text('
     assert source.count(first) == 1 and source.count(last) == 1

@@ -880,6 +880,7 @@ tests/build_graph_seed_cases.py
 tests/build_graph_seed_product_cases.py
 tests/build_graph_source_cases.py
 tests/c_source_spelling.py
+tests/checkout.py
 tests/cupidasm_publication_contracts.py
 tests/cupidbuild_assembly_cases.py
 tests/cupidbuild_cli_fixtures.py

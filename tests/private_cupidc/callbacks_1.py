@@ -5,6 +5,9 @@
 
 from .harness import (KERNEL_LANG, Path, REPO_ROOT, tempfile)
 
+from tests.checkout import source_file
+
+
 class Callbacks1Cases:
     def test_halfword_native_results_through_named_and_record_callbacks(self):
         self._assert_halfword_runtime('''
@@ -59,10 +62,10 @@ class Callbacks1Cases:
 
     def test_raw_global_callbacks_match_active_spelling_in_jit_and_aot(self):
         panic_source = (
-            REPO_ROOT / "kernel" / "core" / "panic.cc"
+            source_file(REPO_ROOT, "src/kernel/core/diagnostics/panic.cc")
         ).read_text(encoding="utf-8")
         panic_header = (
-            REPO_ROOT / "kernel" / "core" / "panic.h"
+            source_file(REPO_ROOT, "src/kernel/core/diagnostics/panic.h")
         ).read_text(encoding="utf-8")
         self.assertIn(
             "static void (*panic_print)(const char *) = print;",
@@ -231,10 +234,10 @@ class Callbacks1Cases:
             compiler_source,
         )
         icon_header = (
-            REPO_ROOT / "kernel" / "gfx" / "gfx2d_icons.h"
+            source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_icons.h")
         ).read_text(encoding="utf-8")
         icon_source = (
-            REPO_ROOT / "kernel" / "gfx" / "gfx2d_icons.cc"
+            source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_icons.cc")
         ).read_text(encoding="utf-8")
         self.assertIn(
             "void gfx2d_icon_set_custom_drawer(int handle, "

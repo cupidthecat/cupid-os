@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import source_file
 from tests.c_source_spelling import c_block
 
 
@@ -287,7 +288,7 @@ int main(int argc, char **argv) {
 
 
 def native_fixture(directory: Path) -> Path:
-    source = (ROOT / "kernel/fs/homefs.cc").read_text(encoding="utf-8")
+    source = source_file(ROOT, "src/kernel/fs/homefs/homefs.cc").read_text(encoding="utf-8")
     first = source.index("#define HOMEFS_MAGIC")
     last = source.index("typedef struct {\n    homefs_t *fs;\n    int status;")
     parts = [PREAMBLE, source[first:last]]

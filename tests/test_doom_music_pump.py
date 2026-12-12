@@ -6,6 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -166,7 +168,7 @@ int main(int argc, char **argv) {
 class DoomMusicPumpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        source = (ROOT / "kernel/doom/i_sound_cupidos.cc").read_text(
+        source = source_file(ROOT, "src/kernel/doom/i_sound_cupidos.cc").read_text(
             encoding="utf-8"
         )
         start = source.index("static bool fill_music_slices(")

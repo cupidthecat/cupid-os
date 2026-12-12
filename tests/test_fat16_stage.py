@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags, source_file
 from tools import hostbuild
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,8 +36,8 @@ class Fat16StageTests(unittest.TestCase):
             raise AssertionError('Native contract compiler is unavailable')
         cls.native = cls.base / ('contract.exe' if os.name == 'nt' else 'contract')
         command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
-                   '-D_CRT_SECURE_NO_WARNINGS', '-x', 'c', '-I', str(ROOT / 'toolchain'),
-                   str(ROOT / 'toolchain/fat16_stage.cc'),
+                   '-D_CRT_SECURE_NO_WARNINGS', '-x', 'c', *include_flags(ROOT, "toolchain"),
+                   str(source_file(ROOT, "toolchain/shared/fat16_stage.cc")),
                    str(ROOT / 'toolchain/tests/shared/storage/fat16_stage_contract.cc'), '-o', str(cls.native)]
         result = subprocess.run(command, capture_output=True, timeout=120)
         if result.returncode:

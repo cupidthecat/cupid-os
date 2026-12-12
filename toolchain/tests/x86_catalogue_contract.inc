@@ -34,7 +34,7 @@ ctool_status_t catalogue_copy_decode_indexed(
     ctool_x86_mode_t mode, ctool_bytes_t bytes, ctool_u32 address,
     ctool_x86_decoded_t *decoded_out);
 
-#include "../x86.cc"
+#include "x86.cc"
 
 #undef ctool_x86_decoder_prepare
 #undef ctool_x86_mnemonic_from_name

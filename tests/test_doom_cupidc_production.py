@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from tests.checkout import source_file
 from tests.c_source_spelling import _c_spelling_ranges
 from tests.cupidc_kernel_compile_fixtures import (
     REPO_ROOT,
@@ -83,68 +84,68 @@ class DoomCupidCProductionTests(DoomProfileFixture, unittest.TestCase):
         self.assertEqual(legacy_sources, set())
 
     def test_live_doom_uses_the_checked_jump_and_rename_contracts(self):
-        dglibc_header = (REPO_ROOT / "kernel/doom/dglibc.h").read_text(
+        dglibc_header = source_file(REPO_ROOT, "src/kernel/doom/dglibc.h").read_text(
             encoding="utf-8"
         )
-        dglibc_source = (REPO_ROOT / "kernel/doom/dglibc.cc").read_text(
+        dglibc_source = source_file(REPO_ROOT, "src/kernel/doom/dglibc.cc").read_text(
             encoding="utf-8"
         )
-        dglibc_selftest = (REPO_ROOT / "kernel/doom/dglibc_selftest.inc").read_text(
+        dglibc_selftest = source_file(REPO_ROOT, "src/kernel/doom/dglibc_selftest.inc").read_text(
             encoding="utf-8"
         )
         compatibility = (
-            REPO_ROOT / "kernel/doom/dglibc_compat.h"
+            source_file(REPO_ROOT, "src/kernel/doom/dglibc_compat.h")
         ).read_text(encoding="utf-8")
         system_header = (
-            REPO_ROOT / "kernel/doom/src/i_system.h"
+            source_file(REPO_ROOT, "src/kernel/doom/src/i_system.h")
         ).read_text(encoding="utf-8")
         system_source = (
-            REPO_ROOT / "kernel/doom/src/i_system.cc"
+            source_file(REPO_ROOT, "src/kernel/doom/src/i_system.cc")
         ).read_text(encoding="utf-8")
         platform_source = (
-            REPO_ROOT / "kernel/doom/doomgeneric_cupidos.cc"
+            source_file(REPO_ROOT, "src/kernel/doom/doomgeneric_cupidos.cc")
         ).read_text(encoding="utf-8")
         game_source = (
-            REPO_ROOT / "kernel/doom/src/g_game.cc"
+            source_file(REPO_ROOT, "src/kernel/doom/src/g_game.cc")
         ).read_text(encoding="utf-8")
         main_source = (
-            REPO_ROOT / "kernel/doom/src/d_main.cc"
+            source_file(REPO_ROOT, "src/kernel/doom/src/d_main.cc")
         ).read_text(encoding="utf-8")
         config_source = (
-            REPO_ROOT / "kernel/doom/src/m_config.cc"
+            source_file(REPO_ROOT, "src/kernel/doom/src/m_config.cc")
         ).read_text(encoding="utf-8")
         libc_stubs = (
-            REPO_ROOT / "kernel/doom/doom_libc_stubs.cc"
+            source_file(REPO_ROOT, "src/kernel/doom/doom_libc_stubs.cc")
         ).read_text(encoding="utf-8")
-        vfs_header = (REPO_ROOT / "kernel/fs/vfs.h").read_text(
+        vfs_header = source_file(REPO_ROOT, "src/kernel/fs/vfs/vfs.h").read_text(
             encoding="utf-8"
         )
-        vfs_source = (REPO_ROOT / "kernel/fs/vfs.cc").read_text(
+        vfs_source = source_file(REPO_ROOT, "src/kernel/fs/vfs/vfs.cc").read_text(
             encoding="utf-8"
         )
-        homefs_source = (REPO_ROOT / "kernel/fs/homefs.cc").read_text(
+        homefs_source = source_file(REPO_ROOT, "src/kernel/fs/homefs/homefs.cc").read_text(
             encoding="utf-8"
         )
-        homefs_header = (REPO_ROOT / "kernel/fs/homefs.h").read_text(
+        homefs_header = source_file(REPO_ROOT, "src/kernel/fs/homefs/homefs.h").read_text(
             encoding="utf-8"
         )
-        ramfs_source = (REPO_ROOT / "kernel/fs/ramfs.cc").read_text(
+        ramfs_source = source_file(REPO_ROOT, "src/kernel/fs/ramfs/ramfs.cc").read_text(
             encoding="utf-8"
         )
         blockcache_header = (
-            REPO_ROOT / "kernel/fs/blockcache.h"
+            source_file(REPO_ROOT, "src/kernel/fs/block/blockcache.h")
         ).read_text(encoding="utf-8")
         blockcache_source = (
-            REPO_ROOT / "kernel/fs/blockcache.cc"
+            source_file(REPO_ROOT, "src/kernel/fs/block/blockcache.cc")
         ).read_text(encoding="utf-8")
-        fat16_source = (REPO_ROOT / "kernel/fs/fat16.cc").read_text(
+        fat16_source = source_file(REPO_ROOT, "src/kernel/fs/fat16/fat16.cc").read_text(
             encoding="utf-8"
         )
         fat16_vfs_source = (
-            REPO_ROOT / "kernel/fs/fat16_vfs.cc"
+            source_file(REPO_ROOT, "src/kernel/fs/fat16/fat16_vfs.cc")
         ).read_text(encoding="utf-8")
         vfs_helpers_source = (
-            REPO_ROOT / "kernel/fs/vfs_helpers.cc"
+            source_file(REPO_ROOT, "src/kernel/fs/vfs/vfs_helpers.cc")
         ).read_text(encoding="utf-8")
 
         self.assertIn("__attribute__((returns_twice))", dglibc_header)
@@ -471,7 +472,7 @@ class DoomCupidCProductionTests(DoomProfileFixture, unittest.TestCase):
             output = Path(temporary) / "g_game.o"
             kernel_compile.compile_kernel_source(
                 REPO_ROOT,
-                REPO_ROOT / "kernel" / "doom" / "src" / "g_game.cc",
+                source_file(REPO_ROOT, "src/kernel/doom/src/g_game.cc"),
                 output,
                 profile="doom-tree",
             )
@@ -607,7 +608,7 @@ class DoomCupidCProductionTests(DoomProfileFixture, unittest.TestCase):
         ):
             kernel_compile.compile_kernel_source(
                 REPO_ROOT,
-                REPO_ROOT / "kernel" / "doom" / "dglibc.cc",
+                source_file(REPO_ROOT, "src/kernel/doom/dglibc.cc"),
                 REPO_ROOT / "kernel" / "doom" / "dglibc.o",
                 profile="doom-tree",
             )

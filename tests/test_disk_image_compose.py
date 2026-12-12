@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags, source_file
 from tools import hostbuild
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,8 +33,8 @@ class DiskImageComposeTests(unittest.TestCase):
         if compiler is None: raise AssertionError('Native compiler unavailable')
         native = cls.base / ('disk-compose.exe' if os.name == 'nt' else 'disk-compose')
         result = subprocess.run([compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
-            '-D_CRT_SECURE_NO_WARNINGS', '-x', 'c', '-I', str(ROOT / 'toolchain'),
-            str(ROOT / 'toolchain/disk_image.cc'),
+            '-D_CRT_SECURE_NO_WARNINGS', '-x', 'c', *include_flags(ROOT, "toolchain"),
+            str(source_file(ROOT, "toolchain/shared/disk_image.cc")),
             str(ROOT / 'toolchain/tests/shared/storage/disk_image_contract.cc'), '-o', str(native)],
             capture_output=True, timeout=120)
         if result.returncode: raise AssertionError(result.stderr.decode(errors='replace'))

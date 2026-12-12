@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags, source_file
+
 ROOT = Path(__file__).resolve().parents[1]
 BLOCK = bytes((index * 29 + 17) & 255 for index in range(65536))
 IMAGE_BYTES = 200 * 1024 * 1024
@@ -41,9 +43,9 @@ class CupidBuildFrozenStreamTests(unittest.TestCase):
         cls.program = Path(cls.build.name) / ('contract.exe' if os.name == 'nt' else 'contract')
         command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
                    '-D_CRT_SECURE_NO_WARNINGS', '-DCUPIDBUILD_STREAM_FROZEN_INPUT_TEST_NEW_API=1',
-                   '-I', str(ROOT / 'toolchain'), '-x', 'c',
+                   *include_flags(ROOT, "toolchain"), '-x', 'c',
                    str(ROOT / 'toolchain/tests/cupidbuild/host/cupidbuild_frozen_stream_contract.cc'),
-                   str(ROOT / 'toolchain/cupidbuild_host.cc'), str(ROOT / 'toolchain/path_encoding.cc'),
+                   str(source_file(ROOT, "toolchain/cupidbuild/host/cupidbuild_host.cc")), str(source_file(ROOT, "toolchain/shared/path_encoding.cc")),
                    *(['-lntdll'] if os.name == 'nt' else []), '-o', str(cls.program)]
         result = subprocess.run(command, capture_output=True, text=True, timeout=180)
         if result.returncode:

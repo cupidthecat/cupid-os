@@ -1,13 +1,13 @@
-#include "../contract_parse_internal.h"
+#include "contract_parse_internal.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #ifdef CUPID_TOOLCHAIN_MANIFEST_LIVE
-#include "../cupidbuild.h"
-#include "../cupidbuild_host.h"
-#include "../seed_manifest.h"
-#include "../seed_release.h"
+#include "cupidbuild.h"
+#include "cupidbuild_host.h"
+#include "seed_manifest.h"
+#include "seed_release.h"
 #endif
 
 #ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from tests.checkout import include_flags, source_file
 from tests.test_seed_release import DRAFT, ROOT, encode, _host_compiler, release as installed_release
 from tests.test_seed_release_match import manifest as installed_manifest
 from tests.bootstrap_seed_fixture_profiles import historical_disk_manifest, observer_workers_for_seed
@@ -899,10 +900,10 @@ class ManifestTests(unittest.TestCase):
         library = tmp / ("manifest.dll" if os.name == "nt" else "manifest.so")
         command = [_host_compiler(), "-std=c11", "-O2", "-pedantic", "-Wall", "-Wextra", "-Werror",
                    *definitions,
-                   "-shared", "-I", str(DRAFT), "-I", str(ROOT / "toolchain"), "-x", "c", str(shim),
-                   str(DRAFT / "seed_manifest.cc"), str(ROOT / "toolchain/contract_parse_internal.cc"),
-                   str(DRAFT / "seed_release.cc"), str(ROOT / "toolchain/cupidbuild_host.cc"),
-                   str(ROOT / "toolchain/path_encoding.cc"),
+                   "-shared", "-I", str(DRAFT), *include_flags(ROOT, "toolchain"), "-x", "c", str(shim),
+                   str(DRAFT / "seed_manifest.cc"), str(source_file(ROOT, "toolchain/shared/contract_parse_internal.cc")),
+                   str(DRAFT / "seed_release.cc"), str(source_file(ROOT, "toolchain/cupidbuild/host/cupidbuild_host.cc")),
+                   str(source_file(ROOT, "toolchain/shared/path_encoding.cc")),
                    "-o", str(library)]
         if os.name != "nt": command.append("-fPIC")
         else: command.extend(["-D_CRT_SECURE_NO_WARNINGS", "-lntdll"])

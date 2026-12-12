@@ -2,16 +2,18 @@ import re
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class KeyboardSubscriberIsolationTests(unittest.TestCase):
     def test_usb_keyboard_uses_the_production_subscriber_path(self):
-        hid = (ROOT / "kernel" / "usb" / "usb_hid.cc").read_text(
+        hid = source_file(ROOT, "src/drivers/usb/usb_hid.cc").read_text(
             encoding="utf-8"
         )
-        driver = (ROOT / "drivers" / "keyboard.cc").read_text(
+        driver = source_file(ROOT, "src/drivers/keyboard/keyboard.cc").read_text(
             encoding="utf-8"
         )
 
@@ -29,7 +31,7 @@ class KeyboardSubscriberIsolationTests(unittest.TestCase):
         program = (ROOT / "src/apps/bin" / "kbdsub_test.cc").read_text(
             encoding="utf-8"
         )
-        driver = (ROOT / "drivers" / "keyboard.cc").read_text(
+        driver = source_file(ROOT, "src/drivers/keyboard/keyboard.cc").read_text(
             encoding="utf-8"
         )
         self.assertIn(
@@ -41,7 +43,7 @@ class KeyboardSubscriberIsolationTests(unittest.TestCase):
         self.assertNotIn("keyboard_test_sub_inject", program)
         self.assertRegex(driver, r"if \(sc != 0x2Au\)\s+return;")
 
-        adapter = (ROOT / "kernel" / "lang" / "cupidc.cc").read_text(
+        adapter = source_file(ROOT, "src/kernel/lang/cupidc/cupidc.cc").read_text(
             encoding="utf-8"
         )
         self.assertNotIn('BIND("keyboard_test_sub_inject"', adapter)

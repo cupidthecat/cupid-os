@@ -1,9 +1,9 @@
 /**
  * @file blockdev.cc
  * @brief Register block devices and route sector requests to their drivers.
- * Provides a generic abstraction for block-based storage devices.
- * Allows different device drivers (ATA, floppy, etc.) to register
- * themselves and be accessed through a uniform interface.
+ *
+ * A lookup pins the device until blkdev_put releases it. The last
+ * reference runs the driver's release callback outside the registry lock.
  */
 
 #include "blockdev.h"

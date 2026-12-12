@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags, source_file
 from tests.test_cupidbuild_compile_kernel import ROOT
 
 CALLER = r'''
@@ -90,8 +91,8 @@ class CupidBuildUserLinkAliasTests(unittest.TestCase):
             return
         command = [shutil.which('clang') or 'clang', '-std=c11', '-O2', '-Wall',
                    '-Wextra', '-Werror', '-D_CRT_SECURE_NO_WARNINGS',
-                   '-I', ROOT / 'toolchain', '-x', 'c', source,
-                   ROOT / 'toolchain/cupidbuild_host.cc', ROOT / 'toolchain/path_encoding.cc']
+                   *include_flags(ROOT, "toolchain"), '-x', 'c', source,
+                   source_file(ROOT, "toolchain/cupidbuild/host/cupidbuild_host.cc"), source_file(ROOT, "toolchain/shared/path_encoding.cc")]
         if os.name == 'nt':
             command += ['-DNATIVE_ALIAS_WINDOWS', '-DCUPID_NATIVE_UTF8_ENABLE',
                         ROOT / 'toolchain/hosted/native-windows/native_utf8.cc', '-lntdll']

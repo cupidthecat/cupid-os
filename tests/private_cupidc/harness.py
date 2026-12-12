@@ -13,15 +13,16 @@ import textwrap
 import unittest
 from pathlib import Path
 
+from tests.checkout import include_flags, source_file
 from tests.test_private_cupidc_float_truth_emitter import _compiler_command
 from tests.windows_i386_oracle import WindowsI386Oracle
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-LEXER_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc_lex.cc"
-PARSER_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc_parse.cc"
-ELF_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc_elf.cc"
-KERNEL_LANG = REPO_ROOT / "kernel" / "lang"
+KERNEL_LANG = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.h").parent
+LEXER_SOURCE = KERNEL_LANG / "cupidc_lex.cc"
+PARSER_SOURCE = KERNEL_LANG / "cupidc_parse.cc"
+ELF_SOURCE = KERNEL_LANG / "cupidc_elf.cc"
 
 
 def _jit_address(name):
@@ -1069,8 +1070,7 @@ class PrivateCupidCHarness(unittest.TestCase):
                 str(cls.driver_root),
                 "-I",
                 str(KERNEL_LANG),
-                "-I",
-                str(REPO_ROOT / "toolchain"),
+                *include_flags(REPO_ROOT, "toolchain"),
                 str(LEXER_SOURCE),
                 str(PARSER_SOURCE),
                 str(ELF_SOURCE),

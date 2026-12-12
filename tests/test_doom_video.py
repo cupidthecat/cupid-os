@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.test_doom_input_handoff import function
 
 
@@ -110,11 +111,11 @@ class DoomVideoTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, description + result.stderr)
 
     def test_default_mode_duplicates_packed_pixels_across_both_axes(self):
-        source = (ROOT / "kernel/doom/src/i_video.cc").read_text(encoding="utf-8")
+        source = source_file(ROOT, "src/kernel/doom/src/i_video.cc").read_text(encoding="utf-8")
         fixture = HARNESS.replace("/* SCALE */", function(source, "static void draw_rgba8888_2x("))
         self.run_fixture(fixture, "scale the indexed screen in both axes")
 
     def test_full_width_present_copies_the_viewport_and_preserves_the_letterbox(self):
-        source = (ROOT / "drivers/vga.cc").read_text(encoding="utf-8")
+        source = source_file(ROOT, "src/drivers/vga/vga.cc").read_text(encoding="utf-8")
         fixture = PRESENT.replace("/* FLIP */", function(source, "void vga_flip("))
         self.run_fixture(fixture, "copy only the rows marked dirty")

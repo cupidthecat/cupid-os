@@ -13,6 +13,7 @@ import time
 import unittest
 from pathlib import Path
 
+from tests.checkout import include_flags, source_file
 from tests.artifact_release_fixtures import released_behavior_fixture, replace_fixture_tool
 from tests.cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES, coordinator_build_plan
 
@@ -117,7 +118,7 @@ int main(int argc, char **argv) {
         cls.validator = directory / ("validate" + suffix)
         adapters = (("ctool_host_utf8", "cupidbuild_host_utf8", "path_encoding", "native_utf8")
                     if os.name == "nt" else ("ctool_host", "cupidbuild_host", "path_encoding"))
-        checked_run(["clang" if os.name == "nt" else "cc", "-I", ROOT / "toolchain",
+        checked_run(["clang" if os.name == "nt" else "cc", *include_flags(ROOT, "toolchain"),
                      "-x", "c", harness, "-x", "none",
                      *[directory / (name + ".o") for name in
                        ("ctool", "elf32", "cupidbuild", "seed_manifest", "seed_release",
@@ -328,6 +329,29 @@ int main(int argc, char **argv) {
         self.assertEqual(output.stat().st_mtime_ns, before)
         self.assert_clean()
 
+    def test_checkout_freezes_only_the_moved_inputs(self):
+        name = "kernel/cpu/math.cc"
+        old = self.closure(name)
+        result = self.run_compile(name)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        names = dict(line.split() for line in
+                     (ROOT / "bootstrap/host/source-paths.txt").read_text().splitlines())
+        for logical in (name, *FROZEN_KERNEL_INPUT_CLOSURES[name]):
+            live = self.root / names[logical]
+            live.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.root / logical, live)
+        moved = names[name]
+        result = self.run_compile(moved)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = (self.root / moved).with_suffix(".o")
+        expected = old.read_bytes()
+        self.assertEqual(output.read_bytes(), expected)
+        self.assertNotEqual(self.run_compile(moved, output="kernel/cpu/math.o").returncode, 0)
+        (self.root / names["kernel/cpu/math.h"]).unlink()
+        self.assertNotEqual(self.run_compile(moved).returncode, 0)
+        self.assertEqual(output.read_bytes(), expected)
+        self.assert_clean()
+
     def test_promoted_seed_compiles_closed_inputs_and_preserves_failed_output(self):
         source = "kernel/cpu/ksyms_data.cc"
         output = self.closure(contents=b'#include "ksyms.h"\nint x;\n')
@@ -448,7 +472,7 @@ int main(int argc, char **argv) {
         self.assert_clean()
 
     def test_native_policy_matches_all_python_closures_and_profile(self):
-        source = (ROOT / "toolchain/cupidbuild_compile_inputs.inc").read_text()
+        source = source_file(ROOT, "toolchain/cupidbuild/cupidbuild_compile_inputs.inc").read_text()
         block = source.split("cupidbuild_compile_closures[] = {", 1)[1].split("};", 1)[0]
         matches = re.findall(r'\{\s*"([^"]+)"\s*,\s*\{(.*?)\}\s*,\s*(\d+)u\s*\}', block, re.S)
         actual = {name: re.findall(r'"([^"]+)"', inputs) for name, inputs, _ in matches}

@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+from tests.checkout import source_file
 from tests.c_source_spelling import _c_spelling_ranges
 from tests.bootstrap_seed_fixture_profiles import (
     OWNER_SOURCE_NAMES,
@@ -86,7 +87,7 @@ class BootstrapSeedManifestCases:
 
     def test_source_head_inventory_rejects_source_content_drift(self):
         read = Path.read_bytes
-        source = REPO_ROOT / "toolchain/cupidbuild_disk_input_discovery.cc"
+        source = source_file(REPO_ROOT, "toolchain/cupidbuild/disk/cupidbuild_disk_input_discovery.cc")
 
         def changed(path):
             data = read(path)
@@ -991,7 +992,7 @@ class BootstrapSeedManifestCases:
             self.assertIn(required, startup)
 
     def test_cupidbuild_source_locks_the_paired_import_profiles(self):
-        source = (REPO_ROOT / "toolchain/cupidbuild_validation.inc").read_text(
+        source = source_file(REPO_ROOT, "toolchain/cupidbuild/cupidbuild_validation.inc").read_text(
             encoding="utf-8"
         )
         for required in (

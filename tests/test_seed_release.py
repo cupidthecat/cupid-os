@@ -15,6 +15,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 DRAFT = ROOT / 'toolchain'
 sys.path.insert(0, str(ROOT))
+from tests.checkout import include_flags, source_file
 from tests.test_artifact_size_policy_contract import _host_compiler
 from tools import bootstrap_toolchain as seed
 
@@ -85,9 +86,9 @@ class ReleaseTests(unittest.TestCase):
         library = tmp / ("release.dll" if os.name == "nt" else "release.so")
         command = [_host_compiler(), "-std=c11", "-O2", "-pedantic", "-Wall",
                    "-Wextra", "-Werror", "-shared", "-I", str(DRAFT),
-                   "-I", str(ROOT / "toolchain"), "-x", "c", str(shim),
+                   *include_flags(ROOT, "toolchain"), "-x", "c", str(shim),
                    str(DRAFT / "seed_release.cc"),
-                   str(ROOT / "toolchain/contract_parse_internal.cc"),
+                   str(source_file(ROOT, "toolchain/shared/contract_parse_internal.cc")),
                    "-o", str(library)]
         if os.name != "nt":
             command.append("-fPIC")

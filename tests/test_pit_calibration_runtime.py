@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.test_doom_input_handoff import ROOT, function
 
 
@@ -125,10 +126,10 @@ class PitCalibrationRuntimeTests(unittest.TestCase):
         compiler = shutil.which("clang") or shutil.which("cc") or shutil.which("gcc")
         if compiler is None:
             raise unittest.SkipTest("native C compiler unavailable")
-        kernel = (ROOT / "kernel/core/kernel.cc").read_text(encoding="utf-8")
-        pit = (ROOT / "drivers/pit.cc").read_text(encoding="utf-8")
+        kernel = source_file(ROOT, "src/kernel/core/kernel.cc").read_text(encoding="utf-8")
+        pit = source_file(ROOT, "src/drivers/pit/pit.cc").read_text(encoding="utf-8")
         pit_measure = function(pit, "uint64_t pit_measure_tsc(")
-        header = (ROOT / "drivers/pit.h").read_text(encoding="utf-8")
+        header = source_file(ROOT, "src/drivers/pit/pit.h").read_text(encoding="utf-8")
         definitions = "\n".join(line for line in header.splitlines() if line.startswith("#define PIT_"))
         temp = tempfile.TemporaryDirectory(prefix="cupid-pit-calibration-")
         cls.addClassCleanup(temp.cleanup)

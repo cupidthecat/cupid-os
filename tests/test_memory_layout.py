@@ -5,6 +5,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,7 +25,7 @@ def _macro_value(source: str, name: str) -> int:
 
 class MemoryLayoutContractTests(unittest.TestCase):
     def test_fixed_regions_keep_size_alignment_and_adjacency(self):
-        header = (REPO_ROOT / "kernel/mm/memory.h").read_text(
+        header = source_file(REPO_ROOT, "src/kernel/mm/memory.h").read_text(
             encoding="utf-8"
         )
         stack_bottom = _macro_value(header, "STACK_BOTTOM")
@@ -67,9 +69,9 @@ class MemoryLayoutContractTests(unittest.TestCase):
             self.assertEqual(address % 4096, 0)
 
     def test_cupidc_jit_and_saved_images_use_distinct_arenas(self):
-        memory = (REPO_ROOT / "kernel/mm/memory.h").read_text(encoding="utf-8")
-        parser = (REPO_ROOT / "kernel/lang/cupidc.h").read_text(encoding="utf-8")
-        allocator = (REPO_ROOT / "kernel/mm/memory.cc").read_text(encoding="utf-8")
+        memory = source_file(REPO_ROOT, "src/kernel/mm/memory.h").read_text(encoding="utf-8")
+        parser = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.h").read_text(encoding="utf-8")
+        allocator = source_file(REPO_ROOT, "src/kernel/mm/memory.cc").read_text(encoding="utf-8")
         code = _macro_value(parser, "CC_JIT_CODE_BASE")
         data = _macro_value(parser, "CC_JIT_DATA_BASE")
         aot_end = _macro_value(memory, "CUPIDC_EXEC_ARENA_END")
@@ -90,15 +92,15 @@ class MemoryLayoutContractTests(unittest.TestCase):
     def test_link_boot_kernel_and_user_build_use_the_same_boundaries(self):
         linker = (REPO_ROOT / "link.ld").read_text(encoding="utf-8")
         boot = (REPO_ROOT / "src/boot/boot.asm").read_text(encoding="utf-8")
-        kernel = (REPO_ROOT / "kernel/core/kernel.cc").read_text(
+        kernel = source_file(REPO_ROOT, "src/kernel/core/kernel.cc").read_text(
             encoding="utf-8"
         )
-        cupidc = (REPO_ROOT / "kernel/lang/cupidc.h").read_text(
+        cupidc = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.h").read_text(
             encoding="utf-8"
         )
         root_makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
         logical_makefile = root_makefile.replace("\\\n", " ")
-        user_makefile = (REPO_ROOT / "user/Makefile").read_text(
+        user_makefile = source_file(REPO_ROOT, "src/user/Makefile").read_text(
             encoding="utf-8"
         )
         logical_user_makefile = user_makefile.replace("\\\n", " ")

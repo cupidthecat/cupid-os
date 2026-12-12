@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import source_file
 from tools import hostbuild
 
 
@@ -52,7 +53,7 @@ class CupidBuildIsoInventoryTests(unittest.TestCase):
                  if os.name == "nt" else ["-fPIC"])
         result = subprocess.run([
             compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-shared",
-            "-x", "c", str(ROOT / "toolchain/cupidbuild_iso.cc"), *flags,
+            "-x", "c", str(source_file(ROOT, "toolchain/cupidbuild/iso/cupidbuild_iso.cc")), *flags,
             "-o", str(target),
         ], capture_output=True, text=True, timeout=120)
         if result.returncode:

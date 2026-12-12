@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import include_flags, source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -190,15 +192,12 @@ class BlockDeviceSlotReuseTests(unittest.TestCase):
                     "-Wall",
                     "-Wextra",
                     "-Werror",
-                    "-I",
-                    str(ROOT / "kernel" / "fs"),
-                    "-I",
-                    str(ROOT / "kernel" / "core"),
-                    "-I",
-                    str(ROOT / "kernel" / "cpu"),
+                    *include_flags(ROOT, "kernel/fs"),
+                    *include_flags(ROOT, "kernel/core"),
+                    *include_flags(ROOT, "kernel/cpu"),
                     "-x",
                     "c",
-                    str(ROOT / "kernel" / "fs" / "blockdev.cc"),
+                    str(source_file(ROOT, "src/kernel/fs/block/blockdev.cc")),
                     str(source),
                     "-o",
                     str(executable),

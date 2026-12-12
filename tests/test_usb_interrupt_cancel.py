@@ -2,6 +2,8 @@ import re
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -9,31 +11,31 @@ ROOT = Path(__file__).resolve().parents[1]
 class UsbInterruptCancellationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.hc = (ROOT / "kernel" / "usb" / "usb_hc.h").read_text(
+        cls.hc = source_file(ROOT, "src/drivers/usb/usb_hc.h").read_text(
             encoding="utf-8"
         )
-        cls.ehci = (ROOT / "kernel" / "usb" / "ehci.cc").read_text(
+        cls.ehci = source_file(ROOT, "src/drivers/usb/ehci.cc").read_text(
             encoding="utf-8"
         )
-        cls.uhci = (ROOT / "kernel" / "usb" / "uhci.cc").read_text(
+        cls.uhci = source_file(ROOT, "src/drivers/usb/uhci.cc").read_text(
             encoding="utf-8"
         )
-        cls.hid = (ROOT / "kernel" / "usb" / "usb_hid.cc").read_text(
+        cls.hid = source_file(ROOT, "src/drivers/usb/usb_hid.cc").read_text(
             encoding="utf-8"
         )
-        cls.hub = (ROOT / "kernel" / "usb" / "usb_hub.cc").read_text(
+        cls.hub = source_file(ROOT, "src/drivers/usb/usb_hub.cc").read_text(
             encoding="utf-8"
         )
-        cls.usb = (ROOT / "kernel" / "usb" / "usb.cc").read_text(
+        cls.usb = source_file(ROOT, "src/drivers/usb/usb.cc").read_text(
             encoding="utf-8"
         )
-        cls.blockdev = (ROOT / "kernel" / "fs" / "blockdev.cc").read_text(
+        cls.blockdev = source_file(ROOT, "src/kernel/fs/block/blockdev.cc").read_text(
             encoding="utf-8"
         )
         cls.blockdev_header = (
-            ROOT / "kernel" / "fs" / "blockdev.h"
+            source_file(ROOT, "src/kernel/fs/block/blockdev.h")
         ).read_text(encoding="utf-8")
-        cls.msc = (ROOT / "kernel" / "usb" / "usb_msc.cc").read_text(
+        cls.msc = source_file(ROOT, "src/drivers/usb/usb_msc.cc").read_text(
             encoding="utf-8"
         )
 
@@ -175,7 +177,7 @@ class UsbInterruptCancellationTests(unittest.TestCase):
         self.assertIn("st->blk.release = msc_block_release;", self.msc)
 
     def test_device_removal_is_transactional(self):
-        header = (ROOT / "kernel" / "usb" / "usb.h").read_text(
+        header = source_file(ROOT, "src/drivers/usb/usb.h").read_text(
             encoding="utf-8"
         )
         self.assertIn("int  (*disconnect)(usb_device_t *dev);", header)

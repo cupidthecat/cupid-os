@@ -1,4 +1,11 @@
-ifneq ($(wildcard ../toolchain/shared/ctool.cc),)
+# Native comparison tools can build from the checkout without a seed view.
+BUILD_DIR ?= build
+native-names := cupidc cupidasm cupiddis cupidld cupidobj cupidbuild
+native-goals := native-tools $(BUILD_DIR)/%.o $(BUILD_DIR)/%-contract $(BUILD_DIR)/%-contract.exe \
+	$(addprefix $(BUILD_DIR)/,$(native-names) $(addsuffix .exe,$(native-names)))
+checkout := $(wildcard shared/ctool.cc)
+stage-goals := $(filter-out $(native-goals),$(or $(MAKECMDGOALS),all))
+ifneq ($(and $(checkout),$(stage-goals)),)
 ENTRY_ROOT := ..
 ENTRY_ARGS := -C toolchain
 ENTRY_DEFAULT := all
@@ -32,7 +39,6 @@ TOOLCHAIN_MANIFEST_EXECUTION_MANIFEST ?= \
 TOOLCHAIN_MANIFEST_EXECUTION_SUFFIX := elf
 endif
 
-BUILD_DIR ?= build
 CONTRACT_DIR := $(BUILD_DIR)/cupidc-contracts
 CONTRACT_MANIFEST := $(CONTRACT_DIR)/manifest.json
 # SDK executables use the Linux i386 ABI. Windows starts the same recipe in WSL.
@@ -507,6 +513,19 @@ CFLAGS ?= -std=c11 -O2 -pedantic -Werror -Wall -Wextra -Wshadow \
           -Wmissing-prototypes -Wconversion -Wsign-conversion
 CPPFLAGS ?=
 override CPPFLAGS += -I.
+ifneq ($(checkout),)
+native-dirs := shared $(native-names) cupidbuild/host cupidbuild/disk cupidbuild/source cupidbuild/iso
+vpath %.cc $(native-dirs)
+vpath %.inc $(native-dirs)
+vpath %.h $(native-dirs)
+override CPPFLAGS += $(addprefix -I,$(native-dirs))
+native-headers := $(wildcard $(addsuffix /*.h,$(native-dirs)))
+else
+native-headers := $(wildcard *.h)
+endif
+
+.PHONY: native-tools
+native-tools: $(CUPIDC) $(CUPIDASM) $(CUPIDDIS) $(CUPIDLD) $(CUPIDOBJ) $(CUPIDBUILD)
 ifeq ($(OS),Windows_NT)
 # These modules bound their standard strcpy destinations before copying.
 # Microsoft's CRT deprecation is specific to the native oracle headers.
@@ -522,7 +541,11 @@ all: $(CONTRACT_MANIFEST) $(BOOTSTRAP_ARTIFACTS) \
 	$(TOOLCHAIN_MANIFEST_CONTRACT)
 
 $(BUILD_DIR):
-	$(PYTHON) -c "from pathlib import Path; Path(r'$@').mkdir(parents=True, exist_ok=True)"
+ifeq ($(OS),Windows_NT)
+	if not exist "$(subst /,\,$@)\." mkdir "$(subst /,\,$@)"
+else
+	mkdir -p "$@"
+endif
 
 $(BUILD_DIR)/ctool.o: ctool.cc ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
@@ -546,7 +569,7 @@ $(BUILD_DIR)/ctool_host_utf8.o: ctool_host.cc native_utf8.h ctool_host.h ctool.h
 $(BUILD_DIR)/cupidbuild_host_utf8.o: cupidbuild_host.cc native_utf8.h path_encoding.h cupidbuild_host.h $(CUPIDBUILD_HOST_FRAGMENTS) | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -D_CRT_SECURE_NO_WARNINGS -DCUPID_NATIVE_UTF8_ENABLE -x c -c $< -o $@
 
-$(NATIVE_UTF8_MAIN_OBJECTS): $(BUILD_DIR)/%_native_utf8_main.o: %_main.cc $(wildcard *.h) | $(BUILD_DIR)
+$(NATIVE_UTF8_MAIN_OBJECTS): $(BUILD_DIR)/%_native_utf8_main.o: %_main.cc $(native-headers) | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -DCUPID_NATIVE_UTF8_ENABLE -Dmain=cupid_tool_utf8_main -x c -c $< -o $@
 endif
 

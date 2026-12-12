@@ -649,19 +649,38 @@ done:
     return result;
 }
 
+/* Keep bundle names stable for includes and diagnostics. Only the live
+ * file opens use the checkout paths. Never fall back to an older copy. */
+static const char *cupidbuild_checkout_input(const char *logical) {
+    size_t lo = 0u;
+    size_t hi = sizeof(cupidbuild_checkout_inputs) / sizeof(cupidbuild_checkout_inputs[0]);
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2u;
+        int order = strcmp(logical, cupidbuild_checkout_inputs[mid].logical);
+        if (order == 0)
+            return cupidbuild_checkout_inputs[mid].physical;
+        if (order < 0)
+            hi = mid;
+        else
+            lo = mid + 1u;
+    }
+    return NULL;
+}
+
 static int cupidbuild_compile_capture_input(cupidbuild_host_transaction_t *transaction,
                                             const char *root, const char *source, const char *path,
-                                            size_t index,
+                                            size_t index, int checkout,
                                             const cupidbuild_host_snapshot_t *discovered,
                                             cupidbuild_compile_input_t *input) {
     char live_path[CUPIDBUILD_PATH_BYTES];
     char private_name[32];
+    const char *live = checkout ? cupidbuild_checkout_input(path) : path;
     int written =
         snprintf(private_name, sizeof(private_name), "compile-input-%03u", (unsigned int)index);
     (void)memset(input, 0, sizeof(*input));
     input->path = path;
     if (written <= 0 || (size_t)written >= sizeof(private_name) ||
-        !cupidbuild_join(live_path, sizeof(live_path), root, path)) {
+        !live || !cupidbuild_join(live_path, sizeof(live_path), root, live)) {
         return 0;
     }
     if (strcmp(path, source) == 0) {
@@ -688,7 +707,7 @@ static int cupidbuild_compile_capture_input(cupidbuild_host_transaction_t *trans
 }
 
 static int cupidbuild_compile_bundle(cupidbuild_host_transaction_t *transaction, const char *root,
-                                     const cupidbuild_compile_closure_t *closure,
+                                     const cupidbuild_compile_closure_t *closure, int checkout,
                                      cupidbuild_host_snapshot_t *bundle_snapshot,
                                      size_t seed_input_count) {
     cupidbuild_compile_input_t inputs[CUPIDBUILD_COMPILE_INPUTS];
@@ -702,7 +721,7 @@ static int cupidbuild_compile_bundle(cupidbuild_host_transaction_t *transaction,
     for (index = 0u; index < closure->count; index++) {
         if (closure->inputs[index] == (const char *)0 ||
             !cupidbuild_compile_capture_input(
-                transaction, root, closure->source, closure->inputs[index], index,
+                transaction, root, closure->source, closure->inputs[index], index, checkout,
                 (const cupidbuild_host_snapshot_t *)0, &inputs[index])) {
             return 0;
         }
@@ -746,7 +765,7 @@ static int cupidbuild_compile_doom_bundle(cupidbuild_host_transaction_t *transac
     }
     for (index = 0u; index < membership.headers.count; index++) {
         if (!cupidbuild_compile_capture_input(
-                transaction, root, source, membership.headers.paths[index], index,
+                transaction, root, source, membership.headers.paths[index], index, 0,
                 &membership.headers.snapshots[index], &inputs[index])) {
             goto done;
         }
@@ -755,7 +774,7 @@ static int cupidbuild_compile_doom_bundle(cupidbuild_host_transaction_t *transac
         cupidbuild_compile_input_t captured;
         if (!cupidbuild_compile_capture_input(transaction, root, source,
                                               membership.sources.paths[index],
-                                              membership.headers.count + index,
+                                              membership.headers.count + index, 0,
                                               &membership.sources.snapshots[index], &captured)) {
             goto done;
         }
@@ -815,6 +834,8 @@ static int cupidbuild_compile(const cupidbuild_compile_request_t *request,
                    ? sizeof(cupidbuild_compile_production_closures) /
                          sizeof(cupidbuild_compile_production_closures[0])
                    : sizeof(cupidbuild_compile_closures) / sizeof(cupidbuild_compile_closures[0]));
+    int checkout = 0;
+    const char *bundle_source;
     int doom_tree = 0;
     const char *const *profile = cupidbuild_compile_profile;
     size_t profile_count =
@@ -854,7 +875,9 @@ static int cupidbuild_compile(const cupidbuild_compile_request_t *request,
             sizeof(cupidbuild_compile_doom_profile) / sizeof(cupidbuild_compile_doom_profile[0]);
     } else {
         for (index = 0u; index < closure_count; index++) {
-            if (strcmp(request->source, closures[index].source) == 0) {
+            const char *physical = cupidbuild_checkout_input(closures[index].source);
+            checkout = physical && strcmp(request->source, physical) == 0;
+            if (checkout || strcmp(request->source, closures[index].source) == 0) {
                 closure = &closures[index];
                 break;
             }
@@ -873,7 +896,8 @@ static int cupidbuild_compile(const cupidbuild_compile_request_t *request,
         return 1;
     }
     logical_source[0] = '/';
-    (void)memcpy(logical_source + 1u, request->source, source_size + 1u);
+    bundle_source = doom ? request->source : closure->source;
+    (void)memcpy(logical_source + 1u, bundle_source, strlen(bundle_source) + 1u);
     if (user && !cupidbuild_host_output_parent_prepare(request->repository_root, request->output,
                                                        &output_parent)) {
         (void)fprintf(stderr, "cupidbuild: %s\n",
@@ -890,7 +914,7 @@ static int cupidbuild_compile(const cupidbuild_compile_request_t *request,
     if (!(doom != 0 ? cupidbuild_compile_doom_bundle(transaction, request->repository_root,
                                                      request->source, &bundle_snapshot,
                                                      seed_release != (const char *)0 ? 8u : 7u)
-                    : cupidbuild_compile_bundle(transaction, request->repository_root, closure,
+                    : cupidbuild_compile_bundle(transaction, request->repository_root, closure, checkout,
                                                 &bundle_snapshot,
                                                 seed_release != (const char *)0 ? 8u : 7u))) {
         (void)fprintf(stderr, "cupidbuild: frozen compiler closure cannot be captured\n");
@@ -942,7 +966,7 @@ static int cupidbuild_compile(const cupidbuild_compile_request_t *request,
     }
     status = cupidbuild_host_run(
         transaction, seed.frozen_tools[1], arguments,
-        strcmp(request->source, "kernel/cpu/ksyms_data.cc") == 0 ? 600000u : 180000u);
+        strcmp(bundle_source, "kernel/cpu/ksyms_data.cc") == 0 ? 600000u : 180000u);
     if (!cupidbuild_seed_require_live(transaction, &seed)) {
         goto done;
     }

@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags, source_file
 from tests.test_artifact_size_policy_contract import _host_compiler
 
 
@@ -16,8 +17,8 @@ class PathEncodingTests(unittest.TestCase):
             executable = Path(temporary) / ("codec.exe" if os.name == "nt" else "codec")
             command = [
                 _host_compiler(), "-std=c11", "-O2", "-Wall", "-Wextra",
-                "-Werror", "-I", str(ROOT / "toolchain"), "-x", "c",
-                str(ROOT / "toolchain/path_encoding.cc"),
+                "-Werror", *include_flags(ROOT, "toolchain"), "-x", "c",
+                str(source_file(ROOT, "toolchain/shared/path_encoding.cc")),
                 str(ROOT / "toolchain/tests/shared/paths/path_encoding_contract.cc"),
                 "-o", str(executable),
             ]

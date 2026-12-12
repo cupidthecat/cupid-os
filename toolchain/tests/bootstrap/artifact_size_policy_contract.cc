@@ -1,4 +1,4 @@
-#include "../../artifact_size_policy.h"
+#include "artifact_size_policy.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.test_doom_input_handoff import function
 
 
@@ -152,7 +153,7 @@ class DoomPcmTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="cupid-doom-pcm-")
         cls.addClassCleanup(temporary.cleanup)
         workspace = Path(temporary.name)
-        source = (ROOT / "kernel/doom/i_sound_cupidos.cc").read_text(encoding="utf-8")
+        source = source_file(ROOT, "src/kernel/doom/i_sound_cupidos.cc").read_text(encoding="utf-8")
         harness = workspace / "sound.c"
         harness.write_text(FIXTURE + function(source, "static int cache_sfx(") + CASES,
                            encoding="utf-8")

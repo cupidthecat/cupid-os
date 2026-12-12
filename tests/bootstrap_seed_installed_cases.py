@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from tests.checkout import source_file
 from tests.bootstrap_seed_fixture_profiles import observer_workers_for_seed
 from tools.bootstrap_toolchain import (
     PROMOTED_WINDOWS_PLAN_SHA256,
@@ -1346,7 +1347,7 @@ class BootstrapSeedInstalledCases:
                 b"windows runtime arguments: bad", runtime_failure.stderr
             )
 
-            cupidld_main_source = REPO_ROOT / "toolchain/cupidld_main.cc"
+            cupidld_main_source = source_file(REPO_ROOT, "toolchain/cupidld/cupidld_main.cc")
             cupidld_main_object = root / "cupidld-main-windows.o"
             compiled_cupidld_main = runner.run(
                 frozen.tools["cupidc"],

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.test_doom_input_handoff import function
 
 
@@ -107,7 +108,7 @@ class DoomAdLibTests(unittest.TestCase):
         compiler = shutil.which("clang") or shutil.which("cc") or shutil.which("gcc")
         if compiler is None:
             self.skipTest("native C compiler unavailable")
-        source = (ROOT / "kernel/doom/i_sound_cupidos.cc").read_text(encoding="utf-8")
+        source = source_file(ROOT, "src/kernel/doom/i_sound_cupidos.cc").read_text(encoding="utf-8")
         probe = "\n".join(function(source, name) for name in
                           ("static void opl2_write_port(", "static void opl2_write(",
                            "static bool opl2_present(", "static bool select_opl2("))

@@ -3,6 +3,7 @@ import shutil
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tools import build_graph_audit
 
 
@@ -11,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 class ExternalUserRuntimeContractTests(unittest.TestCase):
     def test_external_print_marker_never_interpolates_caller_text(self):
-        source = (REPO_ROOT / "kernel/core/syscall.cc").read_text(
+        source = source_file(REPO_ROOT, "src/kernel/core/process/syscall.cc").read_text(
             encoding="utf-8"
         )
 
@@ -33,7 +34,7 @@ class ExternalUserRuntimeContractTests(unittest.TestCase):
         )
 
     def test_integer_and_exit_markers_are_bound_to_the_running_pid(self):
-        source = (REPO_ROOT / "kernel/core/syscall.cc").read_text(
+        source = source_file(REPO_ROOT, "src/kernel/core/process/syscall.cc").read_text(
             encoding="utf-8"
         )
 
@@ -214,10 +215,10 @@ class ExternalUserRuntimeContractTests(unittest.TestCase):
             )
         )
 
-        ls_source = (REPO_ROOT / "user/examples/ls.cc").read_text(
+        ls_source = source_file(REPO_ROOT, "src/user/examples/ls.cc").read_text(
             encoding="utf-8"
         )
-        cat_source = (REPO_ROOT / "user/examples/cat.cc").read_text(
+        cat_source = source_file(REPO_ROOT, "src/user/examples/cat.cc").read_text(
             encoding="utf-8"
         )
         self.assertIn("const char *path = shell_get_cwd();", ls_source)

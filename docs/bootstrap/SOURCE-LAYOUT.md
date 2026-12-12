@@ -60,6 +60,10 @@ uses the checkout names and translates requests as it opens each file.
 After adding a source, stage it in Git and run
 `python bootstrap/guest/check_guest_source_plan.py --write-checkout-inventory`.
 For a renamed seed input, update the path list in logical name order.
+Run `python tools/source_layout.py --write-compiler-paths` to refresh
+CupidBuild's approved checkout names. Review the generated table in
+`toolchain/cupidbuild/cupidbuild_compile_inputs.inc` alongside the map.
+The table keeps compiler input selection independent of a project's files.
 Regenerate the kernel plan from the staged Make recipes if its inputs change.
 
 ## Moves and splits
@@ -168,7 +172,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-567 of 738 project files, all in C sources or headers. The earlier
+561 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.
@@ -396,7 +400,9 @@ leaves the generated source and ownership inventories unchanged.
 `tools/build_graph_preprocessor.py` checks include operands, line directives,
 conditionals, pragmas, and `#exe` blocks. The audit uses the same include
 parser for these checks and for the source closure. It records the directive
-module's hash with the other build controls.
+module's hash with the other build controls. The module also owns the
+profile and manifest types. It renders both the translation unit counts
+and the X-macro cases that the CupidC preprocessor contract compiles.
 
 `tools/build_graph_report.py` renders the collected audit as JSON and
 Markdown. Its 425 lines cover report formatting. Both formats reproduce

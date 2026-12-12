@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import source_file
+
 ROOT = Path(__file__).resolve().parents[1]
 
 STUBS = {
@@ -226,7 +228,7 @@ class TerminalSerialRecordTests(unittest.TestCase):
             (stubs / name).write_text(source, encoding="utf-8")
         for name in ("serial.cc", "serial.h"):
             (folder / name).write_bytes((ROOT / "drivers" / name).read_bytes())
-        shell = (ROOT / "kernel/lang/shell.cc").read_text(encoding="utf-8")
+        shell = source_file(ROOT, "src/kernel/lang/shell/shell.cc").read_text(encoding="utf-8")
         bodies = re.findall(
             r"^int shell_gui_run_pending_command\(void\) \{.*?^\}",
             shell, re.MULTILINE | re.DOTALL,
@@ -234,7 +236,7 @@ class TerminalSerialRecordTests(unittest.TestCase):
         if len(bodies) != 1:
             raise AssertionError("expected one actual pending-command implementation")
         (folder / "pending.cc").write_text(bodies[0] + "\n", encoding="utf-8")
-        panic = (ROOT / "kernel/core/panic.cc").read_text(encoding="utf-8")
+        panic = source_file(ROOT, "src/kernel/core/diagnostics/panic.cc").read_text(encoding="utf-8")
         def function(name, required=True):
             matches = re.findall(
                 r"^(?:static )?void " + name + r"\([^{}]*\) \{.*?^\}",

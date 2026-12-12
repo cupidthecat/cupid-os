@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+from tests.checkout import source_file
 from tests.hostbuild_fixtures import REPO_ROOT
 from tools import hostbuild, hostbuild_assets
 
@@ -837,7 +838,7 @@ class HostBuildSymbolCases:
         )
 
         consumer = (
-            REPO_ROOT / "kernel" / "cpu" / "ksyms.cc"
+            source_file(REPO_ROOT, "src/kernel/cpu/ksyms.cc")
         ).read_text(encoding="utf-8")
         self.assertIn("extern const unsigned int ksym_blob[];", consumer)
         self.assertIn("const unsigned int ksym_blob[4]", consumer)

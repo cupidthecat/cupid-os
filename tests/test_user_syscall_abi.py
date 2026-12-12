@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from tests.checkout import source_file
 from tests.c_source_spelling import c_replace
 
 from tools.bootstrap_toolchain import (
@@ -274,7 +275,7 @@ class UserSyscallAbiTests(unittest.TestCase):
         self.assertEqual(report["table_size"], 412)
 
     def test_supported_user_build_runs_the_abi_gate(self):
-        makefile = (REPO_ROOT / "user/Makefile").read_text(encoding="utf-8")
+        makefile = source_file(REPO_ROOT, "src/user/Makefile").read_text(encoding="utf-8")
         logical = makefile.replace("\\\n", " ")
 
         self.assertRegex(logical, r"(?m)^all: test-syscall-abi ")

@@ -7,31 +7,32 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from tests.checkout import include_flags, source_file
 from tests.c_source_spelling import _c_spelling_ranges, c_block
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-HANDOFF_HEADER = REPO_ROOT / "kernel" / "gfx" / "gfx2d_handoff.h"
-GFX2D_SOURCE = REPO_ROOT / "kernel" / "gfx" / "gfx2d.cc"
-ASSETS_SOURCE = REPO_ROOT / "kernel" / "gfx" / "gfx2d_assets.cc"
-ICONS_SOURCE = REPO_ROOT / "kernel" / "gfx" / "gfx2d_icons.cc"
-FONTSYS_SOURCE = REPO_ROOT / "kernel" / "gfx" / "fontsys.cc"
-TRANSFORM_SOURCE = REPO_ROOT / "kernel" / "gfx" / "gfx2d_transform.cc"
-THEMES_SOURCE = REPO_ROOT / "kernel" / "gui" / "gui_themes.cc"
-THEMES_HEADER = REPO_ROOT / "kernel" / "gui" / "gui_themes.h"
-EVENTS_SOURCE = REPO_ROOT / "kernel" / "gui" / "gui_events.cc"
-DESKTOP_SOURCE = REPO_ROOT / "kernel" / "gui" / "desktop.cc"
-GUI_SOURCE = REPO_ROOT / "kernel" / "gui" / "gui.cc"
-SHELL_SOURCE = REPO_ROOT / "kernel" / "lang" / "shell.cc"
-PROCESS_SOURCE = REPO_ROOT / "kernel" / "core" / "process.cc"
-KERNEL_SOURCE = REPO_ROOT / "kernel" / "core" / "kernel.cc"
-CUPIDC_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc.cc"
-ASM_SOURCE = REPO_ROOT / "kernel" / "lang" / "as.cc"
+HANDOFF_HEADER = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_handoff.h")
+GFX2D_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d.cc")
+ASSETS_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_assets.cc")
+ICONS_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_icons.cc")
+FONTSYS_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/fonts/fontsys.cc")
+TRANSFORM_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_transform.cc")
+THEMES_SOURCE = source_file(REPO_ROOT, "src/kernel/gui/widgets/gui_themes.cc")
+THEMES_HEADER = source_file(REPO_ROOT, "src/kernel/gui/widgets/gui_themes.h")
+EVENTS_SOURCE = source_file(REPO_ROOT, "src/kernel/gui/gui_events.cc")
+DESKTOP_SOURCE = source_file(REPO_ROOT, "src/kernel/gui/desktop/desktop.cc")
+GUI_SOURCE = source_file(REPO_ROOT, "src/kernel/gui/gui.cc")
+SHELL_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/shell/shell.cc")
+PROCESS_SOURCE = source_file(REPO_ROOT, "src/kernel/core/process/process.cc")
+KERNEL_SOURCE = source_file(REPO_ROOT, "src/kernel/core/kernel.cc")
+CUPIDC_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.cc")
+ASM_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/assembly/as.cc")
 GFXGUI_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxgui_test.cc"
 EXIT_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxhandoff_exit.cc"
 KILL_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxhandoff_kill.cc"
 BMPTEST_SOURCE = REPO_ROOT / "src/apps/bin" / "bmptest.cc"
-DOOM_SOURCE = REPO_ROOT / "kernel" / "doom" / "doomgeneric_cupidos.cc"
+DOOM_SOURCE = source_file(REPO_ROOT, "src/kernel/doom/doomgeneric_cupidos.cc")
 PAINT_SOURCE = REPO_ROOT / "src/apps/bin" / "paint.cc"
 PAINT_DEMO_SOURCE = REPO_ROOT / "demos" / "paint.cc"
 PARITY_GFX2D_SOURCE = REPO_ROOT / "demos" / "parity_gfx2d.asm"
@@ -269,8 +270,7 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
                     str(source),
                     "-I",
                     str(root),
-                    "-I",
-                    str(REPO_ROOT / "kernel" / "gfx"),
+                    *include_flags(REPO_ROOT, "kernel/gfx"),
                     "-o",
                     str(executable),
                 ],
@@ -675,7 +675,7 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
                 self.assertIn("gfx2d_shared_writer_end(", body)
 
         icons = ICONS_SOURCE.read_text(encoding="utf-8")
-        icons_header = (REPO_ROOT / "kernel" / "gfx" / "gfx2d_icons.h").read_text(
+        icons_header = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_icons.h").read_text(
             encoding="utf-8"
         )
         for function_name in (

@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+from tests.checkout import source_file
 from tests.artifact_release_fixtures import released_behavior_fixture
 from tests.c_source_spelling import _c_spelling_tokens, c_block
 import re
@@ -176,7 +177,7 @@ class CupidBuildCompileUserTests(unittest.TestCase):
         self.assert_clean()
 
     def test_exact_user_closures_and_profile_match_the_wrapper(self):
-        text = (ROOT / 'toolchain/cupidbuild_compile_inputs.inc').read_text()
+        text = source_file(ROOT, "toolchain/cupidbuild/cupidbuild_compile_inputs.inc").read_text()
         left, right = c_block(text, 'cupidbuild_compile_user_closures[] =')
         block = ' '.join(token for token, _, _ in _c_spelling_tokens(text[left:right]))
         rows = re.findall(r'\{\s*"([^"]+)"\s*,\s*\{(.*?)\}\s*,\s*(\d+)u\s*\}', block, re.S)
@@ -227,6 +228,17 @@ class CupidBuildCompileUserTests(unittest.TestCase):
                                       output='user/nested/output/hello.o')
             self.assertEqual(result.returncode, 0, result.stderr)
             validate_i386_relocatable_bytes((long_root / 'user/nested/output/hello.o').read_bytes())
+        self.assert_clean()
+
+    def test_checkout_user_paths_must_share_the_same_root(self):
+        shutil.copytree(self.root / 'user', self.root / 'src/user')
+        source = 'src/user/examples/hello.cc'
+        output = 'src/user/build/hello.o'
+        result = self.run_compile(source=source, output=output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotEqual(self.run_compile(source=source).returncode, 0)
+        self.assertNotEqual(self.run_compile(output=output).returncode, 0)
+        self.assertFalse(self.output.exists())
         self.assert_clean()
 
     def test_invalid_binding_precedes_directory_creation(self):

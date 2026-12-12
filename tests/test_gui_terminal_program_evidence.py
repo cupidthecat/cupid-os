@@ -4,6 +4,7 @@ import hashlib
 import re
 import unittest
 
+from tests.checkout import source_file
 from tests.c_source_spelling import _c_spelling_ranges, c_block, c_literal_text
 from tests.gui_terminal_fixtures import (
     FEATURE7_SOURCE,
@@ -170,7 +171,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_gui_disassembly_mirrors_its_listing_to_serial(self):
         source = (
-            REPO_ROOT / "kernel" / "lang" / "shell.cc"
+            source_file(REPO_ROOT, "src/kernel/lang/shell/shell.cc")
         ).read_text(encoding="utf-8")
 
         router = re.search(
@@ -265,7 +266,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         self.assertTrue(_c_spelling_ranges(source,
             'serial_printf("[godsong] settings ready\\n");\n'
             "  c = popup_menu(220, 110, (void*)items, 3);"))
-        popup = (REPO_ROOT / "kernel" / "gfx" / "gfx2d.cc").read_text(
+        popup = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d.cc").read_text(
             encoding="utf-8"
         ).split("int gfx2d_popup_menu(", 1)[1]
         self.assertLess(
@@ -1300,7 +1301,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         self.assertNotIn("0.0 - 1.5", source)
 
         libm_source = (
-            REPO_ROOT / "kernel" / "cpu" / "libm.cc"
+            source_file(REPO_ROOT, "src/kernel/cpu/floating_point/libm.cc")
         ).read_text(encoding="utf-8")
         self.assertEqual(libm_source.count("fsubr  %st, %st(1)"), 4)
         self.assertEqual(libm_source.count("fsubr  %%st, %%st(1)"), 3)

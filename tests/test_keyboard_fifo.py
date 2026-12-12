@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.c_source_spelling import _c_spelling_ranges, _c_spelling_tokens, c_block
 
 
@@ -107,8 +108,8 @@ int main(int argc, char **argv) {
 
 
 def contract_source():
-    driver = (ROOT / "drivers/keyboard.cc").read_text(encoding="utf-8")
-    types = (ROOT / "kernel/core/types.h").read_text(encoding="utf-8")
+    driver = source_file(ROOT, "src/drivers/keyboard/keyboard.cc").read_text(encoding="utf-8")
+    types = source_file(ROOT, "src/kernel/core/types.h").read_text(encoding="utf-8")
     types = types[types.index("#define KEYBOARD_BUFFER_SIZE"):types.index("// Timer calibration")]
     functions = "".join(driver_function(driver, signature) for signature in (
         "static void enqueue_event(uint8_t scancode, char ascii)",

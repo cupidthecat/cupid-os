@@ -1,5 +1,10 @@
-/** @file iso9660_vfs.cc
- * @brief Expose read-only ISO9660 images through the VFS. */
+/**
+ * @file iso9660_vfs.cc
+ * @brief Expose read-only ISO 9660 images through the VFS.
+ *
+ * Each of the four mount slots owns a loop device. Unmounting frees
+ * the device and releases the slot for another image.
+ */
 #include "iso9660_vfs.h"
 #include "iso9660.h"
 #include "loopdev.h"

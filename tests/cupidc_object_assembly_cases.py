@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.c_source_spelling import _c_spelling_tokens, c_block
 from tests.cupidc_object_fixtures import (
     KERNEL_SOURCE_SHA256, KERNEL_SOURCE_SIZE, LIBM_SOURCE_SHA256, LIBM_SOURCE_SIZE,
@@ -287,7 +288,7 @@ class ObjectAssemblyCases:
         self.assertFalse(profile["compatibility_pointer_conversions"])
         self.assertEqual(profile["forced_includes"], [])
 
-        source_path = REPO_ROOT / "kernel/smp/percpu.cc"
+        source_path = source_file(REPO_ROOT, "src/kernel/smp/percpu.cc")
         source_image = source_path.read_bytes()
         source_digest = hashlib.sha256(source_image).hexdigest()
         self.assertEqual(
@@ -521,7 +522,7 @@ class ObjectAssemblyCases:
             )
 
         active_source = (
-            REPO_ROOT / "kernel/core/string.cc"
+            source_file(REPO_ROOT, "src/kernel/core/string.cc")
         ).read_text(encoding="utf-8")
         start, end = c_block(active_source, "static double str_floor(double x)")
         floor_source = active_source[start:end] + "\n"
@@ -586,7 +587,7 @@ class ObjectAssemblyCases:
             )
 
     def test_unchanged_string_source_emits_a_deterministic_object(self):
-        source = REPO_ROOT / "kernel/core/string.cc"
+        source = source_file(REPO_ROOT, "src/kernel/core/string.cc")
         source_bytes = source.read_bytes()
         self.assertEqual(len(source_bytes), 9247)
         self.assertEqual(source_bytes.count(b"\n"), 374)
@@ -665,7 +666,7 @@ class ObjectAssemblyCases:
             )
 
     def test_unchanged_kernel_source_emits_a_deterministic_object(self):
-        source = REPO_ROOT / "kernel/core/kernel.cc"
+        source = source_file(REPO_ROOT, "src/kernel/core/kernel.cc")
         source_bytes = source.read_bytes()
         self.assertEqual(len(source_bytes), KERNEL_SOURCE_SIZE)
         self.assertEqual(source_bytes.count(b"\n"), 950)
@@ -748,7 +749,7 @@ class ObjectAssemblyCases:
             )
 
     def test_active_libm_source_emits_a_deterministic_object(self):
-        source = REPO_ROOT / "kernel/cpu/libm.cc"
+        source = source_file(REPO_ROOT, "src/kernel/cpu/floating_point/libm.cc")
         source_bytes = source.read_bytes()
         self.assertEqual(len(source_bytes), LIBM_SOURCE_SIZE)
         self.assertEqual(source_bytes.count(b"\n"), 1376)

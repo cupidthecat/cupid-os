@@ -22,6 +22,8 @@ import tempfile
 import threading
 import unittest
 
+from tests.checkout import include_flags, source_file
+
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAM_ENV = "CUPIDBUILD_OBSERVER_DIRECTORY_SNAPSHOT_PROGRAM"
 FAULT_ENV = "CUPIDBUILD_OBSERVER_DIRECTORY_SNAPSHOT_FAULT_PROGRAM"
@@ -87,12 +89,12 @@ class CupidBuildObserverDirectorySnapshotTests(unittest.TestCase):
         program = cls.products / (("fault" if fault else "ordinary")
                                   + (".exe" if os.name == "nt" else ""))
         command = [compiler, *config, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                   "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"),
+                   "-D_CRT_SECURE_NO_WARNINGS", *include_flags(ROOT, "toolchain"),
                    *(["-DCUPIDBUILD_DIRECTORY_SNAPSHOT_TEST=1"] if fault else []),
                    "-x", "c",
                    str(ROOT / "toolchain/tests/cupidbuild/host/cupidbuild_observer_directory_snapshot_contract.cc"),
-                   str(ROOT / "toolchain/cupidbuild_host.cc"),
-                   str(ROOT / "toolchain/path_encoding.cc"),
+                   str(source_file(ROOT, "toolchain/cupidbuild/host/cupidbuild_host.cc")),
+                   str(source_file(ROOT, "toolchain/shared/path_encoding.cc")),
                    *(["-lntdll"] if os.name == "nt" else []), "-o", str(program)]
         result = cls.command(command, 180)
         if result.returncode or result.stdout or result.stderr:

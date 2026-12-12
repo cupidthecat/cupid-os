@@ -13,6 +13,8 @@ import tempfile
 import threading
 import unittest
 
+from tests.checkout import include_flags, source_file
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'toolchain/tests/cupidbuild/host/cupidbuild_stream_contract.cc'
 
@@ -42,9 +44,9 @@ class CupidBuildObserverStreamTests(unittest.TestCase):
         if not compiler: raise RuntimeError('Clang is required for the native observer contract')
         cls.program = cls.products / ('stream-contract.exe' if os.name == 'nt' else 'stream-contract')
         command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
-                   '-D_CRT_SECURE_NO_WARNINGS', '-I', str(ROOT / 'toolchain'), '-x', 'c',
-                   str(SOURCE), str(ROOT / 'toolchain/cupidbuild_host.cc'),
-                   str(ROOT / 'toolchain/path_encoding.cc'),
+                   '-D_CRT_SECURE_NO_WARNINGS', *include_flags(ROOT, "toolchain"), '-x', 'c',
+                   str(SOURCE), str(source_file(ROOT, "toolchain/cupidbuild/host/cupidbuild_host.cc")),
+                   str(source_file(ROOT, "toolchain/shared/path_encoding.cc")),
                    *(['-lntdll'] if os.name == 'nt' else []), '-o', str(cls.program)]
         result = subprocess.run(command, capture_output=True, timeout=180)
         (cls.products / 'compile.stdout').write_bytes(result.stdout)

@@ -20,6 +20,11 @@ make
 make -C src/user
 ```
 
+To rebuild one object, run `make src/kernel/network/link/arp.o`.
+Make picks the checked recipe for `arp.cc` and copies `arp.o` back beside it.
+Use `make -C toolchain native-tools` for a local build of the six comparison
+tools with the host C compiler. They go in `toolchain/build`.
+
 GNU Make schedules the build graph. CupidBuild participates in all 457 steps.
 It also publishes the OS disk and the hosted SDK.
 
@@ -30,8 +35,8 @@ Linux and Windows manifests together and hashes all twelve seed tools.
 
 | Run | Find stage four in |
 | --- | --- |
-| `make bootstrap-from-seed` on Linux | `build/bootstrap/checked-seed/stage-four` |
-| `make bootstrap-windows-from-seed` in PowerShell | `build/bootstrap/checked-windows-seed/stage-four` |
+| `make bootstrap-from-seed` on Linux | `build/seed/build/bootstrap/checked-seed/stage-four` |
+| `make bootstrap-windows-from-seed` in PowerShell | `build/seed/build/bootstrap/checked-windows-seed/stage-four` |
 
 Each run needs a new directory. To keep an earlier run, pass
 `BOOTSTRAP_SEED_OUTPUT=build/bootstrap/linux-2` or
@@ -39,7 +44,7 @@ Each run needs a new directory. To keep an earlier run, pass
 Check the final line for the byte comparison of stages three and four.
 
 Run `make -C toolchain` to install the Linux SDK under
-`toolchain/build/cupidc-contracts`. On Windows, WSL builds and verifies
+`build/seed/toolchain/build/cupidc-contracts`. On Windows, WSL builds and verifies
 the SDK. The Windows copy of CupidBuild installs it on the Windows drive.
 CupidBuild compiles the first worker from ten files, builds both sets
 of contracts and runs the stage-four runtime check before installation.

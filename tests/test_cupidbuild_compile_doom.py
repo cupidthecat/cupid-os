@@ -9,6 +9,7 @@ import time
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.cupidbuild_cli_fixtures import coordinator_build_plan
 from tests.test_cupidbuild_compile_kernel import checked_run, ROOT, SEED, SUFFIX
 from tools.bootstrap_toolchain import _windows_link_arguments
@@ -479,8 +480,8 @@ class CupidBuildCompileDoomTests(unittest.TestCase):
 
 class CupidBuildDoomPolicyTests(unittest.TestCase):
     def test_native_profiles_and_cohorts_match_the_python_contract(self):
-        inputs = (ROOT / "toolchain/cupidbuild_compile_inputs.inc").read_text()
-        cohorts = (ROOT / "toolchain/cupidbuild.cc").read_text()
+        inputs = source_file(ROOT, "toolchain/cupidbuild/cupidbuild_compile_inputs.inc").read_text()
+        cohorts = source_file(ROOT, "toolchain/cupidbuild/cupidbuild.cc").read_text()
 
         def strings(source, name):
             block = source.split(name + "[] = {", 1)[1].split("};", 1)[0]

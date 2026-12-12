@@ -325,6 +325,8 @@ int cupidbuild_resolve_user_compile_paths(const char *root, const char *source, 
     const char *reason = "invalid user path request";
     const char *name;
     const char *leaf;
+    const char *user_source;
+    const char *user_output;
     int ok = 0;
     if (result)
         (void)memset(result, 0, sizeof(*result));
@@ -350,15 +352,23 @@ int cupidbuild_resolve_user_compile_paths(const char *root, const char *source, 
         !cupidbuild_user_relative(paths->repository_root, output, windows, paths->output, scratch))
         goto done;
     reason = "source is outside the approved user cohort";
-    if (strcmp(paths->source, "user/examples/cat.cc") != 0 &&
-        strcmp(paths->source, "user/examples/hello.cc") != 0 &&
-        strcmp(paths->source, "user/examples/ls.cc") != 0)
+    user_source = paths->source;
+    user_output = paths->output;
+    if (strncmp(user_source, "src/", 4u) == 0) {
+        if (strncmp(user_output, "src/", 4u) != 0)
+            goto done;
+        user_source += 4u;
+        user_output += 4u;
+    }
+    if (strcmp(user_source, "user/examples/cat.cc") != 0 &&
+        strcmp(user_source, "user/examples/hello.cc") != 0 &&
+        strcmp(user_source, "user/examples/ls.cc") != 0)
         goto done;
     reason = "user source and output binding differ";
-    name = paths->source + strlen("user/examples/");
-    leaf = strrchr(paths->output, '/');
-    if (strncmp(paths->output, "user/", 5u) != 0 || !leaf || leaf == paths->output + 4u ||
-        strncmp(paths->output, "user/examples/", 14u) == 0 ||
+    name = user_source + strlen("user/examples/");
+    leaf = strrchr(user_output, '/');
+    if (strncmp(user_output, "user/", 5u) != 0 || !leaf || leaf == user_output + 4u ||
+        strncmp(user_output, "user/examples/", 14u) == 0 ||
         strlen(leaf + 1u) != strlen(name) - 1u ||
         strncmp(leaf + 1u, name, strlen(name) - 2u) != 0 ||
         strcmp(leaf + strlen(name) - 1u, "o") != 0)

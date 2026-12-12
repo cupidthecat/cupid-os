@@ -1,5 +1,11 @@
-/** @file iso9660.cc
- * @brief Read ISO9660 directories and Rock Ridge names. */
+/**
+ * @file iso9660.cc
+ * @brief Read ISO 9660 directories and Rock Ridge names.
+ *
+ * Check the primary volume descriptor before following directory
+ * records. Prefer Rock Ridge names and strip the version suffix from
+ * ISO names when no alternate name is available.
+ */
 #include "iso9660.h"
 #include "serial.h"
 #include "string.h"

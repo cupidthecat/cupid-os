@@ -1,8 +1,9 @@
 /**
  * @file devfs.cc
  * @brief Expose registered devices under /dev.
- * Provides /dev with pseudo-devices like null, zero, random, serial.
- * Each device is registered with read/write callbacks.
+ *
+ * Each entry supplies its own read and write callbacks. The built-in
+ * devices provide null, zero, random and serial streams.
  */
 
 #include "devfs.h"

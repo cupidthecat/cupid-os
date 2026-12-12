@@ -6,9 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PARSER_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc_parse.cc"
+PARSER_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_parse.cc")
 
 
 def _extract_function(source, name):

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 from tests.test_private_cupidc_float_truth_emitter import (
     _compiler_command,
     _extract_function,
@@ -12,7 +13,7 @@ from tests.test_private_cupidc_float_truth_emitter import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PARSER_SOURCE = REPO_ROOT / "kernel" / "lang" / "cupidc_parse.cc"
+PARSER_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_parse.cc")
 
 
 class PrivateCupidCRemainderAssignmentEmitterTests(unittest.TestCase):

@@ -8,6 +8,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from tests.checkout import source_file
 from tests.artifact_release_fixtures import released_behavior_fixture, replace_fixture_tool
 from tests.cupidbuild_cli_fixtures import coordinator_build_plan
 from tests.test_cupidbuild_compile_kernel import ROOT, SEED, SUFFIX, checked_run
@@ -119,7 +120,7 @@ class CupidBuildCompileProductionTests(unittest.TestCase):
         self.assert_clean()
 
     def test_exact_closures_match_python(self):
-        source = (ROOT / 'toolchain/cupidbuild_compile_inputs.inc').read_text()
+        source = source_file(ROOT, "toolchain/cupidbuild/cupidbuild_compile_inputs.inc").read_text()
         block = source.split('cupidbuild_compile_production_closures[] = {', 1)[1].split('};', 1)[0]
         matches = re.findall(r'\{\s*"([^"]+)"\s*,\s*\{(.*?)\}\s*,\s*(\d+)u\s*\}', block, re.S)
         actual = {name: tuple(re.findall(r'"([^"]+)"', inputs)) for name, inputs, _ in matches}

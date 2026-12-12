@@ -5,6 +5,9 @@
 
 from .harness import (Path, REPO_ROOT, tempfile)
 
+from tests.checkout import source_file
+
+
 class Callbacks2Cases:
     def test_function_pointer_typedef_automatic_and_method_later_mismatches_recover(self):
         cases = (
@@ -123,7 +126,7 @@ class Callbacks2Cases:
                 )
 
     def test_active_usb_callbacks_use_typedef_automatic_locals(self):
-        header = (REPO_ROOT / "kernel" / "usb" / "usb_hc.h").read_text(
+        header = source_file(REPO_ROOT, "src/drivers/usb/usb_hc.h").read_text(
             encoding="utf-8"
         )
         self.assertIn(
@@ -148,10 +151,10 @@ class Callbacks2Cases:
                 self.assertRegex(source, r"if \(deliver\)\s+cb\(0, &local\);")
 
     def test_active_callback_fields_use_direct_postfix_calls(self):
-        timer_header = (REPO_ROOT / "drivers" / "timer.h").read_text(
+        timer_header = source_file(REPO_ROOT, "src/drivers/timer/timer.h").read_text(
             encoding="utf-8"
         )
-        timer_source = (REPO_ROOT / "drivers" / "timer.cc").read_text(
+        timer_source = source_file(REPO_ROOT, "src/drivers/timer/timer.cc").read_text(
             encoding="utf-8"
         )
         self.assertIn(
@@ -165,10 +168,10 @@ class Callbacks2Cases:
         )
 
         gui_header = (
-            REPO_ROOT / "kernel" / "gui" / "gui_events.h"
+            source_file(REPO_ROOT, "src/kernel/gui/gui_events.h")
         ).read_text(encoding="utf-8")
         gui_source = (
-            REPO_ROOT / "kernel" / "gui" / "gui_events.cc"
+            source_file(REPO_ROOT, "src/kernel/gui/gui_events.cc")
         ).read_text(encoding="utf-8")
         self.assertIn(
             "typedef void (*ui_event_callback_t)(ui_event_t *event, "
@@ -609,7 +612,7 @@ class Callbacks2Cases:
 
     def test_doom_wipe_callback_table_keeps_active_raw_array_shape(self):
         source = (
-            REPO_ROOT / "kernel" / "doom" / "src" / "f_wipe.cc"
+            source_file(REPO_ROOT, "src/kernel/doom/src/f_wipe.cc")
         ).read_text(encoding="utf-8")
 
         for fragment in (

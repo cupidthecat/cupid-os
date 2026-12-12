@@ -5,9 +5,12 @@
 
 from .harness import (Path, REPO_ROOT, tempfile)
 
+from tests.checkout import source_file
+
+
 class Callbacks3Cases:
     def test_function_pointer_typedef_parameter_matches_active_iso_callback_widths(self):
-        iso_source = (REPO_ROOT / "kernel" / "fs" / "iso9660.cc").read_text(
+        iso_source = source_file(REPO_ROOT, "src/kernel/fs/iso9660/iso9660.cc").read_text(
             encoding="utf-8"
         )
         for fragment in (
@@ -58,10 +61,10 @@ class Callbacks3Cases:
 
     def test_function_pointer_typedef_global_matches_active_doom_callback(self):
         doom_header = (
-            REPO_ROOT / "kernel" / "doom" / "src" / "v_video.h"
+            source_file(REPO_ROOT, "src/kernel/doom/src/v_video.h")
         ).read_text(encoding="utf-8")
         doom_source = (
-            REPO_ROOT / "kernel" / "doom" / "src" / "v_video.cc"
+            source_file(REPO_ROOT, "src/kernel/doom/src/v_video.cc")
         ).read_text(encoding="utf-8")
         self.assertIn(
             "typedef boolean (*vpatchclipfunc_t)(patch_t *, int, int);",

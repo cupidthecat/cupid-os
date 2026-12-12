@@ -8,6 +8,7 @@ import struct
 import tempfile
 import unittest
 
+from tests.checkout import include_flags, source_file
 from tests.test_artifact_size_policy_contract import (
     _host_compiler, _request, _manifest, _windows_manifest, _policy,
     _observations, _windows_observations, _append_bytes, _json_bytes,
@@ -89,9 +90,9 @@ class ArtifactSizePolicyApiTests(unittest.TestCase):
         library = build / ("policy.dll" if os.name == "nt" else "policy.so")
         command = [
             _host_compiler(), "-std=c11", "-O2", "-shared",
-            "-I", str(ROOT / "toolchain"), "-x", "c", str(shim),
-            str(ROOT / "toolchain/artifact_size_policy.cc"),
-            str(ROOT / "toolchain/contract_parse_internal.cc"),
+            *include_flags(ROOT, "toolchain"), "-x", "c", str(shim),
+            str(source_file(ROOT, "toolchain/shared/artifact_size_policy.cc")),
+            str(source_file(ROOT, "toolchain/shared/contract_parse_internal.cc")),
             "-o", str(library),
         ]
         if os.name != "nt":
