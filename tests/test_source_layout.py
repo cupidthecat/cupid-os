@@ -23,6 +23,13 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertIn("brief", layout.header_problem("a.h", b"/**\n * @file a.h\n */"))
         self.assertIsNone(layout.header_problem("a.h", b"/**\r\n * @file a.h\r\n * @brief Declare A.\r\n *\r\n * Used by B.\r\n */"))
 
+    def test_assembly_comment_matches_the_assembler(self):
+        name = "tests/support/windows_i386_stack.S"
+        header = b"# @file windows_i386_stack.S\n# @brief Switch stacks.\n"
+        self.assertIsNone(layout.header_problem(name, header))
+        self.assertIn("hash", layout.header_problem(name, header.replace(b"#", b";")))
+        self.assertIn("semicolon", layout.header_problem("other/windows_i386_stack.S", header))
+
     def test_distinct_header_styles_and_scope(self):
         c_header = b"/**\n * @file a.asm\n * @brief Enter C.\n *\n * Uses the boot stack.\n */"
         self.assertIn("semicolon", layout.header_problem("a.asm", c_header))

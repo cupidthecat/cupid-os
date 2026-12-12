@@ -1,5 +1,11 @@
-; asm_compat_reserve.asm - NASM-style reserve compatibility demo
-; Run: as demos/asm_compat_reserve.asm
+; @file asm_compat_reserve.asm
+; @brief Show how much space rb, rw and rd reserve.
+;
+; The 32-bit main routine subtracts adjacent label addresses and passes each
+; byte count on the stack to print_int. The reserve alias marks the final
+; boundary.
+;
+; Run with as /demos/asm_compat_reserve.asm
 
 section .data
     msg1    db "ASM reserve aliases (rb/rw/rd/reserve):", 10, 0

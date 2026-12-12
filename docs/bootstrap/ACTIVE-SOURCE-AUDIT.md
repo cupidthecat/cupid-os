@@ -29,7 +29,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | Cohort | Files | Checked-source lines |
 | --- | ---: | ---: |
 | `boot_assembly` | 1 | 303 |
-| `cupid_asm_demo` | 22 | 1470 |
+| `cupid_asm_demo` | 22 | 1559 |
 | `cupid_c_browser_fragment` | 24 | 19538 |
 | `cupid_c_program` | 108 | 22498 |
 | `cupid_c_runtime_header` | 4 | 731 |
@@ -55,9 +55,9 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_tls` | 13 | 5864 |
 | `kernel_usb` | 8 | 3170 |
 | `kernel_util` | 2 | 692 |
-| `project_source` | 2 | 455 |
+| `project_source` | 2 | 461 |
 | `toolchain_contract` | 25 | 138638 |
-| `toolchain_core` | 139 | 122996 |
+| `toolchain_core` | 139 | 123078 |
 | `toolchain_host_adapter` | 2 | 255 |
 | `toolchain_kernel_adapter` | 2 | 579 |
 | `user_program` | 3 | 140 |
@@ -186,7 +186,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap/guest/engine_image.cc` | `cupid_c` | `host_fixture` | 77 | external compiler image loader used by the Linux fixed-point test |
 | `bootstrap/guest/engine_image.h` | `c_header` | `host_fixture` | 28 | image-plan interface used by the Linux fixed-point test |
 | `bootstrap/guest/engine_linux_contract.cc` | `cupid_c` | `host_fixture` | 193 | Linux harness for the opt-in freestanding compiler fixed-point test |
-| `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 3 | not reachable from the supported Make target or include closure |
+| `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 230 | not reachable from the supported Make target or include closure |
 | `demos/paint.cc` | `cupid_c` | `superseded` | 629 | superseded_by: `bin/paint.cc` |
 | `kernel/core/scheduler.cc` | `cupid_c` | `superseded` | 154 | superseded_by: `kernel/core/process.cc` |
@@ -208,7 +208,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `tests/kernel_exec_contract.cc` | `cupid_c` | `host_fixture` | 691 | native kernel behavior fixture compiled by the host test harness |
 | `tests/kernel_process_contract.cc` | `cupid_c` | `host_fixture` | 1148 | native kernel behavior fixture compiled by the host test harness |
 | `tests/support/windows_i386_oracle.cc` | `cupid_c` | `not_reached` | 189 | not reachable from the supported Make target or include closure |
-| `tests/support/windows_i386_stack.S` | `assembly` | `not_reached` | 19 | not reachable from the supported Make target or include closure |
+| `tests/support/windows_i386_stack.S` | `assembly` | `not_reached` | 26 | not reachable from the supported Make target or include closure |
 | `tests/usb_ehci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 234 | native EHCI shutdown fixture compiled by the host test harness |
 | `tests/usb_interrupt_ownership_contract.cc` | `cupid_c` | `host_fixture` | 50 | native USB behavior fixture compiled by the host test harness |
 | `tests/usb_msc_lifetime_contract.cc` | `cupid_c` | `host_fixture` | 150 | native USB behavior fixture compiled by the host test harness |
@@ -276,7 +276,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/tests/hosted_update_modes_contract.cc` | `cupid_c` | `not_reached` | 61 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/hosted_wide_file_contract.cc` | `cupid_c` | `not_reached` | 144 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/hosted_windows_thread_contract.cc` | `cupid_c` | `not_reached` | 125 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_windows_thread_exit.asm` | `assembly` | `not_reached` | 38 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted_windows_thread_exit.asm` | `assembly` | `not_reached` | 45 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/iso_fixture_bundle_contract.cc` | `cupid_c` | `not_reached` | 245 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/native_utf8_argv_contract.cc` | `cupid_c` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/native_utf8_fault_contract.cc` | `cupid_c` | `not_reached` | 202 | not reachable from the supported Make target or include closure |

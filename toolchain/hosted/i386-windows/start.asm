@@ -1,3 +1,10 @@
+; @file start.asm
+; @brief Run a 32-bit Windows program with a no-argument main.
+;
+; Clear the direction flag, align ESP to 16 bytes and pass the return value
+; in EAX to ExitProcess. The stdout helper takes a buffer and length on the
+; stack and returns the number of bytes written or zero on failure.
+
 [BITS 32]
 
 extern main

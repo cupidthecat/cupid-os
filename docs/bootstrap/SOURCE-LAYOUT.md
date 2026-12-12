@@ -89,11 +89,14 @@ with its owner and split at a callable interface.
 Use one Doxygen block for both `.cc` and `.h`. Put the filename in
 `@file`, write one sentence for `@brief` and follow it with a blank
 comment line and a short paragraph. Keep license notices above it.
-Assembly uses semicolon comments for the filename, purpose, CPU mode
-and any register, stack or handoff requirements. See
+Assembly headers describe the filename, purpose, CPU mode and any
+register, stack or handoff requirements. Use semicolons for CupidASM
+and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
+with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../drivers/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The stricter format scan flags 661 of 737 project files. The earlier
+All 43 assembly files now have reviewed headers. The format scan flags
+623 of 737 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

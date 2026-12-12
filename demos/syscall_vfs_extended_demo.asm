@@ -1,5 +1,11 @@
-; syscall_vfs_extended_demo.asm - Extended syscall table VFS demo
-; Run: as demos/syscall_vfs_extended_demo.asm
+; @file syscall_vfs_extended_demo.asm
+; @brief Write and copy a file through the VFS syscall table.
+;
+; The 32-bit main routine holds the table in EBX. It removes old files under
+; /tmp and calls the write and copy functions through EAX. It reports the
+; result to the console and serial port.
+;
+; Run with as /demos/syscall_vfs_extended_demo.asm
 
 section .data
     path_src    db "/tmp/sys_src.txt", 0

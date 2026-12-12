@@ -1,7 +1,10 @@
-; math.asm - Arithmetic operations test
-; Tests add, sub, mul, div, shifts, and logic ops.
-; Prints each result using kernel print_int.
-; Run: as demos/math.asm
+; @file math.asm
+; @brief Print the results of arithmetic, shift and bitwise operations.
+;
+; The 32-bit main routine clears EDX before unsigned division. It passes
+; each result on the stack to print_int or print_hex.
+;
+; Run with as /demos/math.asm
 
 section .data
     msg_add db "10 + 20 = ", 0

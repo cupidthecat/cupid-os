@@ -1,3 +1,10 @@
+; @file observer_thread.asm
+; @brief Run an observer callback on a 32-bit Windows thread.
+;
+; The caller supplies a descriptor on the stack. The thread entry calls its
+; cdecl callback and exchanges the completion flag before returning with ret
+; 4. The caller owns the descriptor until completion.
+
 [BITS 32]
 
 extern __imp_CreateThread

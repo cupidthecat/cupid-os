@@ -1,3 +1,10 @@
+; @file cupidbuild_start.asm
+; @brief Expose Windows process and directory calls to CupidBuild.
+;
+; These 32-bit wrappers forward stack arguments to the ANSI path functions,
+; process and handle APIs and native NT file calls. The caller retains its
+; original argument slots.
+
 [BITS 32]
 
 extern __imp_CreateDirectoryA

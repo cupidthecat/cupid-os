@@ -1,3 +1,10 @@
+; @file generation_clock.asm
+; @brief Read the Windows tick count and pause between generation checks.
+;
+; The 32-bit tick wrapper returns GetTickCount64 in EDX:EAX. The pause
+; wrapper passes the caller-supplied millisecond count from the stack to
+; Sleep.
+
 [BITS 32]
 
 extern __imp_GetTickCount64

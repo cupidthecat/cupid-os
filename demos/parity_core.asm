@@ -1,5 +1,10 @@
-; parity_core.asm - Core CupidC-parity bindings test for CupidASM
-; Run: as demos/parity_core.asm
+; @file parity_core.asm
+; @brief Read system information through the CupidC bindings.
+;
+; The 32-bit main routine takes paths, counts and time values from EAX and
+; passes them to the print helpers. It calls memstats before returning.
+;
+; Run with as /demos/parity_core.asm
 
 section .data
     msg_hdr    db "[ASM parity core]", 10, 0

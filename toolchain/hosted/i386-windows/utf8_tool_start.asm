@@ -1,3 +1,11 @@
+; @file utf8_tool_start.asm
+; @brief Start a 32-bit Windows tool with the wide command line.
+;
+; Align ESP and pass GetCommandLineW output to
+; cupid_windows_runtime_start_wide. Pass the status in EAX to ExitProcess.
+; The wrappers expose file, handle, error and virtual memory calls to the
+; runtime.
+
 [BITS 32]
 
 extern cupid_windows_runtime_start_wide

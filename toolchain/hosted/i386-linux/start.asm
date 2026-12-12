@@ -1,3 +1,10 @@
+; @file start.asm
+; @brief Start an i386 Linux tool and issue system calls through int 0x80.
+;
+; Read argc and argv from the initial stack, align ESP and call main. Pass
+; its result to exit in EBX. The syscall wrappers load the number into EAX
+; and up to five arguments into EBX, ECX, EDX, ESI and EDI.
+
 [BITS 32]
 
 extern main

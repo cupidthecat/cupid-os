@@ -1,3 +1,10 @@
+; @file tool_start.asm
+; @brief Start a 32-bit Windows tool with the ANSI command line.
+;
+; Align ESP and pass GetCommandLineA output to cupid_windows_runtime_start.
+; ExitProcess receives the status from EAX. The other entry points forward
+; stack arguments for file, handle and memory operations.
+
 [BITS 32]
 
 extern cupid_windows_runtime_start

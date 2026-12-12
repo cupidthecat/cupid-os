@@ -86,7 +86,17 @@ def project_plan_files() -> dict[Path, bytes]:
         ):
             contents = contents.replace(source.encode("ascii"), replacement.encode("ascii"))
         files[PROJECT_DIRECTORY / f"check-{peer}.job"] = contents
-    files[PROJECT_DIRECTORY / "bad-code.asm"] = b"[BITS 32]\nsection .text\ndb 0x0f\n"
+    files[PROJECT_DIRECTORY / "bad-code.asm"] = job_contents(
+        "; @file bad-code.asm",
+        "; @brief Feed CupidDis an incomplete two-byte opcode.",
+        ";",
+        "; The 32-bit text section ends after the 0x0f prefix. This fixture is for",
+        "; disassembly only and has no entry point.",
+        "",
+        "[BITS 32]",
+        "section .text",
+        "db 0x0f",
+    )
     files[PROJECT_DIRECTORY / "check-bad-asm.job"] = job_contents(
         f"{PROJECT_SOURCE_ROOT}/{PROJECT_DIRECTORY.as_posix()}/bad-code.asm", f"{output}/asm-check.o",
     )

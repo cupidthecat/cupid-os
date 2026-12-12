@@ -1,3 +1,10 @@
+; @file utf8_cupidbuild_start.asm
+; @brief Expose wide Windows paths and process calls to CupidBuild.
+;
+; The 32-bit wrappers pass wide paths and command lines to the W APIs. They
+; also forward stack arguments for handle management, child processes and
+; native NT file operations.
+
 [BITS 32]
 
 extern __imp_CreateDirectoryW

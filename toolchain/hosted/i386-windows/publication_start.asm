@@ -1,3 +1,9 @@
+; @file publication_start.asm
+; @brief Publish files with the ANSI Windows path APIs.
+;
+; The 32-bit wrappers pass stack arguments to DeleteFileA, FlushFileBuffers,
+; GetFullPathNameA and MoveFileExA. Each returns the API result in EAX.
+
 [BITS 32]
 
 extern __imp_DeleteFileA

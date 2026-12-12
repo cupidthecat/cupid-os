@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-12 - Finish the assembly header review
+
+Reviewed the remaining 38 assembly files, including the 22 examples,
+the host entry points and the test fixtures. All 43 now describe their
+purpose and calling conventions where applicable. Updated the guest
+fixture text and the x86 instruction line references to match.
+
+The assembly diff contains only comments and blank lines. Cupid OS
+embeds demo source text, so the next image will include the new headers.
+The header inventory and whitespace review cover this change. The
+assembler and guest runs remain pending.
+
 ## 2026-12-12 - Group guest workers by tool
 
 Moved 15 sources and four headers from `bootstrap/guest` into the

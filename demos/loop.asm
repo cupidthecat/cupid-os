@@ -1,6 +1,11 @@
-; loop.asm - Loop and conditional branch test
-; Computes sum of 1..100 = 5050 and prints it.
-; Run: as demos/loop.asm
+; @file loop.asm
+; @brief Sum the integers from 1 to 100 with a conditional branch.
+;
+; The 32-bit main routine counts in ECX, then saves the sum of 5050 from EAX
+; on the stack. After printing the label it uses that sum as the argument to
+; print_int.
+;
+; Run with as /demos/loop.asm
 
 section .data
     msg db "Sum of 1..100 = ", 0

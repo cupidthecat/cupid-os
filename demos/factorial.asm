@@ -1,6 +1,11 @@
-; factorial.asm - Recursive factorial
-; Computes and prints factorial(1) through factorial(10).
-; Run: as demos/factorial.asm
+; @file factorial.asm
+; @brief Print the factorials of 1 through 10.
+;
+; The 32-bit main routine pushes each input. Each recursive call reads its
+; argument at EBP+8, returns the product in EAX and leaves the caller to pop
+; the argument.
+;
+; Run with as /demos/factorial.asm
 
 section .data
     msg_hdr db "Factorials:", 10, 0

@@ -1,10 +1,11 @@
-; parity_priv.asm - exercise newly-added privileged + atomic ops so
-; the encoder paths get exercised. Run with `as demos/parity_priv.asm`.
-; This program returns immediately after each new mnemonic; the value
-; of executing them in JIT mode is *not* meaningful (they touch real
-; CPU control state) - the point is that the assembler accepts them
-; and emits the right opcode bytes. Use cupiddis on the JIT region to
-; verify encodings byte-by-byte.
+; @file parity_priv.asm
+; @brief Assemble privileged and atomic instructions for inspection.
+;
+; The 32-bit main routine jumps over the entire instruction block, prints
+; the pass message and returns zero in EAX. Inspect the skipped bytes with
+; CupidDis. Executing the skipped instructions could change CPU state.
+;
+; Run with as /demos/parity_priv.asm
 
 section .data
 gdt_ptr: dw 0

@@ -1,6 +1,11 @@
-; stack.asm - Stack frame and function call test
-; Tests push/pop, call/ret, stack frames, and prints results.
-; Run: as demos/stack.asm
+; @file stack.asm
+; @brief Pass arguments in stack frames for addition and multiplication.
+;
+; The 32-bit main routine pushes two integers right to left and cleans up
+; after each call. Both helpers read EBP+8 and EBP+12 and return 42 in EAX
+; for the supplied inputs.
+;
+; Run with as /demos/stack.asm
 
 section .data
     msg_add db "add_numbers(15, 27) = ", 0

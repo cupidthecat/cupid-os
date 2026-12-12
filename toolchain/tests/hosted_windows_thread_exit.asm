@@ -1,3 +1,10 @@
+; @file hosted_windows_thread_exit.asm
+; @brief Wait for Windows test threads and retrieve their exit codes.
+;
+; The 32-bit wrappers copy arguments from the caller stack. The exit helper
+; passes a status to ExitProcess when suspended workers prevent normal
+; cleanup.
+
 [BITS 32]
 extern __imp_GetExitCodeThread
 extern __imp_WaitForSingleObject

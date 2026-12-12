@@ -95,8 +95,13 @@ def header_problem(path: str, data: bytes) -> str | None:
         return "filename differs"
     filename = re.escape(tags[0])
     if PurePosixPath(path).suffix.lower() in {".asm", ".s"}:
-        if not re.search(rb"(?m)^; @file " + filename + rb"\r?\n; @brief \S", data):
-            return "expected semicolon assembly header"
+        # Clang reads the i386 stack helper as AT&T assembly. The SMP
+        # trampoline also ends in .S but uses CupidASM's NASM syntax.
+        att = path == "tests/support/windows_i386_stack.S"
+        marker = b"#" if att else b";"
+        pattern = rb"(?m)^" + marker + rb" @file " + filename + rb"\r?\n" + marker + rb" @brief \S"
+        if not re.search(pattern, data):
+            return "expected hash assembly header" if att else "expected semicolon assembly header"
     else:
         block = re.search(rb"(?m)^/\*\*\r?\n \* @file " + filename + rb"\r?\n(.*?)\*/", data, re.S)
         if not block:

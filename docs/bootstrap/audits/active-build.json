@@ -52587,17 +52587,17 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 23,
+          "line": 27,
           "path": "demos/bubblesort.asm",
           "text": "mov  ecx, [len]"
         },
         {
-          "line": 31,
+          "line": 35,
           "path": "demos/bubblesort.asm",
           "text": "mov  eax, [esi]"
         },
         {
-          "line": 63,
+          "line": 67,
           "path": "demos/bubblesort.asm",
           "text": "mov  ecx, [len]        ; n = 8"
         }
@@ -52685,7 +52685,7 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 56,
+          "line": 57,
           "path": "demos/parity_priv.asm",
           "text": "lock inc     dword [counter]"
         },
@@ -52795,7 +52795,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 21,
+          "line": 14,
           "path": "demos/fpu_kernel.asm",
           "text": "align 16"
         }
@@ -52852,17 +52852,17 @@
       "category": "directive",
       "examples": [
         {
-          "line": 5,
+          "line": 11,
           "path": "demos/asm_compat_reserve.asm",
           "text": "msg1    db \"ASM reserve aliases (rb/rw/rd/reserve):\", 10, 0"
         },
         {
-          "line": 6,
+          "line": 12,
           "path": "demos/asm_compat_reserve.asm",
           "text": "msg2    db \"buf->wbuf bytes = \", 0"
         },
         {
-          "line": 7,
+          "line": 13,
           "path": "demos/asm_compat_reserve.asm",
           "text": "msg3    db \"wbuf->dbuf bytes = \", 0"
         }
@@ -52900,17 +52900,17 @@
       "category": "directive",
       "examples": [
         {
-          "line": 6,
+          "line": 10,
           "path": "demos/bubblesort.asm",
           "text": "arr     dd 64, 25, 12, 22, 11, 90, 33, 7"
         },
         {
-          "line": 7,
+          "line": 11,
           "path": "demos/bubblesort.asm",
           "text": "len     dd 8"
         },
         {
-          "line": 7,
+          "line": 11,
           "path": "demos/data.asm",
           "text": "numbers  dd 10, 20, 30, 40, 50"
         }
@@ -52958,12 +52958,12 @@
       "category": "directive",
       "examples": [
         {
-          "line": 10,
+          "line": 11,
           "path": "demos/parity_priv.asm",
           "text": "gdt_ptr: dw 0"
         },
         {
-          "line": 12,
+          "line": 13,
           "path": "demos/parity_priv.asm",
           "text": "idt_ptr: dw 0"
         },
@@ -53097,7 +53097,7 @@
           "text": "ORG 0x8000"
         },
         {
-          "line": 2,
+          "line": 8,
           "path": "test_iso/big_pattern.asm",
           "text": "ORG 0"
         }
@@ -53114,7 +53114,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 12,
+          "line": 18,
           "path": "demos/asm_compat_reserve.asm",
           "text": "buf:    rb 32"
         }
@@ -53129,7 +53129,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 14,
+          "line": 20,
           "path": "demos/asm_compat_reserve.asm",
           "text": "dbuf:   rd 3          ; 12 bytes"
         }
@@ -53144,7 +53144,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 13,
+          "line": 19,
           "path": "demos/fs_syscalls.asm",
           "text": "buf       resb 64"
         }
@@ -53159,7 +53159,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 10,
+          "line": 16,
           "path": "demos/reserve_directives.asm",
           "text": "dbuf     resd 3      ; 12 bytes"
         }
@@ -53174,7 +53174,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 15,
+          "line": 21,
           "path": "demos/asm_compat_reserve.asm",
           "text": "tail    reserve 5     ; reserve alias = resb 5"
         }
@@ -53189,7 +53189,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 9,
+          "line": 15,
           "path": "demos/reserve_directives.asm",
           "text": "wbuf     resw 4      ; 8 bytes"
         }
@@ -53204,7 +53204,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 13,
+          "line": 19,
           "path": "demos/asm_compat_reserve.asm",
           "text": "wbuf:   rw 4          ; 8 bytes"
         }
@@ -53219,17 +53219,17 @@
       "category": "directive",
       "examples": [
         {
-          "line": 4,
+          "line": 10,
           "path": "demos/asm_compat_reserve.asm",
           "text": "section .data"
         },
         {
-          "line": 17,
+          "line": 23,
           "path": "demos/asm_compat_reserve.asm",
           "text": "section .text"
         },
         {
-          "line": 5,
+          "line": 9,
           "path": "demos/bubblesort.asm",
           "text": "section .data"
         }
@@ -53278,7 +53278,7 @@
       "category": "directive",
       "examples": [
         {
-          "line": 22,
+          "line": 15,
           "path": "demos/fpu_kernel.asm",
           "text": "fp_buf:         times 512 db 0"
         },
@@ -53316,7 +53316,7 @@
           "text": "jmp $"
         },
         {
-          "line": 5,
+          "line": 11,
           "path": "test_iso/big_pattern.asm",
           "text": "times 4096 db $"
         }
@@ -53373,17 +53373,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 22,
+          "line": 28,
           "path": "demos/asm_compat_reserve.asm",
           "text": "add  esp, 4"
         },
         {
-          "line": 26,
+          "line": 32,
           "path": "demos/asm_compat_reserve.asm",
           "text": "add  esp, 4"
         },
         {
-          "line": 31,
+          "line": 37,
           "path": "demos/asm_compat_reserve.asm",
           "text": "add  esp, 4"
         }
@@ -53424,17 +53424,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 96,
+          "line": 89,
           "path": "demos/fpu_kernel.asm",
           "text": "addps   xmm0, xmm1"
         },
         {
-          "line": 40,
+          "line": 42,
           "path": "demos/simd_blur.asm",
           "text": "addps  xmm0, xmm1"
         },
         {
-          "line": 41,
+          "line": 43,
           "path": "demos/simd_blur.asm",
           "text": "addps  xmm0, xmm2               ; packed sum of the three taps"
         }
@@ -53450,7 +53450,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 76,
+          "line": 69,
           "path": "demos/fpu_kernel.asm",
           "text": "addss   xmm0, xmm1"
         }
@@ -53465,7 +53465,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 79,
+          "line": 82,
           "path": "demos/math.asm",
           "text": "and  eax, 0x0F           ; eax = 0x0F"
         },
@@ -53497,7 +53497,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 51,
+          "line": 52,
           "path": "demos/parity_priv.asm",
           "text": "bswap   eax"
         }
@@ -53512,17 +53512,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 21,
+          "line": 27,
           "path": "demos/asm_compat_reserve.asm",
           "text": "call print"
         },
         {
-          "line": 25,
+          "line": 31,
           "path": "demos/asm_compat_reserve.asm",
           "text": "call print"
         },
         {
-          "line": 30,
+          "line": 36,
           "path": "demos/asm_compat_reserve.asm",
           "text": "call print_int"
         }
@@ -53572,7 +53572,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 18,
+          "line": 22,
           "path": "demos/jcc_aliases.asm",
           "text": "clc"
         }
@@ -53597,7 +53597,7 @@
           "text": "cld"
         },
         {
-          "line": 14,
+          "line": 21,
           "path": "toolchain/hosted/i386-windows/start.asm",
           "text": "cld"
         }
@@ -53644,7 +53644,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 43,
+          "line": 44,
           "path": "demos/parity_priv.asm",
           "text": "clts"
         }
@@ -53659,17 +53659,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 26,
+          "line": 30,
           "path": "demos/bubblesort.asm",
           "text": "cmp  ecx, 0"
         },
         {
-          "line": 67,
+          "line": 71,
           "path": "demos/bubblesort.asm",
           "text": "cmp  ecx, 0"
         },
         {
-          "line": 75,
+          "line": 79,
           "path": "demos/bubblesort.asm",
           "text": "cmp  esi, edx"
         }
@@ -53698,12 +53698,12 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 53,
+          "line": 54,
           "path": "demos/parity_priv.asm",
           "text": "cmpxchg ecx, eax"
         },
         {
-          "line": 55,
+          "line": 56,
           "path": "demos/parity_priv.asm",
           "text": "lock cmpxchg [counter], eax"
         }
@@ -53718,7 +53718,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 37,
+          "line": 38,
           "path": "demos/parity_priv.asm",
           "text": "cpuid"
         }
@@ -53733,17 +53733,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 42,
+          "line": 46,
           "path": "demos/bubblesort.asm",
           "text": "dec  ecx"
         },
         {
-          "line": 66,
+          "line": 70,
           "path": "demos/bubblesort.asm",
           "text": "dec  ecx               ; n-1 passes"
         },
         {
-          "line": 45,
+          "line": 49,
           "path": "demos/data.asm",
           "text": "dec  ecx"
         }
@@ -53765,7 +53765,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 66,
+          "line": 69,
           "path": "demos/math.asm",
           "text": "div  ecx                 ; eax = 10"
         }
@@ -53780,12 +53780,12 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 63,
+          "line": 56,
           "path": "demos/fpu_kernel.asm",
           "text": "finit"
         },
         {
-          "line": 110,
+          "line": 103,
           "path": "demos/fpu_kernel.asm",
           "text": "finit"
         }
@@ -53800,7 +53800,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 107,
+          "line": 100,
           "path": "demos/fpu_kernel.asm",
           "text": "fld     [fx_zero]"
         }
@@ -53815,7 +53815,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 61,
+          "line": 54,
           "path": "demos/fpu_kernel.asm",
           "text": "fninit"
         }
@@ -53830,7 +53830,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 108,
+          "line": 101,
           "path": "demos/fpu_kernel.asm",
           "text": "fsin"
         }
@@ -53845,7 +53845,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 109,
+          "line": 102,
           "path": "demos/fpu_kernel.asm",
           "text": "fstp    [result_x87_sin]"
         }
@@ -53860,7 +53860,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 62,
+          "line": 55,
           "path": "demos/fpu_kernel.asm",
           "text": "fwait"
         }
@@ -53875,7 +53875,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 65,
+          "line": 58,
           "path": "demos/fpu_kernel.asm",
           "text": "fxrstor [fp_buf]"
         },
@@ -53896,7 +53896,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 64,
+          "line": 57,
           "path": "demos/fpu_kernel.asm",
           "text": "fxsave  [fp_buf]"
         },
@@ -53927,7 +53927,7 @@
           "text": "hlt"
         },
         {
-          "line": 19,
+          "line": 26,
           "path": "toolchain/hosted/i386-windows/start.asm",
           "text": "hlt"
         }
@@ -53996,17 +53996,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 94,
+          "line": 98,
           "path": "demos/bubblesort.asm",
           "text": "inc  esi"
         },
         {
-          "line": 72,
+          "line": 77,
           "path": "demos/factorial.asm",
           "text": "inc  esi"
         },
         {
-          "line": 17,
+          "line": 22,
           "path": "demos/loop.asm",
           "text": "inc ecx"
         }
@@ -54053,7 +54053,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 42,
+          "line": 43,
           "path": "demos/parity_priv.asm",
           "text": "invd"
         }
@@ -54068,7 +54068,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 29,
+          "line": 30,
           "path": "demos/parity_priv.asm",
           "text": "invlpg [counter]"
         }
@@ -54108,7 +54108,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 47,
+          "line": 48,
           "path": "demos/parity_priv.asm",
           "text": "iretd"
         }
@@ -54153,7 +54153,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 25,
+          "line": 29,
           "path": "demos/jcc_aliases.asm",
           "text": "jc  .carry_set"
         },
@@ -54179,17 +54179,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 27,
+          "line": 31,
           "path": "demos/bubblesort.asm",
           "text": "je   .pa_done"
         },
         {
-          "line": 42,
+          "line": 46,
           "path": "demos/data.asm",
           "text": "je   .print_sum"
         },
         {
-          "line": 49,
+          "line": 54,
           "path": "demos/factorial.asm",
           "text": "je   .done"
         }
@@ -54212,7 +54212,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 76,
+          "line": 80,
           "path": "demos/bubblesort.asm",
           "text": "jge  .next_pass"
         }
@@ -54227,17 +54227,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 49,
+          "line": 55,
           "path": "demos/fs_syscalls.asm",
           "text": "jl   .io_error"
         },
         {
-          "line": 72,
+          "line": 78,
           "path": "demos/fs_syscalls.asm",
           "text": "jl   .io_error"
         },
         {
-          "line": 19,
+          "line": 24,
           "path": "demos/loop.asm",
           "text": "jl  .sum_loop         ; while counter < 101"
         }
@@ -54255,17 +54255,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 68,
+          "line": 72,
           "path": "demos/bubblesort.asm",
           "text": "jle  .sorted"
         },
         {
-          "line": 87,
+          "line": 91,
           "path": "demos/bubblesort.asm",
           "text": "jle  .no_swap"
         },
         {
-          "line": 20,
+          "line": 25,
           "path": "demos/factorial.asm",
           "text": "jle  .base_case"
         }
@@ -54282,17 +54282,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 43,
+          "line": 47,
           "path": "demos/bubblesort.asm",
           "text": "jmp  .pa_loop"
         },
         {
-          "line": 95,
+          "line": 99,
           "path": "demos/bubblesort.asm",
           "text": "jmp  .inner"
         },
         {
-          "line": 99,
+          "line": 103,
           "path": "demos/bubblesort.asm",
           "text": "jmp  .outer"
         }
@@ -54317,7 +54317,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 19,
+          "line": 23,
           "path": "demos/jcc_aliases.asm",
           "text": "jnc .carry_clear"
         }
@@ -54332,17 +54332,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 80,
+          "line": 73,
           "path": "demos/fpu_kernel.asm",
           "text": "jne     fail_scalar_add"
         },
         {
-          "line": 87,
+          "line": 80,
           "path": "demos/fpu_kernel.asm",
           "text": "jne     fail_scalar_sqrt"
         },
         {
-          "line": 100,
+          "line": 93,
           "path": "demos/fpu_kernel.asm",
           "text": "jne     fail_packed_add"
         }
@@ -54360,7 +54360,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 46,
+          "line": 50,
           "path": "demos/jcc_aliases.asm",
           "text": "jng .not_greater"
         }
@@ -54375,7 +54375,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 39,
+          "line": 43,
           "path": "demos/jcc_aliases.asm",
           "text": "jnl .not_less"
         }
@@ -54390,7 +54390,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 47,
+          "line": 49,
           "path": "demos/simd_blur.asm",
           "text": "jnz    .loop"
         },
@@ -54417,7 +54417,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 32,
+          "line": 36,
           "path": "demos/jcc_aliases.asm",
           "text": "jpe .parity_even"
         }
@@ -54432,7 +54432,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 53,
+          "line": 57,
           "path": "demos/jcc_aliases.asm",
           "text": "jpo .parity_odd"
         }
@@ -54475,7 +54475,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 67,
+          "line": 60,
           "path": "demos/fpu_kernel.asm",
           "text": "ldmxcsr [mxcsr_tmp]"
         }
@@ -54490,12 +54490,12 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 18,
+          "line": 25,
           "path": "toolchain/hosted/i386-linux/start.asm",
           "text": "lea edx, [esi + 4]"
         },
         {
-          "line": 28,
+          "line": 35,
           "path": "toolchain/hosted/i386-windows/start.asm",
           "text": "lea ecx, [ebp - 4]"
         }
@@ -54511,7 +54511,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 25,
+          "line": 26,
           "path": "demos/parity_priv.asm",
           "text": "lgdt   [gdt_ptr]"
         },
@@ -54538,7 +54538,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 26,
+          "line": 27,
           "path": "demos/parity_priv.asm",
           "text": "lidt   [idt_ptr]"
         },
@@ -54559,7 +54559,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 34,
+          "line": 35,
           "path": "demos/parity_priv.asm",
           "text": "lmsw   ax"
         }
@@ -54574,7 +54574,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 30,
+          "line": 31,
           "path": "demos/parity_priv.asm",
           "text": "ltr    ax"
         }
@@ -54589,17 +54589,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 27,
+          "line": 33,
           "path": "demos/asm_compat_reserve.asm",
           "text": "mov  eax, wbuf"
         },
         {
-          "line": 39,
+          "line": 45,
           "path": "demos/asm_compat_reserve.asm",
           "text": "mov  eax, dbuf"
         },
         {
-          "line": 51,
+          "line": 57,
           "path": "demos/asm_compat_reserve.asm",
           "text": "mov  eax, tail"
         }
@@ -54645,17 +54645,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 74,
+          "line": 67,
           "path": "demos/fpu_kernel.asm",
           "text": "movss   xmm0, [c_one_five]"
         },
         {
-          "line": 75,
+          "line": 68,
           "path": "demos/fpu_kernel.asm",
           "text": "movss   xmm1, [c_two_five]"
         },
         {
-          "line": 77,
+          "line": 70,
           "path": "demos/fpu_kernel.asm",
           "text": "movss   [result_scalar_add], xmm0"
         }
@@ -54670,17 +54670,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 94,
+          "line": 87,
           "path": "demos/fpu_kernel.asm",
           "text": "movups  xmm0, [vec_a]"
         },
         {
-          "line": 95,
+          "line": 88,
           "path": "demos/fpu_kernel.asm",
           "text": "movups  xmm1, [vec_b]"
         },
         {
-          "line": 97,
+          "line": 90,
           "path": "demos/fpu_kernel.asm",
           "text": "movups  [result_packed_add], xmm0"
         }
@@ -54723,7 +54723,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 30,
+          "line": 35,
           "path": "demos/factorial.asm",
           "text": "mul  ebx               ; eax = eax * ebx"
         }
@@ -54738,7 +54738,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 42,
+          "line": 44,
           "path": "demos/simd_blur.asm",
           "text": "mulps  xmm0, xmm3               ; * (1/3) per lane"
         }
@@ -54753,7 +54753,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 92,
+          "line": 95,
           "path": "demos/math.asm",
           "text": "or   eax, 0xF0           ; eax = 0xFF"
         },
@@ -54806,17 +54806,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 38,
+          "line": 42,
           "path": "demos/bubblesort.asm",
           "text": "pop  esi"
         },
         {
-          "line": 39,
+          "line": 43,
           "path": "demos/bubblesort.asm",
           "text": "pop  ecx"
         },
         {
-          "line": 50,
+          "line": 54,
           "path": "demos/bubblesort.asm",
           "text": "pop  ecx"
         }
@@ -54889,17 +54889,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 20,
+          "line": 26,
           "path": "demos/asm_compat_reserve.asm",
           "text": "push msg1"
         },
         {
-          "line": 24,
+          "line": 30,
           "path": "demos/asm_compat_reserve.asm",
           "text": "push msg2"
         },
         {
-          "line": 29,
+          "line": 35,
           "path": "demos/asm_compat_reserve.asm",
           "text": "push eax"
         }
@@ -54975,7 +54975,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 39,
+          "line": 40,
           "path": "demos/parity_priv.asm",
           "text": "rdmsr"
         }
@@ -54990,7 +54990,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 38,
+          "line": 39,
           "path": "demos/parity_priv.asm",
           "text": "rdtsc"
         }
@@ -55005,17 +55005,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 60,
+          "line": 66,
           "path": "demos/asm_compat_reserve.asm",
           "text": "ret"
         },
         {
-          "line": 53,
+          "line": 57,
           "path": "demos/bubblesort.asm",
           "text": "ret"
         },
         {
-          "line": 108,
+          "line": 112,
           "path": "demos/bubblesort.asm",
           "text": "ret"
         }
@@ -55065,7 +55065,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 48,
+          "line": 49,
           "path": "demos/parity_priv.asm",
           "text": "retf"
         }
@@ -55095,7 +55095,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 27,
+          "line": 28,
           "path": "demos/parity_priv.asm",
           "text": "sgdt   [gdt_ptr]"
         }
@@ -55110,12 +55110,12 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 80,
+          "line": 84,
           "path": "demos/bubblesort.asm",
           "text": "shl  eax, 2            ; eax = i * 4"
         },
         {
-          "line": 51,
+          "line": 54,
           "path": "demos/math.asm",
           "text": "shl  eax, 2              ; eax = 100"
         },
@@ -55179,7 +55179,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 28,
+          "line": 29,
           "path": "demos/parity_priv.asm",
           "text": "sidt   [idt_ptr]"
         }
@@ -55194,7 +55194,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 32,
+          "line": 33,
           "path": "demos/parity_priv.asm",
           "text": "sldt   ax"
         }
@@ -55209,7 +55209,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 33,
+          "line": 34,
           "path": "demos/parity_priv.asm",
           "text": "smsw   ax"
         }
@@ -55224,7 +55224,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 83,
+          "line": 76,
           "path": "demos/fpu_kernel.asm",
           "text": "sqrtss  xmm0, xmm0"
         }
@@ -55239,7 +55239,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 24,
+          "line": 28,
           "path": "demos/jcc_aliases.asm",
           "text": "stc"
         }
@@ -55275,7 +55275,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 66,
+          "line": 59,
           "path": "demos/fpu_kernel.asm",
           "text": "stmxcsr [mxcsr_tmp]"
         }
@@ -55290,7 +55290,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 31,
+          "line": 32,
           "path": "demos/parity_priv.asm",
           "text": "str    ax"
         }
@@ -55305,17 +55305,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 28,
+          "line": 34,
           "path": "demos/asm_compat_reserve.asm",
           "text": "sub  eax, buf"
         },
         {
-          "line": 40,
+          "line": 46,
           "path": "demos/asm_compat_reserve.asm",
           "text": "sub  eax, wbuf"
         },
         {
-          "line": 52,
+          "line": 58,
           "path": "demos/asm_compat_reserve.asm",
           "text": "sub  eax, dbuf"
         }
@@ -55337,7 +55337,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 46,
+          "line": 47,
           "path": "demos/parity_priv.asm",
           "text": "syscall"
         }
@@ -55352,7 +55352,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 44,
+          "line": 45,
           "path": "demos/parity_priv.asm",
           "text": "sysenter"
         }
@@ -55367,7 +55367,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 45,
+          "line": 46,
           "path": "demos/parity_priv.asm",
           "text": "sysexit"
         }
@@ -55411,7 +55411,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 41,
+          "line": 42,
           "path": "demos/parity_priv.asm",
           "text": "wbinvd"
         }
@@ -55426,7 +55426,7 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 40,
+          "line": 41,
           "path": "demos/parity_priv.asm",
           "text": "wrmsr"
         }
@@ -55441,12 +55441,12 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 52,
+          "line": 53,
           "path": "demos/parity_priv.asm",
           "text": "xadd    ebx, eax"
         },
         {
-          "line": 54,
+          "line": 55,
           "path": "demos/parity_priv.asm",
           "text": "lock xadd    [counter], eax"
         }
@@ -55461,12 +55461,12 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 52,
+          "line": 59,
           "path": "toolchain/hosted/i386-windows/observer_thread.asm",
           "text": "xchg dword [edx], ecx"
         },
         {
-          "line": 64,
+          "line": 71,
           "path": "toolchain/hosted/i386-windows/observer_thread.asm",
           "text": "xchg dword [ecx], eax"
         }
@@ -55481,17 +55481,17 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 30,
+          "line": 34,
           "path": "demos/jcc_aliases.asm",
           "text": "xor eax, eax"
         },
         {
-          "line": 64,
+          "line": 67,
           "path": "demos/math.asm",
           "text": "xor  edx, edx"
         },
         {
-          "line": 62,
+          "line": 63,
           "path": "demos/parity_priv.asm",
           "text": "xor eax, eax"
         }
@@ -55512,17 +55512,17 @@
       "category": "label",
       "examples": [
         {
-          "line": 12,
+          "line": 18,
           "path": "demos/asm_compat_reserve.asm",
           "text": "buf:    rb 32"
         },
         {
-          "line": 13,
+          "line": 19,
           "path": "demos/asm_compat_reserve.asm",
           "text": "wbuf:   rw 4          ; 8 bytes"
         },
         {
-          "line": 14,
+          "line": 20,
           "path": "demos/asm_compat_reserve.asm",
           "text": "dbuf:   rd 3          ; 12 bytes"
         }
@@ -55574,17 +55574,17 @@
       "category": "label",
       "examples": [
         {
-          "line": 25,
+          "line": 29,
           "path": "demos/bubblesort.asm",
           "text": ".pa_loop:"
         },
         {
-          "line": 45,
+          "line": 49,
           "path": "demos/bubblesort.asm",
           "text": ".pa_done:"
         },
         {
-          "line": 65,
+          "line": 69,
           "path": "demos/bubblesort.asm",
           "text": ".outer:"
         }
@@ -55689,17 +55689,17 @@
       "category": "prefix",
       "examples": [
         {
-          "line": 54,
+          "line": 55,
           "path": "demos/parity_priv.asm",
           "text": "lock xadd    [counter], eax"
         },
         {
-          "line": 55,
+          "line": 56,
           "path": "demos/parity_priv.asm",
           "text": "lock cmpxchg [counter], eax"
         },
         {
-          "line": 56,
+          "line": 57,
           "path": "demos/parity_priv.asm",
           "text": "lock inc     dword [counter]"
         }
@@ -55739,7 +55739,7 @@
       "category": "preprocessor",
       "examples": [
         {
-          "line": 4,
+          "line": 9,
           "path": "demos/include_feature.asm",
           "text": "%include \"demos/include_helper.asm\""
         }
@@ -55805,17 +55805,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 30,
+          "line": 31,
           "path": "demos/parity_priv.asm",
           "text": "ltr    ax"
         },
         {
-          "line": 31,
+          "line": 32,
           "path": "demos/parity_priv.asm",
           "text": "str    ax"
         },
         {
-          "line": 32,
+          "line": 33,
           "path": "demos/parity_priv.asm",
           "text": "sldt   ax"
         }
@@ -55987,17 +55987,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 27,
+          "line": 33,
           "path": "demos/asm_compat_reserve.asm",
           "text": "mov  eax, wbuf"
         },
         {
-          "line": 28,
+          "line": 34,
           "path": "demos/asm_compat_reserve.asm",
           "text": "sub  eax, buf"
         },
         {
-          "line": 29,
+          "line": 35,
           "path": "demos/asm_compat_reserve.asm",
           "text": "push eax"
         }
@@ -56040,17 +56040,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 17,
+          "line": 21,
           "path": "demos/bubblesort.asm",
           "text": "push ebp"
         },
         {
-          "line": 18,
+          "line": 22,
           "path": "demos/bubblesort.asm",
           "text": "mov  ebp, esp"
         },
         {
-          "line": 52,
+          "line": 56,
           "path": "demos/bubblesort.asm",
           "text": "pop  ebp"
         }
@@ -56080,17 +56080,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 83,
+          "line": 87,
           "path": "demos/bubblesort.asm",
           "text": "mov  ebx, [eax]        ; ebx = arr[i]"
         },
         {
-          "line": 86,
+          "line": 90,
           "path": "demos/bubblesort.asm",
           "text": "cmp  ebx, edi"
         },
         {
-          "line": 91,
+          "line": 95,
           "path": "demos/bubblesort.asm",
           "text": "mov  [eax+4], ebx"
         }
@@ -56116,17 +56116,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 20,
+          "line": 24,
           "path": "demos/bubblesort.asm",
           "text": "push ecx"
         },
         {
-          "line": 23,
+          "line": 27,
           "path": "demos/bubblesort.asm",
           "text": "mov  ecx, [len]"
         },
         {
-          "line": 26,
+          "line": 30,
           "path": "demos/bubblesort.asm",
           "text": "cmp  ecx, 0"
         }
@@ -56155,17 +56155,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 84,
+          "line": 88,
           "path": "demos/bubblesort.asm",
           "text": "mov  edi, [eax+4]      ; edi = arr[i+1]"
         },
         {
-          "line": 86,
+          "line": 90,
           "path": "demos/bubblesort.asm",
           "text": "cmp  ebx, edi"
         },
         {
-          "line": 90,
+          "line": 94,
           "path": "demos/bubblesort.asm",
           "text": "mov  [eax], edi"
         }
@@ -56185,17 +56185,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 71,
+          "line": 75,
           "path": "demos/bubblesort.asm",
           "text": "mov  edx, ecx          ; inner limit"
         },
         {
-          "line": 72,
+          "line": 76,
           "path": "demos/bubblesort.asm",
           "text": "push edx               ; save outer limit"
         },
         {
-          "line": 75,
+          "line": 79,
           "path": "demos/bubblesort.asm",
           "text": "cmp  esi, edx"
         }
@@ -56243,17 +56243,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 19,
+          "line": 23,
           "path": "demos/bubblesort.asm",
           "text": "push esi"
         },
         {
-          "line": 22,
+          "line": 26,
           "path": "demos/bubblesort.asm",
           "text": "mov  esi, arr"
         },
         {
-          "line": 30,
+          "line": 34,
           "path": "demos/bubblesort.asm",
           "text": "push esi"
         }
@@ -56275,17 +56275,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 22,
+          "line": 28,
           "path": "demos/asm_compat_reserve.asm",
           "text": "add  esp, 4"
         },
         {
-          "line": 26,
+          "line": 32,
           "path": "demos/asm_compat_reserve.asm",
           "text": "add  esp, 4"
         },
         {
-          "line": 31,
+          "line": 37,
           "path": "demos/asm_compat_reserve.asm",
           "text": "add  esp, 4"
         }
@@ -56452,17 +56452,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 74,
+          "line": 67,
           "path": "demos/fpu_kernel.asm",
           "text": "movss   xmm0, [c_one_five]"
         },
         {
-          "line": 76,
+          "line": 69,
           "path": "demos/fpu_kernel.asm",
           "text": "addss   xmm0, xmm1"
         },
         {
-          "line": 77,
+          "line": 70,
           "path": "demos/fpu_kernel.asm",
           "text": "movss   [result_scalar_add], xmm0"
         }
@@ -56478,17 +56478,17 @@
       "category": "register",
       "examples": [
         {
-          "line": 75,
+          "line": 68,
           "path": "demos/fpu_kernel.asm",
           "text": "movss   xmm1, [c_two_five]"
         },
         {
-          "line": 76,
+          "line": 69,
           "path": "demos/fpu_kernel.asm",
           "text": "addss   xmm0, xmm1"
         },
         {
-          "line": 95,
+          "line": 88,
           "path": "demos/fpu_kernel.asm",
           "text": "movups  xmm1, [vec_b]"
         }
@@ -56504,12 +56504,12 @@
       "category": "register",
       "examples": [
         {
-          "line": 39,
+          "line": 41,
           "path": "demos/simd_blur.asm",
           "text": "movups xmm2, [esi + 4]          ; in[i+1 .. i+4]"
         },
         {
-          "line": 41,
+          "line": 43,
           "path": "demos/simd_blur.asm",
           "text": "addps  xmm0, xmm2               ; packed sum of the three taps"
         }
@@ -56524,12 +56524,12 @@
       "category": "register",
       "examples": [
         {
-          "line": 34,
+          "line": 36,
           "path": "demos/simd_blur.asm",
           "text": "movups xmm3, [third]            ; broadcast 1/3 into all four lanes"
         },
         {
-          "line": 42,
+          "line": 44,
           "path": "demos/simd_blur.asm",
           "text": "mulps  xmm0, xmm3               ; * (1/3) per lane"
         }
@@ -68509,7 +68509,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "ff1440cf8748fa676a1bd3f8d9b6793b1ea3ce16f80ec18b7fe402489a51e5b1",
+    "active_source_digest": "650b972b435541556a1450a0a3344a9452cc76ef0086e3f3fbb7aa8d97306e3b",
     "control_files": [
       {
         "path": "Makefile",
@@ -73279,12 +73279,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 60,
+      "lines": 66,
       "origin": "tracked",
       "path": "demos/asm_compat_reserve.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "2a1e8f1c257fb6847eae5b36ff07d219484cd681edd862ebc8eb0db73ed253bd"
+      "sha256": "a365dec2fe2819e272bc51ce5fcb8f9878386e85d87578f3ed86207642569d70"
     },
     {
       "build_owners": [
@@ -73328,12 +73328,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 108,
+      "lines": 112,
       "origin": "tracked",
       "path": "demos/bubblesort.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "1eaf6247ea83294c82b3b7b8e507802127f87d4819b3de19b4d8b9f6383311b5"
+      "sha256": "0faa2129bea57348b65072e4ae4d71fbe99dd6222f264a9a021bbbc6fb0fdc8c"
     },
     {
       "build_owners": [
@@ -73368,12 +73368,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 58,
+      "lines": 62,
       "origin": "tracked",
       "path": "demos/data.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "db9518b174e03af3ef55acd69a81955013ebee1378ad6fe6adaf1182ab3ca8db"
+      "sha256": "3da00496fee770e8231164ae96170f18916d800a5edae651bd18135d93a0ffab"
     },
     {
       "build_owners": [
@@ -73412,12 +73412,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 76,
+      "lines": 81,
       "origin": "tracked",
       "path": "demos/factorial.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "de60dcf9b8031daf79ce8a27561e3377c6641d89ab9b2deabe6d7c0608534f7f"
+      "sha256": "88c2686871b6ef0b79cd5f595ddd37807a98e21575633045a16947a5c1a1f409"
     },
     {
       "build_owners": [
@@ -73452,12 +73452,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 52,
+      "lines": 57,
       "origin": "tracked",
       "path": "demos/fibonacci.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "b6c54e36bbf2d004b411b1388eda02f04728d7b3915b6b3d62c880f7f539d403"
+      "sha256": "dd85edd1dfb5b9bcc2585a38d6efdb8f005cba02cf66541892643d85af89ea78"
     },
     {
       "build_owners": [
@@ -73506,12 +73506,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 148,
+      "lines": 141,
       "origin": "tracked",
       "path": "demos/fpu_kernel.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "af345c08fe6afa4a35b7463f67a19dde995aabdcb44774a695c3b72744ddf27a"
+      "sha256": "d855d9c6f8cfe24f1569de08d0c7a4bec197d5b0003dd2a613de90b4149f8bab"
     },
     {
       "build_owners": [
@@ -73543,12 +73543,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 108,
+      "lines": 114,
       "origin": "tracked",
       "path": "demos/fs_syscalls.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "fbbddc5b97612c1abbeb0acae5a5b1776660f6f4971b842d2907c501025feae3"
+      "sha256": "64caa6af0d371748dbd4048bea305917fe692d545d5c50fd7f2ddf1537d4e2dd"
     },
     {
       "build_owners": [
@@ -73572,12 +73572,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 14,
+      "lines": 18,
       "origin": "tracked",
       "path": "demos/hello.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "354f1ab9c25c757da9f2477f58f783d0bac7b18989e167a375a0a2cd4ae5b20d"
+      "sha256": "b868e77e300d4485666660b221ad22e3bb711c0347da3544ef909146ed113ddb"
     },
     {
       "build_owners": [
@@ -73596,12 +73596,12 @@
         "demos/include_helper.asm"
       ],
       "language": "assembly",
-      "lines": 4,
+      "lines": 9,
       "origin": "tracked",
       "path": "demos/include_feature.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "e44b15dd35e85fabb15dc5268741fd0caeec3f46145269c8e2dc9090aead7cfa"
+      "sha256": "a6a5de98b1bbb8d392f5dfe401117717c4e236fdeda1d5914b4220de05f49849"
     },
     {
       "build_owners": [
@@ -73625,12 +73625,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 17,
+      "lines": 20,
       "origin": "tracked",
       "path": "demos/include_helper.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "f473aa99c0dfe8a8e89a629e703840a5676fdf761852341bb2c23e2d915069a1"
+      "sha256": "2905f892ed66a202f751b8a2f8f7d1918feedc122989728ac9904133dabe48fb"
     },
     {
       "build_owners": [
@@ -73668,12 +73668,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 69,
+      "lines": 73,
       "origin": "tracked",
       "path": "demos/jcc_aliases.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "c998e5b6fbb5ca7c62f54a6cb7853463ffbce817a02bea6e0679e171a6890f1e"
+      "sha256": "e773bc479a5a7e6407ac37237f3fc045113b092c792ed0fe981567b7003f42ae"
     },
     {
       "build_owners": [
@@ -73704,12 +73704,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 31,
+      "lines": 36,
       "origin": "tracked",
       "path": "demos/loop.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "eb8bc2531a978ad799035f9b4a1ad5c3be69de1822ac8ded246372d83a66c3d9"
+      "sha256": "775eae0e851d26cc200dd14e7a03e94934402fb9ce480d26882fb268014d44c6"
     },
     {
       "build_owners": [
@@ -73744,12 +73744,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 103,
+      "lines": 106,
       "origin": "tracked",
       "path": "demos/math.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "4ead24cf0733b4a1ece18af0d485cce23717f39122525faddd838d7ae8e0ae53"
+      "sha256": "007a4659afe68ffe1ad4246bfe388acb7cee3349f3a9dd5fad8eecd0cec0a500"
     },
     {
       "build_owners": [
@@ -73774,12 +73774,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 92,
+      "lines": 97,
       "origin": "tracked",
       "path": "demos/parity_core.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "4aed7ff166948e1f0158271811ea6801e37a0e2937b5c79aa181b9fb11d320a8"
+      "sha256": "eb97bb566cfdd4d3aa11bd5f76ddc12586ec2e5df1571bdffe7ca3d995638e8d"
     },
     {
       "build_owners": [
@@ -73804,12 +73804,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 57,
+      "lines": 63,
       "origin": "tracked",
       "path": "demos/parity_diag.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "56ba3f63a4f8cdd65f14f85908424f801dd3ff180038d1b66cbac34aaf171240"
+      "sha256": "26ab206907db5d561a89fea18b0d2fdb0a991263c18c0120dace823597eb371f"
     },
     {
       "build_owners": [
@@ -73842,12 +73842,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 115,
+      "lines": 121,
       "origin": "tracked",
       "path": "demos/parity_gfx2d.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "aba3177cc32a79bc4c20b1224ea7c68e84feeeac55f52951ef70299124188013"
+      "sha256": "bdac94f988af481e382f213f487043c44607d860d4312ec1036affdbd14f3159"
     },
     {
       "build_owners": [
@@ -73909,12 +73909,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 63,
+      "lines": 64,
       "origin": "tracked",
       "path": "demos/parity_priv.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "98d4d22a63630bc0bedab1e3ffbdb9f1c85c103dea6f78d3e8d1a7ff6cd47e1a"
+      "sha256": "0931c8c8a571908d7f154ac1b917193b1e1e42a4e0723728a8948f33611c53e0"
     },
     {
       "build_owners": [
@@ -73943,12 +73943,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 44,
+      "lines": 50,
       "origin": "tracked",
       "path": "demos/reserve_directives.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "02248e9ef678f73afedfd1a73a22650cba6bd475414a6cbad8fdbc21e5fa369f"
+      "sha256": "fb4308337b43f083da97b60bdc2caa362591e1c3026366eebe9953805e36e87e"
     },
     {
       "build_owners": [
@@ -73989,12 +73989,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 53,
+      "lines": 55,
       "origin": "tracked",
       "path": "demos/simd_blur.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "60ed1475ccb6034193dc0ca03569df1983ef6b9bd249478ec488affe2a24a696"
+      "sha256": "2d03c74427ceaa0d4fc6ee8afec8b7943925cd6c81a9c24f93bb6f9a39ea502b"
     },
     {
       "build_owners": [
@@ -74030,12 +74030,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 80,
+      "lines": 85,
       "origin": "tracked",
       "path": "demos/stack.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "c8f55d740b1e839f43aa1664235a9280e43f1d6eb2a4dc86fdb6e6af56380d2c"
+      "sha256": "f27fe1b7286b4178295d6dde25015607dc6714b887a3a3547b964f750655c90e"
     },
     {
       "build_owners": [
@@ -74063,12 +74063,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 55,
+      "lines": 60,
       "origin": "tracked",
       "path": "demos/syscall_table_demo.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "2c28e87f83e441c81e47b9b7b344640ae244b2416c7fb04d6c005c90fea65dcf"
+      "sha256": "d4e99f010468312c28e4d39642d6653884de1cf59443ff3278f509ef80125b06"
     },
     {
       "build_owners": [
@@ -74099,12 +74099,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 63,
+      "lines": 69,
       "origin": "tracked",
       "path": "demos/syscall_vfs_extended_demo.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "c50a4fa16f7a56f6e3a766cf5fedb8d102906b044cd67341033539fb80933cb1"
+      "sha256": "f41e8a4ae8785f01d3444df8a61995aaa79c98831034cbe3b241d8cda5229977"
     },
     {
       "build_owners": [
@@ -93421,12 +93421,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 5,
+      "lines": 11,
       "origin": "tracked",
       "path": "test_iso/big_pattern.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "a952a6a557bb729d35e147e176ccd1f6f8b5c5792c40383825dc7dc0674df7bc"
+      "sha256": "b08bd6c7ffbb304f98509d81d84a3c7136019db31d29b3576d870253f3eff812"
     },
     {
       "build_owners": [
@@ -97893,12 +97893,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 87,
+      "lines": 94,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-linux/start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "cadc46d38ade1ad65664b70037b4a9a02bc95bb5cea4f07e08ad0a2d14f33f90"
+      "sha256": "cddd9a760768b9c3632523ac59e614fd438efef3b0040a1456341a162b20449c"
     },
     {
       "build_owners": [
@@ -97927,12 +97927,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 261,
+      "lines": 268,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/cupidbuild_start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "928d44d23c428e51342808d2c7ad3353ebbf95bd8edcb9651630eddf394b609f"
+      "sha256": "2a8f70f1d03833fbf7ea5f8951bf21162e6493b0cd81a206c693d8564bd58284"
     },
     {
       "build_owners": [
@@ -97961,12 +97961,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 18,
+      "lines": 24,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/final_path_start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "db17cb01049309964396e1ca454fd21d8b34c03dff0fc5d2548d9ca1d3724ed6"
+      "sha256": "55c752ec1e2f3f4e02ea50717d141dfe57c57ed107c97d348d961df2a7c5398e"
     },
     {
       "build_owners": [
@@ -97992,12 +97992,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 17,
+      "lines": 24,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/generation_clock.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "c3927fa0d5fda65f0546b34b6cd6c0730d8cb31684467dd52068d4b61dd56305"
+      "sha256": "60c4a6847ac3de0620d06f2d804d3c1983285987f8c84a40400d75a8f5de7add"
     },
     {
       "build_owners": [
@@ -98037,12 +98037,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 74,
+      "lines": 81,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/observer_thread.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "b5af6dd3f69cf986d94bb28448eba2cbfa7b49d21e9044432eb1640ed48c1a97"
+      "sha256": "fd6a14bedd9cf49dd13f40678cc61b91b92ca3eabb8020343b13ce1310ab5477"
     },
     {
       "build_owners": [
@@ -98101,12 +98101,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 54,
+      "lines": 60,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/publication_start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "d27c3aeec926c2652587b1c3d9e06278e3a475c35373a0ab13abdc115e907800"
+      "sha256": "5a611459520ef5dd8c3b4893a979844c148ec3eb6e80ee5b7f1fe0dcbabd75cb"
     },
     {
       "build_owners": [
@@ -98172,12 +98172,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 45,
+      "lines": 52,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "923d6d205a03a97cd68d1eea08dee4066cdc95644394074c84694cac2954c7ca"
+      "sha256": "7936cf5ab970a8b1122c35333a6d1c2f7a16bdb9276862ea7484c32c0ed44101"
     },
     {
       "build_owners": [
@@ -98216,12 +98216,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 162,
+      "lines": 169,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/tool_start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "8b04f7071e253d11d6abc8945cc1a926455d551589e1be882c5baa16d574cb55"
+      "sha256": "c32ae755c7449761a0e4a325ae3437624f1da1855afd5166dc5c4c3e9c80b56e"
     },
     {
       "build_owners": [
@@ -98250,12 +98250,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 261,
+      "lines": 268,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "77a6fb16481a8ba6f53ae87408cd7c822f50502e8a8e8f10d79bdb03edf0cc56"
+      "sha256": "9e2143237df4f97478ce65513c44b714cc51c391b406a6060352dfb19d8eed30"
     },
     {
       "build_owners": [
@@ -98284,12 +98284,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 15,
+      "lines": 21,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/utf8_long_path_start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "52795ffc33af355460796afb3b90c80160f1c64ad68afe5ec82293edea39bd97"
+      "sha256": "f61df75e4e222d3d281be026c0d2155cd1f3f2ada34115211a4a65385b036583"
     },
     {
       "build_owners": [
@@ -98318,12 +98318,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 54,
+      "lines": 61,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/utf8_publication_start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "4c734410558ddb9330f3c74b1dbcd52c3c7f4300711eadf41a8cb4f8039c25d0"
+      "sha256": "3342a4a01dd7684c6ed5b29e75c740c4e1c98c193c9696e36f6328f3eadcccd5"
     },
     {
       "build_owners": [
@@ -98358,12 +98358,12 @@
       ],
       "includes": [],
       "language": "assembly",
-      "lines": 174,
+      "lines": 182,
       "origin": "tracked",
       "path": "toolchain/hosted/i386-windows/utf8_tool_start.asm",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
-      "sha256": "c5977997e5791d1f33f5aefe818d0b0785e2d71b419e717fdd71e74b9fa2433a"
+      "sha256": "4f7eaa22bbdf7ef60d6fc0e2a87576ef03edc6efbd8c091fe1806244c4a7a306"
     },
     {
       "build_owners": [
@@ -101055,11 +101055,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "assembly",
-      "lines": 3,
+      "lines": 9,
       "path": "bootstrap/guest/selfhost/bad-code.asm",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "5a9e461bf1f2bdc25dcf8b4e2c4c94fd0e0185cd38c6b493bbe1252a056432e2"
+      "sha256": "493f7054b68253abbc1ea23bcece9d3947507618f85181514061a701ba6d93db"
     },
     {
       "classification": "not_reached",
@@ -101353,11 +101353,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "assembly",
-      "lines": 19,
+      "lines": 26,
       "path": "tests/support/windows_i386_stack.S",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "3d0b60ebd775448b51fbc3e4e068b8699a8c1d82fa669b4b4a49fa1b0cccd347"
+      "sha256": "f421c1f8f86a7a0021fc3b3f7f511010eaf311fef72dcedc7c0a3879d52d77be"
     },
     {
       "classification": "host_fixture",
@@ -102033,11 +102033,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "assembly",
-      "lines": 38,
+      "lines": 45,
       "path": "toolchain/tests/hosted_windows_thread_exit.asm",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "60c39447020b7ffb77bced39fa68fcf25ed364124de49388d200b8e73b735fe6"
+      "sha256": "a2e1bec09fb1e9446d774c942b252c88160f29032c03493205dffdeb60733c92"
     },
     {
       "classification": "not_reached",
