@@ -1085,11 +1085,35 @@ $(filter kernel/% drivers/% toolchain/%,$(BOOTSTRAP_ARTIFACTS)) \
 	kernel/util/bin_programs_gen.cc kernel/util/docs_programs_gen.cc \
 	kernel/util/demos_programs_gen.cc: | $(DOOM_CUPIDC_INPUT_MANIFEST)
 
-# A build tree may contain artifacts whose mtimes match source checkout mtimes
-# closely enough that make incorrectly reuses stale objects from an older
-# source revision, producing bad kernels or link failures.
-# Force every final kernel object to rebuild from source on each invocation.
+# A regular build always rebuilds these targets, even after a checkout
+# that left stale objects with newer timestamps than the source files.
 $(KERNEL_OBJS) $(BOOTLOADER) $(KERNEL): FORCE
+
+# The incremental entry point checks inputs and outputs before letting
+# GNU Make treat a matching object as already up to date.
+override OBJECT_CHECKER := $(CURDIR)/build/host-i386-$(if $(filter Windows_NT,$(OS)),windows/cupidbuild-bootstrap.exe,linux/cupidbuild-bootstrap.elf)
+override REUSED_OBJECTS :=
+ifeq ($(MAKECMDGOALS),_incremental)
+ifneq ($(PRODUCTION_SEED_MANIFEST) $(PRODUCTION_SEED_RELEASE),bootstrap/seeds/i386-$(if $(filter Windows_NT,$(OS)),windows,linux)/manifest.json bootstrap/seeds/release.json)
+$(error Use make all for a custom seed)
+endif
+override REUSE_PLAN := $(shell "$(OBJECT_CHECKER)" plan "$(CURDIR)")
+ifneq ($(.SHELLSTATUS) $(lastword $(REUSE_PLAN)),0 ready)
+$(error CupidBuild could not check the object receipt)
+endif
+override REUSED_OBJECTS := $(filter %.o,$(REUSE_PLAN))
+endif
+
+.PHONY: incremental _incremental
+incremental: $(DOOM_CUPIDC_INPUT_MANIFEST)
+	$(MAKE) -f bootstrap/host/Makefile verify
+	$(MAKE) _incremental
+
+_incremental:
+	+$(MAKE) $(addprefix -o,$(REUSED_OBJECTS)) all
+	$(MAKE) $(DOOM_CUPIDC_INPUT_MANIFEST)
+	"$(OBJECT_CHECKER)" record "$(CURDIR)" "$(firstword $(REUSE_PLAN))"
+	@echo Verified $(words $(REUSED_OBJECTS)) reusable objects
 
 # Add new rule for paging.o
 kernel/mm/paging.o: kernel/mm/paging.cc kernel/core/types.h kernel/mm/memory.h \

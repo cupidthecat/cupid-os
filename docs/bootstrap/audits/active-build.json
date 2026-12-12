@@ -56624,7 +56624,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1357
+      "occurrences": 1362
     },
     {
       "category": "control",
@@ -57155,7 +57155,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5882
+      "occurrences": 5889
     },
     {
       "category": "control",
@@ -57486,7 +57486,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5074
+      "occurrences": 5082
     },
     {
       "category": "control",
@@ -58024,7 +58024,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46361
+      "occurrences": 46391
     },
     {
       "category": "control",
@@ -58458,7 +58458,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28837
+      "occurrences": 28852
     },
     {
       "category": "control",
@@ -59221,7 +59221,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.declarator.unsized_array",
-      "occurrences": 2833
+      "occurrences": 2835
     },
     {
       "category": "declarator",
@@ -59553,7 +59553,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6902
+      "occurrences": 6903
     },
     {
       "category": "extension",
@@ -60672,7 +60672,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3591
+      "occurrences": 3594
     },
     {
       "category": "preprocessor",
@@ -63101,7 +63101,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19403
+      "occurrences": 19410
     },
     {
       "category": "qualifier",
@@ -63710,7 +63710,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10959
+      "occurrences": 10965
     },
     {
       "category": "type",
@@ -64239,7 +64239,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13069
+      "occurrences": 13080
     },
     {
       "category": "type",
@@ -65111,7 +65111,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26903
+      "occurrences": 26911
     },
     {
       "category": "type",
@@ -65684,7 +65684,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1232
+      "occurrences": 1233
     },
     {
       "category": "type",
@@ -66018,7 +66018,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1281
+      "occurrences": 1282
     },
     {
       "category": "type",
@@ -66286,7 +66286,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4966
+      "occurrences": 4967
     },
     {
       "category": "type",
@@ -66963,7 +66963,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16018
+      "occurrences": 16019
     },
     {
       "category": "declaration",
@@ -67926,11 +67926,11 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "61beec03d0e0e1c9b311ab024a179083ed74c213dd51b2c96d9c4db06b5f3f7f",
+    "active_source_digest": "d3f0fc42416f2e28db5101a8e45d133e72d1b53f593154315291479f382090da",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "b004a247bd9a1ce8738539b0a103a3f01407d53d6c2b48cef9deffb352191117"
+        "sha256": "14dedcb5aa1b010ed140bb591cc4aecc9471fe8bc0b4d798bf15377e4c018c88"
       },
       {
         "path": "user/Makefile",
@@ -67938,7 +67938,7 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "10c64ecf11db103f3ec0c11ccb3d6cd80a65767e98c7dfe3531217d359c1ca94"
+        "sha256": "fab149b6647f74d5f4544a05ab41e9e0a2958cd935b2d14a0d385d4de7a69ffc"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
@@ -67970,11 +67970,11 @@
       },
       {
         "path": "tools/build_graph_features.py",
-        "sha256": "a561acf399b52df2c2cace3091b1627cf0d61994f42acaf5343653963ad70897"
+        "sha256": "93164a7b5b2f8f6ed3a38093154d6ab00eab732b15c19a7b6b543b4b3c06e79d"
       },
       {
         "path": "tools/build_graph_preprocessor.py",
-        "sha256": "096dce8f3b7f43a9a39f177adad85121b590472212684f8a83367e16b25e91f5"
+        "sha256": "c743891c9fadfac606505e0693eeeaa7a07ba3a58d69d4aa0b0f11200277b61a"
       },
       {
         "path": "tools/build_graph_report.py",
@@ -67987,7 +67987,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "b1829c44bc7aaddc20ed9facd17cb01b1620826bada98304a7635fec6a8f25eb"
+      "sha256": "accec4a43d5b1cbf544f0c9ffdb103ac0c13d9e0abc1cacd90806af642ee8326"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -72741,12 +72741,12 @@
         "toolchain/seed_release.h"
       ],
       "language": "cupid_c",
-      "lines": 465,
+      "lines": 614,
       "origin": "tracked",
       "path": "bootstrap/host/driver.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "2c651cff378829ae73e83e1f176b5764c8bfe072346e6df7d4916e9b50fdf8e6"
+      "sha256": "2870c91409952f9c39cc986e3d5f1e9288eb46bb39391a4bd2f6f1d306234665"
     },
     {
       "build_owners": [

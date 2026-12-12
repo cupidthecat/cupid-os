@@ -278,111 +278,31 @@ ASM_REGISTERS = {
 }
 
 
+# Match complete spans, including an unfinished comment or literal at EOF.
+# An escape consumes the next character even when it is a newline.
+_C_NONCODE = re.compile(
+    r'//[^\n]*|/\*.*?(?:\*/|\Z)'
+    r'|"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?\Z)'
+    r"|'[^'\\]*(?:\\.[^'\\]*)*(?:'|\\?\Z)",
+    re.S,
+)
+
+
+def _blank_span(match: re.Match[str]) -> str:
+    span = match[0]
+    if "\n" not in span:
+        return " " * len(span)
+    return "\n".join(" " * len(line) for line in span.split("\n"))
+
+
 def mask_c_noncode(text: str) -> str:
     """Mask comments and literals while retaining code positions and line numbers."""
-    output: list[str] = []
-    index = 0
-    state = "code"
-    while index < len(text):
-        char = text[index]
-        following = text[index + 1] if index + 1 < len(text) else ""
-        if state == "code":
-            if char == "/" and following == "/":
-                output.extend((" ", " "))
-                index += 2
-                state = "line_comment"
-                continue
-            if char == "/" and following == "*":
-                output.extend((" ", " "))
-                index += 2
-                state = "block_comment"
-                continue
-            if char in {'"', "'"}:
-                output.append(" ")
-                index += 1
-                state = "string" if char == '"' else "character"
-                continue
-            output.append(char)
-            index += 1
-            continue
-        if state == "line_comment":
-            output.append("\n" if char == "\n" else " ")
-            index += 1
-            if char == "\n":
-                state = "code"
-            continue
-        if state == "block_comment":
-            if char == "*" and following == "/":
-                output.extend((" ", " "))
-                index += 2
-                state = "code"
-                continue
-            output.append("\n" if char == "\n" else " ")
-            index += 1
-            continue
-        if char == "\\" and following:
-            output.append(" ")
-            output.append("\n" if following == "\n" else " ")
-            index += 2
-            continue
-        delimiter = '"' if state == "string" else "'"
-        output.append("\n" if char == "\n" else " ")
-        index += 1
-        if char == delimiter:
-            state = "code"
-    return "".join(output)
+    return _C_NONCODE.sub(_blank_span, text)
 
 
 def mask_c_comments_preserve_literals(text: str) -> str:
     """Mask comments while retaining literal preprocessing-token spelling."""
-    output: list[str] = []
-    index = 0
-    state = "code"
-    delimiter = ""
-    while index < len(text):
-        char = text[index]
-        following = text[index + 1] if index + 1 < len(text) else ""
-        if state == "code":
-            if char == "/" and following == "/":
-                output.extend((" ", " "))
-                index += 2
-                state = "line_comment"
-                continue
-            if char == "/" and following == "*":
-                output.extend((" ", " "))
-                index += 2
-                state = "block_comment"
-                continue
-            output.append(char)
-            index += 1
-            if char in {'"', "'"}:
-                delimiter = char
-                state = "literal"
-            continue
-        if state == "line_comment":
-            output.append("\n" if char == "\n" else " ")
-            index += 1
-            if char == "\n":
-                state = "code"
-            continue
-        if state == "block_comment":
-            if char == "*" and following == "/":
-                output.extend((" ", " "))
-                index += 2
-                state = "code"
-                continue
-            output.append("\n" if char == "\n" else " ")
-            index += 1
-            continue
-        output.append(char)
-        index += 1
-        if char == "\\" and index < len(text):
-            escaped = text[index]
-            output.append(escaped)
-            index += 1
-        elif char == delimiter:
-            state = "code"
-    return "".join(output)
+    return _C_NONCODE.sub(lambda m: _blank_span(m) if m[0][0] == "/" else m[0], text)
 
 
 def _add_regex_feature(
@@ -399,61 +319,33 @@ def _add_regex_feature(
     collector.add(feature_id, path, line_number, original_line, occurrences)
 
 
-def _c_physical_lines(text: str) -> list[tuple[str, bool]]:
-    """Split only the CR/LF sequences that phase two treats as newlines."""
-    lines: list[tuple[str, bool]] = []
-    start = 0
-    index = 0
-    while index < len(text):
-        if text[index] not in {"\r", "\n"}:
-            index += 1
-            continue
-        lines.append((text[start:index], True))
-        if (
-            text[index] == "\r"
-            and index + 1 < len(text)
-            and text[index + 1] == "\n"
-        ):
-            index += 2
-        else:
-            index += 1
-        start = index
-    if start < len(text):
-        lines.append((text[start:], False))
-    return lines
-
-
 def c_raw_logical_lines(text: str) -> list[tuple[int, str, str]]:
-    """Return phase-two logical lines before comments and literals are masked."""
-    raw_lines = _c_physical_lines(text)
-    raw_logical_lines: list[tuple[int, str, str]] = []
-    chunks: list[str] = []
-    start_index = 0
-    for index, (raw_body, terminated) in enumerate(raw_lines):
-        if not chunks:
-            start_index = index
-        continued = terminated and raw_body.endswith("\\")
-        chunks.append(raw_body[:-1] if continued else raw_body)
-        if continued:
-            continue
-        raw_logical_lines.append(
-            (
-                start_index + 1,
-                raw_lines[start_index][0],
-                "".join(chunks),
-            )
-        )
-        chunks = []
+    """Splice only backslash-newline pairs. Keep the first physical line for diagnostics."""
+    if "\r" in text:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    terminated = len(lines) - 1
+    if not lines[-1]:
+        lines.pop()
+    if "\\\n" not in text:
+        return [(n, line, line) for n, line in enumerate(lines, 1)]
 
+    result = []
+    chunks = []
+    start = 0
+    for index, line in enumerate(lines):
+        if index < terminated and line.endswith("\\"):
+            chunks.append(line[:-1])
+            continue
+        if chunks:
+            chunks.append(line)
+            line = "".join(chunks)
+            chunks.clear()
+        result.append((start + 1, lines[start], line))
+        start = index + 1
     if chunks:
-        raw_logical_lines.append(
-            (
-                start_index + 1,
-                raw_lines[start_index][0],
-                "".join(chunks),
-            )
-        )
-    return raw_logical_lines
+        result.append((start + 1, lines[start], "".join(chunks)))
+    return result
 
 
 def c_logical_lines(text: str) -> list[tuple[int, str, str]]:
@@ -853,6 +745,8 @@ def scan_c_features(
     _scan_c_macro_features(path, logical_lines, collector)
     _scan_c_attributes(path, logical_lines, collector)
     for line_number, original_line, code_line in logical_lines:
+        if not code_line.strip():
+            continue
         tokens = re.findall(r"\b[A-Za-z_]\w*\b", code_line)
         for token in sorted(set(tokens)):
             feature_id = C_KEYWORD_FEATURES.get(token)
@@ -890,122 +784,131 @@ def scan_c_features(
                     tokens.count(token),
                 )
 
-        directive_match = re.match(r"\s*(?:#|%:)\s*([A-Za-z_]\w*)", code_line)
-        if directive_match:
-            directive = directive_match.group(1).lower()
-            feature_id = (
-                f"c.preprocessor.{directive}"
-                if directive in C_PREPROCESSOR_DIRECTIVES
-                or language != "cupid_c"
-                else f"cupid_c.directive.{directive}"
-            )
-            collector.add(feature_id, path, line_number, original_line)
-        if re.match(r"\s*(?:#|%:)\s*pragma\s+pack\b", code_line):
-            collector.add(
-                "c.preprocessor.pragma.pack", path, line_number, original_line
-            )
-        if re.match(r"\s*(?:#|%:)\s*pragma\s+once\b", code_line):
-            collector.add(
-                "c.preprocessor.pragma.once", path, line_number, original_line
-            )
+        if "#" in code_line or "%:" in code_line:
+            directive_match = re.match(r"\s*(?:#|%:)\s*([A-Za-z_]\w*)", code_line)
+            if directive_match:
+                directive = directive_match.group(1).lower()
+                feature_id = (
+                    f"c.preprocessor.{directive}"
+                    if directive in C_PREPROCESSOR_DIRECTIVES
+                    or language != "cupid_c"
+                    else f"cupid_c.directive.{directive}"
+                )
+                collector.add(feature_id, path, line_number, original_line)
+            if re.match(r"\s*(?:#|%:)\s*pragma\s+pack\b", code_line):
+                collector.add(
+                    "c.preprocessor.pragma.pack", path, line_number, original_line
+                )
+            if re.match(r"\s*(?:#|%:)\s*pragma\s+once\b", code_line):
+                collector.add(
+                    "c.preprocessor.pragma.once", path, line_number, original_line
+                )
 
-        _add_regex_feature(
-            collector,
-            "c.declarator.function_pointer",
-            path,
-            line_number,
-            original_line,
-            code_line,
-            r"\(\s*\*\s*[A-Za-z_]\w*\s*\)\s*\(",
-        )
-        _add_regex_feature(
-            collector,
-            "c.declarator.unsized_array",
-            path,
-            line_number,
-            original_line,
-            code_line,
-            r"\b[A-Za-z_]\w*\s*\[\s*\]\s*(?:[;,=])",
-        )
-        _add_regex_feature(
-            collector,
-            "c.declarator.variadic",
-            path,
-            line_number,
-            original_line,
-            code_line,
-            r"\.\.\.",
-        )
-        _add_regex_feature(
-            collector,
-            "c.type.long_long",
-            path,
-            line_number,
-            original_line,
-            code_line,
-            r"\blong\s+long\b",
-        )
-        bit_field_count = int(
-            re.fullmatch(
-                r"\s*(?!(?:case|default)\b)"
-                r"(?:(?:const|volatile|signed|unsigned|short|long|_Atomic)\s+)*"
-                r"(?:(?:struct|union|enum)\s+[A-Za-z_]\w*|[A-Za-z_]\w*)"
-                r"(?:\s+|\s*\*+\s*)(?:[A-Za-z_]\w*)?\s*"
-                r":\s*(?:\d+|[A-Za-z_]\w*)\s*;\s*",
+        if "*" in code_line and "(" in code_line:
+            _add_regex_feature(
+                collector,
+                "c.declarator.function_pointer",
+                path,
+                line_number,
+                original_line,
                 code_line,
+                r"\(\s*\*\s*[A-Za-z_]\w*\s*\)\s*\(",
             )
-            is not None
-        )
-        collector.add(
-            "c.declarator.bit_field",
-            path,
-            line_number,
-            original_line,
-            bit_field_count,
-        )
-        designated_count = len(
-            re.findall(
-                r"(?:^|[{,])\s*(?:\.[A-Za-z_]\w*|\[[^\]]+\])\s*=",
+        if "[" in code_line:
+            _add_regex_feature(
+                collector,
+                "c.declarator.unsized_array",
+                path,
+                line_number,
+                original_line,
                 code_line,
+                r"\b[A-Za-z_]\w*\s*\[\s*\]\s*(?:[;,=])",
             )
-        )
-        collector.add(
-            "c.initializer.designated",
-            path,
-            line_number,
-            original_line,
-            designated_count,
-        )
-        compound_count = 0
-        for match in re.finditer(
-            r"\(\s*(?:(?:struct|union)\s+)?[A-Za-z_]\w*(?:\s*\*)?\s*\)\s*\{",
-            code_line,
-        ):
-            prefix = code_line[: match.start()].rstrip()
-            if prefix.endswith((")", "]")):
-                continue
-            if prefix and (prefix[-1].isalnum() or prefix[-1] == "_"):
-                preceding = re.search(r"([A-Za-z_]\w*)$", prefix)
-                if preceding is None or preceding.group(1) != "return":
+        if "..." in code_line:
+            _add_regex_feature(
+                collector,
+                "c.declarator.variadic",
+                path,
+                line_number,
+                original_line,
+                code_line,
+                r"\.\.\.",
+            )
+        if "long" in code_line:
+            _add_regex_feature(
+                collector,
+                "c.type.long_long",
+                path,
+                line_number,
+                original_line,
+                code_line,
+                r"\blong\s+long\b",
+            )
+        if ":" in code_line:
+            bit_field_count = int(
+                re.fullmatch(
+                    r"\s*(?!(?:case|default)\b)"
+                    r"(?:(?:const|volatile|signed|unsigned|short|long|_Atomic)\s+)*"
+                    r"(?:(?:struct|union|enum)\s+[A-Za-z_]\w*|[A-Za-z_]\w*)"
+                    r"(?:\s+|\s*\*+\s*)(?:[A-Za-z_]\w*)?\s*"
+                    r":\s*(?:\d+|[A-Za-z_]\w*)\s*;\s*",
+                    code_line,
+                )
+                is not None
+            )
+            collector.add(
+                "c.declarator.bit_field",
+                path,
+                line_number,
+                original_line,
+                bit_field_count,
+            )
+        if "=" in code_line:
+            designated_count = len(
+                re.findall(
+                    r"(?:^|[{,])\s*(?:\.[A-Za-z_]\w*|\[[^\]]+\])\s*=",
+                    code_line,
+                )
+            )
+            collector.add(
+                "c.initializer.designated",
+                path,
+                line_number,
+                original_line,
+                designated_count,
+            )
+        if "{" in code_line:
+            compound_count = 0
+            for match in re.finditer(
+                r"\(\s*(?:(?:struct|union)\s+)?[A-Za-z_]\w*(?:\s*\*)?\s*\)\s*\{",
+                code_line,
+            ):
+                prefix = code_line[: match.start()].rstrip()
+                if prefix.endswith((")", "]")):
                     continue
-            compound_count += 1
-        collector.add(
-            "c.expression.compound_literal",
-            path,
-            line_number,
-            original_line,
-            compound_count,
-        )
-        _add_regex_feature(
-            collector,
-            "c.extension.inline_assembly",
-            path,
-            line_number,
-            original_line,
-            code_line,
-            r"\b(?:asm|__asm|__asm__)\b",
-        )
-        if language == "cupid_c":
+                if prefix and (prefix[-1].isalnum() or prefix[-1] == "_"):
+                    preceding = re.search(r"([A-Za-z_]\w*)$", prefix)
+                    if preceding is None or preceding.group(1) != "return":
+                        continue
+                compound_count += 1
+            collector.add(
+                "c.expression.compound_literal",
+                path,
+                line_number,
+                original_line,
+                compound_count,
+            )
+        if "asm" in code_line:
+            _add_regex_feature(
+                collector,
+                "c.extension.inline_assembly",
+                path,
+                line_number,
+                original_line,
+                code_line,
+                r"\b(?:asm|__asm|__asm__)\b",
+            )
+        if language == "cupid_c" and "asm" in code_line:
             _add_regex_feature(
                 collector,
                 "cupid_c.extension.asm_block",
@@ -1015,34 +918,37 @@ def scan_c_features(
                 code_line,
                 r"\basm\s*\{",
             )
-        _add_regex_feature(
-            collector,
-            "c.extension.statement_expression",
-            path,
-            line_number,
-            original_line,
-            code_line,
-            r"\(\s*\{",
-        )
-        _add_regex_feature(
-            collector,
-            "c.extension.typeof",
-            path,
-            line_number,
-            original_line,
-            code_line,
-            r"\b(?:typeof|__typeof|__typeof__)\b",
-        )
-        for builtin in sorted(
-            set(re.findall(r"\b(__builtin_[A-Za-z_]\w*)\b", code_line))
-        ):
-            collector.add(
-                f"c.extension.builtin.{builtin.removeprefix('__builtin_').lower()}",
+        if "{" in code_line:
+            _add_regex_feature(
+                collector,
+                "c.extension.statement_expression",
                 path,
                 line_number,
                 original_line,
-                code_line.count(builtin),
+                code_line,
+                r"\(\s*\{",
             )
+        if "typeof" in code_line:
+            _add_regex_feature(
+                collector,
+                "c.extension.typeof",
+                path,
+                line_number,
+                original_line,
+                code_line,
+                r"\b(?:typeof|__typeof|__typeof__)\b",
+            )
+        if "__builtin_" in code_line:
+            for builtin in sorted(
+                set(re.findall(r"\b(__builtin_[A-Za-z_]\w*)\b", code_line))
+            ):
+                collector.add(
+                    f"c.extension.builtin.{builtin.removeprefix('__builtin_').lower()}",
+                    path,
+                    line_number,
+                    original_line,
+                    code_line.count(builtin),
+                )
 
 
 def _mask_asm_strings(line: str) -> str:

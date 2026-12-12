@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import collections
 import hashlib
 import json
@@ -5602,11 +5603,15 @@ def build_audit(
             generated_sources,
         )
     )
+    # Share only the parsed rows during this audit. Key by text so a live
+    # edit cannot reuse the old directives, even with the same timestamp.
+    directives = functools.cache(preprocessing.directive_lines)
     contracts["c_preprocessor_line_directives"] = (
         preprocessing.line_directives_contract(
             root,
             all_sources,
             generated_sources,
+            directives=directives,
         )
     )
     contracts["c_preprocessor_conditionals"] = (
@@ -5614,18 +5619,22 @@ def build_audit(
             root,
             all_sources,
             generated_sources,
+            directives=directives,
         )
     )
     contracts["c_preprocessor_pragmas"] = preprocessing.pragmas_contract(
         root,
         all_sources,
         generated_sources,
+        directives=directives,
     )
     contracts["c_preprocessor_cupid_exe"] = preprocessing.cupid_exe_contract(
         root,
         all_sources,
         generated_sources,
+        directives=directives,
     )
+    directives.cache_clear()
     feature_inventory = feature_collector.inventory()
     roadmap = _roadmap(sources, feature_inventory)
     abi = _abi_inventory(root, all_transforms)
@@ -11897,16 +11906,17 @@ def _cupid_toolchain_fixed_point_contract(
             node, bootstrap_tree, bootstrap_parents
         )
 
+    # Every constant below belongs to the same parsed module.
+    live_nodes = [
+        node for node in ast.walk(bootstrap_tree)
+        if isinstance(node, (ast.Name, ast.Assign, ast.AnnAssign)) and is_live_module_node(node)
+    ]
+
     def bootstrap_assignment(
         name: str, evaluating: frozenset[str] = frozenset()
     ) -> object | None:
         if name in evaluating:
             return None
-        live_nodes = [
-            node
-            for node in ast.walk(bootstrap_tree)
-            if is_live_module_node(node)
-        ]
         writes = [
             node
             for node in live_nodes

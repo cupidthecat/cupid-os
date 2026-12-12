@@ -1,6 +1,10 @@
 ## @file
 #  @brief Check fixed-point inputs and reject altered toolchain evidence.
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import ExitStack
+import os
 import shutil
+import unittest
 import tempfile
 import textwrap
 from pathlib import Path
@@ -10,6 +14,12 @@ from tests.build_graph_audit_fixtures import (
     REPO_ROOT,
     _load_audit_module,
 )
+
+
+def _expect_contract_failure(root, message):
+    module = _load_audit_module()
+    with unittest.TestCase().assertRaisesRegex(module.AuditError, message):
+        module._cupid_toolchain_fixed_point_contract(root)
 
 
 class FixedPointGraphCases:
@@ -986,164 +996,185 @@ class FixedPointGraphCases:
                 r"fixed-point PE32 source contract differs",
             ),
         }
-        for name, (target_name, old, new, message) in mutations.items():
-            with self.subTest(name=name), tempfile.TemporaryDirectory() as td:
-                root = Path(td)
-                driver_target = root / "toolchain" / "cupidc_main.cc"
-                test_target = (
-                    root / "tests" / "test_toolchain_cupidc_object.py"
+        def prepare(root, target_name, old, new):
+            driver_target = root / "toolchain" / "cupidc_main.cc"
+            test_target = (
+                root / "tests" / "test_toolchain_cupidc_object.py"
+            )
+            bootstrap_target = root / "tools" / "bootstrap_toolchain.py"
+            contract_publisher_target = (
+                root / "tools" / "cupidc_toolchain_contracts.py"
+            )
+            windows_runtime_contract_target = (
+                root
+                / "toolchain"
+                / "tests"
+                / "hosted_i386_windows_runtime_contract.cc"
+            )
+            windows_publication_header_target = (
+                root
+                / "toolchain"
+                / "hosted"
+                / "i386-linux"
+                / "include"
+                / "windows.h"
+            )
+            windows_publication_runtime_target = (
+                root
+                / "toolchain"
+                / "hosted"
+                / "i386-windows"
+                / "publication_runtime.cc"
+            )
+            windows_publication_start_target = (
+                root
+                / "toolchain"
+                / "hosted"
+                / "i386-windows"
+                / "publication_start.asm"
+            )
+            linker_header_target = root / "toolchain" / "cupidld.h"
+            linker_cli_target = root / "toolchain" / "cupidld_main.cc"
+            linker_core_target = root / "toolchain" / "cupidld.cc"
+            driver_target.parent.mkdir(parents=True)
+            test_target.parent.mkdir(parents=True)
+            bootstrap_target.parent.mkdir(parents=True)
+            shutil.copyfile(REPO_ROOT / "tools/bootstrap_user_abi.py",
+                            root / "tools/bootstrap_user_abi.py")
+            driver_payload = driver
+            test_payload = test
+            bootstrap_payload = bootstrap
+            contract_publisher_payload = contract_publisher
+            windows_runtime_contract_payload = windows_runtime_contract
+            windows_publication_header_payload = windows_publication_header
+            windows_publication_runtime_payload = (
+                windows_publication_runtime
+            )
+            windows_publication_start_payload = windows_publication_start
+            linker_header_payload = linker_header
+            linker_cli_payload = linker_cli
+            linker_core_payload = linker_core
+            if target_name == "driver":
+                driver_payload = replace_c_fragment(driver_payload, old, new)
+                self.assertNotEqual(driver_payload, driver)
+            elif target_name == "test":
+                test_payload = test_payload.replace(old, new, 1)
+                self.assertNotEqual(test_payload, test)
+            elif target_name == "bootstrap":
+                bootstrap_payload = bootstrap_payload.replace(old, new, 1)
+                self.assertTrue(bootstrap_payload != bootstrap, "bootstrap mutation did not match")
+            elif target_name == "contract_publisher":
+                contract_publisher_payload = (
+                    contract_publisher_payload.replace(old, new, 1)
                 )
-                bootstrap_target = root / "tools" / "bootstrap_toolchain.py"
-                contract_publisher_target = (
-                    root / "tools" / "cupidc_toolchain_contracts.py"
+                self.assertTrue(
+                    contract_publisher_payload != contract_publisher,
+                    "publication mutation did not match",
                 )
-                windows_runtime_contract_target = (
-                    root
-                    / "toolchain"
-                    / "tests"
-                    / "hosted_i386_windows_runtime_contract.cc"
+            elif target_name == "windows_runtime_contract":
+                windows_runtime_contract_payload = (
+                    replace_c_fragment(windows_runtime_contract_payload, old, new)
                 )
-                windows_publication_header_target = (
-                    root
-                    / "toolchain"
-                    / "hosted"
-                    / "i386-linux"
-                    / "include"
-                    / "windows.h"
+                self.assertNotEqual(
+                    windows_runtime_contract_payload,
+                    windows_runtime_contract,
                 )
-                windows_publication_runtime_target = (
-                    root
-                    / "toolchain"
-                    / "hosted"
-                    / "i386-windows"
-                    / "publication_runtime.cc"
+            elif target_name == "windows_publication_header":
+                windows_publication_header_payload = (
+                    windows_publication_header_payload.replace(old, new, 1)
                 )
-                windows_publication_start_target = (
-                    root
-                    / "toolchain"
-                    / "hosted"
-                    / "i386-windows"
-                    / "publication_start.asm"
+                self.assertNotEqual(
+                    windows_publication_header_payload,
+                    windows_publication_header,
                 )
-                linker_header_target = root / "toolchain" / "cupidld.h"
-                linker_cli_target = root / "toolchain" / "cupidld_main.cc"
-                linker_core_target = root / "toolchain" / "cupidld.cc"
-                driver_target.parent.mkdir(parents=True)
-                test_target.parent.mkdir(parents=True)
-                bootstrap_target.parent.mkdir(parents=True)
-                shutil.copyfile(REPO_ROOT / "tools/bootstrap_user_abi.py",
-                                root / "tools/bootstrap_user_abi.py")
-                driver_payload = driver
-                test_payload = test
-                bootstrap_payload = bootstrap
-                contract_publisher_payload = contract_publisher
-                windows_runtime_contract_payload = windows_runtime_contract
-                windows_publication_header_payload = windows_publication_header
+            elif target_name == "windows_publication_runtime":
                 windows_publication_runtime_payload = (
-                    windows_publication_runtime
+                    replace_c_fragment(windows_publication_runtime_payload, old, new)
                 )
-                windows_publication_start_payload = windows_publication_start
-                linker_header_payload = linker_header
-                linker_cli_payload = linker_cli
-                linker_core_payload = linker_core
-                if target_name == "driver":
-                    driver_payload = replace_c_fragment(driver_payload, old, new)
-                    self.assertNotEqual(driver_payload, driver)
-                elif target_name == "test":
-                    test_payload = test_payload.replace(old, new, 1)
-                    self.assertNotEqual(test_payload, test)
-                elif target_name == "bootstrap":
-                    bootstrap_payload = bootstrap_payload.replace(old, new, 1)
-                    self.assertTrue(bootstrap_payload != bootstrap, "bootstrap mutation did not match")
-                elif target_name == "contract_publisher":
-                    contract_publisher_payload = (
-                        contract_publisher_payload.replace(old, new, 1)
-                    )
-                    self.assertTrue(
-                        contract_publisher_payload != contract_publisher,
-                        "publication mutation did not match",
-                    )
-                elif target_name == "windows_runtime_contract":
-                    windows_runtime_contract_payload = (
-                        replace_c_fragment(windows_runtime_contract_payload, old, new)
-                    )
-                    self.assertNotEqual(
-                        windows_runtime_contract_payload,
-                        windows_runtime_contract,
-                    )
-                elif target_name == "windows_publication_header":
-                    windows_publication_header_payload = (
-                        windows_publication_header_payload.replace(old, new, 1)
-                    )
-                    self.assertNotEqual(
-                        windows_publication_header_payload,
-                        windows_publication_header,
-                    )
-                elif target_name == "windows_publication_runtime":
-                    windows_publication_runtime_payload = (
-                        replace_c_fragment(windows_publication_runtime_payload, old, new)
-                    )
-                    self.assertNotEqual(
-                        windows_publication_runtime_payload,
-                        windows_publication_runtime,
-                    )
-                elif target_name == "windows_publication_start":
-                    windows_publication_start_payload = (
-                        windows_publication_start_payload.replace(old, new, 1)
-                    )
-                    self.assertNotEqual(
-                        windows_publication_start_payload,
-                        windows_publication_start,
-                    )
-                elif target_name == "linker_header":
-                    linker_header_payload = linker_header_payload.replace(
-                        old, new, 1
-                    )
-                    self.assertNotEqual(linker_header_payload, linker_header)
-                elif target_name == "linker_cli":
-                    linker_cli_payload = replace_c_fragment(linker_cli_payload, old, new)
-                    self.assertNotEqual(linker_cli_payload, linker_cli)
-                else:
-                    self.assertEqual(target_name, "linker_core")
-                    linker_core_payload = replace_c_fragment(linker_core_payload, old, new)
-                    self.assertNotEqual(linker_core_payload, linker_core)
-                driver_target.write_text(driver_payload, encoding="utf-8")
-                test_target.write_text(test_payload, encoding="utf-8")
-                bootstrap_target.write_text(
-                    bootstrap_payload, encoding="utf-8"
+                self.assertNotEqual(
+                    windows_publication_runtime_payload,
+                    windows_publication_runtime,
                 )
-                contract_publisher_target.write_text(
-                    contract_publisher_payload, encoding="utf-8"
+            elif target_name == "windows_publication_start":
+                windows_publication_start_payload = (
+                    windows_publication_start_payload.replace(old, new, 1)
                 )
-                windows_runtime_contract_target.parent.mkdir(
-                    parents=True, exist_ok=True
+                self.assertNotEqual(
+                    windows_publication_start_payload,
+                    windows_publication_start,
                 )
-                windows_runtime_contract_target.write_text(
-                    windows_runtime_contract_payload, encoding="utf-8"
+            elif target_name == "linker_header":
+                linker_header_payload = linker_header_payload.replace(
+                    old, new, 1
                 )
-                windows_publication_header_target.parent.mkdir(
-                    parents=True, exist_ok=True
-                )
-                windows_publication_header_target.write_text(
-                    windows_publication_header_payload, encoding="utf-8"
-                )
-                windows_publication_runtime_target.parent.mkdir(
-                    parents=True, exist_ok=True
-                )
-                windows_publication_runtime_target.write_text(
-                    windows_publication_runtime_payload, encoding="utf-8"
-                )
-                windows_publication_start_target.write_text(
-                    windows_publication_start_payload, encoding="utf-8"
-                )
-                linker_header_target.write_text(
-                    linker_header_payload, encoding="utf-8"
-                )
-                linker_cli_target.write_text(
-                    linker_cli_payload, encoding="utf-8"
-                )
-                linker_core_target.write_text(
-                    linker_core_payload, encoding="utf-8"
-                )
-                with self.assertRaisesRegex(module.AuditError, message):
-                    module._cupid_toolchain_fixed_point_contract(root)
+                self.assertNotEqual(linker_header_payload, linker_header)
+            elif target_name == "linker_cli":
+                linker_cli_payload = replace_c_fragment(linker_cli_payload, old, new)
+                self.assertNotEqual(linker_cli_payload, linker_cli)
+            else:
+                self.assertEqual(target_name, "linker_core")
+                linker_core_payload = replace_c_fragment(linker_core_payload, old, new)
+                self.assertNotEqual(linker_core_payload, linker_core)
+            driver_target.write_text(driver_payload, encoding="utf-8")
+            test_target.write_text(test_payload, encoding="utf-8")
+            bootstrap_target.write_text(
+                bootstrap_payload, encoding="utf-8"
+            )
+            contract_publisher_target.write_text(
+                contract_publisher_payload, encoding="utf-8"
+            )
+            windows_runtime_contract_target.parent.mkdir(
+                parents=True, exist_ok=True
+            )
+            windows_runtime_contract_target.write_text(
+                windows_runtime_contract_payload, encoding="utf-8"
+            )
+            windows_publication_header_target.parent.mkdir(
+                parents=True, exist_ok=True
+            )
+            windows_publication_header_target.write_text(
+                windows_publication_header_payload, encoding="utf-8"
+            )
+            windows_publication_runtime_target.parent.mkdir(
+                parents=True, exist_ok=True
+            )
+            windows_publication_runtime_target.write_text(
+                windows_publication_runtime_payload, encoding="utf-8"
+            )
+            windows_publication_start_target.write_text(
+                windows_publication_start_payload, encoding="utf-8"
+            )
+            linker_header_target.write_text(
+                linker_header_payload, encoding="utf-8"
+            )
+            linker_cli_target.write_text(
+                linker_cli_payload, encoding="utf-8"
+            )
+            linker_core_target.write_text(
+                linker_core_payload, encoding="utf-8"
+            )
+
+        # Each mutation owns a fresh tree. Bound both memory and the number of
+        # live directories. The parent reports every failure under its case name.
+        cpus = getattr(os, "process_cpu_count", os.cpu_count)() or 1
+        jobs = int(os.environ.get("CUPID_AUDIT_JOBS", min(4, cpus)))
+        if jobs < 1:
+            raise ValueError("CUPID_AUDIT_JOBS must be positive")
+        cases = list(mutations.items())
+        with ExitStack() as resources:
+            pool = resources.enter_context(ProcessPoolExecutor(jobs)) if jobs > 1 else None
+            for offset in range(0, len(cases), jobs):
+                with ExitStack() as trees:
+                    pending = []
+                    for name, (target, old, new, message) in cases[offset:offset + jobs]:
+                        with self.subTest(name=name):
+                            root = Path(trees.enter_context(tempfile.TemporaryDirectory()))
+                            prepare(root, target, old, new)
+                            if pool is None:
+                                with self.assertRaisesRegex(module.AuditError, message):
+                                    module._cupid_toolchain_fixed_point_contract(root)
+                            else:
+                                pending.append((name, pool.submit(_expect_contract_failure, root, message)))
+                    for name, result in pending:
+                        with self.subTest(name=name):
+                            result.result()

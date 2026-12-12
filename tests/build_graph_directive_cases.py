@@ -23,6 +23,31 @@ from tests.build_graph_audit_fixtures import (
 
 
 class DirectiveInventoryCases:
+    def test_c_scanner_keeps_offsets_and_distinguishes_escaped_quotes(self):
+        from tools import build_graph_features as features
+
+        spans = [
+            ("code", "a / b "), ("literal", r'"\"/*x*/"'), ("comment", "/*a\nb*/"),
+            ("literal", r"'\''"), ("comment", "// comment\r"), ("code", "\nnext"),
+            ("literal", '"unfinished\\\n// still quoted' + "\\"),
+        ]
+        text = "".join(value for _, value in spans)
+        for mask, hidden in ((features.mask_c_noncode, {"comment", "literal"}),
+                             (features.mask_c_comments_preserve_literals, {"comment"})):
+            expected = "".join(re.sub(r"[^\n]", " ", value) if kind in hidden else value
+                               for kind, value in spans)
+            self.assertEqual(mask(text), expected)
+            self.assertEqual(mask("a/*x\ny"), "a   \n ")
+            self.assertEqual(mask("x//" + "a" * 100000), "x" + " " * 100002)
+
+    def test_physical_lines_only_splice_terminated_backslashes(self):
+        from tools.build_graph_features import c_raw_logical_lines as lines
+
+        self.assertEqual(lines(""), [])
+        self.assertEqual(lines("x\v\fy\r\n\nz"), [(1, "x\v\fy", "x\v\fy"), (2, "", ""), (3, "z", "z")])
+        self.assertEqual(lines("x\\\r\ny\\\rz\nlast\\"), [(1, "x\\", "xyz"), (4, "last\\", "last\\")])
+        self.assertEqual(lines("x\\\n\\\n"), [(1, "x\\", "x")])
+
     def test_inventory_reports_source_features_with_stable_evidence(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

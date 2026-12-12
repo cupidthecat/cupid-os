@@ -897,6 +897,17 @@ class GuiTerminalInputTests(unittest.TestCase):
         self.assertFalse(found)
         self.assertEqual(data.splitlines(), stale.splitlines())
 
+    def test_qemu_peak_reads_only_the_resident_high_water_mark(self):
+        with mock.patch.object(sys, "platform", "linux"), mock.patch.object(Path, "read_bytes") as read:
+            read.return_value = b"VmPeak: 1024000 kB\nVmHWM:\t 451008 kB\nVmRSS: 430567 kB\n"
+            self.assertEqual(gui_terminal_smoke.qemu_peak_rss(123), 451008)
+            read.return_value = b"VmRSS: 431234 kB\n"
+            self.assertIsNone(gui_terminal_smoke.qemu_peak_rss(123))
+            read.side_effect = FileNotFoundError
+            self.assertIsNone(gui_terminal_smoke.qemu_peak_rss(123))
+        with mock.patch.object(sys, "platform", "win32"):
+            self.assertIsNone(gui_terminal_smoke.qemu_peak_rss(123))
+
     def test_cli_accepts_a_slower_inter_key_pause(self):
         args = gui_terminal_smoke.parse_args(["--key-pause", "0.60"])
 
@@ -1133,6 +1144,7 @@ class SmpRuntimeContractTests(unittest.TestCase):
                     "--log",
                     str(root / "serial.log"),
                     "--verify-smp-runtime",
+                    "--timings",
                 ]
             )
             process = mock.Mock()
@@ -1173,6 +1185,8 @@ class SmpRuntimeContractTests(unittest.TestCase):
                 mock.patch("tools.gui_terminal_smoke.send_key"),
                 mock.patch("tools.gui_terminal_smoke.time.sleep"),
                 mock.patch("tools.gui_terminal_smoke.stop_qemu"),
+                mock.patch("tools.gui_terminal_smoke.qemu_peak_rss", return_value=1234),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as output,
                 mock.patch(
                     "tools.gui_terminal_smoke.validate_smp_runtime_log"
                 ) as validate,
@@ -1181,6 +1195,8 @@ class SmpRuntimeContractTests(unittest.TestCase):
 
         self.assertEqual(status, 0)
         validate.assert_called_once_with(final_log, "e1000")
+        for marker in ("terminal ready", "command 1 typed", "command 1 waited", "1,234 KiB"):
+            self.assertIn(marker, output.getvalue())
 
 
 class FrontierFramebufferTests(unittest.TestCase):

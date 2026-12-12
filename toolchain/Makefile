@@ -889,12 +889,24 @@ $(NATIVE_CUPIDBUILD_HOST_RUNNER_CONTRACT): \
 		$(CUPIDBUILD_HOST_RUNNER_CONTRACT_OBJECTS) \
 		$(CUPIDBUILD_HOST_LIBS) -o $@
 
-test: $(CONTRACT_MANIFEST) \
+# The SDK verifier needs a quiet tree. Once it succeeds, each contract
+# runner uses a private directory. Keep self-host link outputs in one
+# group and run the native integration tests after all groups finish.
+override CONTRACT_TESTS := test-self-host test-preprocessor test-frontend test-ir \
+                  test-objects test-machine test-assembler test-linker
+.PHONY: check-test-sdk $(CONTRACT_TESTS)
+test: $(CONTRACT_TESTS)
+	$(NATIVE_CUPIDBUILD_JPEG_CONTRACT)
+	$(NATIVE_CUPIDBUILD_HOST_RUNNER_CONTRACT) all
+
+check-test-sdk: $(CONTRACT_MANIFEST) \
       $(X86_CONTRACT_SUPPORT) \
       $(CUPIDC_PP_ACTIVE_CASES) $(CUPIDC_HOSTED_I386_RUNTIME) \
       $(NATIVE_CUPIDBUILD_JPEG_CONTRACT) \
       $(NATIVE_CUPIDBUILD_HOST_RUNNER_CONTRACT)
 	$(TOOLCHAIN_MANIFEST_CONTRACT)
+
+test-preprocessor: check-test-sdk
 	$(CONTRACT) foundations
 	$(CONTRACT) paths
 	$(CONTRACT) diagnostics
@@ -945,6 +957,8 @@ test: $(CONTRACT_MANIFEST) \
 	$(CUPIDC_TYPE_CONTRACT) errors
 	$(CUPIDC_TYPE_CONTRACT) scale
 	$(CUPIDC_TYPE_CONTRACT) adversarial
+
+test-frontend: check-test-sdk
 	$(CUPIDC_FRONTEND_CONTRACT) fat16 ..
 	$(CUPIDC_FRONTEND_CONTRACT) redeclarations ..
 	$(CUPIDC_FRONTEND_CONTRACT) attributes ..
@@ -1010,6 +1024,8 @@ test: $(CONTRACT_MANIFEST) \
 	$(CUPIDC_FRONTEND_CONTRACT) depth-declarator ..
 	$(CUPIDC_FRONTEND_CONTRACT) depth-constant ..
 	$(CUPIDC_FRONTEND_CONTRACT) depth-record ..
+
+test-ir: check-test-sdk
 	$(CUPIDC_IR_CONTRACT) active-leaf ..
 	$(CUPIDC_IR_CONTRACT) section-attributes ..
 	$(CUPIDC_IR_CONTRACT) unused-attributes ..
@@ -1068,6 +1084,8 @@ test: $(CONTRACT_MANIFEST) \
 	$(CUPIDC_IR_CONTRACT) wide-objects ..
 	$(CUPIDC_IR_CONTRACT) wide-mutations ..
 	$(CUPIDC_IR_CONTRACT) self-host-frontier ..
+
+test-objects: check-test-sdk
 	$(CUPIDC_OBJECT_CONTRACT) unsigned-rotate-leaves ..
 	$(CUPIDC_OBJECT_CONTRACT) static-data ..
 	$(CUPIDC_OBJECT_CONTRACT) section-attributes ..
@@ -1124,6 +1142,8 @@ test: $(CONTRACT_MANIFEST) \
 	$(CUPIDC_OBJECT_CONTRACT) wide-conditions ..
 	$(CUPIDC_OBJECT_CONTRACT) wide-objects ..
 	$(CUPIDC_OBJECT_CONTRACT) wide-mutations ..
+
+test-self-host: check-test-sdk
 	$(CUPIDC_OBJECT_CONTRACT_SLOW) self-host-frontier ..
 	$(CUPIDC_OBJECT_CONTRACT) self-host-hosted-adapters ..
 	$(CUPIDC_OBJECT_CONTRACT) self-host-hosted-profile-errors ..
@@ -1137,6 +1157,8 @@ test: $(CONTRACT_MANIFEST) \
 		$(BUILD_DIR)/cupidc-cupidc.elf \
 		$(BUILD_DIR)/cupidc-cupidbuild.elf \
 		$(BUILD_DIR)/cupidc-runtime-contract.elf
+
+test-machine: check-test-sdk
 	$(ELF32_CONTRACT) writer-basic
 	$(ELF32_CONTRACT) writer-model
 	$(ELF32_CONTRACT) writer-errors
@@ -1168,6 +1190,8 @@ test: $(CONTRACT_MANIFEST) \
 	$(CUPIDDIS_CONTRACT) exec
 	$(CUPIDDIS_CONTRACT) nm
 	$(CUPIDDIS_CONTRACT) errors
+
+test-assembler: check-test-sdk
 	$(CUPIDASM_CONTRACT) conditionals
 	$(CUPIDASM_CONTRACT) raw-basic
 	$(CUPIDASM_CONTRACT) raw-expressions
@@ -1191,6 +1215,8 @@ test: $(CONTRACT_MANIFEST) \
 	$(CUPIDASM_KERNEL_ELF_CONTRACT) artifact-relocatable
 	$(CUPIDASM_KERNEL_ELF_CONTRACT) artifact-errors
 	$(CUPIDASM_KERNEL_ELF_CONTRACT) artifact-publication
+
+test-linker: check-test-sdk
 	$(CUPIDOBJ_CONTRACT) wrap-basic
 	$(CUPIDOBJ_CONTRACT) wrap-model
 	$(CUPIDOBJ_CONTRACT) wrap-text
@@ -1211,8 +1237,6 @@ test: $(CONTRACT_MANIFEST) \
 	$(CUPIDLD_CONTRACT) merge-addends
 	$(CUPIDLD_CONTRACT) script-layout
 	$(CUPIDLD_CONTRACT) errors
-	$(NATIVE_CUPIDBUILD_JPEG_CONTRACT)
-	$(NATIVE_CUPIDBUILD_HOST_RUNNER_CONTRACT) all
 
 # Generated C sources remain explicit materialization boundaries.  The hosted
 # contract prerequisite completes first; one recipe then serializes the root

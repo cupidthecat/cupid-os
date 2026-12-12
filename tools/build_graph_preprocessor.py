@@ -176,10 +176,28 @@ def include_operands_contract(
     }
 
 
+def directive_lines(text: str) -> tuple[tuple[int, str, str, str], ...]:
+    """Keep directive candidates and _Pragma operators after line splicing."""
+    lines = source_features.c_raw_logical_lines(text)
+    if not lines:
+        return ()
+    logical = "\n".join(raw for _, _, raw in lines)
+    code = source_features.mask_c_noncode(logical).split("\n")
+    payload = source_features.mask_c_comments_preserve_literals(logical).split("\n")
+    if len(code) != len(lines) or len(payload) != len(lines):
+        raise AuditError("C masking changed the logical line count")
+    return tuple(
+        (number, raw, masked, preserved)
+        for (number, _, raw), masked, preserved in zip(lines, code, payload, strict=True)
+        if "#" in masked or "%:" in masked or "_Pragma" in masked
+    )
+
+
 def line_directives_contract(
     root: Path,
     active_sources: set[str],
     generated_sources: set[str],
+    *, directives=directive_lines,
 ) -> dict[str, object]:
     by_form: dict[
         tuple[str, str, bool | None, int], list[dict[str, object]]
@@ -209,31 +227,8 @@ def line_directives_contract(
             continue
         source_files += 1
         text = (root / path).read_text(encoding="utf-8", errors="replace")
-        logical_lines = source_features.c_raw_logical_lines(text)
-        if not logical_lines:
-            continue
-        logical_text = "\n".join(
-            code_line for _, _, code_line in logical_lines
-        )
-        directive_lines = source_features.mask_c_noncode(logical_text).split("\n")
-        payload_lines = source_features.mask_c_comments_preserve_literals(logical_text).split(
-            "\n"
-        )
-        if len(directive_lines) != len(logical_lines) or len(
-            payload_lines
-        ) != len(logical_lines):
-            raise AuditError("C masking changed the logical line count")
         conditional_depth = 0
-        for (
-            (line_number, _original_line, raw_line),
-            directive_line,
-            payload_line,
-        ) in zip(
-            logical_lines,
-            directive_lines,
-            payload_lines,
-            strict=True,
-        ):
+        for line_number, raw_line, directive_line, payload_line in directives(text):
             conditional_match = re.match(
                 r"\s*(?:#|%:)\s*(if|ifdef|ifndef|endif)\b",
                 directive_line,
@@ -365,6 +360,7 @@ def conditionals_contract(
     root: Path,
     active_sources: set[str],
     generated_sources: set[str],
+    *, directives=directive_lines,
 ) -> dict[str, object]:
     by_expression: dict[tuple[str, ...], list[dict[str, object]]] = (
         collections.defaultdict(list)
@@ -373,30 +369,7 @@ def conditionals_contract(
         if source_features.source_language(path) not in {"c", "c_header", "cupid_c"}:
             continue
         text = (root / path).read_text(encoding="utf-8", errors="replace")
-        logical_lines = source_features.c_raw_logical_lines(text)
-        if not logical_lines:
-            continue
-        logical_text = "\n".join(
-            code_line for _, _, code_line in logical_lines
-        )
-        directive_lines = source_features.mask_c_noncode(logical_text).split("\n")
-        expression_lines = source_features.mask_c_comments_preserve_literals(
-            logical_text
-        ).split("\n")
-        if len(directive_lines) != len(logical_lines) or len(
-            expression_lines
-        ) != len(logical_lines):
-            raise AuditError("C masking changed the logical line count")
-        for (
-            (line_number, _original_line, raw_line),
-            directive_line,
-            expression_line,
-        ) in zip(
-            logical_lines,
-            directive_lines,
-            expression_lines,
-            strict=True,
-        ):
+        for line_number, raw_line, directive_line, expression_line in directives(text):
             match = re.match(r"\s*(?:#|%:)\s*(if|elif)\b", directive_line)
             if match is None:
                 continue
@@ -450,6 +423,7 @@ def pragmas_contract(
     root: Path,
     active_sources: set[str],
     generated_sources: set[str],
+    *, directives=directive_lines,
 ) -> dict[str, object]:
     by_form: dict[tuple[str, str, int | None], list[dict[str, object]]] = (
         collections.defaultdict(list)
@@ -464,31 +438,8 @@ def pragmas_contract(
         if source_features.source_language(path) not in {"c", "c_header", "cupid_c"}:
             continue
         text = (root / path).read_text(encoding="utf-8", errors="replace")
-        logical_lines = source_features.c_raw_logical_lines(text)
-        if not logical_lines:
-            continue
-        logical_text = "\n".join(
-            code_line for _, _, code_line in logical_lines
-        )
-        directive_lines = source_features.mask_c_noncode(logical_text).split("\n")
-        payload_lines = source_features.mask_c_comments_preserve_literals(logical_text).split(
-            "\n"
-        )
-        if len(directive_lines) != len(logical_lines) or len(
-            payload_lines
-        ) != len(logical_lines):
-            raise AuditError("C masking changed the logical line count")
         pack_depth = 0
-        for (
-            (line_number, _original_line, raw_line),
-            directive_line,
-            payload_line,
-        ) in zip(
-            logical_lines,
-            directive_lines,
-            payload_lines,
-            strict=True,
-        ):
+        for line_number, raw_line, directive_line, payload_line in directives(text):
             if re.search(r"\b_Pragma\b", directive_line):
                 raise AuditError(
                     f"{path}:{line_number}: unclassified active #pragma form: "
@@ -582,6 +533,7 @@ def cupid_exe_contract(
     root: Path,
     active_sources: set[str],
     generated_sources: set[str],
+    *, directives=directive_lines,
 ) -> dict[str, object]:
     by_form: dict[tuple[str, str, int], list[dict[str, object]]] = (
         collections.defaultdict(list)
@@ -593,31 +545,8 @@ def cupid_exe_contract(
         if source_features.source_language(path) not in {"cupid_c", "c_header"}:
             continue
         text = (root / path).read_text(encoding="utf-8", errors="replace")
-        logical_lines = source_features.c_raw_logical_lines(text)
-        if not logical_lines:
-            continue
-        logical_text = "\n".join(
-            code_line for _, _, code_line in logical_lines
-        )
-        directive_lines = source_features.mask_c_noncode(logical_text).split("\n")
-        payload_lines = source_features.mask_c_comments_preserve_literals(logical_text).split(
-            "\n"
-        )
-        if len(directive_lines) != len(logical_lines) or len(
-            payload_lines
-        ) != len(logical_lines):
-            raise AuditError("C masking changed the logical line count")
         conditional_depth = 0
-        for (
-            (line_number, _original_line, raw_line),
-            directive_line,
-            payload_line,
-        ) in zip(
-            logical_lines,
-            directive_lines,
-            payload_lines,
-            strict=True,
-        ):
+        for line_number, raw_line, directive_line, payload_line in directives(text):
             match = re.match(r"\s*(#|%:)\s*([A-Za-z_]\w*)\b", directive_line)
             if match is None:
                 continue

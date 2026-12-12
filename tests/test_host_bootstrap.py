@@ -106,6 +106,93 @@ class HostBootstrapTests(unittest.TestCase):
                                 stage_id, success=False)
                     self.assertEqual(list(parent.iterdir()), [])
 
+    def test_incremental_plan_tracks_sources_objects_and_configuration(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            shutil.copytree(SEEDS, root / "bootstrap/seeds")
+            order = root / "bootstrap/cupiddis-production-inputs.txt"
+            profile = root / "build/bootstrap/doom-cupidc-inputs.json"
+            receipt = profile.with_name("kernel-objects.bin")
+            files = {
+                "kernel/fs/file.o": "kernel/fs/file.cc", "drivers/demo.o": "drivers/demo.cc",
+                "toolchain/x.o": "toolchain/x.cc", "bin/ls.o": "bin/ls.cc", "bin/x.h.o": "bin/x.h",
+                "demos/test.o": "demos/test.asm", "god/test.o": "god/test.DD",
+                "cupidos-txt/test.o": "cupidos-txt/test.CTXT", "image.bmp.o": "image.bmp",
+            }
+            for path in [*files, *files.values(), "Makefile", "bootstrap/host/driver.cc", profile]:
+                target = root / path
+                target.parent.mkdir(exist_ok=True, parents=True)
+                target.write_bytes(b"original")
+            order.write_text("\n".join([*files, "kernel/cpu/isr.o", "kernel/cpu/ksyms_data.o",
+                                        "kernel/util/bin_programs_gen.o", "kernel/kernel.elf"]))
+
+            def plan():
+                key, *objects, ready = self.invoke("plan", root).stdout.split()
+                self.assertEqual(ready, "ready")
+                return key, set(objects)
+
+            key, cold = plan()
+            self.assertFalse(cold)
+            self.invoke("record", root, key)
+            saved = receipt.read_bytes()
+            self.assertEqual(plan(), (key, set(files)))
+            for path, missing in [("kernel/fs/file.cc", {"kernel/fs/file.o"}), ("bin/ls.o", {"bin/ls.o"}),
+                                  ("drivers/demo.cc", {"drivers/demo.o"}), (profile, set(files)),
+                                  ("Makefile", set(files))]:
+                with self.subTest(path=path):
+                    target = root / path
+                    old = target.stat()
+                    target.write_bytes(b"modified")
+                    os.utime(target, ns=(old.st_atime_ns, old.st_mtime_ns))
+                    self.assertEqual(plan()[1], set(files) - missing)
+                    if path != "bin/ls.o":
+                        self.invoke("record", root, key, success=False)
+                        self.assertEqual(receipt.read_bytes(), saved)
+                    target.write_bytes(b"original")
+            (root / "bin/ls.o").unlink()
+            self.assertEqual(plan()[1], set(files) - {"bin/ls.o"})
+            self.invoke("record", root, key, success=False)
+            self.assertEqual(receipt.read_bytes(), saved)
+            receipt.write_bytes(saved[:-1] + bytes([saved[-1] ^ 1]))
+            self.assertEqual(plan(), (key, set()))
+            order.write_text("kernel/a%.o\n")
+            self.invoke("plan", root, success=False)
+
+    def test_incremental_make_skips_only_verified_objects_with_old_timestamps(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            shutil.copytree(SEEDS, root / "bootstrap/seeds")
+            target = root / self.driver.relative_to(ROOT)
+            target.parent.mkdir(parents=True)
+            shutil.copy2(self.driver, target)
+            for name in ("bootstrap/host/driver.cc", "build/bootstrap/doom-cupidc-inputs.json",
+                         "drivers/demo.cc", "drivers/demo.o"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"original")
+            (root / "bootstrap/cupiddis-production-inputs.txt").write_text("drivers/demo.o\n")
+            make = (ROOT / "Makefile").read_text()
+            rules = make[make.index("$(KERNEL_OBJS) $(BOOTLOADER) $(KERNEL): FORCE"):
+                         make.index("# Add new rule for paging.o")]
+            (root / "Makefile").write_text(
+                "KERNEL_OBJS := drivers/demo.o\n"
+                "DOOM_CUPIDC_INPUT_MANIFEST := build/bootstrap/doom-cupidc-inputs.json\n"
+                f"PRODUCTION_SEED_MANIFEST := bootstrap/seeds/{TARGET}/manifest.json\n"
+                "PRODUCTION_SEED_RELEASE := bootstrap/seeds/release.json\n"
+                ".PHONY: FORCE all\nall: drivers/demo.o\n"
+                "drivers/demo.o: drivers/demo.cc Makefile\n\t@echo compile-demo\n" + rules)
+            os.utime(root / "drivers/demo.o", (946684800, 946684800))
+
+            def schedule():
+                return subprocess.run(["make", "-sn", "_incremental"], cwd=root, check=True,
+                                      capture_output=True, text=True).stdout
+
+            self.assertIn("compile-demo", schedule())
+            self.invoke("record", root, self.invoke("plan", root).stdout.split()[0])
+            self.assertNotIn("compile-demo", schedule())
+            (root / "drivers/demo.cc").write_bytes(b"modified")
+            self.assertIn("compile-demo", schedule())
+
     def test_do_not_overwrite_an_existing_build(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             folder = Path(temp)

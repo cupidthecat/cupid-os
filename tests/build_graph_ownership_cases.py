@@ -180,9 +180,8 @@ class BuildOwnershipCases:
                         "tests/user_syscall_abi_contract.cc",
                     ],
                     recipe=[
-                        "$(PYTHON) ../tools/cupidc_toolchain_contracts.py "
-                        "build --root .. --manifest seed.json "
-                        "--output $(CONTRACT_DIR)"
+                        "$(SDK_MAKE) -C .. -f bootstrap/host/Makefile sdk "
+                        'TARGET_OS=linux OUTPUT="toolchain/$(CONTRACT_DIR)"'
                     ],
                 )
             },
@@ -196,7 +195,6 @@ class BuildOwnershipCases:
                 "cupid_c_compiler",
                 "cupid_c_contract",
                 "cupid_linker",
-                "host_python",
             ],
         )
         self.assertEqual(transform["operation"], "generate_toolchain_manifest")

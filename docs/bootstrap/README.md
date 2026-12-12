@@ -8,6 +8,9 @@ all 384 MiB of its starting work disk from source.
 
 ## Build on a host
 
+For repeated OS builds, run [`make -j8 incremental`](HOST-BUILDS.md#rebuild-the-os-after-an-edit)
+from the repository root. The first build records the objects for later runs.
+
 GNU Make schedules the normal OS and user builds. CupidBuild participates
 in all 457 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.

@@ -708,6 +708,7 @@ class GuestSourcePlanTests(unittest.TestCase):
                     args = call.args
                     self.assertEqual(args[args.index("--image") + 1], str(scratch / "build.img"))
                     self.assertEqual(args[args.index("--key-pause") + 1], pause)
+                    self.assertIn("--timings", args)
                 self.assertEqual(source.read_bytes(), b"checked disk")
 
     def test_repeat_image_check_rejects_a_changed_tail_with_the_same_timestamp(self):

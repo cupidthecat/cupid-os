@@ -206,7 +206,7 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
     completed = r"\[terminal\] command complete"
     smoke = ("tools/gui_terminal_smoke.py", "--qemu", qemu, "--cpu", "max", "--nic", "e1000",
              "--timeout", str(timeout), "--setup-timeout", str(timeout), "--key-pause", str(key_pause),
-             "--require-command-completion")
+             "--require-command-completion", "--timings")
     phases = (
         ("tools", (("cd " + tools, completed),),
          "exec /disk/b", worker_publication("/disk/b", "cupidld", worker)),

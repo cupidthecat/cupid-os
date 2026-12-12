@@ -1203,9 +1203,10 @@ emulation. The checker gives each command four hours by default. Increase
 Pass `--reference-release cupidos.img` to compare the exported release
 with a hosted build made from the same checkout and release assets.
 The checker waits 0.85 seconds between keys. If the guest drops a
-character, retry with `--key-pause 2.2`. Each boot reports elapsed time,
-completed HomeFS saves and bytes written. These counts cover the whole
-serial log for that phase, including startup. The checker times disk
+character, retry with `--key-pause 2.2`. Each boot reports time to the
+terminal, time spent typing and the wait after Enter. Linux also reports
+QEMU's peak resident memory when available. HomeFS save counts and bytes
+written cover the whole serial log, including startup. The checker times disk
 copies, exports and comparisons separately. It reads both images again
 on every retry, even if the file sizes and timestamps match.
 

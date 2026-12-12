@@ -4,6 +4,30 @@ Run GNU Make from the repository root. The checked binaries under
 `bootstrap/seeds` are the starting point. Linux needs support for static
 i386 executables. On Windows use PowerShell and a Windows build of Make.
 
+## Rebuild the OS after an edit
+
+Run `make -j8 incremental` in the same checkout each time. Use GNU Make
+4.2 or newer. Choose fewer jobs on a smaller machine. The first run builds
+the objects and saves their hashes in `build/bootstrap/kernel-objects.bin`.
+Keep the directory between runs. To start over, remove just that file.
+
+CupidBuild checks the source and the object before allowing reuse. Editing
+one C file or embedded program invalidates its own object. A header change
+invalidates the shared profile, so expect a larger rebuild. A verified
+object can keep its original timestamp. When the source or object bytes
+change, Make rebuilds it even if the timestamps match.
+
+The link, kernel checks and image publication still run. Wait for Make to
+exit successfully before booting. If the input check fails during the
+build, let file edits finish and run the command again. Keep simultaneous
+builds in separate checkouts. Use `make all` for a full rebuild or a custom
+seed. Both targets write `cupidos.img`.
+
+To boot the image you just built, run `make -o cupidos.img run`. This
+starts QEMU without rebuilding. It skips all checks, so use it only
+after a successful build with no further edits. Plain `make run` starts
+a full build first.
+
 ## Rebuild the six programs
 
 | Host | Command | Output directory |
@@ -56,6 +80,22 @@ make -f bootstrap/host/Makefile install-sdk OUTPUT=toolchain/build/cupidc-contra
 
 Use the number from your own directory under `toolchain/build`. The
 installer checks the candidate again before replacing the installed SDK.
+
+## Run tests in parallel
+
+Run `make -C toolchain -j4 test` to check the SDK and run eight groups of
+compiler and tool tests. Each command checks its own copy of the SDK.
+The self-host links share one group. The native integration tests start
+when all eight groups pass. For easier reading, add `--output-sync=line`.
+Use `-j1` to run the groups one at a time.
+
+For a change to build rules, run `make check-bootstrap-audit` and
+`python3 -m unittest tests.test_build_graph_audit`. Use `python` on Windows.
+The fixed-point test checks invalid inputs in separate temporary trees.
+It uses up to four processes by default. Set `CUPID_AUDIT_JOBS=1` to run
+them in sequence.
+
+The repository-wide test command is still `make test`.
 
 ## Check the result independently
 

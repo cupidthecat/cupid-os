@@ -120,6 +120,24 @@ This produces:
 - `kernel/kernel.bin`: flat binary kernel
 - `cupidos.img`: bootable IDE HDD image, 200 MB by default, with an embedded FAT16 partition
 
+### Rebuild after an edit
+
+Run `make -j8 incremental` from the same checkout with GNU Make 4.2 or
+newer. The first run builds the OS and records the objects. On later runs
+CupidBuild checks the source and object bytes before reusing an object.
+Headers share one profile, so editing a header triggers a larger rebuild.
+
+The kernel still goes through linking, verification and disk publication.
+After a successful build, run `make -o cupidos.img run` to boot that
+image immediately. This skips every build check, so rebuild first if
+you edit anything. Use `make all` to rebuild every kernel object.
+
+### Test the toolchain
+
+Run `make -C toolchain -j4 test` from the repository root. Make checks
+the SDK first, then runs up to four test groups at a time. Use `-j1` to
+keep their output in order. Run `make test` for the repository test suite.
+
 ### Choose HDD Size
 
 ```bash
@@ -134,6 +152,7 @@ Default is `HDD_MB=200`.
 | Target | Description |
 |--------|-------------|
 | `make` | Build the OS image |
+| `make incremental` | Check and reuse compiled objects and embedded files |
 | `make clean` | Remove build artifacts (keeps `cupidos.img`) |
 | `make clean-image` | Remove only `cupidos.img` |
 | `make distclean` | Remove build artifacts + `cupidos.img` |

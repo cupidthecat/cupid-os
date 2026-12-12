@@ -703,6 +703,18 @@ def key_name(ch: str) -> str:
     raise ValueError(f"unsupported smoke-test character: {ch!r}")
 
 
+def qemu_peak_rss(pid: int) -> int | None:
+    """Linux tracks the resident high-water mark for the life of this VM."""
+    if sys.platform != "linux":
+        return None
+    try:
+        status = Path(f"/proc/{pid}/status").read_bytes()
+    except OSError:
+        return None
+    peak = re.search(rb"^VmHWM:[ \t]+([0-9]+)[ \t]+kB$", status, re.M)
+    return int(peak[1]) if peak else None
+
+
 def run_terminal_command(
     proc: subprocess.Popen,
     mon: socket.socket,
@@ -716,6 +728,7 @@ def run_terminal_command(
     failure_pattern: str | None = None,
     interaction: tuple[str, list[str]] | None = None,
     followup_driver: FollowupDriver | None = None,
+    timing_label: str | None = None,
 ) -> tuple[bool, str]:
     """Type one command and require one new matching serial event."""
     re.compile(success_pattern, re.S | re.M)
@@ -724,12 +737,19 @@ def run_terminal_command(
         interaction_pattern, followup_keys = interaction
         if not followup_keys or any(not re.fullmatch(r"[a-z0-9_-]+", key) for key in followup_keys):
             raise ValueError("follow-up keys must be QEMU key names")
+    if timing_label:
+        typing_started = time.monotonic()
     for key in keys:
         send_key(mon, key, key_pause)
+    if timing_label:
+        elapsed = time.monotonic() - typing_started
+        print(f"[qemu] {timing_label} typed {len(keys)} keys in {elapsed:.1f}s", flush=True)
     start_offset = len(read_log(log))
     wait_options = {"start_offset": start_offset}
     if failure_pattern is not None:
         wait_options["failure"] = (failure_pattern, 1)
+    if timing_label:
+        submitted = time.monotonic()
     send_key(mon, "ret", key_pause)
 
     deadline = time.monotonic() + timeout
@@ -764,6 +784,8 @@ def run_terminal_command(
         )
     if PANIC_RE.search(data):
         return False, data
+    if timing_label:
+        print(f"[qemu] {timing_label} waited {time.monotonic() - submitted:.1f}s from Enter", flush=True)
     return ok and success_count(data[start_offset:], success_pattern) > 0, data
 
 
@@ -1805,6 +1827,8 @@ def run_terminal_smoke(
     try:
         qemu_output = tempfile.TemporaryFile(mode="w+b")
         monitor_port = free_tcp_port()
+        if args.timings:
+            boot_started = time.monotonic()
         proc = subprocess.Popen(
             qemu_args(runtime_args, monitor_port, *audio_paths),
             cwd=REPO_ROOT,
@@ -1831,6 +1855,9 @@ def run_terminal_smoke(
             print(data[-4000:], file=sys.stderr)
             return 1
 
+        if args.timings:
+            print(f"[qemu] terminal ready in {time.monotonic() - boot_started:.1f}s, "
+                  f"{args.smp} CPUs, {args.cpu or 'default'}, {args.nic}, 512 MiB", flush=True)
         time.sleep(0.5)
         for setup_index, (setup_command, setup_pattern) in enumerate(
             zip(args.setup_command, args.setup_success_pattern),
@@ -1844,6 +1871,7 @@ def run_terminal_smoke(
                 setup_pattern,
                 args.setup_timeout or args.timeout,
                 args.key_pause,
+                timing_label=f"setup {setup_index}" if args.timings else None,
                 require_completion=args.require_command_completion,
                 failure_pattern=args.failure_pattern,
             )
@@ -1865,6 +1893,7 @@ def run_terminal_smoke(
                 args.success_pattern,
                 args.timeout,
                 args.key_pause,
+                timing_label=f"command {iteration + 1}" if args.timings else None,
                 require_completion=args.require_command_completion,
                 failure_pattern=args.failure_pattern,
                 interaction=interaction,
@@ -1903,6 +1932,10 @@ def run_terminal_smoke(
                 print(data_after[-5000:], file=sys.stderr)
                 return 1
 
+        if args.timings:
+            peak = qemu_peak_rss(proc.pid)
+            if peak is not None:
+                print(f"[qemu] peak resident memory {peak:,} KiB", flush=True)
         if audio_paths:
             stop_qemu(proc, mon)
             mon = None
@@ -1932,6 +1965,8 @@ def run_terminal_smoke(
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--qemu", default=os.environ.get("QEMU", "qemu-system-i386"))
+    parser.add_argument("--timings", action="store_true",
+                        help="report terminal startup, typing, command waits and Linux peak QEMU memory")
     parser.add_argument("--image", type=Path, default=REPO_ROOT / "cupidos.img")
     parser.add_argument("--log", type=Path, default=REPO_ROOT / "tests" / "gui-terminal-smoke.log")
     parser.add_argument("--nic", default="e1000", choices=["e1000", "rtl8139"])

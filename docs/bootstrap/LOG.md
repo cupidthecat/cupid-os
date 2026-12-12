@@ -1,5 +1,34 @@
 # Bootstrapping log
 
+## 2026-12-12 - Check object bytes before repeat builds
+
+[Host commands](HOST-BUILDS.md) and [receipt format](../adr/0556-check-object-bytes-before-reuse.md)
+cover the optional incremental build. The first pass took 18m27s on a
+busy i9-10900F running Ubuntu 26.04 in WSL with GNU Make 4.4.1 and eight
+jobs. Regular builds took 16m36s initially and 22m28s on a repeat.
+Both routes produced the same kernel and 200 MiB disk. The incremental
+pass started without objects or a receipt and had older link outputs.
+
+The planner accepted 426 objects. A backdated source edit, an embedded
+program edit and a damaged object each left 425 reusable. Changing a
+header or the Makefile left zero. Windows and Linux passed the focused
+receipt and scheduler tests. The first approach kept rebuilding every
+object when Makefile timestamps changed.
+
+The graph audit dropped from 55.8 to 18.0 seconds. Four directive checks
+now share parsed rows within one audit. The 148 graph tests passed in
+5m52s after fixing two fixtures that still expected Python build recipes.
+The toolchain test plan kept all 349 command lines. Its new groups waited
+for SDK verification and propagated failures on both hosts.
+
+With QEMU 10.2.1, four max CPUs and e1000, the same disk booted and ran
+the user build in 600s and 526s at key intervals of 2.2s and 0.85s.
+Both logs recorded eight saves and 293,564,348 bytes. Earlier runs on
+different disks took 500s and 747s. The wiki job took 12s before and 13s
+after. The guest, terminal and wiki suites ran 238 cases on both hosts
+with one Windows skip. The repeat and edited builds, long contract runs
+and guest replay stopped before completion. Issue #56 stays open.
+
 ## 2026-12-12 - Measure guest verification and skip repeated serial searches
 
 The fixed-point check now reports elapsed time for each phase and counts
