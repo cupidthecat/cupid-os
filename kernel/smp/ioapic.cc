@@ -1,6 +1,10 @@
 /**
  * @file ioapic.cc
- * @brief Route hardware interrupts through I/O APICs.
+ * @brief Route global system interrupts through the I/O APICs.
+ *
+ * Read each controller range from its version register and start with the
+ * routes masked. The IRQ layer translates ISA lines to global interrupts and
+ * unmasks them as handlers register.
  */
 
 #include "ioapic.h"

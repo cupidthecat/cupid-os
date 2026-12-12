@@ -1,3 +1,12 @@
+/**
+ * @file math.h
+ * @brief Declare integer division and formatting helpers.
+ *
+ * The kernel can divide a 64-bit dividend by a 32-bit or 64-bit divisor.
+ * Console callers can format decimal values or print hexadecimal values at
+ * fixed widths.
+ */
+
 #ifndef MATH_H
 #define MATH_H
 

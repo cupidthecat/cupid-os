@@ -1,4 +1,9 @@
-/** @file swap.cc @brief Manage resident and swapped allocations by handle. */
+/**
+ * @file swap.cc
+ * @brief Manage swappable allocations by handle.
+ *
+ * Pinning loads a slot into RAM. Only unpinned slots can be evicted.
+ */
 
 #include "swap.h"
 #include "memory.h"
@@ -40,7 +45,7 @@ static uint32_t g_pinned_count = 0;
 static uint32_t g_evictions = 0;
 static uint8_t g_initialized = 0;
 
-/* bitmap helpers (1 bit per slot; 1 = allocated) */
+/* One bit per slot. Set bits mark allocated slots. */
 static int32_t bitmap_alloc(uint8_t *bm, uint32_t count) {
     for (uint32_t i = 0; i < count; i++) {
         if (!(bm[i >> 3] & (uint8_t)(1u << (i & 7u)))) {
@@ -73,7 +78,7 @@ static swap_slot_t *validate_handle(swap_handle_t h) {
     return s;
 }
 
-/* RAM slot bitmap + address math per class */
+/* RAM slot bitmap and address calculations for one size class. */
 static int32_t ram_slot_alloc(swap_class_t *cls) {
     if (!cls->ram_free_bitmap || cls->ram_alloc >= cls->ram_cap)
         return -1;
@@ -149,7 +154,6 @@ static int class_evict_one(uint8_t target) {
     return -1;
 }
 
-/* Tasks 4-9 fill these stubs. */
 int swap_init(const char *backing_path, uint32_t pool_bytes) {
     if (g_initialized)
         return VFS_EACCES; /* already initialized */
@@ -169,11 +173,7 @@ int swap_init(const char *backing_path, uint32_t pool_bytes) {
     g_slot_free_head = (swap_handle_t)1;                    /* first handle */
     g_handles_in_use = 0;
 
-    /* Initialize each size class:
-     * - disk_bitmap: kmalloc (slot_count + 7)/8 bytes, zeroed.
-     * - ram_base: kmalloc (pool_bytes / 4) bytes.
-     * - ram_cap: (pool_bytes / 4) / slot_bytes.
-     * - ram_free_bitmap: kmalloc (ram_cap + 7)/8 bytes.*/
+    /* Each class gets a quarter of RAM and separate RAM and disk bitmaps. */
     uint32_t per_class_bytes = pool_bytes / SWAP_DISK_NUM_CLASSES;
     for (uint8_t c = 0; c < SWAP_DISK_NUM_CLASSES; c++) {
         swap_class_t *cls = &g_classes[c];

@@ -1,6 +1,10 @@
 /**
  * @file bkl.cc
- * @brief Manage the kernel lock across CPUs and interrupt contexts.
+ * @brief Serialize kernel work with a recursive ticket lock.
+ *
+ * The outer acquisition saves the interrupt flag. Normal release checks for
+ * pending scheduling work before restoring interrupts. The stack-switch path
+ * releases the lock with interrupts still disabled.
  */
 
 #include "bkl.h"

@@ -1,6 +1,10 @@
 /**
  * @file ioapic.h
- * @brief Declare I/O APIC discovery and interrupt routing.
+ * @brief Declare I/O APIC routing and interrupt masks.
+ *
+ * Firmware discovery supplies the controller addresses and ISA mapping.
+ * Callers set a vector, destination CPU, trigger mode and polarity for each
+ * global system interrupt.
  */
 
 #ifndef IOAPIC_H

@@ -1,6 +1,10 @@
 /**
  * @file mp_tables.cc
- * @brief Discover CPUs and interrupt routing from Intel MP tables.
+ * @brief Find Intel MP tables and collect processor and interrupt entries.
+ *
+ * Scan firmware memory for the MP floating pointer. Read processor flags and
+ * I/O APIC addresses from the configuration table and record assignments for
+ * the first sixteen interrupts.
  */
 
 #include "mp_tables.h"

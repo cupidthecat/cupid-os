@@ -1,12 +1,12 @@
-/*
- * ksyms - kernel function symbol table for backtrace decoding.
+/**
+ * @file ksyms.h
+ * @brief Declare symbol lookup and stack frame reporting.
  *
- * The production blob is generated after the pass-one link by
- * tools/hostbuild.py mksyms from kernel/kernel.elf.pass1, then placed in
- * the .ksyms section by ksyms_data.o. The legacy tools/mksyms.sh oracle
- * documents the shared format. Lookup tolerates a missing or corrupt blob
- * and returns NULL, so callers can fall back to printing raw addresses.
-*/
+ * CupidBuild runs CupidDis and CupidObj on the first kernel link to generate
+ * ksyms_data.cc. A lookup returns the function name and byte offset when
+ * available. The backtrace callback also receives the raw address.
+ */
+
 #ifndef KSYMS_H
 #define KSYMS_H
 

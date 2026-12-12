@@ -1,9 +1,18 @@
+/**
+ * @file isr.h
+ * @brief Describe the interrupt frame shared with the assembly entry stubs.
+ *
+ * The stubs in src/kernel/cpu/isr.asm save segments and general registers
+ * before dispatch. The handler receives the vector, error code and return
+ * context in the same frame.
+ */
+
 #ifndef ISR_H
 #define ISR_H
 
 #include "types.h"
 
-// Function to print (defined in kernel.c)
+// Kernel console output
 void print(const char* str);
 
 // Struct to hold register state during interrupts

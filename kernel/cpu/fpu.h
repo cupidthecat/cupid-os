@@ -1,3 +1,12 @@
+/**
+ * @file fpu.h
+ * @brief Declare per-CPU floating-point setup and exception handlers.
+ *
+ * Startup enables the registers on each processor. Once scheduling is
+ * active, the boot checks can verify that switching tasks preserves
+ * floating-point state.
+ */
+
 #ifndef FPU_H
 #define FPU_H
 

@@ -1,6 +1,10 @@
 /**
  * @file bkl.h
- * @brief Declare the kernel lock and its interrupt helpers.
+ * @brief Declare the kernel lock and scheduler handoff.
+ *
+ * A CPU can acquire the lock recursively. The scheduler uses a separate
+ * release path after switching stacks so the target context controls when
+ * interrupts resume.
  */
 
 #ifndef BKL_H

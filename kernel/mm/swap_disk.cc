@@ -1,4 +1,11 @@
-/** @file swap_disk.cc @brief Read and write swap slots through the VFS. */
+/**
+ * @file swap_disk.cc
+ * @brief Read and write fixed-size slots in a VFS swap file.
+ *
+ * Each of the four slot sizes has a separate 4 MiB region. Opening a short
+ * file fills the missing bytes with zeros. Transfers must cover a complete
+ * slot.
+ */
 
 #include "swap_disk.h"
 #include "serial.h"

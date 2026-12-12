@@ -1,5 +1,10 @@
-/** @file smp.cc
- *  @brief Start application processors and handle interprocessor interrupts. */
+/**
+ * @file smp.cc
+ * @brief Start secondary CPUs and handle interprocessor interrupts.
+ *
+ * The trampoline at 0x8000 gives each CPU its stack and entry point.
+ */
+
 #include "smp.h"
 #include "acpi.h"
 #include "bkl.h"
@@ -17,7 +22,6 @@
 /* Forward declarations for IPI C handlers (called from asm stubs). */
 void ipi_reschedule_c(void);
 void ipi_call_c(void);
-
 extern uint8_t smp_trampoline_start[];
 extern uint8_t smp_trampoline_end[];
 extern void idt_load_ap(void);
@@ -60,17 +64,13 @@ void smp_atomic_inc(uint32_t *p) {
 static void start_ap(int cpu_id) {
     per_cpu_t *c = &cpus[cpu_id];
 
-    /* INIT IPI */
     lapic_send_ipi(c->apic_id, 0, LAPIC_DELIVER_INIT);
     pit_udelay(10000);
-
-    /* SIPI 1 - vector = physical page of trampoline / 0x1000 = 0x08 */
+    /* The startup vector is the physical page number of the trampoline. */
     lapic_send_ipi(c->apic_id, 0x08, LAPIC_DELIVER_STARTUP);
     pit_udelay(200);
-
-    /* SIPI 2 (some hardware needs it) */
+    /* Some processors need a second startup interrupt. */
     lapic_send_ipi(c->apic_id, 0x08, LAPIC_DELIVER_STARTUP);
-
     /* Poll online up to 100ms */
     for (int t = 0; t < 100 && !c->online; t++)
         pit_udelay(1000);

@@ -1,6 +1,10 @@
 /**
  * @file acpi.h
- * @brief Declare ACPI discovery for SMP.
+ * @brief Declare the ACPI fallback for multiprocessor discovery.
+ *
+ * Startup calls acpi_discover when the Intel MP tables are missing or list
+ * fewer than two CPUs. A successful scan populates the shared processor and
+ * interrupt tables.
  */
 
 #ifndef ACPI_H

@@ -1,17 +1,10 @@
-/*
- * Interrupt Descriptor Table (IDT) implementation
+/**
+ * @file idt.cc
+ * @brief Install interrupt gates and report processor exceptions.
  *
- * This file implements the IDT setup and management for the kernel:
- * - Defines the IDT structure and pointer
- * - Sets up exception handlers with descriptive messages
- * - Provides functions to set IDT gates/entries
- * - Initializes the IDT with default handlers
- * - Maps CPU exceptions to custom handlers
- * - Loads the IDT into the processor
- *
- * The IDT is a crucial part of the interrupt handling system,
- * allowing the kernel to properly handle CPU exceptions and
- * hardware interrupts in protected mode.
+ * Initialize the 256-entry table with exception stubs, dedicated FPU vectors
+ * and hardware IRQ gates. Secondary processors load the same table. Page
+ * faults include the fault address and access type in the panic report.
  */
 
 #include "idt.h"

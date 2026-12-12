@@ -1,16 +1,10 @@
-/*
- * PIC (Programmable Interrupt Controller) driver implementation
+/**
+ * @file pic.cc
+ * @brief Initialize and mask the cascaded 8259 interrupt controllers.
  *
- * This file implements the PIC driver functionality:
- * - Initializes both master (PIC1) and slave (PIC2) controllers
- * - Remaps PIC interrupts to avoid conflicts with CPU exceptions
- * - Provides functions to send EOI (End of Interrupt) signals
- * - Handles interrupt masking/unmasking
- * - Supports cascaded PICs with master/slave configuration
- * - Maps IRQs 0-15 to interrupts 32-47
- *
- * The PIC allows the kernel to handle hardware interrupts from
- * devices like the keyboard, timer, etc in a controlled way.
+ * Remap the two controllers to vectors 32 through 47, restore the saved
+ * masks and enable timer and keyboard interrupts. The kernel can mask both
+ * controllers when switching to APIC routing.
  */
 
 #include "pic.h"

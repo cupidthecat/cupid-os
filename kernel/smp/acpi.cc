@@ -1,6 +1,10 @@
 /**
  * @file acpi.cc
- * @brief Discover CPUs and interrupt controllers from ACPI tables.
+ * @brief Read CPU and interrupt routing information from the ACPI MADT.
+ *
+ * Search the BIOS and extended BIOS data areas for the root pointer. The
+ * MADT supplies enabled processor IDs, I/O APIC addresses and overrides for
+ * ISA interrupts.
  */
 
 #include "acpi.h"

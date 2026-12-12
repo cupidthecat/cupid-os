@@ -1,8 +1,12 @@
 /**
- * simd.h - SSE2 accelerated rendering primitives for cupid-os
+ * @file simd.h
+ * @brief Expose memory and pixel operations through ordinary C types.
  *
- * Public APIs use plain C types only. SIMD internals stay in simd.c.
-*/
+ * Call simd_init to detect whether accelerated paths are available.
+ * Rectangle strides count 32-bit pixels, while simd_memcpy takes a byte
+ * count.
+ */
+
 #ifndef KERNEL_SIMD_H
 #define KERNEL_SIMD_H
 

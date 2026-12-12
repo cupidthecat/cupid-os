@@ -1,3 +1,12 @@
+/**
+ * @file libm.cc
+ * @brief Implement scalar math for the CupidC calling convention.
+ *
+ * The x87 and SSE routines read arguments from the stack and return floats
+ * and doubles in XMM0. Assembly wrappers copy the results of i386 C helpers
+ * from ST(0) to XMM0.
+ */
+
 #include "libm.h"
 
 int libm_errno = 0;
@@ -5,7 +14,7 @@ int libm_errno = 0;
 /* Phase E Task 23: hardware fast-paths (single x87/SSE instruction each).
  *
  * ABI (kernel-internal, designed to match CupidC's Task-18 codegen):
- *   - Arguments: pushed on the stack left-to-right (cdecl-ish).
+ *   - Arguments appear in declaration order above the return address.
  *     `float` = 4 bytes, `double` = 8 bytes.
  *   - Return value: left in XMM0 (32-bit low lane for float, 64-bit low
  *     lane for double).
@@ -652,8 +661,8 @@ __asm__(".text\n\t"
 
 /* pow(x, y) - C dispatch for special cases + x87 pipeline for the
  * common case.  Returns result in ST(0) per System-V i386 ABI.  An
- * asm wrapper (`pow`) below bridges ST(0) -> XMM0.  Static visibility
- * keeps the symbol out of the CupidC bind namespace.
+ * asm wrapper (`pow`) below bridges ST(0) -> XMM0. The helper has
+ * external linkage so the wrapper can call it by name.
  *
  * These C-local constants live in .rodata separate from the symbols
  * named in the libm_{log2e,ln2}_const .rodata block above; the inline
@@ -813,7 +822,7 @@ __asm__(".text\n\t"
  * the compiler can naturally emit call/return code that stays on the
  * x87 stack.  A top-level GAS `__asm__` wrapper (`asin`, `sinh`, ...)
  * re-pushes the stack args, CALLs the impl, then moves ST(0) -> XMM0
- * per the CupidC-internal ABI used throughout libm.c.
+ * per the CupidC-internal ABI used throughout libm.cc.
  *
  * Rather than share the XMM0-ABI `sqrt`/`atan2`/`exp` kernel symbols,
  * we introduce C-ABI siblings -- libm_sqrt_impl, libm_atan2_impl,
@@ -1106,7 +1115,7 @@ __asm__(".text\n\t"
  * standard System-V i386 ABI (double returned in ST(0)), wrapped by
  * top-level `__asm__` thunks that re-push args, CALL the impl, and
  * bridge ST(0) -> XMM0 to match the CupidC-internal ABI used
- * throughout libm.c.
+ * throughout libm.cc.
  *
  * Mathematical approach:
  *
@@ -1136,9 +1145,8 @@ __asm__(".text\n\t"
  *                  direction of step is: increment bits when stepping
  *                  away from zero (x>0 && y>x, or x<0 && y<x);
  *                  decrement otherwise.  x == 0 is special-cased to
- *                  produce the smallest subnormal with y's sign.  NaN
- *                  inputs propagate through the `x == y` early-out,
- *                  since x != x for NaN.
+ *                  produce the smallest subnormal with y's sign.
+ *                  Neither variant checks for NaN inputs.
  */
 
 /* Task 27 _impl functions (standard C ABI, ST(0) return) */
@@ -1234,11 +1242,7 @@ float libm_hypotf_impl(float x, float y) {
 }
 
 double libm_nextafter_impl(double x, double y) {
-    /* x == y returns y (per ISO C); this also short-circuits NaN cases
-     * via y, since any NaN comparison including equality is false and we
-     * fall through -- except that a NaN on either side must propagate a
-     * NaN result.  We cover that by loading the bit pattern blindly and
-     * ++/-- it; the IEEE integer neighbours of a NaN are still NaNs.*/
+    /* Equal inputs return y, preserving the sign of a zero target. */
     if (x == y) {
         return y;
     }

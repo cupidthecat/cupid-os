@@ -1,13 +1,12 @@
 /**
- * simd_intrin.h - CupidC-recognized SSE packed intrinsics (Task 32).
+ * @file simd_intrin.h
+ * @brief Declare packed float4 and double2 operations for CupidC.
  *
- * CupidC doesn't process #include directives, so this header is
- * documentation-only. Each name below is recognized by the CupidC code
- * generator and inlined as a single SSE instruction. See
- * kernel/lang/cupidc_parse.cc's `cc_intrin_table` for the full name->opcode
- * mapping and the shared `cc_emit_intrinsic` emitter.
+ * The in-kernel parser looks up these names in cc_intrin_table in
+ * kernel/lang/cupidc_parse.cc. Its cc_emit_intrinsic routine selects
+ * instructions and places results in the registers described below.
  *
- * Codegen notes:
+ * Register use
  *   - Two-operand intrinsics: arg0 is spilled to [ESP], arg1 evaluated
  *     into XMM0, then arg0 restored into XMM1. For commutative ops
  *     XMM0 = XMM0 <op> XMM1. For non-commutative (sub/div) we compute
@@ -18,8 +17,8 @@
  *   - One-operand intrinsics (sqrt): XMM0 = OP(XMM0).
  *   - _mm_set1_ps broadcasts its scalar argument to all four lanes
  *     via SHUFPS xmm0, xmm0, 0.
- *   - _mm_movemask_ps returns an int in EAX (not float4).
-*/
+ *   - _mm_movemask_ps returns an int in EAX.
+ */
 
 #ifndef SIMD_INTRIN_H
 #define SIMD_INTRIN_H

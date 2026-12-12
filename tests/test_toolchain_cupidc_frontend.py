@@ -528,7 +528,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             ),
             "/kernel/cpu/simd_intrin.h": (
                 "/kernel/cpu/simd_intrin.h",
-                28,
+                27,
                 1,
                 "0x0b000003",
             ),

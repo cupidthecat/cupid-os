@@ -1,14 +1,10 @@
-/*
- * ksyms - kernel function symbol table for backtrace decoding.
+/**
+ * @file ksyms.cc
+ * @brief Resolve kernel addresses and walk frame pointers for panic reports.
  *
- * The blob lives in section .ksyms and comes from ksyms_data.o. The normal
- * two-pass build runs tools/hostbuild.py mksyms on kernel/kernel.elf.pass1,
- * then compiles and embeds the generated translation. The legacy
- * tools/mksyms.sh oracle documents the shared blob format.
- *
- * If the blob is absent or has bad magic, all lookups return NULL and
- * callers fall back to printing raw addresses.  This keeps panics
- * functional even before the symbol pipeline has run.
+ * Search the sorted symbol table generated from the first kernel link. The
+ * weak fallback has no symbols, so the first pass can link and callers can
+ * still display raw addresses.
  */
 
 #include "ksyms.h"

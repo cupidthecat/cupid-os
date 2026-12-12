@@ -188,48 +188,48 @@ static int check_active_shapes(void) {
 
     (void)memset(percpu_types, 0, sizeof(percpu_types));
     (void)memset(percpu_members, 0, sizeof(percpu_members));
-    percpu_types[C_U8] = type_node(CTOOL_C_TYPE_UNSIGNED_CHAR, "/kernel/smp/percpu.h", 12u);
-    percpu_types[C_U32] = type_node(CTOOL_C_TYPE_UNSIGNED_INT, "/kernel/smp/percpu.h", 18u);
-    percpu_types[C_U64] = type_node(CTOOL_C_TYPE_UNSIGNED_LONG_LONG, "/kernel/smp/percpu.h", 19u);
-    percpu_types[C_VOID] = type_node(CTOOL_C_TYPE_VOID, "/kernel/smp/percpu.h", 23u);
-    percpu_types[C_VOID_POINTER] = type_node(CTOOL_C_TYPE_POINTER, "/kernel/smp/percpu.h", 11u);
+    percpu_types[C_U8] = type_node(CTOOL_C_TYPE_UNSIGNED_CHAR, "/kernel/smp/percpu.h", 21u);
+    percpu_types[C_U32] = type_node(CTOOL_C_TYPE_UNSIGNED_INT, "/kernel/smp/percpu.h", 27u);
+    percpu_types[C_U64] = type_node(CTOOL_C_TYPE_UNSIGNED_LONG_LONG, "/kernel/smp/percpu.h", 28u);
+    percpu_types[C_VOID] = type_node(CTOOL_C_TYPE_VOID, "/kernel/smp/percpu.h", 32u);
+    percpu_types[C_VOID_POINTER] = type_node(CTOOL_C_TYPE_POINTER, "/kernel/smp/percpu.h", 20u);
     percpu_types[C_VOID_POINTER].referenced_type = C_VOID;
-    percpu_types[C_FUNCTION] = type_node(CTOOL_C_TYPE_FUNCTION, "/kernel/smp/percpu.h", 23u);
+    percpu_types[C_FUNCTION] = type_node(CTOOL_C_TYPE_FUNCTION, "/kernel/smp/percpu.h", 32u);
     percpu_types[C_FUNCTION].referenced_type = C_VOID;
     percpu_types[C_FUNCTION].has_prototype = CTOOL_TRUE;
-    percpu_types[C_FUNCTION_POINTER] = type_node(CTOOL_C_TYPE_POINTER, "/kernel/smp/percpu.h", 23u);
+    percpu_types[C_FUNCTION_POINTER] = type_node(CTOOL_C_TYPE_POINTER, "/kernel/smp/percpu.h", 32u);
     percpu_types[C_FUNCTION_POINTER].referenced_type = C_FUNCTION;
-    percpu_types[C_U8_74] = type_node(CTOOL_C_TYPE_ARRAY, "/kernel/smp/percpu.h", 32u);
+    percpu_types[C_U8_74] = type_node(CTOOL_C_TYPE_ARRAY, "/kernel/smp/percpu.h", 41u);
     percpu_types[C_U8_74].referenced_type = C_U8;
     percpu_types[C_U8_74].element_count = 74u;
-    percpu_types[C_RECORD] = type_node(CTOOL_C_TYPE_RECORD, "/kernel/smp/percpu.h", 10u);
+    percpu_types[C_RECORD] = type_node(CTOOL_C_TYPE_RECORD, "/kernel/smp/percpu.h", 19u);
     percpu_types[C_RECORD].record_complete = CTOOL_TRUE;
     percpu_types[C_RECORD].member_count = ARRAY_COUNT(percpu_members);
-    percpu_types[C_ALIGNED] = type_node(CTOOL_C_TYPE_ALIGNED, "/kernel/smp/percpu.h", 33u);
+    percpu_types[C_ALIGNED] = type_node(CTOOL_C_TYPE_ALIGNED, "/kernel/smp/percpu.h", 42u);
     percpu_types[C_ALIGNED].referenced_type = C_RECORD;
     percpu_types[C_ALIGNED].explicit_alignment = 64u;
 
-    percpu_members[0] = record_member("self_ptr", C_VOID_POINTER, "/kernel/smp/percpu.h", 11u, 0u);
-    percpu_members[1] = record_member("cpu_id", C_U8, "/kernel/smp/percpu.h", 12u, 0u);
-    percpu_members[2] = record_member("apic_id", C_U8, "/kernel/smp/percpu.h", 13u, 0u);
-    percpu_members[3] = record_member("bootstrap", C_U8, "/kernel/smp/percpu.h", 14u, 0u);
-    percpu_members[4] = record_member("online", C_U8, "/kernel/smp/percpu.h", 15u, 0u);
-    percpu_members[5] = record_member("current", C_VOID_POINTER, "/kernel/smp/percpu.h", 16u, 0u);
-    percpu_members[6] = record_member("idle", C_VOID_POINTER, "/kernel/smp/percpu.h", 17u, 0u);
-    percpu_members[7] = record_member("bkl_depth", C_U32, "/kernel/smp/percpu.h", 18u, 0u);
-    percpu_members[8] = record_member("preempt_count", C_U64, "/kernel/smp/percpu.h", 19u, 0u);
+    percpu_members[0] = record_member("self_ptr", C_VOID_POINTER, "/kernel/smp/percpu.h", 20u, 0u);
+    percpu_members[1] = record_member("cpu_id", C_U8, "/kernel/smp/percpu.h", 21u, 0u);
+    percpu_members[2] = record_member("apic_id", C_U8, "/kernel/smp/percpu.h", 22u, 0u);
+    percpu_members[3] = record_member("bootstrap", C_U8, "/kernel/smp/percpu.h", 23u, 0u);
+    percpu_members[4] = record_member("online", C_U8, "/kernel/smp/percpu.h", 24u, 0u);
+    percpu_members[5] = record_member("current", C_VOID_POINTER, "/kernel/smp/percpu.h", 25u, 0u);
+    percpu_members[6] = record_member("idle", C_VOID_POINTER, "/kernel/smp/percpu.h", 26u, 0u);
+    percpu_members[7] = record_member("bkl_depth", C_U32, "/kernel/smp/percpu.h", 27u, 0u);
+    percpu_members[8] = record_member("preempt_count", C_U64, "/kernel/smp/percpu.h", 28u, 0u);
     percpu_members[9] =
-        record_member("idle_stack_top", C_VOID_POINTER, "/kernel/smp/percpu.h", 20u, 0u);
-    percpu_members[10] = record_member("bkl_eflags_saved", C_U32, "/kernel/smp/percpu.h", 21u, 0u);
-    percpu_members[11] = record_member("current_pid", C_U32, "/kernel/smp/percpu.h", 22u, 0u);
+        record_member("idle_stack_top", C_VOID_POINTER, "/kernel/smp/percpu.h", 29u, 0u);
+    percpu_members[10] = record_member("bkl_eflags_saved", C_U32, "/kernel/smp/percpu.h", 30u, 0u);
+    percpu_members[11] = record_member("current_pid", C_U32, "/kernel/smp/percpu.h", 31u, 0u);
     percpu_members[12] =
-        record_member("call_fn", C_FUNCTION_POINTER, "/kernel/smp/percpu.h", 23u, 0u);
-    percpu_members[13] = record_member("call_arg", C_VOID_POINTER, "/kernel/smp/percpu.h", 24u, 0u);
-    percpu_members[14] = record_member("call_pending", C_U8, "/kernel/smp/percpu.h", 25u, 0u);
-    percpu_members[15] = record_member("call_done", C_U8, "/kernel/smp/percpu.h", 26u, 0u);
-    percpu_members[16] = record_member("reschedule_pending", C_U8, "/kernel/smp/percpu.h", 27u, 0u);
-    percpu_members[17] = record_member("interrupt_depth", C_U8, "/kernel/smp/percpu.h", 28u, 0u);
-    percpu_members[18] = record_member("_pad", C_U8_74, "/kernel/smp/percpu.h", 32u, 0u);
+        record_member("call_fn", C_FUNCTION_POINTER, "/kernel/smp/percpu.h", 32u, 0u);
+    percpu_members[13] = record_member("call_arg", C_VOID_POINTER, "/kernel/smp/percpu.h", 33u, 0u);
+    percpu_members[14] = record_member("call_pending", C_U8, "/kernel/smp/percpu.h", 34u, 0u);
+    percpu_members[15] = record_member("call_done", C_U8, "/kernel/smp/percpu.h", 35u, 0u);
+    percpu_members[16] = record_member("reschedule_pending", C_U8, "/kernel/smp/percpu.h", 36u, 0u);
+    percpu_members[17] = record_member("interrupt_depth", C_U8, "/kernel/smp/percpu.h", 37u, 0u);
+    percpu_members[18] = record_member("_pad", C_U8_74, "/kernel/smp/percpu.h", 41u, 0u);
 
     request = layout_request(percpu_types, C_COUNT, percpu_members, ARRAY_COUNT(percpu_members),
                              "/kernel/smp/percpu.h");
@@ -251,20 +251,20 @@ static int check_active_shapes(void) {
 
     (void)memset(e1000_types, 0, sizeof(e1000_types));
     (void)memset(e1000_members, 0, sizeof(e1000_members));
-    e1000_types[D_U8] = type_node(CTOOL_C_TYPE_UNSIGNED_CHAR, "/drivers/e1000.cc", 37u);
-    e1000_types[D_U16] = type_node(CTOOL_C_TYPE_UNSIGNED_SHORT, "/drivers/e1000.cc", 35u);
-    e1000_types[D_U64] = type_node(CTOOL_C_TYPE_UNSIGNED_LONG_LONG, "/drivers/e1000.cc", 34u);
-    e1000_types[D_RECORD] = type_node(CTOOL_C_TYPE_RECORD, "/drivers/e1000.cc", 33u);
+    e1000_types[D_U8] = type_node(CTOOL_C_TYPE_UNSIGNED_CHAR, "/drivers/e1000.cc", 45u);
+    e1000_types[D_U16] = type_node(CTOOL_C_TYPE_UNSIGNED_SHORT, "/drivers/e1000.cc", 43u);
+    e1000_types[D_U64] = type_node(CTOOL_C_TYPE_UNSIGNED_LONG_LONG, "/drivers/e1000.cc", 42u);
+    e1000_types[D_RECORD] = type_node(CTOOL_C_TYPE_RECORD, "/drivers/e1000.cc", 41u);
     e1000_types[D_RECORD].record_complete = CTOOL_TRUE;
     e1000_types[D_RECORD].record_packed = CTOOL_TRUE;
     e1000_types[D_RECORD].explicit_alignment = 16u;
     e1000_types[D_RECORD].member_count = ARRAY_COUNT(e1000_members);
-    e1000_members[0] = record_member("addr", D_U64, "/drivers/e1000.cc", 34u, 0u);
-    e1000_members[1] = record_member("len", D_U16, "/drivers/e1000.cc", 35u, 0u);
-    e1000_members[2] = record_member("csum", D_U16, "/drivers/e1000.cc", 36u, 0u);
-    e1000_members[3] = record_member("status", D_U8, "/drivers/e1000.cc", 37u, 0u);
-    e1000_members[4] = record_member("err", D_U8, "/drivers/e1000.cc", 38u, 0u);
-    e1000_members[5] = record_member("special", D_U16, "/drivers/e1000.cc", 39u, 0u);
+    e1000_members[0] = record_member("addr", D_U64, "/drivers/e1000.cc", 42u, 0u);
+    e1000_members[1] = record_member("len", D_U16, "/drivers/e1000.cc", 43u, 0u);
+    e1000_members[2] = record_member("csum", D_U16, "/drivers/e1000.cc", 44u, 0u);
+    e1000_members[3] = record_member("status", D_U8, "/drivers/e1000.cc", 45u, 0u);
+    e1000_members[4] = record_member("err", D_U8, "/drivers/e1000.cc", 46u, 0u);
+    e1000_members[5] = record_member("special", D_U16, "/drivers/e1000.cc", 47u, 0u);
 
     request = layout_request(e1000_types, D_COUNT, e1000_members, ARRAY_COUNT(e1000_members),
                              "/drivers/e1000.cc");

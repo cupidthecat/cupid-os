@@ -1,6 +1,10 @@
 /**
  * @file percpu.h
- * @brief Declare per-CPU state and accessors.
+ * @brief Define the state each processor reaches through GS.
+ *
+ * Each 128-byte record holds the current and idle tasks, lock depth,
+ * interrupt nesting and pending calls. Atomic helpers let another processor
+ * request a reschedule.
  */
 
 #ifndef PERCPU_H

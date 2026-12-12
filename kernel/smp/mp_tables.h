@@ -1,6 +1,9 @@
 /**
  * @file mp_tables.h
- * @brief Declare the CPU and interrupt data found in MP tables.
+ * @brief Describe processor records shared by MP and ACPI discovery.
+ *
+ * Startup uses the APIC ID and enabled flag to assign CPUs to kernel slots.
+ * The count tracks discovered records before that selection.
  */
 
 #ifndef MP_TABLES_H

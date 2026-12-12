@@ -1,3 +1,11 @@
+/**
+ * @file pic.h
+ * @brief Declare the legacy interrupt controller ports and commands.
+ *
+ * Callers use IRQ line numbers to change a mask or acknowledge an interrupt.
+ * A separate operation masks every line on both controllers.
+ */
+
 #ifndef PIC_H
 #define PIC_H
 

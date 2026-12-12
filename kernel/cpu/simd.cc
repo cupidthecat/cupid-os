@@ -1,5 +1,10 @@
 /**
- * simd.c - SSE2 accelerated rendering primitives
+ * @file simd.cc
+ * @brief Copy, fill, blend and blur pixel buffers.
+ *
+ * When the build and processor support SSE2, the copy and fill routines
+ * stream aligned blocks and the row operations process four pixels at a
+ * time. Scalar loops handle the remaining pixels and both blur passes.
  */
 
 #include "simd.h"

@@ -1,10 +1,12 @@
-/** @file swap_disk.h
- * @brief Describe the backing file used by the opt-in swap manager.
- * The 16 MiB file has four 4 MiB regions in size-class order.
- * The first two regions hold 1 KiB and 4 KiB slots.
- * The last two hold 16 KiB and 64 KiB slots.
- * The region offsets are exported in swap_disk_region_offset.
+/**
+ * @file swap_disk.h
+ * @brief Describe the backing file for swappable allocations.
+ *
+ * The 16 MiB file has four 4 MiB regions for 1, 4, 16 and 64 KiB slots. The
+ * manager uses swap_disk_region_offset to locate each region. Reads and
+ * writes transfer a complete slot.
  */
+
 #ifndef SWAP_DISK_H
 #define SWAP_DISK_H
 

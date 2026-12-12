@@ -1,5 +1,16 @@
 # Bootstrapping log
 
+## 2026-12-12 - Document CPU and memory code
+
+Reviewed the 40 source files and headers under `kernel/cpu`, `kernel/smp`
+and `kernel/mm`. All now use the [file header format](SOURCE-LAYOUT.md#file-headers).
+The source changes are comments and spacing only. The four calls to
+`kmalloc` still report the same line numbers in heap diagnostics.
+
+Updated the compiler fixtures for interrupt handlers, SIMD declarations,
+per-CPU state and the E1000 receive descriptor. Refreshed the source
+inventory and reviewed the diff. Builds and runtime checks remain pending.
+
 ## 2026-12-12 - Separate old kernel implementations from active code
 
 The active scheduler lives in `kernel/core/process.cc`. The [source map](SOURCE-LAYOUT.md)

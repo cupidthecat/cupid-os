@@ -1,3 +1,12 @@
+/**
+ * @file math.cc
+ * @brief Divide unsigned integers and format kernel console output.
+ *
+ * Both division routines use binary long division. The formatting helpers
+ * write a signed decimal string to a caller buffer or print a byte, word or
+ * doubleword in hexadecimal.
+ */
+
 #include "math.h"
 #include "kernel.h"
 #include "types.h"

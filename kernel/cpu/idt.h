@@ -1,8 +1,11 @@
 /**
- * idt.h
+ * @file idt.h
+ * @brief Define the packed x86 interrupt gate and table pointer.
  *
- * Interrupt Descriptor Table (IDT) header file.
-*/
+ * The bootstrap processor installs the interrupt descriptor table. Secondary
+ * processors reload the shared descriptor after loading their kernel
+ * segments.
+ */
 
 #ifndef IDT_H
 #define IDT_H

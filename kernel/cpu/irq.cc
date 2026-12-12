@@ -1,3 +1,12 @@
+/**
+ * @file irq.cc
+ * @brief Dispatch shared hardware interrupts to registered handlers.
+ *
+ * Each of the sixteen IRQ lines accepts up to four distinct callbacks.
+ * Registration unmasks the corresponding I/O APIC input. Dispatch visits
+ * every occupied slot and acknowledges the local APIC.
+ */
+
 #include "irq.h"
 #include "bkl.h"
 #include "ioapic.h"

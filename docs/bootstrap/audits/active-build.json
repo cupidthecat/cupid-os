@@ -59965,17 +59965,17 @@
       "category": "extension",
       "examples": [
         {
-          "line": 668,
+          "line": 677,
           "path": "kernel/cpu/libm.cc",
           "text": "double libm_pow_impl(double x, double y) __attribute__((used, noinline));"
         },
         {
-          "line": 669,
+          "line": 678,
           "path": "kernel/cpu/libm.cc",
           "text": "float libm_powf_impl(float x, float y) __attribute__((used, noinline));"
         },
         {
-          "line": 875,
+          "line": 884,
           "path": "kernel/cpu/libm.cc",
           "text": "double libm_asin_impl(double x) __attribute__((used, noinline));"
         }
@@ -60079,7 +60079,7 @@
           "text": "void _start(void) __attribute__((section(\".text.start\")));"
         },
         {
-          "line": 27,
+          "line": 23,
           "path": "kernel/cpu/ksyms.cc",
           "text": "const unsigned int ksym_blob[4] __attribute__((weak, section(\".ksyms\"), aligned(4))) = {0};"
         }
@@ -60095,7 +60095,7 @@
       "category": "extension",
       "examples": [
         {
-          "line": 7,
+          "line": 16,
           "path": "kernel/cpu/fpu.cc",
           "text": "__attribute__((target(\"general-regs-only\"))) void fpu_init_cpu(void) {"
         }
@@ -60136,17 +60136,17 @@
       "category": "extension",
       "examples": [
         {
-          "line": 668,
+          "line": 677,
           "path": "kernel/cpu/libm.cc",
           "text": "double libm_pow_impl(double x, double y) __attribute__((used, noinline));"
         },
         {
-          "line": 669,
+          "line": 678,
           "path": "kernel/cpu/libm.cc",
           "text": "float libm_powf_impl(float x, float y) __attribute__((used, noinline));"
         },
         {
-          "line": 875,
+          "line": 884,
           "path": "kernel/cpu/libm.cc",
           "text": "double libm_asin_impl(double x) __attribute__((used, noinline));"
         }
@@ -60161,12 +60161,12 @@
       "category": "extension",
       "examples": [
         {
-          "line": 27,
+          "line": 23,
           "path": "kernel/cpu/ksyms.cc",
           "text": "const unsigned int ksym_blob[4] __attribute__((weak, section(\".ksyms\"), aligned(4))) = {0};"
         },
         {
-          "line": 28,
+          "line": 24,
           "path": "kernel/cpu/ksyms.cc",
           "text": "const unsigned int ksym_blob_size __attribute__((weak)) = 0;"
         },
@@ -66416,12 +66416,12 @@
       "category": "type",
       "examples": [
         {
-          "line": 1156,
+          "line": 1164,
           "path": "kernel/cpu/libm.cc",
           "text": "typedef union {"
         },
         {
-          "line": 1161,
+          "line": 1169,
           "path": "kernel/cpu/libm.cc",
           "text": "typedef union {"
         },
@@ -68322,7 +68322,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "710805155bd083479fe167c5216c3ee02703b7e4fbf718959c0df5fbeadfdfde",
+    "active_source_digest": "1ec30ab49d039069a62d23e67f72152d428d4a80999cf7e67e16d23c79419df4",
     "control_files": [
       {
         "path": "Makefile",
@@ -76047,12 +76047,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 36,
+      "lines": 34,
       "origin": "tracked",
       "path": "kernel/cpu/cpu.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "e71c554ea1d94fd75d274fd6b9b5e298fa68eeba7ff49bb8b5f43652647257c0"
+      "sha256": "3579f12647cbb0968233c694a13be375b16edbaf790577807d2b8129f9f63979"
     },
     {
       "build_owners": [
@@ -76093,12 +76093,12 @@
         "kernel/cpu/libm.h"
       ],
       "language": "cupid_c",
-      "lines": 205,
+      "lines": 214,
       "origin": "tracked",
       "path": "kernel/cpu/fpu.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "5117b92a03b8eca68bb83a1226b42ba0fc58b0e74994a61f2eaac7cad5c70558"
+      "sha256": "0e8aecc305374868a8a36e92e3f01658b8ada67319e422c7d1bf9da3bd694808"
     },
     {
       "build_owners": [
@@ -76121,12 +76121,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 46,
+      "lines": 55,
       "origin": "tracked",
       "path": "kernel/cpu/fpu.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7bdd5336c56ce477490fadd4e8660c00ef6186e6a70b3cb83c34f645b5d42690"
+      "sha256": "cd9dcf0315b9292a590dcbce233ac719fca24eb74b6d9af2d05e66d331c40838"
     },
     {
       "build_owners": [
@@ -76162,12 +76162,12 @@
         "kernel/cpu/isr.h"
       ],
       "language": "cupid_c",
-      "lines": 167,
+      "lines": 160,
       "origin": "tracked",
       "path": "kernel/cpu/idt.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b76402b09041a0f8c57e118ed6df81ad075a989b9ded5cc2a76257eb32f64682"
+      "sha256": "c6dc267838d559a7698d3b80eb18ed3c6e495fef27b37fadb3428a6de1348d61"
     },
     {
       "build_owners": [
@@ -76192,12 +76192,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 36,
+      "lines": 39,
       "origin": "tracked",
       "path": "kernel/cpu/idt.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "94032e1a757d4f580575c253e35052960b067aa6a208899de2716d286a7fb363"
+      "sha256": "8365f31522dc8529a15867c90e13f5126bb321e4313e85577705c282ecc85c53"
     },
     {
       "build_owners": [
@@ -76234,12 +76234,12 @@
         "kernel/smp/lapic.h"
       ],
       "language": "cupid_c",
-      "lines": 142,
+      "lines": 151,
       "origin": "tracked",
       "path": "kernel/cpu/irq.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6a3b0940a49ec572a82b4f212aec9561a586a2ee801f529676da6b5765ceecb6"
+      "sha256": "d779e44c0fba5b90daf8129e2d80cc945b5347ef9ebe04ad6a518bbed15dfc6a"
     },
     {
       "build_owners": [
@@ -76267,12 +76267,12 @@
         "kernel/cpu/isr.h"
       ],
       "language": "c_header",
-      "lines": 32,
+      "lines": 41,
       "origin": "tracked",
       "path": "kernel/cpu/irq.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "004aee5320606f2f729737f38e9d94ed813a2137143c9cde89190e8cb10eec12"
+      "sha256": "aa8310f03e880ccb28c8fe956d061fbf829ebbfd0b39248a70d5f578ac587f37"
     },
     {
       "build_owners": [
@@ -76302,12 +76302,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 74,
+      "lines": 83,
       "origin": "tracked",
       "path": "kernel/cpu/isr.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "4b0a3d5003705bbb04d8669232f66f7f3eb8701d1fce3ef3bdcd5743d72b91ea"
+      "sha256": "4e79ab554bcf68e1b46ecd941579d652df08aa8902b9caa9db5fa8893ebed13d"
     },
     {
       "build_owners": [
@@ -76348,12 +76348,12 @@
         "kernel/cpu/ksyms.h"
       ],
       "language": "cupid_c",
-      "lines": 131,
+      "lines": 127,
       "origin": "tracked",
       "path": "kernel/cpu/ksyms.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "e6631363d3765e166f0f53f86abc1c2f253a3a9ec76eacbb91d02fa373378014"
+      "sha256": "1379b4593e7716b3458b76054ba39cc885b73e887f351133238684aa37d943a6"
     },
     {
       "build_owners": [
@@ -76385,7 +76385,7 @@
       "path": "kernel/cpu/ksyms.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "15f4db1a1980596fb21b3e51b6f777e01e760a65aeed05cc99a80050f1df3f7e"
+      "sha256": "47c217ee5bda18bb71b28674de3641a74bae33b76b662c2af31ad445695d2ee3"
     },
     {
       "build_owners": [
@@ -76439,12 +76439,12 @@
         "kernel/cpu/libm.h"
       ],
       "language": "cupid_c",
-      "lines": 1376,
+      "lines": 1380,
       "origin": "tracked",
       "path": "kernel/cpu/libm.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "2b10a62a7aefdafa09020e69205fafc278fd130477f95944e6c6ac3bda378169"
+      "sha256": "47b2d0898256642dc429413484a00fbdde9cf175e68b367662192a4b65190869"
     },
     {
       "build_owners": [
@@ -76470,12 +76470,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 116,
+      "lines": 125,
       "origin": "tracked",
       "path": "kernel/cpu/libm.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "5a15e24473856f3ea3b6ff3ad936f2d1ee830ac6a835e146676ff1033a99caad"
+      "sha256": "ea0b5785515e19351199246c47fd3e35f54e41a7162fa505fad047a1d68361cb"
     },
     {
       "build_owners": [
@@ -76504,12 +76504,12 @@
         "kernel/cpu/math.h"
       ],
       "language": "cupid_c",
-      "lines": 126,
+      "lines": 135,
       "origin": "tracked",
       "path": "kernel/cpu/math.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f8184f4e0eb0a42bebdbe4b99e296843ff8d1236d8e2be8d2f62e322b9a939db"
+      "sha256": "47b31815c505a37f1a20001e5970c3e872b936d7e3b36b8e08aeeae11e6f6f10"
     },
     {
       "build_owners": [
@@ -76534,12 +76534,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 14,
+      "lines": 23,
       "origin": "tracked",
       "path": "kernel/cpu/math.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "120ba728601f9cb2ebd713609af465b7045039a43b1cc39e00c3d522e79140f6"
+      "sha256": "4f0a23b434eb883ba73715033423a35360fbc8ccb4298c5c2dcb304d850b7232"
     },
     {
       "build_owners": [
@@ -76567,12 +76567,12 @@
         "kernel/cpu/pic.h"
       ],
       "language": "cupid_c",
-      "lines": 99,
+      "lines": 93,
       "origin": "tracked",
       "path": "kernel/cpu/pic.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a7751b0554853dedb6647a67ef1a7d5fc5f3d756eb9a62d2af47f9e8318420a7"
+      "sha256": "f3217c5e761c82cc18416645bb9782a299a9444f0ddbcbca01551ad2ebb96dc6"
     },
     {
       "build_owners": [
@@ -76595,12 +76595,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 32,
+      "lines": 40,
       "origin": "tracked",
       "path": "kernel/cpu/pic.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "52c0961e7d9e9ef946048ce9f668b7a69cb2e7e48e07f22e62eccaef60dae3a0"
+      "sha256": "c75b0599d8f03d27daa17b2ab14eb22f10d13a3d9b2542d0c6562e2f6834c48b"
     },
     {
       "build_owners": [
@@ -76635,12 +76635,12 @@
         "kernel/cpu/simd.h"
       ],
       "language": "cupid_c",
-      "lines": 462,
+      "lines": 467,
       "origin": "tracked",
       "path": "kernel/cpu/simd.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "40a83184a29a5846cc058623d70b63ef61543d13eab132abc6616f2376329da2"
+      "sha256": "037832a0ac0cfee12a262129d723291776b40b24eb381bb263faf97094fafd5e"
     },
     {
       "build_owners": [
@@ -76666,12 +76666,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 38,
+      "lines": 42,
       "origin": "tracked",
       "path": "kernel/cpu/simd.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "945aeb6c1fac787d157da388158fc6e8455757ff718c66faf9c3ae5d0ee069ac"
+      "sha256": "ec538676ca6fad3ee2a3a3a98f3495404c5e3ff698c25306a6938eeebe221b8c"
     },
     {
       "build_owners": [
@@ -76693,12 +76693,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 71,
+      "lines": 70,
       "origin": "tracked",
       "path": "kernel/cpu/simd_intrin.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f1c696c69a9e3fe8ad9cbd0840809df17c6a3d1f147b41ba488fc17855130cc0"
+      "sha256": "48cd1869b9c986866c3995ab4686a9d8d5c6d47aab1d4aae9744bd2b044d8bdf"
     },
     {
       "build_owners": [
@@ -90365,12 +90365,12 @@
         "kernel/smp/bkl.h"
       ],
       "language": "cupid_c",
-      "lines": 571,
+      "lines": 578,
       "origin": "tracked",
       "path": "kernel/mm/memory.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "22fc0c627518d19e3012faefcccf9f3ea392cb4e781fd30242fb1014baa36c06"
+      "sha256": "cf58d6e2193341a24e73dc24cddf618136d7c5e253288101b7be86576e21c8ba"
     },
     {
       "build_owners": [
@@ -90401,12 +90401,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 135,
+      "lines": 143,
       "origin": "tracked",
       "path": "kernel/mm/memory.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "81760cd8c9e413fae176d7e99bce6849a4c1afbf38eaf911d537aeb51837a9b1"
+      "sha256": "55243e66e5df5ca04ba8e2562f182d3462744e7871e9694366a3c8c53dfe74e5"
     },
     {
       "build_owners": [
@@ -90435,12 +90435,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 92,
+      "lines": 99,
       "origin": "tracked",
       "path": "kernel/mm/paging.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "0c4f55a9211ce29393ae796994c03749e271b74ac9db5db3bcad2a1b71b66d81"
+      "sha256": "03d0e4d0ede9f59b14d59e3d0387f1dca919c65ebed235808f78a90f34015f6d"
     },
     {
       "build_owners": [
@@ -90482,7 +90482,7 @@
       "path": "kernel/mm/swap.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "62c3baea6609492b626186c7d2d35e0e5612926a5ef7cf7dc89bf23ed00d73c1"
+      "sha256": "085eaf4c89eddf91e4da9e538affdeb45838547abeb918f9bc18452d858c0362"
     },
     {
       "build_owners": [
@@ -90510,12 +90510,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 32,
+      "lines": 39,
       "origin": "tracked",
       "path": "kernel/mm/swap.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "3ce0610b1642892192626f96600be6a893938b7682afd10f13c5fa446dc131de"
+      "sha256": "958363dd1de8981279caf08aef2e91f5f5d9378ccae3522b21c489687f56fbcb"
     },
     {
       "build_owners": [
@@ -90546,12 +90546,12 @@
         "kernel/mm/swap_disk.h"
       ],
       "language": "cupid_c",
-      "lines": 101,
+      "lines": 108,
       "origin": "tracked",
       "path": "kernel/mm/swap_disk.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6e812b9cd1b1a950a639358cd5a7fe244218bed6ec248863eb48478dd33151fa"
+      "sha256": "5920cc2934ed5ce1d355bf35b918782425d2faf787f64c278f22038b41be81de"
     },
     {
       "build_owners": [
@@ -90578,12 +90578,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 36,
+      "lines": 38,
       "origin": "tracked",
       "path": "kernel/mm/swap_disk.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "5aaeb637bd78f9549bed1aada2ae7427e8779ba833a6832369fdb0f113510aa9"
+      "sha256": "7f5e29fead5b0e79682cef432dbfff8dccdc605381b0d4b8a0f6b2bfdaf75c16"
     },
     {
       "build_owners": [
@@ -91390,12 +91390,12 @@
         "kernel/smp/mp_tables.h"
       ],
       "language": "cupid_c",
-      "lines": 158,
+      "lines": 162,
       "origin": "tracked",
       "path": "kernel/smp/acpi.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a9f9efdb41bce380ebc3c28df3539f7fbfc48740b2bcbb31e0f52c0729436e79"
+      "sha256": "eb06d5ae576caa06133eed7d1dbe42c87b1c9133c24ce59ec4e927b82e2fbe83"
     },
     {
       "build_owners": [
@@ -91418,12 +91418,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 13,
+      "lines": 17,
       "origin": "tracked",
       "path": "kernel/smp/acpi.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "ee6367ffdd5da921a1d38494eda9fe96e7c2b30789089c5ec62edc4e1dc606c0"
+      "sha256": "193d7d1acb0a488ff79dc1989dd98dc087bee127405a5b1661d6e16242746671"
     },
     {
       "build_owners": [
@@ -91453,12 +91453,12 @@
         "kernel/smp/percpu.h"
       ],
       "language": "cupid_c",
-      "lines": 105,
+      "lines": 109,
       "origin": "tracked",
       "path": "kernel/smp/bkl.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "3df8d353cbbc62565aa7c98a0e7b573eeecd5ecf5a74f88e30761f2b6a0e4e97"
+      "sha256": "b0888a082dbab5477b48d652d920f52e6d24bb3da29d8d7a09122b42431362aa"
     },
     {
       "build_owners": [
@@ -91481,12 +91481,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 24,
+      "lines": 28,
       "origin": "tracked",
       "path": "kernel/smp/bkl.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "31c2df4da12330aeca9b17d268b99b98ba8a2bce211703016af0bd075339441a"
+      "sha256": "d5256cf274819c2b393e1d0b1970c77440d30ec71643c86f87fed12002d74154"
     },
     {
       "build_owners": [
@@ -91516,12 +91516,12 @@
         "kernel/smp/ioapic.h"
       ],
       "language": "cupid_c",
-      "lines": 129,
+      "lines": 133,
       "origin": "tracked",
       "path": "kernel/smp/ioapic.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a9ba64958aa49f5fa9e058560e8c190c9d3607d652a49b9894fce23cdd2f0427"
+      "sha256": "a7bd0aadb2ef2becf4fe970ed7d411bbe3a67bb3ea8c5ebf6d51c1dabd9dfa7e"
     },
     {
       "build_owners": [
@@ -91548,12 +91548,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 38,
+      "lines": 42,
       "origin": "tracked",
       "path": "kernel/smp/ioapic.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9ba2f3377d0a9e6f53d499b6e97c91352d35c91ac178ca2893b100dc62345ecf"
+      "sha256": "451ef95c7bb8b17b633f4926a360f43393cbceebf718b7d16d85bcd07bc77330"
     },
     {
       "build_owners": [
@@ -91582,12 +91582,12 @@
         "kernel/smp/lapic.h"
       ],
       "language": "cupid_c",
-      "lines": 103,
+      "lines": 107,
       "origin": "tracked",
       "path": "kernel/smp/lapic.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "3f258d4b5d1c295654f0e0b8ce4f7c3c9960afd888df202708ed25d6e9dd0fb9"
+      "sha256": "01eada4b34d476f0f7f54848a95ea5a407fd407656796788a1411fae2f100e0b"
     },
     {
       "build_owners": [
@@ -91610,12 +91610,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 46,
+      "lines": 50,
       "origin": "tracked",
       "path": "kernel/smp/lapic.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "1e6d11ceb038cc21f2c937ba993f4b6cb799a2d8a683f9ec82ab103576298e26"
+      "sha256": "366cd939100877b1912ff2a032875049b11ef101babcd6626636f541978208d6"
     },
     {
       "build_owners": [
@@ -91650,12 +91650,12 @@
         "kernel/smp/mp_tables.h"
       ],
       "language": "cupid_c",
-      "lines": 116,
+      "lines": 120,
       "origin": "tracked",
       "path": "kernel/smp/mp_tables.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "32d3a5a9377eaead67b4bb93d9d326190d24820aaafbb26fabf394f139e583fd"
+      "sha256": "fb2c0983427934be09879185d76049253b6a87ea146e00f3ee8b46d755d18d25"
     },
     {
       "build_owners": [
@@ -91684,12 +91684,12 @@
         "kernel/smp/percpu.h"
       ],
       "language": "c_header",
-      "lines": 24,
+      "lines": 27,
       "origin": "tracked",
       "path": "kernel/smp/mp_tables.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b94f574bd6043273a036fbab79f88905d68f906d09f9387cd7d77f1297c0c5db"
+      "sha256": "a1bb1faa316efe4fe567f9a5db1358729d326546467b6119dbf97c022f9ba48c"
     },
     {
       "build_owners": [
@@ -91723,12 +91723,12 @@
         "kernel/smp/percpu.h"
       ],
       "language": "cupid_c",
-      "lines": 165,
+      "lines": 169,
       "origin": "tracked",
       "path": "kernel/smp/percpu.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "db2af634ee1490cc8d3ef46b1fe64d8d6468b7d401d97b0d46ff8be95d76a7b8"
+      "sha256": "bb00115f2a75416958455ce4065974c06eeb5b168fe6dad2d3a7b899bb306263"
     },
     {
       "build_owners": [
@@ -91766,12 +91766,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 77,
+      "lines": 81,
       "origin": "tracked",
       "path": "kernel/smp/percpu.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "0c3b3904b7b66bfa138600063b1c2a5876499cc20d4f1ab2155aeb938427e703"
+      "sha256": "369250781a52f94143a184ef3c3ce2e7563023bff222a63450b5548c7b05389a"
     },
     {
       "build_owners": [
@@ -91825,7 +91825,7 @@
       "path": "kernel/smp/smp.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "1415d9b3c48cfc81937022f30cdf82a295f3ed033b7ec728facf0f1e12f71e42"
+      "sha256": "2e0e3ab87815390707fce89c2bcd468077f700324dccc0e2e9d2a53df515d5df"
     },
     {
       "build_owners": [
@@ -91851,12 +91851,12 @@
         "kernel/smp/percpu.h"
       ],
       "language": "c_header",
-      "lines": 22,
+      "lines": 26,
       "origin": "tracked",
       "path": "kernel/smp/smp.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "17761ee3b482229fdf21e3fa13ca250093d38e84bf210a880956471012d0a53e"
+      "sha256": "e56c8e6361d09a21fbeb7c65af3854f6eb573ce8fc15ca1cf1cf1b61e072281f"
     },
     {
       "build_owners": [
@@ -98905,7 +98905,7 @@
       "path": "toolchain/tests/cupidc_frontend_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6d6ef34ef67316b62bf4da602641b69ab7267b47467e100ed15743064a93dd03"
+      "sha256": "d6294692aeb31bc1a969fb4f300f23dcad103f22804d3293cb689ae686ded9f1"
     },
     {
       "build_owners": [

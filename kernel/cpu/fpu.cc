@@ -1,3 +1,12 @@
+/**
+ * @file fpu.cc
+ * @brief Initialize floating-point state and check context switches.
+ *
+ * Each processor enables x87 and SSE state before ordinary kernel code runs.
+ * Boot checks XMM0 across a yield. An optional stress run compares eight
+ * worker sums with serial results.
+ */
+
 #include "fpu.h"
 #include "libm.h"
 #include "panic.h"

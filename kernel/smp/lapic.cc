@@ -1,6 +1,10 @@
 /**
  * @file lapic.cc
- * @brief Configure local APIC timers and send interprocessor interrupts.
+ * @brief Set up local APIC timers and send interprocessor interrupts.
+ *
+ * The bootstrap CPU measures a ten-millisecond interval against PIT channel
+ * 2. Secondary CPUs reuse the count for their periodic timers. Interrupt
+ * delivery waits for the command register to become idle.
  */
 
 #include "lapic.h"

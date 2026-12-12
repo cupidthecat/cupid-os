@@ -1,6 +1,10 @@
 /**
  * @file percpu.cc
- * @brief Initialize per-CPU state and its GDT selectors.
+ * @brief Build the kernel GDT and initialize processor-local state.
+ *
+ * The bootstrap processor prepares a data segment for each CPU. Each
+ * processor loads its own GS selector before using this_cpu() to access its
+ * interrupt and scheduling state.
  */
 
 #include "percpu.h"

@@ -1,3 +1,12 @@
+/**
+ * @file irq.h
+ * @brief Declare hardware interrupt registration and dispatch.
+ *
+ * The vector constants cover interrupts 32 through 47. Drivers pass a line
+ * number from 0 through 15 to install a callback. Removing a line clears all
+ * of its handlers.
+ */
+
 #ifndef IRQ_H
 #define IRQ_H
 

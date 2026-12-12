@@ -1,6 +1,10 @@
 /**
  * @file lapic.h
- * @brief Declare local APIC controls and interrupt vectors.
+ * @brief Define local APIC registers, delivery modes and timer vectors.
+ *
+ * CPU startup uses the INIT and startup modes to bring processors online.
+ * The interrupt handlers use the same local controller to acknowledge
+ * completed interrupts.
  */
 
 #ifndef LAPIC_H

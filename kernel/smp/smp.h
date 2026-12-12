@@ -1,6 +1,10 @@
 /**
  * @file smp.h
- * @brief Declare multiprocessor startup and interprocessor calls.
+ * @brief Declare CPU startup, scheduling requests and cross-CPU calls.
+ *
+ * The bootstrap processor can submit work to idle secondary CPUs before the
+ * scheduler starts. The synchronous call interface waits for a callback on
+ * the selected CPU.
  */
 
 #ifndef SMP_H

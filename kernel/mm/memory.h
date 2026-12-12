@@ -1,4 +1,12 @@
-/** @file memory.h @brief Declare page, heap, and address-space interfaces. */
+/**
+ * @file memory.h
+ * @brief Define physical page, heap and stack interfaces.
+ *
+ * The fixed memory layout reserves the kernel stack and execution arenas for
+ * CupidC, CupidASM and ELF programs. The heap tracks allocation sites and
+ * exposes integrity checks and usage statistics.
+ */
+
 #ifndef MEMORY_H
 #define MEMORY_H
 #include "types.h"

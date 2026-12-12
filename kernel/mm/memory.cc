@@ -1,5 +1,12 @@
-/** @file memory.cc
- * @brief Manage physical pages, heap allocations, and memory diagnostics. */
+/**
+ * @file memory.cc
+ * @brief Manage physical pages and the kernel heap.
+ *
+ * A bitmap tracks free pages and reserves the kernel, stack and execution
+ * regions. Heap blocks carry guards and allocation records for diagnostics.
+ * The stack has a separate guard and a peak usage counter.
+ */
+
 #include "memory.h"
 #include "bkl.h"
 #include "kernel.h"

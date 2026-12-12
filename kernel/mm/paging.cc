@@ -1,4 +1,11 @@
-/** @file paging.cc @brief Build i386 page tables and switch address spaces. */
+/**
+ * @file paging.cc
+ * @brief Set up i386 identity mappings and enable paging.
+ *
+ * The initial page directory covers low memory and the boot framebuffer.
+ * Drivers can map additional device registers with caching disabled.
+ */
+
 #include "memory.h"
 #include "types.h"
 

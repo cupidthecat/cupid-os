@@ -1236,7 +1236,7 @@ static int run_header_sweep(const char *host_root, int header_count, char *const
 
 static int run_redeclarations(const char *host_root) {
     static const redeclaration_header_oracle_t additional_headers[] = {
-        {"/kernel/cpu/irq.h", 512u, 57u, "irq_handler_t", "/kernel/cpu/isr.h", 18u,
+        {"/kernel/cpu/irq.h", 512u, 57u, "irq_handler_t", "/kernel/cpu/isr.h", 27u,
          CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
         {"/kernel/lang/cupidscript.h", 1867u, 177u, "script_context_t",
          "/kernel/lang/cupidscript_streams.h", 13u, CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
@@ -1314,7 +1314,7 @@ static int run_redeclarations(const char *host_root) {
         print_binding->storage != CTOOL_C_STORAGE_NONE ||
         print_binding->linkage != CTOOL_C_LINKAGE_EXTERNAL ||
         !dual_location_matches(&print_binding->location, &print_binding->physical_location,
-                               "/kernel/cpu/isr.h", 7u) ||
+                               "/kernel/cpu/isr.h", 16u) ||
         print_type == NULL || print_type->kind != CTOOL_C_TYPE_FUNCTION ||
         print_type->has_prototype != CTOOL_TRUE || print_type->parameter_count != 1u ||
         cursor_binding == NULL || cursor_binding->kind != CTOOL_C_BINDING_OBJECT ||
@@ -2568,7 +2568,7 @@ static int run_attributes(const char *host_root) {
             aligned_layout->alignment != 64u || body_layout == NULL || body_layout->size != 128u ||
             body_layout->alignment != 4u ||
             !dual_location_matches(&binding->location, &binding->physical_location,
-                                   "/kernel/smp/percpu.h", 38u)) {
+                                   "/kernel/smp/percpu.h", 42u)) {
             (void)fprintf(stderr, "attributes: unchanged per-CPU ABI differs\n");
             goto cleanup;
         }

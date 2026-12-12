@@ -1,5 +1,12 @@
-/** @file swap.h
- * @brief Pin, release, and inspect opt-in disk-backed allocations. */
+/**
+ * @file swap.h
+ * @brief Declare handle-based storage for swappable allocations.
+ *
+ * Pin a handle before accessing its memory and unpin it when the pointer is
+ * no longer in use. Statistics report pinned handles, evictions and the RAM
+ * and disk capacity of each size class.
+ */
+
 #ifndef SWAP_H
 #define SWAP_H
 

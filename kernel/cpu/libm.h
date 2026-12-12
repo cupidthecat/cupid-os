@@ -1,3 +1,12 @@
+/**
+ * @file libm.h
+ * @brief Declare the floating-point functions bound to CupidC.
+ *
+ * The kernel bindings take arguments on the stack and return floating-point
+ * results in XMM0. Functions that report domain or range errors share
+ * libm_errno.
+ */
+
 #ifndef LIBM_H
 #define LIBM_H
 

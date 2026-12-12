@@ -1,3 +1,12 @@
+/**
+ * @file cpu.h
+ * @brief Read the x86 timestamp counter.
+ *
+ * The inline helper combines the high and low halves from EDX and EAX.
+ * Callers need a calibrated tick rate to convert a difference to elapsed
+ * time.
+ */
+
 #ifndef CPU_H
 #define CPU_H
 
@@ -7,8 +16,6 @@
  * rdtsc - Read Time-Stamp Counter
  *
  * Reads the processor's time-stamp counter using the RDTSC instruction.
- * This counter increments with each CPU clock cycle and provides
- * high-precision timing capabilities.
  *
  * Returns:
  *   64-bit value where:
@@ -23,14 +30,5 @@ static inline uint64_t rdtsc(void) {
     __asm__ volatile("rdtsc" : "=a"(low), "=d"(high));
     return ((uint64_t)high << 32) | low;
 }
-
-/**
- * Additional CPU-related functions could go here:
- * - CPU feature detection
- * - CPU frequency measurement
- * - Cache control
- * - CPU identification
- * etc.
-*/
 
 #endif 
