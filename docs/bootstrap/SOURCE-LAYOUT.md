@@ -21,9 +21,9 @@ user jobs. The table below describes the current tree.
 | `kernel/core`, `cpu`, `mm`, `smp`, `util` | Kernel startup, CPU support, memory, multiprocessor support and helpers. Move scheduler code with its private state. |
 | `kernel/audio`, `crypto`, `fs`, `gfx`, `gui`, `lang`, `network`, `tls`, `usb` | Keep these subsystem boundaries under `src/kernel`. Move private headers with their callers. |
 | `kernel/doom` | Cupid OS port. Keep imported sources in `src` separate from local compatibility headers in `src/include_stubs`, including `machine` and `sys`. |
-| `drivers` | Group ATA under storage, E1000 and RTL8139 under network, keyboard and mouse under input, and PIT, RTC and timer under timekeeping. Serial, PCI, speaker and VGA belong with their hardware. |
-| `bin`, `bin/browser`, `bin/legacy` | Installed apps, browser components and archived programs. Preserve install names when moving apps. Keep legacy copies out of the install set. |
-| `demos`, `user`, `user/examples` | Assembly examples, user startup and sample programs. Preserve the paths that guest jobs use. |
+| `drivers` | Plan one folder per device under `src/drivers`. Move AC97 to `audio/ac97` and the USB stack to `usb`. |
+| `bin`, `bin/browser`, `src/apps/legacy` | Installed apps, browser components and archived programs. CupidObj uses the current `bin` paths to generate installation names. |
+| `demos`, `user`, `user/examples`, `user/jobs` | Assembly examples, user API, sample programs and their guest jobs. |
 | `bootstrap/guest`, `selfhost`, `workdisk` | Guest workers, rebuild jobs and editable disk inventory. |
 | `bootstrap/host`, `toolchain` | Host bootstrap driver and tool sources. Group each tool with its private code. Share object formats and job support across tools. |
 | `toolchain/cupidbuild` | The host driver shares file reads and hashes with the kernel object planner. |
@@ -37,6 +37,11 @@ user jobs. The table below describes the current tree.
 | --- | --- | --- |
 | `kernel/cpu/isr.asm` | `src/kernel/cpu/isr.asm` | CPU interrupt and exception entry. The object moved from `kernel/cpu/isr.o` to `src/kernel/cpu/isr.o`. |
 | `kernel/core/context_switch.asm` | `src/kernel/scheduler/context_switch.asm` | Scheduler stack handoff. The object moved from `kernel/core/context_switch.o` to `src/kernel/scheduler/context_switch.o`. |
+| `boot/boot.asm` | `src/boot/boot.asm` | BIOS loader. Its output stays in `boot/boot.bin`. |
+| `kernel/smp/smp_trampoline.S` | `src/kernel/smp/smp_trampoline.S` | AP startup. The wrapper moved from `kernel/smp/smp_trampoline.o` to `src/kernel/smp/smp_trampoline.o`. |
+| `kernel/doom/raster_i386.asm` | `src/kernel/doom/raster_i386.asm` | Doom drawing and fixed-point math. The object moved from `kernel/doom/raster_i386.o` to `src/kernel/doom/raster_i386.o`. Its C header stays in the Doom include path. |
+| `bin/legacy/*.cc` | `src/apps/legacy/*.cc` | Seven archived sources retain their filenames. |
+| `bin/old_cc2.cc`, `bin/old_cc2_single.cc` | `src/apps/legacy/old_cc2.cc`, `src/apps/legacy/old_cc2_single.cc` | The archived compiler and its fixture no longer need special exclusions from the app list. |
 | `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/observed_file.cc` | Read observed files, hash their contents and format digests. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/object_receipt.cc` | Pair kernel objects with their inputs, check bytes before reuse and publish the new receipt. |
@@ -62,12 +67,24 @@ with its owner and split at a callable interface.
 | Graphics, desktop and storage | `kernel/gfx/gfx2d.cc`, `kernel/gui/desktop.cc`, `kernel/fs/fat16.cc` |
 | Apps | `bin/browser/js_interp.cc`, `bin/notepad.cc` |
 
-Of 737 project C sources, headers and assembly files, 590 need a file tag
-or brief checked. A clean tag scan still needs a human read for accuracy.
-This pass reviewed the two assembly files and all ten driver headers. The host driver and the four new CupidBuild
-files also have file headers.
-It skipped 186 imported files and four generated files. Local Doom header
-stubs remain in scope.
+## File headers
+
+Use one Doxygen block for both `.cc` and `.h`. Put the filename in
+`@file`, write one sentence for `@brief` and follow it with a blank
+comment line and a short paragraph. Keep license notices above it.
+Assembly uses semicolon comments for the filename, purpose, CPU mode
+and any register, stack or handoff requirements. See
+[`ata.h`](../../drivers/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
+
+The stricter format scan flags 679 of 737 project files. The earlier
+count only checked tags. Read the code before editing a header, including
+files that pass the scan. The inventory skips 186 imported files and four
+generated files. Local Doom header stubs remain in scope.
+
+The next filesystem moves group block devices, the cache and loop devices
+in `src/kernel/fs/block`. Put VFS operations and helpers in `vfs`.
+Keep each filesystem with its adapter in `fat16`, `iso9660`, `devfs`,
+`homefs` or `ramfs`.
 
 The [suffix migration](../adr/0513-use-cc-for-retained-c-sources.md) left no
 tracked Cupid OS `.c` files. Host comparison fixtures still use C mode.

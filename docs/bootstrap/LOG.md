@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-12 - Group startup code and archive the old compiler
+
+The [layout inventory](SOURCE-LAYOUT.md) tracks the assembly sources
+under `src`. The two old cc2 files now live with the other seven archived
+sources. Moving them out of the app list removed three exclusion rules.
+The boot image path and the order of kernel objects stayed the same.
+
+Reviewed all 22 driver files, all 14 filesystem headers and the user
+examples against their implementations. The VGA driver copies to page
+zero and the keyboard reads COM1 when its event queue is empty. The
+previous headers described a page swap and software repeat.
+
+Regenerated the ownership audit and editable disk inventory. The latest
+moves have had source and diff review only. A rebuild, guest replay and
+fixed-point comparison remain outstanding.
+
 ## 2026-12-12 - Split the CupidBuild host driver
 
 CupidC compiles the [file reader and receipt module](SOURCE-LAYOUT.md)
