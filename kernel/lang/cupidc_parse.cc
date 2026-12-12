@@ -2574,37 +2574,6 @@ static int cc_parse_static_integer_initializer(cc_state_t *cc, cc_type_t type, u
     return 1;
 }
 
-static int cc_parse_integer_array_initializer(cc_state_t *cc, cc_symbol_t *symbol,
-                                              cc_type_t element_type) {
-    if (!cc_match(cc, CC_TOK_EQ))
-        return 1;
-    if (!symbol || (!cc_is_integer_scalar_type(element_type) &&
-                    !cc_is_wide_integer_type(element_type))) {
-        cc_error(cc, "global array initializer requires integer elements");
-        return 0;
-    }
-    uint32_t width = cc_integer_storage_width(element_type);
-    uint32_t remaining = (uint32_t)symbol->array_object_size / width;
-    uint32_t offset = symbol->address - cc->data_base;
-    if (!cc_expect(cc, CC_TOK_LBRACE))
-        return 0;
-    while (!cc->error && cc_lex_peek_type(cc) != CC_TOK_RBRACE) {
-        if (!remaining) {
-            cc_error(cc, "too many integer array initializers");
-            return 0;
-        }
-        uint64_t bits;
-        if (!cc_parse_static_integer_initializer(cc, element_type, &bits) ||
-            !cc_write_constant_bytes(cc, offset, width, bits))
-            return 0;
-        remaining--;
-        offset += width;
-        if (!cc_match(cc, CC_TOK_COMMA))
-            break;
-    }
-    return cc_expect(cc, CC_TOK_RBRACE);
-}
-
 /* File and REPL enumerators retain the type of each explicit value. The
  * implicit successor uses that type, including its existing unsigned wrap. */
 static int cc_parse_enum_definition(cc_state_t *cc) {
@@ -4887,38 +4856,6 @@ static void cc_emit_binop(cc_state_t *cc, cc_token_type_t op, cc_type_t operatio
             emit8(cc, is_unsigned ? 0xE8 : 0xF8); /* shr/sar eax, cl */
             break;
 
-        /* Logical */
-        case CC_TOK_AND:
-            /* Both operands already evaluated to 0 or non-0 */
-            emit8(cc, 0x85);
-            emit8(cc, 0xDB); /* test ebx, ebx */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x94);
-            emit8(cc, 0xC1); /* sete cl */
-            emit8(cc, 0x85);
-            emit8(cc, 0xC0); /* test eax, eax */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x94);
-            emit8(cc, 0xC0); /* sete al */
-            emit8(cc, 0x08);
-            emit8(cc, 0xC8); /* or al, cl */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x94);
-            emit8(cc, 0xC0); /* sete al */
-            emit_movzx_eax_al(cc);
-            break;
-        case CC_TOK_OR:
-            emit8(cc, 0x09);
-            emit8(cc, 0xD8); /* or eax, ebx */
-            /* normalize to 0/1 */
-            emit8(cc, 0x85);
-            emit8(cc, 0xC0); /* test eax, eax */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x95);
-            emit8(cc, 0xC0); /* setne al */
-            emit_movzx_eax_al(cc);
-            break;
-
         default:
             cc_error(cc, "unsupported operator");
             break;
@@ -5743,7 +5680,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             break;
 
         case CC_TOK_STRING: {
-            /* ISO C §6.4.5p5 adjacent string literal concatenation:
+            /* ISO C Ãƒâ€šÃ‚Â§6.4.5p5 adjacent string literal concatenation:
              * "foo" "bar" parses as a single literal "foobar".*/
             uint32_t str_addr = cc_emit_adjacent_string_literal(cc, tok);
             if (str_addr == 0) {
@@ -6894,6 +6831,37 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         int left_integer_constant_is_unsigned = cc_last_expr_integer_constant_is_unsigned;
         int left_is_fp = (left_type == TYPE_FLOAT || left_type == TYPE_DOUBLE);
         int left_is_simd = (left_type == TYPE_FLOAT4 || left_type == TYPE_DOUBLE2);
+        if (op.type == CC_TOK_AND || op.type == CC_TOK_OR) {
+            if (!cc_materialize_scalar_truth(cc, left_type))
+                return;
+            emit_cmp_eax_zero(cc);
+            uint32_t skip = emit_jcc_placeholder(cc, op.type == CC_TOK_AND ? 0x84 : 0x85);
+            cc_parse_expression(cc, prec + 1);
+            if (cc->error || cc_reject_incomplete_simd_row(cc) ||
+                !cc_materialize_scalar_truth(cc, cc_last_expr_type))
+                return;
+            int constant = left_is_integer_constant && cc_last_expr_is_integer_constant_expression;
+            int right_truth = cc_last_expr_integer_constant_value != 0;
+            emit_cmp_eax_zero(cc);
+            /* The taken branch keeps the left comparison's flags. */
+            patch_jump(cc, skip);
+            emit8(cc, 0x0F);
+            emit8(cc, 0x95);
+            emit8(cc, 0xC0); /* setne al */
+            emit_movzx_eax_al(cc);
+            cc_last_expr_type = TYPE_INT;
+            cc_last_expr_struct_index = -1;
+            cc_last_expr_const_qualifiers = 0;
+            cc_last_expr_direct_lvalue_sym = NULL;
+            cc_last_expr_indirect_lvalue = 0;
+            cc_clear_expr_callable_provenance();
+            cc_reset_expr_subscript_metadata();
+            if (constant)
+                cc_publish_integer_constant_expression(op.type == CC_TOK_AND
+                                                           ? left_integer_constant && right_truth
+                                                           : left_integer_constant || right_truth, 0);
+            continue;
+        }
         if (left_is_simd) {
             cc_intr_spill_xmm0(cc);
         } else if (cc_is_wide_integer_type(left_type)) {
@@ -9352,42 +9320,316 @@ static void cc_zero_local_array_tail(cc_state_t *cc, int32_t slot, int32_t bytes
     emit8(cc, 0x5F); /* pop edi */
 }
 
-static int cc_initialize_local_array(cc_state_t *cc, cc_type_t type, int32_t slot,
-                                     int32_t count, int32_t stride) {
-    int32_t index = 0;
-    if (!cc_is_arithmetic_scalar_type(type)) {
-        cc_error(cc, "automatic array initializer requires an arithmetic element type");
-        return 0;
-    }
-    if (!cc_match(cc, CC_TOK_LBRACE)) {
-        cc_error(cc, "automatic array initializer requires a brace list");
-        return 0;
-    }
-    while (cc_lex_peek_type(cc) != CC_TOK_RBRACE) {
-        if (index == count) {
-            cc_error(cc, "too many automatic array initializer elements");
+/* Each stride is the size of one child at that depth. The last stride
+ * is the scalar width, even when an inner bound is one. */
+typedef struct {
+    cc_type_t type;
+    int rank;
+    int32_t stride[3];
+    int local;
+    int measuring;
+} cc_array_layout_t;
+
+/* An omitted bound needs a lexer-only pass before we reserve storage.
+ * Commas in function arguments and subscripts belong to the expression. */
+static int cc_scan_array_expression(cc_state_t *cc) {
+    int depth = 0;
+    int seen = 0;
+    while (!cc->error) {
+        cc_token_type_t t = cc_lex_peek_type(cc);
+        if (!depth && (t == CC_TOK_COMMA || t == CC_TOK_RBRACE))
+            break;
+        if (t == CC_TOK_EOF || t == CC_TOK_SEMICOLON || t == CC_TOK_RBRACE) {
+            cc_error(cc, "unterminated array initializer");
             return 0;
         }
-        cc_parse_expression(cc, 1);
-        if (cc->error)
-            return 0;
-        if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
-            cc_error(cc, "array initializer requires an arithmetic scalar");
-            return 0;
+        if (t == CC_TOK_LPAREN || t == CC_TOK_LBRACK)
+            depth++;
+        if (t == CC_TOK_RPAREN || t == CC_TOK_RBRACK) {
+            if (!depth) {
+                cc_error(cc, "unmatched delimiter in array initializer");
+                return 0;
+            }
+            depth--;
         }
-        if (!cc_convert_local_initializer(cc, type))
-            return 0;
-        cc_store_local_initializer(cc, type, slot + index * stride, 1);
-        index++;
-        if (cc->error)
-            return 0;
+        cc_next(cc);
+        seen = 1;
+    }
+    if (!seen)
+        cc_error(cc, "expected array initializer expression");
+    return seen && !cc->error;
+}
+
+/* A literal followed by a subscript or operator starts an expression. */
+static int cc_array_string_item(cc_state_t *cc) {
+    if (cc_lex_peek_type(cc) != CC_TOK_STRING)
+        return 0;
+    cc_lexer_checkpoint_t checkpoint;
+    cc_checkpoint_lexer(cc, &checkpoint);
+    do {
+        cc_next(cc);
+    } while (!cc->error && cc_lex_peek_type(cc) == CC_TOK_STRING);
+    cc_token_type_t next = cc_lex_peek_type(cc);
+    cc_restore_lexer(cc, &checkpoint);
+    return next == CC_TOK_COMMA || next == CC_TOK_RBRACE;
+}
+
+static int cc_array_scalar(cc_state_t *cc, cc_array_layout_t *layout, int32_t offset) {
+    if (!layout->local && cc_lex_peek_type(cc) == CC_TOK_STRING) {
+        cc_error(cc, "array initializer requires an arithmetic scalar");
+        return 0;
+    }
+    if (layout->measuring)
+        return cc_scan_array_expression(cc);
+    if (!layout->local)
+        return cc_parse_static_scalar_initializer(cc, (uint32_t)offset, layout->type, 0);
+    cc_parse_expression(cc, 1);
+    if (cc->error)
+        return 0;
+    if (!cc_is_arithmetic_scalar_type(cc_last_expr_type)) {
+        cc_error(cc, "array initializer requires an arithmetic scalar");
+        return 0;
+    }
+    if (!cc_convert_local_initializer(cc, layout->type))
+        return 0;
+    cc_store_local_initializer(cc, layout->type, offset, 1);
+    return !cc->error;
+}
+
+/* A fixed character array may omit just the final terminator. Static
+ * storage is already clear. Copy automatic strings on each execution. */
+static int32_t cc_array_string(cc_state_t *cc, cc_array_layout_t *layout,
+                               int32_t offset, int32_t capacity) {
+    int32_t length = 0;
+    uint32_t start = cc->data_pos;
+    do {
+        cc_token_t part = cc_next(cc);
+        int32_t bytes = (int32_t)part.int_value;
+        if (bytes > capacity - length) {
+            cc_error(cc, "string initializer too long for character array");
+            return -1;
+        }
+        if (!layout->measuring) {
+            if (layout->local) {
+                if (!cc_data_reserve(cc, (uint32_t)bytes))
+                    return -1;
+                memcpy(cc->data + cc->data_pos, part.text, (size_t)bytes);
+                cc->data_pos += (uint32_t)bytes;
+            } else {
+                memcpy(cc->data + offset + length, part.text, (size_t)bytes);
+            }
+        }
+        length += bytes;
+    } while (!cc->error && cc_lex_peek_type(cc) == CC_TOK_STRING);
+    if (layout->measuring)
+        return length < capacity ? length + 1 : length;
+    if (layout->local) {
+        if (length) {
+            emit8(cc, 0x56); /* push esi */
+            emit8(cc, 0x57); /* push edi */
+            emit8(cc, 0xBE);
+            emit32(cc, cc->data_base + start); /* mov esi, literal */
+            emit8(cc, 0x8D);
+            emit8(cc, 0xBD);
+            emit32(cc, (uint32_t)offset); /* lea edi, [ebp + offset] */
+            emit8(cc, 0xB9);
+            emit32(cc, (uint32_t)length); /* mov ecx, length */
+            emit8(cc, 0xFC); /* cld */
+            emit8(cc, 0xF3);
+            emit8(cc, 0xA4); /* rep movsb */
+            emit8(cc, 0x5F); /* pop edi */
+            emit8(cc, 0x5E); /* pop esi */
+        }
+        cc_zero_local_array_tail(cc, offset + length, capacity - length);
+    }
+    return capacity;
+}
+
+/* Explicit braces own the next aligned subarray. With braces elided,
+ * advance one scalar at a time. Recursion stops at the scalar level. */
+static int32_t cc_array_list(cc_state_t *cc, cc_array_layout_t *layout, int depth,
+                             int32_t offset, int32_t capacity) {
+    int32_t width = layout->stride[layout->rank - 1];
+    int32_t used = 0;
+    int braced = cc_match(cc, CC_TOK_LBRACE);
+    if (layout->type == TYPE_CHAR && depth == layout->rank - 1 &&
+        ((!braced && cc_lex_peek_type(cc) == CC_TOK_STRING) || cc_array_string_item(cc))) {
+        used = cc_array_string(cc, layout, offset, capacity);
+        if (used < 0)
+            return -1;
+        if (braced) {
+            cc_match(cc, CC_TOK_COMMA);
+            if (!cc_expect(cc, CC_TOK_RBRACE))
+                return -1;
+        }
+        return used;
+    }
+    if (!braced) {
+        cc_error(cc, layout->local ? "automatic array initializer requires a brace list"
+                                   : "static array initializer requires a brace list");
+        return -1;
+    }
+    while (!cc->error && cc_lex_peek_type(cc) != CC_TOK_RBRACE) {
+        if (used == capacity) {
+            cc_error(cc, layout->local ? "too many automatic array initializer elements"
+                         : cc_is_floating_scalar_type(layout->type)
+                             ? "too many floating array initializers"
+                             : "too many integer array initializers");
+            return -1;
+        }
+        cc_token_type_t t = cc_lex_peek_type(cc);
+        int child = depth;
+        while (child < layout->rank && used % layout->stride[child])
+            child++;
+        if (t == CC_TOK_LBRACE) {
+            if (child == layout->rank) {
+                cc_error(cc, "too many braces around array element");
+                return -1;
+            }
+            int32_t size = layout->stride[child];
+            if (cc_array_list(cc, layout, child + 1, offset + used, size) < 0)
+                return -1;
+            used += size;
+        } else if (t == CC_TOK_STRING && layout->type == TYPE_CHAR &&
+                   child < layout->rank - 1 && cc_array_string_item(cc)) {
+            int32_t size = layout->stride[layout->rank - 2];
+            if (cc_array_string(cc, layout, offset + used, size) < 0)
+                return -1;
+            used += size;
+        } else {
+            if (!cc_array_scalar(cc, layout, offset + used))
+                return -1;
+            used += width;
+        }
         if (!cc_match(cc, CC_TOK_COMMA))
             break;
     }
     if (!cc_expect(cc, CC_TOK_RBRACE))
+        return -1;
+    if (layout->local && !layout->measuring)
+        cc_zero_local_array_tail(cc, offset + used, capacity - used);
+    return used;
+}
+
+static int32_t cc_infer_array_count(cc_state_t *cc, cc_array_layout_t *layout) {
+    cc_lexer_checkpoint_t checkpoint;
+    cc_checkpoint_lexer(cc, &checkpoint);
+    if (!cc_is_arithmetic_scalar_type(layout->type) || !cc_match(cc, CC_TOK_EQ)) {
+        cc_error(cc, "expected array size or arithmetic array initializer");
         return 0;
-    cc_zero_local_array_tail(cc, slot + index * stride, (count - index) * stride);
-    return !cc->error;
+    }
+    int32_t row = layout->stride[0];
+    int32_t limit = (0x7ffffffc / row) * row;
+    layout->measuring = 1;
+    int32_t used = cc_array_list(cc, layout, 0, 0, limit);
+    layout->measuring = 0;
+    if (!used)
+        cc_error(cc, "cannot infer array size from empty initializer");
+    if (used <= 0 || cc->error)
+        return 0;
+    cc_restore_lexer(cc, &checkpoint);
+    return 1 + (used - 1) / row;
+}
+
+static int cc_declare_array(cc_state_t *cc, const char *name, cc_type_t type, int si,
+                            uint32_t qualifiers, int alias_count, int local) {
+    cc_array_layout_t layout;
+    int32_t bounds[3];
+    layout.type = type;
+    layout.local = local;
+    layout.measuring = 0;
+    layout.rank = 0;
+    if (alias_count) {
+        if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
+            cc_error(cc, "array declarator after typedef array is not supported");
+            return 0;
+        }
+        bounds[layout.rank++] = alias_count;
+    } else {
+        do {
+            if (layout.rank == 3) {
+                cc_error(cc, "array supports at most three dimensions");
+                return 0;
+            }
+            if (!cc_expect(cc, CC_TOK_LBRACK))
+                return 0;
+            int32_t bound = 0;
+            if (layout.rank || cc_lex_peek_type(cc) != CC_TOK_RBRACK) {
+                if (!cc_parse_const_int_expr(cc, &bound)) {
+                    cc_error(cc, "expected array size");
+                    return 0;
+                }
+                if (bound <= 0) {
+                    cc_error(cc, "array size must be positive");
+                    return 0;
+                }
+            }
+            if (!cc_expect(cc, CC_TOK_RBRACK))
+                return 0;
+            bounds[layout.rank++] = bound;
+        } while (cc_lex_peek_type(cc) == CC_TOK_LBRACK);
+    }
+    if (type == TYPE_STRUCT) {
+        if (layout.rank > 1) {
+            cc_error(cc, "struct arrays support one dimension");
+            return 0;
+        }
+        if (!cc_struct_is_complete(cc, si)) {
+            cc_error(cc, "array of incomplete struct type");
+            return 0;
+        }
+    }
+    int32_t bytes = cc_type_size(cc, type, si);
+    if (bytes <= 0) {
+        cc_error(cc, "invalid array element type");
+        return 0;
+    }
+    for (int i = layout.rank - 1; i >= 0; i--) {
+        layout.stride[i] = bytes;
+        if (!bounds[i]) {
+            bounds[i] = cc_infer_array_count(cc, &layout);
+            if (!bounds[i])
+                return 0;
+        }
+        if (!cc_checked_array_bytes(cc, bounds[i], bytes, &bytes))
+            return 0;
+    }
+    int32_t allocation = (bytes + 3) & ~3;
+    int32_t offset;
+    if (local) {
+        int32_t align = cc_type_align(cc, type, si);
+        if (!cc_reserve_local_frame(cc, allocation, align < 4 ? 4 : align, &offset))
+            return 0;
+    } else {
+        if (!cc_data_reserve(cc, (uint32_t)allocation))
+            return 0;
+        offset = (int32_t)cc->data_pos;
+        memset(cc->data + offset, 0, (size_t)allocation);
+        cc->data_pos += (uint32_t)allocation;
+    }
+    cc_symbol_t *sym = cc_sym_add(cc, name, local ? SYM_LOCAL : SYM_GLOBAL,
+                                  cc_object_pointer_type(type));
+    if (!sym)
+        return 0;
+    if (local)
+        sym->offset = offset;
+    else
+        sym->address = cc->data_base + (uint32_t)offset;
+    sym->is_array = 1;
+    sym->const_qualifiers = qualifiers;
+    sym->struct_index = si;
+    sym->array_elem_size = layout.stride[0];
+    sym->array_object_size = bytes;
+    sym->array_rank = layout.rank;
+    sym->array_dim2 = layout.rank == 3 ? layout.stride[1] : 0;
+    sym->array_elem_type = type;
+    if (!cc_match(cc, CC_TOK_EQ))
+        return 1;
+    if (!cc_is_arithmetic_scalar_type(type)) {
+        cc_error(cc, "array initializer requires an arithmetic element type");
+        return 0;
+    }
+    return cc_array_list(cc, &layout, 0, offset, bytes) >= 0 && !cc->error;
 }
 
 /* static local vars are lowered to data-backed globals with local scope. */
@@ -9403,131 +9645,9 @@ static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
     }
 
     if (type_array_count > 0 || cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-        int uses_typedef_array = type_array_count > 0;
-        if (uses_typedef_array && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-            cc_error(cc, "array declarator after typedef array is not supported");
+        if (!cc_declare_array(cc, name_tok.text, type, type_struct_index,
+                              type_const_qualifiers, type_array_count, 0))
             return;
-        }
-        if (!uses_typedef_array)
-            cc_next(cc); /* '[' */
-        int32_t arr_elems;
-        if (uses_typedef_array) {
-            arr_elems = type_array_count;
-        } else {
-            if (!cc_parse_const_int_expr(cc, &arr_elems)) {
-                cc_error(cc, "expected array size");
-                return;
-            }
-            if (arr_elems <= 0) {
-                cc_error(cc, "array size must be positive");
-                return;
-            }
-            cc_expect(cc, CC_TOK_RBRACK);
-        }
-        int32_t inner_dim = 0;
-        int32_t inner_dim2 = 0;
-        int has_inner_dim = 0;
-        int has_inner_dim2 = 0;
-        if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-            has_inner_dim = 1;
-            cc_next(cc); /* '[' */
-            if (!cc_parse_const_int_expr(cc, &inner_dim)) {
-                cc_error(cc, "expected array size");
-                return;
-            }
-            if (inner_dim <= 0) {
-                cc_error(cc, "array size must be positive");
-                return;
-            }
-            cc_expect(cc, CC_TOK_RBRACK);
-            if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                has_inner_dim2 = 1;
-                cc_next(cc);
-                if (!cc_parse_const_int_expr(cc, &inner_dim2)) {
-                    cc_error(cc, "expected array size");
-                    return;
-                }
-                if (inner_dim2 <= 0) {
-                    cc_error(cc, "array size must be positive");
-                    return;
-                }
-                cc_expect(cc, CC_TOK_RBRACK);
-            }
-        }
-
-        int32_t total_bytes;
-        int aes;
-        int dim2 = 0;
-        cc_type_t arr_type;
-        if (type == TYPE_STRUCT && (has_inner_dim || has_inner_dim2)) {
-            cc_error(cc, "struct arrays support one dimension");
-            return;
-        }
-        if (type == TYPE_STRUCT && type_struct_index >= 0 && type_struct_index < cc->struct_count) {
-            if (!cc_struct_is_complete(cc, type_struct_index)) {
-                cc_error(cc, "array of incomplete struct type");
-                return;
-            }
-            int32_t ssize = cc->structs[type_struct_index].total_size;
-            if (!cc_checked_array_bytes(cc, arr_elems, ssize, &total_bytes))
-                return;
-            aes = ssize;
-            arr_type = TYPE_STRUCT_PTR;
-        } else if (has_inner_dim2) {
-            int base_elem = cc_type_size(cc, type, type_struct_index);
-            int32_t middle_stride;
-            int32_t row_size;
-            if (!cc_checked_array_bytes(cc, inner_dim2, base_elem, &middle_stride) ||
-                !cc_checked_array_bytes(cc, inner_dim, middle_stride, &row_size) ||
-                !cc_checked_array_bytes(cc, arr_elems, row_size, &total_bytes))
-                return;
-            aes = row_size;
-            dim2 = middle_stride;
-            arr_type = cc_object_pointer_type(type);
-        } else if (has_inner_dim) {
-            int base_elem = cc_type_size(cc, type, type_struct_index);
-            int32_t row_size;
-            if (!cc_checked_array_bytes(cc, inner_dim, base_elem, &row_size) ||
-                !cc_checked_array_bytes(cc, arr_elems, row_size, &total_bytes))
-                return;
-            aes = row_size;
-            arr_type = cc_object_pointer_type(type);
-        } else {
-            int elem_size = cc_type_size(cc, type, type_struct_index);
-            if (elem_size <= 0) {
-                cc_error(cc, "invalid array element type");
-                return;
-            }
-            if (!cc_checked_array_bytes(cc, arr_elems, elem_size, &total_bytes))
-                return;
-            aes = elem_size;
-            arr_type = cc_object_pointer_type(type);
-        }
-        int32_t array_object_size = total_bytes;
-        total_bytes = (total_bytes + 3) & ~3;
-        cc_symbol_t *sym = cc_sym_add(cc, name_tok.text, SYM_GLOBAL, arr_type);
-        if (sym) {
-            if (!cc_data_reserve(cc, (uint32_t)total_bytes))
-                return;
-            sym->address = cc->data_base + cc->data_pos;
-            sym->is_array = 1;
-            sym->const_qualifiers = type_const_qualifiers;
-            sym->struct_index = type_struct_index;
-            sym->array_elem_size = aes;
-            sym->array_object_size = array_object_size;
-            sym->array_rank = 1 + has_inner_dim + has_inner_dim2;
-            sym->array_dim2 = dim2;
-            sym->array_elem_type = type;
-            memset(cc->data + cc->data_pos, 0, (size_t)total_bytes);
-            cc->data_pos += (uint32_t)total_bytes;
-        }
-        if (cc_is_integer_scalar_type(type) || cc_is_wide_integer_type(type)) {
-            if (!cc_parse_integer_array_initializer(cc, sym, type))
-                return;
-        } else if (cc_match(cc, CC_TOK_EQ)) {
-            if (!cc_skip_brace_initializer(cc))
-                return;
-        }
         cc_expect(cc, CC_TOK_SEMICOLON);
         return;
     }
@@ -9625,142 +9745,10 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
      *   char keyC[64], keyD[64];
      * Mixing array and scalar in one statement is not supported.*/
     if (type_array_count > 0 || cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-        int uses_typedef_array = type_array_count > 0;
-        if (uses_typedef_array && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-            cc_error(cc, "array declarator after typedef array is not supported");
-            return;
-        }
-        if (!uses_typedef_array)
-            cc_next(cc); /* consume '[' */
         while (1) {
-            int32_t arr_size;
-            if (uses_typedef_array) {
-                arr_size = type_array_count;
-            } else {
-                if (!cc_parse_const_int_expr(cc, &arr_size)) {
-                    cc_error(cc, "expected array size");
-                    return;
-                }
-                if (arr_size <= 0) {
-                    cc_error(cc, "array size must be positive");
-                    return;
-                }
-                cc_expect(cc, CC_TOK_RBRACK);
-            }
-
-            int32_t inner_dim = 0;
-            int32_t inner_dim2 = 0;
-            int has_inner_dim = 0;
-            int has_inner_dim2 = 0;
-            /* Check for 2D array: type name[M][N] */
-            if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                has_inner_dim = 1;
-                cc_next(cc); /* consume '[' */
-                if (!cc_parse_const_int_expr(cc, &inner_dim)) {
-                    cc_error(cc, "expected array size");
-                    return;
-                }
-                if (inner_dim <= 0) {
-                    cc_error(cc, "array size must be positive");
-                    return;
-                }
-                cc_expect(cc, CC_TOK_RBRACK);
-                if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                    has_inner_dim2 = 1;
-                    cc_next(cc);
-                    if (!cc_parse_const_int_expr(cc, &inner_dim2)) {
-                        cc_error(cc, "expected array size");
-                        return;
-                    }
-                    if (inner_dim2 <= 0) {
-                        cc_error(cc, "array size must be positive");
-                        return;
-                    }
-                    cc_expect(cc, CC_TOK_RBRACK);
-                }
-            }
-
-            int32_t total_bytes;
-            int aes; /* array_elem_size for subscript scaling */
-            int dim2 = 0;
-            cc_type_t arr_type;
-
-            if (type == TYPE_STRUCT && (has_inner_dim || has_inner_dim2)) {
-                cc_error(cc, "struct arrays support one dimension");
+            if (!cc_declare_array(cc, name_tok.text, type, type_struct_index,
+                                  type_const_qualifiers, type_array_count, 1))
                 return;
-            }
-
-            if (type == TYPE_STRUCT && type_struct_index >= 0 &&
-                type_struct_index < cc->struct_count) {
-                if (!cc_struct_is_complete(cc, type_struct_index)) {
-                    cc_error(cc, "array of incomplete struct type");
-                    return;
-                }
-                int32_t ssize = cc->structs[type_struct_index].total_size;
-                if (!cc_checked_array_bytes(cc, arr_size, ssize, &total_bytes))
-                    return;
-                aes = ssize;
-                arr_type = TYPE_STRUCT_PTR;
-            } else if (has_inner_dim2) {
-                int base_elem = cc_type_size(cc, type, type_struct_index);
-                int32_t middle_stride;
-                int32_t row_size;
-                if (!cc_checked_array_bytes(cc, inner_dim2, base_elem, &middle_stride) ||
-                    !cc_checked_array_bytes(cc, inner_dim, middle_stride, &row_size) ||
-                    !cc_checked_array_bytes(cc, arr_size, row_size, &total_bytes))
-                    return;
-                aes = row_size;
-                dim2 = middle_stride;
-                arr_type = cc_object_pointer_type(type);
-            } else if (has_inner_dim) {
-                int base_elem = cc_type_size(cc, type, type_struct_index);
-                int32_t row_size;
-                if (!cc_checked_array_bytes(cc, inner_dim, base_elem, &row_size) ||
-                    !cc_checked_array_bytes(cc, arr_size, row_size, &total_bytes))
-                    return;
-                aes = row_size;
-                arr_type = cc_object_pointer_type(type);
-            } else {
-                int elem_size = cc_type_size(cc, type, type_struct_index);
-                if (elem_size <= 0) {
-                    cc_error(cc, "invalid array element type");
-                    return;
-                }
-                if (!cc_checked_array_bytes(cc, arr_size, elem_size, &total_bytes))
-                    return;
-                aes = elem_size;
-                arr_type = cc_object_pointer_type(type);
-            }
-
-            int32_t array_object_size = total_bytes;
-            total_bytes = (total_bytes + 3) & ~3;
-            int32_t local_slot;
-            int32_t array_align = cc_type_align(cc, type, type_struct_index);
-            if (array_align < 4)
-                array_align = 4;
-            if (!cc_reserve_local_frame(cc, total_bytes, array_align, &local_slot))
-                return;
-            cc_symbol_t *sym = cc_sym_add(cc, name_tok.text, SYM_LOCAL, arr_type);
-            if (sym) {
-                sym->offset = local_slot;
-                sym->is_array = 1;
-                sym->const_qualifiers = type_const_qualifiers;
-                sym->struct_index = type_struct_index;
-                sym->array_elem_size = aes;
-                sym->array_object_size = array_object_size;
-                sym->array_rank = 1 + has_inner_dim + has_inner_dim2;
-                sym->array_dim2 = dim2;
-                sym->array_elem_type = type;
-            }
-
-            if (cc_match(cc, CC_TOK_EQ)) {
-                if (has_inner_dim) {
-                    cc_error(cc, "automatic array initializers require one dimension");
-                    return;
-                }
-                if (!cc_initialize_local_array(cc, type, local_slot, arr_size, aes))
-                    return;
-            }
             if (!cc_match(cc, CC_TOK_COMMA))
                 break;
             name_tok = cc_next(cc);
@@ -9768,17 +9756,11 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
                 cc_error(cc, "expected variable name");
                 return;
             }
-            if (uses_typedef_array) {
-                if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                    cc_error(cc, "array declarator after typedef array is not supported");
-                    return;
-                }
-            } else if (!cc_match(cc, CC_TOK_LBRACK)) {
+            if (!type_array_count && cc_lex_peek_type(cc) != CC_TOK_LBRACK) {
                 cc_error(cc, "expected array size for additional declarator");
                 return;
             }
         }
-
         cc_expect(cc, CC_TOK_SEMICOLON);
         return;
     }
@@ -12418,7 +12400,7 @@ static void cc_parse_function(cc_state_t *cc) {
                                                             ptype_const_qualifiers, ptype_typedef_index,
                                                             &parameter))
                     goto function_failure;
-                /* `T name[N]` decays to a pointer per C99 §6.7.5.3p7. Consume
+                /* `T name[N]` decays to a pointer per C99 Ãƒâ€šÃ‚Â§6.7.5.3p7. Consume
                  * the dimension (its value is irrelevant - we only track the
                  * pointer type).*/
                 ptype = parameter.type;
@@ -13448,131 +13430,8 @@ void cc_parse_program(cc_state_t *cc) {
 
                 /* Global array: type name[size]; or name[M][N]; */
                 if (gtype_array_count > 0 || cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                    int uses_typedef_array = gtype_array_count > 0;
-                    if (uses_typedef_array && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                        cc_error(cc, "array declarator after typedef array is not supported");
-                        break;
-                    }
-                    if (!uses_typedef_array)
-                        cc_next(cc); /* consume '[' */
-                    int32_t arr_elems;
-                    if (uses_typedef_array) {
-                        arr_elems = gtype_array_count;
-                    } else {
-                        if (!cc_parse_const_int_expr(cc, &arr_elems)) {
-                            cc_error(cc, "expected array size");
-                            break;
-                        }
-                        if (arr_elems <= 0) {
-                            cc_error(cc, "array size must be positive");
-                            break;
-                        }
-                        cc_expect(cc, CC_TOK_RBRACK);
-                    }
-                    int32_t inner_dim = 0;
-                    int32_t inner_dim2 = 0;
-                    int has_inner_dim = 0;
-                    int has_inner_dim2 = 0;
-                    /* Check for 2D array */
-                    if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                        has_inner_dim = 1;
-                        cc_next(cc); /* consume '[' */
-                        if (!cc_parse_const_int_expr(cc, &inner_dim)) {
-                            cc_error(cc, "expected array size");
-                            break;
-                        }
-                        if (inner_dim <= 0) {
-                            cc_error(cc, "array size must be positive");
-                            break;
-                        }
-                        cc_expect(cc, CC_TOK_RBRACK);
-                        /* Check for 3D array: type name[A][B][C]; */
-                        if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                            has_inner_dim2 = 1;
-                            cc_next(cc); /* consume '[' */
-                            if (!cc_parse_const_int_expr(cc, &inner_dim2)) {
-                                cc_error(cc, "expected array size");
-                                break;
-                            }
-                            if (inner_dim2 <= 0) {
-                                cc_error(cc, "array size must be positive");
-                                break;
-                            }
-                            cc_expect(cc, CC_TOK_RBRACK);
-                        }
-                    }
-                    int32_t total_bytes;
-                    int aes;
-                    int dim2 = 0;
-                    cc_type_t arr_type;
-                    if (gtype == TYPE_STRUCT && (has_inner_dim || has_inner_dim2)) {
-                        cc_error(cc, "struct arrays support one dimension");
-                        break;
-                    }
-                    if (gtype == TYPE_STRUCT && gtype_si >= 0 && gtype_si < cc->struct_count) {
-                        if (!cc_struct_is_complete(cc, gtype_si)) {
-                            cc_error(cc, "array of incomplete struct type");
-                            break;
-                        }
-                        /* Array of structs */
-                        int32_t ssize = cc->structs[gtype_si].total_size;
-                        if (!cc_checked_array_bytes(cc, arr_elems, ssize, &total_bytes))
-                            break;
-                        aes = ssize;
-                        arr_type = TYPE_STRUCT_PTR;
-                    } else if (has_inner_dim2) {
-                        /* 3D array name[A][B][C]: outer stride = B*C*base; middle
-                         * stride = C*base; innermost element = base.*/
-                        int base_elem = cc_type_size(cc, gtype, gtype_si);
-                        int32_t middle_stride;
-                        int32_t row_size;
-                        if (!cc_checked_array_bytes(cc, inner_dim2, base_elem, &middle_stride) ||
-                            !cc_checked_array_bytes(cc, inner_dim, middle_stride, &row_size) ||
-                            !cc_checked_array_bytes(cc, arr_elems, row_size, &total_bytes))
-                            break;
-                        aes = row_size;
-                        dim2 = middle_stride;
-                        arr_type = cc_object_pointer_type(gtype);
-                    } else if (has_inner_dim) {
-                        /* 2D array */
-                        int base_elem = cc_type_size(cc, gtype, gtype_si);
-                        int32_t row_size;
-                        if (!cc_checked_array_bytes(cc, inner_dim, base_elem, &row_size) ||
-                            !cc_checked_array_bytes(cc, arr_elems, row_size, &total_bytes))
-                            break;
-                        aes = row_size;
-                        arr_type = cc_object_pointer_type(gtype);
-                    } else {
-                        /* 1D array */
-                        int elem_size = cc_type_size(cc, gtype, gtype_si);
-                        if (elem_size <= 0) {
-                            cc_error(cc, "invalid array element type");
-                            break;
-                        }
-                        if (!cc_checked_array_bytes(cc, arr_elems, elem_size, &total_bytes))
-                            break;
-                        aes = elem_size;
-                        arr_type = cc_object_pointer_type(gtype);
-                    }
-                    int32_t array_object_size = total_bytes;
-                    total_bytes = (total_bytes + 3) & ~3;
-                    cc_symbol_t *gsym = cc_sym_add(cc, gname.text, SYM_GLOBAL, arr_type);
-                    if (gsym) {
-                        if (!cc_data_reserve(cc, (uint32_t)total_bytes))
-                            break;
-                        gsym->address = cc->data_base + cc->data_pos;
-                        gsym->is_array = 1;
-                        gsym->const_qualifiers = gtype_const_qualifiers;
-                        gsym->struct_index = gtype_si;
-                        gsym->array_elem_size = aes;
-                        gsym->array_object_size = array_object_size;
-                        gsym->array_rank = 1 + has_inner_dim + has_inner_dim2;
-                        gsym->array_dim2 = dim2;
-                        gsym->array_elem_type = gtype;
-                        memset(cc->data + cc->data_pos, 0, (size_t)total_bytes);
-                        cc->data_pos += (uint32_t)total_bytes;
-                    }
-                    if (!cc_parse_integer_array_initializer(cc, gsym, gtype))
+                    if (!cc_declare_array(cc, gname.text, gtype, gtype_si,
+                                          gtype_const_qualifiers, gtype_array_count, 0))
                         break;
                     cc_expect(cc, CC_TOK_SEMICOLON);
                 }
@@ -14119,115 +13978,8 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
         }
 
         if (gtype_array_count > 0 || cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-            int uses_typedef_array = gtype_array_count > 0;
-            if (uses_typedef_array && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                cc_error(cc, "array declarator after typedef array is not supported");
-                return;
-            }
-            if (!uses_typedef_array)
-                cc_next(cc);
-            int32_t arr_elems;
-            if (uses_typedef_array) {
-                arr_elems = gtype_array_count;
-            } else {
-                if (!cc_parse_const_int_expr(cc, &arr_elems)) {
-                    cc_error(cc, "expected array size");
-                    return;
-                }
-                if (arr_elems <= 0) {
-                    cc_error(cc, "array size must be positive");
-                    return;
-                }
-                cc_expect(cc, CC_TOK_RBRACK);
-            }
-            int32_t inner_dim = 0;
-            int32_t inner_dim2 = 0;
-            int has_inner_dim = 0;
-            int has_inner_dim2 = 0;
-            if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                has_inner_dim = 1;
-                cc_next(cc);
-                if (!cc_parse_const_int_expr(cc, &inner_dim)) {
-                    cc_error(cc, "expected array size");
-                    return;
-                }
-                if (inner_dim <= 0) {
-                    cc_error(cc, "array size must be positive");
-                    return;
-                }
-                cc_expect(cc, CC_TOK_RBRACK);
-                if (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-                    has_inner_dim2 = 1;
-                    cc_next(cc);
-                    if (!cc_parse_const_int_expr(cc, &inner_dim2)) {
-                        cc_error(cc, "expected array size");
-                        return;
-                    }
-                    if (inner_dim2 <= 0) {
-                        cc_error(cc, "array size must be positive");
-                        return;
-                    }
-                    cc_expect(cc, CC_TOK_RBRACK);
-                }
-            }
-            if (gtype == TYPE_STRUCT && (has_inner_dim || has_inner_dim2)) {
-                cc_error(cc, "struct arrays support one dimension");
-                return;
-            }
-            int32_t total_bytes;
-            int32_t elem_size;
-            int32_t dim2 = 0;
-            cc_type_t arr_type;
-            if (gtype == TYPE_STRUCT && gtype_si >= 0 && gtype_si < cc->struct_count) {
-                elem_size = cc->structs[gtype_si].total_size;
-                arr_type = TYPE_STRUCT_PTR;
-                if (!cc_checked_array_bytes(cc, arr_elems, elem_size, &total_bytes))
-                    return;
-            } else if (has_inner_dim2) {
-                int32_t base_elem = cc_type_size(cc, gtype, gtype_si);
-                int32_t middle_stride;
-                if (!cc_checked_array_bytes(cc, inner_dim2, base_elem, &middle_stride) ||
-                    !cc_checked_array_bytes(cc, inner_dim, middle_stride, &elem_size) ||
-                    !cc_checked_array_bytes(cc, arr_elems, elem_size, &total_bytes))
-                    return;
-                dim2 = middle_stride;
-                arr_type = cc_object_pointer_type(gtype);
-            } else if (has_inner_dim) {
-                int32_t base_elem = cc_type_size(cc, gtype, gtype_si);
-                if (!cc_checked_array_bytes(cc, inner_dim, base_elem, &elem_size) ||
-                    !cc_checked_array_bytes(cc, arr_elems, elem_size, &total_bytes))
-                    return;
-                arr_type = cc_object_pointer_type(gtype);
-            } else {
-                elem_size = cc_type_size(cc, gtype, gtype_si);
-                if (elem_size <= 0) {
-                    cc_error(cc, "invalid array element type");
-                    return;
-                }
-                if (!cc_checked_array_bytes(cc, arr_elems, elem_size, &total_bytes))
-                    return;
-                arr_type = cc_object_pointer_type(gtype);
-            }
-            int32_t array_object_size = total_bytes;
-            total_bytes = (total_bytes + 3) & ~3;
-            cc_symbol_t *gsym = cc_sym_add(cc, gname.text, SYM_GLOBAL, arr_type);
-            if (gsym) {
-                if (!cc_data_reserve(cc, (uint32_t)total_bytes))
-                    return;
-                gsym->address = cc->data_base + cc->data_pos;
-                gsym->is_array = 1;
-                gsym->const_qualifiers = gtype_const_qualifiers;
-                gsym->struct_index = gtype_si;
-                gsym->array_elem_size = elem_size;
-                gsym->array_object_size = array_object_size;
-                gsym->array_rank = 1 + has_inner_dim + has_inner_dim2;
-                gsym->array_dim2 = dim2;
-                gsym->array_elem_type = gtype;
-                memset(cc->data + cc->data_pos, 0, (size_t)total_bytes);
-                cc->data_pos += (uint32_t)total_bytes;
-            }
-            if ((cc_is_integer_scalar_type(gtype) || cc_is_wide_integer_type(gtype)) &&
-                !cc_parse_integer_array_initializer(cc, gsym, gtype))
+            if (!cc_declare_array(cc, gname.text, gtype, gtype_si,
+                                  gtype_const_qualifiers, gtype_array_count, 0))
                 return;
             cc_expect(cc, CC_TOK_SEMICOLON);
             return;

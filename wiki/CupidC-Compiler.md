@@ -15,7 +15,8 @@ ccc /home/program.cc -o /home/program
 exec /home/program
 ```
 
-Files saved under `/home` persist on a writable disk. Omitting `-o` uses
+Files saved under `/home` persist on a writable disk. For a temporary
+executable, `/tmp` accepts files up to 10 MiB. Omitting `-o` uses
 the source path without its `.cc` suffix. For a full kernel or toolchain
 rebuild, use the CupidBuild job in the source checkout.
 [Build inside Cupid OS](Toolchain-Bootstrap)
@@ -66,17 +67,14 @@ Named native calls, record callbacks and class methods normalize their halfword
 results even if the callee leaves unrelated bits in upper EAX. Arity and
 incompatible-argument errors preserve recovery in the same compiler state.
 
-Global, block-static and persistent REPL integer arrays accept flat constant
-brace lists using their declared one-, two- or four-byte elements. Omitted
-elements remain zero, and block-static array data initializes once. Excess
-elements, nonconstant calls and division by zero receive errors. A failed
-REPL declaration restores earlier data and names and permits reuse of its name.
+Shell CupidC shares array layout and initialization across JIT, saved ELF
+and REPL declarations. It can infer the first bound, pad a partial row
+with zeros and initialize character rows from strings. See the
+[array examples](CupidC-Language-Reference#private-halfword-integers-and-array-lists).
 
-[The private qualification record](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/PRIVATE-INTEGER-ARRAY-QUALIFICATION.md)
-records the measured candidate and completed working-tree adoption, with bounded final
-engineering acceptance in the [final five-test proof](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/evidence/verification-final-root-combined-five-test-acceptance-20261013.json.gz). General scalar
-and aggregate initialization, nested lists, inferred bounds, pointer difference
-and indirect integer updates require their separate qualification.
+Run `feature24_widetypes` to check three-dimensional wide integers,
+block-static doubles and character rows. The demo also checks that
+`||` skips a counter update after a true wide or floating operand.
 
 ## Earlier runtime qualification
 

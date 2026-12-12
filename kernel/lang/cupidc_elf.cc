@@ -130,8 +130,12 @@ int cc_write_elf(cc_state_t *cc, const char *path) {
     if (result == 0 && data_size > 0)
         result = write_elf_bytes(fd, cc->data, data_size);
     int close_result = vfs_close(fd);
-    if (result < 0 || close_result < 0)
-        return result < 0 ? result : close_result;
+    if (result < 0 || close_result < 0) {
+        int error = result < 0 ? result : close_result;
+        serial_printf("[cupidc] Cannot finish ELF: %s (expected %u bytes, err=%d)\n",
+                      path, total_file_size, error);
+        return error;
+    }
 
     serial_printf("[cupidc] Wrote ELF: %s (%u bytes code, %u bytes data, "
                   "entry=0x%x, total=%u bytes)\n",

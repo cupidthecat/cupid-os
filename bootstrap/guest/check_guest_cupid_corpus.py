@@ -12,6 +12,7 @@ from tools.build_graph_preprocessor import include_directives
 
 
 AOT_START = re.compile(r"^\[cupidc\] AOT compile: (/bin/[^ ]+) -> (/tmp/p[0-9]+[.]elf)$", re.M)
+AOT_WRITTEN = re.compile(r"^\[cupidc\] Wrote ELF: (/tmp/p[0-9]+[.]elf) ", re.M)
 SUMMARY = re.compile(r"^\[cupid-corpus\] checked=([0-9]+) valid=([0-9]+)$", re.M)
 INVALID = re.compile(r"^\[cupid-corpus\] invalid output index=([0-9]+)$", re.M)
 MAX_SEQUENCE = 64  # Matches the CupidScript sequence limit in kernel/lang/cupidscript.h.
@@ -96,8 +97,32 @@ def browser_fragment_count(root: Path) -> int:
     return len(included)
 
 
+ELF_CHECK = r"""
+// The shell writer reserves 128 bytes for the ELF32 and program headers.
+// Read little-endian words, including each pair of 16-bit header fields.
+int valid_shell_elf(U32 *h, U32 bytes) {
+    if (h[0] != 0x464c457f || h[1] != 0x00010101 || h[4] != 0x00030002 ||
+        h[5] != 1 || h[7] != 52 || h[10] != 0x00200034 || (h[11] != 1 && h[11] != 2))
+        return 0;
+    U32 *code = h + 13;
+    if (code[0] != 1 || code[1] != 128 || code[2] != 0x01100000 || code[3] != code[2] ||
+        !code[4] || code[4] > 0x100000 || code[5] != code[4] || code[6] != 5 || code[7] != 4)
+        return 0;
+    if (h[6] < code[2] || h[6] >= code[2] + code[4])
+        return 0;
+    U32 end = (128 + code[4] + 3) & ~3;
+    if (h[11] == 1)
+        return bytes == end;
+    U32 *data = h + 21;
+    return data[0] == 1 && data[1] == end && data[2] == 0x01200000 && data[3] == data[2] &&
+           data[4] && data[4] <= 0x800000 && data[5] == data[4] && data[6] == 6 &&
+           data[7] == 4 && bytes == end + data[4];
+}
+"""
+
+
 def verifier_source(count: int) -> str:
-    return r"""
+    return ELF_CHECK + r"""
 int check_move() {
     char stat_buffer[8];
     if (vfs_stat("/tmp/from/note.txt", stat_buffer) >= 0 ||
@@ -124,7 +149,8 @@ void main() {
     int index = 0;
     while (index < COUNT) {
         char path[14];
-        char header[20];
+        U32 header[32];
+        U32 info[2];
         strcpy(path, "/tmp/p000.elf");
         path[6] = '0' + index / 100;
         path[7] = '0' + (index / 10) % 10;
@@ -135,10 +161,8 @@ void main() {
             size = vfs_read(fd, header, sizeof(header));
             vfs_close(fd);
         }
-        if (size != sizeof(header) || header[0] != 127 || header[1] != 'E' ||
-            header[2] != 'L' || header[3] != 'F' || header[4] != 1 ||
-            header[5] != 1 || header[16] != 2 || header[17] != 0 ||
-            header[18] != 3 || header[19] != 0) {
+        if (size != sizeof(header) || vfs_stat(path, info) < 0 ||
+            !valid_shell_elf(header, info[0])) {
             serial_printf("[cupid-corpus] invalid output index=%d\n", index);
             invalid++;
         }
@@ -159,6 +183,12 @@ def verify_transcript(transcript: str, sources: tuple[str, ...]) -> None:
     if failures:
         names = ", ".join(sources[index] if index < len(sources) else str(index) for index in failures)
         raise ValueError(f"guest AOT output missing or invalid for {names}")
+    written = AOT_WRITTEN.findall(transcript)
+    if written != [output for _, output in expected]:
+        missing = [source for source, output in expected if output not in written]
+        if missing:
+            raise ValueError("guest did not finish writing " + ", ".join(missing))
+        raise ValueError("guest ELF writes differ from the requested order")
     total = str(len(sources))
     if SUMMARY.findall(transcript) != [(total, total)]:
         raise ValueError("guest did not verify every embedded program")
@@ -230,6 +260,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, log: Path) -> No
     log.parent.mkdir(parents=True, exist_ok=True)
     run("tools/gui_terminal_smoke.py", "--qemu", qemu, "--image", str(image), "--log", str(log),
         "--cpu", "max", "--smp", "4", "--key-pause", "0.60", "--timeout", str(timeout),
+        "--failure-pattern", r"\[cupidc\] Cannot (?:create output file|finish ELF):",
         "--require-command-completion", *setup, "--command", "cc /disk/check.cc",
         "--success-pattern", rf"\[cupid-corpus\] checked={len(sources)} valid=[0-9]+")
     verify_transcript(log.read_text(encoding="utf-8", errors="replace"), sources)

@@ -6,6 +6,33 @@
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Integers1Cases:
+    def test_logical_operators_short_circuit_and_normalize_scalar_values(self):
+        self._assert_halfword_runtime(r"""
+            int calls;
+            int tick() { calls++; return 42; }
+            int main() {
+                U64 high = 0x100000000ULL;
+                int n = 0;
+                int *ptr = &n;
+                if ((0 && tick()) != 0 || (9 || tick()) != 1 || calls) return 1;
+                if ((high || tick()) != 1 || (-0.0 && tick()) != 0 || calls) return 2;
+                if ((high && tick()) != 1 || (0.0f || tick()) != 1 || calls != 2) return 3;
+                if ((ptr && -1.25f) != 1 || (0 || 0 && ++n) || n) return 4;
+                if ((0 || ++n && high) != 1 || n != 1) return 5;
+                if ((high && 0.0) || (0ULL || -0.0) || (0 || high) != 1) return 6;
+                return 0;
+            }
+        """)
+
+    def test_short_circuit_still_checks_both_operand_types(self):
+        for expression in ("1 || v", "v && 0", "0 && v"):
+            source = "int main() { float4 v; return " + expression + "; }"
+            for aot in (False, True):
+                with self.subTest(expression=expression, aot=aot), tempfile.TemporaryDirectory() as tmp:
+                    result, _, _ = self._compile(Path(tmp), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("truth test requires a scalar operand", result.stderr)
+
     def test_indirect_integer_indexed_updates_keep_old_and_new_values(self):
         self._assert_halfword_runtime(r'''
             int main() {

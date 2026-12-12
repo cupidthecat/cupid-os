@@ -15,28 +15,32 @@ Dereferenced fixed arrays retain their remaining row size for `sizeof`.
 halfword casts accept arithmetic scalars and represented object or function
 addresses. Vector, record and void operands receive errors.
 
-Integer arrays declared globally, with block `static` storage, or in the
-persistent REPL accept flat constant brace lists. Lists use the declared one-,
-two- or four-byte element width and may contain arithmetic constants, character
-constants, escapes and a trailing comma. Array typedefs use the same rules.
-Unlisted elements remain zero. Block-static array data initializes once and
-retains later writes; persistent REPL data survives subsequent input units.
+Integer, `float` and `double` arrays accept flat or nested lists with up
+to three dimensions. Omit the first bound to count rows from the list.
+The compiler checks the bound of each braced row and fills unused
+elements with zero.
 
 ```c
-U16 ports[3] = {65537, 54321,};
+U16 ports[][3] = {{80, 443}, {8080}};
+char names[][4] = {"web", "db"};
+double rates[][2] = {{-1.5}, {2, 3.25}};
 ```
 
-The elements contain `1`, `54321` and `0`. Constant lists reject excess
-elements, nonconstant calls and division by zero. A rejected REPL declaration
-restores previous data and names so the name can be used again.
+Each array has two rows. `ports[0][2]` is zero. A character array takes
+the decoded bytes of adjacent string literals, including embedded zeros.
+The final terminator fits in `char name[] = "web"` and drops out of
+`char name[3] = "web"`. A shorter array gives an error.
 
-Inside a function, fixed one-dimensional arrays of arithmetic scalars
-accept brace lists with runtime expressions. Each expression runs once
-in list order. Omitted elements are zero. Array typedefs and trailing
-commas are supported. Nested lists and inferred bounds remain separate work.
+Automatic initializers run once in list order each time execution reaches
+the declaration. Globals, block statics and persistent REPL arrays accept
+integer constant expressions and floating literals with an optional sign.
+A block static keeps writes across calls. If a REPL declaration fails,
+the previous data and names remain available.
 
-Pointer difference and indirect integer `++` or `--` remain separate work;
-supported compound assignment and direct scalar updates keep their behavior.
+The operators `&&` and `||` test the left operand first. For example,
+`p && *p` skips the load when `p` is null. The result is an `int` with
+value zero or one. Wide integers use both words in the test.
+
 Native callback signatures retain complete four-byte lanes for halfword
 arguments and normalize results by their declared signedness.
 

@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from unittest.mock import DEFAULT, patch
 
+from tests.private_cupidc.harness import PrivateCupidCHarness
+
 
 GUEST_TOOLS = Path(__file__).resolve().parents[1] / "bootstrap" / "guest"
 with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
@@ -25,6 +27,35 @@ with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
     import check_guest_source_plan as guest_plan
     import check_guest_toolchain_project as toolchain_project
     from tools.cupidc_kernel_compile import KernelCompileError
+
+
+class GuestElfTests(PrivateCupidCHarness):
+    def test_corpus_checks_segment_layout_entry_and_complete_file_length(self):
+        self._assert_halfword_runtime(cupid_corpus.ELF_CHECK + r"""
+            int main() {
+                U32 h[32] = {
+                    0x464c457f, 0x10101, 0, 0, 0x30002, 1, 0x1100002, 52, 0, 0, 0x200034, 1, 0,
+                    1, 128, 0x1100000, 0x1100000, 3, 3, 5, 4,
+                    1, 132, 0x1200000, 0x1200000, 7, 7, 6, 4
+                };
+                if (!valid_shell_elf(h, 132) || valid_shell_elf(h, 131)) return 1;
+                h[11] = 2;
+                if (!valid_shell_elf(h, 139) || valid_shell_elf(h, 138) ||
+                    valid_shell_elf(h, 140)) return 2;
+                h[6]++;
+                if (valid_shell_elf(h, 139)) return 3;
+                h[6]--;
+                h[22] = 130;
+                if (valid_shell_elf(h, 139)) return 4;
+                h[22] = 132;
+                h[27] = 7;
+                if (valid_shell_elf(h, 139)) return 5;
+                h[27] = 6;
+                h[17] = 0xffffffffU;
+                if (valid_shell_elf(h, 139)) return 6;
+                return 0;
+            }
+        """)
 
 
 class GuestMakeTests(unittest.TestCase):
@@ -314,10 +345,16 @@ class GuestCupidCorpusTests(unittest.TestCase):
     def test_transcript_requires_each_source_and_reports_invalid_output_by_name(self):
         sources = ("/bin/browser.cc", "/bin/ls.cc")
         good = ("[cupidc] AOT compile: /bin/browser.cc -> /tmp/p000.elf\n"
+                "[cupidc] Wrote ELF: /tmp/p000.elf (total=6464692 bytes)\n"
                 "[cupidc] AOT compile: /bin/ls.cc -> /tmp/p001.elf\n"
+                "[cupidc] Wrote ELF: /tmp/p001.elf (total=512 bytes)\n"
                 "[cupid-corpus] mv verified\n"
                 "[cupid-corpus] checked=2 valid=2\n")
         cupid_corpus.verify_transcript(good, sources)
+        with self.assertRaisesRegex(ValueError, "did not finish writing /bin/browser.cc"):
+            cupid_corpus.verify_transcript(good.replace("Wrote ELF:", "Cannot finish ELF:", 1), sources)
+        with self.assertRaisesRegex(ValueError, "requested order"):
+            cupid_corpus.verify_transcript(good + "[cupidc] Wrote ELF: /tmp/p001.elf (repeat)\n", sources)
         failed = good.replace("checked=2 valid=2", "invalid output index=1\n[cupid-corpus] checked=2 valid=1")
         with self.assertRaisesRegex(ValueError, "/bin/ls.cc"):
             cupid_corpus.verify_transcript(failed, sources)

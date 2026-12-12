@@ -34,6 +34,10 @@ completed copy in one transaction.
 
 ## Build inside Cupid OS
 
+Build the guest worker with `make -C bootstrap/guest guest-build`.
+The checked tools build the worker without Python. The work disk
+preparation script uses Python to install it alongside the source.
+
 Prepare the 384 MiB source work disk once. It holds the editable sources
 in HomeFS, the initial CupidBuild at `/disk/b` and the release assets on
 FAT16. Windows and WSL produced identical work disks from the same inputs.
@@ -70,13 +74,17 @@ ran `hello.elf`.
 
 ## Remaining checks
 
-The shell compiler supports halfword storage, automatic arithmetic array
-initializers, typed native calls and `#exe` blocks. It can inspect raw
-files with CupidDis. The [capability matrix](CAPABILITY-MATRIX.md)
-tracks the remaining language gaps.
+Shell CupidC accepts nested array lists, inferred outer bounds and
+character rows initialized from strings. Feature 24 checks these and
+short-circuit evaluation in JIT and saved ELF mode.
+[Array layout and logical expressions](../adr/0551-initialize-shell-array-rows.md)
+The [capability matrix](CAPABILITY-MATRIX.md) tracks language support.
+
 After a host image build, run `python3 bootstrap/guest/check_guest_cupid_corpus.py`
-to compile the embedded commands and demos in a four-CPU guest. The same
-run checks JIT results for top-level execution, class methods, `#exe`,
+to compile the embedded commands and demos in a four-CPU guest. The
+[output check](../adr/0553-check-complete-shell-executables.md) verifies
+each write, ELF segment layout and final file length.
+The same run checks JIT results for top-level execution, class methods, `#exe`,
 `new` and `del`, register hints and double precision. It runs the float,
 SIMD and inline CupidASM demos through both JIT and saved ELF execution.
 Saved ELFs also exercise top-level execution, class methods,

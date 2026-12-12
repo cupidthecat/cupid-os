@@ -56,3 +56,5 @@ class PrivateCupidCCallAbiTests(
                     Path(temporary), source, aot=True, aot_write=mode,
                 )
                 self.assertEqual(result.returncode, 67, result.stderr)
+                self.assertRegex(result.stderr, r"Cannot finish ELF: .*expected [1-9][0-9]* bytes, err=-[0-9]+")
+                self.assertNotIn("Wrote ELF:", result.stderr)

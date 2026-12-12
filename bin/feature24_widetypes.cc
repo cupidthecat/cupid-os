@@ -140,6 +140,11 @@ again:
     reader = pinned;
     *pinned += 2;
 
+    static double rates[][2] = {{-1.25}, {3, 4.5}};
+    U64 planes[][2][2] = {{{WideBase}, {counted}}, {{values[1]}}};
+    char tags[][4] = {"low", "hi"};
+    int skipped = 0;
+    int truth = (planes[0][0][0] || ++skipped) && (rates[0][0] || ++skipped);
     U16 halfwords[4] = {81, 60000, 82};
     U16 *const halfword = halfwords + 2;
     I64 previous = -1;
@@ -160,6 +165,10 @@ again:
         check_wide_switch(wide_table[1]) == 6 && check_wide_switch(1) == 1 &&
         g == 10 && word_values[0] == 2147483647U && word_values[1] == 73 &&
         signed_word == -24 && byte == 230 && narrow_table[0] == -32 && narrow_table[1] == 17 &&
+        truth == 1 && skipped == 0 && sizeof(planes) == 64 &&
+        planes[0][1][0] == counted && !planes[0][0][1] && !planes[1][1][1] &&
+        rates[0][1] == 0.0 && rates[1][1] == 4.5 && sizeof(tags) == 8 &&
+        tags[0][2] == 'w' && tags[1][1] == 'i' && tags[1][3] == 0 &&
         halfwords[0] == 81 && halfwords[1] == 65000 && halfwords[2] == 81 && halfwords[3] == 0) {
         serial_printf("PASS feature24_widetypes\n");
         println("PASS feature24_widetypes");

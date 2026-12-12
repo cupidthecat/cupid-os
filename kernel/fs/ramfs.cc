@@ -335,7 +335,11 @@ static int ramfs_write(void *file_handle, const void *buffer, uint32_t count) {
 
     /* Grow buffer if needed */
     if (end > h->node->capacity) {
-        uint32_t new_cap = end > RAMFS_MAX_DATA / 2u ? RAMFS_MAX_DATA : end * 2u;
+        /* Double existing capacity for small appends. A large write needs
+         * only its actual extent, including any gap after a seek. */
+        uint32_t new_cap = h->node->capacity * 2u;
+        if (new_cap < end)
+            new_cap = end;
         if (new_cap < 256)
             new_cap = 256;
         if (new_cap > RAMFS_MAX_DATA)
@@ -348,17 +352,16 @@ static int ramfs_write(void *file_handle, const void *buffer, uint32_t count) {
         if (h->node->data && h->node->size > 0) {
             memcpy(new_data, h->node->data, h->node->size);
         }
-        /* Zero the new part */
-        if (new_cap > h->node->size) {
-            memset(new_data + h->node->size, 0, new_cap - h->node->size);
-        }
-
         if (h->node->data)
             kfree(h->node->data);
         h->node->data = new_data;
         h->node->capacity = new_cap;
     }
 
+    /* Clear only a newly visible hole. A seek can leave a gap even if
+     * the previous allocation already has enough space for the write. */
+    if (h->position > h->node->size)
+        memset(h->node->data + h->node->size, 0, h->position - h->node->size);
     memcpy(h->node->data + h->position, buffer, count);
     h->position = end;
     if (end > h->node->size)

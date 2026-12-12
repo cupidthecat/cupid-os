@@ -227,13 +227,18 @@ int check_glyph_raster() {
 
 int check_ramfs_write_limit() {
     const char *path = "/tmp/feature17-limit";
-    int limit = 1024 * 1024;
+    int limit = 10 * 1024 * 1024;
     int fd = vfs_open(path, 770); /* O_RDWR | O_CREAT | O_TRUNC */
     if (fd < 0)
         return 0;
 
     char byte = 42;
-    int ok = vfs_seek(fd, limit - 1, 0) == limit - 1 &&
+    char gap[2];
+    int ok = vfs_write(fd, &byte, 1) == 1 &&
+             vfs_seek(fd, 3, 0) == 3 && vfs_write(fd, &byte, 1) == 1 &&
+             vfs_seek(fd, 1, 0) == 1 && vfs_read(fd, gap, 2) == 2 &&
+             gap[0] == 0 && gap[1] == 0 &&
+             vfs_seek(fd, limit - 1, 0) == limit - 1 &&
              vfs_write(fd, &byte, 1) == 1 &&
              vfs_write(fd, &byte, 1) == -28 && /* VFS_ENOSPC */
              vfs_seek(fd, 1, 1) == -28 &&

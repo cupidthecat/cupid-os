@@ -203,7 +203,7 @@ The RAM filesystem (`kernel/fs/ramfs.cc/h`) provides an in-memory directory tree
 ### Features
 
 - Full directory tree with parent/children pointers
-- Writes grow files up to 1 MiB. RAMFS releases their memory when files are removed.
+- Writes grow files up to 10 MiB, enough for a saved browser ELF in `/tmp`. A write after a seek fills the gap with zeros. Removing a file releases its memory.
 - Create, read, write, delete files and directories
 - Auto-creates parent directories via `ramfs_mkdirs()`
 - Pre-populated at boot with built-in files (LICENSE.txt, MOTD.txt)

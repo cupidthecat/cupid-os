@@ -6,6 +6,97 @@
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Storage1Cases:
+    def test_nested_array_lists_and_inferred_outer_bounds(self):
+        self._assert_halfword_runtime(r"""
+            U16 ports[][3] = {{65537, 65535}, {17}, 6, 7, 8, 9,};
+            double rates[][2] = {{-1.5}, {4294967297LL, 2.25}};
+            int calls;
+            int add(int a, int b) { calls++; return a + b; }
+            int read(void) {
+                static float table[][2] = {{-3.5f, 2}, {4.25f}};
+                if (table[0][0] != -3.5f || table[1][0] != 4.25f) return 0;
+                return ++table[1][1];
+            }
+            int main(void) {
+                const int a[] = {add(2, 3), add(4, ports[1][0]),}, b[] = {a[1]};
+                I64 cube[][2][2] = {{{-4294967297LL}, {a[0], add(6, 1)}}, {{8}}};
+                if (sizeof(ports) != 24 || ports[0][0] != 1 || ports[0][2] ||
+                    ports[2][2] != 8 || ports[3][0] != 9 || ports[3][1]) return 1;
+                if (sizeof(a) != 8 || sizeof(b) != 4 || b[0] != 21 || calls != 3) return 2;
+                if (sizeof(cube) != 64 || cube[0][0][0] != -4294967297LL ||
+                    cube[0][0][1] || cube[0][1][0] != 5 || cube[0][1][1] != 7 ||
+                    cube[1][0][0] != 8 || cube[1][1][1]) return 3;
+                if (rates[0][0] != -1.5 || rates[0][1] != 0.0 ||
+                    rates[1][0] != 4294967297.0 || rates[1][1] != 2.25) return 4;
+                if (read() != 1 || read() != 2) return 5;
+                return 0;
+            }
+        """)
+
+    def test_array_string_initializers_preserve_bytes_and_fill_rows(self):
+        self._assert_halfword_runtime(r"""
+            char label[] = "a\0" "b";
+            char tags[][3] = {"abc", "d", {'e', 'f'}};
+            int main(void) {
+                static char fixed[3] = {"abc"};
+                char initial[] = {"xy"[1], "cd"[0]};
+                int code[1] = {"a"[0]};
+                if (sizeof(initial) != 2 || initial[0] != 121 || initial[1] != 99 ||
+                    code[0] != 97) return 5;
+                char text[] = {"a" "bc",}, rows[][4] = {"ab", "c\0d"};
+                if (sizeof(label) != 4 || label[1] || label[2] != 98 || label[3]) return 1;
+                if (sizeof(tags) != 9 || tags[0][2] != 99 || tags[1][1] ||
+                    tags[2][1] != 102 || tags[2][2] || fixed[2] != 99) return 2;
+                if (sizeof(text) != 4 || text[2] != 99 || text[3]) return 3;
+                if (sizeof(rows) != 8 || rows[0][1] != 98 || rows[0][3] ||
+                    rows[1][1] || rows[1][2] != 100 || rows[1][3]) return 4;
+                return 0;
+            }
+        """)
+
+    def test_repl_retains_inferred_array_layout_and_values(self):
+        result = self._compile_repl_and_run((
+            'char title[] = "OS"; double matrix[][2] = {{2.5}, {1, -3}};',
+            'int main() { return sizeof(title) != 3 || title[1] != 83 || '
+            'sizeof(matrix) != 32 || matrix[0][1] != 0.0 || matrix[1][1] != -3.0; }',
+        ))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_repl_rolls_back_partially_filled_rows_after_a_bad_initializer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result, _, data = self._compile_repl_after_struct_failure(root, (
+                'char title[] = "abc";',
+                'double grid[2][2] = {{1.5}, {2.5, 3, 4}};',
+                'double grid[][2] = {{-2.25}};',
+                'int main() { return title[1] != 98 || (int)grid[0][0] != -2 || grid[0][1]; }',
+            ))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(data.stat().st_size, 20)
+            runtime = self._run_i386(root, int(result.stdout.strip()))
+            self.assertEqual(runtime.returncode, 0, runtime.stdout + runtime.stderr)
+
+    def test_array_initializers_check_each_bound_before_storing(self):
+        cases = (
+            ("int values[];", "array size"),
+            ("int values[] = {};", "empty initializer"),
+            ("int values[][2] = {{1,2,3}};", "too many automatic"),
+            ("static U16 values[2][1] = {{1,2}};", "too many integer"),
+            ("static float values[1] = {1.0, 2.0};", "too many floating"),
+            ("double values[1][1] = {{1}, {2}};", "too many automatic"),
+            ('char words[][2] = {"abc"};', "string initializer too long"),
+            ('static char text[2] = "a" "bc";', "string initializer too long"),
+            ('static int values[1] = {"a"};', "arithmetic scalar"),
+            ('int values[] = {add(1, 2;', "unterminated"),
+        )
+        for body, diagnostic in cases:
+            source = "int main(void) { " + body + " return 0; }"
+            for aot in (False, True):
+                with self.subTest(body=body, aot=aot), tempfile.TemporaryDirectory() as temporary:
+                    result, _, _ = self._compile(Path(temporary), source, aot=aot)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(diagnostic, result.stderr)
+
     def test_automatic_array_initializers_store_elements_and_zero_the_tail(self):
         self._assert_halfword_runtime(r'''
             int calls;

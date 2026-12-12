@@ -1408,7 +1408,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 "PASS glyph_rasterize Liberation Mono Q size37 "
                 "width=22 cache=22\n"
             ),
-            "PASS feature17_ramfs limit=1048576\n",
+            "PASS feature17_ramfs limit=10485760\n",
         ):
             with self.subTest(marker=marker):
                 output = _frontier_command_output(

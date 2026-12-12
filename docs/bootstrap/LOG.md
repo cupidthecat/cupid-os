@@ -1,5 +1,31 @@
 # Bootstrapping log
 
+## 2026-12-12 - Save complete shell programs and initialize array rows
+
+The previous 107-program check counted ELF headers. It missed a short
+write to Browser. On the old RAMFS, the new verifier found 106 complete
+outputs and named `/bin/browser.cc` as the sole failure. The new disk
+holds all 6,464,692 bytes of Browser. Feature 17 checked zero-filled
+gaps, the last byte at 10 MiB and rejection of a write past the limit.
+The four-CPU guest also passed the Doom libc check. It verified all 107
+ELFs, including Notepad and Browser with its 24 fragments. It ran 11 JIT
+demos, 10 saved demos and both file moves. The editable disk booted,
+rebuilt all three user programs and ran `hello.elf`.
+[RAMFS and executable checks](../adr/0553-check-complete-shell-executables.md)
+
+One parser now handles arithmetic array lists through three dimensions
+in shell JIT, AOT and REPL declarations. Block-static floating lists
+previously lost their initializers. Logical operators now skip the right
+operand when the left decides the result. Feature 24 exercises both
+changes. [Array rows and logical expressions](../adr/0551-initialize-shell-array-rows.md)
+
+Windows and WSL each passed 482 private compiler tests and matched the
+seven changed objects. The WSL release passed all 16 size checks with
+Python and the host C compiler, assembler and linker disabled. Its
+9,405,172-byte kernel shrank by 6,100 bytes. The 200 MiB release has
+SHA-256 `5207a11760fc87a052175deca767ff0b891b3cc4b9418d481f6f3887f10b65d7`.
+The checked seeds and production build ownership stayed the same.
+
 ## 2026-12-12 - Build guest tools without Python
 
 Windows and WSL produced 13 identical ELFs, including the freestanding

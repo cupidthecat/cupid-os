@@ -10,7 +10,8 @@
 #include "vfs.h"
 
 /** Maximum file size for writes and seeks. */
-#define RAMFS_MAX_DATA (1024u * 1024u)
+/* A saved shell ELF can contain 1 MiB of code, 8 MiB of data and headers. */
+#define RAMFS_MAX_DATA (10u * 1024u * 1024u)
 
 /* Get the VFS operations struct for ramfs */
 vfs_fs_ops_t *ramfs_get_ops(void);

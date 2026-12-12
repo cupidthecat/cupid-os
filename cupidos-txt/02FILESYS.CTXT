@@ -39,7 +39,9 @@ At /home, homefs replaces direct FAT16 access.
 
 >h2 RAMFS
 >tree open RAMFS
-/ is ramfs.
+/ is ramfs. Files can grow to 10 MiB. This gives /tmp room for a saved
+browser ELF with its code and data. A write after a seek fills any gap
+with zeros. Writes past the limit return VFS_ENOSPC.
 
 Current boot-installed content includes:
 - /bin/*.cc embedded command sources and stubs
