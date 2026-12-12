@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-12 - Group crowded kernel directories
+
+Moved 185 files into 29 subfolders across ten kernel subsystems. The Doom
+tree stays in place. The source map and guest work-disk inventory use the
+new checkout paths. Host staging and the guest adapter still use the same
+logical input names, and tool ownership stays with the existing checked tools.
+
+Windows seed staging succeeded. Every Git rename was byte-identical, and
+every staged input matched the bytes at its old checkout path. Fourteen
+source layout and guest inventory tests passed. The installed kernel plan
+and active build audit both matched their checked-in versions. These checks
+cover source relocation. No full image rebuild or QEMU boot was run.
+
 ## 2026-12-12 - Group the remaining sources by subsystem (#37)
 
 Moved 627 files. Each has one tracked home. The checked tools still

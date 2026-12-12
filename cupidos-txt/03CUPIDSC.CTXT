@@ -17,8 +17,8 @@ Verified against source on: 2026-05-15
 >tree open What It Is
 CupidScript is CupidOS's shell-style scripting language.
 
-The implementation is split across src/kernel/lang/cupidscript.h,
-src/kernel/lang/cupidscript_parse.cc, cupidscript_runtime.cc, and
+The implementation is split across src/kernel/lang/cupidscript/cupidscript.h,
+src/kernel/lang/cupidscript/cupidscript_parse.cc, cupidscript_runtime.cc, and
 cupidscript_exec.cc. It supports:
 - variables and assignments
 - if / then / elif / else / fi
@@ -30,8 +30,8 @@ cupidscript_exec.cc. It supports:
 - pipes, redirections, and background jobs
 - variable expansion and arithmetic expansion
 - string manipulation via ${...} forms
-- arrays (src/kernel/lang/cupidscript_arrays.cc)
-- job control (src/kernel/lang/cupidscript_jobs.cc)
+- arrays (src/kernel/lang/cupidscript/cupidscript_arrays.cc)
+- job control (src/kernel/lang/cupidscript/cupidscript_jobs.cc)
 >endtree
 
 >h2 How To Run
@@ -193,7 +193,7 @@ Useful companion commands:
 >tree open Notes
 CupidScript is intentionally shell-like, not POSIX-complete bash.
 
-Current limits from src/kernel/lang/cupidscript.h:
+Current limits from src/kernel/lang/cupidscript/cupidscript.h:
 - MAX_VARIABLES = 32
 - MAX_FUNCTIONS = 16
 - MAX_ARGS = 16 (argv entries per parsed command)

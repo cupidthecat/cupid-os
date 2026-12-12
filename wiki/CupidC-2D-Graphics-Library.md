@@ -6,7 +6,7 @@
 
 ## Overview
 
-The library lives in `src/kernel/gfx/gfx2d.cc`, and `src/kernel/lang/cupidc.cc` registers its bindings. CupidC programs call `gfx2d_*` functions directly without imports.
+The library lives in `src/kernel/gfx/drawing/gfx2d.cc`, and `src/kernel/lang/cupidc/cupidc.cc` registers its bindings. CupidC programs call `gfx2d_*` functions directly without imports.
 
 The private compiler exposes the 46 bindings that were missing for
 `gfxgui_test.cc`. They cover effects, bitmap-font assets, affine transforms,
@@ -604,13 +604,13 @@ void draw_window(int x, int y, int w, int h, char *title) {
 
 | File | Purpose |
 |------|---------|
-| `src/kernel/gfx/gfx2d.h` | Public API header (including file dialogs) |
-| `src/kernel/gfx/gfx2d.cc` | Library implementation (including file dialog UI + event loop) |
-| `src/kernel/gfx/bmp.h` | BMP encoding/decoding API header |
-| `src/kernel/gfx/bmp.cc` | BMP format implementation |
+| `src/kernel/gfx/drawing/gfx2d.h` | Public API header (including file dialogs) |
+| `src/kernel/gfx/drawing/gfx2d.cc` | Library implementation (including file dialog UI + event loop) |
+| `src/kernel/gfx/images/bmp.h` | BMP encoding/decoding API header |
+| `src/kernel/gfx/images/bmp.cc` | BMP format implementation |
 | `src/kernel/fs/vfs/vfs_helpers.h` | High-level VFS convenience functions |
 | `src/kernel/fs/vfs/vfs_helpers.cc` | VFS helpers implementation |
-| `src/kernel/lang/cupidc.cc` | Binding registration (~100 entries) |
+| `src/kernel/lang/cupidc/cupidc.cc` | Binding registration (~100 entries) |
 | `cupidc_lex.cc` | `unsigned`, `typedef`, `const` keywords |
 | `cupidc_parse.cc` | Type parsing for new keywords |
 

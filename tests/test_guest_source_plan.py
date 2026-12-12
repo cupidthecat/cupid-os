@@ -112,7 +112,7 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
                      "toolchain/cupidc/guest/cupidc_engine.h", "toolchain/cupiddis/guest/cupiddis_guest.cc",
                      "toolchain/cupidld/guest/cupidld_guest.cc", "toolchain/cupidobj/guest/cupidobj_guest.cc",
                      "toolchain/shared/guest/guest_job.h",
-                     "src/kernel/lang/cupidc.cc", "src/kernel/doom/src/d_main.cc", "tools/bootstrap_toolchain.py"):
+                     "src/kernel/lang/cupidc/cupidc.cc", "src/kernel/doom/src/d_main.cc", "tools/bootstrap_toolchain.py"):
             self.assertTrue(Path(name) in paths, f"missing {name}")
         self.assertFalse(any(path.suffix in {".elf", ".exe", ".o"} for path in paths))
 
@@ -127,6 +127,15 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
     def test_work_disk_has_one_editable_copy_per_source(self):
         root = GUEST_TOOLS.parents[1]
         old, new = Path("kernel/fs/ramfs.cc"), Path("src/kernel/fs/ramfs/ramfs.cc")
+        pairs = guest_plan.checkout_files(root, {old, new})
+        self.assertEqual(pairs, [(new, new if (root / new).is_file() else old)])
+        self.assertTrue((root / pairs[0][1]).is_file())
+
+    def test_checkout_resolves_nested_kernel_sources_from_compiler_names(self):
+        root = GUEST_TOOLS.parents[1]
+        old = Path("kernel/lang/cupidc.cc")
+        new = Path("src/kernel/lang/cupidc/cupidc.cc")
+        self.assertEqual(guest_plan.checkout_names(root)[old], new)
         pairs = guest_plan.checkout_files(root, {old, new})
         self.assertEqual(pairs, [(new, new if (root / new).is_file() else old)])
         self.assertTrue((root / pairs[0][1]).is_file())

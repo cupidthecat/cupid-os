@@ -289,7 +289,7 @@ units retain their 32-entry budget. A depth or capacity failure rolls the
 new handles back with the surrounding source or REPL transaction, so a later
 valid compile can reuse the state. This covers the active
 `void (*p_icon_set_drawer)(int, void (*)(int, int))` binding for
-`set_icon_drawer` in `src/kernel/lang/cupidc.cc`. That source keeps its existing
+`set_icon_drawer` in `src/kernel/lang/cupidc/cupidc.cc`. That source keeps its existing
 production owner, checked-seed hosted CupidC; this private parser capability
 does not move it to the in-OS compiler.
 

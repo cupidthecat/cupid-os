@@ -588,7 +588,7 @@ passed in 3,569.451 seconds.
 >h2 Purpose
 >tree open Purpose
 This page documents the HolyC-inspired features implemented in CupidC
-(src/kernel/lang/cupidc.cc and related files) and records their behavior. The
+(src/kernel/lang/cupidc/cupidc.cc and related files) and records their behavior. The
 normal build compiles cupidc.cc with the checked CupidC seed.
 
 Try a quick REPL expression:
@@ -1061,7 +1061,7 @@ outer setter and inner drawer shapes. Function pointers cannot return records
 or arrays, and raw callback array parameters remain unsupported. Raw Cupid
 class method parameters, callback alias chains, and aggregate callback results
 also remain outside the retained path. Checked-seed hosted CupidC still owns
-the production src/kernel/lang/cupidc.cc object.
+the production src/kernel/lang/cupidc/cupidc.cc object.
 
 Reviewed native kernel bindings publish complete fixed or variadic metadata
 through the existing function-pointer signature representation. Direct

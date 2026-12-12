@@ -79,3 +79,14 @@ class SourceLayoutTests(unittest.TestCase):
             self.assertEqual(headers, {"project": 2})
             self.assertEqual(large, [(True, 2000, "kernel.cc"), (False, 2001, "runner.py")])
             self.assertEqual([name for name, _ in issues], ["kernel.cc", "short.cc"])
+
+    def test_inventory_preserves_roles_under_mapped_checkout_paths(self):
+        names = {
+            "kernel/audio/memio.cc": "src/kernel/audio/midi/memio.cc",
+            "kernel/tls/tls_ca_bundle_data.cc": "src/kernel/tls/trust/tls_ca_bundle_data.cc",
+        }
+        self.assertEqual([layout.destination(name, names) for name in names], list(names.values()))
+        dirs, headers, large, issues = layout.inventory(Path(), list(names.values()), set(), names)
+        self.assertEqual(dirs, {"src/kernel/audio/midi": 1, "src/kernel/tls/trust": 1})
+        self.assertEqual(headers, {"vendored": 1, "generated": 1})
+        self.assertEqual((large, issues), ([], []))

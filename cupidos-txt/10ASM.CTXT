@@ -248,10 +248,10 @@ Source architecture:
   fixed-image semantics
 - toolchain/shared/x86.cc: shared instruction encoding
 - toolchain/shared/elf32.cc: shared relocatable-object output
-- src/kernel/lang/as.cc: 631 runtime definitions, VFS, fixed placement, and JIT/AOT
+- src/kernel/lang/assembly/as.cc: 631 runtime definitions, VFS, fixed placement, and JIT/AOT
   execution and artifact-publication policy; the checked CupidC seed owns its
   normal object
-- src/kernel/lang/as_elf.cc and .h: typed raw, relocatable, and executable request,
+- src/kernel/lang/assembly/as_elf.cc and .h: typed raw, relocatable, and executable request,
   raw-map rendering, rollback publication, and in-kernel CupidLD adapter
 - toolchain/cupidasm/cupidasm_main.cc: hosted cupidasm command adapter
 
@@ -957,7 +957,7 @@ code/data image, zeroes each full memory region including BSS, and runs main
 or _start immediately.
 
 JIT mode registers 631 case-insensitive constants and absolute kernel symbols
-so asm programs can call into the OS directly. Examples from src/kernel/lang/as.cc:
+so asm programs can call into the OS directly. Examples from src/kernel/lang/assembly/as.cc:
 - print, println (console output)
 - vfs_open, vfs_read, vfs_write, vfs_close, vfs_seek, vfs_stat, vfs_readdir
 - vfs_mkdir, vfs_unlink, vfs_rename, vfs_copy_file, vfs_read_all, vfs_write_all

@@ -122,7 +122,7 @@ promotion and adoption.
 
 The bootloader lives in `src/boot`. The kernel uses assembly under
 `src/kernel` for interrupt entry, context switches, processor startup
-and Doom drawing. The running scheduler lives in `src/kernel/core/process.cc`.
+and Doom drawing. The running scheduler lives in `src/kernel/core/process/process.cc`.
 Bundled programs live in `src/apps/bin`. The browser includes its
 components from `src/apps/bin/browser`. At boot the kernel installs
 these files under `/bin`. Directories named `legacy` hold earlier implementations.
@@ -238,7 +238,7 @@ core     → (nothing)
 IRQ0 sets a flag. The desktop and idle loops call `kernel_check_reschedule`
 when they can safely switch stacks. A task can also yield directly.
 
-In `src/kernel/core/process.cc`, `schedule_locked` scans the process table
+In `src/kernel/core/process/process.cc`, `schedule_locked` scans the process table
 in round-robin order. It skips tasks still running on another CPU.
 Each secondary CPU keeps its own idle context.
 

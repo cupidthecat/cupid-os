@@ -37,15 +37,15 @@ Language binding references:
 Kernel files:
 
 ```
-src/kernel/network/net_if.h / net_if.cc     NIC vtable, RX ring, registration, net_init
-src/kernel/network/arp.h    / arp.cc        16-entry LRU ARP cache, blocking resolve
-src/kernel/network/ip.h     / ip.cc         IPv4 parse, route, send, protocol dispatch
-src/kernel/network/icmp.h   / icmp.cc       ICMP echo reply
-src/kernel/network/udp.h    / udp.cc       UDP send/recv, pseudo-header checksum
-src/kernel/network/tcp.h    / tcp.cc        RFC 793 subset state machine (~1200 LOC)
-src/kernel/network/socket.h / socket.cc     32-slot BSD socket table + API
-src/kernel/network/dhcp.h   / dhcp.cc       DHCP four-way handshake + static fallback
-src/kernel/network/dns.h    / dns.cc        UDP/53 A-record resolver + 16-entry cache
+src/kernel/network/link/net_if.h / net_if.cc     NIC vtable, RX ring, registration, net_init
+src/kernel/network/link/arp.h    / arp.cc        16-entry LRU ARP cache, blocking resolve
+src/kernel/network/ipv4/ip.h     / ip.cc         IPv4 parse, route, send, protocol dispatch
+src/kernel/network/ipv4/icmp.h   / icmp.cc       ICMP echo reply
+src/kernel/network/transport/udp.h    / udp.cc       UDP send/recv, pseudo-header checksum
+src/kernel/network/transport/tcp.h    / tcp.cc        RFC 793 subset state machine (~1200 LOC)
+src/kernel/network/transport/socket.h / socket.cc     32-slot BSD socket table + API
+src/kernel/network/services/dhcp.h   / dhcp.cc       DHCP four-way handshake + static fallback
+src/kernel/network/services/dns.h    / dns.cc        UDP/53 A-record resolver + 16-entry cache
 drivers/rtl8139.h / rtl8139.cc   Realtek 8139 PCI NIC driver (~300 LOC)
 drivers/e1000.h   / e1000.cc     Intel 82540EM PCI NIC driver (~500 LOC)
 src/apps/bin/feature21_net.cc           TCP client smoke test (DNS + connect + HTTP GET)
@@ -64,20 +64,20 @@ src/apps/bin/feature22_net_server.cc    TCP server smoke test (listen/accept/ech
 │  connect() send()  recv()    close()                          │
 │  dns_resolve(name) -> ipv4                                    │
 └──────────┬────────────────────────────────────────────────────┘
-┌──────────▼── src/kernel/network/socket.cc - 32-slot table ─────────────────┐
+┌──────────▼── src/kernel/network/transport/socket.cc - 32-slot table ─────────────────┐
 │  socket_t { type, state, tx_buf/rx_buf, TCP state machine }   │
 └──────────┬────────────────────────────────────────────────────┘
-┌──────▼── src/kernel/network/tcp.cc, udp.cc, and icmp.cc ───────────┐
+┌──────▼── src/kernel/network/transport/tcp.cc, udp.cc, and icmp.cc ───────────┐
 │  TCP state machine      UDP datagram       ICMP echo reply    │
 └──────────┬────────────────────────────────────────────────────┘
-┌──────────▼── src/kernel/network/ip.cc - IPv4 send + dispatch ──────────────┐
+┌──────────▼── src/kernel/network/ipv4/ip.cc - IPv4 send + dispatch ──────────────┐
 │  ipv4_send(dst, proto, buf, len) -> arp resolve -> NIC send   │
 │  ipv4_input(frame) -> proto dispatch (ICMP/UDP/TCP)           │
 └──────────┬────────────────────────────────────────────────────┘
-┌──────────▼── src/kernel/network/arp.cc - 16-entry LRU cache ───────────────┐
+┌──────────▼── src/kernel/network/link/arp.cc - 16-entry LRU cache ───────────────┐
 │  who-has / is-at    blocking resolve on cache miss (500 ms)   │
 └──────────┬────────────────────────────────────────────────────┘
-┌──────────▼── src/kernel/network/net_if.cc - unified NIC interface ─────────┐
+┌──────────▼── src/kernel/network/link/net_if.cc - unified NIC interface ─────────┐
 │  net_if_t vtable    lockless SPSC RX ring (64 slots)          │
 └──────────┬────────────────────────────────────────────────────┘
            ▼
@@ -130,7 +130,7 @@ Startup order:
 
 ## NIC Layer
 
-### `net_if_t` structure (src/kernel/network/net_if.h)
+### `net_if_t` structure (src/kernel/network/link/net_if.h)
 
 ```c
 #define NET_IF_MTU       1500
@@ -349,7 +349,7 @@ IFCS=1 insert FCS / CRC).
 
 ---
 
-## ARP (src/kernel/network/arp.cc)
+## ARP (src/kernel/network/link/arp.cc)
 
 ### Cache structure
 
@@ -389,7 +389,7 @@ On receiving an ARP frame (`arp_input`):
 
 ---
 
-## IPv4 (src/kernel/network/ip.cc)
+## IPv4 (src/kernel/network/ipv4/ip.cc)
 
 ### Header structure
 
@@ -435,7 +435,7 @@ void ipv4_input(const uint8_t *frame, uint32_t len);
 
 ---
 
-## ICMP (src/kernel/network/icmp.cc)
+## ICMP (src/kernel/network/ipv4/icmp.cc)
 
 The kernel implements ICMP echo requests and replies.
 
@@ -453,7 +453,7 @@ round-trip-time display; RTT measurement is approximate.
 
 ---
 
-## UDP (src/kernel/network/udp.cc)
+## UDP (src/kernel/network/transport/udp.cc)
 
 ### Header
 
@@ -484,7 +484,7 @@ udp_length), then calls `ipv4_send`.
 
 ---
 
-## TCP (src/kernel/network/tcp.cc)
+## TCP (src/kernel/network/transport/tcp.cc)
 
 ### Header
 
@@ -613,7 +613,7 @@ void tcp_tick(void) {
 
 ---
 
-## DHCP (src/kernel/network/dhcp.cc)
+## DHCP (src/kernel/network/services/dhcp.cc)
 
 ### Overview
 
@@ -648,7 +648,7 @@ Lease renewal is not implemented. The hobby OS reboots before leases expire.
 
 ---
 
-## DNS (src/kernel/network/dns.cc)
+## DNS (src/kernel/network/services/dns.cc)
 
 ### API
 
@@ -681,7 +681,7 @@ Cache hit skips the UDP/53 query entirely.
 
 ## Socket API
 
-### Error codes (src/kernel/network/socket.h)
+### Error codes (src/kernel/network/transport/socket.h)
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -701,7 +701,7 @@ Cache hit skips the UDP/53 query entirely.
 #define SOCK_TYPE_TCP 2
 ```
 
-### `socket_t` structure (src/kernel/network/socket.h, abridged)
+### `socket_t` structure (src/kernel/network/transport/socket.h, abridged)
 
 ```c
 typedef struct socket_t {
@@ -737,7 +737,7 @@ typedef struct socket_t {
 extern socket_t sockets[SOCKET_MAX];
 ```
 
-### BSD API (src/kernel/network/socket.h)
+### BSD API (src/kernel/network/transport/socket.h)
 
 ```c
 int socket_create  (int type);                                       // type: 1=UDP 2=TCP
@@ -818,7 +818,7 @@ implementation does not use fine-grained per-socket locks.
 
 ## Shell Commands
 
-Networking commands in `src/kernel/lang/shell.cc`:
+Networking commands in `src/kernel/lang/shell/shell.cc`:
 
 ### `ifconfig`
 
@@ -868,10 +868,10 @@ $ resolve example.com
 
 ## CupidC Bindings
 
-All networking functions are registered in `src/kernel/lang/cupidc.cc` so they can
+All networking functions are registered in `src/kernel/lang/cupidc/cupidc.cc` so they can
 be called from CupidC programs and scripts with no additional setup. The same
-list is mirrored into CupidASM (`src/kernel/lang/as.cc`) and the ELF syscall table
-(`src/kernel/core/syscall.h`, version 3) so any of the three runtimes can use them.
+list is mirrored into CupidASM (`src/kernel/lang/assembly/as.cc`) and the ELF syscall table
+(`src/kernel/core/process/syscall.h`, version 3) so any of the three runtimes can use them.
 
 ### BSD socket API
 
@@ -1209,24 +1209,24 @@ manual inspection if anything looks odd.
 
 | File | Purpose |
 |---|---|
-| `src/kernel/network/net_if.h` | `net_if_t` struct, RX ring constants, API declarations |
-| `src/kernel/network/net_if.cc` | NIC registration, RX ring, `net_init`, `net_process_pending` |
-| `src/kernel/network/arp.h` | ARP cache struct, `arp_resolve` / `arp_input` declarations |
-| `src/kernel/network/arp.cc` | 16-entry LRU cache, ARP request/reply handler, blocking resolve |
-| `src/kernel/network/ip.h` | `ipv4_hdr_t`, protocol constants, API |
-| `src/kernel/network/ip.cc` | IPv4 send + receive + checksum + routing |
-| `src/kernel/network/icmp.h` | ICMP header struct, `icmp_input` declaration |
-| `src/kernel/network/icmp.cc` | Echo request -> echo reply |
-| `src/kernel/network/udp.h` | UDP header struct, `udp_send_raw`, `udp_input` |
-| `src/kernel/network/udp.cc` | UDP send + receive + pseudo-header checksum |
-| `src/kernel/network/tcp.h` | `tcp_hdr_t`, flag macros, `TCP_MSS`, `TCP_RTO_MS`, API |
-| `src/kernel/network/tcp.cc` | RFC 793 state machine, `tcp_tick`, ~1200 LOC |
-| `src/kernel/network/socket.h` | `socket_t`, error codes, `tcp_state_t`, BSD API declarations |
-| `src/kernel/network/socket.cc` | 32-slot table, `socket_create`/`bind`/`listen`/`accept`/... |
-| `src/kernel/network/dhcp.h` | `dhcp_start` declaration |
-| `src/kernel/network/dhcp.cc` | DISCOVER/OFFER/REQUEST/ACK, static fallback |
-| `src/kernel/network/dns.h` | `dns_resolve` declaration, cache constants |
-| `src/kernel/network/dns.cc` | UDP/53 query, response parse, compression pointer, 16-entry cache |
+| `src/kernel/network/link/net_if.h` | `net_if_t` struct, RX ring constants, API declarations |
+| `src/kernel/network/link/net_if.cc` | NIC registration, RX ring, `net_init`, `net_process_pending` |
+| `src/kernel/network/link/arp.h` | ARP cache struct, `arp_resolve` / `arp_input` declarations |
+| `src/kernel/network/link/arp.cc` | 16-entry LRU cache, ARP request/reply handler, blocking resolve |
+| `src/kernel/network/ipv4/ip.h` | `ipv4_hdr_t`, protocol constants, API |
+| `src/kernel/network/ipv4/ip.cc` | IPv4 send + receive + checksum + routing |
+| `src/kernel/network/ipv4/icmp.h` | ICMP header struct, `icmp_input` declaration |
+| `src/kernel/network/ipv4/icmp.cc` | Echo request -> echo reply |
+| `src/kernel/network/transport/udp.h` | UDP header struct, `udp_send_raw`, `udp_input` |
+| `src/kernel/network/transport/udp.cc` | UDP send + receive + pseudo-header checksum |
+| `src/kernel/network/transport/tcp.h` | `tcp_hdr_t`, flag macros, `TCP_MSS`, `TCP_RTO_MS`, API |
+| `src/kernel/network/transport/tcp.cc` | RFC 793 state machine, `tcp_tick`, ~1200 LOC |
+| `src/kernel/network/transport/socket.h` | `socket_t`, error codes, `tcp_state_t`, BSD API declarations |
+| `src/kernel/network/transport/socket.cc` | 32-slot table, `socket_create`/`bind`/`listen`/`accept`/... |
+| `src/kernel/network/services/dhcp.h` | `dhcp_start` declaration |
+| `src/kernel/network/services/dhcp.cc` | DISCOVER/OFFER/REQUEST/ACK, static fallback |
+| `src/kernel/network/services/dns.h` | `dns_resolve` declaration, cache constants |
+| `src/kernel/network/services/dns.cc` | UDP/53 query, response parse, compression pointer, 16-entry cache |
 | `drivers/rtl8139.h` | RTL8139 register offsets, `rtl8139_probe` declaration |
 | `src/drivers/rtl8139/rtl8139.cc` | PCI probe, init, RX drain, send, IRQ handler, ~300 LOC |
 | `drivers/e1000.h` | E1000 register offsets, `e1000_probe` declaration |
@@ -1239,5 +1239,5 @@ manual inspection if anything looks odd.
 | `src/apps/bin/browser.cc`, `src/apps/bin/browser/*.cc` | Graphical HTTP/HTTPS browser stack |
 | `src/apps/bin/ssh.cc` | SSH-2 client |
 | `src/apps/bin/telnet.cc` | Telnet client |
-| `src/kernel/network/sshd.cc` | SSH server |
-| `src/kernel/lang/ssh_io.cc` | GUI terminal byte I/O, hidden input, VT/xterm key translation |
+| `src/kernel/network/services/sshd.cc` | SSH server |
+| `src/kernel/lang/shell/ssh_io.cc` | GUI terminal byte I/O, hidden input, VT/xterm key translation |

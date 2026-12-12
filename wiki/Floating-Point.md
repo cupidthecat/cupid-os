@@ -207,7 +207,7 @@ volatile even when the keyword is omitted. Linear IR evaluates the address
 once, and the emitter produces `D9 /5` through EAX. ADR 0258 records
 checked-seed carriage.
 The earlier compiler proof used `kernel/cpu/fpu.c`. The unchanged
-implementation is now `src/kernel/cpu/fpu.cc`, a checked CupidC production root.
+implementation is now `src/kernel/cpu/floating_point/fpu.cc`, a checked CupidC production root.
 Two checked compiles produce the same validated 6,620-byte object with
 SHA-256
 `14c3ea232b7d4455ceabd561c69293cc5849abae24d9f210aa69d64ed8c8a5cb`.
@@ -224,7 +224,7 @@ x86 path emits `POP EAX`, `PUSH EAX`, and `POPF` with balanced ESP.
 It also accepts the CPUID leaf input sharing EAX with its
 compatible write-only output. It loads that leaf immediately before CPUID
 and keeps the four existing output snapshots. The checked seed also emits all
-six packed SSE2 statement shapes in `src/kernel/cpu/simd.cc`. It retains the
+six packed SSE2 statement shapes in `src/kernel/cpu/floating_point/simd.cc`. It retains the
 ordered pointer and integer inputs and exact memory plus XMM0 through XMM7
 clobbers. The production wrapper freezes the source and its seven-header
 closure. Two checked builds produce the same validated 8,768-byte ELF32
@@ -329,12 +329,12 @@ The `pow`, `hypot`, and `nextafter` pairs take two arguments. The `asin`,
 original cdecl argument words, calls the matching external implementation,
 reclaims the copy, and moves the ST(0) result into XMM0 at float or double
 width. The family has 558 text bytes and 18 PC-relative call relocations.
-Two complete compiles of corrected `src/kernel/cpu/libm.cc` produce the same
+Two complete compiles of corrected `src/kernel/cpu/floating_point/libm.cc` produce the same
 16,164-byte ELF32 relocatable object with SHA-256
 `c0911732361f2e1ea78aa778f834719ba12208cc2d9f0a312455a5e6a38a75b4`.
 
-The normal `src/kernel/cpu/libm.cc` recipe now uses the checked CupidC wrapper.
-Its frozen closure contains `src/kernel/core/types.h` and `src/kernel/cpu/libm.h`.
+The normal `src/kernel/cpu/floating_point/libm.cc` recipe now uses the checked CupidC wrapper.
+Its frozen closure contains `src/kernel/core/types.h` and `src/kernel/cpu/floating_point/libm.h`.
 The guest smoke runs `/bin/feature15_libm.cc` and requires seven x87 range
 checks, all 29 checks, both zero-failure summaries, and `PASS feature15_libm`.
 Fresh four-CPU e1000 and RTL8139 runs pass that gate in 235.259 and 232.832
@@ -342,8 +342,8 @@ seconds, respectively.
 ADR 0176 records the production transfer, and ADR 0209 records the numerical
 correction.
 
-The normal build now compiles `src/kernel/gfx/jpeg.cc` and
-`src/kernel/gfx/glyph_raster.cc` with that seed. JPEG exercises exact static
+The normal build now compiles `src/kernel/gfx/images/jpeg.cc` and
+`src/kernel/gfx/fonts/glyph_raster.cc` with that seed. JPEG exercises exact static
 floating data, while glyph rasterization exercises the comparison path. The
 strong guest gate checks the TrueType path and every pixel of a byte-fixed
 baseline JPEG. ADR 0139 records the production transfer.
@@ -457,7 +457,7 @@ source declarations after the active kernel callback occupies one.
 A rejected depth, capacity, or mismatch restores the signature state before a
 later source or REPL unit runs. The active
 `void (*p_icon_set_drawer)(int, void (*)(int, int))` binding in
-`src/kernel/lang/cupidc.cc` publishes the retained `void(int, int)` child through
+`src/kernel/lang/cupidc/cupidc.cc` publishes the retained `void(int, int)` child through
 that same higher-order shape. That production source remains built by
 checked-seed hosted CupidC,
 not by the private in-OS compiler.
@@ -683,7 +683,7 @@ Interactive: boot QEMU graphical, type the command in the shell.
 
 ## Stress test
 
-`fpu_context_stress()` is defined in `src/kernel/cpu/fpu.cc`, but the normal boot
+`fpu_context_stress()` is defined in `src/kernel/cpu/floating_point/fpu.cc`, but the normal boot
 does not call it. The checked CupidC production recipe does not consume host
 `CFLAGS`, so the old `-DFPU_STRESS` instruction is no longer a valid
 activation path.

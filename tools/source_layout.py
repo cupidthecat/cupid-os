@@ -37,8 +37,10 @@ def source_role(path: str) -> str | None:
     return "project"
 
 
-def destination(path: str) -> str:
+def destination(path: str, checkout_names: dict[str, str] | None = None) -> str:
     """Return the intended owner without changing checked compiler paths."""
+    if checkout_names and path in checkout_names:
+        return checkout_names[path]
     name = PurePosixPath(path)
     if path == "user/Makefile" or path == "kernel/doom/src/PROVENANCE.md":
         return f"src/{path}"
@@ -83,12 +85,12 @@ def destination(path: str) -> str:
     return path
 
 
-def pending_moves(paths: list[str]) -> list[tuple[str, str]]:
+def pending_moves(paths: list[str], checkout_names: dict[str, str] | None = None) -> list[tuple[str, str]]:
     """Report conflicts even if they differ only in case on Windows."""
     owners = {}
     moves = []
     for path in sorted(paths):
-        target = destination(path)
+        target = destination(path, checkout_names)
         previous = owners.setdefault(target.casefold(), path)
         if previous != path:
             raise ValueError(f"{previous} and {path} both map to {target}")
@@ -124,13 +126,14 @@ def header_problem(path: str, data: bytes) -> str | None:
     return None
 
 
-def inventory(root: Path, paths: list[str], active: set[str]):
+def inventory(root: Path, paths: list[str], active: set[str], checkout_names: dict[str, str] | None = None):
+    logical_names = {physical: logical for logical, physical in (checkout_names or {}).items()}
     directories = Counter()
     headers = Counter()
     large = []
     problems = []
     for path in sorted(paths):
-        role = source_role(path)
+        role = source_role(logical_names.get(path, path))
         if role is None:
             continue
         name = PurePosixPath(path)
@@ -157,13 +160,15 @@ def main() -> None:
     args = parser.parse_args()
     names = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     paths = list(filter(None, names))
+    lines = (ROOT / "bootstrap/host/source-paths.txt").read_text(encoding="ascii").splitlines()
+    checkout_names = dict(line.split() for line in lines)
     if args.moves:
-        for old, new in pending_moves(paths):
+        for old, new in pending_moves(paths, checkout_names):
             print(f"{old} -> {new}")
         return
     audit = json.loads((ROOT / "docs/bootstrap/audits/active-build.json").read_bytes())
     dirs, headers, large, problems = inventory(
-        ROOT, paths, {destination(row["path"]) for row in audit["sources"]}
+        ROOT, paths, {destination(row["path"], checkout_names) for row in audit["sources"]}, checkout_names
     )
     print("Tracked sources by directory, including imports and generated files")
     for path, count in sorted(dirs.items()):

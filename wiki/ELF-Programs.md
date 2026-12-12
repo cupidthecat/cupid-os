@@ -461,7 +461,7 @@ After calling `cupid_init(sys)`, you can use these wrapper functions directly (n
 
 ### Phase 4 / 5 - Networking + drivers (syscall table v3)
 
-`src/kernel/core/syscall.h` defines **`CUPID_SYSCALL_VERSION = 3`**. The layout is
+`src/kernel/core/process/syscall.h` defines **`CUPID_SYSCALL_VERSION = 3`**. The layout is
 append-only, so programs built against version 2 remain compatible. A program
 that uses version 3 fields should check `sys->version >= 3` and
 `sys->table_size >= sizeof(<largest field it touches>)` before calling them.
@@ -797,7 +797,7 @@ levels or a 33rd distinct source signature rejects the source and restores the
 signature pool and surrounding AOT transaction. A 33-record backing pool keeps
 that source budget after the active kernel descriptor occupies one record. The
 active `void (*p_icon_set_drawer)(int, void (*)(int, int))` binding in
-`src/kernel/lang/cupidc.cc` retains `void(int, int)` and publishes that handle for
+`src/kernel/lang/cupidc/cupidc.cc` retains `void(int, int)` and publishes that handle for
 `set_icon_drawer`. The production
 compiler source remains built by checked-seed hosted CupidC; this private AOT
 rule does not transfer its ownership to in-OS CupidC.

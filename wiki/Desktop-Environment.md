@@ -176,7 +176,7 @@ such as `curl http://example.com/` remains available for review:
 When the buffer fills (cursor reaches row 499), the oldest row is
 discarded, so scrollback is finite.
 
-Mouse wheel routing lives in `src/kernel/gui/desktop.cc`: when the focused
+Mouse wheel routing lives in `src/kernel/gui/desktop/desktop.cc`: when the focused
 window's title is `"Terminal"`, `mouse.scroll_z` is forwarded to
 `terminal_handle_scroll()` instead of being silently consumed.
 PgUp / PgDn / Home / End scancodes arrive via the extended-scancode
@@ -186,7 +186,7 @@ by `usb_hid.cc`'s `hid_is_extended[]` table - see [USB](USB)).
 ### Remote Terminal Support
 
 The GUI terminal is also the interactive frontend for `ssh` and `telnet`.
-Those clients use `src/kernel/lang/ssh_io.cc` to route bytes, hidden password
+Those clients use `src/kernel/lang/shell/ssh_io.cc` to route bytes, hidden password
 input, window size, and special keys through the same focused Terminal window.
 
 Supported remote-terminal behavior includes:

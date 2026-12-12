@@ -20,14 +20,14 @@ Verified against source on: 2026-05-15
 CupidOS Terminal places a GUI window over the normal shell. It does not
 implement a second shell.
 
-Source: src/kernel/gui/terminal_app.cc, src/kernel/gui/gui.cc, src/kernel/gui/desktop.cc
+Source: src/kernel/gui/terminal/terminal_app.cc, src/kernel/gui/gui.cc, src/kernel/gui/desktop/desktop.cc
 
 Implementation:
 - shell owns the text and color buffers
 - terminal app reads those buffers for redraw
 - shell switches into GUI output mode when Terminal launches
 - shell wrap width tracks terminal window width
-- SSH/Telnet clients use src/kernel/lang/ssh_io.cc to bridge bytes, hidden
+- SSH/Telnet clients use src/kernel/lang/shell/ssh_io.cc to bridge bytes, hidden
   password input, VT/xterm keys, and terminal geometry
 >endtree
 
@@ -35,7 +35,7 @@ Implementation:
 >tree open Launch Model
 terminal launches the GUI terminal app.
 
-Current behavior from src/kernel/gui/terminal_app.cc:
+Current behavior from src/kernel/gui/terminal/terminal_app.cc:
 - only one terminal window instance is kept at a time
 - the window title is Terminal
 - launch switches shell output to GUI mode
@@ -89,7 +89,7 @@ Useful commands:
 
 >h2 Controls
 >tree open Controls
-src/kernel/gui/terminal_app.cc defines these controls:
+src/kernel/gui/terminal/terminal_app.cc defines these controls:
 - mouse wheel scrolls history
 - Page Up / Page Down scroll by chunks
 - Ctrl + + increases font scale

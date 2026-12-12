@@ -23,13 +23,13 @@ CupidOS P5 Tier 2 SMP supports up to 32 logical CPUs with:
   - IPI vectors: 0xF0 reschedule, 0xF1 cross-CPU call, 0xFE panic
 Core files:
   src/kernel/smp/percpu.h + percpu.cc per-CPU data, GS-base init
-  src/kernel/smp/lapic.h  + lapic.cc Local APIC driver
-  src/kernel/smp/ioapic.h + ioapic.cc IOAPIC driver
+  src/kernel/smp/interrupts/lapic.h  + lapic.cc Local APIC driver
+  src/kernel/smp/interrupts/ioapic.h + ioapic.cc IOAPIC driver
   src/kernel/smp/smp.h    + smp.cc   AP trampoline, bringup, IPI wrappers
   src/kernel/smp/bkl.h    + bkl.cc   big kernel lock (ticket spinlock)
-  src/kernel/smp/mp_tables.h + mp_tables.cc MP table discovery
-  src/kernel/smp/acpi.h   + acpi.cc   ACPI MADT fallback
-  src/kernel/lang/shell.cc            smp shell command
+  src/kernel/smp/tables/mp_tables.h + mp_tables.cc MP table discovery
+  src/kernel/smp/tables/acpi.h   + acpi.cc   ACPI MADT fallback
+  src/kernel/lang/shell/shell.cc            smp shell command
 
 The normal context-switch object and 4,096-byte AP trampoline publish through
 the promoted CupidBuild seed. The trampoline transaction pins its exact
@@ -525,7 +525,7 @@ old process is scheduled again.
 >h2 Shell Commands
 >tree open Shell Commands
 
-The smp command is implemented by shell_smp_cmd in src/kernel/lang/shell.cc:
+The smp command is implemented by shell_smp_cmd in src/kernel/lang/shell/shell.cc:
 
   [smp - list CPUs](shell:smp)
   [smp info - current BKL/CPU summary](shell:smp info)
@@ -605,7 +605,7 @@ evidence in that order. It requires
 feature14 PASS and CupidC JIT completion. The gate rejects known SMP, storage,
 crypto, exception, corruption, and illegal-instruction failures.
 
-The normal LAPIC recipe compiles src/kernel/smp/lapic.cc with the checked CupidC
+The normal LAPIC recipe compiles src/kernel/smp/interrupts/lapic.cc with the checked CupidC
 seed. Its checked wrapper validates the ELF32 object and blocks host compiler
 fallback.
 
@@ -619,17 +619,17 @@ strong private four-vCPU e1000 frontier because this manual is an image input.
 >tree open Source File Index
   src/kernel/smp/percpu.h   per_cpu_t struct, this_cpu() macro
   src/kernel/smp/percpu.cc  BSP + AP per-CPU init, GDT slot allocation
-  src/kernel/smp/lapic.h    LAPIC register offsets, API declarations
-  src/kernel/smp/lapic.cc   MMIO map, software enable, PIT calibration, IPI send
-  src/kernel/smp/ioapic.h   IOAPIC register layout, API
-  src/kernel/smp/ioapic.cc   Redirection table init, GSI routing, ISA remap
+  src/kernel/smp/interrupts/lapic.h    LAPIC register offsets, API declarations
+  src/kernel/smp/interrupts/lapic.cc   MMIO map, software enable, PIT calibration, IPI send
+  src/kernel/smp/interrupts/ioapic.h   IOAPIC register layout, API
+  src/kernel/smp/interrupts/ioapic.cc   Redirection table init, GSI routing, ISA remap
   src/kernel/smp/smp.h      cpu_table_t, AP trampoline API
   src/kernel/smp/smp.cc     Trampoline placement, INIT/SIPI, idle loop, IPI entries
   src/kernel/smp/bkl.h      bkl_lock / bkl_unlock and switch handoff declarations
   src/kernel/smp/bkl.cc     Ticket spinlock implementation
-  src/kernel/smp/mp_tables.h MP table parser API
-  src/kernel/smp/mp_tables.cc _MP_ scan and CPU/IOAPIC discovery
-  src/kernel/smp/acpi.h     ACPI discovery API
-  src/kernel/smp/acpi.cc     RSDP/RSDT/XSDT/MADT fallback
-  src/kernel/lang/shell.cc   smp and smp info shell commands
+  src/kernel/smp/tables/mp_tables.h MP table parser API
+  src/kernel/smp/tables/mp_tables.cc _MP_ scan and CPU/IOAPIC discovery
+  src/kernel/smp/tables/acpi.h     ACPI discovery API
+  src/kernel/smp/tables/acpi.cc     RSDP/RSDT/XSDT/MADT fallback
+  src/kernel/lang/shell/shell.cc   smp and smp info shell commands
 >endtree

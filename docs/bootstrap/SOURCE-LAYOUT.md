@@ -8,16 +8,15 @@ including the individual prototype folders. It leaves out TempleOS and
 third-party packages.
 
 Run `python tools/source_layout.py --moves` to check for misplaced files
-and case-insensitive name collisions. The December move left no pending
-paths. [The path list](../../bootstrap/host/source-paths.txt) records the
-old and new names of all 627 files in that move.
+and case-insensitive name collisions. The path list pairs each checked
+tool path with its editable checkout path. [Source path list](../../bootstrap/host/source-paths.txt)
 
 ## Where the code lives
 
 | Directory | Responsibility |
 | --- | --- |
 | `src/boot` | BIOS entry and second-stage loader. Make exports `boot/boot.bin`. |
-| `src/kernel/core`, `cpu`, `scheduler`, `smp`, `mm` | Startup, interrupts, task switches, processor startup and memory. The live scheduler runs in `core/process.cc`. |
+| `src/kernel/core`, `cpu`, `scheduler`, `smp`, `mm` | Startup, interrupts, task switches, processor startup and memory. The live scheduler runs in `core/process/process.cc`. |
 | `src/kernel/fs` | `block` holds the cache and device layer. `vfs` routes file operations. Each filesystem has its own directory, including both FAT16 and ISO 9660 adapters. |
 | `src/kernel/audio`, `gfx`, `gui`, `lang`, `util` | Mixing, drawing, the desktop, in-kernel tools and helpers. |
 | `src/kernel/network`, `crypto`, `tls` | Network protocols, cryptography and secure connections. |
@@ -31,6 +30,24 @@ old and new names of all 627 files in that move.
 | `bootstrap/host`, `bootstrap/guest` | Host bootstrap, the guest kernel layout, self-host jobs and work disk publishing. |
 | `toolchain/tests`, `tests`, `test_iso` | Tool contracts, OS integration checks, browser and editor fixtures, and ISO fixtures. |
 | `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. |
+
+## Kernel subfolders
+
+These paths are relative to `src/kernel`. The 185 source files use the
+same compiler paths in host builds and installed guest builds.
+
+| Subsystem | New subfolders |
+| --- | --- |
+| `audio` | `midi`, `opl` |
+| `core` | `diagnostics`, `process` |
+| `cpu` | `floating_point` |
+| `crypto` | `aead`, `certificates`, `digests`, `primitives`, `public_key` |
+| `gfx` | `drawing`, `fonts`, `images` |
+| `gui` | `desktop`, `editor`, `terminal`, `widgets` |
+| `lang` | `assembly`, `cupidc`, `cupidscript`, `shell` |
+| `network` | `ipv4`, `link`, `services`, `transport` |
+| `smp` | `interrupts`, `tables` |
+| `tls` | `handshake`, `trust` |
 
 ## How the checked tools find sources
 
@@ -55,8 +72,8 @@ Regenerate the kernel plan from the staged Make recipes if its inputs change.
 | `boot/boot.asm` | `src/boot/boot.asm` | BIOS loader. Its output stays in `boot/boot.bin`. |
 | `kernel/smp/smp_trampoline.S` | `src/kernel/smp/smp_trampoline.S` | AP startup. The wrapper moved from `kernel/smp/smp_trampoline.o` to `src/kernel/smp/smp_trampoline.o`. |
 | `kernel/doom/raster_i386.asm` | `src/kernel/doom/raster_i386.asm` | Doom drawing and fixed-point math. The object moved from `kernel/doom/raster_i386.o` to `src/kernel/doom/raster_i386.o`. Its C header stays in the Doom include path. |
-| `kernel/core/scheduler.cc`, `scheduler.h` | `src/kernel/scheduler/legacy/` | The archived queues stay together. The active scheduler lives in `src/kernel/core/process.cc`. |
-| `kernel/gui/notepad.cc`, `terminal_ansi.cc` | `src/kernel/gui/legacy/` | The desktop uses `src/apps/bin/notepad.cc` and the terminal uses `src/kernel/gui/ansi.cc`. The two old headers still have active callers under `src/kernel/`. |
+| `kernel/core/scheduler.cc`, `scheduler.h` | `src/kernel/scheduler/legacy/` | The archived queues stay together. The active scheduler lives in `src/kernel/core/process/process.cc`. |
+| `kernel/gui/notepad.cc`, `terminal_ansi.cc` | `src/kernel/gui/legacy/` | The desktop uses `src/apps/bin/notepad.cc` and the terminal uses `src/kernel/gui/terminal/ansi.cc`. The two old headers still have active callers under `src/kernel/`. |
 | `kernel/lang/cupidc_runtime.cc`, `cupidc_runtime.h` | `src/kernel/lang/runtime/` | Unlinked array and hash table draft. |
 | `bin/*.cc`, `bin/*.h` | `src/apps/bin/` | 107 programs, the shared `ctxt.cc` include and four runtime headers. |
 | `bin/browser/*.cc`, `bin/browser/*.h` | `src/apps/bin/browser/` | 24 browser fragments and three generated CSS headers. |
@@ -136,7 +153,7 @@ with its owner and split at a callable interface.
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 | Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc`, `as.cc` |
-| Graphics, desktop and storage | `src/kernel/gfx/gfx2d.cc`, `src/kernel/gui/desktop.cc`, `src/kernel/fs/fat16/fat16.cc` |
+| Graphics, desktop and storage | `src/kernel/gfx/drawing/gfx2d.cc`, `src/kernel/gui/desktop/desktop.cc`, `src/kernel/fs/fat16/fat16.cc` |
 | Apps | `src/apps/bin/browser/js_interp.cc`, `src/apps/bin/notepad.cc` |
 
 ## File headers

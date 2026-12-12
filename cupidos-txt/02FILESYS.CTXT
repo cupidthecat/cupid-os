@@ -153,7 +153,7 @@ Persistent workflow:
 2) run <name>
 3) the shell JIT-compiles it from /home/bin
 
-The command search order in src/kernel/lang/shell.cc includes /home/bin/<cmd> and
+The command search order in src/kernel/lang/shell/shell.cc includes /home/bin/<cmd> and
 /home/bin/<cmd>.cc.
 >button ls /home/bin | shell:ls /home/bin
 >endtree

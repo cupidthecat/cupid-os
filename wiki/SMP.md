@@ -31,13 +31,13 @@ Core files:
 
 ```
 src/kernel/smp/percpu.h / percpu.cc      per-CPU data, GS-base init
-src/kernel/smp/lapic.h  / lapic.cc       Local APIC driver
-src/kernel/smp/ioapic.h / ioapic.cc       IOAPIC driver
+src/kernel/smp/interrupts/lapic.h  / lapic.cc       Local APIC driver
+src/kernel/smp/interrupts/ioapic.h / ioapic.cc       IOAPIC driver
 src/kernel/smp/smp.h    / smp.cc         AP trampoline, bringup, IPI wrappers
 src/kernel/smp/bkl.h    / bkl.cc         big kernel lock (ticket spinlock)
-src/kernel/smp/mp_tables.h / mp_tables.cc MP table discovery
-src/kernel/smp/acpi.h / acpi.cc       ACPI MADT fallback
-src/kernel/lang/shell.cc              `smp` shell command
+src/kernel/smp/tables/mp_tables.h / mp_tables.cc MP table discovery
+src/kernel/smp/tables/acpi.h / acpi.cc       ACPI MADT fallback
+src/kernel/lang/shell/shell.cc              `smp` shell command
 ```
 
 ---
@@ -517,7 +517,7 @@ void smp_call_on_cpu(uint32_t cpu, void (*fn)(void *), void *arg) {
 ## Shell Commands
 
 The `smp` command is implemented by `shell_smp_cmd` in
-`src/kernel/lang/shell.cc` and provides two views:
+`src/kernel/lang/shell/shell.cc` and provides two views:
 
 ```
 smp              List per-CPU APIC, online, preemption, and PID state
@@ -543,8 +543,8 @@ me: 0
 
 ### Checked-seed ownership and smoke
 
-The normal build compiles `src/kernel/smp/acpi.cc`,
-`src/kernel/smp/mp_tables.cc`, `src/kernel/smp/lapic.cc`,
+The normal build compiles `src/kernel/smp/tables/acpi.cc`,
+`src/kernel/smp/tables/mp_tables.cc`, `src/kernel/smp/interrupts/lapic.cc`,
 `src/kernel/smp/percpu.cc`, and `src/kernel/smp/smp.cc` with checked-seed CupidC. The
 wrapper freezes and verifies the seed, uses the fixed kernel profile,
 validates each i386 ELF32 object, and only then replaces the production
@@ -686,15 +686,15 @@ Fine-grained locking would be required to remove this serialization.
 |---|---|
 | `src/kernel/smp/percpu.h` | `per_cpu_t` struct definition, `this_cpu()` macro |
 | `src/kernel/smp/percpu.cc` | BSP + AP per-CPU init, GDT slot allocation |
-| `src/kernel/smp/lapic.h` | LAPIC register offsets, API declarations |
-| `src/kernel/smp/lapic.cc` | MMIO map, software enable, PIT calibration, IPI send |
-| `src/kernel/smp/ioapic.h` | IOAPIC register layout, API |
-| `src/kernel/smp/ioapic.cc` | Redirection table init, GSI routing, ISA remap |
+| `src/kernel/smp/interrupts/lapic.h` | LAPIC register offsets, API declarations |
+| `src/kernel/smp/interrupts/lapic.cc` | MMIO map, software enable, PIT calibration, IPI send |
+| `src/kernel/smp/interrupts/ioapic.h` | IOAPIC register layout, API |
+| `src/kernel/smp/interrupts/ioapic.cc` | Redirection table init, GSI routing, ISA remap |
 | `src/kernel/smp/smp.h` | `cpu_table_t`, AP trampoline API |
 | `src/kernel/smp/smp.cc` | Trampoline placement, INIT/SIPI sequence, idle loop, and naked IPI entries |
 | `src/kernel/smp/bkl.h` | `bkl_lock` / `bkl_unlock` and target-stack handoff declarations |
 | `src/kernel/smp/bkl.cc` | Ticket spinlock implementation |
-| `src/kernel/smp/mp_tables.h` | MP table parser API |
-| `src/kernel/smp/mp_tables.cc` | `_MP_` scan and CPU/IOAPIC discovery |
-| `src/kernel/smp/acpi.h` / `src/kernel/smp/acpi.cc` | ACPI RSDP/RSDT/XSDT/MADT fallback |
-| `src/kernel/lang/shell.cc` | `smp` and `smp info` shell commands |
+| `src/kernel/smp/tables/mp_tables.h` | MP table parser API |
+| `src/kernel/smp/tables/mp_tables.cc` | `_MP_` scan and CPU/IOAPIC discovery |
+| `src/kernel/smp/tables/acpi.h` / `src/kernel/smp/tables/acpi.cc` | ACPI RSDP/RSDT/XSDT/MADT fallback |
+| `src/kernel/lang/shell/shell.cc` | `smp` and `smp info` shell commands |

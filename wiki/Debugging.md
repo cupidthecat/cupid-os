@@ -43,7 +43,7 @@ panic dumps retain their existing lock requirement.
 
 ## Debug Macros
 
-Four severity levels are available, defined in `src/kernel/core/debug.h`:
+Four severity levels are available, defined in `src/kernel/core/diagnostics/debug.h`:
 
 | Macro | Level | Prefix | Usage |
 |-------|-------|--------|-------|
