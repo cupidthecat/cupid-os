@@ -6,7 +6,16 @@
 
 ## Overview
 
-The library lives in `src/kernel/gfx/drawing/gfx2d.cc`, and `src/kernel/lang/cupidc/cupidc.cc` registers its bindings. CupidC programs call `gfx2d_*` functions directly without imports.
+CupidC programs call `gfx2d_*` functions directly. The kernel registers them
+in `src/kernel/lang/cupidc/cupidc.cc`. The public declarations live in
+`src/kernel/gfx/drawing/gfx2d.h`.
+
+| To change | Look under `src/kernel/gfx/` |
+| --- | --- |
+| Shapes, text, surfaces and fullscreen drawing | `drawing/gfx2d.cc` |
+| Color picker, filters, animation and particles | `drawing/gfx2d_effects.cc` |
+| Sprite handles, images and bitmap fonts | `assets/gfx2d_assets.cc` |
+| Desktop icons and saved positions | `assets/gfx2d_icons.cc` |
 
 The private compiler exposes the 46 bindings that were missing for
 `gfxgui_test.cc`. They cover effects, bitmap-font assets, affine transforms,

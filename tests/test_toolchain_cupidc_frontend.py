@@ -391,7 +391,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.return"
         )
-        self.assertEqual(feature["occurrences"], 28882)
+        self.assertEqual(feature["occurrences"], 28881)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_for_statement_inventory_is_drift_gated(self):
@@ -400,7 +400,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.for"
         )
-        self.assertEqual(feature["occurrences"], 5086)
+        self.assertEqual(feature["occurrences"], 5065)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_while_statement_inventory_is_drift_gated(self):
@@ -437,7 +437,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
-        self.assertEqual(features["c.control.if"]["occurrences"], 46433)
+        self.assertEqual(features["c.control.if"]["occurrences"], 46399)
         self.assertEqual(len(features["c.control.if"]["files"]), 442)
         self.assertEqual(features["c.control.else"]["occurrences"], 5890)
         self.assertEqual(len(features["c.control.else"]["files"]), 339)
@@ -450,7 +450,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.goto"
         )
-        self.assertEqual(feature["occurrences"], 3610)
+        self.assertEqual(feature["occurrences"], 3609)
         self.assertEqual(len(feature["files"]), 51)
 
     def test_active_implementation_fragments_have_a_compiled_owner(self):

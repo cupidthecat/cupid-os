@@ -1,3 +1,12 @@
+/**
+ * @file gfx2d_handoff.h
+ * @brief Coordinate desktop and fullscreen access to the VGA back buffer.
+ *
+ * Tracks nested ownership while a fullscreen request waits for desktop
+ * drawing to finish. The final release keeps new desktop writers out
+ * until the caller has restored the shared state.
+ */
+
 #ifndef GFX2D_HANDOFF_H
 #define GFX2D_HANDOFF_H
 

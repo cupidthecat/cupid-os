@@ -1,10 +1,10 @@
 /**
- * gfx2d_effects.h - Filters & Post-Processing for cupid-os
+ * @file gfx2d_effects.h
+ * @brief Declare filters for the active screen or drawing surface.
  *
- * Image processing filters operating on screen regions or surfaces:
- * blur, color manipulation, edge detection, retro/CRT effects,
- * and custom convolution kernels.
-*/
+ * Callers supply the target rectangle and filter parameters. The tint
+ * and scanline constants select the blend mode and line pattern.
+ */
 
 #ifndef GFX2D_EFFECTS_H
 #define GFX2D_EFFECTS_H

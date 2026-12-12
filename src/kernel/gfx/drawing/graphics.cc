@@ -1,8 +1,10 @@
 /**
- * graphics.cc - Graphics primitives for Cupid OS VBE 640x480 32bpp
+ * @file graphics.cc
+ * @brief Draw clipped shapes and text on the current graphics target.
  *
- * Provides pixel, line, rectangle, and text drawing with automatic
- * clipping to screen bounds (640x480).
+ * Uses the active gfx2d buffer when available and falls back to the VGA
+ * back buffer. Text drawing and measurement use the default font when
+ * loaded and the built-in bitmap font otherwise.
  */
 
 #include "graphics.h"

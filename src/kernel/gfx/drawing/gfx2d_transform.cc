@@ -1,9 +1,10 @@
 /**
- * gfx2d_transform.cc - 2D Affine Transform System for Cupid OS
+ * @file gfx2d_transform.cc
+ * @brief Apply affine transforms to points, images, sprites and text.
  *
- * Provides a transform stack with translate/rotate/scale operations
- * using 16.16 fixed-point arithmetic. Transformed image and sprite drawing
- * re-sample source pixels through the inverse matrix. Text moves its origin.
+ * Composes translation, rotation and scaling on a shared 16.16 matrix
+ * stack. Image and sprite drawing map destination pixels back to the
+ * source through the inverse matrix. Text moves only at its origin.
  */
 
 #include "gfx2d_transform.h"

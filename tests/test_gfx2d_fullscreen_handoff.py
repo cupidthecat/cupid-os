@@ -14,8 +14,8 @@ from tests.c_source_spelling import _c_spelling_ranges, c_block
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HANDOFF_HEADER = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_handoff.h")
 GFX2D_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d.cc")
-ASSETS_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_assets.cc")
-ICONS_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_icons.cc")
+ASSETS_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/assets/gfx2d_assets.cc")
+ICONS_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/assets/gfx2d_icons.cc")
 FONTSYS_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/fonts/fontsys.cc")
 TRANSFORM_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_transform.cc")
 THEMES_SOURCE = source_file(REPO_ROOT, "src/kernel/gui/widgets/gui_themes.cc")
@@ -675,7 +675,7 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
                 self.assertIn("gfx2d_shared_writer_end(", body)
 
         icons = ICONS_SOURCE.read_text(encoding="utf-8")
-        icons_header = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_icons.h").read_text(
+        icons_header = source_file(REPO_ROOT, "src/kernel/gfx/assets/gfx2d_icons.h").read_text(
             encoding="utf-8"
         )
         for function_name in (
@@ -950,7 +950,7 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
         fontsys = FONTSYS_SOURCE.read_text(encoding="utf-8")
         gfx2d = GFX2D_SOURCE.read_text(encoding="utf-8")
 
-        sprite_free = _function_source(gfx2d, "gfx2d_sprite_free")
+        sprite_free = _function_source(assets, "gfx2d_sprite_free")
         self.assertLess(
             sprite_free.index("__atomic_store_n(&g2d_sprite_used[handle], 0"),
             sprite_free.index("kfree(old_data)"),

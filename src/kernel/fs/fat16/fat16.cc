@@ -1,6 +1,10 @@
 /**
  * @file fat16.cc
  * @brief Mount and update the first MBR FAT16 partition using 8.3 names.
+ *
+ * Resolves files in the root and its immediate subdirectories. Reads follow
+ * cluster chains through the block cache. Writes publish the directory entry
+ * after the new file data and allocation records reach disk.
  */
 
 #include "fat16.h"
@@ -129,6 +133,10 @@ static void fat16_filename_to_83(const char *input, char *output) {
     }
 }
 
+static int fat16_name_equal(const fat16_dir_entry_t *entry, const char *name83) {
+    return memcmp(entry->filename, name83, 8) == 0 && memcmp(entry->ext, name83 + 8, 3) == 0;
+}
+
 static int fat16_name_matches_reservation(const char *filename) {
     char name83[11];
     if (!fat16_reservation_active || !filename)
@@ -143,6 +151,11 @@ static int fat16_name_matches_reservation(const char *filename) {
             return 0;
     }
     return 1;
+}
+
+static uint32_t fat16_root_sectors(void) {
+    uint32_t bytes = (uint32_t)fs.root_dir_entries * 32u;
+    return (bytes + fs.bytes_per_sector - 1u) / fs.bytes_per_sector;
 }
 
 /**
@@ -237,8 +250,7 @@ int fat16_init(void) {
     // Calculate layout
     fs.fat_start = fs.partition_lba + fs.reserved_sectors;
     fs.root_dir_start = fs.fat_start + ((uint32_t)fs.num_fats * fs.sectors_per_fat);
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
     fs.data_start = fs.root_dir_start + root_dir_sectors;
 
     // Initialize open files
@@ -285,8 +297,7 @@ uint32_t fat16_free_bytes(void) {
         return 0;
     }
 
-    root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32u + fs.bytes_per_sector - 1u) / fs.bytes_per_sector;
+    root_dir_sectors = fat16_root_sectors();
 
     data_sectors = fs.total_sectors -
                    ((uint32_t)fs.reserved_sectors +
@@ -338,8 +349,7 @@ static int fat16_get_dir_cluster_checked(const char *dirname, uint16_t *out_clus
     *out_cluster = 0;
     char name83[11];
     fat16_filename_to_83(dirname, name83);
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
     for (uint32_t sector = 0; sector < root_dir_sectors; sector++) {
         uint8_t buf[512];
         if (blockcache_read(fs.root_dir_start + sector, buf) != 0)
@@ -354,14 +364,7 @@ static int fat16_get_dir_cluster_checked(const char *dirname, uint16_t *out_clus
                 continue;
             if (entries[i].attributes & FAT_ATTR_VOLUME_ID)
                 continue;
-            int match = 1;
-            for (int j = 0; j < 11; j++) {
-                if (entries[i].filename[j] != name83[j]) {
-                    match = 0;
-                    break;
-                }
-            }
-            if (match) {
+            if (fat16_name_equal(&entries[i], name83)) {
                 *out_cluster = entries[i].first_cluster;
                 return FAT16_OPEN_OK;
             }
@@ -465,14 +468,7 @@ int fat16_open_checked(const char *filename, fat16_file_t **out_file) {
                             continue;
                         if (entries[i].attributes & (FAT_ATTR_VOLUME_ID | FAT_ATTR_DIRECTORY))
                             continue;
-                        int match = 1;
-                        for (int j = 0; j < 11; j++) {
-                            if (entries[i].filename[j] != name83s[j]) {
-                                match = 0;
-                                break;
-                            }
-                        }
-                        if (match) {
+                        if (fat16_name_equal(&entries[i], name83s)) {
                             for (int j = 0; j < 8; j++) {
                                 if (!open_files[j].is_open) {
                                     open_files[j].first_cluster = entries[i].first_cluster;
@@ -507,8 +503,7 @@ int fat16_open_checked(const char *filename, fat16_file_t **out_file) {
     fat16_filename_to_83(filename, name83);
 
     // Search root directory
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
 
     for (uint32_t sector = 0; sector < root_dir_sectors; sector++) {
         uint8_t buffer[512];
@@ -532,15 +527,7 @@ int fat16_open_checked(const char *filename, fat16_file_t **out_file) {
             }
 
             // Compare filename
-            int match = 1;
-            for (int j = 0; j < 11; j++) {
-                if (entries[i].filename[j] != name83[j]) {
-                    match = 0;
-                    break;
-                }
-            }
-
-            if (match) {
+            if (fat16_name_equal(&entries[i], name83)) {
                 // Found file - allocate file descriptor
                 for (int j = 0; j < 8; j++) {
                     if (!open_files[j].is_open) {
@@ -738,8 +725,7 @@ int fat16_reserve_file(const char *filename) {
         return 0;
     }
 
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32u + fs.bytes_per_sector - 1u) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
     for (uint32_t sector = 0; sector < root_dir_sectors; sector++) {
         uint32_t lba = fs.root_dir_start + sector;
         uint8_t buffer[512];
@@ -752,14 +738,7 @@ int fat16_reserve_file(const char *filename) {
             if ((unsigned char)entries[i].filename[0] == 0xE5 ||
                 (entries[i].attributes & FAT_ATTR_VOLUME_ID))
                 continue;
-            int match = 1;
-            for (int j = 0; j < 11; j++) {
-                if (entries[i].filename[j] != name83[j]) {
-                    match = 0;
-                    break;
-                }
-            }
-            if (!match)
+            if (!fat16_name_equal(&entries[i], name83))
                 continue;
             if ((entries[i].attributes & FAT_ATTR_DIRECTORY) ||
                 fat16_directory_entry_is_open(lba, (uint8_t)i)) {
@@ -849,8 +828,7 @@ static uint16_t fat16_alloc_cluster(uint32_t *cursor) {
         fs.fat_start > 0xffffffffu - (uint32_t)fs.num_fats * fs.sectors_per_fat) {
         return 0;
     }
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
     uint32_t metadata_sectors =
         fs.reserved_sectors + (uint32_t)fs.num_fats * fs.sectors_per_fat + root_dir_sectors;
     if (fs.total_sectors <= metadata_sectors)
@@ -1232,14 +1210,7 @@ static int fat16_write_source(const char *filename, const void *data, uint32_t s
                             continue;
                         if (entries[i].attributes & FAT_ATTR_VOLUME_ID)
                             continue;
-                        int match = 1;
-                        for (int j = 0; j < 11; j++) {
-                            if (entries[i].filename[j] != name83[j]) {
-                                match = 0;
-                                break;
-                            }
-                        }
-                        if (match) {
+                        if (fat16_name_equal(&entries[i], name83)) {
                             if (entries[i].attributes & FAT_ATTR_DIRECTORY) {
                                 fat16_release_unpublished_chain(first_cluster);
                                 return -1;
@@ -1277,8 +1248,7 @@ static int fat16_write_source(const char *filename, const void *data, uint32_t s
         }
     }
 
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
 
     serial_printf("[fat16_write_file] searching directory: root_dir_start=%u sectors=%u\n",
                   fs.root_dir_start, root_dir_sectors);
@@ -1324,15 +1294,7 @@ static int fat16_write_source(const char *filename, const void *data, uint32_t s
                 continue;
 
             /* Compare filename */
-            int match = 1;
-            for (int j = 0; j < 11; j++) {
-                if (entries[i].filename[j] != name83[j]) {
-                    match = 0;
-                    break;
-                }
-            }
-
-            if (match) {
+            if (fat16_name_equal(&entries[i], name83)) {
                 if (entries[i].attributes & FAT_ATTR_DIRECTORY) {
                     fat16_release_unpublished_chain(first_cluster);
                     return -1;
@@ -1410,15 +1372,6 @@ dir_search_done:
             }
         }
 
-        /* Write the entry back (it was zeroed above, set filename now) */
-        for (int j = 0; j < 8; j++)
-            entry->filename[j] = name83[j];
-        for (int j = 0; j < 3; j++)
-            entry->ext[j] = name83[8 + j];
-        entry->attributes = FAT_ATTR_ARCHIVE;
-        entry->first_cluster = first_cluster;
-        entry->file_size = size;
-
         if (fat16_publish_directory_sector(fs.root_dir_start + (uint32_t)free_entry_sector, buffer,
                                            original, first_cluster) < 0)
             return -1;
@@ -1482,14 +1435,7 @@ int fat16_delete_file(const char *filename) {
                             continue;
                         if (entries[i].attributes & FAT_ATTR_VOLUME_ID)
                             continue;
-                        int match = 1;
-                        for (int j = 0; j < 11; j++) {
-                            if (entries[i].filename[j] != name83s[j]) {
-                                match = 0;
-                                break;
-                            }
-                        }
-                        if (match) {
+                        if (fat16_name_equal(&entries[i], name83s)) {
                             uint16_t target_cluster = entries[i].first_cluster;
                             if (fat16_directory_entry_is_open(lba + s, (uint8_t)i)) {
                                 return FAT16_BUSY;
@@ -1524,8 +1470,7 @@ int fat16_delete_file(const char *filename) {
     char name83[11];
     fat16_filename_to_83(filename, name83);
 
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
 
     for (uint32_t sector = 0; sector < root_dir_sectors; sector++) {
         uint8_t buffer[512];
@@ -1543,15 +1488,7 @@ int fat16_delete_file(const char *filename) {
             if (entries[i].attributes & FAT_ATTR_VOLUME_ID)
                 continue;
 
-            int match = 1;
-            for (int j = 0; j < 11; j++) {
-                if (entries[i].filename[j] != name83[j]) {
-                    match = 0;
-                    break;
-                }
-            }
-
-            if (match) {
+            if (fat16_name_equal(&entries[i], name83)) {
                 uint16_t target_cluster = entries[i].first_cluster;
                 if (fat16_directory_entry_is_open(fs.root_dir_start + sector, (uint8_t)i)) {
                     return FAT16_BUSY;
@@ -1590,40 +1527,8 @@ int fat16_is_dir(const char *dirname) {
     if (!fat16_initialized || !dirname || dirname[0] == '\0')
         return 0;
 
-    char name83[11];
-    fat16_filename_to_83(dirname, name83);
-
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
-
-    for (uint32_t sector = 0; sector < root_dir_sectors; sector++) {
-        uint8_t buffer[512];
-        if (blockcache_read(fs.root_dir_start + sector, buffer) != 0)
-            return 0;
-
-        fat16_dir_entry_t *entries = (fat16_dir_entry_t *)buffer;
-        for (int i = 0; i < 16; i++) {
-            if (entries[i].filename[0] == 0x00)
-                return 0;
-            if ((unsigned char)entries[i].filename[0] == 0xE5)
-                continue;
-            if (entries[i].attributes & FAT_ATTR_VOLUME_ID)
-                continue;
-            if (!(entries[i].attributes & FAT_ATTR_DIRECTORY))
-                continue;
-
-            int match = 1;
-            for (int j = 0; j < 11; j++) {
-                if (entries[i].filename[j] != name83[j]) {
-                    match = 0;
-                    break;
-                }
-            }
-            if (match)
-                return 1;
-        }
-    }
-    return 0;
+    uint16_t cluster;
+    return fat16_get_dir_cluster_checked(dirname, &cluster) == FAT16_OPEN_OK;
 }
 
 /**
@@ -1642,8 +1547,7 @@ int fat16_mkdir(const char *dirname) {
     char name83[11];
     fat16_filename_to_83(dirname, name83);
 
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
 
     /* First pass: check for existing entry with same name and find free slot */
     int free_sector = -1;
@@ -1675,14 +1579,7 @@ int fat16_mkdir(const char *dirname) {
                 continue;
 
             /* Check name match (file OR directory) */
-            int match = 1;
-            for (int j = 0; j < 11; j++) {
-                if (entries[i].filename[j] != name83[j]) {
-                    match = 0;
-                    break;
-                }
-            }
-            if (match)
+            if (fat16_name_equal(&entries[i], name83))
                 return -1; /* Already exists */
         }
     }
@@ -1779,8 +1676,7 @@ int fat16_list_root(void) {
         return -1;
     }
 
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+    uint32_t root_dir_sectors = fat16_root_sectors();
     int file_count = 0;
 
     fat16_print("Files in /disk:\n");
@@ -1834,81 +1730,64 @@ int fat16_list_root(void) {
     return file_count;
 }
 
-/**
- * fat16_enumerate_root - Enumerate root directory entries via callback
- *
- * Calls the callback for each valid file/directory entry in the root
- * directory.  The callback receives the human-readable filename (with
- * extension), size, attributes, and user context pointer.
- *
- * @param callback: Function called for each entry
- * @param ctx:      Opaque pointer forwarded to callback
- * @return Number of entries enumerated, or -1 on error
- */
-int fat16_enumerate_root(fat16_enum_callback_t callback, void *ctx) {
-    if (!fat16_initialized || !callback) {
+/* A directory entry stores the eight-byte name and three-byte extension
+ * in separate fields. Keep the on-disk case for the shell listing above. */
+static void fat16_display_name(const fat16_dir_entry_t *entry, char name[13]) {
+    int pos = 0;
+    for (int j = 0; j < 8; j++) {
+        if (entry->filename[j] != ' ')
+            name[pos++] = entry->filename[j];
+    }
+    if (entry->ext[0] != ' ') {
+        name[pos++] = '.';
+        for (int j = 0; j < 3; j++) {
+            if (entry->ext[j] != ' ')
+                name[pos++] = entry->ext[j];
+        }
+    }
+    for (int j = 0; j < pos; j++) {
+        if (name[j] >= 'A' && name[j] <= 'Z')
+            name[j] = (char)(name[j] - 'A' + 'a');
+    }
+    name[pos] = '\0';
+}
+
+/* Return 1 at the end marker or when the visitor stops, 0 for another
+ * sector and -1 on a read failure. A stop includes the visited entry. */
+static int fat16_visit_sector(uint32_t lba, int skip_dots, fat16_enum_callback_t callback,
+                              void *ctx, int *count) {
+    fat16_dir_entry_t entries[16];
+    if (blockcache_read(lba, entries) != 0)
         return -1;
+    for (int i = 0; i < 16; i++) {
+        const fat16_dir_entry_t *entry = &entries[i];
+        if (!entry->filename[0])
+            return 1;
+        if ((unsigned char)entry->filename[0] == 0xE5 || (entry->attributes & FAT_ATTR_VOLUME_ID))
+            continue;
+        if (skip_dots && entry->filename[0] == '.' &&
+            (entry->filename[1] == ' ' || entry->filename[1] == '.'))
+            continue;
+        char name[13];
+        fat16_display_name(entry, name);
+        (*count)++;
+        if (callback(name, entry->file_size, entry->attributes, ctx))
+            return 1;
     }
+    return 0;
+}
 
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
+/* Enumerate the fixed root directory in disk order. */
+int fat16_enumerate_root(fat16_enum_callback_t callback, void *ctx) {
+    if (!fat16_initialized || !callback)
+        return -1;
+    uint32_t sectors = fat16_root_sectors();
     int count = 0;
-
-    for (uint32_t sector = 0; sector < root_dir_sectors; sector++) {
-        uint8_t buffer[512];
-        if (blockcache_read(fs.root_dir_start + sector, buffer) != 0) {
-            return -1;
-        }
-
-        fat16_dir_entry_t *entries = (fat16_dir_entry_t *)buffer;
-        for (int i = 0; i < 16; i++) {
-            if (entries[i].filename[0] == 0x00) {
-                return count; /* End of directory */
-            }
-            if ((unsigned char)entries[i].filename[0] == 0xE5) {
-                continue; /* Deleted entry */
-            }
-            /* Skip volume labels */
-            if (entries[i].attributes & FAT_ATTR_VOLUME_ID) {
-                continue;
-            }
-
-            /* Build human-readable name: "FILENAME.EXT" */
-            char name[13];
-            int pos = 0;
-
-            /* Copy base name, trim trailing spaces */
-            for (int j = 0; j < 8; j++) {
-                if (entries[i].filename[j] != ' ') {
-                    char ch = entries[i].filename[j];
-                    /* Convert to lowercase for display */
-                    if (ch >= 'A' && ch <= 'Z')
-                        ch = (char)(ch - 'A' + 'a');
-                    name[pos++] = ch;
-                }
-            }
-
-            /* Append extension if present */
-            if (entries[i].ext[0] != ' ') {
-                name[pos++] = '.';
-                for (int j = 0; j < 3; j++) {
-                    if (entries[i].ext[j] != ' ') {
-                        char ch = entries[i].ext[j];
-                        if (ch >= 'A' && ch <= 'Z')
-                            ch = (char)(ch - 'A' + 'a');
-                        name[pos++] = ch;
-                    }
-                }
-            }
-            name[pos] = '\0';
-
-            int ret = callback(name, entries[i].file_size, entries[i].attributes, ctx);
-            count++;
-            if (ret != 0)
-                return count;
-        }
+    for (uint32_t sector = 0; sector < sectors; sector++) {
+        int status = fat16_visit_sector(fs.root_dir_start + sector, 0, callback, ctx, &count);
+        if (status)
+            return status < 0 ? -1 : count;
     }
-
     return count;
 }
 
@@ -1927,107 +1806,20 @@ int fat16_enumerate_subdir(const char *dirname, fat16_enum_callback_t callback, 
     if (!fat16_initialized || !dirname || !callback)
         return -1;
 
-    char name83[11];
-    fat16_filename_to_83(dirname, name83);
-
-    /* Find the directory entry in root dir */
-    uint32_t root_dir_sectors =
-        ((uint32_t)fs.root_dir_entries * 32 + fs.bytes_per_sector - 1) / fs.bytes_per_sector;
-    uint16_t dir_cluster = 0;
-    int found = 0;
-
-    for (uint32_t sector = 0; sector < root_dir_sectors && !found; sector++) {
-        uint8_t buf[512];
-        if (blockcache_read(fs.root_dir_start + sector, buf) != 0)
-            return -1;
-
-        fat16_dir_entry_t *entries = (fat16_dir_entry_t *)buf;
-        for (int i = 0; i < 16 && !found; i++) {
-            if (entries[i].filename[0] == 0x00)
-                goto search_done;
-            if ((unsigned char)entries[i].filename[0] == 0xE5)
-                continue;
-            if (!(entries[i].attributes & FAT_ATTR_DIRECTORY))
-                continue;
-            if (entries[i].attributes & FAT_ATTR_VOLUME_ID)
-                continue;
-
-            int match = 1;
-            for (int j = 0; j < 11; j++) {
-                if (entries[i].filename[j] != name83[j]) {
-                    match = 0;
-                    break;
-                }
-            }
-            if (match) {
-                dir_cluster = entries[i].first_cluster;
-                found = 1;
-            }
-        }
-    }
-search_done:
-    if (!found)
+    uint16_t cur;
+    if (fat16_get_dir_cluster_checked(dirname, &cur) != FAT16_OPEN_OK)
         return -1;
 
-    /* Walk the cluster chain and enumerate entries */
     int count = 0;
-    uint16_t cur = dir_cluster;
-
     while (cur >= 2 && cur < FAT16_EOC_MIN) {
         uint32_t lba = fat16_cluster_to_lba(cur);
-
-        for (uint32_t s = 0; s < (uint32_t)fs.sectors_per_cluster; s++) {
-            uint8_t buf2[512];
-            if (blockcache_read(lba + s, buf2) != 0)
-                return -1;
-
-            fat16_dir_entry_t *entries = (fat16_dir_entry_t *)buf2;
-            for (int i = 0; i < 16; i++) {
-                if (entries[i].filename[0] == 0x00)
-                    return count;
-                if ((unsigned char)entries[i].filename[0] == 0xE5)
-                    continue;
-                if (entries[i].attributes & FAT_ATTR_VOLUME_ID)
-                    continue;
-
-                /* Skip '.' and '..' */
-                if (entries[i].filename[0] == '.' &&
-                    (entries[i].filename[1] == ' ' || entries[i].filename[1] == '.'))
-                    continue;
-
-                /* Build human-readable name */
-                char name[13];
-                int pos = 0;
-                for (int j = 0; j < 8; j++) {
-                    if (entries[i].filename[j] != ' ') {
-                        char ch = entries[i].filename[j];
-                        if (ch >= 'A' && ch <= 'Z')
-                            ch = (char)(ch - 'A' + 'a');
-                        name[pos++] = ch;
-                    }
-                }
-                if (entries[i].ext[0] != ' ') {
-                    name[pos++] = '.';
-                    for (int j = 0; j < 3; j++) {
-                        if (entries[i].ext[j] != ' ') {
-                            char ch = entries[i].ext[j];
-                            if (ch >= 'A' && ch <= 'Z')
-                                ch = (char)(ch - 'A' + 'a');
-                            name[pos++] = ch;
-                        }
-                    }
-                }
-                name[pos] = '\0';
-
-                int ret = callback(name, entries[i].file_size, entries[i].attributes, ctx);
-                count++;
-                if (ret != 0)
-                    return count;
-            }
+        for (uint32_t sector = 0; sector < (uint32_t)fs.sectors_per_cluster; sector++) {
+            int status = fat16_visit_sector(lba + sector, 1, callback, ctx, &count);
+            if (status)
+                return status < 0 ? -1 : count;
         }
-
-        cur = fat16_read_fat_entry(cur);
+        if (fat16_read_fat_entry_checked(cur, &cur) != 0)
+            return -1;
     }
-
     return count;
 }

@@ -42,7 +42,7 @@ same compiler paths in host builds and installed guest builds.
 | `core` | `diagnostics`, `process` |
 | `cpu` | `floating_point` |
 | `crypto` | `aead`, `certificates`, `digests`, `primitives`, `public_key` |
-| `gfx` | `drawing`, `fonts`, `images` |
+| `gfx` | `assets`, `drawing`, `fonts`, `images` |
 | `gui` | `desktop`, `editor`, `terminal`, `widgets` |
 | `lang` | `assembly`, `cupidc`, `cupidscript`, `shell` |
 | `network` | `ipv4`, `link`, `services`, `transport` |
@@ -70,6 +70,9 @@ Regenerate the kernel plan from the staged Make recipes if its inputs change.
 
 | Previous path | Current path | Owner and responsibility |
 | --- | --- | --- |
+| `src/kernel/gfx/drawing/gfx2d_assets.cc` and `.h` | `src/kernel/gfx/assets/` | Load images, bitmap fonts and sprites. The sprite pool and drawing routines moved here from `gfx2d.cc`. |
+| `src/kernel/gfx/drawing/gfx2d_icons.cc` and `.h` | `src/kernel/gfx/assets/` | Register desktop icons, draw them and save their positions. |
+| `src/kernel/gfx/drawing/gfx2d.cc` | `src/kernel/gfx/drawing/gfx2d_effects.cc` | Color picker, filters, shadows, plasma, animation timing and particles. |
 | `kernel/cpu/isr.asm` | `src/kernel/cpu/isr.asm` | CPU interrupt and exception entry. The object moved from `kernel/cpu/isr.o` to `src/kernel/cpu/isr.o`. |
 | `kernel/core/context_switch.asm` | `src/kernel/scheduler/context_switch.asm` | Scheduler stack handoff. The object moved from `kernel/core/context_switch.o` to `src/kernel/scheduler/context_switch.o`. |
 | `kernel/cpu/simd_intrin.h` | `src/kernel/cpu/simd_intrin.h` | Packed vector declarations. The CupidC frontend reads this header directly. |
@@ -147,7 +150,7 @@ uses the top-level contracts listed in `bootstrap/host/inputs.inc`.
 
 ## Review queue on December 12, 2026
 
-The audit lists 22 active project files with at least 2,000 lines.
+The audit lists 21 active project files with at least 2,000 lines.
 Start with the largest contracts and the two parsers. Keep shared state
 with its owner and split at a callable interface.
 
@@ -157,8 +160,18 @@ with its owner and split at a callable interface.
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 | Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc`, `as.cc` |
-| Graphics, desktop and storage | `src/kernel/gfx/drawing/gfx2d.cc`, `src/kernel/gui/desktop/desktop.cc`, `src/kernel/fs/fat16/fat16.cc` |
+| Graphics and desktop | `src/kernel/gfx/drawing/gfx2d.cc`, `src/kernel/gui/desktop/desktop.cc` |
 | Apps | `src/apps/bin/browser/js_interp.cc`, `src/apps/bin/notepad.cc` |
+
+The graphics build compiles `gfx2d.cc`, `gfx2d_assets.cc` and
+`gfx2d_effects.cc` separately. Callers still use `gfx2d.h`.
+At 4,086 lines, `gfx2d.cc` still owns drawing, surface management,
+fullscreen handoffs and dialogs. The file picker has its own state
+and is a candidate for the next split.
+
+The FAT16 driver now has 1,825 lines. Root and subdirectory listings
+share one sector reader and one formatter for 8.3 names. The driver
+keeps its allocation and directory state together.
 
 ## File headers
 
@@ -172,7 +185,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-561 of 738 project files, all in C sources or headers. The earlier
+544 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

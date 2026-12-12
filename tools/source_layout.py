@@ -59,6 +59,8 @@ def destination(path: str, checkout_names: dict[str, str] | None = None) -> str:
         return f"src/drivers/usb/{name.name}"
     if base == "kernel/audio" and name.stem == "ac97":
         return f"src/drivers/audio/ac97/{name.name}"
+    if base in {"kernel/gfx", "src/kernel/gfx/drawing"} and name.stem in {"gfx2d_assets", "gfx2d_icons"}:
+        return f"src/kernel/gfx/assets/{name.name}"
     if base == "kernel/fs":
         if name.stem in {"blockdev", "blockcache", "loopdev"}:
             owner = "block"

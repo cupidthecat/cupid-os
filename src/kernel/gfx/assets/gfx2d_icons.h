@@ -1,9 +1,11 @@
 /**
- * gfx2d_icons.h - Desktop icon system for CupidOS
+ * @file gfx2d_icons.h
+ * @brief Declare the desktop icon registry and its drawing and launch callbacks.
  *
- * Manages desktop icons: registration, drawing, hit-testing,
- * selection, drag & drop, and persistence.
-*/
+ * The desktop uses icon handles to select, position and draw entries.
+ * Process cleanup uses the ownership queries to retire callbacks before
+ * reclaiming the code behind them.
+ */
 
 #ifndef GFX2D_ICONS_H
 #define GFX2D_ICONS_H

@@ -234,10 +234,10 @@ class Callbacks1Cases:
             compiler_source,
         )
         icon_header = (
-            source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_icons.h")
+            source_file(REPO_ROOT, "src/kernel/gfx/assets/gfx2d_icons.h")
         ).read_text(encoding="utf-8")
         icon_source = (
-            source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_icons.cc")
+            source_file(REPO_ROOT, "src/kernel/gfx/assets/gfx2d_icons.cc")
         ).read_text(encoding="utf-8")
         self.assertIn(
             "void gfx2d_icon_set_custom_drawer(int handle, "

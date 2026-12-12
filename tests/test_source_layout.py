@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from tests.checkout import source_file
 from tools import source_layout as layout
 
 
@@ -36,6 +37,20 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertIn("Doxygen", layout.header_problem("a.cc", b"; @file a.cc\n; @brief Run.\n"))
         self.assertIn("paragraph", layout.header_problem("a.h", b"/**\n * @file a.h\n * @brief Declare A.\n */"))
 
+    def test_graphics_drawing_and_asset_headers(self):
+        root = Path(__file__).resolve().parents[1]
+        inventory = root / "bootstrap/guest/workdisk/source-files.lst"
+        sources = [
+            name for name in inventory.read_text(encoding="utf-8").splitlines()
+            if name.startswith(("src/kernel/gfx/drawing/", "src/kernel/gfx/assets/"))
+            and name.endswith((".cc", ".h"))
+        ]
+        self.assertTrue(sources)
+        for name in sources:
+            with self.subTest(source=name):
+                data = source_file(root, name).read_bytes()
+                self.assertIsNone(layout.header_problem(name, data))
+
     def test_move_plan_groups_related_files_and_rejects_collisions(self):
         for source, owner in (
             ("kernel/core/scheduler.h", "src/kernel/scheduler/legacy/scheduler.h"),
@@ -47,6 +62,8 @@ class SourceLayoutTests(unittest.TestCase):
             ("drivers/ata.cc", "src/drivers/ata/ata.cc"),
             ("kernel/audio/ac97.cc", "src/drivers/audio/ac97/ac97.cc"),
             ("kernel/usb/usb_hc.h", "src/drivers/usb/usb_hc.h"),
+            ("src/kernel/gfx/drawing/gfx2d_assets.h", "src/kernel/gfx/assets/gfx2d_assets.h"),
+            ("src/kernel/gfx/drawing/gfx2d_icons.cc", "src/kernel/gfx/assets/gfx2d_icons.cc"),
             ("kernel/fs/loopdev.cc", "src/kernel/fs/block/loopdev.cc"),
             ("kernel/fs/fat16_control.h", "src/kernel/fs/fat16/fat16_control.h"),
             ("kernel/fs/vfs_helpers.h", "src/kernel/fs/vfs/vfs_helpers.h"),

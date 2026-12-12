@@ -74,6 +74,9 @@ Most users see it through:
 >h2 Raw FAT16 Layer
 >tree open FAT16 Layer
 The kernel mounts a raw FAT16 filesystem on /disk.
+Use 8.3 names here. Listings show names in lowercase. You can open
+/disk/docs/readme.txt. Use /home for deeper directory trees.
+The driver and its VFS adapter live in src/kernel/fs/fat16/.
 
 The raw layer supports:
 - partition detection from the HDD image

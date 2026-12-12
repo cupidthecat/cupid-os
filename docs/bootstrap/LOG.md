@@ -1,5 +1,47 @@
 # Bootstrapping log
 
+## 2026-12-12 - Move sprites and effects out of the main drawing code (#37)
+
+The sprite pool now lives with image and bitmap font loading in
+`gfx/assets`. Filters, the color picker, animation and particles live in
+`gfx2d_effects.cc`. The three graphics objects link through `gfx2d.h`.
+The Linux rendering fixture produced the same 1,228,800 framebuffer
+bytes before and after the split. The icon callback test exposed a stale
+include path for `dis.h`. Expanding the language include paths fixed both
+JIT and saved executable runs on Windows and Linux.
+
+The optimized Linux FAT16 test failed to find `examples.bin`. Its lookup
+indexed past the eight-byte name into the extension. Comparing each field
+separately fixed it. The driver shares one directory sector walker and
+reports a failed FAT read instead of returning a partial listing as complete.
+The in-memory disk test covers early stops, read failures and two files
+with the same base name and different extensions.
+
+All 17 edited file headers passed the format check. In 13 files only the
+header changed. The other four contain the graphics and FAT16 changes.
+The inventory leaves 186 imported and four generated files alone.
+
+Windows and Linux produced identical bytes for the four changed objects
+with `PYTHON=false`. All 48 pinned object sizes and hashes agreed between
+the independent Windows compile and the Linux build. This also caught
+stale expectations for E1000, the loop device and the shell parser.
+The 156 kernel objects total 4,180,008 bytes. The graphics and FAT16
+changes account for a reduction of 6,316 bytes.
+
+The Linux build hit a six-minute timeout while flattening the kernel.
+I reused the completed objects in the isolated build, linked again and
+updated the exact size records for both links and the raw kernel.
+All 16 size checks passed. The 9,404,028-byte kernel booted on four
+QEMU CPUs. The serial shell listed /disk, created /disk/tmp37 and
+listed the empty directory on a disposable copy. That copy matched
+the finished 200 MiB image byte for byte before guest writes.
+
+The checkout ran 53 focused tests on Linux. Windows passed 52 and
+skipped the Linux i386 framebuffer test. The callback test passed
+separately on both. The source audit, guest layout and four updated
+frontend inventory checks passed. The full self-host verification and
+interactive desktop run remain outside this check.
+
 ## 2026-12-12 - Build from the nested checkout (#37)
 
 All 185 files in the 29 new kernel folders appear in CupidBuild's

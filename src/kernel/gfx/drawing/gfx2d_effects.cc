@@ -1,9 +1,10 @@
 /**
- * gfx2d_effects.cc - Filters and Post-Processing for Cupid OS
+ * @file gfx2d_effects.cc
+ * @brief Render color effects, filters and particle animation.
  *
- * All filters operate on the current framebuffer (screen or active surface).
- * They read pixels with gfx2d_getpixel and write with gfx2d_pixel, so all
- * operations respect the current clipping rect.
+ * Filters operate on the active screen or surface. The plasma effect
+ * and elastic easing share an integer sine approximation. Each particle
+ * system tracks positions, velocities and remaining lifetimes.
  */
 
 #include "gfx2d_effects.h"
@@ -686,4 +687,620 @@ void gfx2d_noise(int x, int y, int w, int h, int intensity, uint32_t seed) {
             gfx2d_pixel(x + col, y + row, RGB(r, g, b));
         }
     }
+}
+
+/* Color selection and overlays */
+
+static int g2d_color_clamp(int v, int lo, int hi) {
+    if (v < lo)
+        return lo;
+    if (v > hi)
+        return hi;
+    return v;
+}
+
+uint32_t gfx2d_color_hsv(int hue, int sat, int val) {
+    int h = hue;
+    int s = g2d_color_clamp(sat, 0, 255);
+    int v = g2d_color_clamp(val, 0, 255);
+
+    while (h < 0)
+        h += 360;
+    while (h >= 360)
+        h -= 360;
+
+    if (s == 0) {
+        return ((uint32_t)v << 16) | ((uint32_t)v << 8) | (uint32_t)v;
+    }
+
+    {
+        int region = h / 60;
+        int f = h % 60;
+        int p = (v * (255 - s)) / 255;
+        int q = (v * (255 - ((s * f) / 60))) / 255;
+        int t = (v * (255 - ((s * (60 - f)) / 60))) / 255;
+        int r = 0, g = 0, b = 0;
+
+        if (region == 0) {
+            r = v;
+            g = t;
+            b = p;
+        } else if (region == 1) {
+            r = q;
+            g = v;
+            b = p;
+        } else if (region == 2) {
+            r = p;
+            g = v;
+            b = t;
+        } else if (region == 3) {
+            r = p;
+            g = q;
+            b = v;
+        } else if (region == 4) {
+            r = t;
+            g = p;
+            b = v;
+        } else {
+            r = v;
+            g = p;
+            b = q;
+        }
+
+        return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+    }
+}
+
+void gfx2d_color_picker_draw_sv(int x, int y, int w, int h, int hue, int sat, int val) {
+    if (w <= 1 || h <= 1)
+        return;
+
+    for (int row = 0; row < h; row++) {
+        int pv = 255 - ((row * 255) / (h - 1));
+        for (int col = 0; col < w; col++) {
+            int ps = (col * 255) / (w - 1);
+            gfx2d_pixel(x + col, y + row, gfx2d_color_hsv(hue, ps, pv));
+        }
+    }
+
+    gfx2d_rect(x, y, w, h, 0x203040u);
+
+    {
+        int cx = x + ((g2d_color_clamp(sat, 0, 255) * (w - 1)) / 255);
+        int cy = y + (((255 - g2d_color_clamp(val, 0, 255)) * (h - 1)) / 255);
+        gfx2d_circle(cx, cy, 4, 0xFFFFFFu);
+        gfx2d_circle(cx, cy, 5, 0x000000u);
+    }
+}
+
+void gfx2d_color_picker_draw_hue(int x, int y, int w, int h, int hue) {
+    if (w <= 1 || h <= 1)
+        return;
+
+    for (int row = 0; row < h; row++) {
+        int ph = (row * 359) / (h - 1);
+        uint32_t c = gfx2d_color_hsv(ph, 255, 255);
+        gfx2d_hline(x, y + row, w, c);
+    }
+
+    gfx2d_rect(x, y, w, h, 0x203040u);
+
+    {
+        int marker = (g2d_color_clamp(hue, 0, 359) * (h - 1)) / 359;
+        int yy = y + marker;
+        gfx2d_hline(x, yy, w, 0xFFFFFFu);
+        if (yy + 1 < y + h)
+            gfx2d_hline(x, yy + 1, w, 0x000000u);
+    }
+}
+
+int gfx2d_color_picker_pick_hue(int x, int y, int w, int h, int mx, int my) {
+    (void)x;
+    (void)w;
+    (void)mx;
+    int py;
+    if (h <= 1)
+        return 0;
+    py = g2d_color_clamp(my - y, 0, h - 1);
+    return (py * 359) / (h - 1);
+}
+
+int gfx2d_color_picker_pick_sat(int x, int y, int w, int h, int mx, int my) {
+    (void)y;
+    (void)h;
+    (void)my;
+    int px;
+    if (w <= 1)
+        return 0;
+    px = g2d_color_clamp(mx - x, 0, w - 1);
+    return (px * 255) / (w - 1);
+}
+
+int gfx2d_color_picker_pick_val(int x, int y, int w, int h, int mx, int my) {
+    (void)x;
+    (void)w;
+    (void)mx;
+    int py;
+    if (h <= 1)
+        return 255;
+    py = g2d_color_clamp(my - y, 0, h - 1);
+    return 255 - ((py * 255) / (h - 1));
+}
+
+void gfx2d_glow_circle(int cx, int cy, int radius, uint32_t color, int alpha) {
+    if (radius <= 0 || alpha <= 0)
+        return;
+    if (alpha > 255)
+        alpha = 255;
+
+    int r2 = radius * radius;
+    if (r2 <= 0)
+        return;
+
+    int x0 = cx - radius;
+    int x1 = cx + radius;
+    int y0 = cy - radius;
+    int y1 = cy + radius;
+
+    for (int py = y0; py <= y1; py++) {
+        int dy = py - cy;
+        for (int px = x0; px <= x1; px++) {
+            int dx = px - cx;
+            int d2 = dx * dx + dy * dy;
+            if (d2 > r2)
+                continue;
+
+            int a = (alpha * (r2 - d2)) / r2;
+            if (a <= 0)
+                continue;
+            gfx2d_pixel_alpha(px, py, ((uint32_t)a << 24) | (color & 0x00FFFFFFu));
+        }
+    }
+}
+
+void gfx2d_light_sweep(int x, int y, int w, int h, int tick, uint32_t color, int alpha) {
+    if (w <= 0 || h <= 0 || alpha <= 0)
+        return;
+    if (alpha > 255)
+        alpha = 255;
+
+    int center = tick % (w + h + 40);
+    int band = 18;
+
+    for (int row = 0; row < h; row++) {
+        int py = y + row;
+        for (int col = 0; col < w; col++) {
+            int px = x + col;
+            int k = col + row;
+            int dist = k - center;
+            if (dist < 0)
+                dist = -dist;
+            if (dist > band)
+                continue;
+
+            int a = (alpha * (band - dist)) / band;
+            if (a <= 0)
+                continue;
+            gfx2d_pixel_alpha(px, py, ((uint32_t)a << 24) | (color & 0x00FFFFFFu));
+        }
+    }
+}
+
+void gfx2d_shadow(int x, int y, int w, int h, int blur, uint32_t color) {
+    /* Single-pass shadow: for each pixel in the extended shadow region,
+     * take the max alpha from overlapping blur passes.  Since each pass i
+     * covers offset (i+2,i+2) with alpha = base_a*(blur-i)/blur, the
+     * outermost pixel at offset blur+1 only gets one contribution while
+     * inner pixels accumulate.  We compute the alpha by counting how many
+     * passes cover a given (row,col) offset - equivalent to pass index 0..n-1
+     * where n = min(row-2, col-2, blur) when those are >=0.*/
+    uint32_t base_a = (color >> 24) & 0xFFu;
+    if (base_a == 0u)
+        base_a = 180u;
+    if (blur <= 0)
+        return;
+
+    uint32_t rgb = color & 0x00FFFFFFu;
+    /* The shadow rect spans from (2,2) to (blur+1+w, blur+1+h) relative to (x,y) */
+    int sh_x = x + 2;
+    int sh_y = y + 2;
+    int sh_w = w + blur - 1;
+    int sh_h = h + blur - 1;
+
+    for (int row = 0; row < sh_h; row++) {
+        for (int col = 0; col < sh_w; col++) {
+            /* How many blur passes cover this pixel?
+             * Pass i covers cols [i..i+w-1], rows [i..i+h-1].
+             * Number of passes covering (col,row): passes where i<=col && i<=row && i<blur
+             * => n_passes = min(col, row, blur-1) + 1  (clamped to passes that also fit w,h)
+             * For simplicity use min(col,row,blur-1)+1 which gives fade at edges*/
+            int nc = (col < blur) ? col : blur - 1;
+            int nr = (row < blur) ? row : blur - 1;
+            int n_passes = (nc < nr ? nc : nr) + 1;
+            /* Average alpha: sum of base_a*(blur-i)/blur for i=0..n_passes-1
+             * = base_a/blur * sum(blur-i for i=0..n_p-1)
+             * = base_a/blur * (blur*n_p - n_p*(n_p-1)/2)
+             * We cap at base_a*/
+            uint32_t a = (uint32_t)base_a * (uint32_t)n_passes / (uint32_t)blur;
+            if (a > base_a)
+                a = base_a;
+            if (a == 0)
+                continue;
+            gfx2d_pixel_alpha(sh_x + col, sh_y + row, (a << 24) | rgb);
+        }
+    }
+}
+
+void gfx2d_dither_rect(int x, int y, int w, int h, uint32_t c1, uint32_t c2, int pattern) {
+    int row, col;
+    /* Hoist switch outside loops to avoid per-pixel branch */
+    switch (pattern) {
+        case GFX2D_DITHER_HLINES:
+            for (row = 0; row < h; row++) {
+                uint32_t c = (row & 1) ? c2 : c1;
+                for (col = 0; col < w; col++)
+                    gfx2d_pixel(x + col, y + row, c);
+            }
+            break;
+        case GFX2D_DITHER_VLINES:
+            for (row = 0; row < h; row++)
+                for (col = 0; col < w; col++)
+                    gfx2d_pixel(x + col, y + row, (col & 1) ? c2 : c1);
+            break;
+        case GFX2D_DITHER_DIAGONAL:
+            for (row = 0; row < h; row++)
+                for (col = 0; col < w; col++)
+                    gfx2d_pixel(x + col, y + row, (((row + col) & 3) == 0) ? c2 : c1);
+            break;
+        default: /* GFX2D_DITHER_CHECKER */
+            for (row = 0; row < h; row++)
+                for (col = 0; col < w; col++)
+                    gfx2d_pixel(x + col, y + row, ((row + col) & 1) ? c2 : c1);
+            break;
+    }
+}
+
+void gfx2d_scanlines(int x, int y, int w, int h, int alpha) {
+    int x1 = x;
+    int y1 = y;
+    int x2 = x + w;
+    int y2 = y + h;
+    uint32_t *fb = gfx2d_get_active_fb();
+    int fb_w = gfx2d_width();
+    int fb_h = gfx2d_height();
+
+    if (gfx2d_clip_is_active()) {
+        int clip_x, clip_y, clip_w, clip_h;
+        gfx2d_clip_get(&clip_x, &clip_y, &clip_w, &clip_h);
+        if (x1 < clip_x)
+            x1 = clip_x;
+        if (y1 < clip_y)
+            y1 = clip_y;
+        if (x2 > clip_x + clip_w)
+            x2 = clip_x + clip_w;
+        if (y2 > clip_y + clip_h)
+            y2 = clip_y + clip_h;
+    }
+
+    if (x1 < 0)
+        x1 = 0;
+    if (y1 < 0)
+        y1 = 0;
+    if (x2 > fb_w)
+        x2 = fb_w;
+    if (y2 > fb_h)
+        y2 = fb_h;
+    if (x1 >= x2 || y1 >= y2)
+        return;
+
+    uint32_t a = (uint32_t)(alpha & 0xFF);
+    if (a == 0u)
+        return;
+    uint32_t ia = 255u - a;
+
+    int row = y1;
+    if (row & 1)
+        row++;
+    for (; row < y2; row += 2) {
+        uint32_t *dst = fb + (uint32_t)row * (uint32_t)fb_w + (uint32_t)x1;
+        int n = x2 - x1;
+        for (int col = 0; col < n; col++) {
+            uint32_t d = dst[col];
+            /* Packed multiply: scale R and B simultaneously, then G */
+            uint32_t rb = ((d & 0x00FF00FFu) * ia + 0x00800080u) >> 8;
+            uint32_t g = (((d >> 8) & 0xFFu) * ia + 128u) >> 8;
+            dst[col] = (rb & 0x00FF00FFu) | (g << 8);
+        }
+    }
+}
+
+void gfx2d_pixelate(int x, int y, int w, int h, int block_size) {
+    int bx, by;
+    if (block_size < 2)
+        return;
+    for (by = y; by < y + h; by += block_size) {
+        for (bx = x; bx < x + w; bx += block_size) {
+            uint32_t c = gfx2d_getpixel(bx, by);
+            int r, c2;
+            for (r = 0; r < block_size && by + r < y + h; r++)
+                for (c2 = 0; c2 < block_size && bx + c2 < x + w; c2++)
+                    gfx2d_pixel(bx + c2, by + r, c);
+        }
+    }
+}
+
+void gfx2d_invert(int x, int y, int w, int h) {
+    int row, col;
+    for (row = 0; row < h; row++)
+        for (col = 0; col < w; col++) {
+            uint32_t c = gfx2d_getpixel(x + col, y + row);
+            gfx2d_pixel(x + col, y + row, (~c) & 0x00FFFFFFu);
+        }
+}
+
+void gfx2d_tint(int x, int y, int w, int h, uint32_t color, int alpha) {
+    uint32_t argb = ((uint32_t)(alpha & 0xFF) << 24) | (color & 0x00FFFFFFu);
+    gfx2d_rect_fill_alpha(x, y, w, h, argb);
+}
+
+/* Returns 127*sin(2*PI*a/256), parabolic approximation */
+static int32_t g2d_isin(int32_t a) {
+    int32_t half, qr, v;
+    a &= 255;
+    half = (a < 128) ? a : 256 - a;       /* 0..128, half wave */
+    qr = (half < 64) ? half : 128 - half; /* 0..64, quarter wave */
+    v = (qr * (128 - qr) * 127) / 4096;
+    return (a < 128) ? v : -v;
+}
+
+void gfx2d_plasma(int x, int y, int w, int h, int tick) {
+    /* Ultra-optimized plasma: render at 1/4 resolution, scale up 4x */
+    uint32_t *fb = gfx2d_get_active_fb();
+    int fb_w = gfx2d_width();
+
+    /* Pre-compute color lookup table (256 colors) once */
+    static uint32_t color_lut[256];
+    static int lut_init = 0;
+    if (!lut_init) {
+        for (int i = 0; i < 256; i++) {
+            int32_t r = g2d_isin((int32_t)(((uint32_t)i + 85u) & 255u)) + 127;
+            int32_t g = g2d_isin((int32_t)(((uint32_t)i + 170u) & 255u)) + 127;
+            int32_t b = g2d_isin((int32_t)((uint32_t)i & 255u)) + 127;
+            if (r > 255)
+                r = 255;
+            if (r < 0)
+                r = 0;
+            if (g > 255)
+                g = 255;
+            if (g < 0)
+                g = 0;
+            if (b > 255)
+                b = 255;
+            if (b < 0)
+                b = 0;
+            color_lut[i] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+        }
+        lut_init = 1;
+    }
+
+    /* Render at 1/4 resolution and scale up 4x */
+    int scale = 4;
+    int sw = w / scale, sh = h / scale;
+
+    for (int srow = 0; srow < sh; srow++) {
+        int32_t v2 = g2d_isin((srow * 8 + tick / 2) & 255);
+
+        for (int scol = 0; scol < sw; scol++) {
+            int32_t v1 = g2d_isin((scol * 8 + tick) & 255);
+            int32_t v3 = g2d_isin(((scol + srow + tick) * 8) & 255);
+            int32_t v = v1 + v2 + v3;
+            v = (v + 381) * 255 / 762;
+            uint32_t color = color_lut[v];
+
+            /* Write 4x4 block */
+            for (int dy = 0; dy < scale; dy++) {
+                uint32_t *dst = fb + (uint32_t)(y + srow * scale + dy) * (uint32_t)fb_w +
+                                (uint32_t)(x + scol * scale);
+                for (int dx = 0; dx < scale; dx++) {
+                    dst[dx] = color;
+                }
+            }
+        }
+    }
+}
+
+void gfx2d_checkerboard(int x, int y, int w, int h, int size, uint32_t c1, uint32_t c2) {
+    int row, col;
+    for (row = 0; row < h; row++) {
+        for (col = 0; col < w; col++) {
+            int bx = col / size, by = row / size;
+            gfx2d_pixel(x + col, y + row, ((bx + by) & 1) ? c2 : c1);
+        }
+    }
+}
+
+/* Tweening and easing */
+
+int gfx2d_tween_linear(int t, int start, int end, int dur) {
+    if (dur <= 0)
+        return end;
+    if (t <= 0)
+        return start;
+    if (t >= dur)
+        return end;
+    return start + (end - start) * t / dur;
+}
+
+/* Smoothstep: 3t²-2t³ approximation using integer math */
+int gfx2d_tween_ease_in_out(int t, int start, int end, int dur) {
+    if (dur <= 0)
+        return end;
+    if (t <= 0)
+        return start;
+    if (t >= dur)
+        return end;
+    /* t normalized to 0..1024 */
+    int tn = t * 1024 / dur;
+    /* smoothstep: 3*tn^2 - 2*tn^3 in 1024-space */
+    int s = (3 * tn * tn / 1024) - (2 * tn * tn / 1024 * tn / 1024);
+    return start + (end - start) * s / 1024;
+}
+
+/* Bounce out */
+int gfx2d_tween_bounce(int t, int start, int end, int dur) {
+    if (dur <= 0)
+        return end;
+    if (t <= 0)
+        return start;
+    if (t >= dur)
+        return end;
+    int range = end - start;
+    /* Normalize t to 0..1024 */
+    int tn = t * 1024 / dur;
+    int b;
+    if (tn < 364) {
+        b = (7564 * tn * tn) >> 20;
+    } else if (tn < 728) {
+        int n = tn - 546;
+        b = (7564 * n * n) >> 20;
+        b += 768;
+    } else if (tn < 910) {
+        int n = tn - 819;
+        b = (7564 * n * n) >> 20;
+        b += 960;
+    } else {
+        int n = tn - 966;
+        b = (7564 * n * n) >> 20;
+        b += 992;
+    }
+    if (b > 1024)
+        b = 1024;
+    return start + range * b / 1024;
+}
+
+/* Elastic out approximation using integer sine */
+int gfx2d_tween_elastic(int t, int start, int end, int dur) {
+    if (dur <= 0)
+        return end;
+    if (t <= 0)
+        return start;
+    if (t >= dur)
+        return end;
+    int range = end - start;
+    int tn = t * 256 / dur; /* 0..256 */
+    /* amplitude decay: (256-tn)/256 */
+    /* frequency: ~3 oscillations = 3*256 steps */
+    int wave = g2d_isin((tn * 3) & 255); /* -127..127 */
+    int decay = (256 - tn);
+    int elastic = range - (range * wave * decay) / (127 * 256);
+    return start + elastic;
+}
+
+/* Particle systems */
+typedef struct {
+    int x, y;   /* position (fixed-point, >>8 for screen coord) */
+    int vx, vy; /* velocity (fixed-point, >>8 per frame) */
+    uint32_t color;
+    int life; /* remaining frames */
+    int max_life;
+} g2d_particle_t;
+
+typedef struct {
+    g2d_particle_t particles[GFX2D_MAX_PARTICLES_PER_SYS];
+    int used;
+} g2d_psys_t;
+
+static g2d_psys_t g2d_psys[GFX2D_MAX_PARTICLE_SYSTEMS];
+static int g2d_psys_used[GFX2D_MAX_PARTICLE_SYSTEMS];
+
+int gfx2d_particles_create(void) {
+    for (int i = 0; i < GFX2D_MAX_PARTICLE_SYSTEMS; i++) {
+        if (!g2d_psys_used[i]) {
+            /* Zero all particles */
+            for (int j = 0; j < GFX2D_MAX_PARTICLES_PER_SYS; j++) {
+                g2d_psys[i].particles[j].life = 0;
+            }
+            g2d_psys_used[i] = 1;
+            return i;
+        }
+    }
+    return -1;
+}
+
+void gfx2d_particles_free(int handle) {
+    if (handle < 0 || handle >= GFX2D_MAX_PARTICLE_SYSTEMS)
+        return;
+    g2d_psys_used[handle] = 0;
+}
+
+void gfx2d_particle_emit(int handle, int x, int y, int vx, int vy, uint32_t color, int life) {
+    if (handle < 0 || handle >= GFX2D_MAX_PARTICLE_SYSTEMS)
+        return;
+    if (!g2d_psys_used[handle])
+        return;
+    g2d_psys_t *ps = &g2d_psys[handle];
+    /* Find dead slot */
+    for (int i = 0; i < GFX2D_MAX_PARTICLES_PER_SYS; i++) {
+        if (ps->particles[i].life <= 0) {
+            ps->particles[i].x = x << 8;
+            ps->particles[i].y = y << 8;
+            ps->particles[i].vx = vx;
+            ps->particles[i].vy = vy;
+            ps->particles[i].color = color;
+            ps->particles[i].life = life;
+            ps->particles[i].max_life = life;
+            return;
+        }
+    }
+}
+
+void gfx2d_particles_update(int handle, int gravity) {
+    if (handle < 0 || handle >= GFX2D_MAX_PARTICLE_SYSTEMS)
+        return;
+    if (!g2d_psys_used[handle])
+        return;
+    g2d_psys_t *ps = &g2d_psys[handle];
+    for (int i = 0; i < GFX2D_MAX_PARTICLES_PER_SYS; i++) {
+        g2d_particle_t *p = &ps->particles[i];
+        if (p->life <= 0)
+            continue;
+        p->vy += gravity;
+        p->x += p->vx;
+        p->y += p->vy;
+        p->life--;
+    }
+}
+
+void gfx2d_particles_draw(int handle) {
+    if (handle < 0 || handle >= GFX2D_MAX_PARTICLE_SYSTEMS)
+        return;
+    if (!g2d_psys_used[handle])
+        return;
+    g2d_psys_t *ps = &g2d_psys[handle];
+    for (int i = 0; i < GFX2D_MAX_PARTICLES_PER_SYS; i++) {
+        g2d_particle_t *p = &ps->particles[i];
+        if (p->life <= 0)
+            continue;
+        int sx = p->x >> 8, sy = p->y >> 8;
+        /* Fade alpha based on remaining life */
+        uint32_t alpha = (uint32_t)p->life * 255u / (uint32_t)(p->max_life > 0 ? p->max_life : 1);
+        uint32_t argb = (alpha << 24) | (p->color & 0xFFFFFF);
+        gfx2d_pixel_alpha(sx, sy, argb);
+        gfx2d_pixel_alpha(sx + 1, sy, argb); /* 2px wide for visibility */
+        gfx2d_pixel_alpha(sx, sy + 1, argb);
+    }
+}
+
+int gfx2d_particles_alive(int handle) {
+    if (handle < 0 || handle >= GFX2D_MAX_PARTICLE_SYSTEMS)
+        return 0;
+    if (!g2d_psys_used[handle])
+        return 0;
+    g2d_psys_t *ps = &g2d_psys[handle];
+    int count = 0;
+    for (int i = 0; i < GFX2D_MAX_PARTICLES_PER_SYS; i++) {
+        if (ps->particles[i].life > 0)
+            count++;
+    }
+    return count;
 }

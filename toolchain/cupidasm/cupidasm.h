@@ -1,3 +1,12 @@
+/**
+ * @file cupidasm.h
+ * @brief Define the assembly request and result formats for CupidASM.
+ *
+ * Callers choose raw bytes, a relocatable ELF32 object or a fixed image.
+ * The caller supplies the output buffer. The job owns region metadata
+ * and the code ranges and branch targets reported for raw output.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDASM_H
 #define CUPID_TOOLCHAIN_CUPIDASM_H
 

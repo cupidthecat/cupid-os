@@ -30,8 +30,8 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 
 FRONTIER_INPUT_FINGERPRINT = (
-    532,
-    '9b332847cd66517f26dd4bdfc5996ee19d989f203bcc70e95cab8730b477df1d',
+    535,
+    '4b329dae5dccc2352d4d1dde20d3d0add42317ea73e34f2e5a3b7a0f8eb65b4a',
 )
 
 
@@ -1606,7 +1606,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4192928,
+                4180008,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1644,7 +1644,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                 object_records["drivers/e1000.cc"],
                 (
                     7784,
-                    '1bcf59d5d4cc2d33f911175954b56d5fb1c113f516ecda9da2b23dc4c1f68b0e',
+                    'ad6c8a45854b34457d48d61244d35e66e1d2b261b6d6d9d6da5547800c0497da',
                 ),
             )
             self.assertEqual(
@@ -1819,8 +1819,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                           "e0bbd53fc378e086a849da3495870378",
                                       ),
                 "kernel/fs/fat16.cc": (
-                                          60924,
-                                          'a6e84c3b441a68be77cc08cbc2a0562a14c0c08ceaf3d957130e8bbe10c0f343',
+                                          54940,
+                                          'ddf2d377512ac7dfac5aa4b8e775cc6140bdfc27f796510f737b6e9e30d9e103',
                                       ),
                 "kernel/fs/iso9660.cc": (
                                             12220,
@@ -1828,15 +1828,15 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                         ),
                 "kernel/fs/loopdev.cc": (
                                             3116,
-                                            '1dba008e865dad34b9626aae684e4c13a436433789ce07d37278400efb65a3c9',
+                                            '896b3464adc765cef2d52f6d1981bff1c8032b51c4a88e2187afdbc0dca120de',
                                         ),
                 "kernel/gfx/deflate.cc": (
                                              9584,
                                              '5c28b81907ff87c3de6d743bffb3f6fd97904351d65c836f032be788696fc688',
                                          ),
                 "kernel/gfx/gfx2d.cc": (
-                                           164712,
-                                           'dee34235a9dd36d7bf72135663a05b1973e17a431cb1b4a8483c44e8964ea80c',
+                                           140880,
+                                           '9ce5f8618d74b6e7181c97fbf2cc5a82dfdd3b48fde089696d5501d6ffd25fb4',
                                        ),
                 "kernel/gfx/glyph_raster.cc": (
                                                   10456,
@@ -1867,8 +1867,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                                  '80b58fdc5545e5cbfde06aa3f114191325ea48345d2b16d3245d38a0f3b25b54',
                                              ),
                 "kernel/lang/cupidc_parse.cc": (
-                                                   494544,
-                                                   '77e93870ab2216ec963cac2bbd05d96ad685115959861071ae934148dea8c8a8',
+                                                   487800,
+                                                   '38a0cbb3052094644956c3c007b005c31220186c3f6847f9af949f9c3d0d1dbf',
                                                ),
                 "kernel/lang/cupidc_string.cc": (
                                                     6736,

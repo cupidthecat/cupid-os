@@ -1,3 +1,12 @@
+/**
+ * @file graphics.h
+ * @brief Declare drawing primitives for the kernel graphics driver.
+ *
+ * Callers can refresh the framebuffer after a buffer flip. Kernel
+ * callers can draw pixels, lines, rectangles and scaled text or measure
+ * the width of a string before drawing it.
+ */
+
 #ifndef GRAPHICS_H
 #define GRAPHICS_H
 

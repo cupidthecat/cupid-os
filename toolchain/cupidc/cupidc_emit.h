@@ -1,3 +1,12 @@
+/**
+ * @file cupidc_emit.h
+ * @brief Declare the CupidC i386 object emitter and its diagnostics.
+ *
+ * The emitter reads a typed translation unit and writes a relocatable
+ * ELF32 object into a caller-owned buffer. It reports failures through
+ * the compilation job and rolls back partial output.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDC_EMIT_H
 #define CUPID_TOOLCHAIN_CUPIDC_EMIT_H
 

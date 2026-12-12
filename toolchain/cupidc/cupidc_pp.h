@@ -1,3 +1,12 @@
+/**
+ * @file cupidc_pp.h
+ * @brief Define the CupidC preprocessor request and token stream.
+ *
+ * Callers select the language mode, macro actions and include paths.
+ * Each token records its physical origin, the location used in diagnostics
+ * and the active packing limit for record members.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDC_PREPROCESSOR_H
 #define CUPID_TOOLCHAIN_CUPIDC_PREPROCESSOR_H
 

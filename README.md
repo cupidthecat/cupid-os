@@ -30,9 +30,9 @@ a terminal. See [shell commands](wiki/Shell-Commands.md) and
 [user programs](wiki/User-Programs.md) for what to run. Edit the bundled
 programs in `src/apps/bin`. The kernel installs them in `/bin` at boot.
 
-Kernel and driver sources live in `src/kernel` and `src/drivers`. Each
-tool has a directory under `toolchain`. Make prepares `build/seed` for
-the current checked tools. Edit the originals in the [source tree](docs/bootstrap/SOURCE-LAYOUT.md).
+Edit the [source tree](docs/bootstrap/SOURCE-LAYOUT.md) under `src` and
+`toolchain`. For example, sprites and desktop icons live in
+`src/kernel/gfx/assets`. Make stages a copy in `build/seed` for the checked tools.
 
 ## Documentation
 

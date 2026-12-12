@@ -1,0 +1,114 @@
+"""Compare graphics output from the separately linked kernel modules on Linux."""
+
+import hashlib
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from tests.checkout import include_flags, source_file
+
+ROOT = Path(__file__).resolve().parents[1]
+PROGRAM = r"""
+#include "gfx2d.h"
+#include "memory.h"
+#include "serial.h"
+#include "vfs.h"
+
+static uint32_t screen[640 * 480];
+static uint32_t sprite[4];
+static int step, short_read, freed;
+
+void *kmalloc_debug(size_t size, const char *file, uint32_t line) {
+    return size == sizeof(sprite) ? sprite : NULL;
+}
+void kfree(void *data) { if (data == sprite) freed++; }
+void simd_memset32(uint32_t *dst, uint32_t color, uint32_t count) {
+    while (count--) *dst++ = color;
+}
+void serial_printf(const char *fmt, ...) {}
+int vfs_open(const char *path, uint32_t flags) { step = 0; return 1; }
+int vfs_close(int fd) { return 0; }
+int vfs_read(int fd, void *data, uint32_t count) {
+    if (step++ < 2) {
+        *(uint32_t *)data = 2;
+        return 4;
+    }
+    sprite[0] = 0xff010203;
+    sprite[1] = 0x80123456;
+    sprite[2] = 0x004488cc;
+    sprite[3] = 0xffffffff;
+    return short_read ? 8 : 16;
+}
+
+static int draw(void) {
+    gfx2d_set_framebuffer(screen);
+    short_read = 1;
+    if (gfx2d_sprite_load("bad") != -1 || freed != 1) return 1;
+    short_read = 0;
+    int id = gfx2d_sprite_load("ok");
+    if (id != 0 || gfx2d_sprite_width(id) != 2 || gfx2d_sprite_height(id) != 2) return 2;
+    gfx2d_checkerboard(0, 0, 80, 60, 5, 0x336699, 0x774411);
+    gfx2d_clip_set(2, 2, 60, 48);
+    gfx2d_sprite_draw(id, 1, 1);
+    if (screen[641] != 0x336699 || screen[1282] != 0xffffff) return 3;
+    gfx2d_sprite_draw_alpha(id, 6, 6);
+    gfx2d_sprite_draw_scaled(id, 9, 9, 13, 7);
+    gfx2d_sprite_free(id);
+    if (freed != 2 || gfx2d_sprite_width(id) || gfx2d_sprite_get_pixel(id,0,0)) return 4;
+    gfx2d_dither_rect(20, 14, 38, 35, 0x112233, 0x445566, 3);
+    gfx2d_color_picker_draw_sv(28, 28, 16, 16, 215, 100, 150);
+    gfx2d_glow_circle(12, 19, 9, 0xff6699, 127);
+    gfx2d_light_sweep(7, 13, 20, 14, 21, 0xbbccdd, 173);
+    gfx2d_shadow(2, 8, 22, 16, 4, 0x88112233);
+    gfx2d_pixelate(16, 5, 22, 13, 3);
+    gfx2d_invert(1, 1, 10, 7);
+    gfx2d_scanlines(0, 0, 70, 52, 97);
+    gfx2d_clip_clear();
+    gfx2d_plasma(50, 10, 24, 20, 29);
+    int handle = gfx2d_particles_create();
+    if (handle < 0) return 5;
+    gfx2d_particle_emit(handle, 42, 9, 256, 120, 0x88bb22, 2);
+    gfx2d_particles_update(handle, 136);
+    gfx2d_particles_draw(handle);
+    if (gfx2d_particles_alive(handle) != 1) return 6;
+    gfx2d_particles_update(handle, 136);
+    if (gfx2d_particles_alive(handle) != 0) return 7;
+    gfx2d_particles_free(handle);
+    if (gfx2d_particles_create() != handle || gfx2d_particles_alive(handle)) return 8;
+    for (int t = 0; t <= 100; t++) {
+        screen[64000 + t] = gfx2d_tween_elastic(t, 10, 75, 100);
+        screen[65000 + t] = gfx2d_tween_bounce(t, 10, 75, 100);
+    }
+    return 0;
+}
+void _start(void) {
+    int code = draw();
+    if (!code)
+        __asm__ volatile("int $0x80" : : "a"(4), "b"(1), "c"(screen), "d"(sizeof(screen)) : "memory");
+    __asm__ volatile("int $0x80" : : "a"(1), "b"(code));
+}
+"""
+
+
+@unittest.skipUnless(platform.system() == "Linux" and platform.machine() in ("x86_64", "i686")
+                     and shutil.which("gcc"), "requires Linux i386 execution and GCC")
+class GraphicsModules(unittest.TestCase):
+    def test_rendering_matches_original_framebuffer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "render"
+            flags = ["gcc", "-m32", "-std=gnu11", "-ffreestanding", "-fno-stack-protector",
+                     "-fno-pie", "-no-pie", "-nostdlib", "-ffunction-sections", "-fdata-sections",
+                     "-O2", "-x", "c"]
+            for directory in ("drivers", "kernel/core", "kernel/cpu", "kernel/fs", "kernel/gfx",
+                              "kernel/gui", "kernel/lang", "kernel/mm", "kernel/smp", "kernel/util"):
+                flags.extend(include_flags(ROOT, directory))
+            sources = ["drawing/gfx2d.cc", "assets/gfx2d_assets.cc", "drawing/gfx2d_effects.cc"]
+            modules = [source_file(ROOT, "src/kernel/gfx/" + name) for name in sources]
+            subprocess.run([*flags, *modules, "-", "-Wl,--gc-sections", "-o", program],
+                           input=PROGRAM.encode(), check=True, timeout=60)
+            frame = subprocess.check_output([program], timeout=10)
+            self.assertEqual(len(frame), 640 * 480 * 4)
+            self.assertEqual(hashlib.sha256(frame).hexdigest(), "8158620b92369810d4795ce543977deef890a27ab4de3aa03fe1b678ca05b3b2")

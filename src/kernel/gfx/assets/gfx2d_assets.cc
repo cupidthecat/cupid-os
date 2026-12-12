@@ -1,8 +1,10 @@
 /**
- * gfx2d_assets.cc - Image and Font Loading System for Cupid OS
+ * @file gfx2d_assets.cc
+ * @brief Load and draw images, bitmap fonts and sprites.
  *
- * Extended BMP image loading with handle pool, custom bitmap font
- * loading (.fnt format), and text rendering with effects.
+ * Images, fonts and sprites have separate handle pools. A sprite file
+ * starts with its width and height followed by 32-bit pixels. Drawing
+ * uses the current target and clip rectangle from gfx2d.h.
  */
 
 #include "gfx2d_assets.h"
@@ -713,4 +715,142 @@ void gfx2d_text_ex(int x, int y, const char *text, uint32_t color, int font_hand
     int writer_lease = gfx2d_shared_writer_begin();
     gfx2d_text_ex_locked(x, y, text, color, font_handle, effects);
     gfx2d_shared_writer_end(writer_lease);
+}
+
+/* Sprite pool */
+#define GFX2D_MAX_SPRITES 32
+static uint32_t *g2d_sprite_data[GFX2D_MAX_SPRITES];
+static int g2d_sprite_w[GFX2D_MAX_SPRITES];
+static int g2d_sprite_h[GFX2D_MAX_SPRITES];
+static int g2d_sprite_used[GFX2D_MAX_SPRITES];
+
+int gfx2d_sprite_load(const char *path) {
+    int i, fd;
+    uint32_t w, h, px_count, px_bytes;
+    uint32_t *data;
+    for (i = 0; i < GFX2D_MAX_SPRITES; i++) {
+        if (!g2d_sprite_used[i])
+            break;
+    }
+    if (i >= GFX2D_MAX_SPRITES) {
+        serial_printf("[gfx2d] sprite pool full\n");
+        return -1;
+    }
+    fd = vfs_open(path, O_RDONLY);
+    if (fd < 0) {
+        serial_printf("[gfx2d] sprite_load: cannot open %s\n", path);
+        return -1;
+    }
+    /* Header: 4 bytes width, 4 bytes height */
+    if (vfs_read(fd, &w, 4) != 4 || vfs_read(fd, &h, 4) != 4) {
+        vfs_close(fd);
+        return -1;
+    }
+    if (w == 0u || h == 0u || w > 512u || h > 512u) {
+        vfs_close(fd);
+        return -1;
+    }
+    px_count = w * h;
+    px_bytes = px_count * 4u;
+    data = (uint32_t *)kmalloc(px_bytes);
+    if (!data) {
+        vfs_close(fd);
+        return -1;
+    }
+    if ((uint32_t)vfs_read(fd, data, (uint32_t)px_bytes) != px_bytes) {
+        kfree(data);
+        vfs_close(fd);
+        return -1;
+    }
+    vfs_close(fd);
+    g2d_sprite_data[i] = data;
+    g2d_sprite_w[i] = (int)w;
+    g2d_sprite_h[i] = (int)h;
+    g2d_sprite_used[i] = 1;
+    serial_printf("[gfx2d] sprite %d loaded: %dx%d\n", i, (int)w, (int)h);
+    return i;
+}
+
+void gfx2d_sprite_free(int handle) {
+    uint32_t *old_data;
+    if (handle < 0 || handle >= GFX2D_MAX_SPRITES)
+        return;
+    if (!g2d_sprite_used[handle])
+        return;
+    old_data = g2d_sprite_data[handle];
+    __atomic_store_n(&g2d_sprite_used[handle], 0, __ATOMIC_SEQ_CST);
+    g2d_sprite_data[handle] = NULL;
+    g2d_sprite_w[handle] = 0;
+    g2d_sprite_h[handle] = 0;
+    if (old_data)
+        kfree(old_data);
+}
+
+void gfx2d_sprite_draw(int handle, int x, int y) {
+    int row, col;
+    if (handle < 0 || handle >= GFX2D_MAX_SPRITES)
+        return;
+    if (!g2d_sprite_used[handle])
+        return;
+    int w = g2d_sprite_w[handle], h = g2d_sprite_h[handle];
+    uint32_t *data = g2d_sprite_data[handle];
+    for (row = 0; row < h; row++)
+        for (col = 0; col < w; col++)
+            gfx2d_pixel(x + col, y + row,
+                    data[(uint32_t)row * (uint32_t)w + (uint32_t)col] & 0x00FFFFFFu);
+}
+
+void gfx2d_sprite_draw_alpha(int handle, int x, int y) {
+    int row, col;
+    if (handle < 0 || handle >= GFX2D_MAX_SPRITES)
+        return;
+    if (!g2d_sprite_used[handle])
+        return;
+    int w = g2d_sprite_w[handle], h = g2d_sprite_h[handle];
+    uint32_t *data = g2d_sprite_data[handle];
+    for (row = 0; row < h; row++)
+        for (col = 0; col < w; col++)
+            gfx2d_pixel_alpha(x + col, y + row, data[(uint32_t)row * (uint32_t)w + (uint32_t)col]);
+}
+
+void gfx2d_sprite_draw_scaled(int handle, int x, int y, int dw, int dh) {
+    int row, col;
+    if (handle < 0 || handle >= GFX2D_MAX_SPRITES)
+        return;
+    if (!g2d_sprite_used[handle])
+        return;
+    int sw = g2d_sprite_w[handle], sh = g2d_sprite_h[handle];
+    uint32_t *data = g2d_sprite_data[handle];
+    for (row = 0; row < dh; row++) {
+        int sy = (row * sh) / dh;
+        for (col = 0; col < dw; col++) {
+            int sx = (col * sw) / dw;
+            gfx2d_pixel(x + col, y + row,
+                    data[(uint32_t)sy * (uint32_t)sw + (uint32_t)sx] & 0x00FFFFFFu);
+        }
+    }
+}
+
+int gfx2d_sprite_width(int handle) {
+    if (handle < 0 || handle >= GFX2D_MAX_SPRITES)
+        return 0;
+    return g2d_sprite_used[handle] ? g2d_sprite_w[handle] : 0;
+}
+
+int gfx2d_sprite_height(int handle) {
+    if (handle < 0 || handle >= GFX2D_MAX_SPRITES)
+        return 0;
+    return g2d_sprite_used[handle] ? g2d_sprite_h[handle] : 0;
+}
+
+uint32_t gfx2d_sprite_get_pixel(int handle, int x, int y) {
+    if (handle < 0 || handle >= GFX2D_MAX_SPRITES)
+        return 0u;
+    if (!g2d_sprite_used[handle])
+        return 0u;
+    int w = g2d_sprite_w[handle];
+    int h = g2d_sprite_h[handle];
+    if (x < 0 || x >= w || y < 0 || y >= h)
+        return 0u;
+    return g2d_sprite_data[handle][(uint32_t)y * (uint32_t)w + (uint32_t)x];
 }

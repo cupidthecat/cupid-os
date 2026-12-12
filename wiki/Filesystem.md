@@ -283,6 +283,10 @@ The FAT16 VFS wrapper (`src/kernel/fs/fat16/fat16_vfs.cc/h`) adapts the existing
 
 ### Filename Rules
 
+The driver in `src/kernel/fs/fat16/fat16.cc` compares the eight name bytes
+and the three extension bytes separately. Directory listings display
+`EXAMPLES.BIN` as `examples.bin`. A lookup for `examples.bad` misses it.
+
 - Maximum 8 characters for name, 3 for extension
 - Case-insensitive (stored as uppercase)
 - No spaces or special characters

@@ -1,9 +1,10 @@
 /**
- * gfx2d_icons.cc - Desktop icon system for Cupid OS
+ * @file gfx2d_icons.cc
+ * @brief Register, draw and launch desktop icons.
  *
- * Manages desktop icons: registration, drawing, hit-testing,
- * selection, drag & drop, persistence, and auto-discovery from
- * //icon: directives in CupidC source files.
+ * Discovers icon directives in programs under /bin and saves positions
+ * in /home/.desktop_icons.conf. Tracks which process owns each drawing
+ * or launch callback so cleanup can remove it when the process exits.
  */
 
 #include "gfx2d_icons.h"

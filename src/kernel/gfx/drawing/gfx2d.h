@@ -1,10 +1,11 @@
 /**
- * gfx2d.h - 2D graphics library for cupid-os
+ * @file gfx2d.h
+ * @brief Declare the shared 2D drawing and fullscreen interfaces.
  *
- * Software-rendered 2D graphics exposed as CupidC kernel bindings.
- * Supports alpha blending, gradients, shadows, retro effects, sprites,
- * and Win95/demo-scene aesthetics.
-*/
+ * Kernel code and CupidC bindings use these calls for shapes, text,
+ * sprites, effects and dialogs. The ownership calls coordinate access
+ * to the active framebuffer and the shared resource pools.
+ */
 
 #ifndef GFX2D_H
 #define GFX2D_H

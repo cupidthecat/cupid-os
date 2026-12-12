@@ -1,9 +1,10 @@
 /**
- * gfx2d_assets.h - Image & Font Loading System for cupid-os
+ * @file gfx2d_assets.h
+ * @brief Declare image and bitmap font operations for the graphics library.
  *
- * Extended image loading (BMP), custom bitmap font support,
- * and text measurement for layout.
-*/
+ * Load BMP, PNG or JPEG images by path or from memory. Font handles
+ * select a packed bitmap font for text measurement and rendering.
+ */
 
 #ifndef GFX2D_ASSETS_H
 #define GFX2D_ASSETS_H

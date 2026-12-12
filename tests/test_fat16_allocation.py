@@ -10,14 +10,16 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import source_file
+
 ROOT = Path(__file__).resolve().parents[1]
-FUNCTIONS = ('fat16_read_fat_entry_checked', 'fat16_read_fat_entry',
+FUNCTIONS = ('fat16_root_sectors', 'fat16_read_fat_entry_checked', 'fat16_read_fat_entry',
              'fat16_write_fat_entry', 'fat16_alloc_cluster', 'fat16_cluster_to_lba',
              'fat16_remember_read_cluster', 'fat16_read', 'fat16_close')
 TOKENS = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]', re.S)
 
 def capture_allocator(root, destination):
-    source = (root / 'kernel/fs/fat16.cc').read_text(encoding='utf-8')
+    source = source_file(root, 'src/kernel/fs/fat16/fat16.cc').read_text(encoding='utf-8')
     checkpoint = re.search(r'^#define FAT16_READ_CHECKPOINT_STRIDE .+$', source, re.M)
     if checkpoint is None:
         raise AssertionError('Active FAT read checkpoint stride is missing')
@@ -43,9 +45,9 @@ def capture_allocator(root, destination):
     (destination / 'fat16_allocation_source.inc').write_text('\n'.join(captured) + '\n', encoding='utf-8')
     for name, source_path in (
         ('contract.cc', 'toolchain/tests/shared/storage/fat16_allocation_contract.cc'),
-        ('fat16.h', 'kernel/fs/fat16.h'), ('blockdev.h', 'kernel/fs/blockdev.h'),
-        ('types.h', 'kernel/core/types.h')):
-        shutil.copyfile(root / source_path, destination / name)
+        ('fat16.h', 'src/kernel/fs/fat16/fat16.h'), ('blockdev.h', 'src/kernel/fs/block/blockdev.h'),
+        ('types.h', 'src/kernel/core/types.h')):
+        shutil.copyfile(source_file(root, source_path), destination / name)
     return hashlib.sha256(source.encode('utf-8')).hexdigest()
 
 class Fat16AllocationTests(unittest.TestCase):

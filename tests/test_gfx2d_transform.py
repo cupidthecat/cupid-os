@@ -6,7 +6,7 @@ import textwrap
 import unittest
 from pathlib import Path
 
-from tests.checkout import source_file
+from tests.checkout import include_flags, source_file
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -162,13 +162,8 @@ class Gfx2DTransformContractTests(unittest.TestCase):
                 "-o",
                 str(executable),
             ]
-            for include in (
-                REPO_ROOT / "kernel" / "core",
-                REPO_ROOT / "kernel" / "cpu",
-                REPO_ROOT / "kernel" / "gfx",
-                REPO_ROOT / "drivers",
-            ):
-                command.extend(("-I", str(include)))
+            for directory in ("kernel/core", "kernel/cpu", "kernel/gfx", "drivers"):
+                command.extend(include_flags(REPO_ROOT, directory))
             built = subprocess.run(
                 command,
                 cwd=REPO_ROOT,

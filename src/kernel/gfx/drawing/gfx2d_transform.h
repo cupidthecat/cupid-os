@@ -1,9 +1,11 @@
 /**
- * gfx2d_transform.h - 2D Affine Transform System for cupid-os
+ * @file gfx2d_transform.h
+ * @brief Declare fixed-point transforms for 2D drawing.
  *
- * Push/pop transform stack with translate, rotate, scale operations.
- * Uses 16.16 fixed-point math for precision without floating-point.
-*/
+ * The eight-entry stack saves and restores a 16.16 affine matrix.
+ * Callers can transform points, draw images and sprites, or move
+ * the origin of a line of text without rotating the glyphs.
+ */
 
 #ifndef GFX2D_TRANSFORM_H
 #define GFX2D_TRANSFORM_H
