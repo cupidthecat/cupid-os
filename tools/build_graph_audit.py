@@ -447,13 +447,16 @@ TOOLCHAIN_MANIFEST_CONTRACT_TRANSFORM_INPUTS = frozenset(
         *TOOLCHAIN_MANIFEST_WINDOWS_SEED_INPUTS,
     }
 )
+HOST_BOOTSTRAP_INPUTS = (
+    "bootstrap/host/Makefile", "bootstrap/host/driver.cc",
+    "bootstrap/host/inputs.inc", "bootstrap/host/generations.inc", "bootstrap/host/sdk.inc",
+)
 TOOLCHAIN_MANIFEST_BUILD_TOOLS = [
     "cupid_assembler",
     "cupid_builder",
     "cupid_c_compiler",
     "cupid_c_contract",
     "cupid_linker",
-    "host_python",
 ]
 TOOL_MARKERS = (
     ("build-iso --seed-manifest", "cupid_object"),
@@ -508,11 +511,11 @@ TOOL_MARKERS = (
     ("$(OBJCOPY)", "host_object_copy"),
     ("$(NM)", "host_symbol_reader"),
     ("$(TOOLCHAIN_MANIFEST_CONTRACT)", "cupid_builder"),
-    ("cupidc_toolchain_contracts.py build", "cupid_assembler"),
-    ("cupidc_toolchain_contracts.py build", "cupid_builder"),
-    ("cupidc_toolchain_contracts.py build", "cupid_c_compiler"),
-    ("cupidc_toolchain_contracts.py build", "cupid_c_contract"),
-    ("cupidc_toolchain_contracts.py build", "cupid_linker"),
+    ("bootstrap/host/Makefile sdk", "cupid_assembler"),
+    ("bootstrap/host/Makefile sdk", "cupid_builder"),
+    ("bootstrap/host/Makefile sdk", "cupid_c_compiler"),
+    ("bootstrap/host/Makefile sdk", "cupid_c_contract"),
+    ("bootstrap/host/Makefile sdk", "cupid_linker"),
     ("$(USER_SYSCALL_ABI)", "cupid_assembler"),
     ("$(USER_SYSCALL_ABI)", "cupid_c_compiler"),
     ("$(USER_SYSCALL_ABI)", "cupid_c_contract"),
@@ -2507,7 +2510,7 @@ def _operation_for_recipe(
     if "verify-artifact-sizes" in tokens and tools == ["cupid_builder"]:
         return "verify_artifact_size_policy"
     if (
-        "cupidc_toolchain_contracts.py build" in joined
+        "bootstrap/host/makefile sdk" in joined
         and tools == TOOLCHAIN_MANIFEST_BUILD_TOOLS
     ):
         return "generate_toolchain_manifest"
@@ -5472,7 +5475,7 @@ def build_audit(
             continue
         ownership_inputs = transform["inputs"]
         if transform.get("operation") == "generate_toolchain_manifest":
-            build_inputs = set(TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS)
+            build_inputs = set(TOOLCHAIN_MANIFEST_CONTRACT_BUILD_INPUTS) | set(HOST_BOOTSTRAP_INPUTS)
             ownership_inputs = [
                 source for source in ownership_inputs if source in build_inputs
             ]
@@ -15865,6 +15868,7 @@ def _c_preprocessor_active_cases_manifest(
                     for path in inputs
                     if _language(path) in {"c", "cupid_c"}
                     and path not in USER_SYSCALL_ABI_SOURCE_INPUTS
+                    and path not in HOST_BOOTSTRAP_INPUTS
                     and path
                     != "toolchain/tests/artifact_size_policy_contract.cc"
                 ]
@@ -15887,6 +15891,7 @@ def _c_preprocessor_active_cases_manifest(
                 required_inputs = {
                     *TOOLCHAIN_CONTRACT_LINUX_INPUTS,
                     *TOOLCHAIN_MANIFEST_WINDOWS_SEED_INPUTS,
+                    *HOST_BOOTSTRAP_INPUTS,
                     "link.ld",
                     "toolchain/hosted/i386-linux/start.asm",
                     "toolchain/hosted/i386-windows/start.asm",
@@ -15914,11 +15919,7 @@ def _c_preprocessor_active_cases_manifest(
                     if token != "\\"
                 )
                 expected_recipe = (
-                    "$(PYTHON) ../tools/cupidc_toolchain_contracts.py build "
-                    "--root .. --manifest "
-                    "../bootstrap/seeds/i386-linux/manifest.json "
-                    '--output $(CONTRACT_DIR) '
-                    '--behavior-release "$(TOOLCHAIN_MANIFEST_BEHAVIOR_RELEASE)"'
+                    '$(SDK_MAKE) -C .. -f bootstrap/host/Makefile sdk TARGET_OS=linux OUTPUT="toolchain/$(CONTRACT_DIR)"'
                 )
                 if (
                     not isinstance(recipe, list)

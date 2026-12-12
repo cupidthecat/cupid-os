@@ -1,0 +1,109 @@
+.SUFFIXES:
+.DEFAULT_GOAL := verify
+ROOT := $(CURDIR)
+ifeq ($(OS),Windows_NT)
+TARGET := i386-windows
+EXT := exe
+else
+TARGET := i386-linux
+EXT := elf
+endif
+SEED := bootstrap/seeds/$(TARGET)
+OUT := build/host-$(TARGET)
+DRIVER := $(OUT)/cupidbuild-bootstrap.$(EXT)
+TOOLS := cupidbuild cupidc cupidld cupidobj cupidasm cupiddis
+INPUTS := bootstrap/seeds/release.json $(SEED)/manifest.json $(addprefix $(SEED)/,$(addsuffix .$(EXT),$(TOOLS)))
+BUILD := "$(ROOT)/$(SEED)/cupidbuild.$(EXT)"
+CHECK := --root "$(ROOT)" --seed-manifest "$(ROOT)/$(SEED)/manifest.json" --seed-release "$(ROOT)/bootstrap/seeds/release.json"
+RUN := $(BUILD) run $(CHECK) --timeout 600
+COMPILE := $(RUN) --tool cupidc -- --root "$(ROOT)" -I /toolchain --include-angle /toolchain/hosted/i386-linux/include
+HOST := toolchain/hosted/$(TARGET)
+HEADERS := $(wildcard toolchain/*.h toolchain/hosted/i386-linux/include/*.h)
+CORE := driver cupidbuild_host path_encoding seed_manifest seed_release contract_parse_internal runtime
+$(OUT)/seed_manifest.o: FLAGS := -D CUPIDBUILD_SDK_SEED_PROFILE=1
+$(OUT)/runtime.o: FLAGS := --gnu
+ifeq ($(OS),Windows_NT)
+$(OUT)/runtime.o: FLAGS += -D CUPID_WINDOWS_UTF8=1
+$(OUT)/driver.o $(OUT)/cupidbuild_host.o $(OUT)/publication_runtime.o: FLAGS := -D _WIN32=1
+$(OUT)/windows_utf8.o: FLAGS := --gnu -D _WIN32=1 -D CUPID_WINDOWS_BUILD=1 -D CUPID_WINDOWS_LONG_PATHS=1
+CORE += publication_runtime windows_utf8
+ASM := utf8_tool_start utf8_publication_start utf8_cupidbuild_start observer_thread generation_clock final_path_start
+IMPORTS := KERNEL32.dll:CloseHandle KERNEL32.dll:CreateDirectoryW KERNEL32.dll:CreateFileW \
+	KERNEL32.dll:CreateProcessW KERNEL32.dll:CreateThread KERNEL32.dll:DeleteFileW \
+	KERNEL32.dll:DeleteProcThreadAttributeList KERNEL32.dll:ExitProcess KERNEL32.dll:FindClose \
+	KERNEL32.dll:FindFirstFileW KERNEL32.dll:FindNextFileW KERNEL32.dll:FlushFileBuffers \
+	KERNEL32.dll:GetCommandLineW KERNEL32.dll:GetCurrentDirectoryW KERNEL32.dll:GetCurrentProcessId \
+	KERNEL32.dll:GetExitCodeProcess KERNEL32.dll:GetFileAttributesW KERNEL32.dll:GetFileInformationByHandle \
+	KERNEL32.dll:GetFinalPathNameByHandleW KERNEL32.dll:GetFullPathNameW KERNEL32.dll:GetLastError \
+	KERNEL32.dll:GetStdHandle KERNEL32.dll:GetTickCount64 KERNEL32.dll:InitializeProcThreadAttributeList \
+	KERNEL32.dll:MoveFileExW KERNEL32.dll:OpenProcess KERNEL32.dll:ReadFile \
+	KERNEL32.dll:RemoveDirectoryW KERNEL32.dll:SetFilePointer KERNEL32.dll:SetHandleInformation \
+	KERNEL32.dll:SetLastError KERNEL32.dll:Sleep KERNEL32.dll:TerminateProcess \
+	KERNEL32.dll:UpdateProcThreadAttribute KERNEL32.dll:VirtualAlloc KERNEL32.dll:VirtualFree \
+	KERNEL32.dll:WaitForSingleObject KERNEL32.dll:WriteFile NTDLL.dll:NtCreateFile \
+	NTDLL.dll:NtQueryDirectoryFile NTDLL.dll:NtSetInformationFile
+LINK := -m i386pe --text-address 0x00401000 $(foreach i,$(IMPORTS),--import __imp_$(lastword $(subst :, ,$(i)))=$(i))
+else
+ASM := start
+LINK := -m elf_i386 --text-address 0x08048000
+endif
+OBJECTS := $(addprefix $(OUT)/,$(addsuffix .o,$(ASM) $(CORE)))
+ifneq ($(TARGET_OS),)
+ifneq ($(TARGET),i386-$(TARGET_OS))
+$(error Run the $(TARGET_OS) bootstrap on its matching host)
+endif
+endif
+
+# DrvFS cannot install the directory with the Linux no-replace rename.
+# Keep compilation in WSL and let the checked PE publisher own the rename.
+ifeq ($(TARGET),i386-linux)
+ifneq ($(wildcard /usr/bin/wslpath),)
+WINDOWS_ROOT := $(shell /usr/bin/wslpath -m "$(ROOT)")
+endif
+endif
+
+.PHONY: verify bootstrap sdk install-sdk
+ifneq ($(findstring :/,$(WINDOWS_ROOT)),)
+WINDOWS_PUBLISH := bootstrap/seeds/i386-windows/cupidbuild.exe publish-sdk \
+	--root "$(WINDOWS_ROOT)" --output "$(OUTPUT)" \
+	--candidate "$(dir $(OUTPUT)).cupidc-contracts-build-$$id/publication" \
+	--backup "$(dir $(OUTPUT)).cupidc-contracts.backup-$$id" \
+	--seed-release bootstrap/seeds/release.json --retire-backup
+sdk: $(DRIVER)
+	id=$$$$; $(DRIVER) stage-sdk "$(ROOT)" "$(OUTPUT)" "$$id" && $(WINDOWS_PUBLISH)
+
+# Retry a completed candidate after an interrupted Windows publication.
+install-sdk: verify
+	id="$(SDK_STAGE_ID)"; case "$$id" in ""|*[!0-9]*) exit 2;; esac; $(WINDOWS_PUBLISH)
+else
+sdk: $(DRIVER)
+	$(DRIVER) sdk "$(ROOT)" "$(OUTPUT)"
+install-sdk:
+	$(error install-sdk requires a Windows drive in WSL)
+endif
+
+verify: $(DRIVER)
+	$(DRIVER) verify "$(ROOT)"
+bootstrap: $(DRIVER)
+	$(DRIVER) bootstrap "$(ROOT)" "$(OUTPUT)"
+
+$(OUT):
+ifeq ($(OS),Windows_NT)
+	if not exist "$(subst /,\,$@)\." mkdir "$(subst /,\,$@)"
+else
+	test ! -L build && test ! -L "$@" && mkdir -p "$@"
+endif
+
+$(OBJECTS): bootstrap/host/Makefile $(INPUTS) | $(OUT)
+$(addprefix $(OUT)/,$(addsuffix .o,$(CORE))): $(HEADERS)
+$(OUT)/cupidbuild_host.o: $(wildcard toolchain/cupidbuild_host*.inc)
+$(OUT)/driver.o: bootstrap/host/driver.cc $(wildcard bootstrap/host/*.inc)
+	$(COMPILE) $(FLAGS) -c /bootstrap/host/driver.cc -o /$@
+$(OUT)/%.o: toolchain/%.cc
+	$(COMPILE) $(FLAGS) -c /$< -o /$@
+$(OUT)/%.o: $(HOST)/%.cc
+	$(COMPILE) $(FLAGS) -c /$< -o /$@
+$(addprefix $(OUT)/,$(addsuffix .o,$(ASM))): $(OUT)/%.o: $(HOST)/%.asm
+	$(BUILD) assemble-cupidasm-object $(CHECK) --source $< --output $@
+$(DRIVER): $(OBJECTS)
+	$(RUN) --tool cupidld -- $(LINK) --entry _start -o $@ $(OBJECTS)

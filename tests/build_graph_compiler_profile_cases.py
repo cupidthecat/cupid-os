@@ -86,7 +86,6 @@ class CompilerProfileCases:
                     "cupid_c_compiler",
                     "cupid_c_contract",
                     "cupid_linker",
-                    "host_python",
                 ]
             inputs = [
                 path[1:]
@@ -112,6 +111,7 @@ class CompilerProfileCases:
                     "tools/bootstrap_toolchain.py",
                     "tools/cupidc_toolchain_contracts.py",
                     *module.TOOLCHAIN_MANIFEST_WINDOWS_SEED_INPUTS,
+                    *module.HOST_BOOTSTRAP_INPUTS,
                 )
             )
             inputs.extend(
@@ -136,15 +136,7 @@ class CompilerProfileCases:
                                 "operation": operation,
                                 "recipe": (
                                     [
-                                        "$(PYTHON) "
-                                        "../tools/"
-                                        "cupidc_toolchain_contracts.py "
-                                        "build \\",
-                                        "--root .. --manifest "
-                                        "../bootstrap/seeds/i386-linux/"
-                                        "manifest.json \\",
-                                        "--output $(CONTRACT_DIR) \\",
-                                        '--behavior-release "$(TOOLCHAIN_MANIFEST_BEHAVIOR_RELEASE)"',
+                                        '$(SDK_MAKE) -C .. -f bootstrap/host/Makefile sdk TARGET_OS=linux OUTPUT="toolchain/$(CONTRACT_DIR)"',
                                     ]
                                     if recipe is None
                                     else recipe
@@ -371,7 +363,6 @@ class CompilerProfileCases:
                                         "cupid_c_compiler",
                                         "cupid_c_contract",
                                         "cupid_linker",
-                                        "host_python",
                                     ],
                                     "operation": (
                                         "generate_toolchain_manifest"
@@ -836,7 +827,7 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 841,
+                    "active_sources": 842,
                     "features": 261,
                     "transforms": 457,
                     "unreachable_sources": 113,
@@ -870,7 +861,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (38, 11),
-                "c.expression.sizeof": (6889, 228),
+                "c.expression.sizeof": (6902, 229),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1451,7 +1442,7 @@ class CompilerProfileCases:
                     "cupid_disassembler": 11,
                     "cupid_c_contract": 1,
                     "host_c_compiler": 0,
-                    "host_python": 1,
+                    "host_python": 0,
                 },
             )
             self.assertFalse(
@@ -1704,7 +1695,6 @@ class CompilerProfileCases:
                     "cupid_c_compiler",
                     "cupid_c_contract",
                     "cupid_linker",
-                    "host_python",
                 ],
             )
             for input_path in (

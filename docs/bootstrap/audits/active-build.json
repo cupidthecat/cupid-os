@@ -50549,13 +50549,13 @@
     },
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
-      "direct_angle_occurrences": 351,
-      "direct_quoted_occurrences": 2376,
-      "include_occurrences": 2727,
+      "direct_angle_occurrences": 355,
+      "direct_quoted_occurrences": 2382,
+      "include_occurrences": 2737,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2727,
+      "ordinary_marker_occurrences": 2737,
       "pp_token_operand_occurrences": 0,
-      "source_files": 797,
+      "source_files": 798,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -50568,7 +50568,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 797,
+      "source_files": 798,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -51414,9 +51414,9 @@
     "c_source_ownership": {
       "active": [],
       "active_tracked_c_sources": 0,
-      "active_tracked_cupid_c_sources": 435,
+      "active_tracked_cupid_c_sources": 436,
       "cupid_c_ownership_evidence": {
-        "checked_cupidc_compile": 246,
+        "checked_cupidc_compile": 247,
         "checked_cupidc_contract": 57,
         "explicit_runtime_delivery_policy": 132
       },
@@ -51428,10 +51428,10 @@
         "sha256": "ff96a26287cc64d1ca6e25bf2c319f7a0e95c0678468fa00cff9f0cdc0edf848",
         "unreachable_cupid_c_sources": 100
       },
-      "proven_cupidc_owned_tracked_cupid_c_sources": 435,
+      "proven_cupidc_owned_tracked_cupid_c_sources": 436,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 535,
+      "tracked_cupid_c_sources": 536,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -56136,6 +56136,7 @@
         "bin/telnet.cc",
         "bin/touch.cc",
         "bin/wget.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -56318,7 +56319,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2259
+      "occurrences": 2260
     },
     {
       "category": "control",
@@ -56470,6 +56471,7 @@
         "bin/ssh_channel.h",
         "bin/terminal.cc",
         "bin/touch.cc",
+        "bootstrap/host/driver.cc",
         "drivers/pci.cc",
         "drivers/serial.cc",
         "kernel/audio/ac97.cc",
@@ -56622,7 +56624,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1352
+      "occurrences": 1357
     },
     {
       "category": "control",
@@ -56894,6 +56896,7 @@
         "bin/test_fpaug.cc",
         "bin/wc.cc",
         "bin/wget.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/keyboard.cc",
         "drivers/mouse.cc",
@@ -57152,7 +57155,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5875
+      "occurrences": 5882
     },
     {
       "category": "control",
@@ -57196,6 +57199,7 @@
         "bin/feature13_double.cc",
         "bin/feature25.cc",
         "bin/gfxgui_test.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -57482,7 +57486,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5054
+      "occurrences": 5074
     },
     {
       "category": "control",
@@ -57493,18 +57497,19 @@
           "text": "goto again;"
         },
         {
-          "line": 327,
-          "path": "kernel/doom/src/f_finale.cc",
-          "text": "goto stopattack; // Oh, gross hack!"
+          "line": 295,
+          "path": "bootstrap/host/driver.cc",
+          "text": "!cupidbuild_host_observer_directory_snapshot_names(observer, snapshot, &members, &count)) goto done;"
         },
         {
-          "line": 679,
-          "path": "kernel/doom/src/m_config.cc",
-          "text": "goto done;"
+          "line": 300,
+          "path": "bootstrap/host/driver.cc",
+          "text": "if (!join(path, directory, members[i])) goto done;"
         }
       ],
       "files": [
         "bin/feature24_widetypes.cc",
+        "bootstrap/host/driver.cc",
         "kernel/doom/src/f_finale.cc",
         "kernel/doom/src/m_config.cc",
         "kernel/doom/src/p_enemy.cc",
@@ -57556,7 +57561,7 @@
         "toolchain/user_syscall_abi.cc"
       ],
       "id": "c.control.goto",
-      "occurrences": 3603
+      "occurrences": 3609
     },
     {
       "category": "control",
@@ -57689,6 +57694,7 @@
         "bin/volume.cc",
         "bin/wc.cc",
         "bin/wget.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -58018,7 +58024,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46295
+      "occurrences": 46361
     },
     {
       "category": "control",
@@ -58135,6 +58141,7 @@
         "bin/volume.cc",
         "bin/wc.cc",
         "bin/wget.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -58451,7 +58458,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28775
+      "occurrences": 28837
     },
     {
       "category": "control",
@@ -58652,6 +58659,7 @@
         "bin/volume.cc",
         "bin/wc.cc",
         "bin/wget.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -58893,7 +58901,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3132
+      "occurrences": 3133
     },
     {
       "category": "declaration",
@@ -59075,22 +59083,23 @@
       "category": "declarator",
       "examples": [
         {
-          "line": 72,
-          "path": "drivers/keyboard.cc",
-          "text": "static const char scancode_to_ascii[] = {"
+          "line": 50,
+          "path": "bootstrap/host/driver.cc",
+          "text": "static const char *const seed_names[] = {\"cupidasm\", \"cupidbuild\", \"cupidc\", \"cupiddis\", \"cupidld\", \"cupidobj\"};"
         },
         {
-          "line": 82,
-          "path": "drivers/keyboard.cc",
-          "text": "static const char scancode_to_ascii_shift[] = {"
+          "line": 77,
+          "path": "bootstrap/host/driver.cc",
+          "text": "static const char digits[] = \"0123456789abcdef\";"
         },
         {
-          "line": 241,
-          "path": "drivers/rtc.cc",
-          "text": "static const uint8_t days_in_month[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};"
+          "line": 144,
+          "path": "bootstrap/host/driver.cc",
+          "text": "static const char *const dirs[] = {\"bootstrap/seeds/i386-linux\", \"bootstrap/seeds/i386-windows\"};"
         }
       ],
       "files": [
+        "bootstrap/host/driver.cc",
         "drivers/keyboard.cc",
         "drivers/rtc.cc",
         "drivers/serial.cc",
@@ -59212,7 +59221,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.declarator.unsized_array",
-      "occurrences": 2825
+      "occurrences": 2833
     },
     {
       "category": "declarator",
@@ -59320,6 +59329,7 @@
         "bin/feature14_simd.cc",
         "bin/feature23_full_access.cc",
         "bin/feature24_widetypes.cc",
+        "bootstrap/host/driver.cc",
         "drivers/keyboard.cc",
         "drivers/mouse.cc",
         "drivers/serial.cc",
@@ -59543,7 +59553,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6892
+      "occurrences": 6902
     },
     {
       "category": "extension",
@@ -60174,6 +60184,7 @@
         "bin/oracle.cc",
         "bin/shell.h",
         "bin/ssh_channel.h",
+        "bootstrap/host/driver.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -60661,7 +60672,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3579
+      "occurrences": 3591
     },
     {
       "category": "preprocessor",
@@ -60707,18 +60718,19 @@
           "text": "#else"
         },
         {
-          "line": 978,
-          "path": "kernel/audio/nuked_opl3.cc",
+          "line": 14,
+          "path": "bootstrap/host/driver.cc",
           "text": "#else"
         },
         {
-          "line": 992,
-          "path": "kernel/audio/nuked_opl3.cc",
+          "line": 69,
+          "path": "bootstrap/host/driver.cc",
           "text": "#else"
         }
       ],
       "files": [
         "bin/cupidc_test5.cc",
+        "bootstrap/host/driver.cc",
         "kernel/audio/nuked_opl3.cc",
         "kernel/core/assert.h",
         "kernel/doom/src/d_iwad.cc",
@@ -60771,7 +60783,7 @@
         "toolchain/tests/cupidc_object_contract.cc"
       ],
       "id": "c.preprocessor.else",
-      "occurrences": 327
+      "occurrences": 329
     },
     {
       "category": "preprocessor",
@@ -60799,6 +60811,7 @@
         "bin/fat16.h",
         "bin/shell.h",
         "bin/ssh_channel.h",
+        "bootstrap/host/driver.cc",
         "drivers/ata.h",
         "drivers/keyboard.h",
         "drivers/mouse.h",
@@ -61184,7 +61197,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 1014
+      "occurrences": 1018
     },
     {
       "category": "preprocessor",
@@ -61218,6 +61231,11 @@
       "category": "preprocessor",
       "examples": [
         {
+          "line": 21,
+          "path": "bootstrap/host/driver.cc",
+          "text": "#define COUNT(a) (sizeof(a) / sizeof((a)[0]))"
+        },
+        {
           "line": 18,
           "path": "drivers/mouse.h",
           "text": "#define CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))"
@@ -61226,14 +61244,10 @@
           "line": 18,
           "path": "drivers/rtl8139.cc",
           "text": "#define RTL_TSD(n) (0x10 + (n) * 4)"
-        },
-        {
-          "line": 19,
-          "path": "drivers/rtl8139.cc",
-          "text": "#define RTL_TSAD(n) (0x20 + (n) * 4)"
         }
       ],
       "files": [
+        "bootstrap/host/driver.cc",
         "drivers/mouse.h",
         "drivers/rtl8139.cc",
         "drivers/serial.cc",
@@ -61288,7 +61302,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.preprocessor.function_macro",
-      "occurrences": 227
+      "occurrences": 228
     },
     {
       "category": "preprocessor",
@@ -61415,18 +61429,19 @@
           "text": "#ifdef T5_ENABLED"
         },
         {
-          "line": 426,
-          "path": "kernel/audio/mus2midi.cc",
-          "text": "#ifdef CHECK_MUS_HEADER"
+          "line": 9,
+          "path": "bootstrap/host/driver.cc",
+          "text": "#ifdef _WIN32"
         },
         {
-          "line": 50,
-          "path": "kernel/audio/nuked_opl3.h",
-          "text": "#ifdef __cplusplus"
+          "line": 67,
+          "path": "bootstrap/host/driver.cc",
+          "text": "#ifdef _WIN32"
         }
       ],
       "files": [
         "bin/cupidc_test5.cc",
+        "bootstrap/host/driver.cc",
         "kernel/audio/mus2midi.cc",
         "kernel/audio/nuked_opl3.h",
         "kernel/core/assert.h",
@@ -61476,7 +61491,7 @@
         "toolchain/tests/toolchain_manifest_contract.cc"
       ],
       "id": "c.preprocessor.ifdef",
-      "occurrences": 140
+      "occurrences": 142
     },
     {
       "category": "preprocessor",
@@ -61503,6 +61518,7 @@
         "bin/fat16.h",
         "bin/shell.h",
         "bin/ssh_channel.h",
+        "bootstrap/host/driver.cc",
         "drivers/ata.h",
         "drivers/keyboard.h",
         "drivers/mouse.h",
@@ -61817,7 +61833,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.ifndef",
-      "occurrences": 351
+      "occurrences": 353
     },
     {
       "category": "preprocessor",
@@ -61847,6 +61863,7 @@
         "bin/notepad.cc",
         "bin/shell.h",
         "bin/ssh.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
@@ -62416,7 +62433,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2727
+      "occurrences": 2737
     },
     {
       "category": "preprocessor",
@@ -62666,6 +62683,7 @@
         "bin/gfxgui_test.cc",
         "bin/shell.h",
         "bin/ssh.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
@@ -63083,7 +63101,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19341
+      "occurrences": 19403
     },
     {
       "category": "qualifier",
@@ -63395,6 +63413,7 @@
         "bin/feature14_simd.cc",
         "bin/feature23_full_access.cc",
         "bin/feature24_widetypes.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -63691,7 +63710,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10912
+      "occurrences": 10959
     },
     {
       "category": "type",
@@ -63829,6 +63848,7 @@
         "bin/volume.cc",
         "bin/wc.cc",
         "bin/wget.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/keyboard.cc",
@@ -64219,7 +64239,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 12992
+      "occurrences": 13069
     },
     {
       "category": "type",
@@ -64592,6 +64612,7 @@
         "bin/volume.cc",
         "bin/wc.cc",
         "bin/wget.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
@@ -65090,7 +65111,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26863
+      "occurrences": 26903
     },
     {
       "category": "type",
@@ -65368,6 +65389,7 @@
         "bin/feature24_widetypes.cc",
         "bin/fm.cc",
         "bin/shell.h",
+        "bootstrap/host/driver.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -65662,7 +65684,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1227
+      "occurrences": 1232
     },
     {
       "category": "type",
@@ -65689,6 +65711,7 @@
         "bin/fat16.h",
         "bin/feature14_simd.cc",
         "bin/shell.h",
+        "bootstrap/host/driver.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -65995,7 +66018,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1276
+      "occurrences": 1281
     },
     {
       "category": "type",
@@ -66067,6 +66090,7 @@
         "bin/feature23_full_access.cc",
         "bin/feature24_widetypes.cc",
         "bin/textfile.h",
+        "bootstrap/host/driver.cc",
         "drivers/mouse.cc",
         "drivers/rtc.cc",
         "kernel/audio/ac97.cc",
@@ -66262,7 +66286,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4948
+      "occurrences": 4966
     },
     {
       "category": "type",
@@ -66408,6 +66432,7 @@
         "bin/wc.cc",
         "bin/wget.cc",
         "bin/yield.cc",
+        "bootstrap/host/driver.cc",
         "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
@@ -66938,7 +66963,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16005
+      "occurrences": 16018
     },
     {
       "category": "declaration",
@@ -67901,11 +67926,11 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "f1bb348d05f1f018108db9b4f1f98373240a5f58eeabf2d596dce47404ed031e",
+    "active_source_digest": "61beec03d0e0e1c9b311ab024a179083ed74c213dd51b2c96d9c4db06b5f3f7f",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "a0e328dfa58f739417e33e0bc7dd93578cc6098cd0afa3341c07b332b5aced58"
+        "sha256": "b004a247bd9a1ce8738539b0a103a3f01407d53d6c2b48cef9deffb352191117"
       },
       {
         "path": "user/Makefile",
@@ -67913,7 +67938,7 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "80b8fd2babdc8933916857f6adcc509944bf1f99267092159481e24980953352"
+        "sha256": "10c64ecf11db103f3ec0c11ccb3d6cd80a65767e98c7dfe3531217d359c1ca94"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
@@ -67962,7 +67987,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "40819f5f6bfc09d3d05276f0291eb77f52d1316b45534a5c0759f5eeb10de081"
+      "sha256": "b1829c44bc7aaddc20ed9facd17cb01b1620826bada98304a7635fec6a8f25eb"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -68363,7 +68388,7 @@
           "bin/godsong.cc",
           "bin/godspeak.cc"
         ],
-        "source_count": 648,
+        "source_count": 649,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -68409,7 +68434,7 @@
           "bin/browser/input.cc",
           "bin/browser/js_dom.cc"
         ],
-        "source_count": 760,
+        "source_count": 761,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -72670,6 +72695,58 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
       "sha256": "5e044b6844b440bf5f91e572df2bc1fe2a6745344f7b6a04a23ae2b4b2f34bc9"
+    },
+    {
+      "build_owners": [
+        "cupid_assembler",
+        "cupid_builder",
+        "cupid_c_compiler",
+        "cupid_c_contract",
+        "cupid_linker"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "project_source",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.goto",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.preprocessor.else",
+        "c.preprocessor.endif",
+        "c.preprocessor.function_macro",
+        "c.preprocessor.ifdef",
+        "c.preprocessor.ifndef",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.int",
+        "c.type.struct",
+        "c.type.typedef",
+        "c.type.unsigned",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidbuild_host.h",
+        "toolchain/seed_manifest.h",
+        "toolchain/seed_release.h"
+      ],
+      "language": "cupid_c",
+      "lines": 465,
+      "origin": "tracked",
+      "path": "bootstrap/host/driver.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "2c651cff378829ae73e83e1f176b5764c8bfe072346e6df7d4916e9b50fdf8e6"
     },
     {
       "build_owners": [
@@ -92844,8 +92921,7 @@
         "cupid_builder",
         "cupid_c_compiler",
         "cupid_c_contract",
-        "cupid_linker",
-        "host_python"
+        "cupid_linker"
       ],
       "builds": [
         "toolchain"
@@ -92884,8 +92960,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96545,8 +96620,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96581,8 +96655,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96613,8 +96686,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96646,8 +96718,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96678,8 +96749,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96719,8 +96789,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96759,8 +96828,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96799,8 +96867,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96836,8 +96903,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96870,8 +96936,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96901,8 +96966,7 @@
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker",
-        "cupid_object",
-        "host_python"
+        "cupid_object"
       ],
       "builds": [
         ".",
@@ -96939,8 +97003,7 @@
         "cupid_builder",
         "cupid_c_compiler",
         "cupid_c_contract",
-        "cupid_linker",
-        "host_python"
+        "cupid_linker"
       ],
       "builds": [
         "toolchain"
@@ -96997,8 +97060,7 @@
         "cupid_builder",
         "cupid_c_compiler",
         "cupid_c_contract",
-        "cupid_linker",
-        "host_python"
+        "cupid_linker"
       ],
       "builds": [
         "toolchain"
@@ -97252,8 +97314,7 @@
         "cupid_builder",
         "cupid_c_compiler",
         "cupid_c_contract",
-        "cupid_linker",
-        "host_python"
+        "cupid_linker"
       ],
       "builds": [
         "toolchain"
@@ -97324,8 +97385,7 @@
         "cupid_builder",
         "cupid_c_compiler",
         "cupid_c_contract",
-        "cupid_linker",
-        "host_python"
+        "cupid_linker"
       ],
       "builds": [
         "toolchain"
@@ -98901,8 +98961,7 @@
         "cupid_builder",
         "cupid_c_compiler",
         "cupid_c_contract",
-        "cupid_linker",
-        "host_python"
+        "cupid_linker"
       ],
       "builds": [
         "toolchain"
@@ -99329,7 +99388,7 @@
     }
   ],
   "summary": {
-    "active_sources": 841,
+    "active_sources": 842,
     "features": 261,
     "transforms": 457,
     "unreachable_sources": 113
@@ -100017,23 +100076,24 @@
             "bootstrap/seeds/i386-windows/cupidld.exe",
             "bootstrap/seeds/i386-windows/cupidobj.exe",
             "bootstrap/seeds/i386-windows/cupidbuild.exe",
-            "bootstrap/seeds/release.json"
+            "bootstrap/seeds/release.json",
+            "bootstrap/host/Makefile",
+            "bootstrap/host/driver.cc",
+            "bootstrap/host/inputs.inc",
+            "bootstrap/host/generations.inc",
+            "bootstrap/host/sdk.inc"
           ],
           "operation": "generate_toolchain_manifest",
           "output": "toolchain/build/cupidc-contracts/manifest.json",
           "recipe": [
-            "$(PYTHON) ../tools/cupidc_toolchain_contracts.py build \\",
-            "--root .. --manifest ../bootstrap/seeds/i386-linux/manifest.json \\",
-            "--output $(CONTRACT_DIR) \\",
-            "--behavior-release \"$(TOOLCHAIN_MANIFEST_BEHAVIOR_RELEASE)\""
+            "$(SDK_MAKE) -C .. -f bootstrap/host/Makefile sdk TARGET_OS=linux OUTPUT=\"toolchain/$(CONTRACT_DIR)\""
           ],
           "tools": [
             "cupid_assembler",
             "cupid_builder",
             "cupid_c_compiler",
             "cupid_c_contract",
-            "cupid_linker",
-            "host_python"
+            "cupid_linker"
           ]
         }
       ]

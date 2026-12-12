@@ -235,6 +235,11 @@ bootstrap/guest/workdisk/link.job
 bootstrap/guest/workdisk/publish/cupidbuild.job
 bootstrap/guest/workdisk/publish/work.job
 bootstrap/guest/workdisk/source.job
+bootstrap/host/Makefile
+bootstrap/host/driver.cc
+bootstrap/host/generations.inc
+bootstrap/host/inputs.inc
+bootstrap/host/sdk.inc
 bootstrap/seeds/i386-linux/manifest.json
 bootstrap/seeds/i386-windows/manifest.json
 bootstrap/seeds/release.json
@@ -1053,6 +1058,7 @@ tests/test_gui_terminal_program_evidence.py
 tests/test_gui_terminal_smoke.py
 tests/test_help_metadata.py
 tests/test_homefs_publication.py
+tests/test_host_bootstrap.py
 tests/test_hostbuild.py
 tests/test_hostbuild_assemble_bootloader.py
 tests/test_hostbuild_assemble_cupidasm_object.py

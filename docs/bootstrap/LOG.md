@@ -1,5 +1,74 @@
 # Bootstrapping log
 
+## 2026-12-12 - Rebuild the host toolchains without Python
+
+[Build commands](HOST-BUILDS.md) · [Why the driver is separate](../adr/0555-build-the-host-driver-with-the-checked-seed.md)
+
+Both clean builds used a search path without Python. Linux ran in WSL
+on its Linux filesystem. Windows ran PE32 tools from PowerShell. The
+144 source files had the same inventory digest on both hosts,
+`b71d17f376e13d36bddf5873e72fd1595458d4c02493bcdbe9ac1e7ec211f186`.
+
+| Host | Matching objects | Matching programs |
+| --- | ---: | ---: |
+| Linux | 46 | 6 |
+| Windows | 56 | 6 |
+
+I checked the raw bytes of stages three and four. The independent
+test reader reproduced each generation request, including the producer
+hashes, flags and Windows imports. Only CupidC differed from its checked
+seed on either host. The release files are unchanged.
+
+A second Windows build tried to relink its running driver. I moved the
+second build to its own directory. The Windows Make installation also
+needed the Sysnative path to find WSL. The Makefiles now select it when
+the 32-bit process can see it.
+
+Tests rejected a changed tool or manifest on either platform, a new
+header, a missing source, an extra output and a one-byte change in a
+startup object, compiler object or executable. The build audit now
+counts 457 supported steps with CupidBuild and zero with a Python
+interpreter. The SDK still hashes the existing Python test sources.
+
+The first version closed its view of stage three too soon. The driver
+now holds the private source copies and stage three through the final
+comparison. I appended a newline to the copied link.ld during stage two.
+The driver reported the change and stopped before creating stage three.
+Clean reruns reproduced both earlier sets of stage-four binaries.
+
+The first Linux SDK run installed 22 executables totaling 21,887,528
+bytes. The independent reader matched the ten-file worker bundle,
+199-file source request and manifest plan byte for byte. It also verified
+the installed files and their checkout inputs. The SDK recorded 126
+inputs plus the 144 bootstrap files, with shared files counted once in
+the bundle.
+
+The first WSL build on a Windows drive finished the candidate but could
+not install it. DrvFS rejected the Linux rename. I retried with the
+checked Windows CupidBuild and verified all 22 files. Make now hands off
+to that publisher automatically on a Windows drive.
+
+I repeated the SDK build on both filesystems with the same Makefile.
+The ten-file worker bundle and the compiled worker matched. I compared
+all 33 contract products between stages three and four and across the
+two builds. Every byte matched. The Windows and Linux publishers each
+installed the same 22 executables and the same manifest. Its SHA-256 was
+`37dc0ac2c78694bdbe5509383bc93d119e653ff7b06922ddc07890548657230f`.
+On both hosts a second make verified the installed SDK without rebuilding.
+
+The embedded guide grew by 478 bytes. Only cupidos-txt/04CUPIDC.o changed
+among the kernel objects. Its aligned size grew by 480 bytes, taking
+kernel.bin to 9,405,652 bytes. All sixteen exact size checks passed.
+
+I compared all 1,463 editable files on the refreshed work disk with the
+checkout. On four emulated CPUs, the guest rebuilt cat, hello and ls,
+then ran hello.elf. The 384 MiB work disk has SHA-256
+`8ec7faef597519c7a33eac917f69ad956e002c850e6e1d072f9ebfe945e782b3`.
+
+In a separate QEMU run, the earlier work disk rebuilt all six guest tools.
+All 29 objects and six executable files matched the host references.
+The rebuilt CupidBuild also matched the 3,270,268-byte worker on that disk.
+
 ## 2026-12-12 - Relink and boot after a single kernel compile
 
 The [relink guide](RELINK-KERNEL.md) walks through replacing RAMFS

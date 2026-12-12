@@ -233,8 +233,11 @@ class BootstrapBehaviorContextTests(unittest.TestCase):
                                   ('bootstrap-windows-from-seed', '# NASM')):
             recipe = makefile.split(target + ':', 1)[1].split(following, 1)[0]
             self.assertIn('$(PRODUCTION_SEED_RELEASE)', recipe.splitlines()[0])
-            self.assertIn('--seed-release $(PRODUCTION_SEED_RELEASE)', recipe)
-            self.assertIn('--windows-long-paths', recipe)
+            self.assertIn('bootstrap/host/Makefile bootstrap', recipe)
+            self.assertNotIn('$(PYTHON)', recipe)
+        driver = (ROOT / 'bootstrap/host/Makefile').read_text()
+        self.assertIn('--seed-release "$(ROOT)/bootstrap/seeds/release.json"', driver)
+        self.assertIn('CUPID_WINDOWS_LONG_PATHS=1', driver)
 
 
 if __name__ == '__main__':

@@ -2,18 +2,20 @@
 
 ## Current production checkpoint
 
-The normal OS and user builds use checked CupidC, CupidASM, CupidLD, CupidObj,
-CupidDis and CupidBuild seeds. GNU Make schedules the build. CupidBuild
-publishes the disk image. The checked Linux and Windows seeds start the SDK
-rebuild. Each generation uses the preceding generation's tools. One
-CupidBuild worker bundles sources from the checkout, builds both contract
-generations, checks the stage-four i386 runtime and stages the SDK artifacts.
-CupidBuild then runs the manifest author, compares the stages and installs
-the verified SDK. Python starts the hosted build and prepares the SDK worker.
-Use `--compare-oracle` with the SDK build script for a separate Python
-comparison. GCC and NASM are optional comparison tools.
-See [CupidBuild](CupidBuild) for normal build commands and
-[Getting Started](Getting-Started) for host setup.
+GNU Make starts the checked Cupid tools. They compile, assemble, link
+and publish the OS disk and user programs. To rebuild those tools,
+CupidBuild checks all twelve seed binaries and hashes 144 source files.
+Each generation builds the next. Stages three and four must match byte
+for byte, including the startup objects.
+
+For the Linux SDK, stage four builds the first worker. The worker reads
+the checkout, builds both sets of contracts and checks the i386 runtime.
+CupidBuild then checks the manifest and installs 22 executables. Windows
+uses WSL to build the SDK and native CupidBuild to install it.
+
+See [CupidBuild](CupidBuild) for commands and [Getting Started](Getting-Started)
+for host setup. Python runs the independent checks, including the build
+graph audit below.
 
 Hosted toolchain rebuilds have reached a fixed point on Linux and Windows.
 A fixed point means two consecutive stages produce identical checked objects

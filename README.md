@@ -15,7 +15,9 @@ six tools under `/home/project`.
 ## Build and run
 
 Install GNU Make and QEMU (`qemu-system-i386`) to build and boot the disk image.
-Python prepares the editable work disk, starts hosted SDK rebuilds and runs host checks.
+[Rebuild the host tools](docs/bootstrap/HOST-BUILDS.md) with GNU Make and the
+checked Cupid tools. Python prepares the first editable work disk and runs
+optional host checks.
 See the [getting started guide](wiki/Getting-Started.md) for platform setup.
 
 ```sh

@@ -1,0 +1,202 @@
+/* Job order and flags follow the reviewed CUPWIN1 and CUPGEN1 profiles. */
+#ifdef _WIN32
+static const source_t compiler[] = {
+    {"runtime.o", "/toolchain/hosted/i386-windows/runtime.cc", 5u},
+    {"ctool.o", "/toolchain/ctool.cc", 0u},
+    {"ctool_host.o", "/toolchain/ctool_host.cc", 2u},
+    {"elf32.o", "/toolchain/elf32.cc", 0u},
+    {"x86.o", "/toolchain/x86.cc", 0u},
+    {"cupidc_pp.o", "/toolchain/cupidc_pp.cc", 0u},
+    {"cupidc_type.o", "/toolchain/cupidc_type.cc", 0u},
+    {"cupidc_frontend.o", "/toolchain/cupidc_frontend.cc", 0u},
+    {"cupidc_ir.o", "/toolchain/cupidc_ir.cc", 0u},
+    {"cupidc_emit.o", "/toolchain/cupidc_emit.cc", 0u},
+    {"cupidc_main.o", "/toolchain/cupidc_main.cc", 2u},
+    {"path_encoding.o", "/toolchain/path_encoding.cc", 0u},
+    {"windows_utf8.o", "/toolchain/hosted/i386-windows/windows_utf8.cc", 35u},
+};
+static const source_t assembly[] = {
+    {"start.o", "/toolchain/hosted/i386-windows/utf8_tool_start.asm", 0u},
+    {"publication_start.o", "/toolchain/hosted/i386-windows/utf8_publication_start.asm", 0u},
+    {"cupidbuild_start.o", "/toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm", 0u},
+    {"long_path_start.o", "/toolchain/hosted/i386-windows/utf8_long_path_start.asm", 0u},
+    {"final_path_start.o", "/toolchain/hosted/i386-windows/final_path_start.asm", 0u},
+    {"observer_thread.o", "/toolchain/hosted/i386-windows/observer_thread.asm", 0u},
+    {"generation_clock.o", "/toolchain/hosted/i386-windows/generation_clock.asm", 0u},
+};
+static const source_t peers[] = {
+    {"cupidasm.o", "/toolchain/cupidasm.cc", 0u},
+    {"cupidasm_main.o", "/toolchain/cupidasm_main.cc", 2u},
+    {"cupiddis.o", "/toolchain/cupiddis.cc", 0u},
+    {"cupiddis_main.o", "/toolchain/cupiddis_main.cc", 2u},
+    {"cupidobj.o", "/toolchain/cupidobj.cc", 0u},
+    {"cupidobj_main.o", "/toolchain/cupidobj_main.cc", 2u},
+    {"cupidld.o", "/toolchain/cupidld.cc", 0u},
+    {"cupidld_main.o", "/toolchain/cupidld_main.cc", 2u},
+    {"cupidbuild.o", "/toolchain/cupidbuild.cc", 514u},
+    {"cupidbuild_host.o", "/toolchain/cupidbuild_host.cc", 2u},
+    {"cupidbuild_main.o", "/toolchain/cupidbuild_main.cc", 128u},
+    {"seed_manifest.o", "/toolchain/seed_manifest.cc", 64u},
+    {"seed_release.o", "/toolchain/seed_release.cc", 0u},
+    {"contract_parse_internal.o", "/toolchain/contract_parse_internal.cc", 0u},
+    {"cupidbuild_artifacts.o", "/toolchain/cupidbuild_artifacts.cc", 0u},
+    {"artifact_size_policy.o", "/toolchain/artifact_size_policy.cc", 0u},
+    {"user_syscall_abi.o", "/toolchain/user_syscall_abi.cc", 0u},
+    {"cupidbuild_user_abi.o", "/toolchain/cupidbuild_user_abi.cc", 0u},
+    {"iso_fixture_bundle.o", "/toolchain/iso_fixture_bundle.cc", 0u},
+    {"cupidbuild_iso.o", "/toolchain/cupidbuild_iso.cc", 0u},
+    {"cupidbuild_iso_capture.o", "/toolchain/cupidbuild_iso_capture.cc", 0u},
+    {"cupidbuild_iso_image.o", "/toolchain/cupidbuild_iso_image.cc", 0u},
+    {"cupidbuild_iso_publication.o", "/toolchain/cupidbuild_iso_publication.cc", 0u},
+    {"fat16_stage.o", "/toolchain/fat16_stage.cc", 0u},
+    {"fat16_names.o", "/toolchain/fat16_names.cc", 0u},
+    {"disk_image.o", "/toolchain/disk_image.cc", 0u},
+    {"cupidbuild_source_path.o", "/toolchain/cupidbuild_source_path.cc", 0u},
+    {"cupidbuild_source_file.o", "/toolchain/cupidbuild_source_file.cc", 0u},
+    {"cupidbuild_source_stage.o", "/toolchain/cupidbuild_source_stage.cc", 0u},
+    {"cupidbuild_disk_integer.o", "/toolchain/cupidbuild_disk_integer.cc", 0u},
+    {"cupidbuild_disk_options.o", "/toolchain/cupidbuild_disk_options.cc", 0u},
+    {"cupidbuild_disk_input_discovery.o", "/toolchain/cupidbuild_disk_input_discovery.cc", 0u},
+    {"cupidbuild_sdk_manifest.o", "/toolchain/tests/toolchain_manifest_contract.cc", 384u},
+    {"publication_runtime.o", "/toolchain/hosted/i386-windows/publication_runtime.cc", 2u},
+    {"windows_utf8_publication.o", "/toolchain/hosted/i386-windows/windows_utf8.cc", 51u},
+    {"windows_utf8_build.o", "/toolchain/hosted/i386-windows/windows_utf8.cc", 43u},
+};
+static const char imports_cupidasm[] =
+    "KERNEL32.dll:CloseHandle KERNEL32.dll:CreateFileW KERNEL32.dll:DeleteFileW KERNEL32.dll:ExitProcess "
+    "KERNEL32.dll:FlushFileBuffers KERNEL32.dll:GetCommandLineW KERNEL32.dll:GetCurrentDirectoryW KERNEL32.dll:GetFileInformationByHandle "
+    "KERNEL32.dll:GetFullPathNameW KERNEL32.dll:GetLastError KERNEL32.dll:GetStdHandle KERNEL32.dll:MoveFileExW "
+    "KERNEL32.dll:ReadFile KERNEL32.dll:SetFilePointer KERNEL32.dll:SetLastError KERNEL32.dll:VirtualAlloc "
+    "KERNEL32.dll:VirtualFree KERNEL32.dll:WriteFile";
+static const char imports_cupidc[] =
+    "KERNEL32.dll:CloseHandle KERNEL32.dll:CreateFileW KERNEL32.dll:ExitProcess KERNEL32.dll:GetCommandLineW "
+    "KERNEL32.dll:GetCurrentDirectoryW KERNEL32.dll:GetFileInformationByHandle KERNEL32.dll:GetFullPathNameW KERNEL32.dll:GetLastError "
+    "KERNEL32.dll:GetStdHandle KERNEL32.dll:ReadFile KERNEL32.dll:SetFilePointer KERNEL32.dll:SetLastError "
+    "KERNEL32.dll:VirtualAlloc KERNEL32.dll:VirtualFree KERNEL32.dll:WriteFile";
+static const char imports_cupidbuild[] =
+    "KERNEL32.dll:CloseHandle KERNEL32.dll:CreateDirectoryW KERNEL32.dll:CreateFileW KERNEL32.dll:CreateProcessW "
+    "KERNEL32.dll:CreateThread KERNEL32.dll:DeleteFileW KERNEL32.dll:DeleteProcThreadAttributeList KERNEL32.dll:ExitProcess "
+    "KERNEL32.dll:FindClose KERNEL32.dll:FindFirstFileW KERNEL32.dll:FindNextFileW KERNEL32.dll:FlushFileBuffers "
+    "KERNEL32.dll:GetCommandLineW KERNEL32.dll:GetCurrentDirectoryW KERNEL32.dll:GetCurrentProcessId KERNEL32.dll:GetExitCodeProcess "
+    "KERNEL32.dll:GetFileAttributesW KERNEL32.dll:GetFileInformationByHandle KERNEL32.dll:GetFinalPathNameByHandleW KERNEL32.dll:GetFullPathNameW "
+    "KERNEL32.dll:GetLastError KERNEL32.dll:GetStdHandle KERNEL32.dll:GetTickCount64 KERNEL32.dll:InitializeProcThreadAttributeList "
+    "KERNEL32.dll:MoveFileExW KERNEL32.dll:OpenProcess KERNEL32.dll:ReadFile KERNEL32.dll:RemoveDirectoryW "
+    "KERNEL32.dll:SetFilePointer KERNEL32.dll:SetHandleInformation KERNEL32.dll:SetLastError KERNEL32.dll:Sleep "
+    "KERNEL32.dll:TerminateProcess KERNEL32.dll:UpdateProcThreadAttribute KERNEL32.dll:VirtualAlloc KERNEL32.dll:VirtualFree "
+    "KERNEL32.dll:WaitForSingleObject KERNEL32.dll:WriteFile NTDLL.dll:NtCreateFile NTDLL.dll:NtQueryDirectoryFile "
+    "NTDLL.dll:NtSetInformationFile";
+static const link_t links[] = {
+    {"cupidc.exe", imports_cupidc,
+    "start.o long_path_start.o cupidc_main.o cupidc_emit.o "
+    "cupidc_ir.o cupidc_frontend.o cupidc_type.o cupidc_pp.o "
+    "ctool_host.o ctool.o elf32.o x86.o "
+    "runtime.o path_encoding.o windows_utf8.o"},
+    {"cupidasm.exe", imports_cupidasm,
+    "start.o publication_start.o cupidasm_main.o cupidasm.o "
+    "ctool_host.o ctool.o elf32.o x86.o "
+    "publication_runtime.o runtime.o path_encoding.o windows_utf8_publication.o"},
+    {"cupiddis.exe", imports_cupidc,
+    "start.o long_path_start.o cupiddis_main.o cupiddis.o "
+    "ctool_host.o ctool.o elf32.o x86.o "
+    "runtime.o path_encoding.o windows_utf8.o"},
+    {"cupidld.exe", imports_cupidasm,
+    "start.o publication_start.o cupidld_main.o cupidld.o "
+    "ctool_host.o ctool.o elf32.o publication_runtime.o "
+    "runtime.o path_encoding.o windows_utf8_publication.o"},
+    {"cupidobj.exe", imports_cupidc,
+    "start.o long_path_start.o cupidobj_main.o cupidobj.o "
+    "iso_fixture_bundle.o ctool_host.o ctool.o elf32.o "
+    "runtime.o path_encoding.o windows_utf8.o"},
+    {"cupidbuild.exe", imports_cupidbuild,
+    "start.o publication_start.o cupidbuild_start.o observer_thread.o "
+    "generation_clock.o final_path_start.o cupidbuild_main.o cupidbuild.o "
+    "cupidbuild_host.o ctool_host.o ctool.o elf32.o "
+    "seed_manifest.o seed_release.o contract_parse_internal.o cupidbuild_artifacts.o "
+    "artifact_size_policy.o user_syscall_abi.o cupidbuild_user_abi.o iso_fixture_bundle.o "
+    "cupidbuild_iso.o cupidbuild_iso_capture.o cupidbuild_iso_image.o cupidbuild_iso_publication.o "
+    "fat16_stage.o fat16_names.o disk_image.o cupidbuild_source_path.o "
+    "cupidbuild_source_file.o cupidbuild_source_stage.o cupidbuild_disk_integer.o cupidbuild_disk_options.o "
+    "cupidbuild_disk_input_discovery.o path_encoding.o publication_runtime.o runtime.o "
+    "cupidbuild_sdk_manifest.o windows_utf8_build.o"},
+};
+#else
+static const source_t compiler[] = {
+    {"runtime.o", "/toolchain/hosted/i386-linux/runtime.cc", 1u},
+    {"ctool.o", "/toolchain/ctool.cc", 0u},
+    {"ctool_host.o", "/toolchain/ctool_host.cc", 0u},
+    {"elf32.o", "/toolchain/elf32.cc", 0u},
+    {"x86.o", "/toolchain/x86.cc", 0u},
+    {"cupidc_pp.o", "/toolchain/cupidc_pp.cc", 0u},
+    {"cupidc_type.o", "/toolchain/cupidc_type.cc", 0u},
+    {"cupidc_frontend.o", "/toolchain/cupidc_frontend.cc", 0u},
+    {"cupidc_ir.o", "/toolchain/cupidc_ir.cc", 0u},
+    {"cupidc_emit.o", "/toolchain/cupidc_emit.cc", 0u},
+    {"cupidc_main.o", "/toolchain/cupidc_main.cc", 0u},
+};
+static const source_t assembly[] = {
+    {"start.o", "toolchain/hosted/i386-linux/start.asm", 0u},
+};
+static const source_t peers[] = {
+    {"cupidasm.o", "/toolchain/cupidasm.cc", 0u},
+    {"cupidasm_main.o", "/toolchain/cupidasm_main.cc", 0u},
+    {"cupiddis.o", "/toolchain/cupiddis.cc", 0u},
+    {"cupiddis_main.o", "/toolchain/cupiddis_main.cc", 0u},
+    {"cupidobj.o", "/toolchain/cupidobj.cc", 0u},
+    {"cupidobj_main.o", "/toolchain/cupidobj_main.cc", 0u},
+    {"cupidld.o", "/toolchain/cupidld.cc", 0u},
+    {"cupidld_main.o", "/toolchain/cupidld_main.cc", 0u},
+    {"cupidbuild.o", "/toolchain/cupidbuild.cc", 0u},
+    {"cupidbuild_host.o", "/toolchain/cupidbuild_host.cc", 0u},
+    {"cupidbuild_main.o", "/toolchain/cupidbuild_main.cc", 0u},
+    {"seed_manifest.o", "/toolchain/seed_manifest.cc", 0u},
+    {"seed_release.o", "/toolchain/seed_release.cc", 0u},
+    {"contract_parse_internal.o", "/toolchain/contract_parse_internal.cc", 0u},
+    {"cupidbuild_artifacts.o", "/toolchain/cupidbuild_artifacts.cc", 0u},
+    {"artifact_size_policy.o", "/toolchain/artifact_size_policy.cc", 0u},
+    {"user_syscall_abi.o", "/toolchain/user_syscall_abi.cc", 0u},
+    {"cupidbuild_user_abi.o", "/toolchain/cupidbuild_user_abi.cc", 0u},
+    {"iso_fixture_bundle.o", "/toolchain/iso_fixture_bundle.cc", 0u},
+    {"cupidbuild_iso.o", "/toolchain/cupidbuild_iso.cc", 0u},
+    {"cupidbuild_iso_capture.o", "/toolchain/cupidbuild_iso_capture.cc", 0u},
+    {"cupidbuild_iso_image.o", "/toolchain/cupidbuild_iso_image.cc", 0u},
+    {"cupidbuild_iso_publication.o", "/toolchain/cupidbuild_iso_publication.cc", 0u},
+    {"fat16_stage.o", "/toolchain/fat16_stage.cc", 0u},
+    {"fat16_names.o", "/toolchain/fat16_names.cc", 0u},
+    {"disk_image.o", "/toolchain/disk_image.cc", 0u},
+    {"cupidbuild_source_path.o", "/toolchain/cupidbuild_source_path.cc", 0u},
+    {"cupidbuild_source_file.o", "/toolchain/cupidbuild_source_file.cc", 0u},
+    {"cupidbuild_source_stage.o", "/toolchain/cupidbuild_source_stage.cc", 0u},
+    {"cupidbuild_disk_integer.o", "/toolchain/cupidbuild_disk_integer.cc", 0u},
+    {"cupidbuild_disk_options.o", "/toolchain/cupidbuild_disk_options.cc", 0u},
+    {"cupidbuild_disk_input_discovery.o", "/toolchain/cupidbuild_disk_input_discovery.cc", 0u},
+    {"path_encoding.o", "/toolchain/path_encoding.cc", 0u},
+    {"cupidbuild_sdk_manifest.o", "/toolchain/tests/toolchain_manifest_contract.cc", 0u},
+};
+static const link_t links[] = {
+    {"cupidc.elf", NULL,
+    "start.o cupidc_main.o cupidc_emit.o cupidc_ir.o "
+    "cupidc_frontend.o cupidc_type.o cupidc_pp.o ctool_host.o "
+    "ctool.o elf32.o x86.o runtime.o"},
+    {"cupidasm.elf", NULL,
+    "start.o cupidasm_main.o cupidasm.o ctool_host.o "
+    "ctool.o elf32.o x86.o runtime.o"},
+    {"cupiddis.elf", NULL,
+    "start.o cupiddis_main.o cupiddis.o ctool_host.o "
+    "ctool.o elf32.o x86.o runtime.o"},
+    {"cupidld.elf", NULL,
+    "start.o cupidld_main.o cupidld.o ctool_host.o "
+    "ctool.o elf32.o runtime.o"},
+    {"cupidobj.elf", NULL,
+    "start.o cupidobj_main.o cupidobj.o iso_fixture_bundle.o "
+    "ctool_host.o ctool.o elf32.o runtime.o"},
+    {"cupidbuild.elf", NULL,
+    "start.o cupidbuild_main.o cupidbuild.o cupidbuild_host.o "
+    "ctool_host.o ctool.o elf32.o seed_manifest.o "
+    "seed_release.o contract_parse_internal.o cupidbuild_artifacts.o artifact_size_policy.o "
+    "user_syscall_abi.o cupidbuild_user_abi.o iso_fixture_bundle.o cupidbuild_iso.o "
+    "cupidbuild_iso_capture.o cupidbuild_iso_image.o cupidbuild_iso_publication.o fat16_stage.o "
+    "fat16_names.o disk_image.o cupidbuild_source_path.o cupidbuild_source_file.o "
+    "cupidbuild_source_stage.o cupidbuild_disk_integer.o cupidbuild_disk_options.o cupidbuild_disk_input_discovery.o "
+    "path_encoding.o runtime.o cupidbuild_sdk_manifest.o"},
+};
+#endif

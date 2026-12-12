@@ -11,13 +11,10 @@ all 384 MiB of its starting work disk from source.
 GNU Make schedules the normal OS and user builds. CupidBuild participates
 in all 457 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.
-One CupidBuild worker bundles sources from the checkout, builds both
-contract generations, checks the stage-four i386 runtime and stages the
-SDK artifacts. CupidBuild then runs the manifest author, compares the
-stages and installs the verified SDK. Python starts the hosted bootstrap
-and prepares the SDK worker. Add
-`--compare-oracle` to the `cupidc_toolchain_contracts.py build` command to
-compare the stages and manifest independently in Python as well.
+The [host build guide](HOST-BUILDS.md) covers the native toolchains and
+the Linux SDK. CupidBuild checks both seeds, captures the sources, builds
+the first SDK worker and compares the later generations. Python remains
+available for independent tests.
 The Linux and Windows seeds come from the same 144-file source snapshot.
 Both compiler seeds pass the i386 checks for unions by value and
 records passed through variadic calls. A compiler rebuilt from source
@@ -34,21 +31,16 @@ CupidBuild to stage files on the existing FAT16 disk. The command derives
 the disk size from the image, keeps the boot region and publishes the
 completed copy in one transaction.
 
-## Where the host still uses Python
+## Rebuild the host tools
 
-A normal OS or user build from checked seeds runs without Python.
-The remaining Python step in the supported build audit starts the
-hosted SDK rebuild. To remove that dependency, give CupidBuild the
-input inventory and first worker setup in
-[`cupidc_toolchain_contracts.py`](../../tools/cupidc_toolchain_contracts.py).
-It already runs the later stages and compares their outputs.
+Use a fresh output directory for each run.
 
-The explicit seed verification and bootstrap targets still use
-[`bootstrap_toolchain.py`](../../tools/bootstrap_toolchain.py). A native
-replacement needs to reproduce both hosts' stages and reject changed
-inputs before installation. The host scripts that prepare the first work
-disk and export saved files are separate. Once booted, the guest can
-build the release and the next work disk on its own.
+| Target | Result |
+| --- | --- |
+| `make verify-bootstrap-seed` | Check both manifests and all twelve seed tools |
+| `make bootstrap-from-seed` | Rebuild Linux ELF tools and compare stages three and four |
+| `make bootstrap-windows-from-seed` | Rebuild and compare native Windows PE tools |
+| `make -C toolchain` | Build and install the Linux SDK, using WSL on Windows |
 
 ## Build inside Cupid OS
 

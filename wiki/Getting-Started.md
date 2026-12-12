@@ -9,10 +9,10 @@ This guide covers building Cupid OS from source and running it in QEMU.
 | Tool | Purpose |
 |------|---------|
 | **Checked Cupid toolchain** | The repository carries a verified static i386 Linux seed and a checked native PE32 Windows execution seed. CupidC, CupidASM, CupidObj, CupidLD and CupidDis build and check the binaries. CupidBuild publishes the disk image |
-| **Python 3** | Bootstrap checks, SDK contracts and optional host helpers |
+| **Python 3** (optional) | Prepare the first editable work disk and run independent tests |
 | **GNU Make** | Build system |
 | **QEMU** (`qemu-system-i386`) | x86 emulator for testing |
-| **WSL** (Windows only) | Runs the checked Linux seed for Linux fixed-point work and the remaining published Linux Toolchain contract cohort; native Windows fixed-point reconstruction, the user ABI gate, artifact-size verification, and Toolchain manifest verification do not use WSL |
+| **WSL** (Windows only) | Run the Linux bootstrap and SDK build. The Windows bootstrap runs directly in PowerShell |
 | **mtools** (optional) | Manual FAT16 inspection/copying from Linux hosts |
 | **GCC, Clang, and binutils** (optional) | Native development builds and comparison oracles; they do not produce normal OS artifacts |
 | **NASM** (optional) | Comparison oracle used by `make nasm-assembly-oracle` when installed |
@@ -23,7 +23,7 @@ This guide covers building Cupid OS from source and running it in QEMU.
 
 ### Ubuntu / Debian
 ```bash
-sudo apt-get install python3 make qemu-system-x86
+sudo apt-get install make qemu-system-x86
 ```
 
 Install native compiler and comparison tools only when you plan to run the
@@ -31,44 +31,37 @@ optional oracle targets. The complete `make test` suite includes native
 compiler comparisons too:
 
 ```bash
-sudo apt-get install gcc gcc-multilib clang binutils nasm
+sudo apt-get install python3 gcc gcc-multilib clang binutils nasm
 ```
 
 ### Arch Linux
 ```bash
-sudo pacman -S python make qemu-full
+sudo pacman -S make qemu-full
 ```
 
 The optional native oracles also use GCC, binutils, or NASM:
 
 ```bash
-sudo pacman -S gcc clang binutils nasm
+sudo pacman -S python gcc clang binutils nasm
 ```
 
 ### Native Windows
-Install GNU Make and QEMU for the normal build. The SDK and bootstrap
-checks also use Python. Enable WSL to run the Linux contract cohort.
+Install GNU Make and QEMU for the normal build.
 
 ```powershell
-choco install make python qemu
-wsl --install
+choco install make qemu
+make
 ```
 
-Run `make` from PowerShell or another native Windows shell. Output-bearing
-recipes run the checked PE32 Cupid tools directly. The Makefile still uses WSL
-for the remaining Linux Toolchain contract cohort. Artifact-size policy keeps
-the Linux manifest as provenance, but its checker builds and runs as a native PE.
-The user ABI gate also builds and runs a checked PE directly. The current
-`bootstrap-windows` command pairs the PE execution seed with the verified
-Linux plan. The Windows seed supplies every stage-two producer, and native
-stages three and four then converge without WSL. The current installed
-Windows seed reproduced all six tools and passed 121 behavior cases. The
-normal OS build passed the exact artifact checks and a four-CPU boot. Run
-`make verify-windows-bootstrap-seed`, then
-`make bootstrap-windows-from-seed`; a successful proof publishes under
-`build/bootstrap/checked-windows-seed`. Python still coordinates this path,
-and the remaining Linux-seed contract work on Windows still uses WSL.
-The runner sends the host paths together before starting each Linux tool.
+To rebuild the Windows toolchain, run `make bootstrap-windows-from-seed`
+from PowerShell. The six executables land in
+`build/bootstrap/checked-windows-seed/stage-four`. The build compares
+every object and executable with stage three.
+
+For the Linux SDK, enable WSL with `wsl --install` and install Make in
+the Linux distribution. Then run `make -C toolchain` from PowerShell.
+See [CupidBuild](CupidBuild) for the build commands and output paths.
+
 Install LLVM only for the explicit native
 Toolchain contracts and native Windows comparison targets:
 

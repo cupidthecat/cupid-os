@@ -29,7 +29,16 @@ endif
 BUILD_DIR ?= build
 CONTRACT_DIR := $(BUILD_DIR)/cupidc-contracts
 CONTRACT_MANIFEST := $(CONTRACT_DIR)/manifest.json
-TOOLCHAIN_MANIFEST_BEHAVIOR_RELEASE ?= ../bootstrap/seeds/release.json
+# SDK executables use the Linux i386 ABI. Windows starts the same recipe in WSL.
+ifeq ($(OS),Windows_NT)
+# 32-bit GNU Make sees the 64-bit Windows tools through Sysnative.
+WSL := $(if $(wildcard $(SystemRoot)/Sysnative/wsl.exe),$(SystemRoot)/Sysnative/wsl.exe,wsl.exe)
+SDK_MAKE := $(WSL) --exec make
+else
+SDK_MAKE := $(MAKE)
+endif
+SDK_DRIVER := ../bootstrap/host/Makefile ../bootstrap/host/driver.cc \
+	../bootstrap/host/inputs.inc ../bootstrap/host/generations.inc ../bootstrap/host/sdk.inc
 CONTRACT_RUN := $(PYTHON) ../tools/cupidc_toolchain_contracts.py run \
 	--root .. --executable
 TOOLCHAIN_MANIFEST_EXECUTION_DIRECTORY := \
@@ -815,11 +824,8 @@ $(CUPIDC): $(CUPIDC_OBJECTS)
 $(CONTRACT_MANIFEST): $(TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS) \
 	$(TOOLCHAIN_MANIFEST_BOOTSTRAP_INPUTS) \
 	$(TOOLCHAIN_MANIFEST_PUBLICATION_SEED_INPUTS) \
-	$(TOOLCHAIN_MANIFEST_BEHAVIOR_RELEASE)
-	$(PYTHON) ../tools/cupidc_toolchain_contracts.py build \
-		--root .. --manifest ../bootstrap/seeds/i386-linux/manifest.json \
-		--output $(CONTRACT_DIR) \
-		--behavior-release "$(TOOLCHAIN_MANIFEST_BEHAVIOR_RELEASE)"
+	../bootstrap/seeds/release.json $(SDK_DRIVER)
+	$(SDK_MAKE) -C .. -f bootstrap/host/Makefile sdk TARGET_OS=linux OUTPUT="toolchain/$(CONTRACT_DIR)"
 
 $(CUPIDC_CONTRACT_ARTIFACTS) $(CUPIDC_HOSTED_I386_ARTIFACTS): \
 	$(CONTRACT_MANIFEST)

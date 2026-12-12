@@ -315,7 +315,6 @@ class RootGraphCases:
                         "cupid_c_compiler",
                         "cupid_c_contract",
                         "cupid_linker",
-                        "host_python",
                     ],
                     "inputs": inputs,
                 }
@@ -442,7 +441,6 @@ class RootGraphCases:
                         "cupid_c_compiler",
                         "cupid_c_contract",
                         "cupid_linker",
-                        "host_python",
                     ],
                     "inputs": inputs,
                 }

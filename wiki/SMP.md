@@ -572,20 +572,11 @@ and pairs to the exact Linux manifest bytes. Candidate proof and promoted-seed
 self-consumption pass on both platforms, including the SMP-trampoline
 transaction used by the normal build. In the self-consumption runs, all six
 initial images equal stage two. CupidBuild owns the context-switch
-object and raw trampoline publications directly. Across the supported graph,
-CupidBuild participates in 195 transforms and Python in 257. Its publication
-work includes 186 ordinary CupidObj recipes plus the typed JPEG,
-kernel-symbol, and kernel-flatten transactions; none changes the SMP
-transaction. ADR 0356
-records the preceding seed refresh, ADR 0357 records the raw recipe transfer,
-ADR 0362 records the direct CupidObj handoff, ADR 0367 records the preceding
-pair, and ADR 0370 records the active seed pair.
+object and raw trampoline publications directly. At that point CupidBuild handled 195 steps and Python handled
+257. The [current build](CupidBuild) uses CupidBuild in all 457 steps.
 
-The active bootstrap closure has 59 inputs and SHA-256
-`0b591a0bef928186641b3aa1fb98c1e145e6c4905c8b6cb87c34a1ace4bc87d2`.
-Source CupidBuild accepts promoted-v2 source counts of 58 or 59 and rejects 57
-or 60. This compatibility window covers the preceding 58-input pair and the
-active 59-input pair. The first promotion attempt failed closed on provenance, so no
+That earlier test used 59 source files.
+CupidBuild then accepted 58 or 59 source files and rejected 57 or 60. The first promotion attempt failed closed on provenance, so no
 invalid seed became active. ADR 0366 records the compatibility decision. The
 normal JPEG Make edges now invoke the promoted typed transaction directly.
 

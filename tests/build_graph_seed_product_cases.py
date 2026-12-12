@@ -134,22 +134,15 @@ class SeedProductCases:
             )
         )
         expected_fragments = {
-            "verify-bootstrap-seed": (
-                "tools/bootstrap_toolchain.py verify",
-                "--manifest $(BOOTSTRAP_SEED_MANIFEST)",
-            ),
+            "verify-bootstrap-seed": ("bootstrap/host/Makefile verify",),
+            "verify-windows-bootstrap-seed": ("bootstrap/host/Makefile verify",),
             "bootstrap-from-seed": (
-                "tools/bootstrap_toolchain.py bootstrap",
-                "--root . --manifest $(BOOTSTRAP_SEED_MANIFEST)",
-            ),
-            "verify-windows-bootstrap-seed": (
-                "tools/bootstrap_toolchain.py verify",
-                "--manifest $(BOOTSTRAP_WINDOWS_SEED_MANIFEST)",
+                "bootstrap/host/Makefile bootstrap TARGET_OS=linux",
+                'OUTPUT="$(BOOTSTRAP_SEED_OUTPUT)"',
             ),
             "bootstrap-windows-from-seed": (
-                "tools/bootstrap_toolchain.py bootstrap-windows",
-                "--manifest $(BOOTSTRAP_WINDOWS_SEED_MANIFEST)",
-                "--plan-manifest $(BOOTSTRAP_SEED_MANIFEST)",
+                "bootstrap/host/Makefile bootstrap TARGET_OS=windows",
+                'OUTPUT="$(BOOTSTRAP_WINDOWS_SEED_OUTPUT)"',
             ),
             "verify-artifact-sizes": (
                 "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) verify-artifact-sizes",

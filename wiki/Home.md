@@ -13,14 +13,15 @@ and run in ring 0.
 On Ubuntu or Debian:
 
 ```sh
-sudo apt-get install python3 make qemu-system-x86
+sudo apt-get install make qemu-system-x86
 make
 make run
 ```
 
-Windows uses checked native Cupid tools with GNU Make and Python. WSL runs
-the Linux Toolchain contract cohort. See Getting Started for the complete
-Windows setup and optional comparison tools.
+Windows builds the OS and the Windows tools with GNU Make and the checked
+Cupid tools. Rebuilding the Linux SDK on Windows also needs WSL.
+[Getting Started](Getting-Started) covers setup. Install Python 3 to prepare
+the first editable work disk or run the host tests.
 
 ## Develop programs
 

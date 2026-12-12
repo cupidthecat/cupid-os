@@ -1753,13 +1753,17 @@ test-kernel-cupidc-frontier:
 
 test-kernel-crypto-frontier: test-kernel-cupidc-frontier
 
-verify-bootstrap-seed:
-	$(PYTHON) tools/bootstrap_toolchain.py verify \
-	  --manifest $(BOOTSTRAP_SEED_MANIFEST)
+# The paired verifier checks both manifests even for a single-host build.
+ifeq ($(OS),Windows_NT)
+# 32-bit GNU Make sees the 64-bit Windows tools through Sysnative.
+WSL := $(if $(wildcard $(SystemRoot)/Sysnative/wsl.exe),$(SystemRoot)/Sysnative/wsl.exe,wsl.exe)
+LINUX_BOOTSTRAP_MAKE := $(WSL) --exec make
+else
+LINUX_BOOTSTRAP_MAKE := $(MAKE)
+endif
 
-verify-windows-bootstrap-seed:
-	$(PYTHON) tools/bootstrap_toolchain.py verify \
-	  --manifest $(BOOTSTRAP_WINDOWS_SEED_MANIFEST)
+verify-bootstrap-seed verify-windows-bootstrap-seed:
+	$(MAKE) -f bootstrap/host/Makefile verify
 
 # The ISO transaction creates temporary root entries. Finish it before the
 # artifact verifier captures the repository's directory identity and contents.
@@ -1773,19 +1777,11 @@ verify-artifact-sizes: $(ARTIFACT_SIZE_OUTPUTS) \
 		--checked-manifest $(BOOTSTRAP_WINDOWS_SEED_MANIFEST) \
 		--execution-manifest $(PRODUCTION_SEED_MANIFEST)
 
-bootstrap-from-seed: verify-bootstrap-seed $(PRODUCTION_SEED_RELEASE)
-	$(PYTHON) tools/bootstrap_toolchain.py bootstrap \
-	  --root . --manifest $(BOOTSTRAP_SEED_MANIFEST) \
-	  --seed-release $(PRODUCTION_SEED_RELEASE) --windows-long-paths \
-	  --output $(BOOTSTRAP_SEED_OUTPUT)
+bootstrap-from-seed: $(PRODUCTION_SEED_RELEASE)
+	$(LINUX_BOOTSTRAP_MAKE) -f bootstrap/host/Makefile bootstrap TARGET_OS=linux OUTPUT="$(BOOTSTRAP_SEED_OUTPUT)"
 
-bootstrap-windows-from-seed: verify-bootstrap-seed verify-windows-bootstrap-seed $(PRODUCTION_SEED_RELEASE)
-	$(PYTHON) tools/bootstrap_toolchain.py bootstrap-windows \
-	  --root . --manifest $(BOOTSTRAP_WINDOWS_SEED_MANIFEST) \
-	  --plan-manifest $(BOOTSTRAP_SEED_MANIFEST) \
-	  --seed-release $(PRODUCTION_SEED_RELEASE) \
-	  --windows-long-paths \
-	  --output $(BOOTSTRAP_WINDOWS_SEED_OUTPUT)
+bootstrap-windows-from-seed: $(PRODUCTION_SEED_RELEASE)
+	$(MAKE) -f bootstrap/host/Makefile bootstrap TARGET_OS=windows OUTPUT="$(BOOTSTRAP_WINDOWS_SEED_OUTPUT)"
 
 # NASM is not part of the normal build.  When it is installed, this optional
 # source-parity suite assembles all four active inputs with both assemblers.

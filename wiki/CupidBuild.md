@@ -21,16 +21,30 @@ make -C user
 ```
 
 GNU Make schedules the build graph. CupidBuild participates in all 457 steps.
-It publishes the OS disk and the hosted SDK. The checked Linux and Windows
-seeds start the SDK rebuild. Each later generation runs its predecessor's
-CupidBuild.
-One CupidBuild worker bundles the sources, builds both contract generations,
-checks the stage-four i386 runtime and stages the SDK artifacts. CupidBuild
-builds the manifest author and captures the staged artifacts, frozen seed,
-source digests and both generations.
-CupidBuild runs the author and stages the manifest on
-both hosts. CupidBuild installs the SDK. The optional
-`--compare-oracle` flag asks Python to check the results independently.
+It also publishes the OS disk and the hosted SDK.
+
+## Rebuild the host tools
+
+From the repository root run `make verify-bootstrap-seed`. It checks the
+Linux and Windows manifests together and hashes all twelve seed tools.
+
+| Run | Find stage four in |
+| --- | --- |
+| `make bootstrap-from-seed` on Linux | `build/bootstrap/checked-seed/stage-four` |
+| `make bootstrap-windows-from-seed` in PowerShell | `build/bootstrap/checked-windows-seed/stage-four` |
+
+Each run needs a new directory. To keep an earlier run, pass
+`BOOTSTRAP_SEED_OUTPUT=build/bootstrap/linux-2` or
+`BOOTSTRAP_WINDOWS_SEED_OUTPUT=build/bootstrap/windows-2`.
+Check the final line for the byte comparison of stages three and four.
+
+Run `make -C toolchain` to install the Linux SDK under
+`toolchain/build/cupidc-contracts`. On Windows, WSL builds and verifies
+the SDK. The Windows copy of CupidBuild installs it on the Windows drive.
+CupidBuild compiles the first worker from ten files, builds both sets
+of contracts and runs the stage-four runtime check before installation.
+You can do all of this without a Python interpreter.
+
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 
 The [toolchain reference](Cupid-Toolchain-Reference) shows how to compile,

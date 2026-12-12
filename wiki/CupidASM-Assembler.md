@@ -1720,9 +1720,9 @@ The source image was unchanged at SHA-256
 `31b25b6881419b1bb8a04b2b3765323b21c5706ac114af1a07b514dcdcd07ea3`.
 ADR 0318 records the seed identities.
 
-## Active six-tool seed
+## Earlier six-tool seed
 
-The active Linux and Windows v2 manifests carry CupidASM as a producer and
+The Linux and Windows manifests at ADR 0370 carried CupidASM as a producer and
 CupidBuild as both a checked tool and the coordinator for four guarded assembly
 publications, the typed JPEG publication, and 186 ordinary CupidObj recipes.
 Both list six images and bind revision
@@ -1746,18 +1746,10 @@ success groups. Promoted-seed self-consumption also passed on both platforms,
 with all six initial tool images equal to stage two. ADR 0353 records the v2
 contract, ADR 0357 records the raw recipe transfer, ADR 0361 records the
 checked runner, ADR 0367 records the preceding pair, and ADR 0370 records the
-active pair. Python-free coordination remains open.
+pair used for these tests. [CupidBuild](CupidBuild) now runs the rebuild.
 
-The active bootstrap closure has 59 inputs and SHA-256
-`0b591a0bef928186641b3aa1fb98c1e145e6c4905c8b6cb87c34a1ace4bc87d2`.
-Source CupidBuild accepts promoted-v2 source counts of 58 or 59 and rejects 57
-or 60. This compatibility window covers the preceding seeds and the active
-generation. The first promotion attempt failed closed on provenance, so no
-invalid seed became active. Fresh candidates then converged. After promotion,
-separate self-consumption reproofs passed on both hosts. ADR 0366 records the
-compatibility decision, ADR 0367 records the preceding promotion, ADR 0368
-records the direct JPEG handoff, and ADR 0370 records the active promotion.
-
+The current [host rebuild](Toolchain-Bootstrap) uses 144 source files.
+CupidBuild compares all objects and six executable files on each host.
 
 ## Definition conditionals
 

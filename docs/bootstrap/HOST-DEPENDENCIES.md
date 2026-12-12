@@ -6,21 +6,16 @@ publisher to stage the ISO and selected WADs. WADs named in
 
 ## Current build
 
-GNU Make schedules the hosted build on Windows and Linux. Checked Cupid
-tools compile, assemble, link and publish the OS disk. The checked
-CupidBuild schedules SDK stage two on both hosts. Stages three and four
-each use their predecessor's CupidBuild. One worker bundles sources from
-the checkout, builds both contract generations, checks the stage-four i386
-runtime and stages the SDK artifacts. CupidBuild captures those artifacts,
-source digests and both generations for the manifest author. CupidBuild
-runs the author to compare the stages and write the manifest, then installs
-the verified SDK. One Python recipe starts the hosted bootstrap, checks the
-input records and prepares the SDK worker for
-`toolchain/build/cupidc-contracts/manifest.json`. Use `--compare-oracle`
-for the separate Python comparison.
-GCC, Clang, NASM and GNU binutils serve as optional comparison tools.
-On Windows, the runner translates paths in one WSL request before it starts
-each checked Linux tool. Native Windows recipes run directly.
+GNU Make starts the checked Cupid tools on Windows and Linux. These
+tools compile, assemble, link and publish the OS disk. To rebuild the
+tools themselves, CupidBuild verifies the seeds, hashes the source files
+and compares every object and program from stages three and four.
+
+The [host build guide](HOST-BUILDS.md) covers both native toolchains
+and the Linux SDK. Stage four builds the first SDK worker. On Windows,
+WSL builds the SDK and the native Windows publisher installs it. Python
+runs optional comparisons. GCC, Clang, NASM and GNU binutils are optional
+development tools.
 
 The guest engine, stand-alone workers and Linux contract binaries build
 without Python. Make creates the output directory. CupidBuild runs the
@@ -1036,7 +1031,7 @@ was unavailable, matching 23 C objects, three assembly objects, and all six
 tools between stages three and four. At that checkpoint, the Windows and Linux
 behavior inventories were 14/6/19 and 25/6/32, respectively. ADR 0359 records removal of
 the temporary compiler bridge.
-Python-free coordination remains open.
+At that checkpoint Python still started the build.
 
 The root Makefile forwards `FAT_START_LBA` to the disk-image helpers and has no
 consumer for a precomputed byte offset. Removing the unused parse-time Python

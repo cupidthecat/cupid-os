@@ -1101,7 +1101,8 @@ class ProductionBuildContractTests(unittest.TestCase):
             "\n\n", 1
         )[0]
 
-        self.assertIn("cupidc_toolchain_contracts.py build", manifest_rule)
+        self.assertIn("bootstrap/host/Makefile sdk", manifest_rule)
+        self.assertNotIn("$(PYTHON)", manifest_rule)
         self.assertNotIn("| $(BUILD_DIR)", manifest_rule)
 
     def test_generated_install_tables_use_checked_cupidc_and_cc_paths(self):
