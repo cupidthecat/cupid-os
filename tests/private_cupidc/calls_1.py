@@ -214,7 +214,7 @@ class Calls1Cases:
         ) as temporary:
             result, _code, _data = self._compile(
                 Path(temporary),
-                (REPO_ROOT / "bin" / "feature13_double.cc").read_text(
+                (REPO_ROOT / "src/apps/bin" / "feature13_double.cc").read_text(
                     encoding="utf-8"
                 ),
             )

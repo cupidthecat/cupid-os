@@ -51,7 +51,7 @@ class SourceLayoutTests(unittest.TestCase):
             ("kernel/fs/fat16_control.h", "src/kernel/fs/fat16/fat16_control.h"),
             ("kernel/fs/vfs_helpers.h", "src/kernel/fs/vfs/vfs_helpers.h"),
             ("user/jobs/ls.job", "src/user/jobs/ls.job"),
-            ("bin/browser/dom.cc", "src/apps/browser/dom.cc"),
+            ("bin/browser/dom.cc", "src/apps/bin/browser/dom.cc"),
             ("toolchain/cupidc_ir.cc", "toolchain/cupidc/cupidc_ir.cc"),
             ("toolchain/elf32.h", "toolchain/shared/elf32.h"),
         ):

@@ -107,10 +107,10 @@ static volatile bool need_reschedule = false;
 extern uint32_t _kernel_end;
 extern uint32_t _bss_start; /* Linker symbol: page-aligned start of BSS */
 
-/* The Makefile auto-discovers bin/ .cc files and generates
+/* The Makefile auto-discovers .cc files under src/apps/bin and generates
  * kernel/util/bin_programs_gen.cc with all extern symbols and an
  * install_bin_programs() function.  To add a new CupidC program:
- *   1. Create bin/<name>.cc
+ *   1. Create src/apps/bin/<name>.cc
  *   2. Run make
  * That's it - everything else is automatic.
  */
@@ -813,8 +813,8 @@ void kmain(void) {
             KINFO("Populated /bin with built-in stubs");
 
             /* Embedded CupidC programs
-             * Auto-installed from all bin/ .cc files via generated code.
-             * To add a new program: just create bin/<name>.cc
+             * Auto-installed from all .cc files under src/apps/bin via generated code.
+             * To add a new program: just create src/apps/bin/<name>.cc
              */
             install_bin_programs(root_mnt->fs_private);
             KINFO("Installed embedded CupidC programs");

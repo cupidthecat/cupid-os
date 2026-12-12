@@ -180,7 +180,7 @@ class Integers1Cases:
                     self.assertIn('modifiable scalar lvalue', result.stdout + result.stderr)
 
     def test_installed_integer_update_demo_runs_in_jit_and_aot(self):
-        source = (REPO_ROOT / "bin/feature23_full_access.cc").read_text(
+        source = (REPO_ROOT / "src/apps/bin/feature23_full_access.cc").read_text(
             encoding="utf-8")
         start = source.index("I32 feature23_integer_update_probe() {")
         end = source.index("I32 feature23_pointer_difference_probe()", start)

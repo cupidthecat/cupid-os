@@ -59,7 +59,7 @@ static int compile_paths(cupidbuild_file_t *order, size_t *count) {
             const char *ext = NULL;
             if (!strncmp(path, "kernel/", 7) || !strncmp(path, "drivers/", 8) ||
                 !strncmp(path, "toolchain/", 10)) ext = ".cc";
-            else if (!strncmp(path, "bin/", 4) && (n < 4 || strcmp(path+n-4, ".h.o"))) ext = ".cc";
+            else if (!strncmp(path, "src/apps/bin/", 13) && (n < 4 || strcmp(path+n-4, ".h.o"))) ext = ".cc";
             else if (!strncmp(path, "cupidos-txt/", 12)) ext = ".CTXT";
             else if (!strncmp(path, "demos/", 6)) ext = ".asm";
             else if (!strncmp(path, "god/", 4)) ext = ".DD";

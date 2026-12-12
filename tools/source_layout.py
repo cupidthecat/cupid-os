@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_TYPES = {".c", ".cc", ".h", ".asm", ".s", ".inc", ".cup", ".py", ".sh", ".job"}
 HEADER_TYPES = {".c", ".cc", ".h", ".asm", ".s"}
 GENERATED = {
-    "bin/browser/gen_css_keywords.h", "bin/browser/gen_css_properties.h",
-    "bin/browser/gen_media_features.h", "kernel/tls/tls_ca_bundle_data.cc",
+    "src/apps/bin/browser/gen_css_keywords.h", "src/apps/bin/browser/gen_css_properties.h",
+    "src/apps/bin/browser/gen_media_features.h", "kernel/tls/tls_ca_bundle_data.cc",
     "toolchain/tests/cupidc_pp_active_cases.inc",
 }
 AUDIO_IMPORTS = {
@@ -67,7 +67,7 @@ def destination(path: str) -> str:
     if name.parts[0] == "bin":
         if name.name in {"old_cc2.cc", "old_cc2_single.cc", "build.cup"}:
             return f"src/apps/legacy/{name.name}"
-        return f"src/apps/{name.relative_to('bin')}"
+        return f"src/apps/{name}"
     if base == "toolchain":
         prefix = name.stem.split("_")[0]
         tools = {"cupidasm", "cupidbuild", "cupidc", "cupiddis", "cupidld", "cupidobj"}

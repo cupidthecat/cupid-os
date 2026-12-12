@@ -24,6 +24,11 @@ from check_guest_runtime import (
 from source_iso import publish_command, stage_seed_pair, write_manifest
 
 
+def asset_identity(source: str) -> str:
+    """The guest installs app sources under /bin."""
+    return source.removeprefix("src/apps/") if source.startswith("src/apps/bin/") else source
+
+
 def production_assets(root: Path) -> dict[str, tuple[str, str]]:
     recipe = subprocess.run(["make", "--no-print-directory", "-n", "-W", "Makefile", "kernel/kernel.elf"],
                             cwd=root, check=True, capture_output=True, text=True, timeout=180)
@@ -37,9 +42,14 @@ def production_assets(root: Path) -> dict[str, tuple[str, str]]:
             if command == ["wrap", "kernel/smp_trampoline.bin", "--stem", "smp_trampoline",
                            "--section", ".rodata", "--readonly", "-o", "src/kernel/smp/smp_trampoline.o"]:
                 continue
-            if len(command) != 4 or command[2] != "-o":
+            if len(command) < 2:
+                raise ValueError(f"missing asset source in {arguments}")
+            mode, source = command[:2]
+            identity = asset_identity(source)
+            options = ["--identity", identity] if source != identity else []
+            if command[2:-1] != [*options, "-o"] or (options and mode != "wrap-text"):
                 raise ValueError(f"unexpected asset recipe {arguments}")
-            mode, source, _, obj = command
+            obj = command[-1]
         elif " embed-jpeg " in line:
             arguments = line.partition(" embed-jpeg ")[2]
             command = shlex.split(arguments)
@@ -84,7 +94,7 @@ def wrap_production_bundle(scratch: Path, root: Path, qemu: str,
         name = f"i{index:03}.o"
         input_alias = f"/in{index // 64}/i{index:03}"
         members[name] = obj
-        manifest.extend((f"/disk{input_alias}", f"/{name}", mode, f"/{source}"))
+        manifest.extend((f"/disk{input_alias}", f"/{name}", mode, f"/{asset_identity(source)}"))
         staged.append(f"{root / source}:{input_alias}")
     reference = expected_bundle(root, scratch / "reference", members, "assets.iso")
     request = b"/home/assets.list\n/home/assets.iso\nwrap-bundle\n"

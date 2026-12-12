@@ -229,8 +229,8 @@ class GuestCupidCorpusTests(unittest.TestCase):
     def test_include_only_ctxt_is_checked_through_notepad(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "bin").mkdir()
-            notepad = root / "bin/notepad.cc"
+            (root / "src/apps/bin").mkdir(parents=True)
+            notepad = root / "src/apps/bin/notepad.cc"
             notepad.write_text('#include "ctxt.cc"\n', encoding="ascii")
             output = "BIN_CC_SRCS=bin/browser.cc bin/ctxt.cc bin/mv.cc bin/notepad.cc\n"
             with patch.object(cupid_corpus.subprocess, "check_output", return_value=output):
@@ -336,7 +336,7 @@ class GuestCupidCorpusTests(unittest.TestCase):
     def test_expected_browser_fragments_follow_nested_includes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            browser = root / "bin/browser"
+            browser = root / "src/apps/bin/browser"
             browser.mkdir(parents=True)
             (browser.parent / "browser.cc").write_text('#include "browser/main.cc"\n', encoding="ascii")
             (browser / "main.cc").write_text('#include "layout.cc"\n', encoding="ascii")

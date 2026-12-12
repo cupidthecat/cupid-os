@@ -14,7 +14,7 @@ Verified against source on: 2026-07-30
 >rule
 
 >h2 What This Is
-.CTXT files are plain text. Notepad render mode (bin/notepad.cc) treats
+.CTXT files are plain text. Notepad render mode (src/apps/bin/notepad.cc) treats
 them as a bounded, TempleOS-inspired DolDoc surface. Documents can contain
 executable CupidC, clickable actions, sprites, and collapsible widgets without
 leaving the manual.

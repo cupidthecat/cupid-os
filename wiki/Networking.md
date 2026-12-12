@@ -48,8 +48,8 @@ kernel/network/dhcp.h   / dhcp.cc       DHCP four-way handshake + static fallbac
 kernel/network/dns.h    / dns.cc        UDP/53 A-record resolver + 16-entry cache
 drivers/rtl8139.h / rtl8139.cc   Realtek 8139 PCI NIC driver (~300 LOC)
 drivers/e1000.h   / e1000.cc     Intel 82540EM PCI NIC driver (~500 LOC)
-bin/feature21_net.cc           TCP client smoke test (DNS + connect + HTTP GET)
-bin/feature22_net_server.cc    TCP server smoke test (listen/accept/echo)
+src/apps/bin/feature21_net.cc           TCP client smoke test (DNS + connect + HTTP GET)
+src/apps/bin/feature22_net_server.cc    TCP server smoke test (listen/accept/echo)
 ```
 
 ---
@@ -928,7 +928,7 @@ Ports are network byte order - pass `htons(80)` to `bind`/`connect`.
 ### Feature test: `feature21_net` (TCP client)
 
 ```c
-// bin/feature21_net.cc - DNS resolve + TCP connect + HTTP GET
+// src/apps/bin/feature21_net.cc - DNS resolve + TCP connect + HTTP GET
 U0 Main() {
     U32 ip = 0;
     if (dns_resolve("example.com", &ip) != 0) {
@@ -955,7 +955,7 @@ Main();
 ### Feature test: `feature22_net_server` (TCP server)
 
 ```c
-// bin/feature22_net_server.cc - listen on port 80, serve one request
+// src/apps/bin/feature22_net_server.cc - listen on port 80, serve one request
 U0 Main() {
     I32 fd = socket(2);
     bind(fd, 0, htons(80));
@@ -1231,13 +1231,13 @@ manual inspection if anything looks odd.
 | `drivers/rtl8139.cc` | PCI probe, init, RX drain, send, IRQ handler, ~300 LOC |
 | `drivers/e1000.h` | E1000 register offsets, `e1000_probe` declaration |
 | `drivers/e1000.cc` | PCI probe, MMIO map, RX/TX ring init, IRQ handler, ~500 LOC |
-| `bin/feature21_net.cc` | TCP client smoke test: DNS + connect + HTTP GET |
-| `bin/feature22_net_server.cc` | TCP server smoke test: listen + accept + echo |
-| `bin/feature23_full_access.cc` | Phase 5 binding sanity (net info, ARP/ICMP/UDP, PCI, blkdev, BKL) |
-| `bin/curl.cc` | HTTP/1.0 client (GET/POST, -o/-i/-s/-X/-d/-H), CupidC |
-| `bin/wget.cc` | HTTP/1.0 downloader (auto-named or -O, status report), CupidC |
-| `bin/browser.cc`, `bin/browser/*.cc` | Graphical HTTP/HTTPS browser stack |
-| `bin/ssh.cc` | SSH-2 client |
-| `bin/telnet.cc` | Telnet client |
+| `src/apps/bin/feature21_net.cc` | TCP client smoke test: DNS + connect + HTTP GET |
+| `src/apps/bin/feature22_net_server.cc` | TCP server smoke test: listen + accept + echo |
+| `src/apps/bin/feature23_full_access.cc` | Phase 5 binding sanity (net info, ARP/ICMP/UDP, PCI, blkdev, BKL) |
+| `src/apps/bin/curl.cc` | HTTP/1.0 client (GET/POST, -o/-i/-s/-X/-d/-H), CupidC |
+| `src/apps/bin/wget.cc` | HTTP/1.0 downloader (auto-named or -O, status report), CupidC |
+| `src/apps/bin/browser.cc`, `src/apps/bin/browser/*.cc` | Graphical HTTP/HTTPS browser stack |
+| `src/apps/bin/ssh.cc` | SSH-2 client |
+| `src/apps/bin/telnet.cc` | Telnet client |
 | `kernel/network/sshd.cc` | SSH server |
 | `kernel/lang/ssh_io.cc` | GUI terminal byte I/O, hidden input, VT/xterm key translation |

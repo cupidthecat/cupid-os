@@ -39,6 +39,8 @@ def installation_jobs(root: Path) -> dict[str, bytes]:
         if not marker:
             continue
         kind, *inputs, option, output = shlex.split(arguments)
+        if kind == "bin" and Path(output).is_absolute():
+            output = Path(output).relative_to(root.resolve()).as_posix()
         if option != "-o" or output not in INSTALL_SOURCES or output in jobs:
             raise ValueError(f"unexpected installation source recipe for {output}")
         paths = (argument if argument.startswith("--") else f"/{argument}" for argument in inputs)

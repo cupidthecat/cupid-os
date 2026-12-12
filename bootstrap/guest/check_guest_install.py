@@ -10,8 +10,7 @@ import tempfile
 
 def check(root: Path, runner: Path, scratch: Path) -> None:
     seed = root / "bootstrap/seeds/i386-linux"
-    command = [seed / "cupidbuild.elf", "run", "--root", root,
-               "--seed-manifest", seed / "manifest.json",
+    command = ["--seed-manifest", seed / "manifest.json",
                "--seed-release", root / "bootstrap/seeds/release.json",
                "--tool", "cupidobj", "--", "install-source"]
     home = scratch / "home"
@@ -35,7 +34,9 @@ def check(root: Path, runner: Path, scratch: Path) -> None:
         "demos": ("--demos", "demos/hello.asm", "demos/loop.asm"),
     }
     for kind, arguments in cases.items():
-        subprocess.run([*command, kind, *arguments, "-o", expected],
+        working = root / "src/apps" if kind == "bin" else root
+        subprocess.run([seed / "cupidbuild.elf", "run", "--root", working,
+                        *command, kind, *arguments, "-o", expected],
                        cwd=root, check=True, timeout=120)
         lines = ["/home/install.cc", kind]
         lines.extend(argument if argument.startswith("--") else f"/{argument}"

@@ -687,6 +687,16 @@ static int run_one_active_case(const char *mode, const char *host_root, const ch
                              forced_includes) != 0) {
         return 1;
     }
+    /* Applications resolve absolute includes against the installed /bin tree. */
+    char app_root[4096];
+    if (request.mode == CTOOL_C_PP_MODE_CUPID) {
+        int length = snprintf(app_root, sizeof(app_root), "%s/src/apps", host_root);
+        if (length < 0 || (size_t)length >= sizeof(app_root) ||
+            strncmp(logical_path, "/src/apps/bin/", sizeof("/src/apps/bin/") - 1u) != 0)
+            return 1;
+        host_root = app_root;
+        logical_path += sizeof("/src/apps") - 1u;
+    }
     limits.arena_bytes = 256u * 1024u * 1024u;
     status = ctool_host_adapter_init(&adapter, host_root);
     if (status != CTOOL_OK) {

@@ -26,7 +26,7 @@ class KeyboardSubscriberIsolationTests(unittest.TestCase):
         self.assertIn("fire_subscriber(raw_scancode);", injected.group(0))
 
     def test_guest_smoke_waits_for_real_modifier_input(self):
-        program = (ROOT / "bin" / "kbdsub_test.cc").read_text(
+        program = (ROOT / "src/apps/bin" / "kbdsub_test.cc").read_text(
             encoding="utf-8"
         )
         driver = (ROOT / "drivers" / "keyboard.cc").read_text(

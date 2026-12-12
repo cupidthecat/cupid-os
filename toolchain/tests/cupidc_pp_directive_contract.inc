@@ -727,7 +727,7 @@ static int run_cupid_exe_active(const char *host_root) {
     if (open_job_at_root("cupid-exe-active", host_root, &adapter, &job) != 0) {
         return 1;
     }
-    path.text = ctool_string("/bin/feature6_exe.cc");
+    path.text = ctool_string("/src/apps/bin/feature6_exe.cc");
     status = ctool_job_load_source(job, &path, &source);
     if (status != CTOOL_OK) {
         (void)fprintf(stderr, "cupid-exe-active: source load failed (%s)\n",
@@ -758,7 +758,7 @@ static int run_cupid_exe_active(const char *host_root) {
     }
     if (marker_count != 1u || marker_index + 2u >= result.token_count ||
         !string_equal(result.tokens[marker_index].spelling, "exe") ||
-        !string_equal(result.tokens[marker_index].location.path, "/bin/feature6_exe.cc") ||
+        !string_equal(result.tokens[marker_index].location.path, "/src/apps/bin/feature6_exe.cc") ||
         result.tokens[marker_index].location.line != 7u ||
         result.tokens[marker_index].location.column != 1u ||
         result.tokens[marker_index].pack_alignment != 0u ||

@@ -1867,7 +1867,7 @@ The `mv` command is a CupidC user program at `/bin/mv.cc`:
 > mv /home/a.txt /home/b/   # absolute paths
 ```
 
-Source (`bin/mv.cc`):
+Source (`src/apps/bin/mv.cc`):
 
 ```c
 // mv.cc - move/rename files for CupidOS

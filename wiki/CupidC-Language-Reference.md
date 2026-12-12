@@ -941,7 +941,7 @@ void main() { ac97_init(); ac97_smoke_sine(); }
 
 ```c
 // Set master volume to 50% (or read current with ac97_get_master_volume).
-// Full source: bin/volume.cc.  Run:  volume 50
+// Full source: src/apps/bin/volume.cc.  Run:  volume 50
 ```
 
 #### Imaging - in-memory codecs

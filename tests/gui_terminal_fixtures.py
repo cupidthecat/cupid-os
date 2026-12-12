@@ -9,8 +9,8 @@ from tools import gui_terminal_contracts
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 JPEG_FIXTURE = REPO_ROOT / "test_iso" / "fixtures" / "jpeg_baseline_8x8.jpg"
-GFXGUI_SOURCE = REPO_ROOT / "bin" / "gfxgui_test.cc"
-FEATURE7_SOURCE = REPO_ROOT / "bin" / "feature7_new_del.cc"
+GFXGUI_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxgui_test.cc"
+FEATURE7_SOURCE = REPO_ROOT / "src/apps/bin" / "feature7_new_del.cc"
 
 
 def _smp_runtime_log():

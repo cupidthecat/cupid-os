@@ -507,7 +507,7 @@ class Simd1Cases:
 
     def test_feature14_source_executes_through_the_private_simd_path(self):
         result = self._compile_and_run(
-            (REPO_ROOT / "bin" / "feature14_simd.cc").read_text(
+            (REPO_ROOT / "src/apps/bin" / "feature14_simd.cc").read_text(
                 encoding="utf-8"
             )
         )

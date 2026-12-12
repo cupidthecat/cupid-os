@@ -167,9 +167,9 @@ def _user_inputs(*, include_native_tools: bool = False) -> tuple[str, ...]:
 
 
 def _generator_inputs(root: Path) -> dict[str, tuple[str, ...]]:
-    bin_sources = _relative_files(root, "bin/*.cc")
-    bin_headers = _relative_files(root, "bin/*.h")
-    browser_sources = _relative_files(root, "bin/browser/*.cc")
+    bin_sources = _relative_files(root, "src/apps/bin/*.cc")
+    bin_headers = _relative_files(root, "src/apps/bin/*.h")
+    browser_sources = _relative_files(root, "src/apps/bin/browser/*.cc")
     docs = _relative_files(root, "cupidos-txt/*.CTXT")
     top_level_assets = tuple(
         path

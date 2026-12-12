@@ -612,7 +612,7 @@ Example:
   U32 large = 100000;
   large + medium + small;
 
-Demo: bin/feature1_types.cc
+Demo: src/apps/bin/feature1_types.cc
 [Run feature1_types](shell:feature1_types)
 >endtree
 
@@ -629,7 +629,7 @@ and:
 
 If both exist, top-level statements run and then main() is called.
 
-Demo: bin/feature2_top_level.cc
+Demo: src/apps/bin/feature2_top_level.cc
 [Run feature2_top_level](shell:feature2_top_level)
 >endtree
 
@@ -655,7 +655,7 @@ Example:
   p.y = 4;
   p.Sum();
 
-Demo: bin/feature3_class.cc
+Demo: src/apps/bin/feature3_class.cc
 [Run feature3_class](shell:feature3_class)
 >endtree
 
@@ -668,7 +668,7 @@ Example style:
   U32 A() { return B(); }
   U32 B() { return 42; }
 
-Demo: bin/feature4_forward_calls.cc
+Demo: src/apps/bin/feature4_forward_calls.cc
 [Run feature4_forward_calls](shell:feature4_forward_calls)
 >endtree
 
@@ -741,7 +741,7 @@ Format support includes practical console cases used by CupidC demos:
 
 With P1 FPU support, printf also handles %f, %e, %g.
 
-Demo: bin/feature5_print_builtin.cc
+Demo: src/apps/bin/feature5_print_builtin.cc
 [Run feature5_print_builtin](shell:feature5_print_builtin)
 >endtree
 
@@ -755,7 +755,7 @@ The opening and closing braces must be in the same file.
 Each #ifdef or #ifndef also ends in the file where it starts.
 A header can read and define macros shared with the rest of the program.
 
-Demo: bin/feature6_exe.cc
+Demo: src/apps/bin/feature6_exe.cc
 [Run feature6_exe](shell:feature6_exe)
 >endtree
 
@@ -770,7 +770,7 @@ Lowering behavior:
 - new: kmalloc + zero-init
 - del: kfree + pointer reset to null
 
-Demo: bin/feature7_new_del.cc
+Demo: src/apps/bin/feature7_new_del.cc
 [Run feature7_new_del](shell:feature7_new_del)
 >endtree
 
@@ -781,7 +781,7 @@ reg and noreg are accepted as storage hints.
 The parser accepts both keywords as semantic no-op hints in the current
 compiler backend.
 
-Demo: bin/feature8_reg_noreg.cc
+Demo: src/apps/bin/feature8_reg_noreg.cc
 [Run feature8_reg_noreg](shell:feature8_reg_noreg)
 >endtree
 
@@ -792,7 +792,7 @@ Literal-to-pointer style is supported for systems-style memory access.
 Typical pattern:
   U8 *v = (U8*)0xB8000;
 
-Demo: bin/feature9_abs_addr.cc
+Demo: src/apps/bin/feature9_abs_addr.cc
 [Run feature9_abs_addr](shell:feature9_abs_addr)
 >endtree
 
@@ -823,7 +823,7 @@ Compatibility commands:
   cc /path/to/file.cc
   cupidc /path/to/file.cc
 
-Demo: bin/feature10_repl.cc
+Demo: src/apps/bin/feature10_repl.cc
 [Run feature10_repl](shell:feature10_repl)
 >endtree
 
@@ -836,7 +836,7 @@ Example:
   U32 x = 5;
   U32 result = (x > 3) ? 100 : 0;
 
-Demo: bin/feature11_ternary.cc
+Demo: src/apps/bin/feature11_ternary.cc
 [Run feature11_ternary](shell:feature11_ternary)
 >endtree
 

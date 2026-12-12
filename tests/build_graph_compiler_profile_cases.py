@@ -411,7 +411,7 @@ class CompilerProfileCases:
                 "directory": ".",
                 "transforms": [
                     {
-                        "output": "bin/malformed.o",
+                        "output": "src/apps/bin/malformed.o",
                         "inputs": None,
                         "tools": ["cupid_object"],
                         "operation": "wrap_text_as_elf32_relocatable",
@@ -427,7 +427,7 @@ class CompilerProfileCases:
         ):
             module._c_preprocessor_active_cases_manifest(malformed_wrap)
 
-        for delivered_path in ("bin/unit.cc", "bin/unit.h"):
+        for delivered_path in ("src/apps/bin/unit.cc", "src/apps/bin/unit.h"):
             binary_text_delivery = {
                 "build": {
                     "directory": ".",
@@ -448,7 +448,7 @@ class CompilerProfileCases:
                 self.subTest(delivered_path=delivered_path),
                 self.assertRaisesRegex(
                     module.AuditError,
-                    r"unclassified Cupid delivery transform: bin/unit\.(?:cc|h)\.o "
+                    r"unclassified Cupid delivery transform: src/apps/bin/unit\.(?:cc|h)\.o "
                     r"\(wrap_binary_as_elf32_relocatable\)",
                 ),
             ):
@@ -569,11 +569,11 @@ class CompilerProfileCases:
 
         self.assertEqual(len(include_only), 24)
         self.assertTrue(
-            all(owner == "/bin/browser.cc" for _, owner in include_only)
+            all(owner == "/src/apps/bin/browser.cc" for _, owner in include_only)
         )
         self.assertEqual(
             [path for path, _ in non_roots],
-            ["/bin/fat16.h", "/bin/shell.h", "/bin/ssh_channel.h", "/bin/textfile.h"],
+            ["/src/apps/bin/fat16.h", "/src/apps/bin/shell.h", "/src/apps/bin/ssh_channel.h", "/src/apps/bin/textfile.h"],
         )
         self.assertEqual(deferred, [])
         self.assertTrue(all(reason for _, reason in [*non_roots, *deferred]))
@@ -861,7 +861,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (38, 11),
-                "c.expression.sizeof": (6905, 230),
+                "c.expression.sizeof": (6909, 230),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1733,11 +1733,11 @@ class CompilerProfileCases:
             )
             audit_payload["build"]["transforms"].append(
                 {
-                    "output": "bin/new.h.o",
-                    "inputs": ["bin/new.h"],
+                    "output": "src/apps/bin/new.h.o",
+                    "inputs": ["src/apps/bin/new.h"],
                     "tools": ["cupid_object", "cupid_builder"],
                     "operation": "wrap_text_as_elf32_relocatable",
-                    "recipe": ["$(CUPIDOBJ) wrap-text $< -o $@"],
+                    "recipe": ["$(CUPIDOBJ) wrap-text $< --identity bin/$*.h -o $@"],
                 }
             )
             with self.assertRaisesRegex(

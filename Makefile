@@ -77,6 +77,11 @@ override CUPIDOBJ := $(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SU
 	--seed-manifest $(PRODUCTION_SEED_MANIFEST) \
 	--seed-release $(PRODUCTION_SEED_RELEASE) \
 	--root "$(CURDIR)" --tool cupidobj --
+# The install table contains guest paths. Resolve bin/ from the apps tree.
+override CUPIDOBJ_APPS := $(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) run \
+	--seed-manifest "$(abspath $(PRODUCTION_SEED_MANIFEST))" \
+	--seed-release "$(abspath $(PRODUCTION_SEED_RELEASE))" \
+	--root "$(CURDIR)/src/apps" --tool cupidobj --
 override CUPIDOBJ_INPUTS := Makefile $(PRODUCTION_SEED_INPUTS)
 CUPIDLD_BUILD := toolchain/build/cupidld$(HOST_EXE)
 override CUPIDLD := $(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) run \
@@ -140,25 +145,28 @@ CFLAGS_DOOM_TREE := $(CFLAGS_DOOM) \
                -DDOOM_PORT_CUPIDOS=1
 # Optimisation flags for rendering/computation-only files (no hw I/O or IRQs)
 OPT=-O2
-# Only installed programs live at the top level of bin/.
-BIN_CC_SRCS := $(sort $(wildcard bin/*.cc))
+# Keep checkout paths for dependencies and installed names for CupidObj.
+BIN_CC_INPUTS := $(sort $(wildcard src/apps/bin/*.cc))
+BIN_CC_SRCS := $(BIN_CC_INPUTS:src/apps/%=%)
 $(info BIN_CC_SRCS=$(BIN_CC_SRCS))
-BIN_CC_OBJS := $(BIN_CC_SRCS:.cc=.o)
+BIN_CC_OBJS := $(BIN_CC_INPUTS:.cc=.o)
 BIN_CC_NAMES := $(notdir $(basename $(BIN_CC_SRCS)))
 
 # Auto-discover embeddable headers used by CupidC demos/programs
-BIN_HDR_SRCS := $(sort $(wildcard bin/*.h))
+BIN_HDR_INPUTS := $(sort $(wildcard src/apps/bin/*.h))
+BIN_HDR_SRCS := $(BIN_HDR_INPUTS:src/apps/%=%)
 $(info BIN_HDR_SRCS=$(BIN_HDR_SRCS))
-BIN_HDR_OBJS := $(BIN_HDR_SRCS:.h=.h.o)
+BIN_HDR_OBJS := $(BIN_HDR_INPUTS:.h=.h.o)
 BIN_HDR_NAMES := $(notdir $(basename $(BIN_HDR_SRCS)))
 
-# Auto-discover browser library sub-files (bin/browser/*.cc).
-# These are #include'd by bin/browser.cc and embedded in ramfs at
+# Auto-discover browser library sub-files (src/apps/bin/browser/*.cc).
+# These are #include'd by src/apps/bin/browser.cc and embedded in ramfs at
 # /bin/browser/<n>.cc so the CupidC preprocessor can resolve them
 # at JIT time. They are NOT runnable programs (not added to BIN_CC_NAMES).
-BROWSER_SUB_SRCS := $(sort $(wildcard bin/browser/*.cc))
+BROWSER_SUB_INPUTS := $(sort $(wildcard src/apps/bin/browser/*.cc))
+BROWSER_SUB_SRCS := $(BROWSER_SUB_INPUTS:src/apps/%=%)
 $(info BROWSER_SUB_SRCS=$(BROWSER_SUB_SRCS))
-BROWSER_SUB_OBJS := $(BROWSER_SUB_SRCS:.cc=.o)
+BROWSER_SUB_OBJS := $(BROWSER_SUB_INPUTS:.cc=.o)
 BROWSER_SUB_NAMES := $(notdir $(basename $(BROWSER_SUB_SRCS)))
 
 # Auto-discover CupidDoc files to embed at boot (/docs/*.ctxt in ramfs)
@@ -1728,16 +1736,16 @@ kernel/lang/dis.o: kernel/lang/dis.cc kernel/core/kernel.h kernel/core/types.h k
 
 # Auto-generate browser CSS data tables from Blink .in files.
 # Produces gen_css_properties.h, gen_css_keywords.h, gen_media_features.h
-# consumed by bin/browser parser + style code.
-BROWSER_CSS_GEN := bin/browser/gen_css_properties.h \
-                   bin/browser/gen_css_keywords.h \
-                   bin/browser/gen_media_features.h
+# consumed by src/apps/bin/browser parser + style code.
+BROWSER_CSS_GEN := src/apps/bin/browser/gen_css_properties.h \
+                   src/apps/bin/browser/gen_css_keywords.h \
+                   src/apps/bin/browser/gen_media_features.h
 BLINK_CSS_INS := blink/Source/core/css/CSSProperties.in \
                  blink/Source/core/css/CSSValueKeywords.in \
                  blink/Source/core/css/MediaFeatureNames.in
 
 $(BROWSER_CSS_GEN): $(BLINK_CSS_INS) tools/gen_css_props.py
-	$(PYTHON) tools/gen_css_props.py blink bin/browser
+	$(PYTHON) tools/gen_css_props.py blink src/apps/bin/browser
 
 browser_css_gen: $(BROWSER_CSS_GEN)
 
@@ -1856,13 +1864,13 @@ $(CUPIDLD_BUILD): $(CUPIDLD_SOURCES) | $(CUPIDOBJ_BUILD)
 $(CUPIDDIS_BUILD): $(CUPIDDIS_SOURCES) | $(CUPIDLD_BUILD)
 	$(MAKE) -C toolchain $(patsubst toolchain/%,%,$@)
 
-# Generate bin_programs_gen.cc from every active bin/*.cc file.
+# Generate the installation table for the apps under src/apps/bin/.
 # This generates extern declarations + install function automatically.
-# Adding bin/<name>.cc embeds it automatically. Refresh the checked source
+# Adding src/apps/bin/<name>.cc embeds it automatically. Refresh the checked source
 # census, strict-disassembly manifest, tests, and program documentation too.
-kernel/util/bin_programs_gen.cc: $(BIN_CC_SRCS) $(BIN_HDR_SRCS) \
-	$(BROWSER_SUB_SRCS) $(CUPIDOBJ_INPUTS)
-	$(CUPIDOBJ) install-source bin --bin $(BIN_CC_SRCS) --headers $(BIN_HDR_SRCS) --browser $(BROWSER_SUB_SRCS) -o $@
+kernel/util/bin_programs_gen.cc: $(BIN_CC_INPUTS) $(BIN_HDR_INPUTS) \
+	$(BROWSER_SUB_INPUTS) $(CUPIDOBJ_INPUTS)
+	$(CUPIDOBJ_APPS) install-source bin --bin $(BIN_CC_SRCS) --headers $(BIN_HDR_SRCS) --browser $(BROWSER_SUB_SRCS) -o "$(CURDIR)/$@"
 
 kernel/util/bin_programs_gen.o: kernel/util/bin_programs_gen.cc \
 	drivers/serial.h kernel/core/types.h kernel/fs/homefs.h \
@@ -1906,19 +1914,19 @@ test-generated-cupidc-frontier: kernel/util/bin_programs_gen.cc \
 	$(PYTHON) tools/cupidc_production_frontier.py \
 		--root . --cohort generated-install
 
-# Pattern rule: embed any bin/*.cc file with CupidObj.
-bin/%.o: bin/%.cc $(CUPIDOBJ_INPUTS)
-	$(CUPIDOBJ) wrap-text $< -o $@
+# Pattern rule: embed any src/apps/bin/*.cc file with CupidObj.
+src/apps/bin/%.o: src/apps/bin/%.cc $(CUPIDOBJ_INPUTS)
+	$(CUPIDOBJ) wrap-text $< --identity bin/$*.cc -o $@
 
-# Pattern rule: embed any bin/browser/*.cc library file with CupidObj.
+# Pattern rule: embed any src/apps/bin/browser/*.cc library file with CupidObj.
 # These live in ramfs at /bin/browser/<n>.cc and are #include'd by
-# bin/browser.cc at JIT time. They are NOT in BIN_CC_NAMES.
-bin/browser/%.o: bin/browser/%.cc $(CUPIDOBJ_INPUTS)
-	$(CUPIDOBJ) wrap-text $< -o $@
+# src/apps/bin/browser.cc at JIT time. They are NOT in BIN_CC_NAMES.
+src/apps/bin/browser/%.o: src/apps/bin/browser/%.cc $(CUPIDOBJ_INPUTS)
+	$(CUPIDOBJ) wrap-text $< --identity bin/browser/$*.cc -o $@
 
-# Pattern rule: embed any bin/*.h file with CupidObj (output keeps .h in name).
-bin/%.h.o: bin/%.h $(CUPIDOBJ_INPUTS)
-	$(CUPIDOBJ) wrap-text $< -o $@
+# Pattern rule: embed any src/apps/bin/*.h file with CupidObj (output keeps .h in name).
+src/apps/bin/%.h.o: src/apps/bin/%.h $(CUPIDOBJ_INPUTS)
+	$(CUPIDOBJ) wrap-text $< --identity bin/$*.h -o $@
 
 # Pattern rule: embed any cupidos-txt/*.CTXT file with CupidObj.
 cupidos-txt/%.o: cupidos-txt/%.CTXT $(CUPIDOBJ_INPUTS)
@@ -2191,7 +2199,7 @@ ifeq ($(strip $(WAD_SRCS)),)
 endif
 
 clean:
-	$(PYTHON) tools/hostbuild.py clean $(BOOTLOADER) $(KERNEL) "src/kernel/cpu/*.o" "src/kernel/scheduler/*.o" "src/kernel/smp/*.o" "src/kernel/doom/*.o" "kernel/*.o" "kernel/audio/*.o" "kernel/core/*.o" "kernel/cpu/*.o" "kernel/crypto/*.o" "kernel/doom/*.o" "kernel/doom/src/*.o" "kernel/fs/*.o" "kernel/gfx/*.o" "kernel/gui/*.o" "kernel/lang/*.o" "kernel/mm/*.o" "kernel/network/*.o" "kernel/smp/*.o" "kernel/tls/*.o" "kernel/usb/*.o" "kernel/util/*.o" "toolchain/*.o" "drivers/*.o" "filesystem/*.o" "bin/*.o" "bin/browser/*.o" "cupidos-txt/*.o" "demos/*.o" "god/*.o" "system/fonts/*.ttf.o" "*.bmp.o" "*.png.o" "*.jpg.o" "*.jpeg.o" "kernel/kernel.elf" "kernel/kernel.elf.pass1" "kernel/kernel.bin" "kernel/smp_trampoline.bin" "kernel/util/bin_programs_gen.c" "kernel/util/docs_programs_gen.c" "kernel/util/demos_programs_gen.c" "kernel/util/bin_programs_gen.cc" "kernel/util/docs_programs_gen.cc" "kernel/util/demos_programs_gen.cc" "kernel/cpu/ksyms_data.c" "kernel/cpu/ksyms_data.cc" "$(USER_CUPIDC_RUNTIME_FIXTURE)" "debug.log" "tests/*.log" "tests/__pycache__" "tools/__pycache__"
+	$(PYTHON) tools/hostbuild.py clean $(BOOTLOADER) $(KERNEL) "src/kernel/cpu/*.o" "src/kernel/scheduler/*.o" "src/kernel/smp/*.o" "src/kernel/doom/*.o" "kernel/*.o" "kernel/audio/*.o" "kernel/core/*.o" "kernel/cpu/*.o" "kernel/crypto/*.o" "kernel/doom/*.o" "kernel/doom/src/*.o" "kernel/fs/*.o" "kernel/gfx/*.o" "kernel/gui/*.o" "kernel/lang/*.o" "kernel/mm/*.o" "kernel/network/*.o" "kernel/smp/*.o" "kernel/tls/*.o" "kernel/usb/*.o" "kernel/util/*.o" "toolchain/*.o" "drivers/*.o" "filesystem/*.o" "src/apps/bin/*.o" "src/apps/bin/browser/*.o" "cupidos-txt/*.o" "demos/*.o" "god/*.o" "system/fonts/*.ttf.o" "*.bmp.o" "*.png.o" "*.jpg.o" "*.jpeg.o" "kernel/kernel.elf" "kernel/kernel.elf.pass1" "kernel/kernel.bin" "kernel/smp_trampoline.bin" "kernel/util/bin_programs_gen.c" "kernel/util/docs_programs_gen.c" "kernel/util/demos_programs_gen.c" "kernel/util/bin_programs_gen.cc" "kernel/util/docs_programs_gen.cc" "kernel/util/demos_programs_gen.cc" "kernel/cpu/ksyms_data.c" "kernel/cpu/ksyms_data.cc" "$(USER_CUPIDC_RUNTIME_FIXTURE)" "debug.log" "tests/*.log" "tests/__pycache__" "tools/__pycache__"
 
 clean-image:
 	$(PYTHON) tools/hostbuild.py clean $(OS_IMAGE)

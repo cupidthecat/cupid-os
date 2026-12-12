@@ -4,12 +4,12 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-INTERPRETER_PATH = REPO_ROOT / "bin" / "browser" / "js_interp.cc"
-LEXER_PATH = REPO_ROOT / "bin" / "browser" / "js_lex.cc"
-MAIN_PATH = REPO_ROOT / "bin" / "browser" / "main.cc"
-JS_PARSER_PATH = REPO_ROOT / "bin" / "browser" / "js_parse.cc"
-HTML_PARSER_PATH = REPO_ROOT / "bin" / "browser" / "parser.cc"
-DOM_PATH = REPO_ROOT / "bin" / "browser" / "js_dom.cc"
+INTERPRETER_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "js_interp.cc"
+LEXER_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "js_lex.cc"
+MAIN_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "main.cc"
+JS_PARSER_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "js_parse.cc"
+HTML_PARSER_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "parser.cc"
+DOM_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "js_dom.cc"
 
 
 def _compact(source):

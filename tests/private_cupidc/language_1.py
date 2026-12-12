@@ -720,7 +720,7 @@ class Language1Cases:
     def test_feature13_derived_aot_source_executes_through_the_elf_path(self):
         result = self._compile_and_run(
             (
-                REPO_ROOT / "bin" / "feature13_derived_aot.cc"
+                REPO_ROOT / "src/apps/bin" / "feature13_derived_aot.cc"
             ).read_text(encoding="utf-8"),
             aot=True,
         )

@@ -38,19 +38,15 @@ void main() {
 
 #### Build-time installation in ramfs
 
-Place the file in the source tree's `bin/` directory. The Makefile discovers `bin/*.cc`, embeds each file in the kernel image through CupidObj, and generates the installation code. CupidObj converts CRLF pairs to LF during this text wrap, so the installed source is the same on Windows and Linux. After boot, the example appears at `/bin/hello.cc` and runs under the command `hello`.
+Save the example as `src/apps/bin/hello.cc` and run `make`. Make finds
+the source and CupidObj converts CRLF line endings to LF when embedding
+it. CupidC compiles the generated installation table. After boot, type
+`hello` to run `/bin/hello.cc`.
 
-The generated ramfs installation table is itself a `.cc` translation unit.
-The checked CupidC seed compiles it before the kernel link. The generated
-homefs and CupidASM demo tables follow the same path.
-
-To add a new build-time program:
-
-1. Create `bin/<name>.cc`
-2. Run `make`
-
-The program list does not need a corresponding edit in
-`kernel/core/kernel.cc` or the Makefile.
+On the editable work disk, the source lives at
+`/home/project/src/apps/bin/hello.cc` if the checkout contains the example.
+When adding a file to the checkout, refresh the [source inventory](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/SOURCE-LAYOUT.md)
+and the guest build layout before making a new work disk.
 
 #### Runtime installation in homefs
 

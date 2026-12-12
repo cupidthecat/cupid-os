@@ -71,7 +71,7 @@ def embedded_sources(root: Path) -> tuple[str, ...]:
     if (not required.issubset(sources) or len(set(sources)) != len(sources) or len(sources) > 1000
             or any(not re.fullmatch(r"bin/[A-Za-z0-9_]+[.]cc", source) for source in sources)):
         raise ValueError("Make reported an invalid embedded CupidC source list")
-    notepad = root / "bin/notepad.cc"
+    notepad = root / "src/apps/bin/notepad.cc"
     includes = include_directives(notepad.read_text(encoding="utf-8"), "bin/notepad.cc")
     if not any(include.spelling == "ctxt.cc" for include in includes):
         raise ValueError("Notepad must compile the embedded ctxt.cc fragment")
@@ -79,9 +79,9 @@ def embedded_sources(root: Path) -> tuple[str, ...]:
 
 
 def browser_fragment_count(root: Path) -> int:
-    expected = set((root / "bin/browser").glob("*.cc"))
+    expected = set((root / "src/apps/bin/browser").glob("*.cc"))
     included = set()
-    pending = [root / "bin/browser.cc"]
+    pending = [root / "src/apps/bin/browser.cc"]
     while pending:
         owner = pending.pop()
         for include in include_directives(owner.read_text(encoding="utf-8"), owner.relative_to(root).as_posix()):

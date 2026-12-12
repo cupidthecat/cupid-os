@@ -334,7 +334,6 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertEqual(
             feature["files"],
             [
-                "bin/feature24_widetypes.cc",
                 "drivers/pit.cc",
                 "drivers/timer.cc",
                 "drivers/vga.cc",
@@ -355,6 +354,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
                 "kernel/usb/ehci.cc",
                 "kernel/usb/uhci.cc",
                 "kernel/usb/usb_hc.h",
+                "src/apps/bin/feature24_widetypes.cc",
                 "user/cupid.h",
             ],
         )
@@ -480,8 +480,8 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         excluded = {
             *HOST_BUILD_HEADERS,
             *GUEST_BUILD_HEADERS,
-            "bin/fat16.h",
-            "bin/shell.h",
+            "src/apps/bin/fat16.h",
+            "src/apps/bin/shell.h",
             "user/cupid.h",
             "toolchain/hosted/i386-linux/include/cupid_host_abi.h",
             "toolchain/hosted/i386-linux/include/direct.h",
@@ -511,8 +511,8 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertEqual({name: roles[name] for name in archived}, archived)
         headers.extend("/" + name for name in archived)
         failures = {
-            "/bin/textfile.h": ("/bin/textfile.h", 6, 9, "0x0b000010"),
-            "/bin/ssh_channel.h": ("/bin/ssh_channel.h", 14, 16, "0x0b000010"),
+            "/src/apps/bin/textfile.h": ("/src/apps/bin/textfile.h", 6, 9, "0x0b000010"),
+            "/src/apps/bin/ssh_channel.h": ("/src/apps/bin/ssh_channel.h", 14, 16, "0x0b000010"),
             "/toolchain/cupidbuild_jpeg.h": ("/toolchain/cupidbuild_jpeg.h", 65, 78, "0x0b000003"),
             "/toolchain/tests/cupidc_source_spelling_fixture.h": (
                 "/kernel/core/types.h", 4, 9, "0x09000005",

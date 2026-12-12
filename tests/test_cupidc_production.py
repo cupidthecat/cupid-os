@@ -1118,7 +1118,7 @@ class ProductionBuildContractTests(unittest.TestCase):
             )
         generated_block = logical[
             logical.index("kernel/util/bin_programs_gen.cc:")
-            : logical.index("# Pattern rule: embed any bin/*.cc")
+            : logical.index("# Pattern rule: embed any src/apps/bin/*.cc")
         ]
         self.assertNotIn("$(CC)", generated_block)
         self.assertNotIn("$(CUPIDC_PRODUCTION_COMPILE)", generated_block)
@@ -1148,10 +1148,9 @@ class ProductionBuildContractTests(unittest.TestCase):
             target = f"kernel/util/{name}_programs_gen.o"
             rule = logical[logical.index(f"{source}:") : logical.index(f"{target}:")]
             self.assertIn("$(CUPIDOBJ_INPUTS)", rule)
-            self.assertIn(
-                f"$(CUPIDOBJ) install-source {name} {arguments} -o $@",
-                rule,
-            )
+            runner = "$(CUPIDOBJ_APPS)" if name == "bin" else "$(CUPIDOBJ)"
+            output = '"$(CURDIR)/$@"' if name == "bin" else "$@"
+            self.assertIn(f"{runner} install-source {name} {arguments} -o {output}", rule)
             self.assertNotIn("tools/hostbuild.py", rule)
 
     def test_frontier_closures_name_every_seed_and_renamed_source(self):

@@ -229,7 +229,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                     )
                 )
 
-        source = (REPO_ROOT / "bin" / "test_fpaug.cc").read_text(
+        source = (REPO_ROOT / "src/apps/bin" / "test_fpaug.cc").read_text(
             encoding="utf-8"
         )
         self.assertLess(len(source.encode("utf-8")), 4096)
@@ -258,7 +258,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
     def test_godsong_publishes_readiness_at_the_first_popup_boundary(self):
-        source = (REPO_ROOT / "bin" / "godsong.cc").read_text(
+        source = (REPO_ROOT / "src/apps/bin" / "godsong.cc").read_text(
             encoding="utf-8"
         )
 
@@ -747,7 +747,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             )
 
         source = (
-            REPO_ROOT / "bin" / "feature14_simd.cc"
+            REPO_ROOT / "src/apps/bin" / "feature14_simd.cc"
         ).read_text(encoding="utf-8")
         for spelling in (
             "float4 feature14_global_floats[3]",
@@ -926,7 +926,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "bin" / "feature13_double.cc"
+            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
         ).read_text(encoding="utf-8")
         for expression in (
             "1.0 == 1.0",
@@ -964,7 +964,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "bin" / "feature13_double.cc"
+            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
         ).read_text(encoding="utf-8")
         for expression in (
             "!truth_zero",
@@ -1002,7 +1002,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "bin" / "feature13_double.cc"
+            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
         ).read_text(encoding="utf-8")
         for expression in (
             "update_float_old = (update_float)++",
@@ -1044,7 +1044,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "bin" / "feature13_double.cc"
+            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
         ).read_text(encoding="utf-8")
         for expression in (
             "float feature13_lvalue_global[2][3]",
@@ -1064,7 +1064,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         command = _frontier_command("/bin/feature13_double.cc")
         expected = command.expected_pattern
         source = (
-            REPO_ROOT / "bin" / "feature13_double.cc"
+            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
         ).read_text(encoding="utf-8")
 
         self.assertIn(r"\[feature13-indirect-update\] PASS", expected)
@@ -1153,7 +1153,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             )
 
         source = (
-            REPO_ROOT / "bin" / "feature13_double.cc"
+            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
         ).read_text(encoding="utf-8")
         for expression in (
             "float unsigned_float_below = 2147483520.0f",
@@ -1192,7 +1192,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "bin" / "feature13_double.cc"
+            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
         ).read_text(encoding="utf-8")
         self.assertRegex(
             source,
@@ -1227,7 +1227,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "bin" / "feature13_double.cc"
+            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
         ).read_text(encoding="utf-8")
         for literal in (
             "double literal_double = 0.75",
@@ -1264,7 +1264,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_libm_guest_source_calls_the_production_math_path(self):
         source = (
-            REPO_ROOT / "bin" / "feature15_libm.cc"
+            REPO_ROOT / "src/apps/bin" / "feature15_libm.cc"
         ).read_text(encoding="utf-8")
 
         for function in (
@@ -1437,7 +1437,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_iso_guest_source_calls_the_production_glyph_path(self):
         source = (
-            REPO_ROOT / "bin" / "feature17_iso.cc"
+            REPO_ROOT / "src/apps/bin" / "feature17_iso.cc"
         ).read_text(encoding="utf-8")
 
         self.assertIn(
@@ -1455,7 +1455,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_iso_guest_source_checks_readdir_rock_ridge_names(self):
         source = (
-            REPO_ROOT / "bin" / "feature17_iso.cc"
+            REPO_ROOT / "src/apps/bin" / "feature17_iso.cc"
         ).read_text(encoding="utf-8")
 
         self.assertIn("int check_directory_names()", source)

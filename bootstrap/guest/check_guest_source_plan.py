@@ -45,7 +45,7 @@ WORK_DISK_FILES = tuple(WORK_DISK_PROJECT / name for name in (
 CHECKOUT_INVENTORY = WORK_DISK_PROJECT / "source-files.lst"
 CHECKOUT_ROOT_FILES = {"LICENSE", "Makefile", "README.md", "link.ld"}
 CHECKOUT_SOURCE_ROOTS = {
-    "bin", "boot", "bootstrap", "cupidos-txt", "demos", "drivers", "kernel", "src", "test_iso",
+    "boot", "bootstrap", "cupidos-txt", "demos", "drivers", "kernel", "src", "test_iso",
     "tests", "toolchain", "tools", "user",
 }
 CHECKOUT_SOURCE_SUFFIXES = {

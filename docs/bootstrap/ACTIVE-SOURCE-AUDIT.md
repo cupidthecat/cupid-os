@@ -56,7 +56,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_usb` | 8 | 3170 |
 | `kernel_util` | 2 | 692 |
 | `project_source` | 2 | 461 |
-| `toolchain_contract` | 25 | 138638 |
+| `toolchain_contract` | 25 | 138648 |
 | `toolchain_core` | 139 | 123087 |
 | `toolchain_host_adapter` | 2 | 255 |
 | `toolchain_kernel_adapter` | 2 | 579 |
@@ -99,16 +99,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1679 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98993 |
+| `c.control` | 12 | 98996 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3944 |
-| `c.expression` | 2 | 6944 |
+| `c.expression` | 2 | 6948 |
 | `c.extension` | 20 | 433 |
 | `c.initializer` | 1 | 664 |
 | `c.preprocessor` | 18 | 9165 |
 | `c.qualifier` | 2 | 19737 |
 | `c.storage` | 4 | 11806 |
-| `c.type` | 15 | 66371 |
+| `c.type` | 15 | 66373 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -178,16 +178,16 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 
 | Path | Language | Classification | Lines | Evidence |
 | --- | --- | --- | ---: | --- |
-| `bin/browser/gen_css_keywords.h` | `c_header` | `not_reached` | 1326 | not reachable from the supported Make target or include closure |
-| `bin/browser/gen_css_properties.h` | `c_header` | `not_reached` | 1302 | not reachable from the supported Make target or include closure |
-| `bin/browser/gen_media_features.h` | `c_header` | `not_reached` | 50 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidc_guest_linux_contract.cc` | `cupid_c` | `host_fixture` | 280 | Linux syscall fixture for the opt-in toolchain workers |
 | `bootstrap/guest/engine_image.cc` | `cupid_c` | `host_fixture` | 77 | external compiler image loader used by the Linux fixed-point test |
 | `bootstrap/guest/engine_image.h` | `c_header` | `host_fixture` | 28 | image-plan interface used by the Linux fixed-point test |
 | `bootstrap/guest/engine_linux_contract.cc` | `cupid_c` | `host_fixture` | 193 | Linux harness for the opt-in freestanding compiler fixed-point test |
 | `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 230 | not reachable from the supported Make target or include closure |
-| `demos/paint.cc` | `cupid_c` | `superseded` | 629 | superseded_by: `bin/paint.cc` |
+| `demos/paint.cc` | `cupid_c` | `superseded` | 629 | superseded_by: `src/apps/bin/paint.cc` |
+| `src/apps/bin/browser/gen_css_keywords.h` | `c_header` | `not_reached` | 1326 | not reachable from the supported Make target or include closure |
+| `src/apps/bin/browser/gen_css_properties.h` | `c_header` | `not_reached` | 1302 | not reachable from the supported Make target or include closure |
+| `src/apps/bin/browser/gen_media_features.h` | `c_header` | `not_reached` | 50 | not reachable from the supported Make target or include closure |
 | `src/apps/legacy/build.cup` | `cupid_script` | `not_reached` | 46 | not reachable from the supported Make target or include closure |
 | `src/apps/legacy/cupidc.cc` | `cupid_c` | `historical_copy` | 1959 | historical_copy_of: `kernel/lang/cupidc.cc` |
 | `src/apps/legacy/cupidc_lex.cc` | `cupid_c` | `historical_copy` | 647 | historical_copy_of: `kernel/lang/cupidc_lex.cc` |
@@ -198,7 +198,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `src/apps/legacy/old_cc2.cc` | `cupid_c` | `superseded` | 8 | superseded_by: `kernel/lang/cupidc.cc` |
 | `src/apps/legacy/old_cc2_single.cc` | `cupid_c` | `superseded` | 8238 | superseded_by: `kernel/lang/cupidc.cc` |
 | `src/apps/legacy/terminal_app.cc` | `cupid_c` | `historical_copy` | 318 | historical_copy_of: `kernel/gui/terminal_app.cc` |
-| `src/kernel/gui/legacy/notepad.cc` | `cupid_c` | `superseded` | 5683 | superseded_by: `bin/notepad.cc` |
+| `src/kernel/gui/legacy/notepad.cc` | `cupid_c` | `superseded` | 5683 | superseded_by: `src/apps/bin/notepad.cc` |
 | `src/kernel/gui/legacy/terminal_ansi.cc` | `cupid_c` | `superseded` | 279 | superseded_by: `kernel/gui/ansi.cc` |
 | `src/kernel/lang/runtime/cupidc_runtime.cc` | `cupid_c` | `dormant` | 287 | unlinked runtime draft outside the supported build roots |
 | `src/kernel/lang/runtime/cupidc_runtime.h` | `c_header` | `dormant` | 67 | private declarations for the unlinked runtime draft |
@@ -229,7 +229,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/cupiddis/guest/cupidksyms_guest.cc` | `cupid_c` | `not_reached` | 88 | not reachable from the supported Make target or include closure |
 | `toolchain/cupidld/guest/cupidld_guest.cc` | `cupid_c` | `not_reached` | 178 | not reachable from the supported Make target or include closure |
 | `toolchain/cupidobj/guest/cupidinstall_guest.cc` | `cupid_c` | `not_reached` | 153 | not reachable from the supported Make target or include closure |
-| `toolchain/cupidobj/guest/cupidobj_guest.cc` | `cupid_c` | `not_reached` | 349 | not reachable from the supported Make target or include closure |
+| `toolchain/cupidobj/guest/cupidobj_guest.cc` | `cupid_c` | `not_reached` | 354 | not reachable from the supported Make target or include closure |
 | `toolchain/hosted/native-windows/native_utf8.cc` | `cupid_c` | `not_reached` | 375 | not reachable from the supported Make target or include closure |
 | `toolchain/hosted/native-windows/native_utf8_entry.cc` | `cupid_c` | `not_reached` | 37 | not reachable from the supported Make target or include closure |
 | `toolchain/shared/guest/guest_job.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |

@@ -667,15 +667,15 @@ FUCOMIP, FSIN, FPATAN, F2XM1, FYL2X, etc.). XMM0-7 and ST0-7 register tokens.
 
 ## Testing
 
-- `bin/feature12_float.cc` - scalar float arithmetic, casts, element access.
-- `bin/feature13_double.cc` - exact decimal payloads, typed lvalues, calls, and transcendentals.
-- `bin/feature13_derived_aot.cc` - external AOT proof for pointer, index, and
+- `src/apps/bin/feature12_float.cc` - scalar float arithmetic, casts, element access.
+- `src/apps/bin/feature13_double.cc` - exact decimal payloads, typed lvalues, calls, and transcendentals.
+- `src/apps/bin/feature13_derived_aot.cc` - external AOT proof for pointer, index, and
   indexed-record floating updates, including one evaluation per designator.
-- `bin/feature14_simd.cc` - packed operators, one-dimensional arrays, matrices,
+- `src/apps/bin/feature14_simd.cc` - packed operators, one-dimensional arrays, matrices,
   cubes, NaN behavior, and intrinsics.
-- `bin/feature15_libm.cc` - 29 fixed-reference checks, including seven x87 range paths.
-- `bin/feature16_asm_fpu.cc` - CupidC inline asm using SSE + x87.
-- `bin/fp_drill.cc` - manual #XF provocation (panics kernel).
+- `src/apps/bin/feature15_libm.cc` - 29 fixed-reference checks, including seven x87 range paths.
+- `src/apps/bin/feature16_asm_fpu.cc` - CupidC inline asm using SSE + x87.
+- `src/apps/bin/fp_drill.cc` - manual #XF provocation (panics kernel).
 - `demos/fpu_kernel.asm` - CupidASM FPU state + scalar + packed + x87.
 - `demos/simd_blur.asm` - SIMD box blur via MOVUPS/ADDPS/MULPS.
 

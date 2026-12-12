@@ -332,7 +332,12 @@ ctool_status_t cupid_guest_asset_list(cupid_syscall_table_t *sys, const cupid_gu
     for (ctool_u32 i = 0; status == CTOOL_OK && i < count; i++) {
         job.invocation = items[i];
         ctool_string_t path = job.invocation.input_path;
-        job.identity = (ctool_string_t){path.data + 1u, path.size - 1u};
+        /* Match CupidObj --identity for installed programs and browser fragments. */
+        ctool_u32 skip = 1u;
+        if (job.operation == CTOOL_OBJ_WRAP_TEXT && path.size > sizeof("/src/apps/bin/") - 1u &&
+            strncmp(path.data, "/src/apps/bin/", sizeof("/src/apps/bin/") - 1u) == 0)
+            skip = sizeof("/src/apps/") - 1u;
+        job.identity = (ctool_string_t){path.data + skip, path.size - skip};
         status = publish_object(sys, &job, root);
         if (status != CTOOL_OK) {
             sys->serial_write_string("[cupidobj-guest] list stopped at ");

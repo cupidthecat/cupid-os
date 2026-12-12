@@ -2412,7 +2412,7 @@ initializers, and persistent REPL declarations share this behavior. An
 overlong token or data-section exhaustion produces an error instead of a
 truncated string.
 
-See also: bin/feature12_float.cc through bin/feature16_asm_fpu.cc.
+See src/apps/bin/feature12_float.cc through src/apps/bin/feature16_asm_fpu.cc.
 feature13_double checks decimal payloads, typed floating matrices, pointers,
 record fields, pointer, index, and member updates with one destination
 evaluation, row-sized unevaluated sizeof, scalar calls, and libm.

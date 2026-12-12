@@ -1499,9 +1499,9 @@ static int active_object_sources_are_unchanged(ctool_job_t *job) {
                                   "load active Doom display source",
                                   "the active Doom tick loop changed", active_doom_tick_loop,
                                   active_doom_tick_loop_crlf) &&
-           active_source_contains(job, "/bin/browser/url_hash.cc", "load active browser for loop",
+           active_source_contains(job, "/src/apps/bin/browser/url_hash.cc", "load active browser for loop",
                                   "the active browser for loop changed", active_for_header, NULL) &&
-           active_source_contains(job, "/bin/browser/woff.cc",
+           active_source_contains(job, "/src/apps/bin/browser/woff.cc",
                                   "load active browser declaration loop",
                                   "the active browser declaration loop changed",
                                   active_declaration_for_header, NULL) &&

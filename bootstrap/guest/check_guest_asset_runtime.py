@@ -7,6 +7,7 @@ import argparse
 from pathlib import Path
 import tempfile
 
+from check_guest_asset_bundle import asset_identity
 from check_guest_runtime import (
     BUILD,
     COMPILER_REAPED,
@@ -20,7 +21,7 @@ from check_guest_runtime import (
 
 
 ASSET_SOURCES = {
-    "bin/ls.o": ("bin/ls.cc", "wrap-text"),
+    "src/apps/bin/ls.o": ("src/apps/bin/ls.cc", "wrap-text"),
     "image.bmp.o": ("image.bmp", "wrap"),
 }
 
@@ -35,7 +36,7 @@ def wrap_production_assets(scratch: Path, root: Path, qemu: str,
     worker = f"{BUILD / 'cupidobj-guest.elf'}:/o"
     objects = {}
     for path, (source, mode) in ASSET_SOURCES.items():
-        request = f"/disk/in\n/home/asset.o\n{mode}\n/{source}\n".encode("ascii")
+        request = f"/disk/in\n/home/asset.o\n{mode}\n/{asset_identity(source)}\n".encode("ascii")
         write_homefs(homefs, ((b"cupidobj.job", request),))
         image = scratch / "asset.img"
         create_disk(image, f"{homefs}:/homefs.sys", f"{root / source}:/in", worker,
@@ -49,7 +50,7 @@ def wrap_production_assets(scratch: Path, root: Path, qemu: str,
         output.write_bytes(matched["asset.o"])
         objects[path] = output
 
-    target = "bin/ls.o"
+    target = "src/apps/bin/ls.o"
     rejected = b"/disk/in\n/home/asset.o\nwrap-text\n/../bin/ls.cc\n"
     write_homefs(homefs, ((b"cupidobj.job", rejected), (b"asset.o", objects[target].read_bytes())))
     image = scratch / "rejected.img"

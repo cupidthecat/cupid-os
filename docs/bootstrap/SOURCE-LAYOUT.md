@@ -9,7 +9,7 @@ third-party packages.
 
 Run `python tools/source_layout.py --moves` to list proposed destinations.
 The command checks for name collisions on case-insensitive filesystems
-and leaves the checkout alone. It lists 575 pending paths, including
+and leaves the checkout alone. It lists 439 pending paths, including
 user jobs. The table below describes the current tree.
 
 ## Where the code lives
@@ -24,7 +24,7 @@ user jobs. The table below describes the current tree.
 | `kernel/audio`, `crypto`, `fs`, `gfx`, `gui`, `lang`, `network`, `tls`, `usb` | Keep these subsystem boundaries under `src/kernel`. Move private headers with their callers. |
 | `kernel/doom` | Cupid OS port. Keep imported sources in `src` separate from local compatibility headers in `src/include_stubs`, including `machine` and `sys`. |
 | `drivers` | Plan one folder per device under `src/drivers`. Move AC97 to `audio/ac97` and the USB stack to `usb`. |
-| `bin`, `bin/browser`, `src/apps/legacy` | Installed apps, browser components and archived programs. CupidObj uses the current `bin` paths to generate installation names. |
+| `src/apps/bin`, `src/apps/bin/browser`, `src/apps/legacy` | Built-in programs, browser components and archived programs. Only the first two directories supply files for `/bin`. |
 | `demos`, `user`, `user/examples`, `user/jobs` | Assembly examples, user API, sample programs and their guest jobs. |
 | `bootstrap/guest`, `selfhost`, `workdisk`, `workdisk/publish` | Guest build rules, rebuild jobs, editable disk inventory and publishing jobs. |
 | `bootstrap/host`, `toolchain` | Host bootstrap driver and tool sources. Group each tool with its private code. Share object formats and job support across tools. |
@@ -44,8 +44,10 @@ user jobs. The table below describes the current tree.
 | `kernel/smp/smp_trampoline.S` | `src/kernel/smp/smp_trampoline.S` | AP startup. The wrapper moved from `kernel/smp/smp_trampoline.o` to `src/kernel/smp/smp_trampoline.o`. |
 | `kernel/doom/raster_i386.asm` | `src/kernel/doom/raster_i386.asm` | Doom drawing and fixed-point math. The object moved from `kernel/doom/raster_i386.o` to `src/kernel/doom/raster_i386.o`. Its C header stays in the Doom include path. |
 | `kernel/core/scheduler.cc`, `scheduler.h` | `src/kernel/scheduler/legacy/` | The archived queues stay together. The active scheduler lives in `kernel/core/process.cc`. |
-| `kernel/gui/notepad.cc`, `terminal_ansi.cc` | `src/kernel/gui/legacy/` | The desktop uses `bin/notepad.cc` and the terminal uses `kernel/gui/ansi.cc`. The two old headers still have active callers under `kernel/`. |
+| `kernel/gui/notepad.cc`, `terminal_ansi.cc` | `src/kernel/gui/legacy/` | The desktop uses `src/apps/bin/notepad.cc` and the terminal uses `kernel/gui/ansi.cc`. The two old headers still have active callers under `kernel/`. |
 | `kernel/lang/cupidc_runtime.cc`, `cupidc_runtime.h` | `src/kernel/lang/runtime/` | Unlinked array and hash table draft. |
+| `bin/*.cc`, `bin/*.h` | `src/apps/bin/` | 107 programs, the shared `ctxt.cc` include and four runtime headers. |
+| `bin/browser/*.cc`, `bin/browser/*.h` | `src/apps/bin/browser/` | 24 browser fragments and three generated CSS headers. |
 | `bin/build.cup` | `src/apps/legacy/build.cup` | Historical script for compiling a short list of programs. |
 | `bin/legacy/*.cc` | `src/apps/legacy/*.cc` | Seven archived sources retain their filenames. |
 | `bin/old_cc2.cc`, `bin/old_cc2_single.cc` | `src/apps/legacy/old_cc2.cc`, `src/apps/legacy/old_cc2_single.cc` | The archived compiler and its fixture no longer need special exclusions from the app list. |
@@ -59,6 +61,13 @@ how the audit runs. The two CupidBuild modules each have a private header and bu
 as separate objects on Windows and Linux. The checked compiler driver uses ordered source lists in
 `toolchain/cupidbuild_compile_inputs.inc`. Moving kernel C files requires
 updating those lists and the checked tools that consume them.
+
+### App paths
+
+For example, Make reads `src/apps/bin/ls.cc`. CupidObj uses `bin/ls.cc`
+for the object symbols and the installation table. The guest kernel build
+reads the same file under `/home/project` and drops `src/apps/` when naming
+the symbols. The shell still opens `/bin/ls.cc`.
 
 ### Guest workers
 
@@ -118,7 +127,7 @@ with its owner and split at a callable interface.
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 | Language and shell in `kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc`, `as.cc` |
 | Graphics, desktop and storage | `kernel/gfx/gfx2d.cc`, `kernel/gui/desktop.cc`, `kernel/fs/fat16.cc` |
-| Apps | `bin/browser/js_interp.cc`, `bin/notepad.cc` |
+| Apps | `src/apps/bin/browser/js_interp.cc`, `src/apps/bin/notepad.cc` |
 
 ## File headers
 

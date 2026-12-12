@@ -3,7 +3,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "bin" / "godsong.cc"
+SOURCE = ROOT / "src/apps/bin" / "godsong.cc"
 
 
 class GodsongSeedReportingTests(unittest.TestCase):

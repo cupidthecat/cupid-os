@@ -1,5 +1,20 @@
 # Bootstrapping log
 
+## 2026-12-12 - Move bundled programs under src/apps
+
+Moved 139 files, including the browser and its three generated headers.
+The host builds the installation table from `src/apps` so CupidObj can
+open `bin/ls.cc` and record that same name. Host wrappers pass the name
+explicitly. The guest asset worker removes the checkout prefix before
+it creates the symbols. Keeping the prefix would break the references
+in the installation table.
+
+Refreshed the editable disk inventory, kernel layout and build audit.
+Reviewed Make's dry run for an app, a header, a browser fragment and
+the installation table. The generated layout matched byte for byte.
+Added a fixture for an incorrect symbol name.
+Builds, tests and boot checks remain paused.
+
 ## 2026-12-12 - Trace the running scheduler
 
 Reviewed the four kernel and process file headers. The Makefile and

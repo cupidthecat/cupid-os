@@ -59,25 +59,26 @@ class GuestProductionRecipesTests(unittest.TestCase):
                 "else\n"
                 f"SEED := {seed}/i386-linux/cupidobj.elf\n"
                 "endif\n"
-                "kernel/kernel.elf: bin/readme.o image.jpg.o\n"
-                "bin/readme.o: Makefile $(SEED)\n"
-                "\tcupidbuild run --tool cupidobj -- wrap-text bin/readme.cc -o $@\n"
+                "kernel/kernel.elf: src/apps/bin/readme.o image.jpg.o\n"
+                "src/apps/bin/readme.o: Makefile $(SEED)\n"
+                "\tcupidbuild run --tool cupidobj -- wrap-text src/apps/bin/readme.cc --identity bin/readme.cc -o $@\n"
                 "image.jpg.o: Makefile $(SEED)\n"
                 "\tcupidbuild embed-jpeg --seed-manifest manifest.json --root . "
                 "--seed-release release.json --source image.jpg --output $@\n"
             )
             for kind, source in zip(("bin", "docs", "demos"), INSTALL_SOURCES):
+                destination = '"$(CURDIR)/$@"' if kind == "bin" else "$@"
                 makefile += (
                     f"{source}: Makefile $(SEED)\n"
                     f"\tcupidbuild run --tool cupidobj -- install-source {kind} "
-                    f"--{kind} {kind}/readme.cc -o $@\n"
+                    f"--{kind} {kind}/readme.cc -o {destination}\n"
                 )
             inputs = (
                 Path("Makefile"),
                 Path(f"{seed}/i386-windows/cupidobj.exe"),
                 Path(f"{seed}/i386-linux/cupidobj.elf"),
             )
-            outputs = (Path("kernel/kernel.elf"), Path("bin/readme.o"),
+            outputs = (Path("kernel/kernel.elf"), Path("src/apps/bin/readme.o"),
                        Path("image.jpg.o"), *(Path(source) for source in INSTALL_SOURCES))
             for path in (*inputs, *outputs):
                 target = root / path
@@ -97,7 +98,7 @@ class GuestProductionRecipesTests(unittest.TestCase):
                     self.assertNotIn("--tool cupidobj --", warm.stdout)
                     self.assertNotIn("embed-jpeg", warm.stdout)
                     self.assertEqual(production_assets(root), {
-                        "bin/readme.o": ("bin/readme.cc", "wrap-text"),
+                        "src/apps/bin/readme.o": ("src/apps/bin/readme.cc", "wrap-text"),
                         "image.jpg.o": ("image.jpg", "wrap-jpeg"),
                     })
                     self.assertEqual(installation_jobs(root), {
@@ -108,3 +109,7 @@ class GuestProductionRecipesTests(unittest.TestCase):
                 path: ((root / path).read_bytes(), (root / path).stat().st_mtime_ns)
                 for path in outputs
             })
+            wrong = makefile.replace("--identity bin/readme.cc", "--identity src/apps/bin/readme.cc")
+            (root / "Makefile").write_text(wrong, encoding="ascii")
+            with self.assertRaisesRegex(ValueError, "unexpected asset recipe"):
+                production_assets(root)

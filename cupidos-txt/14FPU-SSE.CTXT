@@ -579,15 +579,15 @@ Register tokens: XMM0-7 and ST0-7.
 >h2 Testing
 >tree open Testing
 Test programs:
-  `bin/feature12_float.cc`    scalar float arithmetic, casts, element access.
-  `bin/feature13_double.cc`   decimal payloads, typed lvalues, calls, and libm.
-  `bin/feature13_derived_aot.cc`
+  `src/apps/bin/feature12_float.cc`    scalar float arithmetic, casts, element access.
+  `src/apps/bin/feature13_double.cc`   decimal payloads, typed lvalues, calls, and libm.
+  `src/apps/bin/feature13_derived_aot.cc`
                               external AOT proof for derived floating updates.
-  `bin/feature14_simd.cc`     packed operators, arrays, matrices, cubes, NaNs,
+  `src/apps/bin/feature14_simd.cc`     packed operators, arrays, matrices, cubes, NaNs,
                               fixed vector calls, and intrinsics.
-  `bin/feature15_libm.cc`     29 fixed checks, including seven x87 range paths.
-  `bin/feature16_asm_fpu.cc`  CupidC inline asm using SSE + x87.
-  `bin/fp_drill.cc`           manual #XF provocation (panics kernel).
+  `src/apps/bin/feature15_libm.cc`     29 fixed checks, including seven x87 range paths.
+  `src/apps/bin/feature16_asm_fpu.cc`  CupidC inline asm using SSE + x87.
+  `src/apps/bin/fp_drill.cc`           manual #XF provocation (panics kernel).
   `demos/fpu_kernel.asm`      CupidASM FPU state + scalar + packed + x87.
   `demos/simd_blur.asm`       SIMD box blur via MOVUPS/ADDPS/MULPS.
 

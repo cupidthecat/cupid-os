@@ -1327,17 +1327,18 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
             self.assertEqual(positions, sorted(positions))
 
     def test_install_source_active_inventory_matches_oracle_and_repeats(self):
+        apps = REPO_ROOT / "src/apps"
         bin_sources = sorted(
-            path.relative_to(REPO_ROOT).as_posix()
-            for path in (REPO_ROOT / "bin").glob("*.cc")
+            path.relative_to(apps).as_posix()
+            for path in (apps / "bin").glob("*.cc")
         )
         bin_headers = sorted(
-            path.relative_to(REPO_ROOT).as_posix()
-            for path in (REPO_ROOT / "bin").glob("*.h")
+            path.relative_to(apps).as_posix()
+            for path in (apps / "bin").glob("*.h")
         )
         browser_sources = sorted(
-            path.relative_to(REPO_ROOT).as_posix()
-            for path in (REPO_ROOT / "bin" / "browser").glob("*.cc")
+            path.relative_to(apps).as_posix()
+            for path in (apps / "bin" / "browser").glob("*.cc")
         )
         ctxt_sources = sorted(
             path.relative_to(REPO_ROOT).as_posix()
@@ -1398,7 +1399,7 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
                         str(expected),
                         *arguments,
                     ],
-                    cwd=REPO_ROOT,
+                    cwd=apps if mode == "bin" else REPO_ROOT,
                     text=True,
                     capture_output=True,
                 )
@@ -1413,7 +1414,7 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
                             "-o",
                             str(output),
                         ],
-                        cwd=REPO_ROOT,
+                        cwd=apps if mode == "bin" else REPO_ROOT,
                         text=True,
                         capture_output=True,
                     )

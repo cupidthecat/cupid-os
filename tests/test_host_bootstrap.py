@@ -120,7 +120,7 @@ class HostBootstrapTests(unittest.TestCase):
             receipt = profile.with_name("kernel-objects.bin")
             files = {
                 "kernel/fs/file.o": "kernel/fs/file.cc", "drivers/demo.o": "drivers/demo.cc",
-                "toolchain/x.o": "toolchain/x.cc", "bin/ls.o": "bin/ls.cc", "bin/x.h.o": "bin/x.h",
+                "toolchain/x.o": "toolchain/x.cc", "src/apps/bin/ls.o": "src/apps/bin/ls.cc", "src/apps/bin/x.h.o": "src/apps/bin/x.h",
                 "demos/test.o": "demos/test.asm", "god/test.o": "god/test.DD",
                 "cupidos-txt/test.o": "cupidos-txt/test.CTXT", "image.bmp.o": "image.bmp",
             }
@@ -141,7 +141,7 @@ class HostBootstrapTests(unittest.TestCase):
             self.invoke("record", root, key)
             saved = receipt.read_bytes()
             self.assertEqual(plan(), (key, set(files)))
-            for path, missing in [("kernel/fs/file.cc", {"kernel/fs/file.o"}), ("bin/ls.o", {"bin/ls.o"}),
+            for path, missing in [("kernel/fs/file.cc", {"kernel/fs/file.o"}), ("src/apps/bin/ls.o", {"src/apps/bin/ls.o"}),
                                   ("drivers/demo.cc", {"drivers/demo.o"}), (profile, set(files)),
                                   ("Makefile", set(files)), *((p, set(files)) for p in DRIVER_INPUTS)]:
                 with self.subTest(path=path):
@@ -150,12 +150,12 @@ class HostBootstrapTests(unittest.TestCase):
                     target.write_bytes(b"modified")
                     os.utime(target, ns=(old.st_atime_ns, old.st_mtime_ns))
                     self.assertEqual(plan()[1], set(files) - missing)
-                    if path != "bin/ls.o":
+                    if path != "src/apps/bin/ls.o":
                         self.invoke("record", root, key, success=False)
                         self.assertEqual(receipt.read_bytes(), saved)
                     target.write_bytes(b"original")
-            (root / "bin/ls.o").unlink()
-            self.assertEqual(plan()[1], set(files) - {"bin/ls.o"})
+            (root / "src/apps/bin/ls.o").unlink()
+            self.assertEqual(plan()[1], set(files) - {"src/apps/bin/ls.o"})
             self.invoke("record", root, key, success=False)
             self.assertEqual(receipt.read_bytes(), saved)
             receipt.write_bytes(saved[:-1] + bytes([saved[-1] ^ 1]))

@@ -506,6 +506,7 @@ TOOL_MARKERS = (
     ("$(CUPIDLD_USER_LINK)", "host_python"),
     ("$(CUPIDLD)", "cupid_linker"),
     ("$(CUPIDOBJ)", "cupid_object"),
+    ("$(CUPIDOBJ_APPS)", "cupid_object"),
     ("$(CUPIDC_PRODUCTION_COMPILE)", "cupid_c_compiler"),
     ("$(CUPIDC_PRODUCTION_COMPILE)", "host_python"),
     ("$(CUPIDC_KERNEL_COMPILE)", "cupid_c_compiler"),
@@ -916,10 +917,10 @@ KNOWN_SOURCE_RELATIONS = {
     "src/apps/legacy/old_cc2.cc": ("superseded_by", "kernel/lang/cupidc.cc"),
     "src/apps/legacy/old_cc2_single.cc": ("superseded_by", "kernel/lang/cupidc.cc"),
     "src/apps/legacy/terminal_app.cc": ("historical_copy_of", "kernel/gui/terminal_app.cc"),
-    "demos/paint.cc": ("superseded_by", "bin/paint.cc"),
+    "demos/paint.cc": ("superseded_by", "src/apps/bin/paint.cc"),
     "src/kernel/scheduler/legacy/scheduler.cc": ("superseded_by", "kernel/core/process.cc"),
     "src/kernel/scheduler/legacy/scheduler.h": ("superseded_by", "kernel/core/process.h"),
-    "src/kernel/gui/legacy/notepad.cc": ("superseded_by", "bin/notepad.cc"),
+    "src/kernel/gui/legacy/notepad.cc": ("superseded_by", "src/apps/bin/notepad.cc"),
     "src/kernel/gui/legacy/terminal_ansi.cc": ("superseded_by", "kernel/gui/ansi.cc"),
 }
 
@@ -1367,10 +1368,10 @@ _C_PP_GENERATED_KERNEL_CASES = (
     "/kernel/util/docs_programs_gen.cc",
 )
 _C_PP_NON_ROOT_HEADERS = (
-    "/bin/fat16.h",
-    "/bin/shell.h",
-    "/bin/ssh_channel.h",
-    "/bin/textfile.h",
+    "/src/apps/bin/fat16.h",
+    "/src/apps/bin/shell.h",
+    "/src/apps/bin/ssh_channel.h",
+    "/src/apps/bin/textfile.h",
 )
 _C_PP_DEFERRED_HOSTED_CASES: tuple[str, ...] = ()
 _C_PP_HOSTED_BRIDGE_CASES = frozenset(
@@ -1919,7 +1920,7 @@ def _validate_cupidbuild_root_release_context(
     for transform in transforms:
         tokens = _recipe_tokens(transform.get("recipe", []))
         native_positions = [index for index, token in enumerate(tokens) if token == native]
-        macro_runner = any(token in {"$(CUPIDOBJ)", "$(CUPIDLD)"} for token in tokens)
+        macro_runner = any(token in {"$(CUPIDOBJ)", "$(CUPIDOBJ_APPS)", "$(CUPIDLD)"} for token in tokens)
         seeded_verb = len(tokens) > 1 and tokens[1] in {
             "run", "assemble-bootloader", "assemble-smp-trampoline",
             "assemble-cupidasm-object", "assemble-iso-pattern", "embed-jpeg",
@@ -1968,7 +1969,7 @@ def _validate_cupidbuild_root_release_context(
 def _validate_cupidbuild_root_seed_make_binding(root: Path, make: str) -> list[str]:
     values = _read_evaluated_make_variables(root, make, (
         "PRODUCTION_SEED_MANIFEST", "PRODUCTION_SEED_RELEASE", "PRODUCTION_SEED_DIRECTORY",
-        "PRODUCTION_SEED_SUFFIX", "PRODUCTION_SEED_INPUTS", "CUPIDOBJ", "CUPIDLD",
+        "PRODUCTION_SEED_SUFFIX", "PRODUCTION_SEED_INPUTS", "CUPIDOBJ", "CUPIDOBJ_APPS", "CUPIDLD",
     ))
     manifest = values["PRODUCTION_SEED_MANIFEST"]
     release = values["PRODUCTION_SEED_RELEASE"]
@@ -1981,9 +1982,15 @@ def _validate_cupidbuild_root_seed_make_binding(root: Path, make: str) -> list[s
             or len(expected) != len(set(expected))
             or values["PRODUCTION_SEED_INPUTS"].split() != expected):
         raise AuditError("CupidBuild root Make binding differs from the checked release cohort")
-    for variable, tool in (("CUPIDOBJ", "cupidobj"), ("CUPIDLD", "cupidld")):
-        command = [directory + "cupidbuild." + suffix, "run", "--seed-manifest", manifest,
-                   "--seed-release", release, "--root", root.as_posix(), "--tool", tool, "--"]
+    for variable, tool in (("CUPIDOBJ", "cupidobj"), ("CUPIDOBJ_APPS", "cupidobj"), ("CUPIDLD", "cupidld")):
+        apps = variable == "CUPIDOBJ_APPS"
+        command = [
+            directory + "cupidbuild." + suffix, "run",
+            "--seed-manifest", (root / manifest).as_posix() if apps else manifest,
+            "--seed-release", (root / release).as_posix() if apps else release,
+            "--root", (root / "src/apps").as_posix() if apps else root.as_posix(),
+            "--tool", tool, "--",
+        ]
         try:
             actual = shlex.split(values[variable])
         except ValueError as error:
@@ -2452,7 +2459,7 @@ def _tools_for_recipe(
         if marker in joined and tool not in tools:
             tools.append(tool)
         if (
-            marker == "$(CUPIDOBJ)"
+            marker in {"$(CUPIDOBJ)", "$(CUPIDOBJ_APPS)"}
             and marker in joined
             and cupidobj_runner_owner is not None
             and cupidobj_runner_owner not in tools
@@ -2619,7 +2626,7 @@ def _operation_for_recipe(
         return "link_elf32_executable"
     if "host_object_copy" in tools or "cupid_object" in tools:
         install_source_command = re.compile(
-            r"^[@+-]*\$\(cupidobj\)\s+install-source(?:\s|$)"
+            r"^[@+-]*\$\(cupidobj(?:_apps)?\)\s+install-source(?:\s|$)"
         )
         if any(
             install_source_command.search(command.strip().lower())
@@ -2867,11 +2874,11 @@ def _source_cohort(path: str, language: str | None, generated: bool) -> str:
         return "kernel_assembly"
     if path.startswith("demos/") and language == "assembly":
         return "cupid_asm_demo"
-    if path.startswith("bin/browser/") and language == "cupid_c":
+    if path.startswith("src/apps/bin/browser/") and language == "cupid_c":
         return "cupid_c_browser_fragment"
-    if path.startswith("bin/") and language == "cupid_c":
+    if path.startswith("src/apps/bin/") and language == "cupid_c":
         return "cupid_c_program"
-    if path.startswith("bin/") and language == "c_header":
+    if path.startswith("src/apps/bin/") and language == "c_header":
         return "cupid_c_runtime_header"
     if path.startswith("kernel/doom/src/"):
         return "vendored_doom"
@@ -14270,11 +14277,12 @@ def _validate_cupidobj_profile_writer_dependencies(
 
 _CUPIDOBJ_INSTALL_SOURCE_DELIVERIES = {
     "kernel/util/bin_programs_gen.cc": (
-        "$(CUPIDOBJ) install-source bin --bin $(BIN_CC_SRCS) "
-        "--headers $(BIN_HDR_SRCS) --browser $(BROWSER_SUB_SRCS) -o $@",
+        "$(CUPIDOBJ_APPS) install-source bin --bin $(BIN_CC_SRCS) "
+        '--headers $(BIN_HDR_SRCS) --browser $(BROWSER_SUB_SRCS) -o "$(CURDIR)/$@"',
         collections.Counter(
             {
-                "CUPIDOBJ": 1,
+                "CUPIDOBJ_APPS": 1,
+                "CURDIR": 1,
                 "BIN_CC_SRCS": 1,
                 "BIN_HDR_SRCS": 1,
                 "BROWSER_SUB_SRCS": 1,
@@ -14326,7 +14334,7 @@ def _cupidobj_install_source_expected_content(
     bin_content = {
         path
         for path in wrapped_text
-        if (path.startswith("bin/") and path.endswith((".cc", ".h")))
+        if (path.startswith("src/apps/bin/") and path.endswith((".cc", ".h")))
     }
     documents = {
         path
@@ -14397,21 +14405,21 @@ def _validate_cupidobj_install_source_delivery(
         programs = {
             path
             for path in content_set
-            if path.startswith("bin/")
-            and path.count("/") == 1
+            if path.startswith("src/apps/bin/")
+            and path.count("/") == 3
             and path.endswith(".cc")
         }
         headers = {
             path
             for path in content_set
-            if path.startswith("bin/")
-            and path.count("/") == 1
+            if path.startswith("src/apps/bin/")
+            and path.count("/") == 3
             and path.endswith(".h")
         }
         browser = {
             path
             for path in content_set
-            if path.startswith("bin/browser/") and path.endswith(".cc")
+            if path.startswith("src/apps/bin/browser/") and path.endswith(".cc")
         }
         expected_headers = {path.lstrip("/") for path in _C_PP_NON_ROOT_HEADERS}
         content_valid = (
@@ -14833,7 +14841,7 @@ def _c_preprocessor_active_cases_manifest(
                     _language(path) == "cupid_c"
                     or (
                         _language(path) == "c_header"
-                        and path.startswith("bin/")
+                        and path.startswith("src/apps/bin/")
                     )
                 )
             ]
@@ -14872,12 +14880,20 @@ def _c_preprocessor_active_cases_manifest(
                     f"{transform.get('output')}; found {len(cupid_inputs)}"
                 )
             root = cupid_inputs[0]
+            if root.startswith("src/apps/bin/"):
+                directory_name, filename = root.removeprefix("src/apps/").rsplit("/", 1)
+                suffix = Path(filename).suffix
+                identity = f"{directory_name}/$*{suffix}"
+                recipe = f"$(CUPIDOBJ) wrap-text $< --identity {identity} -o $@"
+                output = root.removesuffix(".cc") + ".o"
+                if transform["recipe"] != [recipe] or transform["output"] != output:
+                    raise AuditError(f"CupidObj app identity or output changed for {root}")
             logical = _c_preprocessor_logical_path(root)
             if _language(root) == "c_header":
                 non_roots.append(logical)
-            elif root.startswith("bin/browser/"):
+            elif root.startswith("src/apps/bin/browser/"):
                 include_only.append(logical)
-            elif root.startswith("bin/") and root.count("/") == 1:
+            elif root.startswith("src/apps/bin/") and root.count("/") == 3:
                 active_by_profile["CUPID_RUNTIME"].append(logical)
             else:
                 raise AuditError(
@@ -14912,14 +14928,14 @@ def _c_preprocessor_active_cases_manifest(
             f"CupidC active preprocessing expected {BROWSER_FRAGMENT_COUNT} "
             f"distinct browser include-only fragments; found {len(include_only)}"
         )
-    browser = source_entries.get("bin/browser.cc")
+    browser = source_entries.get("src/apps/bin/browser.cc")
     browser_includes = set(browser.get("includes", [])) if browser else set()
     unresolved_fragments = sorted(
         path[1:] for path in include_only if path[1:] not in browser_includes
     )
     if unresolved_fragments:
         raise AuditError(
-            f"CupidC browser fragments lost /bin/browser.cc ownership: "
+            f"CupidC browser fragments lost /src/apps/bin/browser.cc ownership: "
             f"{unresolved_fragments!r}"
         )
 
@@ -14940,7 +14956,7 @@ def _c_preprocessor_active_cases_manifest(
         active_cases=active_rows,
         generated_cases=generated_rows,
         include_only=tuple(
-            (path, "/bin/browser.cc") for path in sorted(include_only)
+            (path, "/src/apps/bin/browser.cc") for path in sorted(include_only)
         ),
         non_roots=tuple(
             (

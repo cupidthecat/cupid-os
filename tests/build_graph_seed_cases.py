@@ -252,7 +252,7 @@ class SeedDeliveryCases:
                 "FREESTANDING_I386",
                 "/toolchain/tests/hosted_i386_windows_contract.cc",
             ),
-            ("CUPID_RUNTIME", "/bin/browser.cc"),
+            ("CUPID_RUNTIME", "/src/apps/bin/browser.cc"),
             ("HOSTED_I386_LINUX", "/toolchain/ctool.cc"),
             ("HOSTED_I386_LINUX", "/toolchain/cupidc_emit.cc"),
             ("HOSTED_I386_LINUX", "/toolchain/cupidc_ir.cc"),
@@ -1390,14 +1390,14 @@ class SeedDeliveryCases:
             audit["build"]["transforms"]
         )
         bin_content = expected_content["kernel/util/bin_programs_gen.cc"]
-        self.assertIn("bin/feature13_derived_aot.cc", bin_content)
+        self.assertIn("src/apps/bin/feature13_derived_aot.cc", bin_content)
         self.assertEqual(
             len(
                 {
                     path
                     for path in bin_content
-                    if path.startswith("bin/")
-                    and path.count("/") == 1
+                    if path.startswith("src/apps/bin/")
+                    and path.count("/") == 3
                     and path.endswith(".cc")
                 }
             ),
@@ -1415,9 +1415,9 @@ class SeedDeliveryCases:
         cases = (
             (
                 "kernel/util/bin_programs_gen.cc",
-                "$(CUPIDOBJ) install-source bin "
+                "$(CUPIDOBJ_APPS) install-source bin "
                 "--bin $(BIN_CC_SRCS) --headers $(BIN_HDR_SRCS) "
-                "--browser $(BROWSER_SUB_SRCS) -o $@",
+                '--browser $(BROWSER_SUB_SRCS) -o "$(CURDIR)/$@"',
             ),
             (
                 "kernel/util/docs_programs_gen.cc",
@@ -1492,12 +1492,12 @@ class SeedDeliveryCases:
                 "inputs": [
                     path
                     for path in transform["inputs"]
-                    if path != "bin/fat16.h"
+                    if path != "src/apps/bin/fat16.h"
                 ],
             },
             "duplicate content input": {
                 **transform,
-                "inputs": [*transform["inputs"], "bin/fat16.h"],
+                "inputs": [*transform["inputs"], "src/apps/bin/fat16.h"],
             },
             "changed recipe": {
                 **transform,
@@ -1521,8 +1521,8 @@ class SeedDeliveryCases:
         substitutions = (
             (
                 "kernel/util/bin_programs_gen.cc",
-                "bin/cat.cc",
-                "bin/not_a_real_program.cc",
+                "src/apps/bin/cat.cc",
+                "src/apps/bin/not_a_real_program.cc",
             ),
             (
                 "kernel/util/docs_programs_gen.cc",

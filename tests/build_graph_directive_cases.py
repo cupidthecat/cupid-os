@@ -1009,21 +1009,21 @@ class DirectiveInventoryCases:
                     (item["path"], item["line"])
                     for item in forms["once"]["evidence"]
                 ],
-                [("bin/ctxt.cc", 1), ("bin/textfile.h", 1)],
+                [("src/apps/bin/ctxt.cc", 1), ("src/apps/bin/textfile.h", 1)],
             )
             self.assertEqual(
                 [
                     (item["path"], item["line"])
                     for item in forms["pack(push, 1)"]["evidence"]
                 ],
-                [("bin/fat16.h", 26), ("kernel/fs/fat16.h", 27)],
+                [("kernel/fs/fat16.h", 33), ("src/apps/bin/fat16.h", 26)],
             )
             self.assertEqual(
                 [
                     (item["path"], item["line"])
                     for item in forms["pack(pop)"]["evidence"]
                 ],
-                [("bin/fat16.h", 76), ("kernel/fs/fat16.h", 77)],
+                [("kernel/fs/fat16.h", 83), ("src/apps/bin/fat16.h", 76)],
             )
             self.assertTrue(
                 all(
@@ -1366,10 +1366,10 @@ class DirectiveInventoryCases:
                             "marker": "#",
                             "conditional_depth": 0,
                             "occurrences": 1,
-                            "files": ["bin/feature6_exe.cc"],
+                            "files": ["src/apps/bin/feature6_exe.cc"],
                             "evidence": [
                                 {
-                                    "path": "bin/feature6_exe.cc",
+                                    "path": "src/apps/bin/feature6_exe.cc",
                                     "line": 7,
                                     "text": "#exe {",
                                 }

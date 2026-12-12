@@ -27,7 +27,8 @@ make run
 
 The build produces `cupidos.img`. Press `Ctrl+Alt+T` in the desktop to open
 a terminal. See [shell commands](wiki/Shell-Commands.md) and
-[user programs](wiki/User-Programs.md) for what to run.
+[user programs](wiki/User-Programs.md) for what to run. Edit the bundled
+programs in `src/apps/bin`. The kernel installs them in `/bin` at boot.
 
 ## Documentation
 

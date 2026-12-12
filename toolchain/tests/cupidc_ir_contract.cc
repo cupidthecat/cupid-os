@@ -2114,7 +2114,7 @@ static int floating_transport_active_source_is_unchanged(ctool_job_t *job) {
     ctool_path_t path;
     ctool_source_t source;
     ctool_status_t status;
-    path.text = ctool_string("/bin/browser/js_interp.cc");
+    path.text = ctool_string("/src/apps/bin/browser/js_interp.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active browser floating source") ||
@@ -2340,7 +2340,7 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "an active syscall helper changed\n");
         return 0;
     }
-    path.text = ctool_string("/bin/cupidc_test3.cc");
+    path.text = ctool_string("/src/apps/bin/cupidc_test3.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active addition source") ||
@@ -2352,7 +2352,7 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active add2 function changed\n");
         return 0;
     }
-    path.text = ctool_string("/bin/browser/url_hash.cc");
+    path.text = ctool_string("/src/apps/bin/browser/url_hash.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active browser for loop") ||
@@ -2361,7 +2361,7 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active browser for loop changed\n");
         return 0;
     }
-    path.text = ctool_string("/bin/browser/woff.cc");
+    path.text = ctool_string("/src/apps/bin/browser/woff.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active browser declaration loop") ||
@@ -2389,7 +2389,7 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active CupidC IR declaration source changed\n");
         return 0;
     }
-    path.text = ctool_string("/bin/paint.cc");
+    path.text = ctool_string("/src/apps/bin/paint.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active Paint source") ||

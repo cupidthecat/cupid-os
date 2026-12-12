@@ -123,7 +123,9 @@ promotion and adoption.
 The bootloader lives in `src/boot`. The kernel uses assembly under
 `src/kernel` for interrupt entry, context switches, processor startup
 and Doom drawing. The running scheduler lives in `kernel/core/process.cc`.
-Directories named `legacy` hold earlier implementations.
+Bundled programs live in `src/apps/bin`. The browser includes its
+components from `src/apps/bin/browser`. At boot the kernel installs
+these files under `/bin`. Directories named `legacy` hold earlier implementations.
 
 The kernel compiler searches the following subsystem directories for
 headers. Most files can use a bare name such as `#include "process.h"`.
@@ -234,7 +236,7 @@ core     → (nothing)
 | Process Mgr | `process.cc/h`, `src/kernel/scheduler/context_switch.asm` | Scheduler, context switching |
 | GUI | `gui.cc/h`, `desktop.cc/h`, `graphics.cc/h`, `font_8x8.cc/h` | Window manager, desktop |
 | Terminal | `terminal_app.cc/h` | GUI terminal application |
-| Notepad | `bin/notepad.cc` | Text editor application (VFS file dialog) |
+| Notepad | `src/apps/bin/notepad.cc` | Text editor application (VFS file dialog) |
 | Clipboard | `clipboard.cc/h` | System clipboard |
 | Calendar | `calendar.cc/h` | Calendar math, time/date formatting, popup state |
 

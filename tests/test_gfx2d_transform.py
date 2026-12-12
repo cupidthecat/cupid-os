@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TRANSFORM_SOURCE = REPO_ROOT / "kernel" / "gfx" / "gfx2d_transform.cc"
-GFXGUI_SOURCE = REPO_ROOT / "bin" / "gfxgui_test.cc"
+GFXGUI_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxgui_test.cc"
 FP_SHIFT = 16
 FP_ONE = 1 << FP_SHIFT
 

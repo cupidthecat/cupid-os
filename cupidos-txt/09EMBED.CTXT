@@ -44,9 +44,9 @@ runnable CupidC, action links, trees, and inline BMP, PNG, or JPEG widgets.
 >tree open Makefile Auto-Discovery
 The Makefile auto-discovers and embeds these source sets:
 
-  bin/*.cc     -> kernel/util/bin_programs_gen.cc  -> /bin/*.cc in ramfs
-  bin/*.h      -> kernel/util/bin_programs_gen.cc  -> /bin/*.h in ramfs
-  bin/browser/*.cc -> kernel/util/bin_programs_gen.cc -> /bin/browser/*.cc
+  src/apps/bin/*.cc     -> kernel/util/bin_programs_gen.cc  -> /bin/*.cc in ramfs
+  src/apps/bin/*.h      -> kernel/util/bin_programs_gen.cc  -> /bin/*.h in ramfs
+  src/apps/bin/browser/*.cc -> kernel/util/bin_programs_gen.cc -> /bin/browser/*.cc
   cupidos-txt/*.CTXT -> kernel/util/docs_programs_gen.cc -> /docs/*.ctxt
   *.bmp/*.png/*.jpg/*.jpeg -> kernel/util/docs_programs_gen.cc -> /home/<same name>
   demos/*.asm  -> kernel/util/demos_programs_gen.cc -> /demos/*.asm in ramfs
@@ -88,11 +88,11 @@ contract. ADR 0367 records the preceding pair, and ADR 0370 records the active p
 
 Make runs the generators and file wrappers through the checked CupidBuild
 runner. It checks the six seed tools around each CupidObj call. Only
-installed programs live directly in bin/. Archived programs and the old
+installed programs live directly in src/apps/bin/. Archived programs and the old
 cc2 fixtures live under src/apps/legacy/ and stay off the install list.
 
-  BIN_CC_SRCS := $(sort $(wildcard bin/*.cc))
-  BROWSER_SUB_SRCS := $(sort $(wildcard bin/browser/*.cc))
+  BIN_CC_INPUTS := $(sort $(wildcard src/apps/bin/*.cc))
+  BROWSER_SUB_INPUTS := $(sort $(wildcard src/apps/bin/browser/*.cc))
   DOC_CTXT_SRCS := $(wildcard cupidos-txt/*.CTXT)
   HOME_ASSET_SRCS := $(HOME_BMP_SRCS) $(HOME_PNG_SRCS) $(HOME_JPG_SRCS) $(HOME_JPEG_SRCS)
   DEMO_ASM_SRCS := $(wildcard demos/*.asm)
@@ -114,7 +114,10 @@ three identity symbols in the data-only relocatable, and applies a separate
 native SOF0/SOF1 check before guarded publication. Both active seeds carry the
 command. ADR 0368 records the production handoff.
 
-bin_programs_gen.cc likewise finds new .cc files under bin/.
+Make strips src/apps/ from the installation names. For example,
+src/apps/bin/ls.cc becomes /bin/ls.cc when the kernel boots. On the
+editable work disk, edit /home/project/src/apps/bin/ls.cc to change
+the source for the next rebuild.
 
 The god/*.DD files are wrapped by CupidObj pattern rules; they are available at
 runtime under /god/ for godspeak, oracle, and bible commands.
@@ -177,7 +180,7 @@ Tradeoff:
 >h2 Method C: Auto-Install Docs And Images At Boot (Advanced)
 >tree open Method C: Auto-Install Docs And Images At Boot
 Pattern is already implemented for:
-- /bin programs (bin/*.cc)
+- /bin programs (src/apps/bin/*.cc)
 - /docs pages (cupidos-txt/*.CTXT)
 - /demos asm sources (demos/*.asm)
 - /docs/image.bmp sprite assets
