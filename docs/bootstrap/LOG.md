@@ -1,5 +1,23 @@
 # Bootstrapping log
 
+## 2026-12-12 - Build guest tools without Python
+
+Windows and WSL produced 13 identical ELFs, including the freestanding
+compiler engine, guest CupidBuild and checkout worker. All 13 targets
+ran with Python disabled. Make creates the output directory. Without it,
+the Windows compiler failed on the first checkout object.
+
+The Linux startup object now goes through CupidBuild's assembly command.
+Its 788 bytes match the Python-launched result. A rejected assembly
+preserved the previous object. The Linux loader passed both valid images
+and rejected nine invalid ones. The loaded compiler reproduced its nine
+objects and the complete 2,425,136-byte engine.
+
+The guest inventory check covers all 837 tracked sources in the production
+audit. The other four sources are generated. Host checks and the script
+that prepares the work disk still use Python. The hosted SDK coordinator
+remains open under #34. [Guest build rules](../adr/0552-build-guest-tools-without-python.md)
+
 ## 2026-12-08 — Initialize automatic arithmetic arrays
 
 Feature 24 can use an automatic halfword array with a brace initializer.

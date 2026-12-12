@@ -3,8 +3,10 @@
 
 from io import StringIO
 from pathlib import Path, PurePosixPath, PureWindowsPath
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +27,50 @@ with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
     from tools.cupidc_kernel_compile import KernelCompileError
 
 
+class GuestMakeTests(unittest.TestCase):
+    def test_engine_and_guest_tools_build_without_python(self):
+        targets = ("all", "guest-compiler", "guest-assembler", "guest-disassembler",
+                   "guest-raw", "guest-linker", "guest-build", "guest-media-build",
+                   "guest-checkout", "guest-object", "guest-install", "guest-ksyms", "guest-disk")
+        for host in ("Linux", "Windows_NT"):
+            with self.subTest(host=host):
+                extra = ("../../build/guest-engine/start.o",) if host == "Linux" else ()
+                plan = subprocess.run(
+                    ("make", "-Bn", f"OS={host}", "PYTHON=forbidden-python", *targets, *extra),
+                    cwd=GUEST_TOOLS, text=True, capture_output=True, check=True,
+                ).stdout
+                self.assertNotIn("forbidden-python", plan)
+                self.assertNotIn("bootstrap_toolchain.py", plan)
+                self.assertIn("--tool cupidc", plan)
+                self.assertIn("--tool cupidld", plan)
+                if extra:
+                    self.assertIn("assemble-cupidasm-object", plan)
+                    self.assertIn("--source toolchain/hosted/i386-linux/start.asm", plan)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux startup contract")
+    def test_startup_assembly_keeps_the_previous_object_on_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            guest = root / "bootstrap/guest"
+            guest.mkdir(parents=True)
+            shutil.copyfile(GUEST_TOOLS / "Makefile", guest / "Makefile")
+            shutil.copytree(GUEST_TOOLS.parent / "seeds", root / "bootstrap/seeds")
+            startup = Path("toolchain/hosted/i386-linux/start.asm")
+            source = root / startup
+            source.parent.mkdir(parents=True)
+            shutil.copyfile(GUEST_TOOLS.parents[1] / startup, source)
+            output = root / "build/guest-engine/start.o"
+            command = ("make", "-B", "PYTHON=false", "../../build/guest-engine/start.o")
+            subprocess.run(command, cwd=guest, check=True, capture_output=True)
+            original = output.read_bytes()
+            self.assertTrue(original.startswith(b"\x7fELF"))
+            source.write_bytes(b"bits 32\nunknown_start_instruction\n")
+            rejected = subprocess.run(command, cwd=guest, capture_output=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn(b"cupidasm", rejected.stderr.lower())
+            self.assertEqual(output.read_bytes(), original)
+
+
 class GuestCheckoutInventoryTests(unittest.TestCase):
     def test_checked_inventory_matches_git_and_covers_hosted_tool_sources(self):
         root = GUEST_TOOLS.parents[1]
@@ -34,6 +80,13 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
                      "kernel/lang/cupidc.cc", "kernel/doom/src/d_main.cc", "tools/bootstrap_toolchain.py"):
             self.assertTrue(Path(name) in paths, f"missing {name}")
         self.assertFalse(any(path.suffix in {".elf", ".exe", ".o"} for path in paths))
+
+    def test_guest_checkout_includes_every_tracked_production_source(self):
+        root = GUEST_TOOLS.parents[1]
+        audit = json.loads((root / "docs/bootstrap/audits/active-build.json").read_bytes())
+        active = {Path(row["path"]) for row in audit["sources"] if row["origin"] == "tracked"}
+        self.assertTrue(active)
+        self.assertEqual(active - guest_plan.checkout_source_paths(root), set())
 
     def test_source_exports_reject_invalid_inventory_paths(self):
         with tempfile.TemporaryDirectory() as directory:

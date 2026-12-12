@@ -22,6 +22,11 @@ GCC, Clang, NASM and GNU binutils serve as optional comparison tools.
 On Windows, the runner translates paths in one WSL request before it starts
 each checked Linux tool. Native Windows recipes run directly.
 
+The guest engine, stand-alone workers and Linux contract binaries build
+without Python. Make creates the output directory. CupidBuild runs the
+checked compiler and linker and assembles the Linux startup object.
+Python still prepares the work disk and runs host checks.
+
 Inside Cupid OS, the editable projects build the guest tools, user
 programs, kernel and disks. The host prepares the first work disk.
 QEMU and the host readback scripts exercise and compare the results.

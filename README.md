@@ -15,7 +15,7 @@ six tools under `/home/project`.
 ## Build and run
 
 Install GNU Make and QEMU (`qemu-system-i386`) to build and boot the disk image.
-Python coordinates hosted SDK tool rebuilds and runs optional host checks.
+Python prepares the editable work disk, starts hosted SDK rebuilds and runs host checks.
 See the [getting started guide](wiki/Getting-Started.md) for platform setup.
 
 ```sh

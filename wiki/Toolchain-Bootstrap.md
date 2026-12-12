@@ -188,6 +188,10 @@ Give it `/home/cupiddis.job` with the absolute input and report paths on
 separate lines. Add `pe32`, `raw16` or `raw32` on the third line to inspect
 those formats. With two lines, it reads ELF32.
 
+Run `make -C bootstrap/guest guest-build` to build the guest CupidBuild
+executable with the checked host tools. This step runs without Python.
+The disk preparation script installs the result at `/b` on FAT16.
+
 The editable work disk also includes the hosted Cupid tool sources and
 the OS sources outside the build plan under `/home/project`.
 The fixed-point check compares the rebuilt CupidBuild with `/b` before

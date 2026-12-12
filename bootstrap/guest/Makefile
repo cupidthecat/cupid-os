@@ -39,7 +39,11 @@ all: $(ENGINE)
 peer-objects: $(PEER_OBJECTS)
 
 $(BUILD):
-	$(PYTHON) -c "from pathlib import Path; Path('$@').mkdir(parents=True, exist_ok=True)"
+ifeq ($(OS),Windows_NT)
+	if not exist "$(subst /,\,$@)\." mkdir "$(subst /,\,$@)"
+else
+	test ! -L ../../build && test ! -L "$@" && mkdir -p "$@"
+endif
 
 $(CORE_OBJECTS): $(HEADERS)
 $(PEER_OBJECTS): $(TOOLCHAIN)/ctool.h $(TOOLCHAIN)/elf32.h
@@ -418,7 +422,9 @@ $(BUILD)/ctool_host.o: $(TOOLCHAIN)/ctool_host.cc $(TOOLCHAIN)/ctool_host.h $(TO
 $(BUILD)/linux_runtime.o: $(TOOLCHAIN)/hosted/i386-linux/runtime.cc $(TOOLCHAIN)/path_encoding.h $(HOST_HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/hosted/i386-linux/runtime.cc -o $(PUBLISH)/linux_runtime.o
 
-$(BUILD)/start.o: $(TOOLCHAIN)/hosted/i386-linux/start.asm ../../tools/bootstrap_toolchain.py Makefile $(SEED_INPUTS) | $(BUILD)
-	$(PYTHON) ../../tools/bootstrap_toolchain.py run --manifest "$(abspath $(SEED_MANIFEST))" \
-		--root "$(ROOT)" --tool cupidasm -- -f elf32 "$(abspath $<)" -o "$(abspath $@)"
+$(BUILD)/start.o: $(TOOLCHAIN)/hosted/i386-linux/start.asm Makefile $(SEED_INPUTS) | $(BUILD)
+	"$(abspath $(SEED_DIR)/cupidbuild.$(SEED_SUFFIX))" assemble-cupidasm-object \
+		--root "$(ROOT)" --seed-manifest "$(abspath $(SEED_MANIFEST))" \
+		--seed-release "$(abspath $(SEED_RELEASE))" \
+		--source toolchain/hosted/i386-linux/start.asm --output build/guest-engine/start.o
 endif
