@@ -1076,10 +1076,11 @@ The emitter writes back the final pointer and count and preserves ESI or EDI
 across the cdecl call.
 
 The scalar forms emit EC, EE, 66 ED, 66 EF, ED, and EF. INSW and OUTSW emit
-FC F3 66 6D and FC F3 66 6F through the shared x86 model. The checked-seed C11
-standalone sweep passes 161 of 164 active non-Doom headers. scheduler.h,
-simd_intrin.h, and the macro-driven exact-decimal test fixture remain exact
-C11-profile failures. The checked seed parses all 29
+FC F3 66 6D and FC F3 66 6F through the shared x86 model. The standalone C11 header check still covers
+the archived scheduler.h in src/kernel/scheduler/legacy. The active
+scheduler runs in kernel/core/process.cc. The compiler checks the host
+and guest build interfaces with their own include paths.
+The checked seed parses all 29
 simd_intrin.h declarations under the Cupid profile through the shared native
 type graph.
 

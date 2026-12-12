@@ -308,7 +308,7 @@ class KernelCompileOperationTests(unittest.TestCase):
             "kernel/crypto/new_cipher.c",
             "kernel/gfx/jpeg.c",
             "kernel/gfx/glyph_raster.c",
-            "kernel/gui/terminal_ansi.cc",
+            "src/kernel/gui/legacy/terminal_ansi.cc",
             "kernel/lang/as.c",
             "kernel/mm/paging.c",
             "kernel/cpu/fpu.c",

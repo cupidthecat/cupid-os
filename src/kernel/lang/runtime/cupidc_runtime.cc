@@ -1,8 +1,11 @@
 /**
- * cupidc_runtime.c - Dynamic data structures for CupidC programs
+ * @file cupidc_runtime.cc
+ * @brief Implement the experimental CupidC array and string dictionary.
  *
- * Implements Array and HashTable for CupidC shell and other programs.
-*/
+ * The array grows by doubling its storage. The dictionary uses chained
+ * buckets and copies keys and values. The kernel build leaves this draft
+ * unlinked.
+ */
 
 #include "cupidc_runtime.h"
 #include "memory.h"

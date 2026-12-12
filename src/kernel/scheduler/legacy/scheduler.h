@@ -1,3 +1,12 @@
+/**
+ * @file scheduler.h
+ * @brief Declare the original scheduler queues and tick interface.
+ *
+ * Each priority has a ring of process IDs. The archived scheduler uses these
+ * declarations to add, remove and select processes and to signal the end of
+ * a time slice.
+ */
+
 #ifndef SCHEDULER_H
 #define SCHEDULER_H
 
@@ -12,7 +21,7 @@ typedef struct {
     uint8_t count;                  // Number of items
 } process_queue_t;
 
-// Scheduler state (defined in scheduler.c)
+// Scheduler state (defined in scheduler.cc)
 extern process_queue_t ready_queues[NUM_PRIORITIES];
 
 // Scheduler functions

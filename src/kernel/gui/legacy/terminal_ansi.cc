@@ -1,17 +1,11 @@
-/*
- * terminal_ansi.c - ANSI escape sequence parser for cupid-os
+/**
+ * @file terminal_ansi.cc
+ * @brief Preserve the original terminal escape parser.
  *
- * Parses standard ANSI escape codes and updates terminal color state.
- * Supports:
- *   \e[0m          - Reset to defaults
- *   \e[30m-37m     - Set foreground (standard colors)
- *   \e[40m-47m     - Set background (standard colors)
- *   \e[90m-97m     - Set bright foreground colors
- *   \e[1m          - Bold/bright
- *   \e[2J          - Clear screen
- *   \e[H           - Cursor home
- *   \e[<row>;<col>H - Cursor position (parsed but not acted on here)
-*/
+ * This archived parser tracks bold and color attributes, maps VGA indices to
+ * XRGB and reports clear and home requests. It treats cursor coordinates as
+ * a home request. The kernel now links kernel/gui/ansi.cc.
+ */
 
 #include "terminal_ansi.h"
 #include "string.h"

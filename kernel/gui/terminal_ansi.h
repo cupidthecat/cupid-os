@@ -1,9 +1,12 @@
-/*
- * terminal_ansi.h - ANSI escape sequence parser for cupid-os
+/**
+ * @file terminal_ansi.h
+ * @brief Declare the GUI terminal color state and escape parser interface.
  *
- * Parses ANSI escape codes (colors, cursor control, clearing)
- * and maintains terminal color state for both VGA text and GUI rendering.
-*/
+ * The terminal keeps a partial escape sequence between characters. Parser
+ * results tell the caller when to print, skip a byte, clear the screen or
+ * return the cursor home. The palette helper converts VGA indices to XRGB.
+ */
+
 #ifndef TERMINAL_ANSI_H
 #define TERMINAL_ANSI_H
 

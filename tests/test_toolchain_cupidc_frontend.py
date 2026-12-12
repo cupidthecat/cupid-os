@@ -18,6 +18,19 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 TOOLCHAIN_ROOT = REPO_ROOT / "toolchain"
 
 
+# These headers need the include paths of their host or guest translation units.
+HOST_BUILD_HEADERS = (
+    "toolchain/cupidbuild/object_receipt.h",
+    "toolchain/cupidbuild/observed_file.h",
+)
+GUEST_BUILD_HEADERS = (
+    "toolchain/cupidc/guest/cupidc_bundle.h",
+    "toolchain/cupidc/guest/cupidc_engine.h",
+    "toolchain/shared/guest/guest_build.h",
+    "toolchain/shared/guest/guest_job.h",
+)
+
+
 class ToolchainCupidCFrontendContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -462,7 +475,11 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
     def test_active_non_doom_header_frontier_is_drift_gated(self):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
+        active = {source["path"] for source in audit["sources"]}
+        self.assertTrue(set(HOST_BUILD_HEADERS + GUEST_BUILD_HEADERS) <= active)
         excluded = {
+            *HOST_BUILD_HEADERS,
+            *GUEST_BUILD_HEADERS,
             "bin/fat16.h",
             "bin/shell.h",
             "user/cupid.h",
@@ -484,6 +501,15 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             and not source["path"].startswith("kernel/doom/")
             and source["path"] not in excluded
         )
+        self.assertEqual(len(headers), 194)
+        # Retain coverage after moving these two headers out of the kernel include roots.
+        archived = {
+            "src/kernel/lang/runtime/cupidc_runtime.h": "dormant",
+            "src/kernel/scheduler/legacy/scheduler.h": "superseded",
+        }
+        roles = {entry["path"]: entry["classification"] for entry in audit["unreachable_sources"]}
+        self.assertEqual({name: roles[name] for name in archived}, archived)
+        headers.extend("/" + name for name in archived)
         failures = {
             "/bin/textfile.h": ("/bin/textfile.h", 6, 9, "0x0b000010"),
             "/bin/ssh_channel.h": ("/bin/ssh_channel.h", 14, 16, "0x0b000010"),
@@ -494,9 +520,9 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             "/toolchain/native_utf8.h": (
                 "/toolchain/native_utf8.h", 20, 9, "0x09000005",
             ),
-            "/kernel/core/scheduler.h": (
-                "/kernel/core/scheduler.h",
-                16,
+            "/src/kernel/scheduler/legacy/scheduler.h": (
+                "/src/kernel/scheduler/legacy/scheduler.h",
+                25,
                 37,
                 "0x0b000007",
             ),
@@ -540,6 +566,34 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         self.assertEqual(result.stdout, "\n".join(expected_lines) + "\n")
+
+    def test_build_headers_compile_under_their_own_profiles(self):
+        manifest = REPO_ROOT / "bootstrap/seeds" / (
+            "i386-windows" if os.name == "nt" else "i386-linux"
+        ) / "manifest.json"
+        with tempfile.TemporaryDirectory(prefix=".cupidc-build-headers-", dir=REPO_ROOT) as tmp:
+            for header in HOST_BUILD_HEADERS + GUEST_BUILD_HEADERS:
+                with self.subTest(header=header):
+                    source = Path(tmp) / (Path(header).stem + ".cc")
+                    output = source.with_suffix(".o")
+                    source.write_bytes((
+                        f'#include "{Path(header).relative_to("toolchain").as_posix()}"\n'
+                        'int header_probe(void) { return 0; }\n'
+                    ).encode("ascii"))
+                    if header in GUEST_BUILD_HEADERS:
+                        flags = ("--gnu", "--freestanding", "-I", "/user")
+                    else:
+                        flags = ("-D", "_WIN32=1") if os.name == "nt" else ()
+                    result = run_seed_tool(
+                        manifest, REPO_ROOT, "cupidc",
+                        ("--root", REPO_ROOT, *flags, "-I", "/toolchain",
+                         "--include-angle", "/toolchain/hosted/i386-linux/include",
+                         "-c", "/" + source.relative_to(REPO_ROOT).as_posix(),
+                         "-o", "/" + output.relative_to(REPO_ROOT).as_posix()),
+                        timeout=180,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    validate_i386_relocatable_bytes(output.read_bytes())
 
     def test_hosted_spelling_header_compiles_with_its_checked_abi_profile(self):
         manifest = REPO_ROOT / "bootstrap/seeds" / (

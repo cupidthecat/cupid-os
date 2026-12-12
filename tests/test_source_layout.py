@@ -38,6 +38,11 @@ class SourceLayoutTests(unittest.TestCase):
 
     def test_move_plan_groups_related_files_and_rejects_collisions(self):
         for source, owner in (
+            ("kernel/core/scheduler.h", "src/kernel/scheduler/legacy/scheduler.h"),
+            ("kernel/gui/notepad.cc", "src/kernel/gui/legacy/notepad.cc"),
+            ("kernel/gui/notepad.h", "src/kernel/gui/notepad.h"),
+            ("kernel/lang/cupidc_runtime.h", "src/kernel/lang/runtime/cupidc_runtime.h"),
+            ("bin/build.cup", "src/apps/legacy/build.cup"),
             ("drivers/ata.h", "src/drivers/ata/ata.h"),
             ("drivers/ata.cc", "src/drivers/ata/ata.cc"),
             ("kernel/audio/ac97.cc", "src/drivers/audio/ac97/ac97.cc"),

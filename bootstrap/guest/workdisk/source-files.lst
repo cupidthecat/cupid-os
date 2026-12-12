@@ -34,7 +34,6 @@ bin/browser/util.cc
 bin/browser/woff.cc
 bin/browser/woff2.cc
 bin/browser.cc
-bin/build.cup
 bin/cachestats.cc
 bin/cat.cc
 bin/cd.cc
@@ -303,8 +302,6 @@ kernel/core/panic.h
 kernel/core/ports.h
 kernel/core/process.cc
 kernel/core/process.h
-kernel/core/scheduler.cc
-kernel/core/scheduler.h
 kernel/core/string.cc
 kernel/core/string.h
 kernel/core/syscall.cc
@@ -658,9 +655,7 @@ kernel/gui/gui_themes.cc
 kernel/gui/gui_themes.h
 kernel/gui/gui_widgets.cc
 kernel/gui/gui_widgets.h
-kernel/gui/notepad.cc
 kernel/gui/notepad.h
-kernel/gui/terminal_ansi.cc
 kernel/gui/terminal_ansi.h
 kernel/gui/terminal_app.cc
 kernel/gui/terminal_app.h
@@ -677,8 +672,6 @@ kernel/lang/cupidc.h
 kernel/lang/cupidc_elf.cc
 kernel/lang/cupidc_lex.cc
 kernel/lang/cupidc_parse.cc
-kernel/lang/cupidc_runtime.cc
-kernel/lang/cupidc_runtime.h
 kernel/lang/cupidc_string.cc
 kernel/lang/cupidc_string.h
 kernel/lang/cupidscript.h
@@ -768,6 +761,7 @@ kernel/usb/usb_msc.cc
 kernel/util/calendar.cc
 kernel/util/calendar.h
 link.ld
+src/apps/legacy/build.cup
 src/apps/legacy/cupidc.cc
 src/apps/legacy/cupidc_lex.cc
 src/apps/legacy/cupidc_parse.cc
@@ -780,7 +774,13 @@ src/apps/legacy/terminal_app.cc
 src/boot/boot.asm
 src/kernel/cpu/isr.asm
 src/kernel/doom/raster_i386.asm
+src/kernel/gui/legacy/notepad.cc
+src/kernel/gui/legacy/terminal_ansi.cc
+src/kernel/lang/runtime/cupidc_runtime.cc
+src/kernel/lang/runtime/cupidc_runtime.h
 src/kernel/scheduler/context_switch.asm
+src/kernel/scheduler/legacy/scheduler.cc
+src/kernel/scheduler/legacy/scheduler.h
 src/kernel/smp/smp_trampoline.S
 test_iso/big_pattern.asm
 test_iso/fixtures/gen_big.sh

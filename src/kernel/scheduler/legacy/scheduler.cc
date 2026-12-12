@@ -1,7 +1,16 @@
+/**
+ * @file scheduler.cc
+ * @brief Keep the original priority queues and time-slice accounting.
+ *
+ * This archived scheduler selects the first nonempty priority queue and
+ * falls back to PID 1. The running kernel schedules processes in
+ * kernel/core/process.cc.
+ */
+
 #include "scheduler.h"
 #include "process.h"
 
-// External functions from kernel.c
+// Kernel console functions
 extern void print(const char* str);
 extern void print_int(uint32_t num);
 
@@ -71,7 +80,7 @@ void scheduler_remove(pcb_t* process) {
 }
 
 // Get the next process to run
-// Returns NULL if no ready processes
+// Fall back to the kernel process when all queues are empty.
 pcb_t* scheduler_next(void) {
     // Check each priority level from highest (0) to lowest (7)
     for (int prio = 0; prio < NUM_PRIORITIES; prio++) {

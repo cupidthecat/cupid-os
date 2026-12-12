@@ -1,10 +1,11 @@
 /**
- * notepad.h - Windows XP-style Notepad for cupid-os
+ * @file notepad.h
+ * @brief Declare the original kernel editor window callbacks.
  *
- * Full GUI text editor with menu bar, scrollbars, file operations,
- * clipboard support, and undo/redo.  Renders in VGA Mode 13h
- * (320x200, 256 colors) using the existing graphics primitives.
-*/
+ * The archived editor exposes launch, file selection, drawing and input
+ * callbacks here. The desktop now opens the CupidC program in
+ * /bin/notepad.cc.
+ */
 
 #ifndef NOTEPAD_H
 #define NOTEPAD_H

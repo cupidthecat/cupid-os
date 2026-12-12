@@ -3247,7 +3247,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -3457,7 +3456,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -6695,7 +6693,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/syscall.h",
           "kernel/cpu/cpu.h",
           "kernel/cpu/fpu.h",
@@ -6901,7 +6898,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -7102,7 +7098,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/syscall.h",
           "kernel/cpu/cpu.h",
           "kernel/cpu/fpu.h",
@@ -7309,7 +7304,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -7514,7 +7508,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/cpu/cpu.h",
@@ -7719,7 +7712,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -7921,7 +7913,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/cpu/cpu.h",
@@ -8128,7 +8119,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -8326,7 +8316,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -8536,7 +8525,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -8735,7 +8723,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -8945,7 +8932,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -9144,7 +9130,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -9354,7 +9339,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -9553,7 +9537,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -9763,7 +9746,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -9962,7 +9944,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -10172,7 +10153,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -10371,7 +10351,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -10581,7 +10560,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -10780,7 +10758,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -10990,7 +10967,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -11189,7 +11165,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -11399,7 +11374,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -11598,7 +11572,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -11808,7 +11781,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -12007,7 +11979,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -12217,7 +12188,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -12416,7 +12386,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -12626,7 +12595,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -12825,7 +12793,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -13035,7 +13002,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -13234,7 +13200,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -13444,7 +13409,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -13643,7 +13607,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -13853,7 +13816,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -14052,7 +14014,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -14262,7 +14223,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -14461,7 +14421,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -14671,7 +14630,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -14870,7 +14828,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -15080,7 +15037,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -15279,7 +15235,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -15489,7 +15444,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -15688,7 +15642,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -15898,7 +15851,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -16097,7 +16049,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -16307,7 +16258,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -16506,7 +16456,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -16716,7 +16665,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -16915,7 +16863,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -17125,7 +17072,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -17324,7 +17270,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -17534,7 +17479,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -17733,7 +17677,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -17943,7 +17886,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -18142,7 +18084,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -18352,7 +18293,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -18551,7 +18491,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -18761,7 +18700,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -18960,7 +18898,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -19170,7 +19107,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -19369,7 +19305,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -19579,7 +19514,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -19778,7 +19712,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -19988,7 +19921,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -20187,7 +20119,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -20397,7 +20328,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -20596,7 +20526,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -20806,7 +20735,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -21005,7 +20933,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -21215,7 +21142,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -21414,7 +21340,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -21624,7 +21549,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -21823,7 +21747,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -22033,7 +21956,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -22232,7 +22154,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -22442,7 +22363,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -22641,7 +22561,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -22851,7 +22770,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -23050,7 +22968,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -23260,7 +23177,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -23459,7 +23375,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -23669,7 +23584,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -23868,7 +23782,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -24078,7 +23991,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -24277,7 +24189,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -24487,7 +24398,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -24686,7 +24596,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -24896,7 +24805,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -25095,7 +25003,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -25305,7 +25212,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -25504,7 +25410,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -25714,7 +25619,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -25913,7 +25817,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -26123,7 +26026,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -26322,7 +26224,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -26532,7 +26433,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -26731,7 +26631,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -26941,7 +26840,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -27140,7 +27038,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -27350,7 +27247,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -27549,7 +27445,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -27759,7 +27654,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -27958,7 +27852,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -28168,7 +28061,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -28367,7 +28259,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -28577,7 +28468,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -28776,7 +28666,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -28986,7 +28875,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -29185,7 +29073,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -29395,7 +29282,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -29594,7 +29480,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -29804,7 +29689,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -30003,7 +29887,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -30213,7 +30096,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -30412,7 +30294,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -30622,7 +30503,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -30821,7 +30701,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -31031,7 +30910,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -31230,7 +31108,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -31440,7 +31317,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -31639,7 +31515,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -31849,7 +31724,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -32048,7 +31922,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -32258,7 +32131,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -32457,7 +32329,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -32667,7 +32538,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -32866,7 +32736,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -33076,7 +32945,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -33275,7 +33143,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -33485,7 +33352,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -33684,7 +33550,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -33894,7 +33759,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -34093,7 +33957,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -34303,7 +34166,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -34502,7 +34364,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -34712,7 +34573,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -34911,7 +34771,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -35121,7 +34980,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -35320,7 +35178,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -35530,7 +35387,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -35729,7 +35585,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -35939,7 +35794,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -36138,7 +35992,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -36348,7 +36201,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -36547,7 +36399,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -36757,7 +36608,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -36956,7 +36806,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -37166,7 +37015,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -37365,7 +37213,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -37575,7 +37422,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -37774,7 +37620,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -37984,7 +37829,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -38183,7 +38027,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -38393,7 +38236,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -38592,7 +38434,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -38802,7 +38643,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -39001,7 +38841,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -39211,7 +39050,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -39410,7 +39248,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -39620,7 +39457,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -39819,7 +39655,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -40029,7 +39864,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -40228,7 +40062,6 @@
           "kernel/core/panic.h",
           "kernel/core/ports.h",
           "kernel/core/process.h",
-          "kernel/core/scheduler.h",
           "kernel/core/string.h",
           "kernel/core/syscall.h",
           "kernel/core/types.h",
@@ -40438,7 +40271,6 @@
           "kernel/lang/as_elf.h",
           "kernel/lang/ctool_kernel.h",
           "kernel/lang/cupidc.h",
-          "kernel/lang/cupidc_runtime.h",
           "kernel/lang/cupidc_string.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -51054,12 +50886,12 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 359,
-      "direct_quoted_occurrences": 2395,
-      "include_occurrences": 2754,
+      "direct_quoted_occurrences": 2392,
+      "include_occurrences": 2751,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2754,
+      "ordinary_marker_occurrences": 2751,
       "pp_token_operand_occurrences": 0,
-      "source_files": 806,
+      "source_files": 804,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -51072,7 +50904,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 806,
+      "source_files": 804,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -51929,7 +51761,7 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "e556193a9633777bc051beb2b616dc23386e5401560f8e9575625d03a2710ae3",
+        "sha256": "6b32c9bfc45ab242ea8add8749b527c0edc5f03d499762a9211574677008081f",
         "unreachable_cupid_c_sources": 100
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 438,
@@ -51961,26 +51793,6 @@
         {
           "classification": "superseded",
           "path": "demos/paint.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "superseded",
-          "path": "kernel/core/scheduler.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "superseded",
-          "path": "kernel/gui/notepad.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "superseded",
-          "path": "kernel/gui/terminal_ansi.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "dormant",
-          "path": "kernel/lang/cupidc_runtime.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -52026,6 +51838,26 @@
         {
           "classification": "historical_copy",
           "path": "src/apps/legacy/terminal_app.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "superseded",
+          "path": "src/kernel/gui/legacy/notepad.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "superseded",
+          "path": "src/kernel/gui/legacy/terminal_ansi.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "dormant",
+          "path": "src/kernel/lang/runtime/cupidc_runtime.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "superseded",
+          "path": "src/kernel/scheduler/legacy/scheduler.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -59557,7 +59389,6 @@
         "kernel/lang/as_elf.h",
         "kernel/lang/cupidc.cc",
         "kernel/lang/cupidc.h",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidscript.h",
         "kernel/lang/cupidscript_exec.cc",
         "kernel/lang/cupidscript_jobs.cc",
@@ -59591,7 +59422,7 @@
         "user/cupid.h"
       ],
       "id": "c.declarator.function_pointer",
-      "occurrences": 1045
+      "occurrences": 1044
     },
     {
       "category": "declarator",
@@ -60741,7 +60572,6 @@
         "kernel/core/ports.h",
         "kernel/core/process.cc",
         "kernel/core/process.h",
-        "kernel/core/scheduler.h",
         "kernel/core/string.h",
         "kernel/core/syscall.cc",
         "kernel/core/syscall.h",
@@ -61008,7 +60838,6 @@
         "kernel/lang/cupidc_elf.cc",
         "kernel/lang/cupidc_lex.cc",
         "kernel/lang/cupidc_parse.cc",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidc_string.h",
         "kernel/lang/cupidscript.h",
         "kernel/lang/cupidscript_arrays.h",
@@ -61196,7 +61025,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3608
+      "occurrences": 3606
     },
     {
       "category": "preprocessor",
@@ -61363,7 +61192,6 @@
         "kernel/core/panic.h",
         "kernel/core/ports.h",
         "kernel/core/process.h",
-        "kernel/core/scheduler.h",
         "kernel/core/string.h",
         "kernel/core/syscall.h",
         "kernel/core/types.h",
@@ -61587,7 +61415,6 @@
         "kernel/lang/as_elf.h",
         "kernel/lang/ctool_kernel.h",
         "kernel/lang/cupidc.h",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidc_string.h",
         "kernel/lang/cupidscript.h",
         "kernel/lang/cupidscript_arrays.h",
@@ -61727,7 +61554,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 1024
+      "occurrences": 1022
     },
     {
       "category": "preprocessor",
@@ -62076,7 +61903,6 @@
         "kernel/core/panic.h",
         "kernel/core/ports.h",
         "kernel/core/process.h",
-        "kernel/core/scheduler.h",
         "kernel/core/string.h",
         "kernel/core/syscall.h",
         "kernel/core/types.h",
@@ -62266,7 +62092,6 @@
         "kernel/lang/as_elf.h",
         "kernel/lang/ctool_kernel.h",
         "kernel/lang/cupidc.h",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidc_string.h",
         "kernel/lang/cupidscript.h",
         "kernel/lang/cupidscript_arrays.h",
@@ -62371,7 +62196,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.ifndef",
-      "occurrences": 359
+      "occurrences": 357
     },
     {
       "category": "preprocessor",
@@ -62448,7 +62273,6 @@
         "kernel/core/ports.h",
         "kernel/core/process.cc",
         "kernel/core/process.h",
-        "kernel/core/scheduler.h",
         "kernel/core/string.cc",
         "kernel/core/string.h",
         "kernel/core/syscall.cc",
@@ -62757,7 +62581,6 @@
         "kernel/lang/cupidc_elf.cc",
         "kernel/lang/cupidc_lex.cc",
         "kernel/lang/cupidc_parse.cc",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidc_string.cc",
         "kernel/lang/cupidc_string.h",
         "kernel/lang/cupidscript.h",
@@ -62979,7 +62802,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2754
+      "occurrences": 2751
     },
     {
       "category": "preprocessor",
@@ -63425,7 +63248,6 @@
         "kernel/lang/cupidc_elf.cc",
         "kernel/lang/cupidc_lex.cc",
         "kernel/lang/cupidc_parse.cc",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidc_string.cc",
         "kernel/lang/cupidc_string.h",
         "kernel/lang/cupidscript.h",
@@ -63655,7 +63477,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19454
+      "occurrences": 19446
     },
     {
       "category": "qualifier",
@@ -63769,7 +63591,6 @@
         "kernel/core/kernel.cc",
         "kernel/core/kernel.h",
         "kernel/core/process.cc",
-        "kernel/core/scheduler.h",
         "kernel/cpu/idt.cc",
         "kernel/cpu/isr.h",
         "kernel/cpu/ksyms.cc",
@@ -63868,7 +63689,7 @@
         "toolchain/hosted/i386-linux/include/stdio.h"
       ],
       "id": "c.storage.extern",
-      "occurrences": 699
+      "occurrences": 698
     },
     {
       "category": "storage",
@@ -64604,7 +64425,6 @@
         "kernel/lang/cupidc_elf.cc",
         "kernel/lang/cupidc_lex.cc",
         "kernel/lang/cupidc_parse.cc",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidc_string.cc",
         "kernel/lang/cupidc_string.h",
         "kernel/lang/cupidscript.h",
@@ -64801,7 +64621,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13124
+      "occurrences": 13113
     },
     {
       "category": "type",
@@ -65478,7 +65298,6 @@
         "kernel/lang/cupidc_elf.cc",
         "kernel/lang/cupidc_lex.cc",
         "kernel/lang/cupidc_parse.cc",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidc_string.cc",
         "kernel/lang/cupidc_string.h",
         "kernel/lang/cupidscript.h",
@@ -65679,7 +65498,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26923
+      "occurrences": 26912
     },
     {
       "category": "type",
@@ -65983,7 +65802,6 @@
         "kernel/core/panic.h",
         "kernel/core/process.cc",
         "kernel/core/process.h",
-        "kernel/core/scheduler.h",
         "kernel/core/syscall.h",
         "kernel/core/types.h",
         "kernel/cpu/idt.cc",
@@ -66100,7 +65918,6 @@
         "kernel/lang/cupidc.h",
         "kernel/lang/cupidc_lex.cc",
         "kernel/lang/cupidc_parse.cc",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidscript.h",
         "kernel/lang/cupidscript_arrays.h",
         "kernel/lang/cupidscript_exec.cc",
@@ -66256,7 +66073,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1237
+      "occurrences": 1232
     },
     {
       "category": "type",
@@ -66307,7 +66124,6 @@
         "kernel/core/app_launch.h",
         "kernel/core/process.cc",
         "kernel/core/process.h",
-        "kernel/core/scheduler.h",
         "kernel/core/syscall.h",
         "kernel/core/types.h",
         "kernel/cpu/irq.h",
@@ -66439,7 +66255,6 @@
         "kernel/lang/cupidc.h",
         "kernel/lang/cupidc_lex.cc",
         "kernel/lang/cupidc_parse.cc",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidscript.h",
         "kernel/lang/cupidscript_arrays.h",
         "kernel/lang/cupidscript_exec.cc",
@@ -66595,7 +66410,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1287
+      "occurrences": 1283
     },
     {
       "category": "type",
@@ -67059,7 +66874,6 @@
         "kernel/core/ports.h",
         "kernel/core/process.cc",
         "kernel/core/process.h",
-        "kernel/core/scheduler.h",
         "kernel/core/string.cc",
         "kernel/core/string.h",
         "kernel/core/syscall.cc",
@@ -67346,7 +67160,6 @@
         "kernel/lang/cupidc_elf.cc",
         "kernel/lang/cupidc_lex.cc",
         "kernel/lang/cupidc_parse.cc",
-        "kernel/lang/cupidc_runtime.h",
         "kernel/lang/cupidc_string.cc",
         "kernel/lang/cupidc_string.h",
         "kernel/lang/cupidscript.h",
@@ -67546,7 +67359,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16023
+      "occurrences": 15996
     },
     {
       "category": "declaration",
@@ -68509,7 +68322,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "d0746ddd87b34c433210f26b15e61d44883b147bec8d5eec959d117bd3f4f7f7",
+    "active_source_digest": "710805155bd083479fe167c5216c3ee02703b7e4fbf718959c0df5fbeadfdfde",
     "control_files": [
       {
         "path": "Makefile",
@@ -68525,7 +68338,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "e556193a9633777bc051beb2b616dc23386e5401560f8e9575625d03a2710ae3"
+        "sha256": "6b32c9bfc45ab242ea8add8749b527c0edc5f03d499762a9211574677008081f"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -68574,7 +68387,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "ae58ade401ac88d381eb2879c6cea6212fc303eb441e7eaf1db8ea683f1c48fc"
+      "sha256": "23cb29bcee6934b78f4fcdb8b5508825b83e029f8cedd5474f64c12c0c008f70"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -68606,9 +68419,9 @@
           "kernel/lang/cupidc_elf.cc",
           "kernel/lang/cupidc_lex.cc",
           "kernel/lang/cupidc_parse.cc",
-          "kernel/lang/cupidc_runtime.h"
+          "kernel/lang/cupidc_string.cc"
         ],
-        "source_count": 188,
+        "source_count": 187,
         "title": "Establish a host-runnable shared Cupid Toolchain core"
       },
       {
@@ -68975,7 +68788,7 @@
           "bin/godsong.cc",
           "bin/godspeak.cc"
         ],
-        "source_count": 657,
+        "source_count": 655,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -69021,7 +68834,7 @@
           "bin/browser/input.cc",
           "bin/browser/js_dom.cc"
         ],
-        "source_count": 769,
+        "source_count": 767,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -69162,9 +68975,9 @@
           "kernel/lang/cupidc_elf.cc",
           "kernel/lang/cupidc_lex.cc",
           "kernel/lang/cupidc_parse.cc",
-          "kernel/lang/cupidc_runtime.h"
+          "kernel/lang/cupidc_string.cc"
         ],
-        "source_count": 188
+        "source_count": 187
       },
       {
         "cohorts": [
@@ -69218,7 +69031,7 @@
           "drivers/pit.h",
           "drivers/rtc.cc"
         ],
-        "source_count": 280
+        "source_count": 279
       },
       {
         "cohorts": [
@@ -75993,38 +75806,6 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "b7523513dc415be8e6c580dd4497b8da0c939be53e0fc04b533d9764fb070429"
-    },
-    {
-      "build_owners": [
-        "cupid_builder",
-        "cupid_c_compiler",
-        "cupid_object"
-      ],
-      "builds": [
-        "."
-      ],
-      "cohort": "kernel_core",
-      "features": [
-        "c.preprocessor.define",
-        "c.preprocessor.endif",
-        "c.preprocessor.ifndef",
-        "c.preprocessor.include",
-        "c.storage.extern",
-        "c.type.struct",
-        "c.type.typedef",
-        "c.type.void"
-      ],
-      "includes": [
-        "kernel/core/process.h",
-        "kernel/core/types.h"
-      ],
-      "language": "c_header",
-      "lines": 42,
-      "origin": "tracked",
-      "path": "kernel/core/scheduler.h",
-      "reachability": "direct_build_input",
-      "runtime_owner": "CupidC",
-      "sha256": "8dac6329cdc82bbe0c4c571d8c9c9ac3f5bf54e79aefb655668a68efd5446d06"
     },
     {
       "build_owners": [
@@ -88719,12 +88500,12 @@
         "kernel/gui/gui.h"
       ],
       "language": "c_header",
-      "lines": 42,
+      "lines": 43,
       "origin": "tracked",
       "path": "kernel/gui/notepad.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a8cbdfed33c0ed13bd5611bec0d8ddadf5e59ab50c393bab9c0a3a048dde7d70"
+      "sha256": "34f849945c8a59c2645094645d1e79c07314bd62cff5cca106f132979f5c190d"
     },
     {
       "build_owners": [
@@ -88753,12 +88534,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 86,
+      "lines": 89,
       "origin": "tracked",
       "path": "kernel/gui/terminal_ansi.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b0d0bac65890c1b950b8a73da497281d42c50626fcdb489b9dded87565b94dc5"
+      "sha256": "dfd4ebfc67f2b1af39251125c0ad3e094101839e4723432473e0f1e221365257"
     },
     {
       "build_owners": [
@@ -89543,40 +89324,6 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "7db7e4d12d4d04e764f623f07a3d2272f6e2fb20a904934598e3b6110f774bc8"
-    },
-    {
-      "build_owners": [
-        "cupid_builder",
-        "cupid_c_compiler",
-        "cupid_object"
-      ],
-      "builds": [
-        "."
-      ],
-      "cohort": "cupidc",
-      "features": [
-        "c.declarator.function_pointer",
-        "c.preprocessor.define",
-        "c.preprocessor.endif",
-        "c.preprocessor.ifndef",
-        "c.preprocessor.include",
-        "c.qualifier.const",
-        "c.type.char",
-        "c.type.int",
-        "c.type.struct",
-        "c.type.typedef",
-        "c.type.void"
-      ],
-      "includes": [
-        "kernel/core/types.h"
-      ],
-      "language": "c_header",
-      "lines": 66,
-      "origin": "tracked",
-      "path": "kernel/lang/cupidc_runtime.h",
-      "reachability": "direct_build_input",
-      "runtime_owner": "CupidC",
-      "sha256": "81e6dde9ad1e191ea10f79a070364fd6c750328d1f696d2202ec592f684cd0b8"
     },
     {
       "build_owners": [
@@ -100255,10 +100002,10 @@
     }
   ],
   "summary": {
-    "active_sources": 850,
+    "active_sources": 848,
     "features": 261,
     "transforms": 457,
-    "unreachable_sources": 109
+    "unreachable_sources": 111
   },
   "supplemental_builds": [
     {
@@ -101002,16 +100749,6 @@
       "sha256": "11abdcb957fa4a04446b54924f82ed0415ea8455ff9c8b8f6686fda150d19050"
     },
     {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_script",
-      "lines": 46,
-      "path": "bin/build.cup",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "7faf63dd0869e74fa239aaaf79afab77ebfb3bec9a87aa8fd83e3be314037504"
-    },
-    {
       "classification": "host_fixture",
       "duplicate_of": [],
       "language": "cupid_c",
@@ -101088,62 +100825,14 @@
       "sha256": "9be1b8666a8dd8ab63ea6ed1fd61aafa11a056b2864dcab7a30c30b85fff2474"
     },
     {
-      "classification": "superseded",
+      "classification": "not_reached",
       "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 154,
-      "path": "kernel/core/scheduler.cc",
-      "reason": "replaced by the recorded active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "superseded_by",
-          "path": "kernel/core/process.cc"
-        }
-      ],
-      "sha256": "b739ae2902fe9fbcf318059ad202ede0094356d171e0a59127f0c26627c9fe1b"
-    },
-    {
-      "classification": "superseded",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 5683,
-      "path": "kernel/gui/notepad.cc",
-      "reason": "replaced by the recorded active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "superseded_by",
-          "path": "bin/notepad.cc"
-        }
-      ],
-      "sha256": "cbf282de0d8e532729c85eabe7f8da8cf0853e6f0af4c66a884f20cad2578753"
-    },
-    {
-      "classification": "superseded",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 285,
-      "path": "kernel/gui/terminal_ansi.cc",
-      "reason": "replaced by the recorded active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "superseded_by",
-          "path": "kernel/gui/ansi.cc"
-        }
-      ],
-      "sha256": "23cb597f91e4ff8c9c099fc49003cac06d6a07f435a79f0a5fd8e243fd4f8e2d"
-    },
-    {
-      "classification": "dormant",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 284,
-      "path": "kernel/lang/cupidc_runtime.cc",
-      "reason": "unlinked runtime draft outside the supported build roots",
+      "language": "cupid_script",
+      "lines": 46,
+      "path": "src/apps/legacy/build.cup",
+      "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "a587c07880a778cc6534c0d1251b3d1f2d81f3c911bd7250cd09078691619bfe"
+      "sha256": "d0334556cca2e636cdfe82a5110336b3fe571f0ce3a300a08d74bd7b462d3488"
     },
     {
       "classification": "historical_copy",
@@ -101288,6 +100977,90 @@
         }
       ],
       "sha256": "9c032bdc6868a6784ea6e54040f2dffdcd0bf18eadf9cb2863c3140002ab1457"
+    },
+    {
+      "classification": "superseded",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 5683,
+      "path": "src/kernel/gui/legacy/notepad.cc",
+      "reason": "replaced by the recorded active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "superseded_by",
+          "path": "bin/notepad.cc"
+        }
+      ],
+      "sha256": "cbf282de0d8e532729c85eabe7f8da8cf0853e6f0af4c66a884f20cad2578753"
+    },
+    {
+      "classification": "superseded",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 279,
+      "path": "src/kernel/gui/legacy/terminal_ansi.cc",
+      "reason": "replaced by the recorded active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "superseded_by",
+          "path": "kernel/gui/ansi.cc"
+        }
+      ],
+      "sha256": "ca7d0731b264e87f6fd341853d88a79cb26ba11e4b4b7fab1c9b7ef9853513ce"
+    },
+    {
+      "classification": "dormant",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 287,
+      "path": "src/kernel/lang/runtime/cupidc_runtime.cc",
+      "reason": "unlinked runtime draft outside the supported build roots",
+      "relations": [],
+      "sha256": "fedf5cca816c62398319537d1819c864d8606487d3ce0f92808b01e852d3d5cb"
+    },
+    {
+      "classification": "dormant",
+      "duplicate_of": [],
+      "language": "c_header",
+      "lines": 67,
+      "path": "src/kernel/lang/runtime/cupidc_runtime.h",
+      "reason": "private declarations for the unlinked runtime draft",
+      "relations": [],
+      "sha256": "ed8cb44842269806cd9ec12247c70dcf81864a4f4754a0fd419b05096f5d2285"
+    },
+    {
+      "classification": "superseded",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 163,
+      "path": "src/kernel/scheduler/legacy/scheduler.cc",
+      "reason": "replaced by the recorded active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "superseded_by",
+          "path": "kernel/core/process.cc"
+        }
+      ],
+      "sha256": "fca5ed71f08254cb18b5410c2ec6e779dbd296ac66c96af20a0af151df3bffe6"
+    },
+    {
+      "classification": "superseded",
+      "duplicate_of": [],
+      "language": "c_header",
+      "lines": 51,
+      "path": "src/kernel/scheduler/legacy/scheduler.h",
+      "reason": "replaced by the recorded active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "superseded_by",
+          "path": "kernel/core/process.h"
+        }
+      ],
+      "sha256": "6b2d52be1bc5840666b6142ad1539812708e7ebca480e651de6317b2761aba38"
     },
     {
       "classification": "not_reached",

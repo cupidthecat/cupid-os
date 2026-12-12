@@ -917,14 +917,18 @@ KNOWN_SOURCE_RELATIONS = {
     "src/apps/legacy/old_cc2_single.cc": ("superseded_by", "kernel/lang/cupidc.cc"),
     "src/apps/legacy/terminal_app.cc": ("historical_copy_of", "kernel/gui/terminal_app.cc"),
     "demos/paint.cc": ("superseded_by", "bin/paint.cc"),
-    "kernel/core/scheduler.cc": ("superseded_by", "kernel/core/process.cc"),
-    "kernel/core/scheduler.h": ("superseded_by", "kernel/core/process.h"),
-    "kernel/gui/notepad.cc": ("superseded_by", "bin/notepad.cc"),
-    "kernel/gui/terminal_ansi.cc": ("superseded_by", "kernel/gui/ansi.cc"),
+    "src/kernel/scheduler/legacy/scheduler.cc": ("superseded_by", "kernel/core/process.cc"),
+    "src/kernel/scheduler/legacy/scheduler.h": ("superseded_by", "kernel/core/process.h"),
+    "src/kernel/gui/legacy/notepad.cc": ("superseded_by", "bin/notepad.cc"),
+    "src/kernel/gui/legacy/terminal_ansi.cc": ("superseded_by", "kernel/gui/ansi.cc"),
 }
 
 KNOWN_UNREACHABLE_SOURCE_POLICIES = {
-    "kernel/lang/cupidc_runtime.cc": (
+    "src/kernel/lang/runtime/cupidc_runtime.h": (
+        "dormant",
+        "private declarations for the unlinked runtime draft",
+    ),
+    "src/kernel/lang/runtime/cupidc_runtime.cc": (
         "dormant",
         "unlinked runtime draft outside the supported build roots",
     ),

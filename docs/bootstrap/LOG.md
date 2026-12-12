@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-12 - Separate old kernel implementations from active code
+
+The active scheduler lives in `kernel/core/process.cc`. The [source map](SOURCE-LAYOUT.md)
+distinguishes it from the old priority queues. The unused GUI sources
+and container draft also moved. The two private headers that left the
+Doom search path bring the audit to 848 active inputs and 111 other files.
+
+Reviewed seven headers and kept the two GUI headers in the kernel
+include path. Both still have callers. The archived scheduler and
+container declarations retain their original compiler coverage. The
+six new build headers have separate host and guest compile fixtures.
+Updated the expected expression counts from the source audit. The
+fixtures have not run since the move.
+
 ## 2026-12-12 - Group standalone toolchain fixtures
 
 Moved [56 fixtures](SOURCE-LAYOUT.md#toolchain-fixtures) into tool,

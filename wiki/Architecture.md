@@ -120,9 +120,13 @@ promotion and adoption.
 
 ## Source-tree layout
 
-The kernel source is organised into subsystem subdirectories. Every
-subdir is on the include path (`-I./kernel/<subdir>`), so sources
-use bare `#include "foo.h"` regardless of where the header lives.
+The bootloader lives in `src/boot`. The kernel uses assembly under
+`src/kernel` for interrupt entry, context switches, processor startup
+and Doom drawing. The running scheduler lives in `kernel/core/process.cc`.
+Directories named `legacy` hold earlier implementations.
+
+The kernel compiler searches the following subsystem directories for
+headers. Most files can use a bare name such as `#include "process.h"`.
 
 ```
 kernel/
@@ -136,7 +140,7 @@ kernel/
 ├── fs/         VFS, FAT16, ISO9660, ramfs, devfs, homefs,
 │               loopdev, blockcache, blockdev
 ├── gfx/        gfx2d, BMP/PNG/JPEG, font, graphics
-├── gui/        gui widgets, desktop, ed, notepad, terminal_app,
+├── gui/        gui widgets, desktop, ed, terminal_app,
 │               ANSI, clipboard, ui
 ├── lang/       CupidC compiler, CupidASM, CupidScript, shell,
 │               exec, godspeak, dis
@@ -144,7 +148,7 @@ kernel/
 ├── network/    ARP, IP, ICMP, UDP, TCP, DHCP, DNS, sockets,
 │               net_if
 ├── smp/        SMP, MP tables, LAPIC, IOAPIC, BKL, per-CPU,
-│               ACPI, AP trampoline
+│               ACPI
 ├── tls/        TLS 1.2 / 1.3 record + handshake + CA bundle
 ├── usb/        USB core, UHCI, EHCI, HID, hub, MSC
 └── util/       calendar, generated *_programs_gen.cc

@@ -42,6 +42,12 @@ def destination(path: str) -> str:
     if source_role(path) != "project":
         return path
     base = name.parent.as_posix()
+    if base == "kernel/core" and name.stem == "scheduler":
+        return f"src/kernel/scheduler/legacy/{name.name}"
+    if base == "kernel/gui" and name.stem in {"terminal_ansi", "notepad"} and name.suffix == ".cc":
+        return f"src/kernel/gui/legacy/{name.name}"
+    if base == "kernel/lang" and name.stem == "cupidc_runtime":
+        return f"src/kernel/lang/runtime/{name.name}"
     if base == "drivers":
         return f"src/drivers/{name.stem}/{name.name}"
     if base == "kernel/usb":
@@ -56,12 +62,10 @@ def destination(path: str) -> str:
         else:
             owner = name.stem.split("_")[0]
         return f"src/kernel/fs/{owner}/{name.name}"
-    if base == "kernel/core" and name.stem == "scheduler":
-        return f"src/kernel/scheduler/{name.name}"
     if name.parts[0] in {"kernel", "user"}:
         return f"src/{path}"
     if name.parts[0] == "bin":
-        if name.stem in {"old_cc2", "old_cc2_single"}:
+        if name.name in {"old_cc2.cc", "old_cc2_single.cc", "build.cup"}:
             return f"src/apps/legacy/{name.name}"
         return f"src/apps/{name.relative_to('bin')}"
     if base == "toolchain":

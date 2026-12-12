@@ -416,7 +416,7 @@ class SourceInventoryCases:
             )
             _write(root / "active.c", "int active(void) { return 0; }\n")
             _write(
-                root / "kernel" / "lang" / "cupidc_runtime.cc",
+                root / "src/kernel/lang/runtime/cupidc_runtime.cc",
                 "int dormant(void) { return 0; }\n",
             )
             _write(
@@ -429,7 +429,7 @@ class SourceInventoryCases:
             )
 
             roles = {
-                "kernel/lang/cupidc_runtime.cc": "dormant",
+                "src/kernel/lang/runtime/cupidc_runtime.cc": "dormant",
                 "tests/usb_reconciliation_runtime.cc": "host_fixture",
                 "toolchain/tests/shared/elf32/elf32_oracle.cc": "host_oracle",
             }

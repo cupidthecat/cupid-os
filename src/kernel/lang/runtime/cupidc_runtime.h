@@ -1,10 +1,11 @@
 /**
- * cupidc_runtime.h - Dynamic data structures for CupidC programs
+ * @file cupidc_runtime.h
+ * @brief Declare the experimental array and string dictionary interfaces.
  *
- * Provides Array and HashTable implementations that CupidC programs
- * can use via kernel API bindings.  These are essential for the
- * CupidC shell implementation.
-*/
+ * Arrays store caller-supplied pointers. The dictionary manages its own
+ * entries and can return a separately allocated list of keys. The running
+ * shell does not depend on this draft.
+ */
 
 #ifndef CUPIDC_RUNTIME_H
 #define CUPIDC_RUNTIME_H

@@ -9,7 +9,7 @@ third-party packages.
 
 Run `python tools/source_layout.py --moves` to list proposed destinations.
 The command checks for name collisions on case-insensitive filesystems
-and leaves the checkout alone. It lists 584 pending paths, including
+and leaves the checkout alone. It lists 577 pending paths, including
 user jobs. The table below describes the current tree.
 
 ## Where the code lives
@@ -18,6 +18,8 @@ user jobs. The table below describes the current tree.
 | --- | --- |
 | `src/boot` | BIOS entry and second-stage loader. The image build still consumes `boot/boot.bin`. |
 | `src/kernel/cpu`, `scheduler`, `smp`, `doom` | Interrupt entry, context switching, processor startup and Doom drawing routines. |
+| `src/kernel/scheduler/legacy`, `src/kernel/gui/legacy` | Earlier queue, editor and escape parser implementations. The kernel no longer builds them. |
+| `src/kernel/lang/runtime` | Experimental CupidC containers and their private header. |
 | `kernel/core`, `cpu`, `mm`, `smp`, `util` | Kernel startup, CPU support, memory, multiprocessor support and helpers. Move scheduler code with its private state. |
 | `kernel/audio`, `crypto`, `fs`, `gfx`, `gui`, `lang`, `network`, `tls`, `usb` | Keep these subsystem boundaries under `src/kernel`. Move private headers with their callers. |
 | `kernel/doom` | Cupid OS port. Keep imported sources in `src` separate from local compatibility headers in `src/include_stubs`, including `machine` and `sys`. |
@@ -41,6 +43,10 @@ user jobs. The table below describes the current tree.
 | `boot/boot.asm` | `src/boot/boot.asm` | BIOS loader. Its output stays in `boot/boot.bin`. |
 | `kernel/smp/smp_trampoline.S` | `src/kernel/smp/smp_trampoline.S` | AP startup. The wrapper moved from `kernel/smp/smp_trampoline.o` to `src/kernel/smp/smp_trampoline.o`. |
 | `kernel/doom/raster_i386.asm` | `src/kernel/doom/raster_i386.asm` | Doom drawing and fixed-point math. The object moved from `kernel/doom/raster_i386.o` to `src/kernel/doom/raster_i386.o`. Its C header stays in the Doom include path. |
+| `kernel/core/scheduler.cc`, `scheduler.h` | `src/kernel/scheduler/legacy/` | The archived queues stay together. The active scheduler lives in `kernel/core/process.cc`. |
+| `kernel/gui/notepad.cc`, `terminal_ansi.cc` | `src/kernel/gui/legacy/` | The desktop uses `bin/notepad.cc` and the terminal uses `kernel/gui/ansi.cc`. The two old headers still have active callers under `kernel/`. |
+| `kernel/lang/cupidc_runtime.cc`, `cupidc_runtime.h` | `src/kernel/lang/runtime/` | Unlinked array and hash table draft. |
+| `bin/build.cup` | `src/apps/legacy/build.cup` | Historical script for compiling a short list of programs. |
 | `bin/legacy/*.cc` | `src/apps/legacy/*.cc` | Seven archived sources retain their filenames. |
 | `bin/old_cc2.cc`, `bin/old_cc2_single.cc` | `src/apps/legacy/old_cc2.cc`, `src/apps/legacy/old_cc2_single.cc` | The archived compiler and its fixture no longer need special exclusions from the app list. |
 | `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
@@ -125,7 +131,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../drivers/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-623 of 737 project files, all in C sources or headers. The earlier
+616 of 737 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

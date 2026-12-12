@@ -332,10 +332,10 @@ class BuildPublicationCases:
             "src/apps/legacy/old_cc2.cc": "superseded",
             "src/apps/legacy/old_cc2_single.cc": "superseded",
             "src/apps/legacy/terminal_app.cc": "historical_copy",
-            "kernel/core/scheduler.cc": "superseded",
-            "kernel/gui/notepad.cc": "superseded",
-            "kernel/gui/terminal_ansi.cc": "superseded",
-            "kernel/lang/cupidc_runtime.cc": "dormant",
+            "src/kernel/scheduler/legacy/scheduler.cc": "superseded",
+            "src/kernel/gui/legacy/notepad.cc": "superseded",
+            "src/kernel/gui/legacy/terminal_ansi.cc": "superseded",
+            "src/kernel/lang/runtime/cupidc_runtime.cc": "dormant",
             "tests/kernel_exec_contract.cc": "host_fixture",
             "tests/kernel_process_contract.cc": "host_fixture",
             "tests/usb_interrupt_ownership_contract.cc": "host_fixture",
@@ -386,13 +386,13 @@ class BuildPublicationCases:
         )
         self.assertFalse(
             any(
-                "kernel/gui/terminal_ansi.cc" in transform["inputs"]
+                "src/kernel/gui/legacy/terminal_ansi.cc" in transform["inputs"]
                 for transform in root_transforms
             )
         )
         terminal_ansi = {
             source["path"]: source for source in audit["unreachable_sources"]
-        }["kernel/gui/terminal_ansi.cc"]
+        }["src/kernel/gui/legacy/terminal_ansi.cc"]
         self.assertEqual(
             {
                 key: terminal_ansi[key]
@@ -405,7 +405,7 @@ class BuildPublicationCases:
                 )
             },
             {
-                "path": "kernel/gui/terminal_ansi.cc",
+                "path": "src/kernel/gui/legacy/terminal_ansi.cc",
                 "language": "cupid_c",
                 "classification": "superseded",
                 "reason": "replaced by the recorded active implementation",

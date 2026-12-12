@@ -5,6 +5,8 @@
 user/cupid.h whitespace=cr-at-eol
 drivers/mouse.h whitespace=cr-at-eol
 drivers/vga.h whitespace=cr-at-eol
+kernel/gui/notepad.h -text whitespace=cr-at-eol
+kernel/gui/terminal_ansi.h -text whitespace=cr-at-eol
 
 # Preserve the reviewed SIMD source bytes across the ownership rename.
 kernel/cpu/simd.cc -text
