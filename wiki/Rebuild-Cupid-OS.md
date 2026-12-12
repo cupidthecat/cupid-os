@@ -122,6 +122,7 @@ Expect `ramfs.o`, `isr.o` and `isr.txt` in this directory. For a C-only
 check, keep just the first two lines of `cupidbuild.job`, skip steps
 3 and 4 and omit the command that opens `isr.txt`. Use the full release build to link your changes.
 It compiles the original sources again and ignores scratch objects.
+If you kept the other objects, you can also [relink after a RAMFS edit](Relink-a-Kernel).
 
 ## Compile a Doom module
 

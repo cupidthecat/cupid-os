@@ -34,6 +34,22 @@ CupidBuild to stage files on the existing FAT16 disk. The command derives
 the disk size from the image, keeps the boot region and publishes the
 completed copy in one transaction.
 
+## Where the host still uses Python
+
+A normal OS or user build from checked seeds runs without Python.
+The remaining Python step in the supported build audit starts the
+hosted SDK rebuild. To remove that dependency, give CupidBuild the
+input inventory and first worker setup in
+[`cupidc_toolchain_contracts.py`](../../tools/cupidc_toolchain_contracts.py).
+It already runs the later stages and compares their outputs.
+
+The explicit seed verification and bootstrap targets still use
+[`bootstrap_toolchain.py`](../../tools/bootstrap_toolchain.py). A native
+replacement needs to reproduce both hosts' stages and reject changed
+inputs before installation. The host scripts that prepare the first work
+disk and export saved files are separate. Once booted, the guest can
+build the release and the next work disk on its own.
+
 ## Build inside Cupid OS
 
 Already have a work disk? [Rebuild a kernel file, the OS or the tools](GUEST-BUILDS.md)

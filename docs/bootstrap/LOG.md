@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-12 - Relink and boot after a single kernel compile
+
+The [relink guide](RELINK-KERNEL.md) walks through replacing RAMFS
+in a saved set of 433 kernel objects. In Cupid OS I rebuilt ramfs.o
+from unchanged source, kept the other 432 objects and ran the kernel
+step. The boot code, both ELF files, symbol object and 9,405,172-byte
+kernel matched the reference build byte for byte.
+
+The first 10,697,216 bytes of the disk also matched. I booted that
+image on four virtual CPUs and ran ls in the GUI terminal. This checks
+the short edit cycle. A header or layout change can still require a
+full rebuild.
+
 ## 2026-12-12 - Check individual kernel files inside Cupid OS
 
 The [guest build guide](GUEST-BUILDS.md) uses a separate directory so
