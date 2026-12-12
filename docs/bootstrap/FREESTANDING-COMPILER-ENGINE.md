@@ -1035,6 +1035,9 @@ passed the Terminal smoke.
 
 ## Keep a bootable source work disk
 
+If you have a working disk, [build from Terminal](GUEST-BUILDS.md).
+You can check one source file without rebuilding the entire OS.
+
 Prepare the work disk from a checkout on Windows, Linux or WSL. The
 command installs the editable sources and build plans in HomeFS and
 puts CupidBuild and the release assets on FAT16.

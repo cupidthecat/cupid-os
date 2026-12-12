@@ -1,5 +1,22 @@
 # Bootstrapping log
 
+## 2026-12-12 - Check individual kernel files inside Cupid OS
+
+The [guest build guide](GUEST-BUILDS.md) uses a separate directory so
+an object check leaves the release plan intact. The first four-CPU run
+used prepared jobs. The second used Ed's commands to extract the kernel
+and Doom options from the installed layout. The test inserted the source
+and output lines through Ed's line API. All five saved jobs matched.
+
+The guest matched the production RAMFS object (17,108 bytes), interrupt
+stubs (1,892 bytes) and Doom video object (10,468 bytes). CupidDis wrote
+a 9,499-byte ELF32 report. These checks test the individual files without
+linking them into the running kernel. Build ownership is unchanged.
+
+Self-hosting means the guest can rebuild its tools and a bootable OS.
+Code size, host orchestration and [verification time](https://github.com/cupidthecat/cupid-os/issues/56)
+remain separate work. The size checks and verification steps still run.
+
 ## 2026-12-12 - Initialize automatic bit-fields in freestanding CupidC
 
 The checked seed rejected an automatic record with a designated field.

@@ -36,6 +36,9 @@ completed copy in one transaction.
 
 ## Build inside Cupid OS
 
+Already have a work disk? [Rebuild a kernel file, the OS or the tools](GUEST-BUILDS.md)
+from Terminal. The examples cover drivers, assembly, disassembly and Doom.
+
 Build the guest worker with `make -C bootstrap/guest guest-build`.
 The checked tools build the worker without Python. The work disk
 preparation script uses Python to install it alongside the source.
@@ -131,7 +134,8 @@ fixed and variadic i386 calls. GNU mode can read them with `va_arg`.
 The checked CupidC emits 1,765 bytes of i386 code for the three user
 examples. Packing short argument lists saves 210 bytes on top of the
 callback-forwarding change. GCC 15.2 at `-O2` emits 963 bytes for the
-same sources. The 20 percent size gate remains open.
+same sources. The 20 percent code size target is still open. It tracks
+optimization separately from the guest's ability to build and boot the OS.
 [Short cdecl argument lists](../adr/0543-pack-short-cdecl-argument-lists.md)
 
 The full installed-tree release finished all 7,117 ticks of Freedoom's

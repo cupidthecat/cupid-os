@@ -960,7 +960,7 @@ Triggers various crash scenarios for testing the kernel's error handling.
 
 ### `ed` - Line Editor
 
-Open a source file with `ed /home/project/user/hello.cc`. Enter `1,$n` to print it with line numbers. Use `wq` to save and quit. A failed write keeps the buffer open.
+Open a source file with `ed /home/project/user/examples/hello.cc`. Enter `1,$n` to print it with line numbers. Use `wq` to save and quit. A failed write keeps the buffer open.
 
 The editor preserves long lines, mixed line endings and an unterminated final line. It supports ranges, marks, search, substitution, global commands and one level of undo. [Ed commands and examples](Ed-Editor)
 

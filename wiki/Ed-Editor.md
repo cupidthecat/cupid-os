@@ -1,6 +1,6 @@
 # Ed line editor
 
-Open a source file from Terminal with `ed /home/project/user/hello.cc`. Ed prints the number of bytes read. Type `1,$n` to see the file with line numbers, `/main/p` to find the entry point, and `s/hello/world/` to change the first match on that line. Type `u` to undo the change or `wq` to save and quit.
+Open a source file from Terminal with `ed /home/project/user/examples/hello.cc`. Ed prints the number of bytes read. Type `1,$n` to see the file with line numbers, `/main/p` to find the entry point, and `s/hello/world/` to change the first match on that line. Type `u` to undo the change or `wq` to save and quit.
 
 To create a file, start `ed` with no arguments. The following commands write a one-line file in HomeFS. The dot on its own line ends text entry.
 

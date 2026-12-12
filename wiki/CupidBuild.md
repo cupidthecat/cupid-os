@@ -5,6 +5,12 @@ It verifies the selected seed cohort, captures the command's inputs, checks
 the result and publishes it under an output lock. Failed checks preserve the
 existing published output.
 
+## Build inside Cupid OS
+
+On the source work disk, enter `/home/project` and run `exec /disk/b`.
+[Rebuild Cupid OS](Rebuild-Cupid-OS) covers single files, Doom modules,
+a complete release and all six tools.
+
 ## Build the operating system
 
 Run these commands from the repository root:
@@ -23,8 +29,8 @@ checks the stage-four i386 runtime and stages the SDK artifacts. CupidBuild
 builds the manifest author and captures the staged artifacts, frozen seed,
 source digests and both generations.
 CupidBuild runs the author and stages the manifest on
-both hosts. Python checks the fixed-point evidence independently before
-CupidBuild installs the SDK.
+both hosts. CupidBuild installs the SDK. The optional
+`--compare-oracle` flag asks Python to check the results independently.
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 
 The [toolchain reference](Cupid-Toolchain-Reference) shows how to compile,

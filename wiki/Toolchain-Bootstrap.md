@@ -46,6 +46,10 @@ boot and kernel bytes and replaces the image after the full write passes.
 
 ## Prepare a kernel build inside Cupid OS
 
+[Rebuild Cupid OS](Rebuild-Cupid-OS) gives the Terminal commands to
+compile one kernel file, assemble and inspect a module, build a release
+or rebuild all six tools.
+
 The guest CupidBuild driver can prepare the kernel requests from the
 checkout's source layout. The layout includes the compiler profiles,
 installation inputs, asset roles, and pass-one link order.

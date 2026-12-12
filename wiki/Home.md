@@ -30,6 +30,7 @@ Windows setup and optional comparison tools.
 | [Cupid C language reference](CupidC-Language-Reference) | Language features and examples |
 | [CupidASM Assembler](CupidASM-Assembler) | Assembly, includes and runtime demos |
 | [Cupid Toolchain reference](Cupid-Toolchain-Reference) | Compile, assemble, link, inspect and package a file |
+| [Rebuild Cupid OS](Rebuild-Cupid-OS) | Build a kernel file, the whole OS or the tools inside Cupid OS |
 | [CupidBuild](CupidBuild) | Checked build commands and publication |
 | [Toolchain Bootstrap](Toolchain-Bootstrap) | Seeds, staged rebuilds and verification |
 | [User Programs](User-Programs) | Source programs and deployment |
