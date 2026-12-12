@@ -1,3 +1,12 @@
+/**
+ * @file rtl8139.cc
+ * @brief Drive the Realtek RTL8139 Ethernet controller through PCI I/O ports.
+ *
+ * The driver reads frames from an 8 KiB ring and strips the trailing
+ * checksum before queuing them. Transmit rotates through four buffers.
+ * Polling can drain received frames before interrupts are enabled.
+ */
+
 #include "irq.h"
 #include "isr.h"
 #include "memory.h"
@@ -5,7 +14,6 @@
 #include "pci.h"
 #include "ports.h"
 #include "serial.h"
-/** @file rtl8139.cc @brief PCI Ethernet driver for Realtek RTL8139 controllers. */
 #define RTL_IDR0 0x00
 #define RTL_RBSTART 0x30
 #define RTL_CMD 0x37

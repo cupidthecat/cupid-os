@@ -47,7 +47,7 @@ Use `-f bin` for raw bytes and `-f elf32` for relocatable objects.
 The bootloader example emits the full five-sector boot chain.
 
 ```sh
-"$tools/cupidasm.elf" -f bin boot/boot.asm -o "$out/boot.bin"
+"$tools/cupidasm.elf" -f bin src/boot/boot.asm -o "$out/boot.bin"
 ```
 
 In the guest, `as /demos/hello.asm` assembles and runs a demo.

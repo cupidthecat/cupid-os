@@ -203,7 +203,7 @@ The production plan ISO also carries assets under /plan/assets.
 
 Use kernel followed by the job path to build the bootloader, both kernel
 ELFs and the disk prefix. The job lists up to 511 distinct pass-one .o
-paths in link order, one per line. CupidBuild reads boot/boot.asm and
+paths in link order, one per line. CupidBuild reads src/boot/boot.asm and
 link.ld from /src, generates the symbol object between links, and saves
 the disk prefix as /home/disk-prefix.img.
 To save a complete image, put image 200 after any root and output lines and
@@ -212,7 +212,7 @@ directory. Use HomeFS for the full image. To stage files, put
 stage disk-assets immediately after the image line. In a local plan,
 CupidBuild resolves the manifest and any relative source paths from the
 project directory. Paths inside the new image start with /.
-For a local project plan, use root . on the first line to read boot/boot.asm,
+For a local project plan, use root . on the first line to read src/boot/boot.asm,
 link.ld and headers from the project. Use output build after root and before
 the object list to save all seven products in the project's build directory.
 Run mkdir before the kernel job. Without an output line, the job writes to

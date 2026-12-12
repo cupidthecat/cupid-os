@@ -28,7 +28,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 
 | Cohort | Files | Checked-source lines |
 | --- | ---: | ---: |
-| `boot_assembly` | 1 | 298 |
+| `boot_assembly` | 1 | 303 |
 | `cupid_asm_demo` | 22 | 1470 |
 | `cupid_c_browser_fragment` | 24 | 19538 |
 | `cupid_c_program` | 108 | 22498 |
@@ -36,16 +36,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupidasm` | 7 | 10320 |
 | `cupidc` | 8 | 20809 |
 | `cupiddis` | 5 | 5949 |
-| `doom_port` | 9 | 3712 |
-| `driver` | 22 | 4327 |
+| `doom_port` | 8 | 3589 |
+| `driver` | 22 | 4258 |
 | `generated_install_table` | 3 | 0 |
 | `generated_symbol_table` | 1 | 0 |
-| `kernel_assembly` | 3 | 542 |
+| `kernel_assembly` | 4 | 681 |
 | `kernel_audio` | 14 | 4254 |
 | `kernel_core` | 17 | 4329 |
 | `kernel_cpu` | 19 | 3230 |
 | `kernel_crypto` | 40 | 5431 |
-| `kernel_fs` | 27 | 8047 |
+| `kernel_fs` | 27 | 8086 |
 | `kernel_gfx` | 29 | 14225 |
 | `kernel_gui` | 28 | 12512 |
 | `kernel_lang` | 20 | 11162 |
@@ -60,8 +60,8 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `toolchain_core` | 135 | 122826 |
 | `toolchain_host_adapter` | 2 | 255 |
 | `toolchain_kernel_adapter` | 2 | 579 |
-| `user_program` | 3 | 139 |
-| `user_runtime_interface` | 1 | 360 |
+| `user_program` | 3 | 140 |
+| `user_runtime_interface` | 1 | 361 |
 | `vendored_doom` | 201 | 59645 |
 
 ## Supported build roots
@@ -132,7 +132,7 @@ The JSON companion records stable feature IDs, occurrence counts, files, and rep
 | Required relocations | `R_386_32, R_386_PC32` |
 | Stack alignment | 16 bytes |
 
-`link.ld` has SHA-256 `69da6839c814f7d5b3d166c531184ebb7c35757f5523d4b4d2db37d9123678fe` and uses `ALIGN`, `ASSERT`, `COMMON`, `ENTRY`, `SECTIONS`, `input_section_wildcards`, `location_counter`, `symbol_definitions`.
+`link.ld` has SHA-256 `7a163098374f67700d6b242753542f8e9b10d9ebefda9246abebb93ac501568a` and uses `ALIGN`, `ASSERT`, `COMMON`, `ENTRY`, `SECTIONS`, `input_section_wildcards`, `location_counter`, `symbol_definitions`.
 It is also a declared Make prerequisite.
 
 ## Source-driven capability priority
@@ -149,7 +149,7 @@ It is also a declared Make prerequisite.
 | 8 | `cupidc_preprocessor` - Implement the active C and Cupid C preprocessing contract | 653 |
 | 9 | `cupidc_c11_types_initializers_and_abi` - Implement freestanding C11 type, initializer, and cdecl semantics | 765 |
 | 10 | `cupidc_platform_extensions` - Implement required GNU attributes and extended inline assembly | 61 |
-| 11 | `cupidc_doom_compatibility` - Compile the complete Doom and compatibility cohort | 210 |
+| 11 | `cupidc_doom_compatibility` - Compile the complete Doom and compatibility cohort | 209 |
 | 12 | `cupid_mode_production_and_extensions` - Scale Cupid mode across embedded programs and browser fragments | 386 |
 
 ## Source-cohort migration order
@@ -157,9 +157,9 @@ It is also a declared Make prerequisite.
 | Rank | Cohort step | Files | Rationale |
 | ---: | --- | ---: | --- |
 | 1 | `toolchain_sources` | 184 | Bootstrap the tools that transfer ownership to every later cohort. |
-| 2 | `boot_and_kernel_assembly` | 4 | Keep the four boot and kernel transforms plus the ISO lane fixture CupidASM-owned while retaining NASM only as an optional parity oracle. |
+| 2 | `boot_and_kernel_assembly` | 5 | Keep the four boot and kernel transforms plus the ISO lane fixture CupidASM-owned while retaining NASM only as an optional parity oracle. |
 | 3 | `kernel_and_drivers` | 280 | Move foundational strict C before vendored compatibility cohorts. |
-| 4 | `doom_and_vendored_c` | 210 | Preserve upstream behavior under a deliberate compatibility mode. |
+| 4 | `doom_and_vendored_c` | 209 | Preserve upstream behavior under a deliberate compatibility mode. |
 | 5 | `user_programs` | 4 | Keep the checked-seed CupidC and CupidLD user build reproducible on Linux and Windows, keep the native Windows oracle explicit, then stage its validated executables deliberately. |
 | 6 | `embedded_cupid_sources` | 158 | Keep runtime CupidC/CupidASM regression corpora active through the host migration. |
 
@@ -168,12 +168,11 @@ It is also a declared Make prerequisite.
 | Classification | Files |
 | --- | ---: |
 | `dormant` | 1 |
-| `explicitly_excluded` | 2 |
 | `historical_copy` | 7 |
 | `host_fixture` | 13 |
 | `host_oracle` | 2 |
 | `not_reached` | 84 |
-| `superseded` | 4 |
+| `superseded` | 6 |
 
 An exact content match does not by itself prove semantic duplication; path-sensitive compatibility headers remain removal-blocked.
 
@@ -183,18 +182,9 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bin/browser/gen_css_properties.h` | `c_header` | `not_reached` | 1302 | not reachable from the supported Make target or include closure |
 | `bin/browser/gen_media_features.h` | `c_header` | `not_reached` | 50 | not reachable from the supported Make target or include closure |
 | `bin/build.cup` | `cupid_script` | `not_reached` | 46 | not reachable from the supported Make target or include closure |
-| `bin/legacy/cupidc.cc` | `cupid_c` | `historical_copy` | 1959 | historical_copy_of: `kernel/lang/cupidc.cc` |
-| `bin/legacy/cupidc_lex.cc` | `cupid_c` | `historical_copy` | 647 | historical_copy_of: `kernel/lang/cupidc_lex.cc` |
-| `bin/legacy/cupidc_parse.cc` | `cupid_c` | `historical_copy` | 4111 | historical_copy_of: `kernel/lang/cupidc_parse.cc` |
-| `bin/legacy/fat16.cc` | `cupid_c` | `historical_copy` | 1468 | historical_copy_of: `kernel/fs/fat16.cc` |
-| `bin/legacy/fat16_vfs.cc` | `cupid_c` | `historical_copy` | 423 | historical_copy_of: `kernel/fs/fat16_vfs.cc` |
-| `bin/legacy/kernel.cc` | `cupid_c` | `historical_copy` | 719 | historical_copy_of: `kernel/core/kernel.cc` |
-| `bin/legacy/terminal_app.cc` | `cupid_c` | `historical_copy` | 318 | historical_copy_of: `kernel/gui/terminal_app.cc` |
-| `bin/old_cc2.cc` | `cupid_c` | `explicitly_excluded` | 2 | listed in a Make filter-out expression |
-| `bin/old_cc2_single.cc` | `cupid_c` | `explicitly_excluded` | 8238 | listed in a Make filter-out expression |
 | `bootstrap/guest/cupidasm_guest.cc` | `cupid_c` | `not_reached` | 93 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidbuild_guest.cc` | `cupid_c` | `not_reached` | 166 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/cupidbuild_kernel.cc` | `cupid_c` | `not_reached` | 190 | not reachable from the supported Make target or include closure |
+| `bootstrap/guest/cupidbuild_kernel.cc` | `cupid_c` | `not_reached` | 194 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidbuild_project.cc` | `cupid_c` | `not_reached` | 357 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidc_bundle.cc` | `cupid_c` | `not_reached` | 108 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/cupidc_bundle.h` | `c_header` | `not_reached` | 16 | not reachable from the supported Make target or include closure |
@@ -222,6 +212,15 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `kernel/gui/notepad.cc` | `cupid_c` | `superseded` | 5683 | superseded_by: `bin/notepad.cc` |
 | `kernel/gui/terminal_ansi.cc` | `cupid_c` | `superseded` | 285 | superseded_by: `kernel/gui/ansi.cc` |
 | `kernel/lang/cupidc_runtime.cc` | `cupid_c` | `dormant` | 284 | unlinked runtime draft outside the supported build roots |
+| `src/apps/legacy/cupidc.cc` | `cupid_c` | `historical_copy` | 1959 | historical_copy_of: `kernel/lang/cupidc.cc` |
+| `src/apps/legacy/cupidc_lex.cc` | `cupid_c` | `historical_copy` | 647 | historical_copy_of: `kernel/lang/cupidc_lex.cc` |
+| `src/apps/legacy/cupidc_parse.cc` | `cupid_c` | `historical_copy` | 4111 | historical_copy_of: `kernel/lang/cupidc_parse.cc` |
+| `src/apps/legacy/fat16.cc` | `cupid_c` | `historical_copy` | 1468 | historical_copy_of: `kernel/fs/fat16.cc` |
+| `src/apps/legacy/fat16_vfs.cc` | `cupid_c` | `historical_copy` | 423 | historical_copy_of: `kernel/fs/fat16_vfs.cc` |
+| `src/apps/legacy/kernel.cc` | `cupid_c` | `historical_copy` | 719 | historical_copy_of: `kernel/core/kernel.cc` |
+| `src/apps/legacy/old_cc2.cc` | `cupid_c` | `superseded` | 8 | superseded_by: `kernel/lang/cupidc.cc` |
+| `src/apps/legacy/old_cc2_single.cc` | `cupid_c` | `superseded` | 8238 | superseded_by: `kernel/lang/cupidc.cc` |
+| `src/apps/legacy/terminal_app.cc` | `cupid_c` | `historical_copy` | 318 | historical_copy_of: `kernel/gui/terminal_app.cc` |
 | `tests/fixtures/ed/commands.cc` | `cupid_c` | `not_reached` | 68 | not reachable from the supported Make target or include closure |
 | `tests/fixtures/notepad/document.cc` | `cupid_c` | `not_reached` | 85 | not reachable from the supported Make target or include closure |
 | `tests/kernel_contract_support/percpu.h` | `c_header` | `not_reached` | 43 | not reachable from the supported Make target or include closure |

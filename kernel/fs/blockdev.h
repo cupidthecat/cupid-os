@@ -1,5 +1,11 @@
-/** @file blockdev.h
- * @brief Register block devices and dispatch sector operations. */
+/**
+ * @file blockdev.h
+ * @brief Register block devices and dispatch sector operations.
+ *
+ * The registry assigns reusable indices to drivers. A reference keeps
+ * the selected device alive even if its index changes hands.
+ */
+
 #ifndef BLOCKDEV_H
 #define BLOCKDEV_H
 

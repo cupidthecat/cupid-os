@@ -1189,7 +1189,7 @@ class ProductionBuildContractTests(unittest.TestCase):
                     self.assertNotIn(source, user_inputs)
                     self.assertIn(source, native_inputs)
 
-        self.assertNotIn("bin/old_cc2.cc", generator_inputs["bin"])
+        self.assertFalse(any("legacy/" in path for path in generator_inputs["bin"]))
         self.assertEqual(
             generator_inputs["demos"],
             tuple(sorted(generator_inputs["demos"])),

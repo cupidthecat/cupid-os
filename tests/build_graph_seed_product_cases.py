@@ -636,12 +636,12 @@ class SeedProductCases:
                     for target, source, operation in (
                         (
                             "boot/boot.bin",
-                            "boot/boot.asm",
+                            "src/boot/boot.asm",
                             "assemble-bootloader",
                         ),
                         (
                             "kernel/smp_trampoline.bin",
-                            "kernel/smp/smp_trampoline.S",
+                            "src/kernel/smp/smp_trampoline.S",
                             "assemble-smp-trampoline",
                         ),
                         (

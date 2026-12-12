@@ -1,10 +1,10 @@
 /**
  * @file mouse.cc
- * @brief Decode PS/2 mouse packets and render the cursor.
- * Implements:
- *  - PS/2 auxiliary device initialization
- *  - IRQ12 handler for 3-byte mouse packets
- *  - Cursor rendering on the VGA back buffer
+ * @brief Decode PS/2 and USB input and draw the pointer.
+ *
+ * IRQ12 handles three-byte packets and the optional fourth wheel byte.
+ * Relative reports preserve movement before screen clipping. The cursor
+ * can be drawn in the back buffer or directly on the displayed page.
  */
 
 #include "mouse.h"

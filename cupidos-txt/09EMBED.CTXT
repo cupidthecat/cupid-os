@@ -86,15 +86,13 @@ the preceding linked-image seeds, ADR 0323 records the preceding code-anchor
 seeds, ADR 0336 records the parent pair, and ADR 0353 records the paired v2
 contract. ADR 0367 records the preceding pair, and ADR 0370 records the active pair.
 
-The normal Make graph launches these three generators and its 183 ordinary
-text and binary wrappers through the promoted CupidBuild runner. The runner
-freezes and rechecks the selected six-tool seed around each CupidObj call.
-Python remains on the four composite paths that add an independent format check
-or a controlled publication boundary.
+Make runs the generators and file wrappers through the checked CupidBuild
+runner. It checks the six seed tools around each CupidObj call. Only
+installed programs live directly in bin/. Archived programs and the old
+cc2 fixtures live under src/apps/legacy/ and stay off the install list.
 
-Makefile variable definitions:
-  BIN_CC_SRCS  := $(filter-out bin/old_cc2.cc bin/old_cc2_single.cc, $(wildcard bin/*.cc))
-  BROWSER_SUB_SRCS := $(wildcard bin/browser/*.cc)
+  BIN_CC_SRCS := $(sort $(wildcard bin/*.cc))
+  BROWSER_SUB_SRCS := $(sort $(wildcard bin/browser/*.cc))
   DOC_CTXT_SRCS := $(wildcard cupidos-txt/*.CTXT)
   HOME_ASSET_SRCS := $(HOME_BMP_SRCS) $(HOME_PNG_SRCS) $(HOME_JPG_SRCS) $(HOME_JPEG_SRCS)
   DEMO_ASM_SRCS := $(wildcard demos/*.asm)

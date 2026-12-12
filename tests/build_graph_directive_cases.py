@@ -1693,7 +1693,7 @@ class DirectiveInventoryCases:
                 "boot/boot.bin": "assemble_flat_binary",
                 "src/kernel/scheduler/context_switch.o": "assemble_elf32_relocatable",
                 "src/kernel/cpu/isr.o": "assemble_elf32_relocatable",
-                "kernel/doom/raster_i386.o": "assemble_elf32_relocatable",
+                "src/kernel/doom/raster_i386.o": "assemble_elf32_relocatable",
                 "kernel/smp_trampoline.bin": "assemble_flat_binary",
             }
             for output_path, operation in expected_assembly.items():

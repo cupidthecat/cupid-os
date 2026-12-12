@@ -4293,7 +4293,7 @@ location.
 
 ---
 
-## Bootloader (boot/boot.asm)
+## Bootloader (src/boot/boot.asm)
 
 The bootloader has two stages and occupies five 512-byte sectors. The normal
 Make rule runs the promoted CupidBuild seed with the production manifest and

@@ -1,6 +1,10 @@
 /**
  * @file serial.cc
- * @brief Configure the COM1 UART and write serial diagnostics.
+ * @brief Read console input and write kernel diagnostics through COM1.
+ *
+ * The UART runs at 115200 baud with eight data bits and no parity.
+ * The kernel log filters by level and retains recent timestamped lines.
+ * Emergency messages go straight to the UART without taking the kernel lock.
  */
 
 #include "serial.h"

@@ -1,11 +1,10 @@
 /**
  * @file speaker.cc
- * @brief Play tones on the PC speaker through PIT channel two.
- * This file implements basic PC speaker functionality:
- * - Initializes PIT channel 2 for speaker control
- * - Provides functions to play tones at specific frequencies
- * - Handles speaker enable/disable
- * - Implements basic beep functionality
+ * @brief Play tones and short beeps on the PC speaker.
+ *
+ * Channel 2 of the interval timer sets the pitch. Port 0x61 controls
+ * the gate and speaker output. The beep routine requests a 1 kHz tone
+ * for 100 ms followed by a 50 ms pause.
  */
 
 #include "speaker.h"
@@ -51,14 +50,6 @@ void beep(void) {
     timer_sleep_ms(50); // Sleep for 50 ms
 }
 
-/**
- * test_speaker - Test PC speaker functionality
- *
- * Plays a series of tones to demonstrate PC speaker control:
- * 1. Simple beep
- * 2. Rising tone
- * 3. Falling tone
- */
 /**
  * test_speaker - Test PC speaker functionality
  *

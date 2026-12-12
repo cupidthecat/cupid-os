@@ -35,7 +35,7 @@ def production_assets(root: Path) -> dict[str, tuple[str, str]]:
             if not command or command[0] not in ("wrap", "wrap-text"):
                 continue
             if command == ["wrap", "kernel/smp_trampoline.bin", "--stem", "smp_trampoline",
-                           "--section", ".rodata", "--readonly", "-o", "kernel/smp/smp_trampoline.o"]:
+                           "--section", ".rodata", "--readonly", "-o", "src/kernel/smp/smp_trampoline.o"]:
                 continue
             if len(command) != 4 or command[2] != "-o":
                 raise ValueError(f"unexpected asset recipe {arguments}")

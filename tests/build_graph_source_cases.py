@@ -175,7 +175,7 @@ class SourceInventoryCases:
                 "int current_compiler(void) { return 2; }\n",
             )
             _write(
-                root / "bin" / "legacy" / "cupidc.cc",
+                root / "src" / "apps" / "legacy" / "cupidc.cc",
                 "int historical_compiler(void) { return 1; }\n",
             )
             for relative in (
@@ -206,7 +206,7 @@ class SourceInventoryCases:
             audit = json.loads(output.read_text(encoding="utf-8"))
             historical = {
                 entry["path"]: entry for entry in audit["unreachable_sources"]
-            }["bin/legacy/cupidc.cc"]
+            }["src/apps/legacy/cupidc.cc"]
             self.assertEqual(historical["classification"], "historical_copy")
             self.assertEqual(
                 historical["relations"],

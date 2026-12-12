@@ -223,11 +223,11 @@ static int active_mode_transitions_are_unchanged(void) {
             config = ctool_host_job_config(&adapter, ctool_default_limits());
             status = ctool_job_open(&config, &job);
         }
-        path.text = ctool_string("/boot/boot.asm");
+        path.text = ctool_string("/src/boot/boot.asm");
         if (status == CTOOL_OK) {
             status = ctool_job_load_source(job, &path, &boot_source);
         }
-        path.text = ctool_string("/kernel/smp/smp_trampoline.S");
+        path.text = ctool_string("/src/kernel/smp/smp_trampoline.S");
         if (status == CTOOL_OK) {
             status = ctool_job_load_source(job, &path, &smp_source);
         }

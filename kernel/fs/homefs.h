@@ -1,6 +1,9 @@
 /**
  * @file homefs.h
  * @brief Mount and persist the /home directory tree.
+ *
+ * HomeFS stores the tree in a FAT16 container. Callers can group writes
+ * in nested batches or suppress persistence while installing boot files.
  */
 
 #ifndef HOMEFS_H

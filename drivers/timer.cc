@@ -1,40 +1,10 @@
 /**
  * @file timer.cc
- * @brief Drive kernel ticks and timers through the PIT.
- * This file implements a comprehensive timer system using the Intel 8253/8254
- * Programmable Interval Timer (PIT). The PIT provides essential timing services
- * for the operating system:
+ * @brief Count IRQ0 ticks and dispatch timer callbacks.
  *
- * Core Timer Features:
- * - Configures PIT Channel 0 as the system timer (default 100Hz)
- * - Handles timer interrupts (IRQ0) for regular system ticks
- * - Maintains system uptime counter with millisecond precision
- * - Provides sleep() and delay() functions for precise timing
- * - Supports dynamic frequency adjustment (1Hz to 1.19MHz)
- *
- * Advanced Capabilities:
- * - Multi-channel support (3 independent timer channels):
- *   - Channel 0: System timer for OS timing
- *   - Channel 1: Available for custom timing events
- *   - Channel 2: PC Speaker control
- * - High precision timing using CPU timestamp counter (TSC)
- * - Timer calibration for accurate delays
- * - Configurable timer callbacks per channel
- * - Power-efficient sleep modes using HLT
- *
- * Usage:
- * - System timing and scheduling
- * - Device driver timing requirements
- * - User application delays
- * - Sound generation via Channel 2
- * - Performance measurements
- * - Event timing and timeouts
- *
- * Dependencies:
- * - ports.h: I/O port access
- * - irq.h: Interrupt handling
- * - types.h: Data structures
- * - kernel.h: System functions
+ * Each tick also advances keyboard repeat. Uptime and millisecond
+ * sleeps use the frequency recorded at initialization. Short delays
+ * poll the CPU timestamp counter.
  */
 
 #include "timer.h"

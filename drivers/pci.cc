@@ -1,6 +1,10 @@
 /**
  * @file pci.cc
- * @brief Enumerate PCI devices and access their configuration space.
+ * @brief Enumerate PCI functions on bus zero.
+ *
+ * The probe reads configuration space through the address and data ports.
+ * It records device IDs, class codes, interrupt lines and base addresses.
+ * Drivers can look up a function and enable bus mastering.
  */
 
 #include "pci.h"

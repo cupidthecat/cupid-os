@@ -2,7 +2,8 @@
  * @file devfs.h
  * @brief Expose kernel devices as files under /dev.
  *
- * Built-in devices: null, zero, random, serial.
+ * Each device supplies read and write callbacks. Startup registers
+ * null, zero, random and serial before mounting the filesystem.
  */
 
 #ifndef DEVFS_H

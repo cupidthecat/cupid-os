@@ -1,6 +1,9 @@
 /**
  * @file ramfs.h
- * @brief Provide the in-memory filesystem for boot files and temporary storage.
+ * @brief Mount an in-memory filesystem and populate it with boot files.
+ *
+ * The loader can copy data into a mounted instance and keep ownership
+ * of the original bytes. The file size limit allows room for shell ELFs.
  */
 
 #ifndef RAMFS_H

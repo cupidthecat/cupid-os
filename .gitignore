@@ -24,7 +24,6 @@ __pycache__/
 *.o
 
 # OS build products
-/boot/boot.bin
 /kernel/kernel.bin
 /kernel/kernel.elf
 /kernel/kernel.elf.pass1

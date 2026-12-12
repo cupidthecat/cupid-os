@@ -130,7 +130,7 @@ class DoomRasterTests(unittest.TestCase):
                        ("-f", "elf32", fixture / "start.asm", "-o", fixture / "start.o"),
                        "assemble the raster entry point", 120)
             _run_clean(runner, SEED / "cupidasm.elf",
-                       ("-f", "elf32", ROOT / "kernel/doom/raster_i386.asm", "-o", fixture / "raster.o"),
+                       ("-f", "elf32", ROOT / "src/kernel/doom/raster_i386.asm", "-o", fixture / "raster.o"),
                        "assemble the production raster loops", 120)
             program = fixture / "raster.elf"
             _run_clean(runner, SEED / "cupidld.elf",

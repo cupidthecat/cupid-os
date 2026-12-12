@@ -21,10 +21,10 @@ from check_guest_runtime import (
 
 
 RAW_PRODUCTS = {
-    "bootloader": ("boot/boot.asm", "boot/boot.bin"),
-    "smp-trampoline": ("kernel/smp/smp_trampoline.S", "kernel/smp_trampoline.bin"),
+    "bootloader": ("src/boot/boot.asm", "boot/boot.bin"),
+    "smp-trampoline": ("src/kernel/smp/smp_trampoline.S", "kernel/smp_trampoline.bin"),
 }
-TRAMPOLINE_OBJECT = "kernel/smp/smp_trampoline.o"
+TRAMPOLINE_OBJECT = "src/kernel/smp/smp_trampoline.o"
 RAW_READY = r"\[cupidraw-guest\] wrote /home/raw[.]bin" + COMPILER_REAPED
 
 

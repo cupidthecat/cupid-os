@@ -7,12 +7,17 @@ and refresh the audit before counting. The report lists every directory,
 including the individual prototype folders. It leaves out TempleOS and
 third-party packages.
 
+Run `python tools/source_layout.py --moves` to list proposed destinations.
+The command checks for name collisions on case-insensitive filesystems
+and leaves the checkout alone. It lists 584 pending paths, including
+user jobs. The table below describes the current tree.
+
 ## Where the code lives
 
 | Directory | Responsibility and next step |
 | --- | --- |
-| `boot` | Boot sector. Keep its size and mode checks with the boot code when moving it under `src`. |
-| `src/kernel/cpu`, `src/kernel/scheduler` | Interrupt entry and task switching. Assemble each file separately. |
+| `src/boot` | BIOS entry and second-stage loader. The image build still consumes `boot/boot.bin`. |
+| `src/kernel/cpu`, `scheduler`, `smp`, `doom` | Interrupt entry, context switching, processor startup and Doom drawing routines. |
 | `kernel/core`, `cpu`, `mm`, `smp`, `util` | Kernel startup, CPU support, memory, multiprocessor support and helpers. Move scheduler code with its private state. |
 | `kernel/audio`, `crypto`, `fs`, `gfx`, `gui`, `lang`, `network`, `tls`, `usb` | Keep these subsystem boundaries under `src/kernel`. Move private headers with their callers. |
 | `kernel/doom` | Cupid OS port. Keep imported sources in `src` separate from local compatibility headers in `src/include_stubs`, including `machine` and `sys`. |

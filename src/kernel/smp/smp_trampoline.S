@@ -1,5 +1,10 @@
 ; @file smp_trampoline.S
-; @brief Start each application processor in protected mode from 0x8000.
+; @brief Bring an application processor from real mode into the kernel.
+;
+; Start at 0x8000 in 16-bit mode. The bootstrap CPU supplies a table of
+; APIC IDs, stack tops, GS selectors and the 32-bit entry address.
+; After switching modes, select the local stack and GS, then call the
+; entry address. Halt if the ID is missing or the entry point returns.
 BITS 16
 ORG 0x8000
 

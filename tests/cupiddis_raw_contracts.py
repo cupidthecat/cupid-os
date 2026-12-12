@@ -609,7 +609,7 @@ class RawDisassemblyTests:
                 str(self.asm_path),
                 "-f",
                 "bin",
-                str(REPO_ROOT / "kernel" / "smp" / "smp_trampoline.S"),
+                str(REPO_ROOT / "src" / "kernel" / "smp" / "smp_trampoline.S"),
                 "-o",
                 str(trampoline),
             ],

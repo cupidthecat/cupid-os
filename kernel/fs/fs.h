@@ -1,6 +1,9 @@
 /**
  * @file fs.h
- * @brief Look up static files available to the shell.
+ * @brief Look up the shell's built-in files by name or index.
+ *
+ * Each entry holds a name, a data pointer and a byte count. The shell
+ * can read the license notice and welcome text without opening a mount.
  */
 
 #ifndef FS_H

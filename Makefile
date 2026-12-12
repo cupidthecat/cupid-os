@@ -140,11 +140,8 @@ CFLAGS_DOOM_TREE := $(CFLAGS_DOOM) \
                -DDOOM_PORT_CUPIDOS=1
 # Optimisation flags for rendering/computation-only files (no hw I/O or IRQs)
 OPT=-O2
-# Auto-discover all CupidC programs in bin/.
-# Exclude legacy cc2-bootstrap fixtures (old_cc2*) — they're superseded
-# by the production CupidC compiler and embed ~265 KB of fixture text
-# into the kernel binary, eating the bootloader's reserved kernel-area.
-BIN_CC_SRCS := $(sort $(filter-out bin/old_cc2.cc bin/old_cc2_single.cc, $(wildcard bin/*.cc)))
+# Only installed programs live at the top level of bin/.
+BIN_CC_SRCS := $(sort $(wildcard bin/*.cc))
 $(info BIN_CC_SRCS=$(BIN_CC_SRCS))
 BIN_CC_OBJS := $(BIN_CC_SRCS:.cc=.o)
 BIN_CC_NAMES := $(notdir $(basename $(BIN_CC_SRCS)))
@@ -251,7 +248,7 @@ KERNEL_OBJS=kernel/core/kernel.o kernel/cpu/idt.o src/kernel/cpu/isr.o kernel/cp
             kernel/fs/homefs.o kernel/fs/loopdev.o kernel/fs/iso9660.o kernel/fs/iso9660_vfs.o \
             kernel/mm/swap_disk.o kernel/mm/swap.o \
             kernel/smp/percpu.o \
-            kernel/smp/smp_trampoline.o \
+            src/kernel/smp/smp_trampoline.o \
             kernel/smp/lapic.o \
             kernel/smp/ioapic.o \
             kernel/smp/bkl.o \
@@ -328,7 +325,7 @@ FORCE:
 all: $(OS_IMAGE)
 
 # Compile bootloader
-$(BOOTLOADER): boot/boot.asm Makefile $(PRODUCTION_SEED_INPUTS)
+$(BOOTLOADER): src/boot/boot.asm Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-bootloader \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
@@ -513,14 +510,14 @@ drivers/pci.o: drivers/pci.cc drivers/pci.h drivers/serial.h \
 		--source drivers/pci.cc --output drivers/pci.o
 
 # AP trampoline raw binary blob (P5 SMP T8)
-kernel/smp_trampoline.bin: kernel/smp/smp_trampoline.S \
+kernel/smp_trampoline.bin: src/kernel/smp/smp_trampoline.S \
 	Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-smp-trampoline \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source $< --output $@
 
-kernel/smp/smp_trampoline.o: kernel/smp_trampoline.bin \
+src/kernel/smp/smp_trampoline.o: kernel/smp_trampoline.bin \
 	$(CUPIDOBJ_INPUTS)
 	$(CUPIDOBJ) wrap $< --stem smp_trampoline --section .rodata --readonly -o $@
 
@@ -1032,13 +1029,13 @@ kernel/doom/i_sound_cupidos.o: kernel/doom/i_sound_cupidos.cc \
 
 KERNEL_OBJS += kernel/doom/i_sound_cupidos.o
 
-kernel/doom/raster_i386.o: kernel/doom/raster_i386.asm Makefile $(PRODUCTION_SEED_INPUTS)
+src/kernel/doom/raster_i386.o: src/kernel/doom/raster_i386.asm Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source $< --output $@
 
-KERNEL_OBJS += kernel/doom/raster_i386.o
+KERNEL_OBJS += src/kernel/doom/raster_i386.o
 
 # Doom source tree
 DOOM_SRC := $(sort $(wildcard kernel/doom/src/*.cc))
@@ -2193,7 +2190,7 @@ ifeq ($(strip $(WAD_SRCS)),)
 endif
 
 clean:
-	$(PYTHON) tools/hostbuild.py clean $(BOOTLOADER) $(KERNEL) "src/kernel/cpu/*.o" "src/kernel/scheduler/*.o" "kernel/*.o" "kernel/audio/*.o" "kernel/core/*.o" "kernel/cpu/*.o" "kernel/crypto/*.o" "kernel/doom/*.o" "kernel/doom/src/*.o" "kernel/fs/*.o" "kernel/gfx/*.o" "kernel/gui/*.o" "kernel/lang/*.o" "kernel/mm/*.o" "kernel/network/*.o" "kernel/smp/*.o" "kernel/tls/*.o" "kernel/usb/*.o" "kernel/util/*.o" "toolchain/*.o" "drivers/*.o" "filesystem/*.o" "bin/*.o" "bin/browser/*.o" "cupidos-txt/*.o" "demos/*.o" "god/*.o" "system/fonts/*.ttf.o" "*.bmp.o" "*.png.o" "*.jpg.o" "*.jpeg.o" "kernel/kernel.elf" "kernel/kernel.elf.pass1" "kernel/kernel.bin" "kernel/smp_trampoline.bin" "kernel/util/bin_programs_gen.c" "kernel/util/docs_programs_gen.c" "kernel/util/demos_programs_gen.c" "kernel/util/bin_programs_gen.cc" "kernel/util/docs_programs_gen.cc" "kernel/util/demos_programs_gen.cc" "kernel/cpu/ksyms_data.c" "kernel/cpu/ksyms_data.cc" "$(USER_CUPIDC_RUNTIME_FIXTURE)" "debug.log" "tests/*.log" "tests/__pycache__" "tools/__pycache__"
+	$(PYTHON) tools/hostbuild.py clean $(BOOTLOADER) $(KERNEL) "src/kernel/cpu/*.o" "src/kernel/scheduler/*.o" "src/kernel/smp/*.o" "src/kernel/doom/*.o" "kernel/*.o" "kernel/audio/*.o" "kernel/core/*.o" "kernel/cpu/*.o" "kernel/crypto/*.o" "kernel/doom/*.o" "kernel/doom/src/*.o" "kernel/fs/*.o" "kernel/gfx/*.o" "kernel/gui/*.o" "kernel/lang/*.o" "kernel/mm/*.o" "kernel/network/*.o" "kernel/smp/*.o" "kernel/tls/*.o" "kernel/usb/*.o" "kernel/util/*.o" "toolchain/*.o" "drivers/*.o" "filesystem/*.o" "bin/*.o" "bin/browser/*.o" "cupidos-txt/*.o" "demos/*.o" "god/*.o" "system/fonts/*.ttf.o" "*.bmp.o" "*.png.o" "*.jpg.o" "*.jpeg.o" "kernel/kernel.elf" "kernel/kernel.elf.pass1" "kernel/kernel.bin" "kernel/smp_trampoline.bin" "kernel/util/bin_programs_gen.c" "kernel/util/docs_programs_gen.c" "kernel/util/demos_programs_gen.c" "kernel/util/bin_programs_gen.cc" "kernel/util/docs_programs_gen.cc" "kernel/util/demos_programs_gen.cc" "kernel/cpu/ksyms_data.c" "kernel/cpu/ksyms_data.cc" "$(USER_CUPIDC_RUNTIME_FIXTURE)" "debug.log" "tests/*.log" "tests/__pycache__" "tools/__pycache__"
 
 clean-image:
 	$(PYTHON) tools/hostbuild.py clean $(OS_IMAGE)

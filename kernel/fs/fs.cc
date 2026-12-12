@@ -1,5 +1,11 @@
-/** @file fs.cc
- * @brief Serve the shell's static, read-only files. */
+/**
+ * @file fs.cc
+ * @brief Serve the shell's built-in license notice and welcome text.
+ *
+ * Initialization attaches the two strings to their directory entries
+ * and measures them once. Name lookup uses an exact string match.
+ */
+
 #include "fs.h"
 #include "string.h"
 // Add new static entries here to expose files to the shell.

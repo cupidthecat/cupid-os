@@ -177,7 +177,7 @@ def check_project_kernel(scratch, invoke):
     media.write_bytes(b"project-kernel\n/plan/jobs/kernel.job\n")
     invoke(b"invalid request file: /plan/cupidbuild.job", "--media")
     plan.write_bytes(b"project-kernel\nkernel.job\n")
-    for name in ("boot/boot.asm", "link.ld", "kernel/cpu/ksyms.h", "kernel/core/types.h"):
+    for name in ("src/boot/boot.asm", "link.ld", "kernel/cpu/ksyms.h", "kernel/core/types.h"):
         path = project / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((ROOT / name).read_bytes())

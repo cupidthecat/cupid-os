@@ -12,7 +12,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_TYPES = {".c", ".cc", ".h", ".asm", ".s", ".inc", ".cup", ".py", ".sh"}
+SOURCE_TYPES = {".c", ".cc", ".h", ".asm", ".s", ".inc", ".cup", ".py", ".sh", ".job"}
 HEADER_TYPES = {".c", ".cc", ".h", ".asm", ".s"}
 GENERATED = {
     "bin/browser/gen_css_keywords.h", "bin/browser/gen_css_properties.h",
@@ -36,16 +36,75 @@ def source_role(path: str) -> str | None:
     return "project"
 
 
+def destination(path: str) -> str:
+    """Return the intended owner without changing checked compiler paths."""
+    name = PurePosixPath(path)
+    if source_role(path) != "project":
+        return path
+    base = name.parent.as_posix()
+    if base == "drivers":
+        return f"src/drivers/{name.stem}/{name.name}"
+    if base == "kernel/usb":
+        return f"src/drivers/usb/{name.name}"
+    if base == "kernel/audio" and name.stem == "ac97":
+        return f"src/drivers/audio/ac97/{name.name}"
+    if base == "kernel/fs":
+        if name.stem in {"blockdev", "blockcache", "loopdev"}:
+            owner = "block"
+        elif name.stem in {"fs", "vfs", "vfs_helpers"}:
+            owner = "vfs"
+        else:
+            owner = name.stem.split("_")[0]
+        return f"src/kernel/fs/{owner}/{name.name}"
+    if base == "kernel/core" and name.stem == "scheduler":
+        return f"src/kernel/scheduler/{name.name}"
+    if name.parts[0] in {"kernel", "user"}:
+        return f"src/{path}"
+    if name.parts[0] == "bin":
+        if name.stem in {"old_cc2", "old_cc2_single"}:
+            return f"src/apps/legacy/{name.name}"
+        return f"src/apps/{name.relative_to('bin')}"
+    if base == "toolchain":
+        prefix = name.stem.split("_")[0]
+        tools = {"cupidasm", "cupidbuild", "cupidc", "cupiddis", "cupidld", "cupidobj"}
+        owner = prefix if prefix in tools else "shared"
+        return f"toolchain/{owner}/{name.name}"
+    return path
+
+
+def pending_moves(paths: list[str]) -> list[tuple[str, str]]:
+    """Report conflicts even if they differ only in case on Windows."""
+    owners = {}
+    moves = []
+    for path in sorted(paths):
+        target = destination(path)
+        previous = owners.setdefault(target.casefold(), path)
+        if previous != path:
+            raise ValueError(f"{previous} and {path} both map to {target}")
+        if path != target:
+            moves.append((path, target))
+    return moves
+
+
 def header_problem(path: str, data: bytes) -> str | None:
-    """Flag missing or duplicate file tags. Only a reader can verify the prose."""
+    """Check file header structure. Only a reader can verify the prose."""
     tags = re.findall(rb"(?m)^[ \t;/*#]*[@\\]file\b[ \t]*([\w.-]*)", data)
     if len(tags) != 1:
         return f"{len(tags)} file tags"
     if tags[0] != PurePosixPath(path).name.encode():
         return "filename differs"
-    if PurePosixPath(path).suffix.lower() in {".cc", ".c", ".h"}:
-        if not re.search(rb"(?m)^[ \t/*]*[@\\]brief[ \t]+\S", data):
-            return "missing brief"
+    filename = re.escape(tags[0])
+    if PurePosixPath(path).suffix.lower() in {".asm", ".s"}:
+        if not re.search(rb"(?m)^; @file " + filename + rb"\r?\n; @brief \S", data):
+            return "expected semicolon assembly header"
+    else:
+        block = re.search(rb"(?m)^/\*\*\r?\n \* @file " + filename + rb"\r?\n(.*?)\*/", data, re.S)
+        if not block:
+            return "expected Doxygen file block"
+        if not re.match(rb" \* @brief \S[^\r\n]*\.\r?\n", block[1]):
+            return "missing one-line brief"
+        if not re.search(rb"(?m)^ \*\r?\n \* \S", block[1]):
+            return "missing role paragraph"
     return None
 
 
@@ -78,10 +137,16 @@ def inventory(root: Path, paths: list[str], active: set[str]):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--headers", action="store_true", help="list files needing a header review")
+    parser.add_argument("--moves", action="store_true", help="print pending moves without editing files")
     args = parser.parse_args()
     names = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    paths = list(filter(None, names))
+    if args.moves:
+        for old, new in pending_moves(paths):
+            print(f"{old} -> {new}")
+        return
     audit = json.loads((ROOT / "docs/bootstrap/audits/active-build.json").read_bytes())
-    dirs, headers, large, problems = inventory(ROOT, list(filter(None, names)),
+    dirs, headers, large, problems = inventory(ROOT, paths,
                                                {row["path"] for row in audit["sources"]})
     print("Tracked sources by directory, including imports and generated files")
     for path, count in sorted(dirs.items()):
@@ -92,7 +157,7 @@ def main() -> None:
     print("\nC, headers and assembly")
     for role, count in sorted(headers.items()):
         print(f"{count:5} {role}")
-    print(f"{len(problems):5} project files with tag findings")
+    print(f"{len(problems):5} project files with header findings")
     if args.headers:
         for path, issue in problems:
             print(f"{path}  {issue}")

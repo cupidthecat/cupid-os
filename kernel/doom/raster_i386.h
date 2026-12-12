@@ -1,3 +1,10 @@
+/**
+ * @file raster_i386.h
+ * @brief Declare the i386 drawing and fixed-point routines for Doom.
+ *
+ * The renderer supplies clipped coordinates, texture steps and lookup
+ * tables. The display backend expands palette indices to doubled pixels.
+ */
 #ifndef DOOM_RASTER_I386_H
 #define DOOM_RASTER_I386_H
 

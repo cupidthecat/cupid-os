@@ -451,7 +451,7 @@ line in `/home/cupidksyms.job`. Stage the worker as `/cupks` and run
 resolve the quoted includes. `make -C bootstrap/guest check-guest-ksyms`
 compares the source with checked CupidBuild and checks rejected jobs.
 
-To rebuild the bootloader, stage `boot/boot.asm` as `/boot.asm` on the guest
+To rebuild the bootloader, stage `src/boot/boot.asm` as `/boot.asm` on the guest
 disk. CupidASM writes the mixed-mode range map along with the raw image.
 
 ```text

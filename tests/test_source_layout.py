@@ -17,11 +17,37 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertEqual(layout.source_role("kernel/tls/tls_ca_bundle_data.cc"), "generated")
 
     def test_assembly_case_and_c_tags(self):
-        self.assertIsNone(layout.header_problem("src/entry.ASM", b"; @file entry.ASM\n"))
+        self.assertIsNone(layout.header_problem("src/entry.ASM", b"; @file entry.ASM\n; @brief Hand off to C.\n"))
         self.assertIn("2 file", layout.header_problem("a.cc", b"/** @file a.cc\n * @file a.cc\n"))
         self.assertIn("filename", layout.header_problem("a.h", b"/** @file b.h */"))
-        self.assertIn("brief", layout.header_problem("a.h", b"/** @file a.h */"))
-        self.assertIsNone(layout.header_problem("a.h", b"/** @file a.h\r\n * @brief Declare A.\r\n */"))
+        self.assertIn("brief", layout.header_problem("a.h", b"/**\n * @file a.h\n */"))
+        self.assertIsNone(layout.header_problem("a.h", b"/**\r\n * @file a.h\r\n * @brief Declare A.\r\n *\r\n * Used by B.\r\n */"))
+
+    def test_distinct_header_styles_and_scope(self):
+        c_header = b"/**\n * @file a.asm\n * @brief Enter C.\n *\n * Uses the boot stack.\n */"
+        self.assertIn("semicolon", layout.header_problem("a.asm", c_header))
+        self.assertIn("Doxygen", layout.header_problem("a.cc", b"; @file a.cc\n; @brief Run.\n"))
+        self.assertIn("paragraph", layout.header_problem("a.h", b"/**\n * @file a.h\n * @brief Declare A.\n */"))
+
+    def test_move_plan_groups_related_files_and_rejects_collisions(self):
+        for source, owner in (
+            ("drivers/ata.h", "src/drivers/ata/ata.h"),
+            ("drivers/ata.cc", "src/drivers/ata/ata.cc"),
+            ("kernel/audio/ac97.cc", "src/drivers/audio/ac97/ac97.cc"),
+            ("kernel/usb/usb_hc.h", "src/drivers/usb/usb_hc.h"),
+            ("kernel/fs/loopdev.cc", "src/kernel/fs/block/loopdev.cc"),
+            ("kernel/fs/fat16_control.h", "src/kernel/fs/fat16/fat16_control.h"),
+            ("kernel/fs/vfs_helpers.h", "src/kernel/fs/vfs/vfs_helpers.h"),
+            ("user/jobs/ls.job", "src/user/jobs/ls.job"),
+            ("bin/browser/dom.cc", "src/apps/browser/dom.cc"),
+            ("toolchain/cupidc_ir.cc", "toolchain/cupidc/cupidc_ir.cc"),
+            ("toolchain/elf32.h", "toolchain/shared/elf32.h"),
+        ):
+            self.assertEqual(layout.destination(source), owner)
+            self.assertEqual(layout.destination(owner), owner)
+        self.assertEqual(layout.pending_moves(["kernel/doom/src/g_game.cc", "TempleOS/x.cc"]), [])
+        with self.assertRaisesRegex(ValueError, "both map"):
+            layout.pending_moves(["drivers/ata.cc", "src/drivers/ata/ATA.cc"])
 
     def test_inventory_threshold_and_active_status(self):
         with tempfile.TemporaryDirectory() as temp:

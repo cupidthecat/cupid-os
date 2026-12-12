@@ -55,7 +55,7 @@ void vga_mark_dirty(int x, int y, int w, int h);
 /* Mark the full screen dirty for the next vga_flip(). */
 void vga_mark_dirty_full(void);
 
-/* Enable/disable retrace wait inside vga_flip (default: enabled). */
+/* Store the retrace preference. The page-zero copy does not wait for retrace. */
 void vga_set_vsync_wait(bool enabled);
 
 /* Returns true if at least ~16ms have passed since the last vga_flip()

@@ -57,7 +57,7 @@ BUILD_STEP_LIMIT = 512
 OBJECT_LIST_LIMIT = 256
 INSTALL_INCLUDE_OPTIONS = ("include /src/kernel", "include /src/kernel/core", "include /src/kernel/fs")
 KERNEL_BUILD_FILES = frozenset(map(Path, (
-    "boot/boot.asm", "link.ld", "kernel/cpu/ksyms.h", "kernel/core/types.h",
+    "src/boot/boot.asm", "link.ld", "kernel/cpu/ksyms.h", "kernel/core/types.h",
 )))
 
 

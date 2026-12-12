@@ -19,8 +19,8 @@ def check(root: Path, runner: Path, scratch: Path) -> None:
     authority = ["--seed-manifest", seed / "manifest.json",
                  "--seed-release", root / "bootstrap/seeds/release.json", "--root", root]
     sources = {
-        "bootloader": root / "boot/boot.asm",
-        "smp-trampoline": root / "kernel/smp/smp_trampoline.S",
+        "bootloader": root / "src/boot/boot.asm",
+        "smp-trampoline": root / "src/kernel/smp/smp_trampoline.S",
     }
     home = scratch / "home"
     home.mkdir()

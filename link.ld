@@ -49,7 +49,7 @@ SECTIONS
     /*
      * Safety check: kernel text+data must fit in bootloader kernel area
      * (LBA 5..20479 = 20475 sectors = 0x9FF600 bytes) loaded at 0x100000.
-     * The partition table moves with this boundary. See boot/boot.asm and
+     * The partition table moves with this boundary. See src/boot/boot.asm and
      * Makefile FAT_START_LBA.
      */
     ASSERT(_loaded_end <= 0xAFF600,

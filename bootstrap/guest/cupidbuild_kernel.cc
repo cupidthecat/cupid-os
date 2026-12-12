@@ -1,11 +1,15 @@
 /**
  * @file cupidbuild_kernel.cc
  * @brief Build the production kernel and boot media from an ordered object list.
+ *
+ * Assemble the bootloader, generate symbols from the first kernel link
+ * and include them in the final link. The job writes a disk prefix or
+ * a complete image and reports the first step that failed.
  */
 
 #include "guest_build.h"
 
-#define BOOT_SOURCE "/boot/boot.asm"
+#define BOOT_SOURCE "/src/boot/boot.asm"
 #define PASS_ONE_LIMIT (CUPID_GUEST_LINK_INPUT_LIMIT - 1u)
 
 enum kernel_product {

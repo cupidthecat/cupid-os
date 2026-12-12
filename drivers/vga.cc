@@ -1,10 +1,10 @@
 /**
  * @file vga.cc
- * @brief Double-buffered 640 by 480 graphics through VBE.
- * Double-buffered rendering:
- *  - All drawing goes to a heap-allocated back buffer (cached RAM, fast)
- *  - vga_flip() memcpy's to the *hidden* LFB page, then swaps Y_OFFSET
- *    atomically - no tearing, no rendering to uncached VRAM
+ * @brief Present a 640 by 480 software back buffer on VBE page zero.
+ *
+ * The bootloader supplies the linear framebuffer address at 0x0500.
+ * Drawing uses aligned heap memory. A flip copies the full screen or
+ * the rectangle covering all changes to the visible page.
  */
 
 #include "vga.h"
@@ -144,7 +144,7 @@ void vga_clear_screen(uint32_t color) {
     /* NOTE: Do NOT write directly to LFB pages here!
      * That would cause the clear color to flash on screen
      * before the frame is fully drawn. The back_buffer
-     * gets copied to LFB atomically during vga_flip().*/
+     * gets copied to the LFB during vga_flip().*/
 }
 
 uint32_t *vga_get_display_buffer(void) {

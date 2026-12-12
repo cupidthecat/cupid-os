@@ -389,14 +389,14 @@ class AssemblyPublicationCases:
         cases = (
             (
                 "assemble-bootloader",
-                REPO_ROOT / "boot" / "boot.asm",
+                REPO_ROOT / "src" / "boot" / "boot.asm",
                 2560,
                 "46cc9778da2b5cc5e8f04d7cc4b07243"
                 "c3e07d466626ad84fb813dc6fef3a0d3",
             ),
             (
                 "assemble-smp-trampoline",
-                REPO_ROOT / "kernel" / "smp" / "smp_trampoline.S",
+                REPO_ROOT / "src" / "kernel" / "smp" / "smp_trampoline.S",
                 4096,
                 "b738ebb68f28b9b07e330761f4e9a789"
                 "8f0424ab0a3835cd6079ae7d4a189e90",
@@ -423,7 +423,7 @@ class AssemblyPublicationCases:
         self.assertEqual(self._private_roots(), before)
 
     def test_raw_commands_reject_incomplete_or_stray_options(self):
-        source = REPO_ROOT / "boot" / "boot.asm"
+        source = REPO_ROOT / "src" / "boot" / "boot.asm"
         with tempfile.TemporaryDirectory(
             prefix=".cupidbuild-raw-cli-failure-", dir=REPO_ROOT
         ) as temporary:

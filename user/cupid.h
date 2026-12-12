@@ -1,9 +1,10 @@
 /**
  * @file cupid.h
  * @brief Expose the Cupid OS syscall table to ELF programs.
- * Include this header in ELF programs compiled for CupidOS.
- * It provides access to all kernel services through the syscall
- * table that the kernel passes to your _start() function.
+ *
+ * Pass the table from _start to cupid_init before calling the wrappers.
+ * The field order must match the kernel ABI in kernel/core/syscall.h.
+ * Services without wrappers are available through the table itself.
  *
  * ── Quick Start ──────────────────────────────────────────────────
  *

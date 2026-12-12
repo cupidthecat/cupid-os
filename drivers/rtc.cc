@@ -1,15 +1,15 @@
 /**
  * @file rtc.cc
- * @brief Read time and date from the CMOS real-time clock.
- * Reads time and date from the CMOS Real-Time Clock hardware via
- * I/O ports 0x70 (index) and 0x71 (data).
+ * @brief Read the CMOS clock and convert local time to seconds since 1970.
  *
- * CMOS Register Map:
- *   0x00 - Seconds       0x04 - Hours        0x08 - Month
- *   0x02 - Minutes       0x07 - Day of month  0x09 - Year
- *   0x0A - Status Reg A  0x0B - Status Reg B
+ * The driver masks NMI while selecting registers through port 0x70 and
+ * reads them through 0x71. It waits for matching samples, converts BCD
+ * and 12-hour values, and validates dates from 1970 through 2099.
  *
- * Handles BCD-to-binary conversion and NMI masking during reads.
+ * CMOS registers
+ * - Time uses 0x00, 0x02 and 0x04.
+ * - The date uses 0x07, 0x08 and 0x09 with a century hint at 0x32.
+ * - Status registers A and B use 0x0A and 0x0B.
  */
 
 #include "rtc.h"

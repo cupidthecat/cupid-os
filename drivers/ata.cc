@@ -1,15 +1,10 @@
 /**
  * @file ata.cc
  * @brief Read and write ATA disks through programmed I/O.
- * Implements PIO mode (Programmed I/O) for reading and writing sectors
- * from ATA hard disks. Supports primary master and slave drives using
- * 28-bit LBA addressing.
  *
- * Features:
- * - Drive detection via IDENTIFY command
- * - PIO mode sector read/write
- * - Error handling with timeout detection
- * - Integration with block device layer
+ * The driver probes the primary master and slave with IDENTIFY. Each
+ * detected drive exposes 512-byte sectors through the block device layer.
+ * Transfers use 28-bit LBA and bounded waits for busy and data-ready flags.
  */
 
 #include "ata.h"

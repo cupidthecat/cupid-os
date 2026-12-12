@@ -98,13 +98,6 @@ bin/help.cc
 bin/history.cc
 bin/kbdsub_test.cc
 bin/kill.cc
-bin/legacy/cupidc.cc
-bin/legacy/cupidc_lex.cc
-bin/legacy/cupidc_parse.cc
-bin/legacy/fat16.cc
-bin/legacy/fat16_vfs.cc
-bin/legacy/kernel.cc
-bin/legacy/terminal_app.cc
 bin/logdump.cc
 bin/loglevel.cc
 bin/ls.cc
@@ -116,8 +109,6 @@ bin/mkdir.cc
 bin/mount.cc
 bin/mv.cc
 bin/notepad.cc
-bin/old_cc2.cc
-bin/old_cc2_single.cc
 bin/oracle.cc
 bin/paint.cc
 bin/printc.cc
@@ -150,7 +141,6 @@ bin/volume.cc
 bin/wc.cc
 bin/wget.cc
 bin/yield.cc
-boot/boot.asm
 bootstrap/artifact-size-policy.json
 bootstrap/cupiddis-production-inputs.txt
 bootstrap/guest/Makefile
@@ -406,7 +396,6 @@ kernel/doom/doom_libc_stubs.cc
 kernel/doom/doomgeneric_cupidos.cc
 kernel/doom/doomgeneric_cupidos.h
 kernel/doom/i_sound_cupidos.cc
-kernel/doom/raster_i386.asm
 kernel/doom/raster_i386.h
 kernel/doom/src/PROVENANCE.md
 kernel/doom/src/am_map.cc
@@ -774,7 +763,6 @@ kernel/smp/percpu.cc
 kernel/smp/percpu.h
 kernel/smp/smp.cc
 kernel/smp/smp.h
-kernel/smp/smp_trampoline.S
 kernel/tls/tls12_handshake.cc
 kernel/tls/tls12_handshake.h
 kernel/tls/tls_ca_bundle.cc
@@ -799,8 +787,20 @@ kernel/usb/usb_msc.cc
 kernel/util/calendar.cc
 kernel/util/calendar.h
 link.ld
+src/apps/legacy/cupidc.cc
+src/apps/legacy/cupidc_lex.cc
+src/apps/legacy/cupidc_parse.cc
+src/apps/legacy/fat16.cc
+src/apps/legacy/fat16_vfs.cc
+src/apps/legacy/kernel.cc
+src/apps/legacy/old_cc2.cc
+src/apps/legacy/old_cc2_single.cc
+src/apps/legacy/terminal_app.cc
+src/boot/boot.asm
 src/kernel/cpu/isr.asm
+src/kernel/doom/raster_i386.asm
 src/kernel/scheduler/context_switch.asm
+src/kernel/smp/smp_trampoline.S
 test_iso/big_pattern.asm
 test_iso/fixtures/gen_big.sh
 test_iso/fixtures/long_named_file.txt

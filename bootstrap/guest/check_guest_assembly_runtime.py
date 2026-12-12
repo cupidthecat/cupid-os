@@ -22,7 +22,7 @@ from check_guest_runtime import (
 ASSEMBLY_SOURCES = {
     "isr": "src/kernel/cpu/isr.asm",
     "switch": "src/kernel/scheduler/context_switch.asm",
-    "raster": "kernel/doom/raster_i386.asm",
+    "raster": "src/kernel/doom/raster_i386.asm",
 }
 
 SHELL_REPL_SOURCE = """\

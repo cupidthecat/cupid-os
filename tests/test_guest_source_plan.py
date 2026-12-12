@@ -468,7 +468,7 @@ class GuestSourcePlanTests(unittest.TestCase):
         self.objects = [
             "kernel/doom/play.o",
             "bin/readme.o",
-            "kernel/smp/smp_trampoline.o",
+            "src/kernel/smp/smp_trampoline.o",
             "kernel/core/isr.o",
             "kernel/core/main.o",
             "kernel/util/bin_programs_gen.o",
@@ -529,7 +529,7 @@ class GuestSourcePlanTests(unittest.TestCase):
         self.assertEqual(references[install_name], self.root / self.install)
         self.assertEqual(set(temporary_references), {"smp.bin", install_name})
         self.assertIn("kernel/cpu/ksyms.h", inputs[0][1])
-        self.assertIn("boot/boot.asm", inputs[0][1])
+        self.assertIn("src/boot/boot.asm", inputs[0][1])
         self.assertIn("link.ld", inputs[0][1])
 
     def test_missing_source_job_fails_before_creating_media(self):

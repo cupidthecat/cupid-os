@@ -118,7 +118,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float,
         f"{rebuilt.get(path, root / path)}:{alias}" for path, alias in zip(objects, inputs)
     ]
     if rebuild_disk:
-        stage_objects.append(f"{root / 'boot/boot.asm'}:/boot.asm")
+        stage_objects.append(f"{root / 'src/boot/boot.asm'}:/boot.asm")
         stage_objects.append(f"{BUILD / 'cupidraw-guest.elf'}:/r")
     disk_objects = [f"/disk{alias}" for alias in inputs]
 

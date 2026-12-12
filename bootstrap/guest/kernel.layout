@@ -349,7 +349,7 @@ kernel /kernel/fs/iso9660_vfs.cc
 kernel /kernel/mm/swap_disk.cc
 kernel /kernel/mm/swap.cc
 kernel /kernel/smp/percpu.cc
-trampoline /kernel/smp/smp_trampoline.S
+trampoline /src/kernel/smp/smp_trampoline.S
 kernel /kernel/smp/lapic.cc
 kernel /kernel/smp/ioapic.cc
 kernel /kernel/smp/bkl.cc
@@ -636,7 +636,7 @@ doom-compat /kernel/doom/dglibc.cc
 doom-compat /kernel/doom/doomgeneric_cupidos.cc
 doom-compat /kernel/doom/doom_libc_stubs.cc
 doom-tree /kernel/doom/i_sound_cupidos.cc
-assemble /kernel/doom/raster_i386.asm
+assemble /src/kernel/doom/raster_i386.asm
 doom-tree /kernel/doom/src/am_map.cc
 doom-tree /kernel/doom/src/d_event.cc
 doom-tree /kernel/doom/src/d_items.cc

@@ -1,8 +1,9 @@
 /**
  * @file hello.cc
- * @brief Print a greeting and the process ID, uptime, and working directory.
- * user/Makefile compiles and links this source with the checked CupidC and
- * CupidLD seeds.
+ * @brief Print a greeting and the current process details.
+ *
+ * After installing the syscall table, the example reads the process ID,
+ * system uptime and shell working directory, then exits.
  */
 
 #include "../cupid.h"

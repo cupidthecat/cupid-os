@@ -1,5 +1,9 @@
-; i386 inner loops for Doom's indexed renderer. The C callers handle clipping
-; and select the output geometry. All entry points use the kernel cdecl ABI.
+; @file raster_i386.asm
+; @brief Draw indexed Doom pixels and perform fixed-point arithmetic.
+;
+; Use the 32-bit kernel cdecl ABI. Callers pass clipped spans and columns
+; on the stack and supply the palette for doubled RGBA output. The math
+; routines return 16.16 values in EAX. The caller checks division bounds.
 [BITS 32]
 section .text
 

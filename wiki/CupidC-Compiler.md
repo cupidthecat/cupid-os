@@ -773,7 +773,7 @@ for CLI flags and a compile example. [Toolchain bootstrap](Toolchain-Bootstrap)
 covers building from checked seeds and rebuilding inside Cupid OS.
 
 Project C sources use `.cc`. Hosted C fixtures select C with `-x c`.
-Historical copies under `bin/legacy/` stay outside the install glob.
+Historical copies under `src/apps/legacy/` stay outside the install glob.
 
 The [capability matrix](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/CAPABILITY-MATRIX.md)
 tracks language coverage. See the

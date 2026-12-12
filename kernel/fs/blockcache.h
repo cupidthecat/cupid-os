@@ -1,6 +1,10 @@
 /**
  * @file blockcache.h
- * @brief Cache reads and writes to block devices.
+ * @brief Cache 512-byte sectors for a block device.
+ *
+ * The cache tracks dirty sectors, last access times and writeback counts.
+ * The guard coordinates updates with HomeFS publication. Callers can
+ * request a flush or schedule periodic writeback.
  */
 
 #ifndef BLOCKCACHE_H

@@ -1,8 +1,10 @@
 # Canonical LF text prevents host checkout policy from changing embedded source.
 * text=auto eol=lf
 
-# The mouse header retains CRLF in its declarations and LF in the file header.
+# Preserve existing line endings in these mixed LF and CRLF files.
+user/cupid.h whitespace=cr-at-eol
 drivers/mouse.h whitespace=cr-at-eol
+drivers/vga.h whitespace=cr-at-eol
 
 # Preserve the reviewed SIMD source bytes across the ownership rename.
 kernel/cpu/simd.cc -text

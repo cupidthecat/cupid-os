@@ -64,7 +64,7 @@ class BootloaderEntryTests(unittest.TestCase):
             probe_source.write_text(PROBE_SOURCE, encoding="ascii")
             probe = root / "probe.bin"
             boot = root / "boot.bin"
-            for source, output in ((probe_source, probe), (REPO_ROOT / "boot/boot.asm", boot)):
+            for source, output in ((probe_source, probe), (REPO_ROOT / "src/boot/boot.asm", boot)):
                 result = subprocess.run(
                     (assembler, "-f", "bin", source, "-o", output),
                     capture_output=True, text=True, timeout=30, check=False,

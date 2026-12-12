@@ -41,13 +41,13 @@ RAW_FIXTURES = (
     },
     {
         "name": "boot",
-        "source": REPO_ROOT / "boot" / "boot.asm",
+        "source": REPO_ROOT / "src" / "boot" / "boot.asm",
         "size": 2560,
         "sha256": "93e88e0414c2d28e800901c3963445da3334c20b72fac3ea6454c25cf7359b4c",
     },
     {
         "name": "smp-trampoline",
-        "source": REPO_ROOT / "kernel" / "smp" / "smp_trampoline.S",
+        "source": REPO_ROOT / "src" / "kernel" / "smp" / "smp_trampoline.S",
         "size": 4096,
         "sha256": "b738ebb68f28b9b07e330761f4e9a7898f0424ab0a3835cd6079ae7d4a189e90",
     },
@@ -516,7 +516,7 @@ class CupidAsmActiveSourceTests(unittest.TestCase):
             range_map = root / "boot.cupidmap"
             original = self._assemble(
                 (str(self.cli_path), "--map", str(range_map)),
-                REPO_ROOT / "boot" / "boot.asm", image, "bin",
+                REPO_ROOT / "src" / "boot" / "boot.asm", image, "bin",
             )
             baseline = self._canonical_boot_image(image, range_map)
             prefix = bytes.fromhex("3e66678b06")
@@ -558,7 +558,7 @@ class CupidAsmActiveSourceTests(unittest.TestCase):
                         "bin",
                         "--map",
                         str(range_map),
-                        str(REPO_ROOT / "kernel" / "smp" / "smp_trampoline.S"),
+                        str(REPO_ROOT / "src" / "kernel" / "smp" / "smp_trampoline.S"),
                         "-o",
                         str(image),
                     ],
@@ -681,7 +681,7 @@ class CupidAsmActiveSourceTests(unittest.TestCase):
                     "bin",
                     "--map",
                     str(range_map),
-                    str(REPO_ROOT / "boot" / "boot.asm"),
+                    str(REPO_ROOT / "src" / "boot" / "boot.asm"),
                     "-o",
                     str(image),
                 ],

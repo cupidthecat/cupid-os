@@ -1,18 +1,16 @@
 /**
  * @file vfs.h
- * @brief Resolve paths and dispatch operations to mounted filesystems.
+ * @brief Resolve paths and dispatch requests to mounted filesystems.
+ *
+ * The operations table connects filesystem drivers to the mount tree.
+ * Open files retain their mount and a driver handle. Callers receive
+ * file descriptors or negative error codes.
  */
 
 #ifndef VFS_H
 #define VFS_H
 
 #include "types.h"
-
-/*  *  vfs.h - Virtual File System for CupidOS
- *
- *  Linux-style VFS providing unified file API across multiple
- *  filesystem types with hierarchical mount points.
- **/
 
 #define VFS_OK       0
 #define VFS_ENOENT  -2    /* No such file or directory */

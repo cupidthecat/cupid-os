@@ -64,7 +64,7 @@ kernel/fs/iso9660_vfs.o
 kernel/mm/swap_disk.o
 kernel/mm/swap.o
 kernel/smp/percpu.o
-kernel/smp/smp_trampoline.o
+src/kernel/smp/smp_trampoline.o
 kernel/smp/lapic.o
 kernel/smp/ioapic.o
 kernel/smp/bkl.o
@@ -351,7 +351,7 @@ kernel/doom/dglibc.o
 kernel/doom/doomgeneric_cupidos.o
 kernel/doom/doom_libc_stubs.o
 kernel/doom/i_sound_cupidos.o
-kernel/doom/raster_i386.o
+src/kernel/doom/raster_i386.o
 kernel/doom/src/am_map.o
 kernel/doom/src/d_event.o
 kernel/doom/src/d_items.o

@@ -167,11 +167,7 @@ def _user_inputs(*, include_native_tools: bool = False) -> tuple[str, ...]:
 
 
 def _generator_inputs(root: Path) -> dict[str, tuple[str, ...]]:
-    bin_sources = tuple(
-        path
-        for path in _relative_files(root, "bin/*.cc")
-        if path not in {"bin/old_cc2.cc", "bin/old_cc2_single.cc"}
-    )
+    bin_sources = _relative_files(root, "bin/*.cc")
     bin_headers = _relative_files(root, "bin/*.h")
     browser_sources = _relative_files(root, "bin/browser/*.cc")
     docs = _relative_files(root, "cupidos-txt/*.CTXT")

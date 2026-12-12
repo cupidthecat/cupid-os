@@ -1,53 +1,10 @@
 /**
  * @file keyboard.cc
- * @brief Decode PS/2 scancodes and publish keyboard events.
- * Implements a complete PS/2 keyboard interface with the following features:
+ * @brief Translate PS/2 and USB scancodes into key events.
  *
- * Input Handling:
- * - Full US keyboard layout support with scancode-to-ASCII mapping
- * - Interrupt-driven input processing via IRQ1
- * - Key state tracking and event buffering in circular buffer
- * - Configurable key repeat with initial delay and repeat rate
- * - Key debouncing via event timestamping
- *
- * Modifier Keys:
- * - Shift (left/right), Caps Lock, Ctrl (left/right), Alt (left/right)
- * - Proper state tracking and toggle support for Caps Lock
- * - Shift state affects ASCII mapping
- *
- * Special Keys:
- * - Function keys F1-F12 with state tracking
- * - Extended keys (arrows, insert, delete, etc)
- * - System keys (backspace, tab, enter)
- *
- * Error Handling:
- * - Controller status monitoring
- * - Buffer overflow protection
- * - Input validation and error checking
- *
- * Key Event Processing:
- * - Scancode translation to ASCII with shift/caps lock
- * - Key press and release detection
- * - Extended key sequence handling
- * - Event timestamping for debouncing
- *
- * State Management:
- * - Global keyboard state tracking
- * - Per-key up/down state
- * - Modifier key states
- * - Key repeat status
- *
- * Buffer Implementation:
- * - Circular buffer for key events
- * - Configurable buffer size
- * - Overflow protection
- * - FIFO event processing
- *
- * Dependencies:
- * - ports.h: I/O port access functions
- * - irq.h: Interrupt registration
- * - kernel.h: System functions
- * - types.h: Data type definitions
+ * IRQ1 and USB injection share a subscriber and a queue of timestamped
+ * keypresses. The driver tracks modifiers, function keys and extended
+ * sequences. When the queue is empty, event reads also poll COM1.
  */
 
 #include "keyboard.h"

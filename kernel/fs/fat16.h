@@ -1,5 +1,11 @@
-/** @file fat16.h
- * @brief Read and write FAT16 files, directories, and cluster chains. */
+/**
+ * @file fat16.h
+ * @brief Read and write FAT16 files and enumerate directories.
+ *
+ * Packed records describe the partition table, boot sector and directory
+ * entries. Each open file tracks its position and cached cluster lookups.
+ */
+
 #ifndef FAT16_H
 #define FAT16_H
 

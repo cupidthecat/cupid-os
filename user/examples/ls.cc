@@ -1,8 +1,9 @@
 /**
  * @file ls.cc
- * @brief List the current directory with file sizes.
- * user/Makefile compiles and links this source with the checked CupidC and
- * CupidLD seeds.
+ * @brief List the shell working directory from a user process.
+ *
+ * The example labels directory and device entries, formats regular file
+ * sizes and prints a message for an empty directory.
  */
 
 #include "../cupid.h"

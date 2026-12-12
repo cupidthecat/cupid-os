@@ -1,11 +1,10 @@
 /**
  * @file iso9660.h
- * @brief Read ISO9660 directories and Rock Ridge file names.
+ * @brief Read ISO 9660 directories and Rock Ridge names from a block device.
  *
- * Pure functions over block_device_t. No VFS coupling.
- * All strings are null-terminated ASCII. Rock Ridge NM records
- * may contain arbitrary bytes; non-ASCII is preserved but lookups
- * use ASCII case-fold.
+ * Mount parsing starts at logical block 16. File records track the
+ * extent and directory cursor. Name lookup folds ASCII case and keeps
+ * non-ASCII bytes from Rock Ridge NM records intact.
  */
 
 #ifndef ISO9660_H

@@ -323,13 +323,15 @@ class BuildPublicationCases:
         self.assertEqual(c_ownership["active"], [])
         self.assertEqual(c_ownership["unreachable"], [])
         renamed_sources = {
-            "bin/legacy/cupidc.cc": "historical_copy",
-            "bin/legacy/cupidc_lex.cc": "historical_copy",
-            "bin/legacy/cupidc_parse.cc": "historical_copy",
-            "bin/legacy/fat16.cc": "historical_copy",
-            "bin/legacy/fat16_vfs.cc": "historical_copy",
-            "bin/legacy/kernel.cc": "historical_copy",
-            "bin/legacy/terminal_app.cc": "historical_copy",
+            "src/apps/legacy/cupidc.cc": "historical_copy",
+            "src/apps/legacy/cupidc_lex.cc": "historical_copy",
+            "src/apps/legacy/cupidc_parse.cc": "historical_copy",
+            "src/apps/legacy/fat16.cc": "historical_copy",
+            "src/apps/legacy/fat16_vfs.cc": "historical_copy",
+            "src/apps/legacy/kernel.cc": "historical_copy",
+            "src/apps/legacy/old_cc2.cc": "superseded",
+            "src/apps/legacy/old_cc2_single.cc": "superseded",
+            "src/apps/legacy/terminal_app.cc": "historical_copy",
             "kernel/core/scheduler.cc": "superseded",
             "kernel/gui/notepad.cc": "superseded",
             "kernel/gui/terminal_ansi.cc": "superseded",
@@ -516,7 +518,7 @@ class BuildPublicationCases:
             set(bootloader_transform["inputs"]),
             {
                 "Makefile",
-                "boot/boot.asm",
+                "src/boot/boot.asm",
                 *WINDOWS_PRODUCTION_SEED_INPUTS,
             },
         )
@@ -547,7 +549,7 @@ class BuildPublicationCases:
             set(trampoline_transform["inputs"]),
             {
                 "Makefile",
-                "kernel/smp/smp_trampoline.S",
+                "src/kernel/smp/smp_trampoline.S",
                 *WINDOWS_PRODUCTION_SEED_INPUTS,
             },
         )
@@ -563,7 +565,7 @@ class BuildPublicationCases:
         )
         for object_output, object_source in (
             ("src/kernel/cpu/isr.o", "src/kernel/cpu/isr.asm"),
-            ("kernel/doom/raster_i386.o", "kernel/doom/raster_i386.asm"),
+            ("src/kernel/doom/raster_i386.o", "src/kernel/doom/raster_i386.asm"),
             (
                 "src/kernel/scheduler/context_switch.o",
                 "src/kernel/scheduler/context_switch.asm",

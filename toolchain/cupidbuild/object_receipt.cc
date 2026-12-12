@@ -29,8 +29,8 @@ static compile_record_t records[512];
 static int compile_paths(cupidbuild_file_t *order, size_t *count) {
     size_t start = 0, i;
     static const char *const other[] = {
-        "src/kernel/scheduler/context_switch.o", "src/kernel/cpu/isr.o", "kernel/doom/raster_i386.o",
-        "kernel/smp/smp_trampoline.o", "kernel/cpu/ksyms_data.o", "kernel/util/bin_programs_gen.o",
+        "src/kernel/scheduler/context_switch.o", "src/kernel/cpu/isr.o", "src/kernel/doom/raster_i386.o",
+        "src/kernel/smp/smp_trampoline.o", "kernel/cpu/ksyms_data.o", "kernel/util/bin_programs_gen.o",
         "kernel/util/docs_programs_gen.o", "kernel/util/demos_programs_gen.o"
     };
     *count = 0;

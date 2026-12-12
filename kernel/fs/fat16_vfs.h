@@ -1,6 +1,9 @@
 /**
  * @file fat16_vfs.h
- * @brief Expose FAT16 through the virtual filesystem.
+ * @brief Expose FAT16 operations to the virtual filesystem.
+ *
+ * The kernel registers the operations table returned here. The adapter
+ * turns VFS open requests into checked FAT16 file opens.
  */
 
 #ifndef FAT16_VFS_H

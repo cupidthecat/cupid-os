@@ -1,6 +1,10 @@
 /**
  * @file fat16_control.h
  * @brief Reserve FAT16 files and report why an open failed.
+ *
+ * Checked opens distinguish missing files from busy entries, I/O errors
+ * and handle exhaustion. A reserved replacement reads chunks through
+ * a callback supplied by the writer.
  */
 
 #ifndef FAT16_CONTROL_H

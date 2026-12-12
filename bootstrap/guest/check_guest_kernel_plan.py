@@ -156,7 +156,7 @@ def run_kernel_plan(scratch: Path, root: Path, objects: list[Path], qemu: str, t
     write_kernel_plan(homefs, root, steps)
     image = scratch / "build.img"
     create_disk(image, f"{homefs}:/homefs.sys", f"{root / 'link.ld'}:/link.ld",
-                f"{root / 'boot/boot.asm'}:/boot.asm", f"{BUILD / 'cupidbuild-guest.elf'}:/b",
+                f"{root / 'src/boot/boot.asm'}:/boot.asm", f"{BUILD / 'cupidbuild-guest.elf'}:/b",
                 *(f"{source}:{alias}" for source, alias in zip(objects, aliases)),
                 production_root=root)
     execute_kernel_plan(scratch, root, image, qemu, timeout, {})

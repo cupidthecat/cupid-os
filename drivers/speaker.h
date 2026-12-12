@@ -1,6 +1,6 @@
 /**
  * @file speaker.h
- * @brief Control the PC speaker and play test tones.
+ * @brief Control the PC speaker and request a short beep.
  *
  * The driver programs PIT channel 2 for the requested frequency and
  * switches the speaker on and off through port 0x61.
@@ -26,7 +26,7 @@ void pc_speaker_off(void);
 // Play a simple beep sound
 void beep(void);
 
-// test speaker
+// The test routine is disabled in speaker.cc.
 void test_speaker(void);
 
 #endif

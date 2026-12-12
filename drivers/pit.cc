@@ -1,16 +1,10 @@
 /**
  * @file pit.cc
- * @brief Configure the three programmable interval timer channels.
- * This file implements the Intel 8253/8254 PIT configuration and control:
- * - Supports all 3 PIT channels (0-2):
- *   - Channel 0: System timer (default 100Hz)
- *   - Channel 1: DRAM refresh (legacy)
- *   - Channel 2: PC speaker control
- * - Configurable frequency per channel (1Hz to 1.193182MHz)
- * - Square wave generation mode (mode 3)
- * - Uses standard PIT base frequency of 1.193182 MHz
- * - 16-bit counter per channel
- * - Interrupt generation on channel 0 (IRQ0)
+ * @brief Program the interval timer and measure CPU cycles.
+ *
+ * The driver writes a 16-bit divisor for square waves on channels 0 to 2.
+ * Scheduler mode requests 200 Hz on channel 0. A separate one-shot on
+ * channel 2 measures timestamp-counter ticks with the speaker muted.
  */
 
 #include "pit.h"

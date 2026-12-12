@@ -1,6 +1,9 @@
 /**
  * @file loopdev.h
- * @brief Read a virtual filesystem file as a block device.
+ * @brief Read a file as a block device with 2,048-byte sectors.
+ *
+ * The ISO mount code uses this read-only adapter to access an image
+ * through the virtual filesystem. The caller owns the device.
  */
 
 #ifndef LOOPDEV_H

@@ -904,16 +904,18 @@ EXCLUDED_SOURCE_TREES = {".agents", ".git", "__pycache__", "build", "templeos"}
 # project-specific audit decisions explicit and validate the target against the
 # active graph before reporting one.
 KNOWN_SOURCE_RELATIONS = {
-    "bin/legacy/cupidc.cc": ("historical_copy_of", "kernel/lang/cupidc.cc"),
-    "bin/legacy/cupidc_lex.cc": ("historical_copy_of", "kernel/lang/cupidc_lex.cc"),
-    "bin/legacy/cupidc_parse.cc": (
+    "src/apps/legacy/cupidc.cc": ("historical_copy_of", "kernel/lang/cupidc.cc"),
+    "src/apps/legacy/cupidc_lex.cc": ("historical_copy_of", "kernel/lang/cupidc_lex.cc"),
+    "src/apps/legacy/cupidc_parse.cc": (
         "historical_copy_of",
         "kernel/lang/cupidc_parse.cc",
     ),
-    "bin/legacy/fat16.cc": ("historical_copy_of", "kernel/fs/fat16.cc"),
-    "bin/legacy/fat16_vfs.cc": ("historical_copy_of", "kernel/fs/fat16_vfs.cc"),
-    "bin/legacy/kernel.cc": ("historical_copy_of", "kernel/core/kernel.cc"),
-    "bin/legacy/terminal_app.cc": ("historical_copy_of", "kernel/gui/terminal_app.cc"),
+    "src/apps/legacy/fat16.cc": ("historical_copy_of", "kernel/fs/fat16.cc"),
+    "src/apps/legacy/fat16_vfs.cc": ("historical_copy_of", "kernel/fs/fat16_vfs.cc"),
+    "src/apps/legacy/kernel.cc": ("historical_copy_of", "kernel/core/kernel.cc"),
+    "src/apps/legacy/old_cc2.cc": ("superseded_by", "kernel/lang/cupidc.cc"),
+    "src/apps/legacy/old_cc2_single.cc": ("superseded_by", "kernel/lang/cupidc.cc"),
+    "src/apps/legacy/terminal_app.cc": ("historical_copy_of", "kernel/gui/terminal_app.cc"),
     "demos/paint.cc": ("superseded_by", "bin/paint.cc"),
     "kernel/core/scheduler.cc": ("superseded_by", "kernel/core/process.cc"),
     "kernel/core/scheduler.h": ("superseded_by", "kernel/core/process.h"),
@@ -2850,12 +2852,13 @@ def _source_cohort(path: str, language: str | None, generated: bool) -> str:
         return "user_program"
     if path.startswith("user/"):
         return "user_runtime_interface"
-    if path == "boot/boot.asm":
+    if path == "src/boot/boot.asm":
         return "boot_assembly"
     if path in {
         "src/kernel/cpu/isr.asm",
         "src/kernel/scheduler/context_switch.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/kernel/smp/smp_trampoline.S",
+        "src/kernel/doom/raster_i386.asm",
     }:
         return "kernel_assembly"
     if path.startswith("demos/") and language == "assembly":

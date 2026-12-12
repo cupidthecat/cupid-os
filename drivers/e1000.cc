@@ -1,10 +1,18 @@
+/**
+ * @file e1000.cc
+ * @brief Send and receive Ethernet frames on the Intel E1000.
+ *
+ * The PCI probe looks for device 8086:100E. The driver maps BAR0,
+ * sets up 64 receive and 16 transmit descriptors and registers a network
+ * interface. Interrupts and polling share the receive path.
+ */
+
 #include "irq.h"
 #include "isr.h"
 #include "memory.h"
 #include "net_if.h"
 #include "pci.h"
 #include "serial.h"
-/** @file e1000.cc @brief PCI Ethernet driver for Intel E1000 controllers. */
 #define E1000_CTRL 0x00000u
 #define E1000_STATUS 0x00008u
 #define E1000_EECD 0x00010u

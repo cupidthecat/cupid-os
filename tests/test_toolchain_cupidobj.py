@@ -1330,7 +1330,6 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
         bin_sources = sorted(
             path.relative_to(REPO_ROOT).as_posix()
             for path in (REPO_ROOT / "bin").glob("*.cc")
-            if path.name not in {"old_cc2.cc", "old_cc2_single.cc"}
         )
         bin_headers = sorted(
             path.relative_to(REPO_ROOT).as_posix()

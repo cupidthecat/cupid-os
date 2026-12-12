@@ -1,10 +1,9 @@
 /**
  * @file cat.cc
- * @brief Print the default HomeFS readme.
- * The kernel does not pass command-line arguments yet, so this example reads
- * the default HomeFS readme.
- * user/Makefile compiles and links it with the checked CupidC and CupidLD
- * seeds.
+ * @brief Print the HomeFS readme from a user process.
+ *
+ * The example opens /home/readme.txt directly and prints it in chunks.
+ * It reports a missing file separately from a failed open.
  */
 
 #include "../cupid.h"

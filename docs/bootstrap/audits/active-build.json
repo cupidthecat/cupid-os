@@ -26,7 +26,7 @@
         ".text"
       ],
       "path": "link.ld",
-      "sha256": "69da6839c814f7d5b3d166c531184ebb7c35757f5523d4b4d2db37d9123678fe"
+      "sha256": "7a163098374f67700d6b242753542f8e9b10d9ebefda9246abebb93ac501568a"
     },
     "object_interchange": "ELF32 ET_REL",
     "plain_char": "signed",
@@ -3196,7 +3196,7 @@
       },
       {
         "inputs": [
-          "boot/boot.asm",
+          "src/boot/boot.asm",
           "Makefile",
           "bootstrap/seeds/i386-windows/manifest.json",
           "bootstrap/seeds/release.json",
@@ -8277,36 +8277,6 @@
         "tools": [
           "cupid_builder",
           "cupid_c_compiler"
-        ]
-      },
-      {
-        "inputs": [
-          "kernel/doom/raster_i386.asm",
-          "Makefile",
-          "bootstrap/seeds/i386-windows/manifest.json",
-          "bootstrap/seeds/release.json",
-          "bootstrap/seeds/i386-windows/cupidasm.exe",
-          "bootstrap/seeds/i386-windows/cupidc.exe",
-          "bootstrap/seeds/i386-windows/cupiddis.exe",
-          "bootstrap/seeds/i386-windows/cupidld.exe",
-          "bootstrap/seeds/i386-windows/cupidobj.exe",
-          "bootstrap/seeds/i386-windows/cupidbuild.exe"
-        ],
-        "operation": "assemble_elf32_relocatable",
-        "order_only_inputs": [
-          "build/bootstrap/doom-cupidc-inputs.json"
-        ],
-        "output": "kernel/doom/raster_i386.o",
-        "recipe": [
-          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \\",
-          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
-          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
-          "--source $< --output $@"
-        ],
-        "tools": [
-          "cupid_assembler",
-          "cupid_disassembler",
-          "cupid_builder"
         ]
       },
       {
@@ -41885,7 +41855,7 @@
           "kernel/mm/swap_disk.o",
           "kernel/mm/swap.o",
           "kernel/smp/percpu.o",
-          "kernel/smp/smp_trampoline.o",
+          "src/kernel/smp/smp_trampoline.o",
           "kernel/smp/lapic.o",
           "kernel/smp/ioapic.o",
           "kernel/smp/bkl.o",
@@ -42172,7 +42142,7 @@
           "kernel/doom/doomgeneric_cupidos.o",
           "kernel/doom/doom_libc_stubs.o",
           "kernel/doom/i_sound_cupidos.o",
-          "kernel/doom/raster_i386.o",
+          "src/kernel/doom/raster_i386.o",
           "kernel/doom/src/am_map.o",
           "kernel/doom/src/d_event.o",
           "kernel/doom/src/d_items.o",
@@ -42351,7 +42321,7 @@
           "kernel/mm/swap_disk.o",
           "kernel/mm/swap.o",
           "kernel/smp/percpu.o",
-          "kernel/smp/smp_trampoline.o",
+          "src/kernel/smp/smp_trampoline.o",
           "kernel/smp/lapic.o",
           "kernel/smp/ioapic.o",
           "kernel/smp/bkl.o",
@@ -42638,7 +42608,7 @@
           "kernel/doom/doomgeneric_cupidos.o",
           "kernel/doom/doom_libc_stubs.o",
           "kernel/doom/i_sound_cupidos.o",
-          "kernel/doom/raster_i386.o",
+          "src/kernel/doom/raster_i386.o",
           "kernel/doom/src/am_map.o",
           "kernel/doom/src/d_event.o",
           "kernel/doom/src/d_items.o",
@@ -42811,7 +42781,7 @@
           "kernel/mm/swap_disk.o",
           "kernel/mm/swap.o",
           "kernel/smp/percpu.o",
-          "kernel/smp/smp_trampoline.o",
+          "src/kernel/smp/smp_trampoline.o",
           "kernel/smp/lapic.o",
           "kernel/smp/ioapic.o",
           "kernel/smp/bkl.o",
@@ -43098,7 +43068,7 @@
           "kernel/doom/doomgeneric_cupidos.o",
           "kernel/doom/doom_libc_stubs.o",
           "kernel/doom/i_sound_cupidos.o",
-          "kernel/doom/raster_i386.o",
+          "src/kernel/doom/raster_i386.o",
           "kernel/doom/src/am_map.o",
           "kernel/doom/src/d_event.o",
           "kernel/doom/src/d_items.o",
@@ -45011,33 +44981,7 @@
       },
       {
         "inputs": [
-          "kernel/smp_trampoline.bin",
-          "Makefile",
-          "bootstrap/seeds/i386-windows/manifest.json",
-          "bootstrap/seeds/release.json",
-          "bootstrap/seeds/i386-windows/cupidasm.exe",
-          "bootstrap/seeds/i386-windows/cupidc.exe",
-          "bootstrap/seeds/i386-windows/cupiddis.exe",
-          "bootstrap/seeds/i386-windows/cupidld.exe",
-          "bootstrap/seeds/i386-windows/cupidobj.exe",
-          "bootstrap/seeds/i386-windows/cupidbuild.exe"
-        ],
-        "operation": "wrap_binary_as_elf32_relocatable",
-        "order_only_inputs": [
-          "build/bootstrap/doom-cupidc-inputs.json"
-        ],
-        "output": "kernel/smp/smp_trampoline.o",
-        "recipe": [
-          "$(CUPIDOBJ) wrap $< --stem smp_trampoline --section .rodata --readonly -o $@"
-        ],
-        "tools": [
-          "cupid_object",
-          "cupid_builder"
-        ]
-      },
-      {
-        "inputs": [
-          "kernel/smp/smp_trampoline.S",
+          "src/kernel/smp/smp_trampoline.S",
           "Makefile",
           "bootstrap/seeds/i386-windows/manifest.json",
           "bootstrap/seeds/release.json",
@@ -46071,6 +46015,36 @@
       },
       {
         "inputs": [
+          "src/kernel/doom/raster_i386.asm",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "assemble_elf32_relocatable",
+        "order_only_inputs": [
+          "build/bootstrap/doom-cupidc-inputs.json"
+        ],
+        "output": "src/kernel/doom/raster_i386.o",
+        "recipe": [
+          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \\",
+          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
+          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
+          "--source $< --output $@"
+        ],
+        "tools": [
+          "cupid_assembler",
+          "cupid_disassembler",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
           "src/kernel/scheduler/context_switch.asm",
           "Makefile",
           "bootstrap/seeds/i386-windows/manifest.json",
@@ -46096,6 +46070,32 @@
         "tools": [
           "cupid_assembler",
           "cupid_disassembler",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "kernel/smp_trampoline.bin",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_binary_as_elf32_relocatable",
+        "order_only_inputs": [
+          "build/bootstrap/doom-cupidc-inputs.json"
+        ],
+        "output": "src/kernel/smp/smp_trampoline.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap $< --stem smp_trampoline --section .rodata --readonly -o $@"
+        ],
+        "tools": [
+          "cupid_object",
           "cupid_builder"
         ]
       },
@@ -50773,7 +50773,7 @@
               "text": "#pragma pack(pop)"
             },
             {
-              "line": 77,
+              "line": 83,
               "path": "kernel/fs/fat16.h",
               "text": "#pragma pack(pop)"
             }
@@ -50795,7 +50795,7 @@
               "text": "#pragma pack(push, 1)"
             },
             {
-              "line": 27,
+              "line": 33,
               "path": "kernel/fs/fat16.h",
               "text": "#pragma pack(push, 1)"
             }
@@ -51593,7 +51593,7 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "ff96a26287cc64d1ca6e25bf2c319f7a0e95c0678468fa00cff9f0cdc0edf848",
+        "sha256": "a4ae60b365f7cbd1e8c7014c4e0224c66f3aa2602de349a9163c7fdf05d8414e",
         "unreachable_cupid_c_sources": 100
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 438,
@@ -51602,51 +51602,6 @@
       "tracked_cupid_c_sources": 538,
       "unreachable": [],
       "unreachable_cupid_c": [
-        {
-          "classification": "historical_copy",
-          "path": "bin/legacy/cupidc.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/legacy/cupidc_lex.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/legacy/cupidc_parse.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/legacy/fat16.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/legacy/fat16_vfs.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/legacy/kernel.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "historical_copy",
-          "path": "bin/legacy/terminal_app.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "explicitly_excluded",
-          "path": "bin/old_cc2.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "explicitly_excluded",
-          "path": "bin/old_cc2_single.cc",
-          "policy": "source_suffix_policy"
-        },
         {
           "classification": "not_reached",
           "path": "bootstrap/guest/cupidasm_guest.cc",
@@ -51765,6 +51720,51 @@
         {
           "classification": "dormant",
           "path": "kernel/lang/cupidc_runtime.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "src/apps/legacy/cupidc.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "src/apps/legacy/cupidc_lex.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "src/apps/legacy/cupidc_parse.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "src/apps/legacy/fat16.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "src/apps/legacy/fat16_vfs.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "src/apps/legacy/kernel.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "superseded",
+          "path": "src/apps/legacy/old_cc2.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "superseded",
+          "path": "src/apps/legacy/old_cc2_single.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "historical_copy",
+          "path": "src/apps/legacy/terminal_app.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -52225,24 +52225,24 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 31,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 35,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "mov eax, [edx+eax*4]"
         },
         {
-          "line": 80,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 85,
+          "path": "src/kernel/smp/smp_trampoline.S",
           "text": "mov ax, [0x81C8 + ecx*2]"
         },
         {
-          "line": 84,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 89,
+          "path": "src/kernel/smp/smp_trampoline.S",
           "text": "mov esp, [0x8148 + ecx*4]"
         }
       ],
       "files": [
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/kernel/doom/raster_i386.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.addressing.base_index_scale",
       "occurrences": 3
@@ -52251,23 +52251,22 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 18,
-          "path": "boot/boot.asm",
-          "text": "mov [BOOT_DRIVE], dl        ; Save boot drive from BIOS"
-        },
-        {
           "line": 23,
-          "path": "boot/boot.asm",
-          "text": "mov dl, [BOOT_DRIVE]"
+          "path": "demos/bubblesort.asm",
+          "text": "mov  ecx, [len]"
         },
         {
-          "line": 88,
-          "path": "boot/boot.asm",
-          "text": "lgdt [gdt_descriptor]"
+          "line": 31,
+          "path": "demos/bubblesort.asm",
+          "text": "mov  eax, [esi]"
+        },
+        {
+          "line": 63,
+          "path": "demos/bubblesort.asm",
+          "text": "mov  ecx, [len]        ; n = 8"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/factorial.asm",
@@ -52278,10 +52277,11 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -52302,18 +52302,18 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 151,
-          "path": "boot/boot.asm",
+          "line": 156,
+          "path": "src/boot/boot.asm",
           "text": "a32 mov eax, [ds:esi]"
         },
         {
-          "line": 152,
-          "path": "boot/boot.asm",
+          "line": 157,
+          "path": "src/boot/boot.asm",
           "text": "a32 mov [ds:edi], eax"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.addressing.segment_override",
       "occurrences": 2
@@ -52322,25 +52322,25 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 264,
-          "path": "boot/boot.asm",
+          "line": 269,
+          "path": "src/boot/boot.asm",
           "text": "mov byte [0xb8000], 'P'"
         },
         {
-          "line": 265,
-          "path": "boot/boot.asm",
+          "line": 270,
+          "path": "src/boot/boot.asm",
           "text": "mov byte [0xb8001], 0x0f"
         },
         {
-          "line": 30,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 34,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "movzx eax, byte [esi]"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.addressing.size.byte",
       "occurrences": 6
@@ -52349,25 +52349,25 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 108,
-          "path": "boot/boot.asm",
+          "line": 56,
+          "path": "demos/parity_priv.asm",
+          "text": "lock inc     dword [counter]"
+        },
+        {
+          "line": 113,
+          "path": "src/boot/boot.asm",
           "text": "mov dword [dest_high], KERNEL_OFFSET"
         },
         {
-          "line": 128,
-          "path": "boot/boot.asm",
+          "line": 133,
+          "path": "src/boot/boot.asm",
           "text": "mov eax, dword [lba_current]"
-        },
-        {
-          "line": 129,
-          "path": "boot/boot.asm",
-          "text": "mov dword [chunk_dap + 8], eax"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/parity_priv.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -52388,23 +52388,23 @@
       "category": "addressing",
       "examples": [
         {
-          "line": 109,
-          "path": "boot/boot.asm",
+          "line": 114,
+          "path": "src/boot/boot.asm",
           "text": "mov word [sectors_left], 20475   ; LBA 5 through 20479"
         },
         {
-          "line": 112,
-          "path": "boot/boot.asm",
+          "line": 117,
+          "path": "src/boot/boot.asm",
           "text": "cmp word [sectors_left], 0"
         },
         {
-          "line": 127,
-          "path": "boot/boot.asm",
+          "line": 132,
+          "path": "src/boot/boot.asm",
           "text": "mov word [chunk_dap + 2], ax"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.addressing.size.word",
       "occurrences": 3
@@ -52474,27 +52474,27 @@
       "category": "directive",
       "examples": [
         {
-          "line": 4,
-          "path": "boot/boot.asm",
+          "line": 9,
+          "path": "src/boot/boot.asm",
           "text": "[bits 16]"
         },
         {
-          "line": 251,
-          "path": "boot/boot.asm",
+          "line": 256,
+          "path": "src/boot/boot.asm",
           "text": "[bits 32]"
         },
         {
-          "line": 271,
-          "path": "boot/boot.asm",
+          "line": 276,
+          "path": "src/boot/boot.asm",
           "text": "[bits 16]"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "test_iso/big_pattern.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -52516,23 +52516,22 @@
       "category": "directive",
       "examples": [
         {
-          "line": 31,
-          "path": "boot/boot.asm",
-          "text": "db 0x10            ; DAP size"
+          "line": 5,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "msg1    db \"ASM reserve aliases (rb/rw/rd/reserve):\", 10, 0"
         },
         {
-          "line": 32,
-          "path": "boot/boot.asm",
-          "text": "db 0               ; reserved"
+          "line": 6,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "msg2    db \"buf->wbuf bytes = \", 0"
         },
         {
-          "line": 44,
-          "path": "boot/boot.asm",
-          "text": "BOOT_DRIVE db 0"
+          "line": 7,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "msg3    db \"wbuf->dbuf bytes = \", 0"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/asm_compat_reserve.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
@@ -52554,7 +52553,8 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "test_iso/big_pattern.asm"
       ],
       "id": "asm.directive.db",
@@ -52564,30 +52564,30 @@
       "category": "directive",
       "examples": [
         {
-          "line": 55,
-          "path": "boot/boot.asm",
-          "text": "dd 20480"
+          "line": 6,
+          "path": "demos/bubblesort.asm",
+          "text": "arr     dd 64, 25, 12, 22, 11, 90, 33, 7"
         },
         {
-          "line": 56,
-          "path": "boot/boot.asm",
-          "text": "dd 98304"
+          "line": 7,
+          "path": "demos/bubblesort.asm",
+          "text": "len     dd 8"
         },
         {
-          "line": 233,
-          "path": "boot/boot.asm",
-          "text": "dest_high    dd 0"
+          "line": 7,
+          "path": "demos/data.asm",
+          "text": "numbers  dd 10, 20, 30, 40, 50"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/fpu_kernel.asm",
         "demos/parity_gfx2d.asm",
         "demos/parity_priv.asm",
         "demos/simd_blur.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.directive.dd",
       "occurrences": 33
@@ -52596,24 +52596,24 @@
       "category": "directive",
       "examples": [
         {
-          "line": 36,
-          "path": "boot/boot.asm",
+          "line": 41,
+          "path": "src/boot/boot.asm",
           "text": "dq 1               ; LBA start"
         },
         {
-          "line": 232,
-          "path": "boot/boot.asm",
+          "line": 237,
+          "path": "src/boot/boot.asm",
           "text": "lba_current  dq 5"
         },
         {
-          "line": 242,
-          "path": "boot/boot.asm",
+          "line": 247,
+          "path": "src/boot/boot.asm",
           "text": "dq 0"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.directive.dq",
       "occurrences": 7
@@ -52622,25 +52622,25 @@
       "category": "directive",
       "examples": [
         {
-          "line": 33,
-          "path": "boot/boot.asm",
+          "line": 10,
+          "path": "demos/parity_priv.asm",
+          "text": "gdt_ptr: dw 0"
+        },
+        {
+          "line": 12,
+          "path": "demos/parity_priv.asm",
+          "text": "idt_ptr: dw 0"
+        },
+        {
+          "line": 38,
+          "path": "src/boot/boot.asm",
           "text": "dw STAGE2_SECTORS  ; sectors to read"
-        },
-        {
-          "line": 34,
-          "path": "boot/boot.asm",
-          "text": "dw 0x0000          ; buffer offset"
-        },
-        {
-          "line": 35,
-          "path": "boot/boot.asm",
-          "text": "dw 0x07E0          ; buffer segment (-> 0x7E00)"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/parity_priv.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.directive.dw",
       "occurrences": 17
@@ -52649,23 +52649,23 @@
       "category": "directive",
       "examples": [
         {
-          "line": 10,
-          "path": "boot/boot.asm",
+          "line": 15,
+          "path": "src/boot/boot.asm",
           "text": "STAGE2_SECTORS     equ 4       ; Stage 2 = 4 sectors (2KB)"
         },
         {
-          "line": 67,
-          "path": "boot/boot.asm",
+          "line": 72,
+          "path": "src/boot/boot.asm",
           "text": "KERNEL_OFFSET      equ 0x100000  ; Kernel destination (1MB)"
         },
         {
-          "line": 68,
-          "path": "boot/boot.asm",
+          "line": 73,
+          "path": "src/boot/boot.asm",
           "text": "TEMP_SEGMENT       equ 0x1000    ; Temp buffer segment"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.directive.equ",
       "occurrences": 7
@@ -52712,24 +52712,24 @@
       "category": "directive",
       "examples": [
         {
-          "line": 6,
-          "path": "kernel/doom/raster_i386.asm",
-          "text": "global doom_expand_rgba2x:function"
+          "line": 20,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "global isr0:function"
         },
         {
-          "line": 7,
-          "path": "kernel/doom/raster_i386.asm",
-          "text": "global doom_raster_column:function"
+          "line": 21,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "global isr1:function"
         },
         {
-          "line": 8,
-          "path": "kernel/doom/raster_i386.asm",
-          "text": "global doom_raster_span:function"
+          "line": 22,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "global load_idt:function"
         }
       ],
       "files": [
-        "kernel/doom/raster_i386.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -52751,13 +52751,13 @@
       "category": "directive",
       "examples": [
         {
-          "line": 3,
-          "path": "boot/boot.asm",
+          "line": 8,
+          "path": "src/boot/boot.asm",
           "text": "[org 0x7c00]"
         },
         {
-          "line": 4,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 9,
+          "path": "src/kernel/smp/smp_trampoline.S",
           "text": "ORG 0x8000"
         },
         {
@@ -52767,8 +52767,8 @@
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "test_iso/big_pattern.asm"
       ],
       "id": "asm.directive.org",
@@ -52920,7 +52920,7 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -52942,25 +52942,25 @@
       "category": "directive",
       "examples": [
         {
-          "line": 47,
-          "path": "boot/boot.asm",
+          "line": 22,
+          "path": "demos/fpu_kernel.asm",
+          "text": "fp_buf:         times 512 db 0"
+        },
+        {
+          "line": 52,
+          "path": "src/boot/boot.asm",
           "text": "times 446-($-$$) db 0"
         },
         {
-          "line": 59,
-          "path": "boot/boot.asm",
+          "line": 64,
+          "path": "src/boot/boot.asm",
           "text": "times 48 db 0"
-        },
-        {
-          "line": 298,
-          "path": "boot/boot.asm",
-          "text": "times (512 + STAGE2_SECTORS * 512) - ($-$$) db 0"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/fpu_kernel.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "test_iso/big_pattern.asm"
       ],
       "id": "asm.directive.times",
@@ -52970,13 +52970,13 @@
       "category": "expression",
       "examples": [
         {
-          "line": 42,
-          "path": "boot/boot.asm",
+          "line": 47,
+          "path": "src/boot/boot.asm",
           "text": "jmp $"
         },
         {
-          "line": 248,
-          "path": "boot/boot.asm",
+          "line": 253,
+          "path": "src/boot/boot.asm",
           "text": "jmp $"
         },
         {
@@ -52986,7 +52986,7 @@
         }
       ],
       "files": [
-        "boot/boot.asm",
+        "src/boot/boot.asm",
         "test_iso/big_pattern.asm"
       ],
       "id": "asm.expression.current_offset",
@@ -52996,24 +52996,24 @@
       "category": "expression",
       "examples": [
         {
-          "line": 47,
-          "path": "boot/boot.asm",
+          "line": 52,
+          "path": "src/boot/boot.asm",
           "text": "times 446-($-$$) db 0"
         },
         {
-          "line": 298,
-          "path": "boot/boot.asm",
+          "line": 303,
+          "path": "src/boot/boot.asm",
           "text": "times (512 + STAGE2_SECTORS * 512) - ($-$$) db 0"
         },
         {
-          "line": 22,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 27,
+          "path": "src/kernel/smp/smp_trampoline.S",
           "text": "times 0x100 - ($ - $$) db 0"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.expression.section_origin",
       "occurrences": 10
@@ -53022,13 +53022,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 169,
-          "path": "boot/boot.asm",
+          "line": 174,
+          "path": "src/boot/boot.asm",
           "text": "adc dword [lba_current + 4], 0"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.instruction.adc",
       "occurrences": 1
@@ -53037,23 +53037,22 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 153,
-          "path": "boot/boot.asm",
-          "text": "add esi, 4"
+          "line": 22,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "add  esp, 4"
         },
         {
-          "line": 154,
-          "path": "boot/boot.asm",
-          "text": "add edi, 4"
+          "line": 26,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "add  esp, 4"
         },
         {
-          "line": 163,
-          "path": "boot/boot.asm",
-          "text": "add [dest_high], eax"
+          "line": 31,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "add  esp, 4"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/asm_compat_reserve.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
@@ -53075,8 +53074,9 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
@@ -53129,25 +53129,25 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 98,
-          "path": "boot/boot.asm",
-          "text": "and al, 0xFE"
-        },
-        {
-          "line": 214,
-          "path": "boot/boot.asm",
-          "text": "and eax, 0xFFFFFFF0"
-        },
-        {
           "line": 79,
           "path": "demos/math.asm",
           "text": "and  eax, 0x0F           ; eax = 0x0F"
+        },
+        {
+          "line": 103,
+          "path": "src/boot/boot.asm",
+          "text": "and al, 0xFE"
+        },
+        {
+          "line": 219,
+          "path": "src/boot/boot.asm",
+          "text": "and eax, 0xFFFFFFF0"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/math.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -53213,9 +53213,9 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/smp/smp_trampoline.S",
         "src/kernel/cpu/isr.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -53251,14 +53251,14 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 8,
-          "path": "kernel/smp/smp_trampoline.S",
-          "text": "cld"
-        },
-        {
           "line": 107,
           "path": "src/kernel/scheduler/context_switch.asm",
           "text": "cld                        ; clear DF - C ABI requires it clear on function entry"
+        },
+        {
+          "line": 13,
+          "path": "src/kernel/smp/smp_trampoline.S",
+          "text": "cld"
         },
         {
           "line": 14,
@@ -53267,8 +53267,8 @@
         }
       ],
       "files": [
-        "kernel/smp/smp_trampoline.S",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-windows/start.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
@@ -53280,26 +53280,26 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 87,
-          "path": "boot/boot.asm",
+          "line": 92,
+          "path": "src/boot/boot.asm",
           "text": "cli"
         },
         {
-          "line": 222,
-          "path": "boot/boot.asm",
+          "line": 227,
+          "path": "src/boot/boot.asm",
           "text": "cli"
         },
         {
-          "line": 7,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 138,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "cli"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
-        "src/kernel/scheduler/context_switch.asm"
+        "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.cli",
       "occurrences": 31
@@ -53323,23 +53323,22 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 112,
-          "path": "boot/boot.asm",
-          "text": "cmp word [sectors_left], 0"
-        },
-        {
-          "line": 117,
-          "path": "boot/boot.asm",
-          "text": "cmp ax, SECTORS_PER_CHUNK"
-        },
-        {
           "line": 26,
           "path": "demos/bubblesort.asm",
           "text": "cmp  ecx, 0"
+        },
+        {
+          "line": 67,
+          "path": "demos/bubblesort.asm",
+          "text": "cmp  ecx, 0"
+        },
+        {
+          "line": 75,
+          "path": "demos/bubblesort.asm",
+          "text": "cmp  esi, edx"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/factorial.asm",
@@ -53351,8 +53350,9 @@
         "demos/parity_gfx2d.asm",
         "demos/stack.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-windows/observer_thread.asm"
       ],
       "id": "asm.instruction.cmp",
@@ -53397,30 +53397,30 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 155,
-          "path": "boot/boot.asm",
-          "text": "dec ecx"
+          "line": 42,
+          "path": "demos/bubblesort.asm",
+          "text": "dec  ecx"
         },
         {
-          "line": 183,
-          "path": "boot/boot.asm",
-          "text": "dec dx"
+          "line": 66,
+          "path": "demos/bubblesort.asm",
+          "text": "dec  ecx               ; n-1 passes"
         },
         {
-          "line": 189,
-          "path": "boot/boot.asm",
-          "text": "dec dx"
+          "line": 45,
+          "path": "demos/data.asm",
+          "text": "dec  ecx"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/factorial.asm",
         "demos/fibonacci.asm",
         "demos/simd_blur.asm",
         "demos/stack.asm",
-        "kernel/doom/raster_i386.asm"
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.dec",
       "occurrences": 15
@@ -53581,13 +53581,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 74,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 97,
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "hlt"
         },
         {
-          "line": 97,
-          "path": "src/kernel/scheduler/context_switch.asm",
+          "line": 79,
+          "path": "src/kernel/smp/smp_trampoline.S",
           "text": "hlt"
         },
         {
@@ -53597,8 +53597,8 @@
         }
       ],
       "files": [
-        "kernel/smp/smp_trampoline.S",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-windows/start.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
@@ -53610,13 +53610,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 129,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 133,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "idiv dword [esp+8]"
         }
       ],
       "files": [
-        "kernel/doom/raster_i386.asm"
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.idiv",
       "occurrences": 1
@@ -53625,13 +53625,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 120,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 124,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "imul dword [esp+8]      ; signed 64-bit product in EDX:EAX"
         }
       ],
       "files": [
-        "kernel/doom/raster_i386.asm"
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.imul",
       "occurrences": 1
@@ -53640,18 +53640,18 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 79,
-          "path": "boot/boot.asm",
+          "line": 84,
+          "path": "src/boot/boot.asm",
           "text": "in al, 0x92"
         },
         {
-          "line": 213,
-          "path": "boot/boot.asm",
+          "line": 218,
+          "path": "src/boot/boot.asm",
           "text": "in eax, dx"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.instruction.in",
       "occurrences": 2
@@ -53660,29 +53660,29 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 180,
-          "path": "boot/boot.asm",
-          "text": "inc dx"
+          "line": 94,
+          "path": "demos/bubblesort.asm",
+          "text": "inc  esi"
         },
         {
-          "line": 186,
-          "path": "boot/boot.asm",
-          "text": "inc dx"
+          "line": 72,
+          "path": "demos/factorial.asm",
+          "text": "inc  esi"
         },
         {
-          "line": 192,
-          "path": "boot/boot.asm",
-          "text": "inc dx"
+          "line": 17,
+          "path": "demos/loop.asm",
+          "text": "inc ecx"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/factorial.asm",
         "demos/loop.asm",
         "demos/parity_priv.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.inc",
       "occurrences": 12
@@ -53691,23 +53691,23 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 24,
-          "path": "boot/boot.asm",
+          "line": 29,
+          "path": "src/boot/boot.asm",
           "text": "int 0x13"
         },
         {
-          "line": 41,
-          "path": "boot/boot.asm",
+          "line": 46,
+          "path": "src/boot/boot.asm",
           "text": "int 0x10"
         },
         {
-          "line": 135,
-          "path": "boot/boot.asm",
+          "line": 140,
+          "path": "src/boot/boot.asm",
           "text": "int 0x13"
         }
       ],
       "files": [
-        "boot/boot.asm",
+        "src/boot/boot.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
       "id": "asm.instruction.int",
@@ -53787,13 +53787,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 72,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 77,
+          "path": "src/kernel/smp/smp_trampoline.S",
           "text": "jb  .scan"
         }
       ],
       "files": [
-        "kernel/smp/smp_trampoline.S"
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.jb",
       "occurrences": 1
@@ -53802,13 +53802,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 118,
-          "path": "boot/boot.asm",
+          "line": 123,
+          "path": "src/boot/boot.asm",
           "text": "jbe .chunk_ok"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.instruction.jbe",
       "occurrences": 1
@@ -53818,23 +53818,23 @@
       "examples": [
         {
           "line": 25,
-          "path": "boot/boot.asm",
+          "path": "demos/jcc_aliases.asm",
+          "text": "jc  .carry_set"
+        },
+        {
+          "line": 30,
+          "path": "src/boot/boot.asm",
           "text": "jc .s1err"
         },
         {
-          "line": 136,
-          "path": "boot/boot.asm",
+          "line": 141,
+          "path": "src/boot/boot.asm",
           "text": "jc disk_error"
-        },
-        {
-          "line": 25,
-          "path": "demos/jcc_aliases.asm",
-          "text": "jc  .carry_set"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "demos/jcc_aliases.asm"
+        "demos/jcc_aliases.asm",
+        "src/boot/boot.asm"
       ],
       "id": "asm.instruction.jc",
       "occurrences": 3
@@ -53842,11 +53842,6 @@
     {
       "category": "instruction",
       "examples": [
-        {
-          "line": 113,
-          "path": "boot/boot.asm",
-          "text": "je .load_done"
-        },
         {
           "line": 27,
           "path": "demos/bubblesort.asm",
@@ -53856,17 +53851,22 @@
           "line": 42,
           "path": "demos/data.asm",
           "text": "je   .print_sum"
+        },
+        {
+          "line": 49,
+          "path": "demos/factorial.asm",
+          "text": "je   .done"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/factorial.asm",
         "demos/fibonacci.asm",
         "demos/parity_gfx2d.asm",
         "demos/stack.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-windows/observer_thread.asm"
       ],
       "id": "asm.instruction.je",
@@ -53937,7 +53937,7 @@
       "files": [
         "demos/bubblesort.asm",
         "demos/factorial.asm",
-        "kernel/doom/raster_i386.asm"
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.jle",
       "occurrences": 7
@@ -53946,23 +53946,22 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 28,
-          "path": "boot/boot.asm",
-          "text": "jmp 0x0000:stage2_entry"
+          "line": 43,
+          "path": "demos/bubblesort.asm",
+          "text": "jmp  .pa_loop"
         },
         {
-          "line": 42,
-          "path": "boot/boot.asm",
-          "text": "jmp $"
+          "line": 95,
+          "path": "demos/bubblesort.asm",
+          "text": "jmp  .inner"
         },
         {
-          "line": 170,
-          "path": "boot/boot.asm",
-          "text": "jmp .read_loop"
+          "line": 99,
+          "path": "demos/bubblesort.asm",
+          "text": "jmp  .outer"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/factorial.asm",
@@ -53970,9 +53969,10 @@
         "demos/jcc_aliases.asm",
         "demos/parity_priv.asm",
         "demos/stack.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
-        "src/kernel/scheduler/context_switch.asm"
+        "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.jmp",
       "occurrences": 52
@@ -54015,7 +54015,7 @@
         "demos/fpu_kernel.asm",
         "demos/fs_syscalls.asm",
         "demos/parity_gfx2d.asm",
-        "kernel/doom/raster_i386.asm"
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.jne",
       "occurrences": 7
@@ -54054,25 +54054,25 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 156,
-          "path": "boot/boot.asm",
-          "text": "jnz .copy_loop"
-        },
-        {
           "line": 47,
           "path": "demos/simd_blur.asm",
           "text": "jnz    .loop"
         },
         {
-          "line": 39,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 161,
+          "path": "src/boot/boot.asm",
+          "text": "jnz .copy_loop"
+        },
+        {
+          "line": 43,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "jnz .pixel"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/simd_blur.asm",
-        "kernel/doom/raster_i386.asm"
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.jnz",
       "occurrences": 5
@@ -54111,8 +54111,8 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 122,
-          "path": "boot/boot.asm",
+          "line": 127,
+          "path": "src/boot/boot.asm",
           "text": "jz .load_done"
         },
         {
@@ -54127,7 +54127,7 @@
         }
       ],
       "files": [
-        "boot/boot.asm",
+        "src/boot/boot.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
@@ -54175,25 +54175,25 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 88,
-          "path": "boot/boot.asm",
-          "text": "lgdt [gdt_descriptor]"
-        },
-        {
-          "line": 223,
-          "path": "boot/boot.asm",
-          "text": "lgdt [gdt_descriptor]"
-        },
-        {
           "line": 25,
           "path": "demos/parity_priv.asm",
           "text": "lgdt   [gdt_ptr]"
+        },
+        {
+          "line": 93,
+          "path": "src/boot/boot.asm",
+          "text": "lgdt [gdt_descriptor]"
+        },
+        {
+          "line": 228,
+          "path": "src/boot/boot.asm",
+          "text": "lgdt [gdt_descriptor]"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/parity_priv.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.lgdt",
       "occurrences": 4
@@ -54253,23 +54253,22 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 14,
-          "path": "boot/boot.asm",
-          "text": "mov ds, ax"
+          "line": 27,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "mov  eax, wbuf"
         },
         {
-          "line": 15,
-          "path": "boot/boot.asm",
-          "text": "mov es, ax"
+          "line": 39,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "mov  eax, dbuf"
         },
         {
-          "line": 16,
-          "path": "boot/boot.asm",
-          "text": "mov ss, ax"
+          "line": 51,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "mov  eax, tail"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/asm_compat_reserve.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
@@ -54286,10 +54285,11 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -54360,25 +54360,25 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 145,
-          "path": "boot/boot.asm",
+          "line": 150,
+          "path": "src/boot/boot.asm",
           "text": "movzx ecx, cx"
         },
         {
-          "line": 161,
-          "path": "boot/boot.asm",
+          "line": 166,
+          "path": "src/boot/boot.asm",
           "text": "movzx eax, cx"
         },
         {
-          "line": 167,
-          "path": "boot/boot.asm",
+          "line": 172,
+          "path": "src/boot/boot.asm",
           "text": "movzx eax, cx"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.movzx",
       "occurrences": 7
@@ -54417,26 +54417,26 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 80,
-          "path": "boot/boot.asm",
+          "line": 92,
+          "path": "demos/math.asm",
+          "text": "or   eax, 0xF0           ; eax = 0xFF"
+        },
+        {
+          "line": 85,
+          "path": "src/boot/boot.asm",
           "text": "or al, 2"
         },
         {
-          "line": 91,
-          "path": "boot/boot.asm",
+          "line": 96,
+          "path": "src/boot/boot.asm",
           "text": "or al, 1"
-        },
-        {
-          "line": 226,
-          "path": "boot/boot.asm",
-          "text": "or eax, 0x1"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/math.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.or",
       "occurrences": 6
@@ -54445,23 +54445,23 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 81,
-          "path": "boot/boot.asm",
+          "line": 86,
+          "path": "src/boot/boot.asm",
           "text": "out 0x92, al"
         },
         {
-          "line": 179,
-          "path": "boot/boot.asm",
+          "line": 184,
+          "path": "src/boot/boot.asm",
           "text": "out dx, ax"
         },
         {
-          "line": 182,
-          "path": "boot/boot.asm",
+          "line": 187,
+          "path": "src/boot/boot.asm",
           "text": "out dx, ax"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.instruction.out",
       "occurrences": 12
@@ -54470,29 +54470,29 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 141,
-          "path": "boot/boot.asm",
-          "text": "pop cx                      ; CX = sectors read"
-        },
-        {
-          "line": 158,
-          "path": "boot/boot.asm",
-          "text": "pop cx"
-        },
-        {
           "line": 38,
           "path": "demos/bubblesort.asm",
           "text": "pop  esi"
+        },
+        {
+          "line": 39,
+          "path": "demos/bubblesort.asm",
+          "text": "pop  ecx"
+        },
+        {
+          "line": 50,
+          "path": "demos/bubblesort.asm",
+          "text": "pop  ecx"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/factorial.asm",
         "demos/fibonacci.asm",
         "demos/stack.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -54553,23 +54553,22 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 124,
-          "path": "boot/boot.asm",
-          "text": "push ax                     ; Save sector count for later"
-        },
-        {
-          "line": 144,
-          "path": "boot/boot.asm",
-          "text": "push cx"
-        },
-        {
           "line": 20,
           "path": "demos/asm_compat_reserve.asm",
           "text": "push msg1"
+        },
+        {
+          "line": 24,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "push msg2"
+        },
+        {
+          "line": 29,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "push eax"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/asm_compat_reserve.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
@@ -54591,8 +54590,9 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -54706,8 +54706,8 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -54744,13 +54744,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 127,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 131,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "sar edx, 16"
         }
       ],
       "files": [
-        "kernel/doom/raster_i386.asm"
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.sar",
       "occurrences": 1
@@ -54774,26 +54774,26 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 146,
-          "path": "boot/boot.asm",
-          "text": "shl ecx, 7                  ; dword count = sectors \u00d7 128"
-        },
-        {
-          "line": 162,
-          "path": "boot/boot.asm",
-          "text": "shl eax, 9                  ; bytes = sectors \u00d7 512"
-        },
-        {
           "line": 80,
           "path": "demos/bubblesort.asm",
           "text": "shl  eax, 2            ; eax = i * 4"
+        },
+        {
+          "line": 51,
+          "path": "demos/math.asm",
+          "text": "shl  eax, 2              ; eax = 100"
+        },
+        {
+          "line": 151,
+          "path": "src/boot/boot.asm",
+          "text": "shl ecx, 7                  ; dword count = sectors \u00d7 128"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/math.asm",
-        "kernel/doom/raster_i386.asm"
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.shl",
       "occurrences": 6
@@ -54802,24 +54802,24 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 65,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 69,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "shr edx, 16"
         },
         {
-          "line": 99,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 103,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "shr edx, 4"
         },
         {
-          "line": 100,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 104,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "shr ecx, 26"
         }
       ],
       "files": [
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/kernel/doom/raster_i386.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.instruction.shr",
       "occurrences": 4
@@ -54828,13 +54828,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 121,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 125,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "shrd eax, edx, 16"
         }
       ],
       "files": [
-        "kernel/doom/raster_i386.asm"
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.instruction.shrd",
       "occurrences": 1
@@ -54918,8 +54918,8 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 105,
-          "path": "boot/boot.asm",
+          "line": 110,
+          "path": "src/boot/boot.asm",
           "text": "sti"
         },
         {
@@ -54929,7 +54929,7 @@
         }
       ],
       "files": [
-        "boot/boot.asm",
+        "src/boot/boot.asm",
         "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.instruction.sti",
@@ -54969,11 +54969,6 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 164,
-          "path": "boot/boot.asm",
-          "text": "sub [sectors_left], cx"
-        },
-        {
           "line": 28,
           "path": "demos/asm_compat_reserve.asm",
           "text": "sub  eax, buf"
@@ -54982,13 +54977,18 @@
           "line": 40,
           "path": "demos/asm_compat_reserve.asm",
           "text": "sub  eax, wbuf"
+        },
+        {
+          "line": 52,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "sub  eax, dbuf"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/asm_compat_reserve.asm",
         "demos/math.asm",
         "demos/reserve_directives.asm",
+        "src/boot/boot.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/start.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
@@ -55046,24 +55046,24 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 121,
-          "path": "boot/boot.asm",
+          "line": 126,
+          "path": "src/boot/boot.asm",
           "text": "test ax, ax"
         },
         {
-          "line": 22,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 26,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "test ebp, ebp"
         },
         {
-          "line": 24,
-          "path": "kernel/doom/raster_i386.asm",
+          "line": 28,
+          "path": "src/kernel/doom/raster_i386.asm",
           "text": "test ebx, ebx"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
@@ -55145,27 +55145,27 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 13,
-          "path": "boot/boot.asm",
-          "text": "xor ax, ax"
+          "line": 30,
+          "path": "demos/jcc_aliases.asm",
+          "text": "xor eax, eax"
         },
         {
-          "line": 74,
-          "path": "boot/boot.asm",
-          "text": "xor ax, ax"
+          "line": 64,
+          "path": "demos/math.asm",
+          "text": "xor  edx, edx"
         },
         {
-          "line": 102,
-          "path": "boot/boot.asm",
-          "text": "xor ax, ax"
+          "line": 62,
+          "path": "demos/parity_priv.asm",
+          "text": "xor eax, eax"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/jcc_aliases.asm",
         "demos/math.asm",
         "demos/parity_priv.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
       ],
@@ -55177,22 +55177,21 @@
       "examples": [
         {
           "line": 12,
-          "path": "boot/boot.asm",
-          "text": "start:"
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "buf:    rb 32"
         },
         {
-          "line": 72,
-          "path": "boot/boot.asm",
-          "text": "stage2_entry:"
+          "line": 13,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "wbuf:   rw 4          ; 8 bytes"
         },
         {
-          "line": 236,
-          "path": "boot/boot.asm",
-          "text": "chunk_dap:"
+          "line": 14,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "dbuf:   rd 3          ; 12 bytes"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/asm_compat_reserve.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
@@ -55214,10 +55213,11 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -55238,23 +55238,22 @@
       "category": "label",
       "examples": [
         {
-          "line": 30,
-          "path": "boot/boot.asm",
-          "text": ".dap:"
+          "line": 25,
+          "path": "demos/bubblesort.asm",
+          "text": ".pa_loop:"
         },
         {
-          "line": 38,
-          "path": "boot/boot.asm",
-          "text": ".s1err:"
+          "line": 45,
+          "path": "demos/bubblesort.asm",
+          "text": ".pa_done:"
         },
         {
-          "line": 111,
-          "path": "boot/boot.asm",
-          "text": ".read_loop:"
+          "line": 65,
+          "path": "demos/bubblesort.asm",
+          "text": ".outer:"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/factorial.asm",
@@ -55267,9 +55266,10 @@
         "demos/simd_blur.asm",
         "demos/stack.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-windows/observer_thread.asm"
       ],
       "id": "asm.label.local",
@@ -55280,13 +55280,13 @@
       "examples": [
         {
           "line": 1,
-          "path": "kernel/doom/raster_i386.asm",
-          "text": "assemble_elf32_relocatable -> kernel/doom/raster_i386.o"
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "assemble_elf32_relocatable -> src/kernel/cpu/isr.o"
         },
         {
           "line": 1,
-          "path": "src/kernel/cpu/isr.asm",
-          "text": "assemble_elf32_relocatable -> src/kernel/cpu/isr.o"
+          "path": "src/kernel/doom/raster_i386.asm",
+          "text": "assemble_elf32_relocatable -> src/kernel/doom/raster_i386.o"
         },
         {
           "line": 1,
@@ -55295,8 +55295,8 @@
         }
       ],
       "files": [
-        "kernel/doom/raster_i386.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.output.elf32_relocatable",
@@ -55307,12 +55307,12 @@
       "examples": [
         {
           "line": 1,
-          "path": "boot/boot.asm",
+          "path": "src/boot/boot.asm",
           "text": "assemble_flat_binary -> boot/boot.bin"
         },
         {
           "line": 1,
-          "path": "kernel/smp/smp_trampoline.S",
+          "path": "src/kernel/smp/smp_trampoline.S",
           "text": "assemble_flat_binary -> kernel/smp_trampoline.bin"
         },
         {
@@ -55322,8 +55322,8 @@
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "test_iso/big_pattern.asm"
       ],
       "id": "asm.output.flat_binary",
@@ -55333,18 +55333,18 @@
       "category": "prefix",
       "examples": [
         {
-          "line": 151,
-          "path": "boot/boot.asm",
+          "line": 156,
+          "path": "src/boot/boot.asm",
           "text": "a32 mov eax, [ds:esi]"
         },
         {
-          "line": 152,
-          "path": "boot/boot.asm",
+          "line": 157,
+          "path": "src/boot/boot.asm",
           "text": "a32 mov [ds:edi], eax"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.prefix.a32",
       "occurrences": 2
@@ -55418,23 +55418,23 @@
       "category": "register",
       "examples": [
         {
-          "line": 22,
-          "path": "boot/boot.asm",
+          "line": 27,
+          "path": "src/boot/boot.asm",
           "text": "mov ah, 0x42"
         },
         {
-          "line": 39,
-          "path": "boot/boot.asm",
+          "line": 44,
+          "path": "src/boot/boot.asm",
           "text": "mov ah, 0x0e"
         },
         {
-          "line": 133,
-          "path": "boot/boot.asm",
+          "line": 138,
+          "path": "src/boot/boot.asm",
           "text": "mov ah, 0x42"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.register.ah",
       "occurrences": 4
@@ -55443,24 +55443,24 @@
       "category": "register",
       "examples": [
         {
-          "line": 40,
-          "path": "boot/boot.asm",
+          "line": 45,
+          "path": "src/boot/boot.asm",
           "text": "mov al, '!'"
         },
         {
-          "line": 79,
-          "path": "boot/boot.asm",
+          "line": 84,
+          "path": "src/boot/boot.asm",
           "text": "in al, 0x92"
         },
         {
-          "line": 80,
-          "path": "boot/boot.asm",
+          "line": 85,
+          "path": "src/boot/boot.asm",
           "text": "or al, 2"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.register.al",
       "occurrences": 10
@@ -55469,26 +55469,26 @@
       "category": "register",
       "examples": [
         {
-          "line": 13,
-          "path": "boot/boot.asm",
-          "text": "xor ax, ax"
+          "line": 30,
+          "path": "demos/parity_priv.asm",
+          "text": "ltr    ax"
         },
         {
-          "line": 14,
-          "path": "boot/boot.asm",
-          "text": "mov ds, ax"
+          "line": 31,
+          "path": "demos/parity_priv.asm",
+          "text": "str    ax"
         },
         {
-          "line": 15,
-          "path": "boot/boot.asm",
-          "text": "mov es, ax"
+          "line": 32,
+          "path": "demos/parity_priv.asm",
+          "text": "sldt   ax"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/parity_priv.asm",
-        "kernel/smp/smp_trampoline.S",
-        "src/kernel/cpu/isr.asm"
+        "src/boot/boot.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.register.ax",
       "occurrences": 79
@@ -55497,23 +55497,23 @@
       "category": "register",
       "examples": [
         {
-          "line": 94,
-          "path": "boot/boot.asm",
+          "line": 99,
+          "path": "src/boot/boot.asm",
           "text": "mov bx, 0x10              ; GDT data selector (4GB limit)"
         },
         {
-          "line": 95,
-          "path": "boot/boot.asm",
+          "line": 100,
+          "path": "src/boot/boot.asm",
           "text": "mov ds, bx"
         },
         {
-          "line": 96,
-          "path": "boot/boot.asm",
+          "line": 101,
+          "path": "src/boot/boot.asm",
           "text": "mov es, bx"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.register.bx",
       "occurrences": 6
@@ -55522,24 +55522,24 @@
       "category": "register",
       "examples": [
         {
-          "line": 90,
-          "path": "boot/boot.asm",
+          "line": 95,
+          "path": "src/boot/boot.asm",
           "text": "mov eax, cr0"
         },
         {
-          "line": 92,
-          "path": "boot/boot.asm",
+          "line": 97,
+          "path": "src/boot/boot.asm",
           "text": "mov cr0, eax              ; PE=1: protected mode (but CS still real-mode)"
         },
         {
-          "line": 99,
-          "path": "boot/boot.asm",
+          "line": 104,
+          "path": "src/boot/boot.asm",
           "text": "mov cr0, eax              ; PE=0: back to real mode"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.register.cr0",
       "occurrences": 7
@@ -55548,23 +55548,23 @@
       "category": "register",
       "examples": [
         {
-          "line": 141,
-          "path": "boot/boot.asm",
+          "line": 146,
+          "path": "src/boot/boot.asm",
           "text": "pop cx                      ; CX = sectors read"
         },
         {
-          "line": 144,
-          "path": "boot/boot.asm",
+          "line": 149,
+          "path": "src/boot/boot.asm",
           "text": "push cx"
         },
         {
-          "line": 145,
-          "path": "boot/boot.asm",
+          "line": 150,
+          "path": "src/boot/boot.asm",
           "text": "movzx ecx, cx"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.register.cx",
       "occurrences": 7
@@ -55573,24 +55573,24 @@
       "category": "register",
       "examples": [
         {
-          "line": 18,
-          "path": "boot/boot.asm",
+          "line": 23,
+          "path": "src/boot/boot.asm",
           "text": "mov [BOOT_DRIVE], dl        ; Save boot drive from BIOS"
         },
         {
-          "line": 23,
-          "path": "boot/boot.asm",
+          "line": 28,
+          "path": "src/boot/boot.asm",
           "text": "mov dl, [BOOT_DRIVE]"
         },
         {
-          "line": 134,
-          "path": "boot/boot.asm",
+          "line": 139,
+          "path": "src/boot/boot.asm",
           "text": "mov dl, [BOOT_DRIVE]"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/doom/raster_i386.asm"
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm"
       ],
       "id": "asm.register.dl",
       "occurrences": 7
@@ -55599,25 +55599,25 @@
       "category": "register",
       "examples": [
         {
-          "line": 14,
-          "path": "boot/boot.asm",
+          "line": 19,
+          "path": "src/boot/boot.asm",
           "text": "mov ds, ax"
         },
         {
-          "line": 75,
-          "path": "boot/boot.asm",
+          "line": 80,
+          "path": "src/boot/boot.asm",
           "text": "mov ds, ax"
         },
         {
-          "line": 95,
-          "path": "boot/boot.asm",
+          "line": 100,
+          "path": "src/boot/boot.asm",
           "text": "mov ds, bx"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S",
-        "src/kernel/cpu/isr.asm"
+        "src/boot/boot.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.register.ds",
       "occurrences": 16
@@ -55626,23 +55626,23 @@
       "category": "register",
       "examples": [
         {
-          "line": 177,
-          "path": "boot/boot.asm",
+          "line": 182,
+          "path": "src/boot/boot.asm",
           "text": "mov dx, 0x01CE"
         },
         {
-          "line": 179,
-          "path": "boot/boot.asm",
+          "line": 184,
+          "path": "src/boot/boot.asm",
           "text": "out dx, ax"
         },
         {
-          "line": 180,
-          "path": "boot/boot.asm",
+          "line": 185,
+          "path": "src/boot/boot.asm",
           "text": "inc dx"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.register.dx",
       "occurrences": 24
@@ -55651,23 +55651,22 @@
       "category": "register",
       "examples": [
         {
-          "line": 90,
-          "path": "boot/boot.asm",
-          "text": "mov eax, cr0"
+          "line": 27,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "mov  eax, wbuf"
         },
         {
-          "line": 92,
-          "path": "boot/boot.asm",
-          "text": "mov cr0, eax              ; PE=1: protected mode (but CS still real-mode)"
+          "line": 28,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "sub  eax, buf"
         },
         {
-          "line": 99,
-          "path": "boot/boot.asm",
-          "text": "mov cr0, eax              ; PE=0: back to real mode"
+          "line": 29,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "push eax"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/asm_compat_reserve.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
@@ -55687,10 +55686,11 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -55704,11 +55704,6 @@
       "category": "register",
       "examples": [
         {
-          "line": 261,
-          "path": "boot/boot.asm",
-          "text": "mov ebp, esp"
-        },
-        {
           "line": 17,
           "path": "demos/bubblesort.asm",
           "text": "push ebp"
@@ -55717,14 +55712,19 @@
           "line": 18,
           "path": "demos/bubblesort.asm",
           "text": "mov  ebp, esp"
+        },
+        {
+          "line": 52,
+          "path": "demos/bubblesort.asm",
+          "text": "pop  ebp"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/factorial.asm",
         "demos/stack.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -55769,7 +55769,7 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
@@ -55780,23 +55780,22 @@
       "category": "register",
       "examples": [
         {
-          "line": 145,
-          "path": "boot/boot.asm",
-          "text": "movzx ecx, cx"
+          "line": 20,
+          "path": "demos/bubblesort.asm",
+          "text": "push ecx"
         },
         {
-          "line": 146,
-          "path": "boot/boot.asm",
-          "text": "shl ecx, 7                  ; dword count = sectors \u00d7 128"
+          "line": 23,
+          "path": "demos/bubblesort.asm",
+          "text": "mov  ecx, [len]"
         },
         {
-          "line": 155,
-          "path": "boot/boot.asm",
-          "text": "dec ecx"
+          "line": 26,
+          "path": "demos/bubblesort.asm",
+          "text": "cmp  ecx, 0"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/fibonacci.asm",
@@ -55805,9 +55804,10 @@
         "demos/parity_priv.asm",
         "demos/simd_blur.asm",
         "demos/stack.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
@@ -55819,26 +55819,26 @@
       "category": "register",
       "examples": [
         {
-          "line": 148,
-          "path": "boot/boot.asm",
-          "text": "mov edi, [dest_high]"
+          "line": 84,
+          "path": "demos/bubblesort.asm",
+          "text": "mov  edi, [eax+4]      ; edi = arr[i+1]"
         },
         {
-          "line": 152,
-          "path": "boot/boot.asm",
-          "text": "a32 mov [ds:edi], eax"
+          "line": 86,
+          "path": "demos/bubblesort.asm",
+          "text": "cmp  ebx, edi"
         },
         {
-          "line": 154,
-          "path": "boot/boot.asm",
-          "text": "add edi, 4"
+          "line": 90,
+          "path": "demos/bubblesort.asm",
+          "text": "mov  [eax], edi"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/simd_blur.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
@@ -55868,7 +55868,7 @@
         "demos/bubblesort.asm",
         "demos/fibonacci.asm",
         "demos/math.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm"
@@ -55880,25 +55880,25 @@
       "category": "register",
       "examples": [
         {
-          "line": 15,
-          "path": "boot/boot.asm",
+          "line": 20,
+          "path": "src/boot/boot.asm",
           "text": "mov es, ax"
         },
         {
-          "line": 76,
-          "path": "boot/boot.asm",
+          "line": 81,
+          "path": "src/boot/boot.asm",
           "text": "mov es, ax"
         },
         {
-          "line": 96,
-          "path": "boot/boot.asm",
+          "line": 101,
+          "path": "src/boot/boot.asm",
           "text": "mov es, bx"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S",
-        "src/kernel/cpu/isr.asm"
+        "src/boot/boot.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.register.es",
       "occurrences": 16
@@ -55907,28 +55907,28 @@
       "category": "register",
       "examples": [
         {
-          "line": 147,
-          "path": "boot/boot.asm",
-          "text": "mov esi, TEMP_LINEAR"
+          "line": 19,
+          "path": "demos/bubblesort.asm",
+          "text": "push esi"
         },
         {
-          "line": 151,
-          "path": "boot/boot.asm",
-          "text": "a32 mov eax, [ds:esi]"
+          "line": 22,
+          "path": "demos/bubblesort.asm",
+          "text": "mov  esi, arr"
         },
         {
-          "line": 153,
-          "path": "boot/boot.asm",
-          "text": "add esi, 4"
+          "line": 30,
+          "path": "demos/bubblesort.asm",
+          "text": "push esi"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
         "demos/factorial.asm",
         "demos/simd_blur.asm",
-        "kernel/doom/raster_i386.asm",
+        "src/boot/boot.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
@@ -55939,23 +55939,22 @@
       "category": "register",
       "examples": [
         {
-          "line": 259,
-          "path": "boot/boot.asm",
-          "text": "mov esp, 0x1100000          ; Boot stack top (2 MiB from 0xF00000)."
-        },
-        {
-          "line": 261,
-          "path": "boot/boot.asm",
-          "text": "mov ebp, esp"
-        },
-        {
           "line": 22,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "add  esp, 4"
+        },
+        {
+          "line": 26,
+          "path": "demos/asm_compat_reserve.asm",
+          "text": "add  esp, 4"
+        },
+        {
+          "line": 31,
           "path": "demos/asm_compat_reserve.asm",
           "text": "add  esp, 4"
         }
       ],
       "files": [
-        "boot/boot.asm",
         "demos/asm_compat_reserve.asm",
         "demos/bubblesort.asm",
         "demos/data.asm",
@@ -55977,10 +55976,11 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/doom/raster_i386.asm",
-        "kernel/smp/smp_trampoline.S",
+        "src/boot/boot.asm",
         "src/kernel/cpu/isr.asm",
+        "src/kernel/doom/raster_i386.asm",
         "src/kernel/scheduler/context_switch.asm",
+        "src/kernel/smp/smp_trampoline.S",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -56001,25 +56001,25 @@
       "category": "register",
       "examples": [
         {
-          "line": 256,
-          "path": "boot/boot.asm",
-          "text": "mov fs, ax"
-        },
-        {
-          "line": 56,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 261,
+          "path": "src/boot/boot.asm",
           "text": "mov fs, ax"
         },
         {
           "line": 59,
           "path": "src/kernel/cpu/isr.asm",
           "text": "push fs"
+        },
+        {
+          "line": 69,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "mov fs, ax"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S",
-        "src/kernel/cpu/isr.asm"
+        "src/boot/boot.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.register.fs",
       "occurrences": 8
@@ -56028,25 +56028,25 @@
       "category": "register",
       "examples": [
         {
-          "line": 257,
-          "path": "boot/boot.asm",
-          "text": "mov gs, ax"
-        },
-        {
-          "line": 81,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 262,
+          "path": "src/boot/boot.asm",
           "text": "mov gs, ax"
         },
         {
           "line": 60,
           "path": "src/kernel/cpu/isr.asm",
           "text": "push gs"
+        },
+        {
+          "line": 104,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "push gs"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S",
-        "src/kernel/cpu/isr.asm"
+        "src/boot/boot.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.register.gs",
       "occurrences": 4
@@ -56055,18 +56055,18 @@
       "category": "register",
       "examples": [
         {
-          "line": 21,
-          "path": "boot/boot.asm",
+          "line": 26,
+          "path": "src/boot/boot.asm",
           "text": "mov si, .dap"
         },
         {
-          "line": 132,
-          "path": "boot/boot.asm",
+          "line": 137,
+          "path": "src/boot/boot.asm",
           "text": "mov si, chunk_dap"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.register.si",
       "occurrences": 2
@@ -56075,13 +56075,13 @@
       "category": "register",
       "examples": [
         {
-          "line": 17,
-          "path": "boot/boot.asm",
+          "line": 22,
+          "path": "src/boot/boot.asm",
           "text": "mov sp, 0x9000"
         }
       ],
       "files": [
-        "boot/boot.asm"
+        "src/boot/boot.asm"
       ],
       "id": "asm.register.sp",
       "occurrences": 1
@@ -56090,24 +56090,24 @@
       "category": "register",
       "examples": [
         {
-          "line": 16,
-          "path": "boot/boot.asm",
+          "line": 21,
+          "path": "src/boot/boot.asm",
           "text": "mov ss, ax"
         },
         {
-          "line": 258,
-          "path": "boot/boot.asm",
+          "line": 263,
+          "path": "src/boot/boot.asm",
           "text": "mov ss, ax"
         },
         {
-          "line": 12,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 17,
+          "path": "src/kernel/smp/smp_trampoline.S",
           "text": "mov ss, ax"
         }
       ],
       "files": [
-        "boot/boot.asm",
-        "kernel/smp/smp_trampoline.S"
+        "src/boot/boot.asm",
+        "src/kernel/smp/smp_trampoline.S"
       ],
       "id": "asm.register.ss",
       "occurrences": 4
@@ -59410,12 +59410,12 @@
           "text": "int t5_first(int x, ...) {"
         },
         {
-          "line": 322,
+          "line": 326,
           "path": "drivers/serial.cc",
           "text": "void serial_printf(const char *fmt, ...) {"
         },
         {
-          "line": 434,
+          "line": 438,
           "path": "drivers/serial.cc",
           "text": "void klog(log_level_t level, const char *fmt, ...) {"
         }
@@ -59738,12 +59738,12 @@
       "category": "extension",
       "examples": [
         {
-          "line": 33,
+          "line": 41,
           "path": "drivers/e1000.cc",
           "text": "typedef struct __attribute__((packed, aligned(16))) {"
         },
         {
-          "line": 42,
+          "line": 50,
           "path": "drivers/e1000.cc",
           "text": "typedef struct __attribute__((packed, aligned(16))) {"
         },
@@ -59849,12 +59849,12 @@
       "category": "extension",
       "examples": [
         {
-          "line": 33,
+          "line": 41,
           "path": "drivers/e1000.cc",
           "text": "typedef struct __attribute__((packed, aligned(16))) {"
         },
         {
-          "line": 42,
+          "line": 50,
           "path": "drivers/e1000.cc",
           "text": "typedef struct __attribute__((packed, aligned(16))) {"
         },
@@ -60050,17 +60050,17 @@
       "category": "extension",
       "examples": [
         {
-          "line": 155,
+          "line": 159,
           "path": "drivers/serial.cc",
           "text": "const char *s = __builtin_va_arg(ap, const char *);"
         },
         {
-          "line": 160,
+          "line": 164,
           "path": "drivers/serial.cc",
           "text": "int v = __builtin_va_arg(ap, int);"
         },
         {
-          "line": 192,
+          "line": 196,
           "path": "drivers/serial.cc",
           "text": "uint32_t uv = __builtin_va_arg(ap, uint32_t);"
         }
@@ -60097,12 +60097,12 @@
       "category": "extension",
       "examples": [
         {
-          "line": 368,
+          "line": 372,
           "path": "drivers/serial.cc",
           "text": "__builtin_va_end(ap);"
         },
         {
-          "line": 682,
+          "line": 686,
           "path": "drivers/serial.cc",
           "text": "__builtin_va_end(ap);"
         },
@@ -60130,17 +60130,17 @@
       "category": "extension",
       "examples": [
         {
-          "line": 117,
+          "line": 121,
           "path": "drivers/serial.cc",
           "text": "static void vserial_printf(const char *fmt, __builtin_va_list ap) {"
         },
         {
-          "line": 365,
+          "line": 369,
           "path": "drivers/serial.cc",
           "text": "__builtin_va_list ap;"
         },
         {
-          "line": 501,
+          "line": 505,
           "path": "drivers/serial.cc",
           "text": "__builtin_va_list ap;"
         }
@@ -60163,12 +60163,12 @@
       "category": "extension",
       "examples": [
         {
-          "line": 366,
+          "line": 370,
           "path": "drivers/serial.cc",
           "text": "__builtin_va_start(ap, fmt);"
         },
         {
-          "line": 502,
+          "line": 506,
           "path": "drivers/serial.cc",
           "text": "__builtin_va_start(ap, fmt);"
         },
@@ -60293,7 +60293,7 @@
       "category": "initializer",
       "examples": [
         {
-          "line": 62,
+          "line": 32,
           "path": "drivers/timer.cc",
           "text": ".ticks = 0, .frequency = 0, .ms_per_tick = 0, .is_calibrated = false};"
         },
@@ -61425,7 +61425,7 @@
           "text": "#define CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))"
         },
         {
-          "line": 18,
+          "line": 26,
           "path": "drivers/rtl8139.cc",
           "text": "#define RTL_TSD(n) (0x10 + (n) * 4)"
         }
@@ -62689,7 +62689,7 @@
           "text": "#pragma pack(pop)"
         },
         {
-          "line": 27,
+          "line": 33,
           "path": "kernel/fs/fat16.h",
           "text": "#pragma pack(push, 1)"
         }
@@ -63307,12 +63307,12 @@
           "text": "volatile int v;"
         },
         {
-          "line": 53,
+          "line": 61,
           "path": "drivers/e1000.cc",
           "text": "volatile uint8_t *mmio;"
         },
         {
-          "line": 83,
+          "line": 91,
           "path": "drivers/e1000.cc",
           "text": "return *(volatile uint32_t *)(c->mmio + off);"
         }
@@ -63520,12 +63520,12 @@
           "text": "inline int square_inline(int x) {"
         },
         {
-          "line": 76,
+          "line": 70,
           "path": "drivers/pit.cc",
           "text": "static inline uint64_t rdtsc(void) {"
         },
         {
-          "line": 90,
+          "line": 60,
           "path": "drivers/timer.cc",
           "text": "static inline uint64_t rdtsc(void) {"
         }
@@ -68140,11 +68140,11 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "26fefdaf8ac3251cec9e21dcdd4e960cbdf9c684be0ff2170f572237a5bc9a39",
+    "active_source_digest": "69ba8644e79bdbff3bedbe142151d0996f8875cd90cda08b5740300ad71a98a1",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "4c29e3ccbf7f4a74a8c229874593cceb58753ec44436065028e4a5ecc4cf98d5"
+        "sha256": "0dabcba77e0b3c94abdaa04685405fc6d754dd910ab62997f20478f50f08d1ac"
       },
       {
         "path": "user/Makefile",
@@ -68156,7 +68156,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "ff96a26287cc64d1ca6e25bf2c319f7a0e95c0678468fa00cff9f0cdc0edf848"
+        "sha256": "a4ae60b365f7cbd1e8c7014c4e0224c66f3aa2602de349a9163c7fdf05d8414e"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -68205,7 +68205,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "8c68b516652cbdf10a8348d8dffcaa2ebb74f5d11685a45786381d53a46450b0"
+      "sha256": "2a4dc1b91242b6c1f561dc8b8c84f132b4c2128de0ff66f18c3d0d89693b4aa4"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -68408,7 +68408,6 @@
           "bin/feature16_asm_fpu.cc",
           "bin/fp_drill.cc",
           "bin/reboot.cc",
-          "boot/boot.asm",
           "demos/asm_compat_reserve.asm",
           "demos/bubblesort.asm",
           "demos/data.asm",
@@ -68416,7 +68415,8 @@
           "demos/fibonacci.asm",
           "demos/fpu_kernel.asm",
           "demos/fs_syscalls.asm",
-          "demos/hello.asm"
+          "demos/hello.asm",
+          "demos/include_helper.asm"
         ],
         "source_count": 81,
         "title": "Share one i386 ABI and instruction model"
@@ -68434,13 +68434,13 @@
         "rank": 4,
         "rationale": "Assembler migration needs independent sections, symbols, relocation, and instruction evidence.",
         "sample_sources": [
-          "boot/boot.asm",
-          "kernel/doom/raster_i386.asm",
           "kernel/lang/dis.cc",
           "kernel/lang/dis.h",
-          "kernel/smp/smp_trampoline.S",
+          "src/boot/boot.asm",
           "src/kernel/cpu/isr.asm",
+          "src/kernel/doom/raster_i386.asm",
           "src/kernel/scheduler/context_switch.asm",
+          "src/kernel/smp/smp_trampoline.S",
           "test_iso/big_pattern.asm",
           "toolchain/cupiddis.cc",
           "toolchain/cupiddis.h",
@@ -68485,7 +68485,6 @@
         "rank": 5,
         "rationale": "BITS, ORG, data/reserve forms, times, includes, %define, and label arithmetic gate real sources.",
         "sample_sources": [
-          "boot/boot.asm",
           "demos/asm_compat_reserve.asm",
           "demos/bubblesort.asm",
           "demos/data.asm",
@@ -68496,7 +68495,8 @@
           "demos/hello.asm",
           "demos/include_feature.asm",
           "demos/include_helper.asm",
-          "demos/jcc_aliases.asm"
+          "demos/jcc_aliases.asm",
+          "demos/loop.asm"
         ],
         "source_count": 40,
         "title": "Implement the active Cupid ASM directives and expression language"
@@ -68521,7 +68521,6 @@
         "rank": 6,
         "rationale": "Fixed boot offsets require complete 16/32-bit encoding and ModRM/SIB/address-size behavior.",
         "sample_sources": [
-          "boot/boot.asm",
           "demos/bubblesort.asm",
           "demos/data.asm",
           "demos/factorial.asm",
@@ -68532,7 +68531,8 @@
           "demos/stack.asm",
           "demos/syscall_table_demo.asm",
           "demos/syscall_vfs_extended_demo.asm",
-          "kernel/doom/raster_i386.asm"
+          "src/boot/boot.asm",
+          "src/kernel/cpu/isr.asm"
         ],
         "source_count": 28,
         "title": "Reach byte parity for boot and trampoline binaries"
@@ -68550,10 +68550,10 @@
         "rank": 7,
         "rationale": "ISR and context-switch objects must interoperate with host- and CupidC-produced objects.",
         "sample_sources": [
-          "kernel/doom/raster_i386.asm",
-          "kernel/smp/smp_trampoline.S",
           "src/kernel/cpu/isr.asm",
+          "src/kernel/doom/raster_i386.asm",
           "src/kernel/scheduler/context_switch.asm",
+          "src/kernel/smp/smp_trampoline.S",
           "toolchain/hosted/i386-linux/start.asm",
           "toolchain/hosted/i386-windows/cupidbuild_start.asm",
           "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -68708,13 +68708,13 @@
           "kernel/doom/doomgeneric_cupidos.cc",
           "kernel/doom/doomgeneric_cupidos.h",
           "kernel/doom/i_sound_cupidos.cc",
-          "kernel/doom/raster_i386.asm",
           "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.cc",
           "kernel/doom/src/am_map.h",
-          "kernel/doom/src/config.h"
+          "kernel/doom/src/config.h",
+          "kernel/doom/src/d_englsh.h"
         ],
-        "source_count": 210,
+        "source_count": 209,
         "title": "Compile the complete Doom and compatibility cohort"
       },
       {
@@ -68806,12 +68806,13 @@
         "rank": 2,
         "rationale": "Keep the four boot and kernel transforms plus the ISO lane fixture CupidASM-owned while retaining NASM only as an optional parity oracle.",
         "sample_sources": [
-          "boot/boot.asm",
-          "kernel/smp/smp_trampoline.S",
+          "src/boot/boot.asm",
           "src/kernel/cpu/isr.asm",
-          "src/kernel/scheduler/context_switch.asm"
+          "src/kernel/doom/raster_i386.asm",
+          "src/kernel/scheduler/context_switch.asm",
+          "src/kernel/smp/smp_trampoline.S"
         ],
-        "source_count": 4
+        "source_count": 5
       },
       {
         "cohorts": [
@@ -68866,13 +68867,13 @@
           "kernel/doom/doomgeneric_cupidos.cc",
           "kernel/doom/doomgeneric_cupidos.h",
           "kernel/doom/i_sound_cupidos.cc",
-          "kernel/doom/raster_i386.asm",
           "kernel/doom/raster_i386.h",
           "kernel/doom/src/am_map.cc",
           "kernel/doom/src/am_map.h",
-          "kernel/doom/src/config.h"
+          "kernel/doom/src/config.h",
+          "kernel/doom/src/d_englsh.h"
         ],
-        "source_count": 210
+        "source_count": 209
       },
       {
         "cohorts": [
@@ -72830,94 +72831,6 @@
       "build_owners": [
         "cupid_assembler",
         "cupid_builder",
-        "cupid_disassembler"
-      ],
-      "builds": [
-        "."
-      ],
-      "cohort": "boot_assembly",
-      "features": [
-        "asm.addressing.memory",
-        "asm.addressing.segment_override",
-        "asm.addressing.size.byte",
-        "asm.addressing.size.dword",
-        "asm.addressing.size.word",
-        "asm.directive.bits",
-        "asm.directive.db",
-        "asm.directive.dd",
-        "asm.directive.dq",
-        "asm.directive.dw",
-        "asm.directive.equ",
-        "asm.directive.org",
-        "asm.directive.times",
-        "asm.expression.current_offset",
-        "asm.expression.section_origin",
-        "asm.instruction.adc",
-        "asm.instruction.add",
-        "asm.instruction.and",
-        "asm.instruction.cli",
-        "asm.instruction.cmp",
-        "asm.instruction.dec",
-        "asm.instruction.in",
-        "asm.instruction.inc",
-        "asm.instruction.int",
-        "asm.instruction.jbe",
-        "asm.instruction.jc",
-        "asm.instruction.je",
-        "asm.instruction.jmp",
-        "asm.instruction.jnz",
-        "asm.instruction.jz",
-        "asm.instruction.lgdt",
-        "asm.instruction.mov",
-        "asm.instruction.movzx",
-        "asm.instruction.or",
-        "asm.instruction.out",
-        "asm.instruction.pop",
-        "asm.instruction.push",
-        "asm.instruction.shl",
-        "asm.instruction.sti",
-        "asm.instruction.sub",
-        "asm.instruction.test",
-        "asm.instruction.xor",
-        "asm.label.global",
-        "asm.label.local",
-        "asm.output.flat_binary",
-        "asm.prefix.a32",
-        "asm.register.ah",
-        "asm.register.al",
-        "asm.register.ax",
-        "asm.register.bx",
-        "asm.register.cr0",
-        "asm.register.cx",
-        "asm.register.dl",
-        "asm.register.ds",
-        "asm.register.dx",
-        "asm.register.eax",
-        "asm.register.ebp",
-        "asm.register.ecx",
-        "asm.register.edi",
-        "asm.register.es",
-        "asm.register.esi",
-        "asm.register.esp",
-        "asm.register.fs",
-        "asm.register.gs",
-        "asm.register.si",
-        "asm.register.sp",
-        "asm.register.ss"
-      ],
-      "includes": [],
-      "language": "assembly",
-      "lines": 298,
-      "origin": "tracked",
-      "path": "boot/boot.asm",
-      "reachability": "direct_build_input",
-      "runtime_owner": "CupidASM",
-      "sha256": "5e044b6844b440bf5f91e572df2bc1fe2a6745344f7b6a04a23ae2b4b2f34bc9"
-    },
-    {
-      "build_owners": [
-        "cupid_assembler",
-        "cupid_builder",
         "cupid_c_compiler",
         "cupid_c_contract",
         "cupid_linker"
@@ -73856,12 +73769,12 @@
         "kernel/fs/blockdev.h"
       ],
       "language": "cupid_c",
-      "lines": 413,
+      "lines": 408,
       "origin": "tracked",
       "path": "drivers/ata.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "0bc119afa14af15066b56b16145ea98bc96cd7f650c661e2c4ed2974eb7e7717"
+      "sha256": "3793e13b06c42bb912681b2deed3535c2339e4f5dc9d4a08a7a470dbb61ff8e0"
     },
     {
       "build_owners": [
@@ -73934,12 +73847,12 @@
         "kernel/network/net_if.h"
       ],
       "language": "cupid_c",
-      "lines": 266,
+      "lines": 274,
       "origin": "tracked",
       "path": "drivers/e1000.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "004367f2fec0d6709886ce0e41ca63a359f302e7548d66589bc62e71d3c52836"
+      "sha256": "346578eee19c2aa04b5b3b1f949603afafbb7072f83d2808d0a0532deab59118"
     },
     {
       "build_owners": [
@@ -73987,12 +73900,12 @@
         "kernel/lang/shell.h"
       ],
       "language": "cupid_c",
-      "lines": 636,
+      "lines": 593,
       "origin": "tracked",
       "path": "drivers/keyboard.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "281806a76d7852a475d48b7197250e11be6e7a93dbda103251425fad30061e7c"
+      "sha256": "811c1a8adf2d017bbc457e2613cba5becf8e72df7fe2380e46b33b348147f8e4"
     },
     {
       "build_owners": [
@@ -74071,7 +73984,7 @@
       "path": "drivers/mouse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "1b0adba666432d06e0972f1cdc78b0faa14a594d140385bf868144f341bb9369"
+      "sha256": "25b644de524834d49c27f49a7f69125d597958b26a1adb18d3be41dc5da0aae4"
     },
     {
       "build_owners": [
@@ -74133,12 +74046,12 @@
         "kernel/core/ports.h"
       ],
       "language": "cupid_c",
-      "lines": 126,
+      "lines": 130,
       "origin": "tracked",
       "path": "drivers/pci.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "4fcefb8a069719992b055500b37e164245c7e054ec1b3c7de7694a315e6d6263"
+      "sha256": "18d30a3b01922f92f3d76a4a20d3ce4db93282fb176a715f636fdec79f2ec961"
     },
     {
       "build_owners": [
@@ -74201,12 +74114,12 @@
         "kernel/core/ports.h"
       ],
       "language": "cupid_c",
-      "lines": 111,
+      "lines": 105,
       "origin": "tracked",
       "path": "drivers/pit.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "462bbebfd9466ecc9bffcd1dc509d01b2ef59b6bb93e9990dd7643f088bb0ad3"
+      "sha256": "73641a70ba4eab630e40fd7ab2665650c9f2a6da19bac30f805b76240fc80158"
     },
     {
       "build_owners": [
@@ -74275,7 +74188,7 @@
       "path": "drivers/rtc.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9fc22cfcd530997c691b1f0e03df7704e884dcc7bdd067a811bc15c4372c7f40"
+      "sha256": "16b4ce2afbcf51db5253e40407a9d1827bcc8d0a8fdfa71a4e0380d00c1c0a9d"
     },
     {
       "build_owners": [
@@ -74347,12 +74260,12 @@
         "kernel/network/net_if.h"
       ],
       "language": "cupid_c",
-      "lines": 254,
+      "lines": 262,
       "origin": "tracked",
       "path": "drivers/rtl8139.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "fe6b015c54ac717cb3d74a88aeb3673efd866b951b0b4701abff81db2ff401ac"
+      "sha256": "5d030d6dfe6e6ab76b453f59b97be7ab6f71f1c5d92458465852867ac1fb195d"
     },
     {
       "build_owners": [
@@ -74403,12 +74316,12 @@
         "kernel/smp/bkl.h"
       ],
       "language": "cupid_c",
-      "lines": 689,
+      "lines": 693,
       "origin": "tracked",
       "path": "drivers/serial.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "df706d257ef9f7aad131ccf26ccd94af9aae0467828a641697430a0341ea653e"
+      "sha256": "b2e3048af8c1fd1746d15eb12072bdbd2a0a333871690590a761842ffbcbffd0"
     },
     {
       "build_owners": [
@@ -74472,12 +74385,12 @@
         "kernel/core/ports.h"
       ],
       "language": "cupid_c",
-      "lines": 112,
+      "lines": 103,
       "origin": "tracked",
       "path": "drivers/speaker.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "60d742bda69d34567f16b1082788d4909a2663b6c77886fb25d1cd2d77a97572"
+      "sha256": "9de8b74e85a374e030c619e44dcfc36086f018c321ed437ebf53edd775f2e391"
     },
     {
       "build_owners": [
@@ -74505,7 +74418,7 @@
       "path": "drivers/speaker.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "85392749003df5f958a5bbd1a0adcc97d06da1b19b1cd8ca066fe4e55a5d6f40"
+      "sha256": "acc41b823032130c7c9f98bcb61ca3db3afe23553cdcebdb26c83084845047f7"
     },
     {
       "build_owners": [
@@ -74543,12 +74456,12 @@
         "kernel/cpu/math.h"
       ],
       "language": "cupid_c",
-      "lines": 205,
+      "lines": 175,
       "origin": "tracked",
       "path": "drivers/timer.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "932e556d3552f111275e64ffe32aed9509dee2724cca442edb76273f539cf63c"
+      "sha256": "9c3fa827305e840a8ce685aecea7613b4b19eb03e684aa157718dc62a73cc8fd"
     },
     {
       "build_owners": [
@@ -74621,7 +74534,7 @@
       "path": "drivers/vga.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "bf6d014388be4ac6b578d23f9aa5d0c1ee32f34a6c8faecf7042ac563c4ee366"
+      "sha256": "7e8dcb83d579c9cc1371156f33705434734e7a15e24db86d670cc7364bb6538b"
     },
     {
       "build_owners": [
@@ -74650,7 +74563,7 @@
       "path": "drivers/vga.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "866055783f503739d74afe78aa7cbc966652b9bb85ea5720ae758d62ef1e39b7"
+      "sha256": "3a6c4dd51d7c1397a82a01a041cb955f96a9776d127980ce50f5cbd7e045a1d4"
     },
     {
       "build_owners": [
@@ -78289,67 +78202,6 @@
     },
     {
       "build_owners": [
-        "cupid_assembler",
-        "cupid_builder",
-        "cupid_disassembler"
-      ],
-      "builds": [
-        "."
-      ],
-      "cohort": "doom_port",
-      "features": [
-        "asm.addressing.base_index_scale",
-        "asm.addressing.memory",
-        "asm.addressing.size.byte",
-        "asm.addressing.size.dword",
-        "asm.directive.bits",
-        "asm.directive.global",
-        "asm.directive.section",
-        "asm.instruction.add",
-        "asm.instruction.and",
-        "asm.instruction.cmp",
-        "asm.instruction.dec",
-        "asm.instruction.idiv",
-        "asm.instruction.imul",
-        "asm.instruction.inc",
-        "asm.instruction.jle",
-        "asm.instruction.jne",
-        "asm.instruction.jnz",
-        "asm.instruction.mov",
-        "asm.instruction.movzx",
-        "asm.instruction.or",
-        "asm.instruction.pop",
-        "asm.instruction.push",
-        "asm.instruction.ret",
-        "asm.instruction.sar",
-        "asm.instruction.shl",
-        "asm.instruction.shr",
-        "asm.instruction.shrd",
-        "asm.instruction.test",
-        "asm.label.global",
-        "asm.label.local",
-        "asm.output.elf32_relocatable",
-        "asm.register.dl",
-        "asm.register.eax",
-        "asm.register.ebp",
-        "asm.register.ebx",
-        "asm.register.ecx",
-        "asm.register.edi",
-        "asm.register.edx",
-        "asm.register.esi",
-        "asm.register.esp"
-      ],
-      "includes": [],
-      "language": "assembly",
-      "lines": 130,
-      "origin": "tracked",
-      "path": "kernel/doom/raster_i386.asm",
-      "reachability": "direct_build_input",
-      "runtime_owner": "CupidASM",
-      "sha256": "1d475e40463016135f8e34ea77d5da1e617fc17b0e97dacfa342becd9882abf5"
-    },
-    {
-      "build_owners": [
         "cupid_builder",
         "cupid_c_compiler",
         "cupid_object"
@@ -78371,12 +78223,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 19,
+      "lines": 26,
       "origin": "tracked",
       "path": "kernel/doom/raster_i386.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "61a3c2f8e0e1e113b9b3b9a365212da99ef06899f1472e903728fc73b5f7649c"
+      "sha256": "b3bf719def197492392d26daf7ed80014ddcd3ee0a93521a4f8caffa1ab6ed7e"
     },
     {
       "build_owners": [
@@ -85571,12 +85423,12 @@
         "kernel/fs/blockdev.h"
       ],
       "language": "c_header",
-      "lines": 47,
+      "lines": 51,
       "origin": "tracked",
       "path": "kernel/fs/blockcache.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "805d7c6798bbca33ad31c619cc51f2ea1f94dc8361d6ff7e6adcd0c852a48626"
+      "sha256": "46f2c32b8307d0f80f19176e77ef517847f71056da7c1389b37af1ee018d6e37"
     },
     {
       "build_owners": [
@@ -85642,12 +85494,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 40,
+      "lines": 46,
       "origin": "tracked",
       "path": "kernel/fs/blockdev.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "1f1b81663f820a8ff72ad945107092122c84d300fb2dae9dcd1c59d0ca0d17ed"
+      "sha256": "47372c0e41eb16e77dc51c4a4b02026b730bdc353a32b12a353d11d5f129ebd8"
     },
     {
       "build_owners": [
@@ -85719,12 +85571,12 @@
         "kernel/fs/vfs.h"
       ],
       "language": "c_header",
-      "lines": 37,
+      "lines": 38,
       "origin": "tracked",
       "path": "kernel/fs/devfs.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "16b2d2b86b127a3648c887aa1aa72b0ef42f8b8cb40ac3ce4e505e066323e8f2"
+      "sha256": "2e8bec4b4cf1b54b69eb7bee06dd695428a270f8cfd995e47fab7cd51460ed29"
     },
     {
       "build_owners": [
@@ -85803,12 +85655,12 @@
         "kernel/fs/blockdev.h"
       ],
       "language": "c_header",
-      "lines": 130,
+      "lines": 136,
       "origin": "tracked",
       "path": "kernel/fs/fat16.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "4aa51cf9299adcb74fe8ca37904173b3bc4dc943b81a49d4659bf74f6d4cf2e1"
+      "sha256": "4cb7100ba23713342553dc8ccce28ae336b1fe0f7c5306b7f3bf5042ca55fa5a"
     },
     {
       "build_owners": [
@@ -85836,12 +85688,12 @@
         "kernel/fs/fat16.h"
       ],
       "language": "c_header",
-      "lines": 31,
+      "lines": 35,
       "origin": "tracked",
       "path": "kernel/fs/fat16_control.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d2138e65118e803e1f6896dee935ea700ec83502b83d65a3893351e4abfbd3bc"
+      "sha256": "fb763d8dbe7483a104abccfbb087cd83ee52031455a30cb35a403731dfa62eb3"
     },
     {
       "build_owners": [
@@ -85913,12 +85765,12 @@
         "kernel/fs/vfs.h"
       ],
       "language": "c_header",
-      "lines": 16,
+      "lines": 19,
       "origin": "tracked",
       "path": "kernel/fs/fat16_vfs.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "19a03eb384807cfe39bf7bc0dc5af8740eb72ca6adb4ce46d4b155e37f117095"
+      "sha256": "531d528c5529b0627e243389f6f779bebd83957cf7bc2172460a62b003e64782"
     },
     {
       "build_owners": [
@@ -85948,12 +85800,12 @@
         "kernel/fs/fs.h"
       ],
       "language": "cupid_c",
-      "lines": 53,
+      "lines": 59,
       "origin": "tracked",
       "path": "kernel/fs/fs.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7085dfc44c11c8aaa76506a02e49720ce8a34cef669e87dbb5aae9aadfd6847a"
+      "sha256": "db899c6abfdc0fbc0384506e418a7acf83b22dd054eb078ec35e59ed21501a65"
     },
     {
       "build_owners": [
@@ -85980,12 +85832,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 22,
+      "lines": 25,
       "origin": "tracked",
       "path": "kernel/fs/fs.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "09e1d0b890740ba25c02264ecb0cccf843c4a445b777345e18634d4275dbf813"
+      "sha256": "b864df3302606802ceb98acae54062e9d70f5a7ad94b1314449fd9c733daab9d"
     },
     {
       "build_owners": [
@@ -86063,12 +85915,12 @@
         "kernel/fs/vfs.h"
       ],
       "language": "c_header",
-      "lines": 29,
+      "lines": 32,
       "origin": "tracked",
       "path": "kernel/fs/homefs.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "5c0d0cd868bad8198d9b3ec3f8c53d45f58a57ffd0b6170ebd6495d854931be7"
+      "sha256": "e4cf6952abaf72a180fa52a4546fc9f320590aabbfa0ee414bf7c63faf78589d"
     },
     {
       "build_owners": [
@@ -86143,12 +85995,12 @@
         "kernel/fs/blockdev.h"
       ],
       "language": "c_header",
-      "lines": 61,
+      "lines": 60,
       "origin": "tracked",
       "path": "kernel/fs/iso9660.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "e1cfd652c12b42364474fc743c7d03a35a82cf5e3bf2acb939dd7c1249a3e427"
+      "sha256": "6d54d0d025f5b3307300e83d5cfea77eb54770efac56eb1a4df5e6fa1d3e62c9"
     },
     {
       "build_owners": [
@@ -86221,12 +86073,12 @@
         "kernel/fs/vfs.h"
       ],
       "language": "c_header",
-      "lines": 14,
+      "lines": 17,
       "origin": "tracked",
       "path": "kernel/fs/iso9660_vfs.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8b903ce27d50911e19897b10b5682fc58d65b6f541d2b1a283786b2491916a50"
+      "sha256": "172fd32ab64dc27f6aef9bbbee447da54f82496e36ebe3dc1ffff970a7bf6de1"
     },
     {
       "build_owners": [
@@ -86291,12 +86143,12 @@
         "kernel/fs/blockdev.h"
       ],
       "language": "c_header",
-      "lines": 23,
+      "lines": 26,
       "origin": "tracked",
       "path": "kernel/fs/loopdev.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9e7ae354e9a4a738fea44c9205e18dca25639b048e67f4484ae7118bd6aed223"
+      "sha256": "2acfbf0dd5ab6a6d961faf1d3591dda4425c7ea628482bab3ca7cb383c9e41f7"
     },
     {
       "build_owners": [
@@ -86369,12 +86221,12 @@
         "kernel/fs/vfs.h"
       ],
       "language": "c_header",
-      "lines": 25,
+      "lines": 28,
       "origin": "tracked",
       "path": "kernel/fs/ramfs.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "128027575b547e8330679bc96c5dc09bc6931a16b7583718d44b0aacf5629912"
+      "sha256": "f6fcec267f2e79761a22a7040f1ec2ac6cedc5411fc0dc4c0abce9bdf4a1bdbe"
     },
     {
       "build_owners": [
@@ -86445,12 +86297,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 135,
+      "lines": 133,
       "origin": "tracked",
       "path": "kernel/fs/vfs.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "21fa152e5b131b5c31df37f9aa0b22da330906f638a972802d84d02439e7990f"
+      "sha256": "2bd6f3aa348c9f3247d31d7b1528bfb4ac56aec9cb0982416d485b50fa8440b3"
     },
     {
       "build_owners": [
@@ -86511,12 +86363,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 48,
+      "lines": 45,
       "origin": "tracked",
       "path": "kernel/fs/vfs_helpers.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a24a41862ceb9061ecb634b547fe93858d75c23d426a371d1a861ad69c70177c"
+      "sha256": "321421fde10ae2b677e86df013bb8ab6441d4d5b319ad1832d878b6f2a775311"
     },
     {
       "build_owners": [
@@ -91892,67 +91744,6 @@
     },
     {
       "build_owners": [
-        "cupid_assembler",
-        "cupid_builder",
-        "cupid_disassembler"
-      ],
-      "builds": [
-        "."
-      ],
-      "cohort": "kernel_assembly",
-      "features": [
-        "asm.addressing.base_index_scale",
-        "asm.addressing.memory",
-        "asm.addressing.size.byte",
-        "asm.directive.bits",
-        "asm.directive.db",
-        "asm.directive.dd",
-        "asm.directive.dq",
-        "asm.directive.dw",
-        "asm.directive.org",
-        "asm.directive.times",
-        "asm.expression.section_origin",
-        "asm.instruction.call",
-        "asm.instruction.cld",
-        "asm.instruction.cli",
-        "asm.instruction.cmp",
-        "asm.instruction.hlt",
-        "asm.instruction.inc",
-        "asm.instruction.jb",
-        "asm.instruction.je",
-        "asm.instruction.jmp",
-        "asm.instruction.lgdt",
-        "asm.instruction.mov",
-        "asm.instruction.movzx",
-        "asm.instruction.or",
-        "asm.instruction.shr",
-        "asm.instruction.xor",
-        "asm.label.global",
-        "asm.label.local",
-        "asm.output.flat_binary",
-        "asm.register.al",
-        "asm.register.ax",
-        "asm.register.cr0",
-        "asm.register.ds",
-        "asm.register.eax",
-        "asm.register.ecx",
-        "asm.register.es",
-        "asm.register.esp",
-        "asm.register.fs",
-        "asm.register.gs",
-        "asm.register.ss"
-      ],
-      "includes": [],
-      "language": "assembly",
-      "lines": 93,
-      "origin": "tracked",
-      "path": "kernel/smp/smp_trampoline.S",
-      "reachability": "direct_build_input",
-      "runtime_owner": "CupidASM",
-      "sha256": "6fc751bcd8ee2900e44a75dcdfda82868d58b0b1fa9a69803296c34b6b56ca4a"
-    },
-    {
-      "build_owners": [
         "cupid_builder",
         "cupid_c_compiler"
       ],
@@ -92937,6 +92728,94 @@
       "builds": [
         "."
       ],
+      "cohort": "boot_assembly",
+      "features": [
+        "asm.addressing.memory",
+        "asm.addressing.segment_override",
+        "asm.addressing.size.byte",
+        "asm.addressing.size.dword",
+        "asm.addressing.size.word",
+        "asm.directive.bits",
+        "asm.directive.db",
+        "asm.directive.dd",
+        "asm.directive.dq",
+        "asm.directive.dw",
+        "asm.directive.equ",
+        "asm.directive.org",
+        "asm.directive.times",
+        "asm.expression.current_offset",
+        "asm.expression.section_origin",
+        "asm.instruction.adc",
+        "asm.instruction.add",
+        "asm.instruction.and",
+        "asm.instruction.cli",
+        "asm.instruction.cmp",
+        "asm.instruction.dec",
+        "asm.instruction.in",
+        "asm.instruction.inc",
+        "asm.instruction.int",
+        "asm.instruction.jbe",
+        "asm.instruction.jc",
+        "asm.instruction.je",
+        "asm.instruction.jmp",
+        "asm.instruction.jnz",
+        "asm.instruction.jz",
+        "asm.instruction.lgdt",
+        "asm.instruction.mov",
+        "asm.instruction.movzx",
+        "asm.instruction.or",
+        "asm.instruction.out",
+        "asm.instruction.pop",
+        "asm.instruction.push",
+        "asm.instruction.shl",
+        "asm.instruction.sti",
+        "asm.instruction.sub",
+        "asm.instruction.test",
+        "asm.instruction.xor",
+        "asm.label.global",
+        "asm.label.local",
+        "asm.output.flat_binary",
+        "asm.prefix.a32",
+        "asm.register.ah",
+        "asm.register.al",
+        "asm.register.ax",
+        "asm.register.bx",
+        "asm.register.cr0",
+        "asm.register.cx",
+        "asm.register.dl",
+        "asm.register.ds",
+        "asm.register.dx",
+        "asm.register.eax",
+        "asm.register.ebp",
+        "asm.register.ecx",
+        "asm.register.edi",
+        "asm.register.es",
+        "asm.register.esi",
+        "asm.register.esp",
+        "asm.register.fs",
+        "asm.register.gs",
+        "asm.register.si",
+        "asm.register.sp",
+        "asm.register.ss"
+      ],
+      "includes": [],
+      "language": "assembly",
+      "lines": 303,
+      "origin": "tracked",
+      "path": "src/boot/boot.asm",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidASM",
+      "sha256": "22b298fc9f5133772130402360294c262a5739e6d487c11cdc390840374ad899"
+    },
+    {
+      "build_owners": [
+        "cupid_assembler",
+        "cupid_builder",
+        "cupid_disassembler"
+      ],
+      "builds": [
+        "."
+      ],
       "cohort": "kernel_assembly",
       "features": [
         "asm.addressing.memory",
@@ -92974,6 +92853,67 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
       "sha256": "2e99a1c481850e02d6bc0e1ab4f32d86b4b3984ffd24353ee020d9fa00ff3f08"
+    },
+    {
+      "build_owners": [
+        "cupid_assembler",
+        "cupid_builder",
+        "cupid_disassembler"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "kernel_assembly",
+      "features": [
+        "asm.addressing.base_index_scale",
+        "asm.addressing.memory",
+        "asm.addressing.size.byte",
+        "asm.addressing.size.dword",
+        "asm.directive.bits",
+        "asm.directive.global",
+        "asm.directive.section",
+        "asm.instruction.add",
+        "asm.instruction.and",
+        "asm.instruction.cmp",
+        "asm.instruction.dec",
+        "asm.instruction.idiv",
+        "asm.instruction.imul",
+        "asm.instruction.inc",
+        "asm.instruction.jle",
+        "asm.instruction.jne",
+        "asm.instruction.jnz",
+        "asm.instruction.mov",
+        "asm.instruction.movzx",
+        "asm.instruction.or",
+        "asm.instruction.pop",
+        "asm.instruction.push",
+        "asm.instruction.ret",
+        "asm.instruction.sar",
+        "asm.instruction.shl",
+        "asm.instruction.shr",
+        "asm.instruction.shrd",
+        "asm.instruction.test",
+        "asm.label.global",
+        "asm.label.local",
+        "asm.output.elf32_relocatable",
+        "asm.register.dl",
+        "asm.register.eax",
+        "asm.register.ebp",
+        "asm.register.ebx",
+        "asm.register.ecx",
+        "asm.register.edi",
+        "asm.register.edx",
+        "asm.register.esi",
+        "asm.register.esp"
+      ],
+      "includes": [],
+      "language": "assembly",
+      "lines": 134,
+      "origin": "tracked",
+      "path": "src/kernel/doom/raster_i386.asm",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidASM",
+      "sha256": "ed837345ab3d7f505d8e7c5638e2f24337e963f56c786fd208f584343102de5b"
     },
     {
       "build_owners": [
@@ -93030,6 +92970,67 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidASM",
       "sha256": "9cb7fe446ef58c1c1c2854c33276f6767f04a9cb3d6a1f1716d77e0246918d26"
+    },
+    {
+      "build_owners": [
+        "cupid_assembler",
+        "cupid_builder",
+        "cupid_disassembler"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "kernel_assembly",
+      "features": [
+        "asm.addressing.base_index_scale",
+        "asm.addressing.memory",
+        "asm.addressing.size.byte",
+        "asm.directive.bits",
+        "asm.directive.db",
+        "asm.directive.dd",
+        "asm.directive.dq",
+        "asm.directive.dw",
+        "asm.directive.org",
+        "asm.directive.times",
+        "asm.expression.section_origin",
+        "asm.instruction.call",
+        "asm.instruction.cld",
+        "asm.instruction.cli",
+        "asm.instruction.cmp",
+        "asm.instruction.hlt",
+        "asm.instruction.inc",
+        "asm.instruction.jb",
+        "asm.instruction.je",
+        "asm.instruction.jmp",
+        "asm.instruction.lgdt",
+        "asm.instruction.mov",
+        "asm.instruction.movzx",
+        "asm.instruction.or",
+        "asm.instruction.shr",
+        "asm.instruction.xor",
+        "asm.label.global",
+        "asm.label.local",
+        "asm.output.flat_binary",
+        "asm.register.al",
+        "asm.register.ax",
+        "asm.register.cr0",
+        "asm.register.ds",
+        "asm.register.eax",
+        "asm.register.ecx",
+        "asm.register.es",
+        "asm.register.esp",
+        "asm.register.fs",
+        "asm.register.gs",
+        "asm.register.ss"
+      ],
+      "includes": [],
+      "language": "assembly",
+      "lines": 98,
+      "origin": "tracked",
+      "path": "src/kernel/smp/smp_trampoline.S",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidASM",
+      "sha256": "8be807556b67e83a22c2d146708ea671a1f13849e614665ae0bd19cdad12ac40"
     },
     {
       "build_owners": [
@@ -93638,7 +93639,7 @@
       "path": "toolchain/cupidbuild/object_receipt.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "5e1f04b701afc2a98340d835f076e51b8f9917e5ace2b7d4f88a9f5d310684d3"
+      "sha256": "23a301bdaf151bc7d91ca8532f95a05843141beb7c2dfa5123c4857bff0891d7"
     },
     {
       "build_owners": [
@@ -99103,7 +99104,7 @@
       "path": "toolchain/tests/cupiddis_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "76cdab2aa512c0dc487fc23586536b177686cbfd5ead2d16b3b49b4dc71930fa"
+      "sha256": "0cac548b34bce95de57a8c9e25b7a9829ec211953db15088dd4507d607beed1b"
     },
     {
       "build_owners": [
@@ -99662,12 +99663,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 360,
+      "lines": 361,
       "origin": "tracked",
       "path": "user/cupid.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "12581e4feb771272d0c1f348d22fff63a895a8d6095a54c64955ce079e36b4a7"
+      "sha256": "0836e3c6f981ee4d658bf669c7f54b0b2ca8f963f3ca05bc9c8a6bf1e45e8c72"
     },
     {
       "build_owners": [
@@ -99693,12 +99694,12 @@
         "user/cupid.h"
       ],
       "language": "cupid_c",
-      "lines": 42,
+      "lines": 41,
       "origin": "tracked",
       "path": "user/examples/cat.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "baa084f993ad449e9050699bf5778d540b2ca2161d94f2542c501e119fe5c76a"
+      "sha256": "98c16699b1836239d3fa2a94631c4193efc2a0fddb0fbba7d53b998539151f1f"
     },
     {
       "build_owners": [
@@ -99718,12 +99719,12 @@
         "user/cupid.h"
       ],
       "language": "cupid_c",
-      "lines": 25,
+      "lines": 26,
       "origin": "tracked",
       "path": "user/examples/hello.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9bf026baa04b296ce3c8d1f62378175eca85387a6026760c8b33e8f183d94dd8"
+      "sha256": "53642d29d1613376d3a3ec7c33e8d951bf516e39ea6e5a98a0a4d963960b18b4"
     },
     {
       "build_owners": [
@@ -99750,12 +99751,12 @@
         "user/cupid.h"
       ],
       "language": "cupid_c",
-      "lines": 72,
+      "lines": 73,
       "origin": "tracked",
       "path": "user/examples/ls.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "be6eedf813d8634b2db8ac5c8f1449cacbb74a3999f386bc624ed8a577b09ab3"
+      "sha256": "ed130b15641f335a71f11f411c238a9280bc6ef02876898ed2aaa7b1b6b56354"
     }
   ],
   "summary": {
@@ -100516,138 +100517,6 @@
       "sha256": "7faf63dd0869e74fa239aaaf79afab77ebfb3bec9a87aa8fd83e3be314037504"
     },
     {
-      "classification": "historical_copy",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 1959,
-      "path": "bin/legacy/cupidc.cc",
-      "reason": "diverged historical copy of an active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "historical_copy_of",
-          "path": "kernel/lang/cupidc.cc"
-        }
-      ],
-      "sha256": "a3ac1987ee53815c3a9a51302a3015b0cd02df4e59b44afd5da1da6e9419dc4e"
-    },
-    {
-      "classification": "historical_copy",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 647,
-      "path": "bin/legacy/cupidc_lex.cc",
-      "reason": "diverged historical copy of an active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "historical_copy_of",
-          "path": "kernel/lang/cupidc_lex.cc"
-        }
-      ],
-      "sha256": "6147e9070e7789646dabc40d5c1e7de2d505cc489d91c877990e72ff71321739"
-    },
-    {
-      "classification": "historical_copy",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 4111,
-      "path": "bin/legacy/cupidc_parse.cc",
-      "reason": "diverged historical copy of an active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "historical_copy_of",
-          "path": "kernel/lang/cupidc_parse.cc"
-        }
-      ],
-      "sha256": "dbf66b30db454cb7b08bab3d71e88fa45d1fa6655fe9ce8f25e5a4e3ab49d3c8"
-    },
-    {
-      "classification": "historical_copy",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 1468,
-      "path": "bin/legacy/fat16.cc",
-      "reason": "diverged historical copy of an active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "historical_copy_of",
-          "path": "kernel/fs/fat16.cc"
-        }
-      ],
-      "sha256": "a89fe8b91346f61cf4c5a4f8cd88485dfa8d3c76ee40eb7d0389328b2a622277"
-    },
-    {
-      "classification": "historical_copy",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 423,
-      "path": "bin/legacy/fat16_vfs.cc",
-      "reason": "diverged historical copy of an active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "historical_copy_of",
-          "path": "kernel/fs/fat16_vfs.cc"
-        }
-      ],
-      "sha256": "a3209edd3404c5719e6922dc6b4e5277ce592f34a5a0bd65ff06e6de764a3536"
-    },
-    {
-      "classification": "historical_copy",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 719,
-      "path": "bin/legacy/kernel.cc",
-      "reason": "diverged historical copy of an active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "historical_copy_of",
-          "path": "kernel/core/kernel.cc"
-        }
-      ],
-      "sha256": "97c028810df417159eb905c09d59a81fe69696b30440c4cb7b030781e41e8a46"
-    },
-    {
-      "classification": "historical_copy",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 318,
-      "path": "bin/legacy/terminal_app.cc",
-      "reason": "diverged historical copy of an active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "historical_copy_of",
-          "path": "kernel/gui/terminal_app.cc"
-        }
-      ],
-      "sha256": "9c032bdc6868a6784ea6e54040f2dffdcd0bf18eadf9cb2863c3140002ab1457"
-    },
-    {
-      "classification": "explicitly_excluded",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 2,
-      "path": "bin/old_cc2.cc",
-      "reason": "listed in a Make filter-out expression",
-      "relations": [],
-      "sha256": "a8282f3104584a926852791f34cba448fb3fb4fa7d0083934020160f3923fd96"
-    },
-    {
-      "classification": "explicitly_excluded",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 8238,
-      "path": "bin/old_cc2_single.cc",
-      "reason": "listed in a Make filter-out expression",
-      "relations": [],
-      "sha256": "0cac43584e08adb7e52ce01f014c25f5f1f140a454f9fae630d92cdec155d9f6"
-    },
-    {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
@@ -100671,11 +100540,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 190,
+      "lines": 194,
       "path": "bootstrap/guest/cupidbuild_kernel.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "bc91504880c3b7948e9401e5dfb9edb4d23cd6e71d32fe1c5f0181ed9ee25a08"
+      "sha256": "d13e88a96235fbf77b58d8311b8deb0b64ca4474a493d1f15b7414bfc5af601a"
     },
     {
       "classification": "not_reached",
@@ -100970,6 +100839,150 @@
       "reason": "unlinked runtime draft outside the supported build roots",
       "relations": [],
       "sha256": "a587c07880a778cc6534c0d1251b3d1f2d81f3c911bd7250cd09078691619bfe"
+    },
+    {
+      "classification": "historical_copy",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 1959,
+      "path": "src/apps/legacy/cupidc.cc",
+      "reason": "diverged historical copy of an active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "historical_copy_of",
+          "path": "kernel/lang/cupidc.cc"
+        }
+      ],
+      "sha256": "a3ac1987ee53815c3a9a51302a3015b0cd02df4e59b44afd5da1da6e9419dc4e"
+    },
+    {
+      "classification": "historical_copy",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 647,
+      "path": "src/apps/legacy/cupidc_lex.cc",
+      "reason": "diverged historical copy of an active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "historical_copy_of",
+          "path": "kernel/lang/cupidc_lex.cc"
+        }
+      ],
+      "sha256": "6147e9070e7789646dabc40d5c1e7de2d505cc489d91c877990e72ff71321739"
+    },
+    {
+      "classification": "historical_copy",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 4111,
+      "path": "src/apps/legacy/cupidc_parse.cc",
+      "reason": "diverged historical copy of an active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "historical_copy_of",
+          "path": "kernel/lang/cupidc_parse.cc"
+        }
+      ],
+      "sha256": "dbf66b30db454cb7b08bab3d71e88fa45d1fa6655fe9ce8f25e5a4e3ab49d3c8"
+    },
+    {
+      "classification": "historical_copy",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 1468,
+      "path": "src/apps/legacy/fat16.cc",
+      "reason": "diverged historical copy of an active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "historical_copy_of",
+          "path": "kernel/fs/fat16.cc"
+        }
+      ],
+      "sha256": "a89fe8b91346f61cf4c5a4f8cd88485dfa8d3c76ee40eb7d0389328b2a622277"
+    },
+    {
+      "classification": "historical_copy",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 423,
+      "path": "src/apps/legacy/fat16_vfs.cc",
+      "reason": "diverged historical copy of an active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "historical_copy_of",
+          "path": "kernel/fs/fat16_vfs.cc"
+        }
+      ],
+      "sha256": "a3209edd3404c5719e6922dc6b4e5277ce592f34a5a0bd65ff06e6de764a3536"
+    },
+    {
+      "classification": "historical_copy",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 719,
+      "path": "src/apps/legacy/kernel.cc",
+      "reason": "diverged historical copy of an active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "historical_copy_of",
+          "path": "kernel/core/kernel.cc"
+        }
+      ],
+      "sha256": "97c028810df417159eb905c09d59a81fe69696b30440c4cb7b030781e41e8a46"
+    },
+    {
+      "classification": "superseded",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 8,
+      "path": "src/apps/legacy/old_cc2.cc",
+      "reason": "replaced by the recorded active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "superseded_by",
+          "path": "kernel/lang/cupidc.cc"
+        }
+      ],
+      "sha256": "ad936b6cd50dee20771f12742a0b6bbcacd771022c40678839ea293a83f47ce1"
+    },
+    {
+      "classification": "superseded",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 8238,
+      "path": "src/apps/legacy/old_cc2_single.cc",
+      "reason": "replaced by the recorded active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "superseded_by",
+          "path": "kernel/lang/cupidc.cc"
+        }
+      ],
+      "sha256": "0cac43584e08adb7e52ce01f014c25f5f1f140a454f9fae630d92cdec155d9f6"
+    },
+    {
+      "classification": "historical_copy",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 318,
+      "path": "src/apps/legacy/terminal_app.cc",
+      "reason": "diverged historical copy of an active implementation",
+      "relations": [
+        {
+          "evidence": "audited project source relationship",
+          "kind": "historical_copy_of",
+          "path": "kernel/gui/terminal_app.cc"
+        }
+      ],
+      "sha256": "9c032bdc6868a6784ea6e54040f2dffdcd0bf18eadf9cb2863c3140002ab1457"
     },
     {
       "classification": "not_reached",

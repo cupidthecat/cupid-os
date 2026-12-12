@@ -1,5 +1,10 @@
 ; @file boot.asm
 ; @brief Load Cupid OS from disk and enter the kernel.
+;
+; BIOS enters in 16-bit mode at 0x7C00 with the boot drive in DL.
+; Stage 2 reads the kernel into memory at 1 MiB and sets the display mode.
+; Enter 32-bit protected mode with interrupts disabled, set ESP and EBP
+; to 0x01100000 and jump to the kernel through the flat code selector.
  [org 0x7c00]
 [bits 16]
 ; Loads stage 2 from sectors 2-5 to 0x7E00, then jumps to it.
