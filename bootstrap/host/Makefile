@@ -19,12 +19,12 @@ RUN := $(BUILD) run $(CHECK) --timeout 600
 COMPILE := $(RUN) --tool cupidc -- --root "$(ROOT)" -I /toolchain --include-angle /toolchain/hosted/i386-linux/include
 HOST := toolchain/hosted/$(TARGET)
 HEADERS := $(wildcard toolchain/*.h toolchain/hosted/i386-linux/include/*.h)
-CORE := driver cupidbuild_host path_encoding seed_manifest seed_release contract_parse_internal runtime
+CORE := driver observed_file object_receipt cupidbuild_host path_encoding seed_manifest seed_release contract_parse_internal runtime
 $(OUT)/seed_manifest.o: FLAGS := -D CUPIDBUILD_SDK_SEED_PROFILE=1
 $(OUT)/runtime.o: FLAGS := --gnu
 ifeq ($(OS),Windows_NT)
 $(OUT)/runtime.o: FLAGS += -D CUPID_WINDOWS_UTF8=1
-$(OUT)/driver.o $(OUT)/cupidbuild_host.o $(OUT)/publication_runtime.o: FLAGS := -D _WIN32=1
+$(OUT)/driver.o $(OUT)/observed_file.o $(OUT)/object_receipt.o $(OUT)/cupidbuild_host.o $(OUT)/publication_runtime.o: FLAGS := -D _WIN32=1
 $(OUT)/windows_utf8.o: FLAGS := --gnu -D _WIN32=1 -D CUPID_WINDOWS_BUILD=1 -D CUPID_WINDOWS_LONG_PATHS=1
 CORE += publication_runtime windows_utf8
 ASM := utf8_tool_start utf8_publication_start utf8_cupidbuild_start observer_thread generation_clock final_path_start
@@ -97,6 +97,11 @@ endif
 $(OBJECTS): bootstrap/host/Makefile $(INPUTS) | $(OUT)
 $(addprefix $(OUT)/,$(addsuffix .o,$(CORE))): $(HEADERS)
 $(OUT)/cupidbuild_host.o: $(wildcard toolchain/cupidbuild_host*.inc)
+$(OUT)/observed_file.o: toolchain/cupidbuild/observed_file.cc toolchain/cupidbuild/observed_file.h
+	$(COMPILE) $(FLAGS) -c /$< -o /$@
+$(OUT)/object_receipt.o: toolchain/cupidbuild/object_receipt.cc toolchain/cupidbuild/object_receipt.h toolchain/cupidbuild/observed_file.h
+	$(COMPILE) $(FLAGS) -c /$< -o /$@
+$(OUT)/driver.o: toolchain/cupidbuild/observed_file.h toolchain/cupidbuild/object_receipt.h
 $(OUT)/driver.o: bootstrap/host/driver.cc $(wildcard bootstrap/host/*.inc)
 	$(COMPILE) $(FLAGS) -c /bootstrap/host/driver.cc -o /$@
 $(OUT)/%.o: toolchain/%.cc

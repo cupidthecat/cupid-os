@@ -29,8 +29,8 @@ static int product_run(const char *name, const char *cwd, const char *const *arg
 
 static int hash_file(const char *name, unsigned char *digest) {
     cupidbuild_host_observer_t *observer = NULL;
-    file_t file;
-    int ok = cupidbuild_host_observer_open(workspace, &observer) && capture(observer, name, &file);
+    cupidbuild_file_t file;
+    int ok = cupidbuild_host_observer_open(workspace, &observer) && cupidbuild_capture(observer, name, &file);
     if (ok) {
         memcpy(digest, file.digest, 32);
         free(file.bytes);
@@ -157,19 +157,19 @@ static int author_plan(char *digest) {
     begin("CUPARQ3\n", 8);
     word(0);
     append("CUPMAN5\0", 8);
-    hex(manifests[0].digest, hash);
+    cupidbuild_hex(manifests[0].digest, hash);
     text_field(hash);
     text_field(reviewed.linux_plan_sha256);
     word(COUNT(seed_names));
     for (i = 0; i < COUNT(seed_names); i++) {
-        file_t *f = &seeds[0][i];
+        cupidbuild_file_t *f = &seeds[0][i];
         snprintf(file, sizeof(file), "%s.elf", seed_names[i]);
         snprintf(dest, sizeof(dest), "manifest-author-seed/%s", file);
         if (!save(workspace, dest, f->bytes, f->size)) return 0;
         text_field(file);
         word(f->size);
         word(0);
-        hex(f->digest, hash);
+        cupidbuild_hex(f->digest, hash);
         text_field(hash);
     }
     size = plan.used-12;
@@ -193,7 +193,7 @@ static int author(void) {
     const char *prepare[] = {"prepare-author", workspace, "sdk-contracts.cupsrc", bundle, "elf32", NULL};
     const char *execute[] = {"run-author", workspace, NULL};
     if (!hash_file("sdk-contracts.cupsrc", hash) || !author_plan(digest)) return 0;
-    hex(hash, bundle);
+    cupidbuild_hex(hash, bundle);
     return run(workspace, worker, worker_hash, stage) &&
            parents(workspace, "source/manifest-author-build/x") &&
            run(workspace, worker, worker_hash, prepare) &&

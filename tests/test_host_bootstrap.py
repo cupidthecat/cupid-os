@@ -16,6 +16,11 @@ from tools import cupidc_toolchain_contracts as sdk
 ROOT = Path(__file__).resolve().parents[1]
 SEEDS = ROOT / "bootstrap/seeds"
 HOST = ROOT / "bootstrap/host"
+DRIVER_INPUTS = (
+    "bootstrap/host/driver.cc", "toolchain/cupidbuild/observed_file.cc",
+    "toolchain/cupidbuild/observed_file.h", "toolchain/cupidbuild/object_receipt.cc",
+    "toolchain/cupidbuild/object_receipt.h",
+)
 WINDOWS = os.name == "nt"
 TARGET, EXT = ("i386-windows", "exe") if WINDOWS else ("i386-linux", "elf")
 LINUX = json.loads((SEEDS / "i386-linux/manifest.json").read_bytes())["build_plan"]
@@ -119,7 +124,7 @@ class HostBootstrapTests(unittest.TestCase):
                 "demos/test.o": "demos/test.asm", "god/test.o": "god/test.DD",
                 "cupidos-txt/test.o": "cupidos-txt/test.CTXT", "image.bmp.o": "image.bmp",
             }
-            for path in [*files, *files.values(), "Makefile", "bootstrap/host/driver.cc", profile]:
+            for path in [*files, *files.values(), "Makefile", *DRIVER_INPUTS, profile]:
                 target = root / path
                 target.parent.mkdir(exist_ok=True, parents=True)
                 target.write_bytes(b"original")
@@ -138,7 +143,7 @@ class HostBootstrapTests(unittest.TestCase):
             self.assertEqual(plan(), (key, set(files)))
             for path, missing in [("kernel/fs/file.cc", {"kernel/fs/file.o"}), ("bin/ls.o", {"bin/ls.o"}),
                                   ("drivers/demo.cc", {"drivers/demo.o"}), (profile, set(files)),
-                                  ("Makefile", set(files))]:
+                                  ("Makefile", set(files)), *((p, set(files)) for p in DRIVER_INPUTS)]:
                 with self.subTest(path=path):
                     target = root / path
                     old = target.stat()
@@ -155,6 +160,8 @@ class HostBootstrapTests(unittest.TestCase):
             self.assertEqual(receipt.read_bytes(), saved)
             receipt.write_bytes(saved[:-1] + bytes([saved[-1] ^ 1]))
             self.assertEqual(plan(), (key, set()))
+            order.write_text("drivers/demo.o\n" * 513)
+            self.invoke("plan", root, success=False)
             order.write_text("kernel/a%.o\n")
             self.invoke("plan", root, success=False)
 
@@ -165,7 +172,7 @@ class HostBootstrapTests(unittest.TestCase):
             target = root / self.driver.relative_to(ROOT)
             target.parent.mkdir(parents=True)
             shutil.copy2(self.driver, target)
-            for name in ("bootstrap/host/driver.cc", "build/bootstrap/doom-cupidc-inputs.json",
+            for name in (*DRIVER_INPUTS, "build/bootstrap/doom-cupidc-inputs.json",
                          "drivers/demo.cc", "drivers/demo.o"):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-12 - Split the CupidBuild host driver
+
+CupidC compiles the [file reader and receipt module](SOURCE-LAYOUT.md)
+separately. CupidLD links both with the driver. The initial build audit
+caught missing header dependencies in the kernel profile. Make now
+includes the two headers and the audit covers 846 active inputs.
+
+Windows and Linux each linked the driver and verified both seed sets
+with Python and the host C compiler disabled. The checked source
+inventory and the later SDK stage definitions stay the same. The
+receipt now covers the new files, so old receipts produce a cold build.
+The follow-up regression runs stopped before completion. No new
+fixed-point run was made.
+
 ## 2026-12-12 - Move kernel assembly under src
 
 The [source inventory](SOURCE-LAYOUT.md) records the new interrupt and

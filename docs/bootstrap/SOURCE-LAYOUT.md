@@ -21,6 +21,7 @@ third-party packages.
 | `demos`, `user`, `user/examples` | Assembly examples, user startup and sample programs. Preserve the paths that guest jobs use. |
 | `bootstrap/guest`, `selfhost`, `workdisk` | Guest workers, rebuild jobs and editable disk inventory. |
 | `bootstrap/host`, `toolchain` | Host bootstrap driver and tool sources. Group each tool with its private code. Share object formats and job support across tools. |
+| `toolchain/cupidbuild` | The host driver shares file reads and hashes with the kernel object planner. |
 | `toolchain/hosted` | SDK linking, `i386-linux` runtime and `include` headers, and `i386-windows` runtime. |
 | `toolchain/tests`, `tests`, `test_iso` | Tool contracts, integration checks and ISO fixtures. Keep `tests/fixtures/ed`, `tests/fixtures/notepad`, `tests/kernel_contract_support`, `tests/private_cupidc`, `tests/support` and `test_iso/fixtures` with their suites. |
 | `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. Keep the `native-*` experiments outside production inputs. |
@@ -32,11 +33,12 @@ third-party packages.
 | `kernel/cpu/isr.asm` | `src/kernel/cpu/isr.asm` | CPU interrupt and exception entry. The object moved from `kernel/cpu/isr.o` to `src/kernel/cpu/isr.o`. |
 | `kernel/core/context_switch.asm` | `src/kernel/scheduler/context_switch.asm` | Scheduler stack handoff. The object moved from `kernel/core/context_switch.o` to `src/kernel/scheduler/context_switch.o`. |
 | `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
+| `bootstrap/host/driver.cc` | `toolchain/cupidbuild/observed_file.cc` | Read observed files, hash their contents and format digests. |
+| `bootstrap/host/driver.cc` | `toolchain/cupidbuild/object_receipt.cc` | Pair kernel objects with their inputs, check bytes before reuse and publish the new receipt. |
 
 The assembly files already built separately. The Python extraction changes
-how the audit runs. Neither change adds a compiled unit. For a compiled
-split, link the new object through a header and check the result on both
-hosts. The checked compiler driver uses ordered source lists in
+how the audit runs. The two CupidBuild modules each have a private header and build
+as separate objects on Windows and Linux. The checked compiler driver uses ordered source lists in
 `toolchain/cupidbuild_compile_inputs.inc`. Moving kernel C files requires
 updating those lists and the checked tools that consume them.
 
@@ -55,9 +57,10 @@ with its owner and split at a callable interface.
 | Graphics, desktop and storage | `kernel/gfx/gfx2d.cc`, `kernel/gui/desktop.cc`, `kernel/fs/fat16.cc` |
 | Apps | `bin/browser/js_interp.cc`, `bin/notepad.cc` |
 
-Of 733 project C sources, headers and assembly files, 591 need a file tag
+Of 737 project C sources, headers and assembly files, 590 need a file tag
 or brief checked. A clean tag scan still needs a human read for accuracy.
-This pass reviewed the two assembly files and all ten driver headers.
+This pass reviewed the two assembly files and all ten driver headers. The host driver and the four new CupidBuild
+files also have file headers.
 It skipped 186 imported files and four generated files. Local Doom header
 stubs remain in scope.
 

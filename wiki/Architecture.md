@@ -4,6 +4,10 @@ cupid-os is a monolithic, single-address-space, ring-0 operating system for 32-b
 
 Checked Cupid tools compile and link the operating system. CupidBuild verifies
 the toolchain, checks the inputs and publishes the kernel and disk image.
+On the host, `toolchain/cupidbuild/observed_file.cc` hashes the files the
+build reads. The incremental build uses `object_receipt.cc` in the same
+directory to check saved kernel objects.
+
 For the build commands and seed release process, see [Toolchain Bootstrap](Toolchain-Bootstrap).
 
 ---

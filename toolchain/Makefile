@@ -38,7 +38,9 @@ else
 SDK_MAKE := $(MAKE)
 endif
 SDK_DRIVER := ../bootstrap/host/Makefile ../bootstrap/host/driver.cc \
-	../bootstrap/host/inputs.inc ../bootstrap/host/generations.inc ../bootstrap/host/sdk.inc
+	../bootstrap/host/inputs.inc ../bootstrap/host/generations.inc ../bootstrap/host/sdk.inc \
+	cupidbuild/observed_file.cc cupidbuild/observed_file.h \
+	cupidbuild/object_receipt.cc cupidbuild/object_receipt.h
 CONTRACT_RUN := $(PYTHON) ../tools/cupidc_toolchain_contracts.py run \
 	--root .. --executable
 TOOLCHAIN_MANIFEST_EXECUTION_DIRECTORY := \

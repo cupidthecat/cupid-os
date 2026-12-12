@@ -452,6 +452,8 @@ TOOLCHAIN_MANIFEST_CONTRACT_TRANSFORM_INPUTS = frozenset(
 )
 HOST_BOOTSTRAP_INPUTS = (
     "bootstrap/host/Makefile", "bootstrap/host/driver.cc",
+    "toolchain/cupidbuild/observed_file.cc", "toolchain/cupidbuild/observed_file.h",
+    "toolchain/cupidbuild/object_receipt.cc", "toolchain/cupidbuild/object_receipt.h",
     "bootstrap/host/inputs.inc", "bootstrap/host/generations.inc", "bootstrap/host/sdk.inc",
 )
 TOOLCHAIN_MANIFEST_BUILD_TOOLS = [

@@ -1182,6 +1182,10 @@ toolchain/ctool_host.h
 toolchain/cupidasm.cc
 toolchain/cupidasm.h
 toolchain/cupidasm_main.cc
+toolchain/cupidbuild/object_receipt.cc
+toolchain/cupidbuild/object_receipt.h
+toolchain/cupidbuild/observed_file.cc
+toolchain/cupidbuild/observed_file.h
 toolchain/cupidbuild.cc
 toolchain/cupidbuild.h
 toolchain/cupidbuild_artifacts.cc

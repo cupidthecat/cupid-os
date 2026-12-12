@@ -28,6 +28,14 @@ starts QEMU without rebuilding. It skips all checks, so use it only
 after a successful build with no further edits. Plain `make run` starts
 a full build first.
 
+## Work on the bootstrap driver
+
+Run `make -f bootstrap/host/Makefile verify` to build the driver and
+check both seed sets. The driver links two objects from
+`toolchain/cupidbuild/`. The file reader owns the input bytes and hashes.
+The receipt module matches those hashes to saved objects. Editing either
+module or its header invalidates the previous receipt.
+
 ## Rebuild the six programs
 
 | Host | Command | Output directory |

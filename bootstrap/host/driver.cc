@@ -1,4 +1,13 @@
-/* Bootstrap companion for checked CupidBuild. Runs under the Cupid i386 ABI. */
+/**
+ * @file driver.cc
+ * @brief Verify checked tools and run the host bootstrap under the Cupid i386 ABI.
+ *
+ * The driver freezes source inputs and compares successive tool generations.
+ * Linux also builds the SDK worker. Both hosts can plan and record kernel
+ * object reuse against a verified checkout.
+ */
+#include "cupidbuild/observed_file.h"
+#include "cupidbuild/object_receipt.h"
 #include "cupidbuild_host.h"
 #include "seed_manifest.h"
 #include "seed_release.h"
@@ -30,11 +39,6 @@ typedef struct { const char *name; const char *imports; const char *objects; } l
 #include "generations.inc"
 
 typedef struct {
-    unsigned char *bytes;
-    size_t size;
-    unsigned char digest[32];
-} file_t;
-typedef struct {
     unsigned char data[1024 * 1024];
     size_t used;
     int failed;
@@ -46,10 +50,10 @@ static char stages[PATH_BYTES];
 static cupidbuild_host_observer_t *checkout;
 static cupidbuild_host_observer_t *frozen_sources;
 static cupidbuild_host_observer_t *stage_three;
-static file_t files[COUNT(inputs)];
+static cupidbuild_file_t files[COUNT(inputs)];
 static const char *const seed_names[] = {"cupidasm", "cupidbuild", "cupidc", "cupiddis", "cupidld", "cupidobj"};
-static file_t seeds[2][6];
-static file_t manifests[2];
+static cupidbuild_file_t seeds[2][6];
+static cupidbuild_file_t manifests[2];
 
 static int join(char *out, const char *base, const char *name) {
     int n = snprintf(out, PATH_BYTES, "%s/%s", base, name);
@@ -71,27 +75,6 @@ static int fresh(const char *base, const char *name, char *path) {
 #endif
     fprintf(stderr, "CupidBuild needs a new output directory: %s\n", path);
     return 0;
-}
-
-static void hex(const unsigned char *digest, char *out) {
-    static const char digits[] = "0123456789abcdef";
-    size_t i;
-    for (i = 0; i < 32; i++) {
-        out[2*i] = digits[digest[i] >> 4];
-        out[2*i+1] = digits[digest[i] & 15];
-    }
-    out[64] = 0;
-}
-
-static int capture(cupidbuild_host_observer_t *owner, const char *name, file_t *f) {
-    uint64_t length;
-    if (!cupidbuild_host_observer_file(owner, name, 64u*1024u*1024u, &f->bytes, &length)) {
-        fprintf(stderr, "Cannot capture %s: %s\n", name, cupidbuild_host_observer_error(owner));
-        return 0;
-    }
-    f->size = (size_t)length;
-    cupidbuild_host_sha256_bytes(f->bytes, f->size, f->digest);
-    return 1;
 }
 
 static int save(const char *base, const char *name, const void *bytes, size_t size) {
@@ -128,9 +111,9 @@ static int retain_sources(void) {
     size_t i;
     if (!cupidbuild_host_observer_open_source_quota(stages, 4096, &frozen_sources)) return 0;
     for (i = 0; i < COUNT(inputs); i++) {
-        file_t copy;
+        cupidbuild_file_t copy;
         if (!(inputs[i].flags & BOOT)) continue;
-        if (!capture(frozen_sources, inputs[i].path, &copy)) return 0;
+        if (!cupidbuild_capture(frozen_sources, inputs[i].path, &copy)) return 0;
         free(copy.bytes);
         if (copy.size != files[i].size || memcmp(copy.digest, files[i].digest, 32)) {
             fprintf(stderr, "Copied source differs: %s\n", inputs[i].path);
@@ -142,14 +125,14 @@ static int retain_sources(void) {
 
 static int verify(void) {
     static const char *const dirs[] = {"bootstrap/seeds/i386-linux", "bootstrap/seeds/i386-windows"};
-    file_t release;
+    cupidbuild_file_t release;
     char error[512];
     char digest[65];
     char name[256];
     size_t target, i, j;
-    if (!capture(checkout, "bootstrap/seeds/release.json", &release) ||
-        !capture(checkout, "bootstrap/seeds/i386-linux/manifest.json", &manifests[0]) ||
-        !capture(checkout, "bootstrap/seeds/i386-windows/manifest.json", &manifests[1])) return 0;
+    if (!cupidbuild_capture(checkout, "bootstrap/seeds/release.json", &release) ||
+        !cupidbuild_capture(checkout, "bootstrap/seeds/i386-linux/manifest.json", &manifests[0]) ||
+        !cupidbuild_capture(checkout, "bootstrap/seeds/i386-windows/manifest.json", &manifests[1])) return 0;
     if (!cupid_seed_release_parse(release.bytes, release.size, &reviewed, error, sizeof(error)) ||
         !cupid_seed_pair_validate(release.bytes, release.size, manifests[0].bytes, manifests[0].size,
                                   manifests[1].bytes, manifests[1].size, error, sizeof(error))) {
@@ -158,7 +141,7 @@ static int verify(void) {
     }
     for (target = 0; target < 2; target++) {
         cupid_seed_manifest_result_t result;
-        file_t *m = &manifests[target];
+        cupidbuild_file_t *m = &manifests[target];
         if (!cupid_seed_manifest_validate_release(release.bytes, release.size, m->bytes, m->size,
                 target+1, &result, error, sizeof(error)) || result.artifact_count != 6) return 0;
         {
@@ -171,13 +154,13 @@ static int verify(void) {
             }
         }
         for (i = 0; i < COUNT(seed_names); i++) {
-            file_t *f = &seeds[target][i];
+            cupidbuild_file_t *f = &seeds[target][i];
             snprintf(name, sizeof(name), "%s.%s", seed_names[i], target ? "exe" : "elf");
             for (j = 0; j < 6 && strcmp(name, result.artifacts[j].file); j++) {}
             if (j == 6) return 0;
             snprintf(name, sizeof(name), "%s/%s", dirs[target], result.artifacts[j].file);
-            if (!capture(checkout, name, f)) return 0;
-            hex(f->digest, digest);
+            if (!cupidbuild_capture(checkout, name, f)) return 0;
+            cupidbuild_hex(f->digest, digest);
             if (result.artifacts[j].size != f->size || strcmp(result.artifacts[j].sha256, digest)) {
                 fprintf(stderr, "Seed bytes differ: %s\n", name);
                 return 0;
@@ -210,7 +193,7 @@ static int finish(const char *base, const char *name, char *digest) {
     unsigned char hash[32];
     if (plan.failed || !save(base, name, plan.data, plan.used)) return 0;
     cupidbuild_host_sha256_bytes(plan.data, plan.used, hash);
-    hex(hash, digest);
+    cupidbuild_hex(hash, digest);
     return 1;
 }
 
@@ -322,7 +305,7 @@ static int snapshot(char *digest) {
     for (i = 0; i < COUNT(inputs); i++) {
         int n;
         if (!(inputs[i].flags & BOOT)) continue;
-        hex(files[i].digest, hash);
+        cupidbuild_hex(files[i].digest, hash);
         n = snprintf(line, sizeof(line), "%s\"%s\":{\"sha256\":\"%s\",\"size\":%u}",
                      plan.used == 1 ? "" : ",", inputs[i].path, hash, files[i].size);
         if (n < 0 || (size_t)n >= sizeof(line)) return 0;
@@ -330,7 +313,7 @@ static int snapshot(char *digest) {
     }
     append("}", 1);
     cupidbuild_host_sha256_bytes(plan.data, plan.used, bytes);
-    hex(bytes, digest);
+    cupidbuild_hex(bytes, digest);
     return !plan.failed;
 }
 
@@ -365,10 +348,10 @@ static int generation(const char *previous, const char *stage, const char *reque
 
 static const char *const producers[] = {"cupidc" SUFFIX, "cupidasm" SUFFIX, "cupidld" SUFFIX,
                                        "cupiddis" SUFFIX, "cupidbuild" SUFFIX};
-static file_t third[PRODUCTS];
-static file_t fourth[PRODUCTS];
+static cupidbuild_file_t third[PRODUCTS];
+static cupidbuild_file_t fourth[PRODUCTS];
 
-static int observe_stage(const char *directory, file_t *products, unsigned char *hashes, int compare) {
+static int observe_stage(const char *directory, cupidbuild_file_t *products, unsigned char *hashes, int compare) {
     cupidbuild_host_observer_t *observer = NULL;
     size_t i, j;
     int ok = 0;
@@ -380,8 +363,8 @@ static int observe_stage(const char *directory, file_t *products, unsigned char 
         goto done;
     }
     for (i = 0; i < PRODUCTS; i++) {
-        file_t *f = products + i;
-        if (!capture(observer, product(i), f) || !f->size) goto done;
+        cupidbuild_file_t *f = products + i;
+        if (!cupidbuild_capture(observer, product(i), f) || !f->size) goto done;
         if (compare && (f->size != third[i].size || memcmp(f->bytes, third[i].bytes, f->size))) {
             fprintf(stderr, "Stage three and four differ: %s\n", product(i));
             goto done;
@@ -419,7 +402,7 @@ static int bootstrap(const char *output, int sdk) {
     } else strcpy(stages, workspace);
     for (i = 0; i < COUNT(inputs); i++) {
         if (!(inputs[i].flags & BOOT) && !sdk) continue;
-        if (!capture(checkout, inputs[i].path, &files[i])) return 0;
+        if (!cupidbuild_capture(checkout, inputs[i].path, &files[i])) return 0;
         if ((inputs[i].flags & BOOT) && !save(stages, inputs[i].path, files[i].bytes, files[i].size)) return 0;
     }
     if (!snapshot(digest) || !save(stages, "source-inputs.json", plan.data, plan.used) ||
@@ -428,7 +411,7 @@ static int bootstrap(const char *output, int sdk) {
     for (i = 0; i < COUNT(order); i++)
         memcpy(hashes + i*32, seeds[cupidbuild_host_execution_format()-1][order[i]].digest, 32);
     for (i = 0; i < 3; i++) {
-        file_t *products = i == 1 ? third : fourth;
+        cupidbuild_file_t *products = i == 1 ? third : fourth;
         if (!generation(previous, names[i], requests[i], hashes) ||
             !join(previous, stages, names[i]) || !observe_stage(previous, products, hashes, i == 2)) return 0;
         if (i == 0) for (j = 0; j < PRODUCTS; j++) free(products[j].bytes);
@@ -443,153 +426,6 @@ static int bootstrap(const char *output, int sdk) {
 #include "sdk.inc"
 #endif
 
-/* The optional incremental target keeps one receipt for direct C objects and embedded files.
- * The shared key covers the profile (all header bytes and names), tool release,
- * host, recipes and link order. Generated sources and wrappers always rebuild. */
-#define RECEIPT "build/bootstrap/kernel-objects.bin"
-#define ORDER_FILE "bootstrap/cupiddis-production-inputs.txt"
-#define PROFILE_FILE "build/bootstrap/doom-cupidc-inputs.json"
-typedef struct {
-    char path[160];
-    char input[164];
-    int reuse;
-} compile_record_t;
-static compile_record_t records[512];
-
-static int compile_paths(file_t *order, size_t *count) {
-    size_t start = 0, i;
-    static const char *const other[] = {
-        "src/kernel/scheduler/context_switch.o", "src/kernel/cpu/isr.o", "kernel/doom/raster_i386.o",
-        "kernel/smp/smp_trampoline.o", "kernel/cpu/ksyms_data.o", "kernel/util/bin_programs_gen.o",
-        "kernel/util/docs_programs_gen.o", "kernel/util/demos_programs_gen.o"
-    };
-    *count = 0;
-    for (i = 0; i <= order->size; i++) {
-        size_t n, j;
-        char path[160];
-        if (i != order->size && order->bytes[i] != '\n') continue;
-        n = i-start;
-        if (n && order->bytes[i-1] == '\r') n--;
-        if (n >= sizeof(path)-1) return 0;
-        memcpy(path, order->bytes+start, n);
-        path[n] = 0;
-        start = i+1;
-        if (n < 3 || strcmp(path+n-2, ".o")) continue;
-        for (j = 0; j < COUNT(other) && strcmp(path, other[j]); j++) {}
-        if (j != COUNT(other)) continue;
-        /* Only simple target names may enter Make's prerequisite list. */
-        for (j = 0; j < n; j++) {
-            char c = path[j];
-            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
-                  (c >= '0' && c <= '9') || c == '/' || c == '_' || c == '-' || c == '.')) return 0;
-        }
-        if (*count >= COUNT(records)) return 0;
-        {
-            compile_record_t *record = records + *count;
-            const char *ext = NULL;
-            if (!strncmp(path, "kernel/", 7) || !strncmp(path, "drivers/", 8) ||
-                !strncmp(path, "toolchain/", 10)) ext = ".cc";
-            else if (!strncmp(path, "bin/", 4) && (n < 4 || strcmp(path+n-4, ".h.o"))) ext = ".cc";
-            else if (!strncmp(path, "cupidos-txt/", 12)) ext = ".CTXT";
-            else if (!strncmp(path, "demos/", 6)) ext = ".asm";
-            else if (!strncmp(path, "god/", 4)) ext = ".DD";
-            else ext = ""; /* Assets and headers keep the original suffix. */
-            strcpy(record->path, path);
-            strcpy(record->input, path);
-            strcpy(record->input+n-2, ext);
-            (*count)++;
-        }
-    }
-    return *count != 0;
-}
-
-static int publish_receipt(void) {
-    cupidbuild_host_output_parent_t *parent = NULL;
-    cupidbuild_host_transaction_t *tx = NULL;
-    cupidbuild_host_snapshot_t snapshot;
-    int ok = cupidbuild_host_output_parent_open_existing(root, RECEIPT, &parent) &&
-             cupidbuild_host_output_transaction_open(root, ORDER_FILE, RECEIPT, parent, &tx) &&
-             cupidbuild_host_candidate_store_open(tx, plan.used) &&
-             cupidbuild_host_candidate_store_write(tx, 0, plan.data, plan.used) &&
-             cupidbuild_host_candidate_store_finish(tx, &snapshot) &&
-             stable() && cupidbuild_host_publish(tx);
-    if (!ok) fprintf(stderr, "Cannot install object receipt: %s\n", cupidbuild_host_error(tx));
-    if (!cupidbuild_host_transaction_close(tx)) ok = 0;
-    return cupidbuild_host_output_parent_close(parent) && ok;
-}
-
-/* A missing object or receipt is a cache miss. Use a separate observer for
- * optional reads so a miss cannot invalidate the required source snapshot. */
-static int read_optional(const char *path, file_t *f) {
-    uint64_t n;
-    cupidbuild_host_observer_t *o = NULL;
-    int ok = cupidbuild_host_observer_open(root, &o) &&
-             cupidbuild_host_observer_file(o, path, 64u*1024u*1024u, &f->bytes, &n) &&
-             cupidbuild_host_observer_require_unchanged(o);
-    if (ok) {
-        f->size = (size_t)n;
-        cupidbuild_host_sha256_bytes(f->bytes, f->size, f->digest);
-    }
-    return cupidbuild_host_observer_close(o) && ok;
-}
-
-static int incremental(const char *expected) {
-    const char *const common[] = {"Makefile", "bootstrap/seeds/release.json",
-                                  "bootstrap/host/driver.cc", PROFILE_FILE, ORDER_FILE};
-    file_t f, old;
-    unsigned char digest[32];
-    char key[65];
-    size_t count = 0, i, base;
-    int valid = 0;
-    begin("CUPINC1\n", 8);
-    word(cupidbuild_host_execution_format());
-    for (i = 0; i < COUNT(common); i++) {
-        if (!capture(checkout, common[i], &f)) return 0;
-        append(f.digest, 32);
-        if (i+1 == COUNT(common) && !compile_paths(&f, &count)) return 0;
-        free(f.bytes);
-    }
-    base = plan.used;
-    for (i = 0; i < count; i++) {
-        if (!capture(checkout, records[i].input, &f)) return 0;
-        append(f.digest, 32);
-        free(f.bytes);
-    }
-    if (plan.failed) return 0;
-    cupidbuild_host_sha256_bytes(plan.data, plan.used, digest);
-    hex(digest, key);
-    if (expected) {
-        if (strcmp(key, expected)) {
-            fprintf(stderr, "Kernel inputs changed during compilation. Run make incremental again.\n");
-            return 0;
-        }
-        for (i = 0; i < count; i++) {
-            if (!capture(checkout, records[i].path, &f) || !f.size) return 0;
-            append(f.digest, 32);
-            free(f.bytes);
-        }
-        cupidbuild_host_sha256_bytes(plan.data, plan.used, digest);
-        append(digest, 32);
-        return !plan.failed && publish_receipt();
-    }
-    if (read_optional(RECEIPT, &old) && old.size == base+64*count+32 &&
-        !memcmp(old.bytes, plan.data, base)) {
-        cupidbuild_host_sha256_bytes(old.bytes, old.size-32, digest);
-        valid = !memcmp(digest, old.bytes+old.size-32, 32);
-    }
-    for (i = 0; valid && i < count; i++) {
-        if (memcmp(old.bytes+base+i*32, plan.data+base+i*32, 32)) continue;
-        if (!read_optional(records[i].path, &f)) continue;
-        records[i].reuse = !memcmp(f.digest, old.bytes+plan.used+i*32, 32);
-        free(f.bytes);
-    }
-    if (!stable()) return 0;
-    printf("%s", key);
-    for (i = 0; i < count; i++) if (records[i].reuse) printf(" %s", records[i].path);
-    puts(" ready");
-    return 1;
-}
-
 int main(int argc, char **argv) {
     int ok;
     if (argc < 3 || argc > 5) return 2;
@@ -597,8 +433,8 @@ int main(int argc, char **argv) {
     ok = cupidbuild_host_observer_open_source_quota(root, 4096, &checkout) && verify();
     if (ok) {
         if (strcmp(argv[1], "plan")) puts("Verified both checked seed manifests and all 12 tools");
-        if (argc == 3 && !strcmp(argv[1], "plan")) ok = incremental(NULL);
-        else if (argc == 4 && !strcmp(argv[1], "record")) ok = incremental(argv[3]);
+        if (argc == 3 && !strcmp(argv[1], "plan")) ok = cupidbuild_object_receipt(root, checkout, NULL);
+        else if (argc == 4 && !strcmp(argv[1], "record")) ok = cupidbuild_object_receipt(root, checkout, argv[3]);
         else if (argc == 4 && !strcmp(argv[1], "bootstrap")) ok = bootstrap(argv[3], 0);
         else if (argc == 4 && !strcmp(argv[1], "compare")) ok = compare(argv[3]);
 #ifndef _WIN32

@@ -12,6 +12,10 @@ Python. The host disk preparation script then installs it at /b.
 On a host, make -C toolchain builds the SDK from the checked seeds.
 CupidBuild checks the seeds, freezes the source files and builds the
 first worker. It compares both generations before installing the SDK.
+The host driver uses toolchain/cupidbuild/observed_file.cc to read and
+hash inputs. Its object_receipt.cc checks which kernel objects can be
+reused by make incremental.
+
 On the host, make sync-demos and make sync-user use the checked
 CupidBuild to stage files on an existing FAT16 disk. The command keeps
 the disk size and boot region and publishes the completed image in one
