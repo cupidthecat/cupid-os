@@ -1561,7 +1561,7 @@ shared declaration frontend treats `U0` as `void`; `U8`, `U16`, `U32`, and
 target integers; `Bool` and `bool` as signed `int`; and `float4` or `double2`
 as 16-byte vectors. The strict C11 profile leaves those spellings available
 as ordinary identifiers and typedef names. This distinction lets unchanged
-`kernel/cpu/simd_intrin.h` publish all 29 bindings under its proper profile.
+`src/kernel/cpu/simd_intrin.h` publish all 29 bindings under its proper profile.
 The
 private in-kernel JIT and AOT compiler keeps integer expressions in EAX and
 scalar floating expressions in XMM registers. Runtime unary plus preserves an

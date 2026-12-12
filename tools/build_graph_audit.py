@@ -925,6 +925,10 @@ KNOWN_SOURCE_RELATIONS = {
 }
 
 KNOWN_UNREACHABLE_SOURCE_POLICIES = {
+    "src/kernel/cpu/simd_intrin.h": (
+        "host_fixture",
+        "CupidC vector declarations loaded by the frontend and object contracts",
+    ),
     "src/kernel/lang/runtime/cupidc_runtime.h": (
         "dormant",
         "private declarations for the unlinked runtime draft",

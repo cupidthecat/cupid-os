@@ -591,7 +591,7 @@ Cupid source:
 Strict C11 mode leaves those names available to ordinary declarations and
 typedefs. A malformed mixed type reports the second specifier and leaves the
 parser ready for another source in the same job. Under the Cupid profile,
-unchanged kernel/cpu/simd_intrin.h publishes all 29 intrinsic bindings.
+unchanged src/kernel/cpu/simd_intrin.h publishes all 29 intrinsic bindings.
 >endtree
 
 >h2 Normal Build Ownership
@@ -2376,7 +2376,7 @@ Element access on SIMD:
   double2 w; w.x, w.y
 
 Intrinsics: _mm_*_ps (17) and _mm_*_pd (11) are recognized by
-name and inlined as SSE opcodes. See kernel/cpu/simd_intrin.h.
+name and inlined as SSE opcodes. See src/kernel/cpu/simd_intrin.h.
 
 libm is available through fixed binding signatures (25 operations, 50 symbols
 with f-variants): sqrt, sin, cos, tan, atan, atan2, exp, exp2, log,

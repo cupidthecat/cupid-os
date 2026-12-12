@@ -269,7 +269,7 @@ class Simd1Cases:
         )
 
     def test_active_simd_header_declarations_accept_vector_parameters(self):
-        header = (REPO_ROOT / "kernel" / "cpu" / "simd_intrin.h").read_text(
+        header = (REPO_ROOT / "src/kernel/cpu/simd_intrin.h").read_text(
             encoding="utf-8"
         )
         declarations = "\n".join(

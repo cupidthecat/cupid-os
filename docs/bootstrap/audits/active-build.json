@@ -132,7 +132,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -3576,7 +3575,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -3981,7 +3979,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -4392,7 +4389,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -4797,7 +4793,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -5201,7 +5196,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -5608,7 +5602,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -6015,7 +6008,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -6422,7 +6414,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -6829,7 +6820,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -7236,7 +7226,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -7643,7 +7632,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -8050,7 +8038,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -8457,7 +8444,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -8864,7 +8850,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -9271,7 +9256,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -9678,7 +9662,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -10085,7 +10068,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -10492,7 +10474,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -10899,7 +10880,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -11306,7 +11286,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -11713,7 +11692,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -12120,7 +12098,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -12527,7 +12504,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -12934,7 +12910,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -13341,7 +13316,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -13748,7 +13722,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -14155,7 +14128,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -14562,7 +14534,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -14969,7 +14940,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -15376,7 +15346,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -15783,7 +15752,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -16190,7 +16158,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -16597,7 +16564,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -17004,7 +16970,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -17411,7 +17376,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -17818,7 +17782,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -18225,7 +18188,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -18632,7 +18594,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -19039,7 +19000,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -19446,7 +19406,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -19853,7 +19812,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -20260,7 +20218,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -20667,7 +20624,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -21074,7 +21030,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -21481,7 +21436,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -21888,7 +21842,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -22295,7 +22248,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -22702,7 +22654,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -23109,7 +23060,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -23516,7 +23466,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -23923,7 +23872,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -24330,7 +24278,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -24737,7 +24684,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -25144,7 +25090,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -25551,7 +25496,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -25958,7 +25902,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -26365,7 +26308,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -26772,7 +26714,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -27179,7 +27120,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -27586,7 +27526,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -27993,7 +27932,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -28400,7 +28338,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -28807,7 +28744,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -29214,7 +29150,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -29621,7 +29556,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -30028,7 +29962,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -30435,7 +30368,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -30842,7 +30774,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -31249,7 +31180,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -31656,7 +31586,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -32063,7 +31992,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -32470,7 +32398,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -32877,7 +32804,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -33284,7 +33210,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -33691,7 +33616,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -34098,7 +34022,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -34505,7 +34428,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -34912,7 +34834,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -35319,7 +35240,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -35726,7 +35646,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -36133,7 +36052,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -36540,7 +36458,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -36947,7 +36864,6 @@
           "kernel/cpu/math.h",
           "kernel/cpu/pic.h",
           "kernel/cpu/simd.h",
-          "kernel/cpu/simd_intrin.h",
           "kernel/crypto/aes.h",
           "kernel/crypto/aes_gcm.h",
           "kernel/crypto/asn1.h",
@@ -50891,7 +50807,7 @@
       "max_conditional_depth": 2,
       "ordinary_marker_occurrences": 2751,
       "pp_token_operand_occurrences": 0,
-      "source_files": 804,
+      "source_files": 803,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -50904,7 +50820,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 804,
+      "source_files": 803,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -60577,7 +60493,6 @@
         "kernel/cpu/math.h",
         "kernel/cpu/pic.h",
         "kernel/cpu/simd.h",
-        "kernel/cpu/simd_intrin.h",
         "kernel/crypto/aes.h",
         "kernel/crypto/aes_gcm.h",
         "kernel/crypto/asn1.h",
@@ -61025,7 +60940,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3606
+      "occurrences": 3605
     },
     {
       "category": "preprocessor",
@@ -61200,7 +61115,6 @@
         "kernel/cpu/pic.h",
         "kernel/cpu/simd.cc",
         "kernel/cpu/simd.h",
-        "kernel/cpu/simd_intrin.h",
         "kernel/crypto/aes.h",
         "kernel/crypto/aes_gcm.h",
         "kernel/crypto/asn1.h",
@@ -61554,7 +61468,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 1022
+      "occurrences": 1021
     },
     {
       "category": "preprocessor",
@@ -61911,7 +61825,6 @@
         "kernel/cpu/math.h",
         "kernel/cpu/pic.h",
         "kernel/cpu/simd.h",
-        "kernel/cpu/simd_intrin.h",
         "kernel/crypto/aes.h",
         "kernel/crypto/aes_gcm.h",
         "kernel/crypto/asn1.h",
@@ -62196,7 +62109,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.ifndef",
-      "occurrences": 357
+      "occurrences": 356
     },
     {
       "category": "preprocessor",
@@ -64649,7 +64562,6 @@
         "kernel/cpu/fpu.cc",
         "kernel/cpu/libm.cc",
         "kernel/cpu/libm.h",
-        "kernel/cpu/simd_intrin.h",
         "kernel/doom/dglibc.cc",
         "kernel/doom/dglibc_compat.h",
         "kernel/doom/doom_libc_stubs.cc",
@@ -64677,7 +64589,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.type.double",
-      "occurrences": 572
+      "occurrences": 571
     },
     {
       "category": "type",
@@ -64844,7 +64756,6 @@
         "kernel/cpu/fpu.cc",
         "kernel/cpu/libm.cc",
         "kernel/cpu/libm.h",
-        "kernel/cpu/simd_intrin.h",
         "kernel/doom/doom_libc_stubs.cc",
         "kernel/doom/src/g_game.cc",
         "kernel/doom/src/i_input.cc",
@@ -64871,7 +64782,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.type.float",
-      "occurrences": 434
+      "occurrences": 433
     },
     {
       "category": "type",
@@ -64945,7 +64856,6 @@
         "kernel/cpu/math.h",
         "kernel/cpu/simd.cc",
         "kernel/cpu/simd.h",
-        "kernel/cpu/simd_intrin.h",
         "kernel/crypto/aes_gcm.cc",
         "kernel/crypto/aes_gcm.h",
         "kernel/crypto/asn1.cc",
@@ -65498,7 +65408,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26913
+      "occurrences": 26912
     },
     {
       "category": "type",
@@ -68322,7 +68232,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "4cf49c4e52df0b18b1a10ca9fc4ef943fcf1889ce5f6fcc9bf2d211328a9917e",
+    "active_source_digest": "5f61881e170416ba93acbe223e63186fd6a0fbd5ccc829507c345b8b1c55210a",
     "control_files": [
       {
         "path": "Makefile",
@@ -68334,7 +68244,7 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "230d15bbf38df7774a694f4cfa191689e33d0b0fc7a1d0ea4b0de2e666bf0d9b"
+        "sha256": "57888133b0f421ec15a0132690b7e99c684201452fce022a74a09ff7926f980f"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
@@ -68387,7 +68297,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "2512059d27ca1589dba86aa1b45181b495238f72809bc4bff6ce014b09d4830b"
+      "sha256": "1d5d9f6b9e239887201463612d2c72dbb08afc26368e3239b800541d7266c8cd"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -68788,7 +68698,7 @@
           "drivers/pit.cc",
           "drivers/pit.h"
         ],
-        "source_count": 655,
+        "source_count": 654,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -68834,7 +68744,7 @@
           "drivers/pit.cc",
           "drivers/pit.h"
         ],
-        "source_count": 767,
+        "source_count": 766,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -69031,7 +68941,7 @@
           "drivers/pit.h",
           "drivers/rtc.cc"
         ],
-        "source_count": 279
+        "source_count": 278
       },
       {
         "cohorts": [
@@ -72766,33 +72676,6 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "ec538676ca6fad3ee2a3a3a98f3495404c5e3ff698c25306a6938eeebe221b8c"
-    },
-    {
-      "build_owners": [
-        "cupid_builder",
-        "cupid_c_compiler",
-        "cupid_object"
-      ],
-      "builds": [
-        "."
-      ],
-      "cohort": "kernel_cpu",
-      "features": [
-        "c.preprocessor.define",
-        "c.preprocessor.endif",
-        "c.preprocessor.ifndef",
-        "c.type.double",
-        "c.type.float",
-        "c.type.int"
-      ],
-      "includes": [],
-      "language": "c_header",
-      "lines": 70,
-      "origin": "tracked",
-      "path": "kernel/cpu/simd_intrin.h",
-      "reachability": "direct_build_input",
-      "runtime_owner": "CupidC",
-      "sha256": "48cd1869b9c986866c3995ab4686a9d8d5c6d47aab1d4aae9744bd2b044d8bdf"
     },
     {
       "build_owners": [
@@ -85417,7 +85300,7 @@
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7db7e4d12d4d04e764f623f07a3d2272f6e2fb20a904934598e3b6110f774bc8"
+      "sha256": "989f03f9e19b6b041a7ea96e12f24f8292846d9ff346729a7670561df569005f"
     },
     {
       "build_owners": [
@@ -98905,7 +98788,7 @@
       "path": "toolchain/tests/cupidc_frontend_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d6294692aeb31bc1a969fb4f300f23dcad103f22804d3293cb689ae686ded9f1"
+      "sha256": "67a5b6e5455ae7fe30cc33866613690cba9f79664cc3d56d9e73128f0d29e9f2"
     },
     {
       "build_owners": [
@@ -100002,10 +99885,10 @@
     }
   ],
   "summary": {
-    "active_sources": 848,
+    "active_sources": 847,
     "features": 261,
     "transforms": 457,
-    "unreachable_sources": 111
+    "unreachable_sources": 112
   },
   "supplemental_builds": [
     {
@@ -100977,6 +100860,16 @@
         }
       ],
       "sha256": "9c032bdc6868a6784ea6e54040f2dffdcd0bf18eadf9cb2863c3140002ab1457"
+    },
+    {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "c_header",
+      "lines": 70,
+      "path": "src/kernel/cpu/simd_intrin.h",
+      "reason": "CupidC vector declarations loaded by the frontend and object contracts",
+      "relations": [],
+      "sha256": "48cd1869b9c986866c3995ab4686a9d8d5c6d47aab1d4aae9744bd2b044d8bdf"
     },
     {
       "classification": "superseded",

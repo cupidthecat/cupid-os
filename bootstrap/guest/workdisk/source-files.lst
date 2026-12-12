@@ -186,7 +186,6 @@ kernel/cpu/pic.cc
 kernel/cpu/pic.h
 kernel/cpu/simd.cc
 kernel/cpu/simd.h
-kernel/cpu/simd_intrin.h
 kernel/crypto/aes.cc
 kernel/crypto/aes.h
 kernel/crypto/aes_gcm.cc
@@ -773,6 +772,7 @@ src/apps/legacy/old_cc2_single.cc
 src/apps/legacy/terminal_app.cc
 src/boot/boot.asm
 src/kernel/cpu/isr.asm
+src/kernel/cpu/simd_intrin.h
 src/kernel/doom/raster_i386.asm
 src/kernel/gui/legacy/notepad.cc
 src/kernel/gui/legacy/terminal_ansi.cc

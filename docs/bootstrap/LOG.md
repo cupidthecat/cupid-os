@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-12 - Give the SIMD declarations an explicit consumer
+
+Moved `simd_intrin.h` to `src/kernel/cpu` without changing its bytes.
+Doom's header discovery used to pick it up. The frontend contract reads
+it at runtime, so adding it to the native object prerequisites missed the
+SDK path. The frontend test target now names the header and runs the
+existing `cupid-types` case. Rebuild the SDK before using that target.
+
+The build audit now counts 847 active inputs and 112 files outside
+the normal build. The standalone check still covers 196 headers,
+including the SIMD declarations. Refreshed the source inventory and
+reviewed the path changes. No compiler or runtime tests ran.
+
 ## 2026-12-12 - Move bundled programs under src/apps
 
 Moved 139 files, including the browser and its three generated headers.

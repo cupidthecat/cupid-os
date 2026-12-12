@@ -501,15 +501,16 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             and not source["path"].startswith("kernel/doom/")
             and source["path"] not in excluded
         )
-        self.assertEqual(len(headers), 194)
-        # Retain coverage after moving these two headers out of the kernel include roots.
-        archived = {
+        self.assertEqual(len(headers), 193)
+        # Keep standalone coverage for declarations outside the kernel include roots.
+        extra_headers = {
+            "src/kernel/cpu/simd_intrin.h": "host_fixture",
             "src/kernel/lang/runtime/cupidc_runtime.h": "dormant",
             "src/kernel/scheduler/legacy/scheduler.h": "superseded",
         }
         roles = {entry["path"]: entry["classification"] for entry in audit["unreachable_sources"]}
-        self.assertEqual({name: roles[name] for name in archived}, archived)
-        headers.extend("/" + name for name in archived)
+        self.assertEqual({name: roles[name] for name in extra_headers}, extra_headers)
+        headers.extend("/" + name for name in extra_headers)
         failures = {
             "/src/apps/bin/textfile.h": ("/src/apps/bin/textfile.h", 6, 9, "0x0b000010"),
             "/src/apps/bin/ssh_channel.h": ("/src/apps/bin/ssh_channel.h", 14, 16, "0x0b000010"),
@@ -526,8 +527,8 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
                 37,
                 "0x0b000007",
             ),
-            "/kernel/cpu/simd_intrin.h": (
-                "/kernel/cpu/simd_intrin.h",
+            "/src/kernel/cpu/simd_intrin.h": (
+                "/src/kernel/cpu/simd_intrin.h",
                 27,
                 1,
                 "0x0b000003",

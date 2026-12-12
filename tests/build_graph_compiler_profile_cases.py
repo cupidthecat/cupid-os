@@ -827,10 +827,10 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 848,
+                    "active_sources": 847,
                     "features": 261,
                     "transforms": 457,
-                    "unreachable_sources": 111,
+                    "unreachable_sources": 112,
                 },
             )
             features = {
@@ -851,6 +851,7 @@ class CompilerProfileCases:
             ):
                 self.assertEqual(unreachable[fixture], "not_reached")
             for fixture in (
+                "src/kernel/cpu/simd_intrin.h",
                 "bootstrap/guest/cupidc_guest_linux_contract.cc",
                 "bootstrap/guest/engine_image.cc",
                 "bootstrap/guest/engine_image.h",

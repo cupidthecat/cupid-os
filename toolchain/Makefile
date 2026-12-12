@@ -960,7 +960,8 @@ test-preprocessor: check-test-sdk
 	$(CUPIDC_TYPE_CONTRACT) scale
 	$(CUPIDC_TYPE_CONTRACT) adversarial
 
-test-frontend: check-test-sdk
+test-frontend: check-test-sdk ../src/kernel/cpu/simd_intrin.h
+	$(CUPIDC_FRONTEND_CONTRACT) cupid-types ..
 	$(CUPIDC_FRONTEND_CONTRACT) fat16 ..
 	$(CUPIDC_FRONTEND_CONTRACT) redeclarations ..
 	$(CUPIDC_FRONTEND_CONTRACT) attributes ..

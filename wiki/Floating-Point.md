@@ -641,7 +641,7 @@ once=1`.
 ### Intrinsics
 
 `_mm_*_ps` (17 variants) and `_mm_*_pd` (11 variants) are recognized by name
-and inlined as SSE opcodes. See `kernel/cpu/simd_intrin.h` for the full list.
+and inlined as SSE opcodes. See `src/kernel/cpu/simd_intrin.h` for the full list.
 
 ## libm
 

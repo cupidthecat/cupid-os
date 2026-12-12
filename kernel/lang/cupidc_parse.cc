@@ -4866,7 +4866,7 @@ static void cc_emit_binop(cc_state_t *cc, cc_token_type_t op, cc_type_t operatio
  *
  *  Recognized by identifier at call-expression parse time and inlined
  *  as a single SSE instruction (no function-call overhead). See
- *  kernel/simd_intrin.h for the user-facing declarations.
+ *  src/kernel/cpu/simd_intrin.h for the user-facing declarations.
  **/
 
 /* Flag bits for cc_intrin_t.flags */

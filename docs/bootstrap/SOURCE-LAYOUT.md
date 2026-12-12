@@ -9,7 +9,7 @@ third-party packages.
 
 Run `python tools/source_layout.py --moves` to list proposed destinations.
 The command checks for name collisions on case-insensitive filesystems
-and leaves the checkout alone. It lists 439 pending paths, including
+and leaves the checkout alone. It lists 438 pending paths, including
 user jobs. The table below describes the current tree.
 
 ## Where the code lives
@@ -17,7 +17,7 @@ user jobs. The table below describes the current tree.
 | Directory | Responsibility and next step |
 | --- | --- |
 | `src/boot` | BIOS entry and second-stage loader. The image build still consumes `boot/boot.bin`. |
-| `src/kernel/cpu`, `scheduler`, `smp`, `doom` | Interrupt entry, context switching, processor startup and Doom drawing routines. |
+| `src/kernel/cpu`, `scheduler`, `smp`, `doom` | Interrupt entry, context switching, processor startup and Doom drawing routines. The CPU folder also holds the CupidC SIMD declarations. |
 | `src/kernel/scheduler/legacy`, `src/kernel/gui/legacy` | Earlier queue, editor and escape parser implementations. The kernel no longer builds them. |
 | `src/kernel/lang/runtime` | Experimental CupidC containers and their private header. |
 | `kernel/core`, `cpu`, `mm`, `smp`, `util` | Kernel startup, CPU support, memory, multiprocessor support and helpers. Move scheduler code with its private state. |
@@ -40,6 +40,7 @@ user jobs. The table below describes the current tree.
 | --- | --- | --- |
 | `kernel/cpu/isr.asm` | `src/kernel/cpu/isr.asm` | CPU interrupt and exception entry. The object moved from `kernel/cpu/isr.o` to `src/kernel/cpu/isr.o`. |
 | `kernel/core/context_switch.asm` | `src/kernel/scheduler/context_switch.asm` | Scheduler stack handoff. The object moved from `kernel/core/context_switch.o` to `src/kernel/scheduler/context_switch.o`. |
+| `kernel/cpu/simd_intrin.h` | `src/kernel/cpu/simd_intrin.h` | Packed vector declarations. The CupidC frontend reads this header directly. |
 | `boot/boot.asm` | `src/boot/boot.asm` | BIOS loader. Its output stays in `boot/boot.bin`. |
 | `kernel/smp/smp_trampoline.S` | `src/kernel/smp/smp_trampoline.S` | AP startup. The wrapper moved from `kernel/smp/smp_trampoline.o` to `src/kernel/smp/smp_trampoline.o`. |
 | `kernel/doom/raster_i386.asm` | `src/kernel/doom/raster_i386.asm` | Doom drawing and fixed-point math. The object moved from `kernel/doom/raster_i386.o` to `src/kernel/doom/raster_i386.o`. Its C header stays in the Doom include path. |

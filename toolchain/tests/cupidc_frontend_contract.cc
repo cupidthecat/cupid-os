@@ -32675,7 +32675,7 @@ static int run_cupid_types(const char *host_root) {
     fixture.pp_request.mode = CTOOL_C_PP_MODE_CUPID;
     fixture.parse_request.mode = CTOOL_C_PP_MODE_CUPID;
     fixture.parse_request.gnu_extensions = CTOOL_TRUE;
-    if (parse_loaded_fixture(&fixture, "/kernel/cpu/simd_intrin.h", NULL, 0u, &header_unit) != 0 ||
+    if (parse_loaded_fixture(&fixture, "/src/kernel/cpu/simd_intrin.h", NULL, 0u, &header_unit) != 0 ||
         validate_cupid_simd_header_unit(&header_unit) != 0) {
         (void)fprintf(stderr, "cupid-types: unchanged SIMD header graph differs\n");
         goto cleanup;

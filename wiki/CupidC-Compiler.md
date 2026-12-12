@@ -180,7 +180,7 @@ Strict C11 mode does not reserve those names. Existing C source may still use
 them as identifiers or typedef names. Invalid mixed specifiers fail at the
 second token, leave no partial type behind, and allow another parse in the
 same job. With the Cupid profile selected, unchanged
-`kernel/cpu/simd_intrin.h` publishes all 29 intrinsic bindings. ADR 0225
+`src/kernel/cpu/simd_intrin.h` publishes all 29 intrinsic bindings. ADR 0225
 records this boundary.
 
 ### Hosted driver language selection

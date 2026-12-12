@@ -1028,7 +1028,7 @@ class ObjectProfileCases:
                 REPO_ROOT,
                 "--cupid",
                 "-c",
-                "/kernel/cpu/simd_intrin.h",
+                "/src/kernel/cpu/simd_intrin.h",
             ]
             active_hosted = subprocess.run(
                 [
