@@ -5,6 +5,7 @@
 user/cupid.h whitespace=cr-at-eol
 drivers/mouse.h whitespace=cr-at-eol
 drivers/vga.h whitespace=cr-at-eol
+kernel/core/process.h -text whitespace=cr-at-eol
 kernel/cpu/simd.h -text whitespace=cr-at-eol
 kernel/gui/notepad.h -text whitespace=cr-at-eol
 kernel/gui/terminal_ansi.h -text whitespace=cr-at-eol

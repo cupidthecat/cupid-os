@@ -68322,7 +68322,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "375381217ca6b146a19134db9ce40612cf7511bacc12a584186266a58124022f",
+    "active_source_digest": "36fd1d1e6c8f89ced52740ceca48efba8fc1e796ac2e1adbd271c0770f5bf62e",
     "control_files": [
       {
         "path": "Makefile",
@@ -75543,7 +75543,7 @@
       "path": "kernel/core/kernel.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7c4d154718fa009cf9cf9ce10fe366df40c0059b4ede7186a3f06980d8c732b6"
+      "sha256": "56081a41562f50ffee154c437bc4994d601bed9f5b850f2c5e7fa021e10377eb"
     },
     {
       "build_owners": [
@@ -75572,12 +75572,12 @@
         "kernel/cpu/isr.h"
       ],
       "language": "c_header",
-      "lines": 46,
+      "lines": 55,
       "origin": "tracked",
       "path": "kernel/core/kernel.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "fbb7d061f7531a1bcf0610d5f08a6334a9168a46d630748b0d810504c5264bb3"
+      "sha256": "aa65f804a29cd291ee16ff1e054e0e13604fb09c24e7ae932fe38057fa7ed101"
     },
     {
       "build_owners": [
@@ -75769,7 +75769,7 @@
       "path": "kernel/core/process.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f6bfc35eca23a54e228cc1dc186d4b25b239560c099e6ba601b2d1e3318cb78c"
+      "sha256": "466809bbef7eb2690c774684b73fe361de279591b8bf6dfe8acbca746bf77e21"
     },
     {
       "build_owners": [
@@ -75805,7 +75805,7 @@
       "path": "kernel/core/process.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b7523513dc415be8e6c580dd4497b8da0c939be53e0fc04b533d9764fb070429"
+      "sha256": "1b72706c0308e2855b1f008e77655312a5dafc2ef498a9460bcd3862a1c8bf17"
     },
     {
       "build_owners": [

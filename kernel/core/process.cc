@@ -1,21 +1,21 @@
 /**
- * process.cc - Process management and round-robin scheduler for Cupid OS
+ * @file process.cc
+ * @brief Manage process lifetimes and schedule ready tasks in round-robin order.
  *
- * Implements cooperative/preemptive multitasking using kernel threads.
- * All processes share the same flat 32-bit address space and run in ring 0.
+ * All tasks run in ring 0 and share one address space. The process table
+ * tracks stacks, image leases and CPU ownership. The reaper waits until
+ * a terminated task has left its CPU before freeing its resources.
  *
- * Context switch strategy:
- *   We use a pure-assembly context_switch() routine (context_switch.asm).
- *   It saves all callee-saved registers (EBX, ESI, EDI, EBP, EFLAGS)
- *   onto the current stack, stores ESP into the old process's PCB,
- *   then switches ESP to the new process and jumps to its saved EIP.
+ * schedule_locked selects a ready task under the big kernel lock. The
+ * assembly routine in src/kernel/scheduler/context_switch.asm saves the
+ * old stack pointer, callee-saved registers, flags and x87/SSE state.
+ * It releases the lock after switching to the target stack and FPU state.
  *
- *   Resumed processes jump to context_switch_resume which pops the
- *   saved registers and does `ret`, returning normally to whoever
- *   called schedule().
- *
- *   New processes start in a cdecl trampoline that calls their entry function
- *   and exits when it returns.
+ * A new process enters a cdecl trampoline that calls its entry function
+ * and exits when it returns. A resumed process returns to its suspended
+ * caller through context_switch_resume.
+ * Secondary CPUs keep their own idle stacks so they can detach a task
+ * without borrowing the boot processor's idle process.
  */
 
 #include "process.h"

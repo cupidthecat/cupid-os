@@ -1,17 +1,17 @@
 /**
  * @file kernel.cc
- * @brief Initialize Cupid OS and run its main kernel loop.
- * This file implements the main kernel functionality including:
- * - Core kernel initialization and entry point (_start and kmain)
- * - VGA text mode driver with 80x25 character display
- * - Screen output functions (print, putchar)
- * - Screen manipulation (clear_screen, cursor movement)
- * - Port I/O functions (inb/outb) for hardware interaction
- * - Interrupt handling setup (PIC, IDT initialization)
- * - PS/2 keyboard driver initialization and interrupt handling
- * - Timer calibration and frequency measurement
- * - System timing services via PIT channels
- * - Main kernel loop with interrupt handling and power management
+ * @brief Start the kernel and enter the desktop or serial shell.
+ *
+ * The 32-bit entry point sets up the stack and clears BSS. kmain starts
+ * the processors, memory manager, interrupt handlers and device drivers.
+ * It mounts the filesystems and installs bundled programs, manuals and
+ * demos before starting the scheduler.
+ *
+ * The timer callback requests a switch. The desktop and idle loops call
+ * kernel_check_reschedule to poll devices and service that request.
+ *
+ * Console writes go to the current shell output, the GUI or VGA text
+ * memory. The headless shell also writes characters to the serial port.
  */
 
 #include "kernel.h"
@@ -170,16 +170,8 @@ static void flush_blockcache_on_tick(struct registers *r, uint32_t channel) {
     blockcache_periodic_flush(r, channel);
 }
 
-/**
- * timer_get_ticks_channel - Get the tick count for a specific timer channel
- *
- * Returns the current tick count for the specified timer channel.
- * - Channel 0: System tick counter
- * - Channel 1: Reserved for future use (currently unused)
- *
- * @param channel: The timer channel to get ticks for (0 or 1)
- * @return: The current tick count for the specified channel
- */
+/* On a single CPU the desktop and idle loop poll USB directly.
+ * When a worker is available, it handles polling on its own stack. */
 static uint32_t usb_poll_worker_pid;
 
 static void usb_poll_worker(void) {
@@ -211,6 +203,14 @@ void kernel_clear_reschedule(void) {
     need_reschedule = false;
 }
 
+/**
+ * Return the callback count for channel 0 or 1.
+ *
+ * Channel 0 advances on the periodic system interrupt. Channel 1
+ * advances only if timer_callback_channel1 is installed.
+ * Unknown channels return zero.
+ * The counters wrap after 2^32 callbacks.
+ */
 uint32_t timer_get_ticks_channel(uint32_t channel) {
     if (channel == 0) {
         return ticks_channel0;
@@ -588,10 +588,10 @@ static bool serial_shell_requested(void) {
  * - PIT (Programmable Interval Timer) calibration and setup
  * - System timer configuration for accurate timing
  *
- * After initialization, the kernel enters an idle loop where interrupts
- * drive system activity through keyboard input processing and timer events.
- * The system remains in this state indefinitely, with the CPU halted between
- * interrupt events to conserve power.
+ * The boot processor registers its current stack as the desktop task.
+ * It enters the serial shell when QEMU requests headless mode and
+ * runs the graphical desktop otherwise. Secondary processors can
+ * take ready tasks once scheduling starts.
  */
 void kmain(void) {
     /* Enable x87/SSE2 FIRST, before any C code that GCC may have
@@ -892,7 +892,7 @@ void kmain(void) {
     // Initialize syscall table for ELF program support
     syscall_init();
 
-    // Switch PIT to 100Hz for 10ms scheduler time slices
+    // Set PIT channel 0 to 200 Hz for deferred scheduling requests.
     pit_set_scheduler_mode();
 
     // Initialize clipboard subsystem

@@ -42,7 +42,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `generated_symbol_table` | 1 | 0 |
 | `kernel_assembly` | 4 | 681 |
 | `kernel_audio` | 14 | 4254 |
-| `kernel_core` | 16 | 4287 |
+| `kernel_core` | 16 | 4296 |
 | `kernel_cpu` | 19 | 3306 |
 | `kernel_crypto` | 40 | 5431 |
 | `kernel_fs` | 27 | 8086 |

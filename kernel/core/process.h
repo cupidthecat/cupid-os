@@ -1,17 +1,17 @@
 /**
- * process.h - Process management and scheduler declarations for CupidOS
+ * @file process.h
+ * @brief Define process records and the kernel scheduling interface.
  *
- * Implements preemptive multitasking via kernel threads with round-robin
- * scheduling.  All processes run in ring 0 sharing the same address space
- * (TempleOS-inspired, no security boundaries).
+ * Each slot holds the saved CPU context, stack and executable image
+ * ownership for one ring 0 task. The table has room for 32 tasks
+ * sharing one address space. PID 1 is the boot processor's idle task.
  *
- * Key design points:
- *   - Up to 32 concurrent processes
- *   - 10ms time slices driven by PIT timer (100Hz)
- *   - Idle process (PID 1) is always present, never exits
- *   - Process crashes are isolated - faulty process is terminated,
- *     kernel continues running
-*/
+ * The assembly switch reads register and floating-point state at fixed
+ * offsets. Keep the layout in sync with the assertions in process.cc.
+ *
+ * Callers can start tasks, yield, request termination and wait for a
+ * parked JIT owner to leave its CPU before copying its state.
+ */
 
 #ifndef PROCESS_H
 #define PROCESS_H
@@ -189,7 +189,7 @@ void process_exit(void);
 /**
  * process_yield - Voluntarily give up the CPU
  *
- * Marks the current process as READY and triggers a reschedule.
+ * Request a switch. The scheduler can select the current task again.
 */
 void process_yield(void);
 
@@ -243,8 +243,8 @@ void process_list_adam(void);
 /**
  * schedule - Select and switch to the next READY process
  *
- * Called from the timer IRQ0 handler every 10ms for preemptive
- * multitasking.  Also called explicitly by process_exit/process_yield.
+ * IRQ0 requests a switch for the next safe point. A process can
+ * also call process_yield or process_exit to give up the CPU.
  *
  * Uses round-robin scheduling over detached READY PCBs.  PID 1 is the BSP
  * fallback; APs capture their own PID-less scheduler context so a terminating
@@ -276,8 +276,8 @@ uint32_t process_get_count(void);
 /**
  * process_start_scheduler - Activate preemptive scheduling
  *
- * Call after all initial processes are created and the PIT is set to
- * 100Hz.  After this, every timer tick triggers schedule().
+ * Call after registering the current thread. Timer callbacks can then
+ * request a switch for the desktop or idle loop to handle.
 */
 void process_start_scheduler(void);
 

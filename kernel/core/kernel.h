@@ -1,3 +1,12 @@
+/**
+ * @file kernel.h
+ * @brief Declare console, timer and deferred scheduling services.
+ *
+ * The console routines share the VGA cursor and can redirect output through
+ * the shell. Kernel loops use the scheduling hooks to service or clear a
+ * pending timer request.
+ */
+
 #ifndef KERNEL_H
 #define KERNEL_H
 

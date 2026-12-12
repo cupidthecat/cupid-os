@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-12 - Trace the running scheduler
+
+Reviewed the four kernel and process file headers. The Makefile and
+guest layout select `kernel/core/process.cc` and the switch in
+`src/kernel/scheduler/context_switch.asm`. The older priority queues
+have no caller in that path. Kept the original source lines for the
+process layout checks and allocation diagnostics.
+
+IRQ0 requests a switch. The desktop and idle loops can act on it later.
+Boot initializes the timer driver at 100 Hz, then sets PIT channel 0
+to 200 Hz without updating the driver's conversion rate. Uptime and
+sleep durations need a separate runtime check. Only comments changed
+in the kernel. Reviewed the diff without starting builds or tests.
+
 ## 2026-12-12 - Group native Windows adapters
 
 Moved the [UTF-8 adapter and entry point](SOURCE-LAYOUT.md#moves-and-splits)
