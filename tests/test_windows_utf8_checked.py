@@ -22,10 +22,10 @@ class CheckedWindowsUtf8Tests(unittest.TestCase):
         cls.source = directory / "source"
         names = [
             "toolchain/path_encoding.cc", "toolchain/path_encoding.h",
-            "toolchain/tests/windows_utf8_contract.cc",
-            "toolchain/tests/windows_long_path_contract.cc",
-            "toolchain/tests/path_encoding_contract.cc",
-            "toolchain/tests/windows_utf8_entry_contract.cc",
+            "toolchain/tests/hosted/windows/windows_utf8_contract.cc",
+            "toolchain/tests/hosted/windows/windows_long_path_contract.cc",
+            "toolchain/tests/shared/paths/path_encoding_contract.cc",
+            "toolchain/tests/hosted/windows/windows_utf8_entry_contract.cc",
             "toolchain/hosted/i386-windows/windows_utf8.cc",
             "toolchain/hosted/i386-windows/runtime.cc",
             "toolchain/hosted/i386-windows/tool_start.asm",
@@ -51,7 +51,7 @@ class CheckedWindowsUtf8Tests(unittest.TestCase):
             ("runtime", "toolchain/hosted/" + host + "/runtime.cc",
              ["calloc=runtime_calloc", "malloc=runtime_malloc"] + (["_WIN32=1"] if os.name == "nt" else [])),
             ("codec", "toolchain/path_encoding.cc", []),
-            ("contract", "toolchain/tests/windows_utf8_contract.cc", ["_WIN32=1"]),
+            ("contract", "toolchain/tests/hosted/windows/windows_utf8_contract.cc", ["_WIN32=1"]),
         ):
             obj = cls.source / (name + ".o")
             contract._compile_source(cls.seed, cls.runner, cls.source, logical,
@@ -90,12 +90,15 @@ class CheckedWindowsUtf8Tests(unittest.TestCase):
             "toolchain/hosted/" + host + "/runtime.cc", runtime,
             ["calloc=runtime_calloc"] + (["_WIN32=1"] if os.name == "nt" else []), True, 600)
         codec = self.source / "codec.o"
-        for name, definitions in (("windows_long_path_contract", ["_WIN32=1"]),
-                                  ("path_encoding_contract", [])):
+        for source, definitions in (
+            ("toolchain/tests/hosted/windows/windows_long_path_contract.cc", ["_WIN32=1"]),
+            ("toolchain/tests/shared/paths/path_encoding_contract.cc", []),
+        ):
+            name = Path(source).stem
             with self.subTest(contract=name):
                 obj = self.source / (name + ".o")
                 contract._compile_source(self.seed, self.runner, self.source,
-                    "toolchain/tests/" + name + ".cc", obj, definitions, True, 600)
+                    source, obj, definitions, True, 600)
                 program = self.source / (name + (".exe" if os.name == "nt" else ""))
                 if os.name == "nt":
                     arguments = bootstrap._windows_link_arguments("cupidc", program,
@@ -141,7 +144,7 @@ class CheckedWindowsUtf8Tests(unittest.TestCase):
             ("wide-runtime", "toolchain/hosted/i386-windows/runtime.cc",
              ["_WIN32=1", "CUPID_WINDOWS_UTF8=1"]),
             ("wide-adapter", "toolchain/hosted/i386-windows/windows_utf8.cc", ["_WIN32=1"]),
-            ("wide-caller", "toolchain/tests/windows_utf8_entry_contract.cc", ["_WIN32=1"]),
+            ("wide-caller", "toolchain/tests/hosted/windows/windows_utf8_entry_contract.cc", ["_WIN32=1"]),
         ):
             objects[name] = self.source / (name + ".o")
             contract._compile_source(self.seed, self.runner, self.source, logical,
@@ -181,7 +184,7 @@ class CheckedWindowsUtf8Tests(unittest.TestCase):
         for name, logical, definitions in (
             ("profile-runtime", "toolchain/hosted/i386-windows/runtime.cc",
              ["_WIN32=1", "CUPID_WINDOWS_UTF8=1"]),
-            ("profile-caller", "toolchain/tests/windows_utf8_entry_contract.cc", ["_WIN32=1"]),
+            ("profile-caller", "toolchain/tests/hosted/windows/windows_utf8_entry_contract.cc", ["_WIN32=1"]),
         ):
             objects[name] = self.source / (name + ".o")
             contract._compile_source(self.seed, self.runner, self.source, logical,

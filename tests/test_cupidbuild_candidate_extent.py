@@ -38,7 +38,7 @@ class CupidBuildCandidateExtentTests(unittest.TestCase):
         cls.program = Path(cls.build.name) / ('contract.exe' if os.name == 'nt' else 'contract')
         command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
                    '-D_CRT_SECURE_NO_WARNINGS', '-I', str(ROOT / 'toolchain'), '-x', 'c',
-                   str(ROOT / 'toolchain/tests/cupidbuild_candidate_extent_contract.cc'),
+                   str(ROOT / 'toolchain/tests/cupidbuild/artifacts/cupidbuild_candidate_extent_contract.cc'),
                    str(ROOT / 'toolchain/cupidbuild_host.cc'), str(ROOT / 'toolchain/path_encoding.cc'),
                    *(['-lntdll'] if os.name == 'nt' else []), '-o', str(cls.program)]
         result = subprocess.run(command, capture_output=True, text=True, timeout=180)

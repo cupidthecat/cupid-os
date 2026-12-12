@@ -307,10 +307,10 @@ class SeedDeliveryCases:
             active,
         )
         self.assertNotIn(
-            ("HOSTED_I386_LINUX", "/toolchain/tests/artifact_size_policy_contract.cc"),
+            ("HOSTED_I386_LINUX", "/toolchain/tests/bootstrap/artifact_size_policy_contract.cc"),
             active,
         )
-        self.assertTrue((REPO_ROOT / "toolchain/tests/artifact_size_policy_contract.cc").is_file())
+        self.assertTrue((REPO_ROOT / "toolchain/tests/bootstrap/artifact_size_policy_contract.cc").is_file())
         self.assertNotIn(
             ("DOOM_COMPAT_I386", "/kernel/audio/memio.cc"),
             active,

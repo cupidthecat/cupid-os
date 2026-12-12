@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SOURCE = REPO_ROOT / 'toolchain/tests/hosted_wide_file_contract.cc'
+SOURCE = REPO_ROOT / 'toolchain/tests/hosted/runtime/hosted_wide_file_contract.cc'
 FOUR_GIB = 1 << 32
 MARKERS = {33: b'A', 1 << 31: b'B', FOUR_GIB - 1: b'C',
            FOUR_GIB + 9: b'D', FOUR_GIB + 33: b'E', FOUR_GIB + 48: b'F'}

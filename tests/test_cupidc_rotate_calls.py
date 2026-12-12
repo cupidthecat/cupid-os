@@ -38,7 +38,7 @@ def call_targets(data):
 
 
 class CupidCRotateCallTests(FrameToolCase):
-    fixture_source = '/toolchain/tests/cupidc_rotate_call_runtime.cc'
+    fixture_source = '/toolchain/tests/cupidc/runtime/cupidc_rotate_call_runtime.cc'
     compiler_flags = ('--gnu',)
     def setUp(self):
         super().setUp()

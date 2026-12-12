@@ -8,7 +8,7 @@ from tests.test_cupidc_frame_load import FrameToolCase, ROOT
 
 
 class CupidCMixedWideMutationTests(FrameToolCase):
-    fixture_source = '/toolchain/tests/cupidc_mixed_wide_mutation_runtime.cc'
+    fixture_source = '/toolchain/tests/cupidc/runtime/cupidc_mixed_wide_mutation_runtime.cc'
 
     def tearDown(self):
         products = os.environ.get('CUPIDC_MIXED_WIDE_PRODUCTS')

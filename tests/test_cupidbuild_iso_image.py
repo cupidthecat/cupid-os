@@ -54,7 +54,7 @@ class CupidBuildIsoImageTests(unittest.TestCase):
             "-x", "c", "-I", str(ROOT / "toolchain"),
             *[str(ROOT / "toolchain" / name) for name in
               ("ctool.cc", "cupidbuild_iso.cc", "cupidbuild_iso_image.cc",
-               "tests/cupidbuild_iso_image_contract.cc")], *flags, "-o", str(target),
+               "tests/cupidbuild/iso/cupidbuild_iso_image_contract.cc")], *flags, "-o", str(target),
         ], capture_output=True, text=True, timeout=120)
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)

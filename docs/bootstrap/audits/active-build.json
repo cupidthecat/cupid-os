@@ -51929,7 +51929,7 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "e452695bfd71c16c01084f083b65a3c1f10283f7552bbdd2353bde610e1748fd",
+        "sha256": "e556193a9633777bc051beb2b616dc23386e5401560f8e9575625d03a2710ae3",
         "unreachable_cupid_c_sources": 100
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 438,
@@ -52165,277 +52165,277 @@
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/artifact_size_policy_contract.cc",
+          "path": "toolchain/tests/bootstrap/artifact_size_policy_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_artifact_allocation_contract.cc",
+          "path": "toolchain/tests/bootstrap/seed_manifest_iso_profile_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_artifact_race_contract.cc",
+          "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_allocation_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_candidate_extent_contract.cc",
+          "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_race_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_disk_input_discovery_contract.cc",
+          "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_candidate_extent_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_frozen_stream_contract.cc",
+          "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_jpeg_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_hash_workload.cc",
+          "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_previous_output_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_host_runner_contract.cc",
+          "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_user_elf_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_iso_capture_contract.cc",
+          "path": "toolchain/tests/cupidbuild/disk/cupidbuild_disk_input_discovery_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_iso_image_contract.cc",
+          "path": "toolchain/tests/cupidbuild/host/cupidbuild_frozen_stream_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_iso_inventory_contract.cc",
+          "path": "toolchain/tests/cupidbuild/host/cupidbuild_hash_workload.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_iso_publication_contract.cc",
+          "path": "toolchain/tests/cupidbuild/host/cupidbuild_host_runner_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_jpeg_contract.cc",
+          "path": "toolchain/tests/cupidbuild/host/cupidbuild_observer_batch_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_observer_batch_contract.cc",
+          "path": "toolchain/tests/cupidbuild/host/cupidbuild_observer_directory_snapshot_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_observer_directory_snapshot_contract.cc",
+          "path": "toolchain/tests/cupidbuild/host/cupidbuild_observer_kind_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_observer_kind_contract.cc",
+          "path": "toolchain/tests/cupidbuild/host/cupidbuild_snapshot_blocks_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_previous_output_contract.cc",
+          "path": "toolchain/tests/cupidbuild/host/cupidbuild_stream_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_snapshot_blocks_contract.cc",
+          "path": "toolchain/tests/cupidbuild/iso/cupidbuild_iso_capture_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_stream_contract.cc",
+          "path": "toolchain/tests/cupidbuild/iso/cupidbuild_iso_image_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidbuild_user_elf_contract.cc",
+          "path": "toolchain/tests/cupidbuild/iso/cupidbuild_iso_inventory_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidc_flexible_array_runtime.cc",
+          "path": "toolchain/tests/cupidbuild/iso/cupidbuild_iso_publication_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidc_frame_load_runtime.cc",
+          "path": "toolchain/tests/cupidc/runtime/cupidc_flexible_array_runtime.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidc_mixed_wide_mutation_runtime.cc",
+          "path": "toolchain/tests/cupidc/runtime/cupidc_frame_load_runtime.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidc_rotate_call_runtime.cc",
+          "path": "toolchain/tests/cupidc/runtime/cupidc_mixed_wide_mutation_runtime.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidc_rotate_leaf_runtime.cc",
+          "path": "toolchain/tests/cupidc/runtime/cupidc_rotate_call_runtime.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidc_stack_transfer_entry_contract.cc",
+          "path": "toolchain/tests/cupidc/runtime/cupidc_rotate_leaf_runtime.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidc_stack_transfer_runtime.cc",
+          "path": "toolchain/tests/cupidc/runtime/cupidc_stack_transfer_entry_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidc_wide_pointer_runtime.cc",
+          "path": "toolchain/tests/cupidc/runtime/cupidc_stack_transfer_runtime.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/cupidc/runtime/cupidc_wide_pointer_runtime.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "host_oracle",
-          "path": "toolchain/tests/cupiddis_kernel_adapter_contract.cc",
+          "path": "toolchain/tests/cupiddis/cupiddis_kernel_adapter_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/cupidobj_disk_stream_contract.cc",
+          "path": "toolchain/tests/cupidobj/cupidobj_disk_stream_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/disk_image_contract.cc",
+          "path": "toolchain/tests/hosted/runtime/hosted_fgets_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/disk_stage_contract.cc",
+          "path": "toolchain/tests/hosted/runtime/hosted_heap_density_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/runtime/hosted_heap_fault_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/runtime/hosted_heap_thread_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/runtime/hosted_putchar_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/runtime/hosted_strtoull_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/runtime/hosted_update_modes_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/runtime/hosted_wide_file_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/windows/hosted_windows_thread_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/windows/windows_long_path_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/windows/windows_utf8_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "not_reached",
+          "path": "toolchain/tests/hosted/windows/windows_utf8_entry_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "toolchain/tests/shared/abi/user_abi_allocation_probe.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "toolchain/tests/shared/abi/user_abi_observer_probe.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "host_oracle",
-          "path": "toolchain/tests/elf32_oracle.cc",
+          "path": "toolchain/tests/shared/elf32/elf32_oracle.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/fat16_allocation_contract.cc",
+          "path": "toolchain/tests/shared/paths/native_utf8_argv_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/fat16_names_contract.cc",
+          "path": "toolchain/tests/shared/paths/native_utf8_fault_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/fat16_stage_contract.cc",
+          "path": "toolchain/tests/shared/paths/path_encoding_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/hosted_fgets_contract.cc",
+          "path": "toolchain/tests/shared/storage/disk_image_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/hosted_heap_density_contract.cc",
+          "path": "toolchain/tests/shared/storage/disk_stage_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/hosted_heap_fault_contract.cc",
+          "path": "toolchain/tests/shared/storage/fat16_allocation_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/hosted_heap_thread_contract.cc",
+          "path": "toolchain/tests/shared/storage/fat16_names_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/hosted_putchar_contract.cc",
+          "path": "toolchain/tests/shared/storage/fat16_stage_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/tests/hosted_strtoull_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/hosted_update_modes_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/hosted_wide_file_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/hosted_windows_thread_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/iso_fixture_bundle_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/native_utf8_argv_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/native_utf8_fault_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/path_encoding_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/seed_manifest_iso_profile_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "toolchain/tests/user_abi_allocation_probe.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "toolchain/tests/user_abi_observer_probe.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/windows_long_path_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/windows_utf8_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "not_reached",
-          "path": "toolchain/tests/windows_utf8_entry_contract.cc",
+          "path": "toolchain/tests/shared/storage/iso_fixture_bundle_contract.cc",
           "policy": "source_suffix_policy"
         }
       ],
@@ -68509,7 +68509,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "650b972b435541556a1450a0a3344a9452cc76ef0086e3f3fbb7aa8d97306e3b",
+    "active_source_digest": "d0746ddd87b34c433210f26b15e61d44883b147bec8d5eec959d117bd3f4f7f7",
     "control_files": [
       {
         "path": "Makefile",
@@ -68521,11 +68521,11 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "192dd52318f7c067676c7a6eb2d39feb024abecacbe0e8344f4335236f3d4ee5"
+        "sha256": "0743d81dbef55fa6dbd2179b336563d0be222cabdf4ca98e1097d54d8046913a"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "e452695bfd71c16c01084f083b65a3c1f10283f7552bbdd2353bde610e1748fd"
+        "sha256": "e556193a9633777bc051beb2b616dc23386e5401560f8e9575625d03a2710ae3"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -68574,7 +68574,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "2a4dc1b91242b6c1f561dc8b8c84f132b4c2128de0ff66f18c3d0d89693b4aa4"
+      "sha256": "ae58ade401ac88d381eb2879c6cea6212fc303eb441e7eaf1db8ea683f1c48fc"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -99318,7 +99318,7 @@
       "path": "toolchain/tests/cupidc_object_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "e4948c6d789c8ace6eb7fb2a182655c7dcb54100e2d2a1edd2a345e21bb7e80a"
+      "sha256": "afdb9e0090397d6fbdc40260de54bc73ea79b5af5a4cadaa220af86a8547ab9f"
     },
     {
       "build_owners": [
@@ -101584,17 +101584,27 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 97,
-      "path": "toolchain/tests/artifact_size_policy_contract.cc",
+      "path": "toolchain/tests/bootstrap/artifact_size_policy_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "24bae94d3ff10cfe46d12e00d16748eed16dfc73b62ec33517f8db97b994f586"
+      "sha256": "20daf3ff57a2083feaf841732e51fb8fca7057a451695005577fb9941a15cce0"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 135,
+      "path": "toolchain/tests/bootstrap/seed_manifest_iso_profile_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "5e0449e6287a69891f38a26793eab8b75f0f65efaaf190386fc4806c39b68c2a"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 134,
-      "path": "toolchain/tests/cupidbuild_artifact_allocation_contract.cc",
+      "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_allocation_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "8525ccd313790b5ad1b46b441343e94dc627d1c648ef62512ac797c492da0b3a"
@@ -101604,7 +101614,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 63,
-      "path": "toolchain/tests/cupidbuild_artifact_race_contract.cc",
+      "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_race_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "9a9f41bafeb84f9a082299c332516171291b1d5a04f0edc7521900f448f9e9ac"
@@ -101614,7 +101624,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 499,
-      "path": "toolchain/tests/cupidbuild_candidate_extent_contract.cc",
+      "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_candidate_extent_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "3830300849b401e264f1dd6310efe7838652ec71b8b696c67f44d5ad742be866"
@@ -101623,8 +101633,38 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
+      "lines": 470,
+      "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_jpeg_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "6b8632f4add81b6c354c34190ab77e3d36026e47cba80890005db0bda38a33df"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
       "lines": 299,
-      "path": "toolchain/tests/cupidbuild_disk_input_discovery_contract.cc",
+      "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_previous_output_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "cabb1beb26741238c089d097e443038ba169330b725665f272b3a65c80201829"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 165,
+      "path": "toolchain/tests/cupidbuild/artifacts/cupidbuild_user_elf_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "5e0290d19e4d2f1e8d16d4c5b8d67c514b3220242cdec64ca668264d1cf35a7b"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 299,
+      "path": "toolchain/tests/cupidbuild/disk/cupidbuild_disk_input_discovery_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "d6b2edfe23f0e79e47b0c649a505e35a5ba0369db5f9b58a9dad0b8a69da9eda"
@@ -101634,7 +101674,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 182,
-      "path": "toolchain/tests/cupidbuild_frozen_stream_contract.cc",
+      "path": "toolchain/tests/cupidbuild/host/cupidbuild_frozen_stream_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "db51499060e55da5ae9a81718f9b4571d0e1eeb36cfc6e8e4fa4f1e2a0894723"
@@ -101644,7 +101684,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 17,
-      "path": "toolchain/tests/cupidbuild_hash_workload.cc",
+      "path": "toolchain/tests/cupidbuild/host/cupidbuild_hash_workload.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "d96b785ac127b1ed0c9b073d916e8d107c62bafb97ac4932ba52970c213abae4"
@@ -101654,7 +101694,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 1339,
-      "path": "toolchain/tests/cupidbuild_host_runner_contract.cc",
+      "path": "toolchain/tests/cupidbuild/host/cupidbuild_host_runner_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "ee0ecf8957f82cc1a607cbb24e16286154061ae32e7af0d9dfe217f3e7ea2987"
@@ -101663,58 +101703,8 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 216,
-      "path": "toolchain/tests/cupidbuild_iso_capture_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "f3e12ba7ac110f993af956406cce8b3930736412aa2287f915c12765edc6cd2b"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 181,
-      "path": "toolchain/tests/cupidbuild_iso_image_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "deeb0c15f92b0a245532460e30ee3ea3c925abf56399098afce52b5878a8885a"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 67,
-      "path": "toolchain/tests/cupidbuild_iso_inventory_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "8dc49ee04992783517d20f1abf220e109d31c08fbd8a0e6cd6f31e95c81aafb4"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
       "lines": 84,
-      "path": "toolchain/tests/cupidbuild_iso_publication_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "94b7621e6cd8d351caee369e60bb43868d94c2c4e1fe8b53db7473ea53f428d2"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 470,
-      "path": "toolchain/tests/cupidbuild_jpeg_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "6b8632f4add81b6c354c34190ab77e3d36026e47cba80890005db0bda38a33df"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 84,
-      "path": "toolchain/tests/cupidbuild_observer_batch_contract.cc",
+      "path": "toolchain/tests/cupidbuild/host/cupidbuild_observer_batch_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "586c3bcd2823f74c6b848497be7f8347f395d3569c01190d553e7f6c84b0d97b"
@@ -101724,7 +101714,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 310,
-      "path": "toolchain/tests/cupidbuild_observer_directory_snapshot_contract.cc",
+      "path": "toolchain/tests/cupidbuild/host/cupidbuild_observer_directory_snapshot_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "0c8995b271268113dbc0a4a1e7757d1ee9fd080a0eba1d080ffeb73f7d0147b5"
@@ -101734,7 +101724,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 179,
-      "path": "toolchain/tests/cupidbuild_observer_kind_contract.cc",
+      "path": "toolchain/tests/cupidbuild/host/cupidbuild_observer_kind_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "87a2ab9f4d3038696c16e27c38c7733cc21bf0b310c232e438eccab796aa94bc"
@@ -101743,18 +101733,8 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 299,
-      "path": "toolchain/tests/cupidbuild_previous_output_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "cabb1beb26741238c089d097e443038ba169330b725665f272b3a65c80201829"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
       "lines": 204,
-      "path": "toolchain/tests/cupidbuild_snapshot_blocks_contract.cc",
+      "path": "toolchain/tests/cupidbuild/host/cupidbuild_snapshot_blocks_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "bf96cd079584992c9878525e8ba1f4ab2e3f60bf515db67b986a0bd7332165d7"
@@ -101764,7 +101744,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 144,
-      "path": "toolchain/tests/cupidbuild_stream_contract.cc",
+      "path": "toolchain/tests/cupidbuild/host/cupidbuild_stream_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "b72311ddf0f56de3f441e73c7ef1a647d1826c61769f85923349d65c7d053ae5"
@@ -101773,18 +101753,48 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 165,
-      "path": "toolchain/tests/cupidbuild_user_elf_contract.cc",
+      "lines": 216,
+      "path": "toolchain/tests/cupidbuild/iso/cupidbuild_iso_capture_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "5e0290d19e4d2f1e8d16d4c5b8d67c514b3220242cdec64ca668264d1cf35a7b"
+      "sha256": "f3e12ba7ac110f993af956406cce8b3930736412aa2287f915c12765edc6cd2b"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 181,
+      "path": "toolchain/tests/cupidbuild/iso/cupidbuild_iso_image_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "deeb0c15f92b0a245532460e30ee3ea3c925abf56399098afce52b5878a8885a"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 67,
+      "path": "toolchain/tests/cupidbuild/iso/cupidbuild_iso_inventory_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "8dc49ee04992783517d20f1abf220e109d31c08fbd8a0e6cd6f31e95c81aafb4"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 84,
+      "path": "toolchain/tests/cupidbuild/iso/cupidbuild_iso_publication_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "94b7621e6cd8d351caee369e60bb43868d94c2c4e1fe8b53db7473ea53f428d2"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 95,
-      "path": "toolchain/tests/cupidc_flexible_array_runtime.cc",
+      "path": "toolchain/tests/cupidc/runtime/cupidc_flexible_array_runtime.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "614de969bf49a269de16bbd5260f3c335407914b2edfd244d18abcdecceade2c"
@@ -101794,7 +101804,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 83,
-      "path": "toolchain/tests/cupidc_frame_load_runtime.cc",
+      "path": "toolchain/tests/cupidc/runtime/cupidc_frame_load_runtime.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "ddd18dfb8edc28b0169602eb5d042824c4708bbe1d82d85833c374790dd3e0e8"
@@ -101804,7 +101814,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 201,
-      "path": "toolchain/tests/cupidc_mixed_wide_mutation_runtime.cc",
+      "path": "toolchain/tests/cupidc/runtime/cupidc_mixed_wide_mutation_runtime.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "d03cc3f92c1d228cde563373dc37e15521253eaa4f74f51d3757f011b24ff1ac"
@@ -101814,7 +101824,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 134,
-      "path": "toolchain/tests/cupidc_rotate_call_runtime.cc",
+      "path": "toolchain/tests/cupidc/runtime/cupidc_rotate_call_runtime.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "18826a5605e01522618af0c7f66d9cdf387dab1839a4f5b2aa383f8911b81111"
@@ -101824,7 +101834,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 80,
-      "path": "toolchain/tests/cupidc_rotate_leaf_runtime.cc",
+      "path": "toolchain/tests/cupidc/runtime/cupidc_rotate_leaf_runtime.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "45368c9f8ac326d78d54a4ed16b508c6ccacea76832713ad11b31ca8af5fb387"
@@ -101834,17 +101844,17 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 135,
-      "path": "toolchain/tests/cupidc_stack_transfer_entry_contract.cc",
+      "path": "toolchain/tests/cupidc/runtime/cupidc_stack_transfer_entry_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "049737e8ae5fb69ecd634acaf9325431059f1385333ee8e6d54561059c16085e"
+      "sha256": "ad174b46ea6689ea84e5a1cadd8ea7d8f3e223226318620b4cab890e32f29cd2"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 218,
-      "path": "toolchain/tests/cupidc_stack_transfer_runtime.cc",
+      "path": "toolchain/tests/cupidc/runtime/cupidc_stack_transfer_runtime.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "668f687a36be533f72268e96b4068eb89144f0bb82708dd0d71cf9d1b59c5f01"
@@ -101854,7 +101864,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 102,
-      "path": "toolchain/tests/cupidc_wide_pointer_runtime.cc",
+      "path": "toolchain/tests/cupidc/runtime/cupidc_wide_pointer_runtime.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "1140c3bba5335e65db08ace7b87d5f2fb3a4e1211835f9a5d976c9a8e41e237b"
@@ -101864,7 +101874,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 634,
-      "path": "toolchain/tests/cupiddis_kernel_adapter_contract.cc",
+      "path": "toolchain/tests/cupiddis/cupiddis_kernel_adapter_contract.cc",
       "reason": "native public kernel-adapter contract outside production build roots",
       "relations": [],
       "sha256": "d0e50c4c1f067c4e54c74058a0d5e59932a54ff3897708d3613bb97b7377589e"
@@ -101874,7 +101884,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 531,
-      "path": "toolchain/tests/cupidobj_disk_stream_contract.cc",
+      "path": "toolchain/tests/cupidobj/cupidobj_disk_stream_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "660a8fda9da1c62f30a7f511f780dd5fae439d50e755c8de3d1562c7ffc85a8a"
@@ -101883,68 +101893,8 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 142,
-      "path": "toolchain/tests/disk_image_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "bc96dc0c22194af19e1b4624f49d973ef468d06fb7d7abb164764676edfd1e41"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 208,
-      "path": "toolchain/tests/disk_stage_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "8baeb75f810e4c7c93458bb19e25f620bed8a17b10459ca78d81f1ddbbe4c967"
-    },
-    {
-      "classification": "host_oracle",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 8,
-      "path": "toolchain/tests/elf32_oracle.cc",
-      "reason": "optional host compiler input for ELF32 reader comparison",
-      "relations": [],
-      "sha256": "d20f21f4efac24a85450c02e62b43a79fbb84c8f2e2b47644e0d803fc0d98822"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 297,
-      "path": "toolchain/tests/fat16_allocation_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "8fa62db2ce4626a933cd35850857a38f86062433c7c8836c40160bb105882d0d"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 87,
-      "path": "toolchain/tests/fat16_names_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "87b30ab1d6a34111ba3210238cf245f6e9282ff760427edfad7a3bae68a6afb1"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 156,
-      "path": "toolchain/tests/fat16_stage_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "46fb86719a60e71fbd7286d52e248ce4c6b8874fa7ce88887089e12b86d8a4a7"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
       "lines": 126,
-      "path": "toolchain/tests/hosted_fgets_contract.cc",
+      "path": "toolchain/tests/hosted/runtime/hosted_fgets_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "778dcbf3de59f213d86b7b5c4b1e0affb6a38e77e6a353ab857f42bc8b3fd20f"
@@ -101954,7 +101904,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 203,
-      "path": "toolchain/tests/hosted_heap_density_contract.cc",
+      "path": "toolchain/tests/hosted/runtime/hosted_heap_density_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "a8adfbeb27c615cb97e27fb80ff376b4671af46692ff1cbbf1efe32808202435"
@@ -101964,7 +101914,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 143,
-      "path": "toolchain/tests/hosted_heap_fault_contract.cc",
+      "path": "toolchain/tests/hosted/runtime/hosted_heap_fault_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "0b1e08bcd7df565a239e1093ea27198de5215c71f497a528791993530da1d0c3"
@@ -101974,7 +101924,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 171,
-      "path": "toolchain/tests/hosted_heap_thread_contract.cc",
+      "path": "toolchain/tests/hosted/runtime/hosted_heap_thread_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "569f3ea489a186a8a71b581245b522c5ff8133240d887c8d458efa32311f82fa"
@@ -101984,7 +101934,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 33,
-      "path": "toolchain/tests/hosted_putchar_contract.cc",
+      "path": "toolchain/tests/hosted/runtime/hosted_putchar_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "b127a8b8256dec7370ebcb90453076ce0c5c489aaab0e02ba1cdad4807c9e5c5"
@@ -101994,7 +101944,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 62,
-      "path": "toolchain/tests/hosted_strtoull_contract.cc",
+      "path": "toolchain/tests/hosted/runtime/hosted_strtoull_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "ba76cf4ad05835327704cdda3543e0467cb23fa470a43a199bb5270a7ca1eff1"
@@ -102004,7 +101954,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 61,
-      "path": "toolchain/tests/hosted_update_modes_contract.cc",
+      "path": "toolchain/tests/hosted/runtime/hosted_update_modes_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "514dea80955c4ac5d881e816f0224a4f8a267550860bb1bbcabd7a0b66717704"
@@ -102014,7 +101964,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 144,
-      "path": "toolchain/tests/hosted_wide_file_contract.cc",
+      "path": "toolchain/tests/hosted/runtime/hosted_wide_file_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "d15809b5486f12822c1ed004cc26c87e11f9e4c790900e3505dd5fa841d531a0"
@@ -102024,7 +101974,7 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 125,
-      "path": "toolchain/tests/hosted_windows_thread_contract.cc",
+      "path": "toolchain/tests/hosted/windows/hosted_windows_thread_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "04372653dd57c2a6578eb7fa4a75ebb7dea052e6122723996314e2c61921fcdc"
@@ -102034,7 +101984,7 @@
       "duplicate_of": [],
       "language": "assembly",
       "lines": 45,
-      "path": "toolchain/tests/hosted_windows_thread_exit.asm",
+      "path": "toolchain/tests/hosted/windows/hosted_windows_thread_exit.asm",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "a2e1bec09fb1e9446d774c942b252c88160f29032c03493205dffdeb60733c92"
@@ -102043,58 +101993,38 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 245,
-      "path": "toolchain/tests/iso_fixture_bundle_contract.cc",
+      "lines": 286,
+      "path": "toolchain/tests/hosted/windows/windows_long_path_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "8ed76030c075282de2dadd451256f186fbe3c266739518b5ffd0ceafc84006e4"
+      "sha256": "3abc18e20dad3e537063dbfca7a9f0bcfa6faa091fcfad56cc74ba453277a5b7"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 9,
-      "path": "toolchain/tests/native_utf8_argv_contract.cc",
+      "lines": 380,
+      "path": "toolchain/tests/hosted/windows/windows_utf8_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "57a82838e71a1891048fe8d7eeb81326551bd18e09d24f7e62b8e3895c8022ea"
+      "sha256": "abf4c4241bf7f059ea2478d1869a32cc61d88841852a9d0301af5b0d9301a6dc"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 202,
-      "path": "toolchain/tests/native_utf8_fault_contract.cc",
+      "lines": 36,
+      "path": "toolchain/tests/hosted/windows/windows_utf8_entry_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "c7790d0363d103fa7e11269207d8e723bc08363d4b8724c1125e6ee5447b08cf"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 158,
-      "path": "toolchain/tests/path_encoding_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "b66c05f3499fc74d563d691ea01c0acc138fb9ebebd1104111b151afe62bcf1a"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 135,
-      "path": "toolchain/tests/seed_manifest_iso_profile_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "5e0449e6287a69891f38a26793eab8b75f0f65efaaf190386fc4806c39b68c2a"
+      "sha256": "3bb03b05da3b6776ed89851f9b96ae410c472d4ce9c1994fdb6bb0c6b4248a17"
     },
     {
       "classification": "host_fixture",
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 54,
-      "path": "toolchain/tests/user_abi_allocation_probe.cc",
+      "path": "toolchain/tests/shared/abi/user_abi_allocation_probe.cc",
       "reason": "native syscall ABI allocation-failure probe compiled by the host test harness",
       "relations": [],
       "sha256": "2eaa2ca37e03bc41d4a14e5f60ff44a28932332ec0976f84f7a4b8dabdb6bd9d"
@@ -102104,40 +102034,110 @@
       "duplicate_of": [],
       "language": "cupid_c",
       "lines": 41,
-      "path": "toolchain/tests/user_abi_observer_probe.cc",
+      "path": "toolchain/tests/shared/abi/user_abi_observer_probe.cc",
       "reason": "native syscall ABI observer-failure probe compiled by the host test harness",
       "relations": [],
       "sha256": "11e3b12a4a5caaef27ad042670fbc4153ff12fc27ff609fd746569b0430b1d99"
     },
     {
-      "classification": "not_reached",
+      "classification": "host_oracle",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 286,
-      "path": "toolchain/tests/windows_long_path_contract.cc",
-      "reason": "not reachable from the supported Make target or include closure",
+      "lines": 8,
+      "path": "toolchain/tests/shared/elf32/elf32_oracle.cc",
+      "reason": "optional host compiler input for ELF32 reader comparison",
       "relations": [],
-      "sha256": "8cb0f7f476537ef37a8077ee58a2fb320d53ce32158b571c2e3707eec4f73ea4"
+      "sha256": "d20f21f4efac24a85450c02e62b43a79fbb84c8f2e2b47644e0d803fc0d98822"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 380,
-      "path": "toolchain/tests/windows_utf8_contract.cc",
+      "lines": 9,
+      "path": "toolchain/tests/shared/paths/native_utf8_argv_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "22d88d081066a9d7beafe88be5ade9e0b655f8b03d1dc2f202c4a2444ce0f000"
+      "sha256": "57a82838e71a1891048fe8d7eeb81326551bd18e09d24f7e62b8e3895c8022ea"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 36,
-      "path": "toolchain/tests/windows_utf8_entry_contract.cc",
+      "lines": 202,
+      "path": "toolchain/tests/shared/paths/native_utf8_fault_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "3bb03b05da3b6776ed89851f9b96ae410c472d4ce9c1994fdb6bb0c6b4248a17"
+      "sha256": "c7790d0363d103fa7e11269207d8e723bc08363d4b8724c1125e6ee5447b08cf"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 158,
+      "path": "toolchain/tests/shared/paths/path_encoding_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "b66c05f3499fc74d563d691ea01c0acc138fb9ebebd1104111b151afe62bcf1a"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 142,
+      "path": "toolchain/tests/shared/storage/disk_image_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "bc96dc0c22194af19e1b4624f49d973ef468d06fb7d7abb164764676edfd1e41"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 208,
+      "path": "toolchain/tests/shared/storage/disk_stage_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "8baeb75f810e4c7c93458bb19e25f620bed8a17b10459ca78d81f1ddbbe4c967"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 297,
+      "path": "toolchain/tests/shared/storage/fat16_allocation_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "8fa62db2ce4626a933cd35850857a38f86062433c7c8836c40160bb105882d0d"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 87,
+      "path": "toolchain/tests/shared/storage/fat16_names_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "87b30ab1d6a34111ba3210238cf245f6e9282ff760427edfad7a3bae68a6afb1"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 156,
+      "path": "toolchain/tests/shared/storage/fat16_stage_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "46fb86719a60e71fbd7286d52e248ce4c6b8874fa7ce88887089e12b86d8a4a7"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 245,
+      "path": "toolchain/tests/shared/storage/iso_fixture_bundle_contract.cc",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "8ed76030c075282de2dadd451256f186fbe3c266739518b5ffd0ceafc84006e4"
     }
   ]
 }

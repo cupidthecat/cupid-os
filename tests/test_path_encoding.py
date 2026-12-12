@@ -18,7 +18,7 @@ class PathEncodingTests(unittest.TestCase):
                 _host_compiler(), "-std=c11", "-O2", "-Wall", "-Wextra",
                 "-Werror", "-I", str(ROOT / "toolchain"), "-x", "c",
                 str(ROOT / "toolchain/path_encoding.cc"),
-                str(ROOT / "toolchain/tests/path_encoding_contract.cc"),
+                str(ROOT / "toolchain/tests/shared/paths/path_encoding_contract.cc"),
                 "-o", str(executable),
             ]
             built = subprocess.run(command, capture_output=True, timeout=60)

@@ -33,7 +33,7 @@ sources.mkdir()
 for path in sorted((BASE / 'source3').iterdir()):
     shutil.copyfile(path, sources / path.name)
 (sources / 'legacy_observer_contract.cc').write_text(legacy.CALLER, encoding='ascii', newline='\n')
-shutil.copyfile(ROOT / 'toolchain/tests/cupidbuild_stream_contract.cc', sources / 'legacy_stream_contract.cc')
+shutil.copyfile(ROOT / 'toolchain/tests/cupidbuild/host/cupidbuild_stream_contract.cc', sources / 'legacy_stream_contract.cc')
 source_controls = {path.name: identity(read(path)) for path in sources.iterdir()}
 seed = bootstrap.freeze_seed_inputs(ROOT / ('bootstrap/seeds/i386-' + host + '/manifest.json'), OUTPUT / 'seed')
 tools = seed.tools

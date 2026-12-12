@@ -38,7 +38,7 @@ a terminal. See [shell commands](wiki/Shell-Commands.md) and
 - [CupidASM assembler](wiki/CupidASM-Assembler.md)
 - [Bootstrap capabilities and validation](docs/bootstrap/README.md)
 - [Freestanding CupidC build and replay](docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md)
-- [OS source directories, guest workers and file moves](docs/bootstrap/SOURCE-LAYOUT.md)
+- [Source map and file moves](docs/bootstrap/SOURCE-LAYOUT.md)
 - [Active build ownership audit](docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
 - [Architectural decisions](docs/adr/)
 - [Detailed reference and historical checkpoints](docs/README-reference.md)

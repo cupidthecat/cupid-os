@@ -33,7 +33,7 @@ class DiskImageStageTests(unittest.TestCase):
             '-D_CRT_SECURE_NO_WARNINGS', '-x', 'c', '-I', str(ROOT / 'toolchain'),
             *(str(ROOT / ('toolchain/' + name + '.cc')) for name in
                 ('disk_image', 'fat16_stage', 'fat16_names')),
-            str(ROOT / 'toolchain/tests/disk_stage_contract.cc'), '-o', str(native)]
+            str(ROOT / 'toolchain/tests/shared/storage/disk_stage_contract.cc'), '-o', str(native)]
         result = subprocess.run(command, capture_output=True, timeout=120)
         if result.returncode: raise AssertionError(result.stderr.decode(errors='replace'))
         cls.programs = [native]

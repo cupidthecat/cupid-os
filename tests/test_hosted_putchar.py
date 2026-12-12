@@ -35,7 +35,7 @@ class HostedPutcharTests(unittest.TestCase):
         if 'int putchar(int character);' not in declaration:
             raise AssertionError('The hosted stdio declaration is absent')
         source = cls.products / 'native-contract.cc'
-        fixture = (ROOT / 'toolchain/tests/hosted_putchar_contract.cc').read_text()
+        fixture = (ROOT / 'toolchain/tests/hosted/runtime/hosted_putchar_contract.cc').read_text()
         source.write_text('''#include <errno.h>
 #include <stdio.h>
 #include <string.h>

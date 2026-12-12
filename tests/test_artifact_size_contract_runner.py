@@ -65,7 +65,7 @@ EXPECTED_BUILD_INPUTS = (
     "toolchain/hosted/i386-linux/start.asm",
     "toolchain/hosted/i386-windows/runtime.cc",
     "toolchain/hosted/i386-windows/tool_start.asm",
-    "toolchain/tests/artifact_size_policy_contract.cc",
+    "toolchain/tests/bootstrap/artifact_size_policy_contract.cc",
     "tools/artifact_size_contract.py",
     "tools/__init__.py",
     "tools/artifact_size_policy.py",

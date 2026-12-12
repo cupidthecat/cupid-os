@@ -1,5 +1,14 @@
 # Bootstrapping log
 
+## 2026-12-12 - Group standalone toolchain fixtures
+
+Moved [56 fixtures](SOURCE-LAYOUT.md#toolchain-fixtures) into tool,
+runtime and shared test directories. The host SDK input list stays
+unchanged. The build audit still lists 850 active inputs and 109
+unreachable files. The work disk inventory now names the new paths.
+Reviewed the include paths and fixture references. Runtime checks
+remain pending.
+
 ## 2026-12-12 - Finish the assembly header review
 
 Reviewed the remaining 38 assembly files, including the 22 examples,

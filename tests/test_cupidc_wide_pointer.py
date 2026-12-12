@@ -5,7 +5,7 @@ from tests.test_cupidc_frame_load import FrameToolCase, ROOT
 
 
 class CupidCWidePointerTests(FrameToolCase):
-    fixture_source = '/toolchain/tests/cupidc_wide_pointer_runtime.cc'
+    fixture_source = '/toolchain/tests/cupidc/runtime/cupidc_wide_pointer_runtime.cc'
 
     def test_signed_unsigned_subscripts_strides_and_mutations_execute(self):
         self.execute_runtime()

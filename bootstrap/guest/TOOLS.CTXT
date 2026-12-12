@@ -10,6 +10,10 @@ example, edit toolchain/cupidc/guest/cupidc_guest.cc to change how
 CupidC reads compile jobs. The tools share the job reader in
 toolchain/shared/guest. Rebuild them from bootstrap/guest/selfhost.
 
+The checkout also includes standalone tool examples under
+toolchain/tests. For example, toolchain/tests/cupidc/runtime
+contains small programs that exercise the compiler.
+
 On a host, make -C bootstrap/guest guest-build builds the CupidBuild
 executable for the source work disk. The checked tools build it without
 Python. The host disk preparation script then installs it at /b.

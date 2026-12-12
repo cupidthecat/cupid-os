@@ -34,7 +34,7 @@ class CupidBuildDiskInputDiscoveryTests(unittest.TestCase):
                    '-Wcast-qual', '-Wconversion', '-Wsign-conversion',
                    '-D_CRT_SECURE_NO_WARNINGS', '-I', str(ROOT / 'toolchain'), '-x', 'c',
                    *(['-DCUPID_NATIVE_UTF8_ENABLE=1'] if os.name == 'nt' else []),
-                   str(ROOT / 'toolchain/tests/cupidbuild_disk_input_discovery_contract.cc'),
+                   str(ROOT / 'toolchain/tests/cupidbuild/disk/cupidbuild_disk_input_discovery_contract.cc'),
                    *[str(ROOT / 'toolchain' / (name + '.cc')) for name in
                      (*MODULES, 'cupidbuild_host', 'path_encoding')],
                    *([str(ROOT / 'toolchain/native_utf8.cc'), '-lntdll'] if os.name == 'nt' else []),

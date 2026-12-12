@@ -153,6 +153,11 @@ drivers/        ATA, keyboard, mouse, PIT, RTC, serial, speaker,
                 timer, VGA, PCI, RTL8139, E1000
 ```
 
+Guest workers live under `toolchain/<tool>/guest`. Look in
+`toolchain/tests/<tool>` for standalone fixtures and `toolchain/tests/hosted`
+for runtime checks. The [source map](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/SOURCE-LAYOUT.md)
+lists the directories for each subsystem.
+
 The [active build audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
 lists the current source inputs and the tools that own each build step.
 The [earlier architecture notes](https://github.com/cupidthecat/cupid-os/blob/d59f5498f97673b2f3b1bb3970d81bb0be663f8b/wiki/Architecture.md)

@@ -42,7 +42,7 @@ def capture_allocator(root, destination):
     destination.mkdir(parents=True)
     (destination / 'fat16_allocation_source.inc').write_text('\n'.join(captured) + '\n', encoding='utf-8')
     for name, source_path in (
-        ('contract.cc', 'toolchain/tests/fat16_allocation_contract.cc'),
+        ('contract.cc', 'toolchain/tests/shared/storage/fat16_allocation_contract.cc'),
         ('fat16.h', 'kernel/fs/fat16.h'), ('blockdev.h', 'kernel/fs/blockdev.h'),
         ('types.h', 'kernel/core/types.h')):
         shutil.copyfile(root / source_path, destination / name)

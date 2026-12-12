@@ -28,7 +28,7 @@ class Fat16NamesTests(unittest.TestCase):
         result = subprocess.run([compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
             '-D_CRT_SECURE_NO_WARNINGS', '-x', 'c', '-I', str(ROOT / 'toolchain'),
             str(ROOT / 'toolchain/fat16_names.cc'),
-            str(ROOT / 'toolchain/tests/fat16_names_contract.cc'), '-o', str(native)],
+            str(ROOT / 'toolchain/tests/shared/storage/fat16_names_contract.cc'), '-o', str(native)],
             capture_output=True, timeout=120)
         if result.returncode:
             raise AssertionError(result.stderr.decode(errors='replace'))

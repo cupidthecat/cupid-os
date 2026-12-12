@@ -7,7 +7,7 @@ The Windows runtime includes this shared source.
 
 `tests/test_hosted_putchar.py` exercises the actual implementation through a
 native oracle or an explicitly supplied Cupid-built caller. The accompanying
-`toolchain/tests/hosted_putchar_contract.cc` covers every byte value and signed
+`toolchain/tests/hosted/runtime/hosted_putchar_contract.cc` covers every byte value and signed
 argument conversion, stream selection, a failed read-only write, recovery after
 restoring stdout, complete file preservation and timestamps.
 

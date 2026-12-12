@@ -90,7 +90,7 @@ class CupidBuildObserverDirectorySnapshotTests(unittest.TestCase):
                    "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"),
                    *(["-DCUPIDBUILD_DIRECTORY_SNAPSHOT_TEST=1"] if fault else []),
                    "-x", "c",
-                   str(ROOT / "toolchain/tests/cupidbuild_observer_directory_snapshot_contract.cc"),
+                   str(ROOT / "toolchain/tests/cupidbuild/host/cupidbuild_observer_directory_snapshot_contract.cc"),
                    str(ROOT / "toolchain/cupidbuild_host.cc"),
                    str(ROOT / "toolchain/path_encoding.cc"),
                    *(["-lntdll"] if os.name == "nt" else []), "-o", str(program)]

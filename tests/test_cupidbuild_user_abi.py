@@ -95,7 +95,7 @@ class CupidBuildUserAbiTests(unittest.TestCase):
             destination = directory / (label + (".dll" if os.name == "nt" else ".so"))
             flags = ["-Wl,/export:" + name for name in names] if os.name == "nt" else ["-fPIC"]
             result = subprocess.run([
-                *common, "-shared", str(ROOT / "toolchain/tests" / (probe + ".cc")),
+                *common, "-shared", str(ROOT / "toolchain/tests/shared/abi" / (probe + ".cc")),
                 *(str(ROOT / "toolchain" / (name + ".cc")) for name in extra_sources),
                 "-x", "none", str(object_path), *flags,
                 *(["-lntdll"] if os.name == "nt" and label == "observer" else []),

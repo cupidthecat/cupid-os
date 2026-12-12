@@ -34,7 +34,7 @@ class CupidBuildIsoCaptureTests(unittest.TestCase):
         compiler = shutil.which("clang" if os.name == "nt" else "cc")
         if compiler is None:
             raise AssertionError("Native contract compiler is unavailable")
-        names = ("tests/cupidbuild_iso_capture_contract.cc", "cupidbuild_iso_capture.cc",
+        names = ("tests/cupidbuild/iso/cupidbuild_iso_capture_contract.cc", "cupidbuild_iso_capture.cc",
                  "cupidbuild_iso.cc", "cupidbuild_iso_image.cc", "ctool.cc",
                  "cupidbuild_host.cc", "path_encoding.cc")
         command = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",

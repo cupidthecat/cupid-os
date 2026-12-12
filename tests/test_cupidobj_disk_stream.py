@@ -91,7 +91,7 @@ def _program(products):
     ]
     command += [str(TOOLCHAIN / source) for source in (
         "ctool.cc", "ctool_host.cc", "elf32.cc", "cupidobj.cc",
-        "tests/cupidobj_disk_stream_contract.cc",
+        "tests/cupidobj/cupidobj_disk_stream_contract.cc",
     )]
     command += ["-o", str(output)]
     completed = _run(products, "native-build", command, 180)

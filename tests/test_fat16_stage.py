@@ -37,7 +37,7 @@ class Fat16StageTests(unittest.TestCase):
         command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
                    '-D_CRT_SECURE_NO_WARNINGS', '-x', 'c', '-I', str(ROOT / 'toolchain'),
                    str(ROOT / 'toolchain/fat16_stage.cc'),
-                   str(ROOT / 'toolchain/tests/fat16_stage_contract.cc'), '-o', str(cls.native)]
+                   str(ROOT / 'toolchain/tests/shared/storage/fat16_stage_contract.cc'), '-o', str(cls.native)]
         result = subprocess.run(command, capture_output=True, timeout=120)
         if result.returncode:
             raise AssertionError(result.stdout.decode(errors='replace') + result.stderr.decode(errors='replace'))

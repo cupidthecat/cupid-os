@@ -3,7 +3,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 #define ctool_c_lower_ir stack_test_lower_ir
-#include "../cupidc_emit.cc"
+#include "../../../cupidc_emit.cc"
 #undef ctool_c_lower_ir
 
 #include "ctool_host.h"

@@ -69,6 +69,35 @@ The guest project still builds 29 objects in the order listed in
 | `toolchain/cupidobj/guest` | `cupidobj_guest.cc`, `cupidinstall_guest.cc` |
 | `toolchain/shared/guest` | `guest_job.cc`, `guest_job.h`, `guest_build.h` |
 
+### Toolchain fixtures
+
+These files moved from `toolchain/tests/` to subdirectories of that
+folder. The filenames stayed the same. For example, the heap cases
+now live in `toolchain/tests/hosted/runtime/`. The checked SDK still
+uses the top-level contracts listed in `bootstrap/host/inputs.inc`.
+
+<details>
+<summary>Paths for the 56 standalone fixtures</summary>
+
+| Subdirectory | Files |
+| --- | --- |
+| `bootstrap` | `artifact_size_policy_contract.cc`, `seed_manifest_iso_profile_contract.cc` |
+| `cupidbuild/artifacts` | `cupidbuild_artifact_allocation_contract.cc`, `cupidbuild_artifact_race_contract.cc`, `cupidbuild_candidate_extent_contract.cc`, `cupidbuild_jpeg_contract.cc`, `cupidbuild_previous_output_contract.cc`, `cupidbuild_user_elf_contract.cc` |
+| `cupidbuild/disk` | `cupidbuild_disk_input_discovery_contract.cc` |
+| `cupidbuild/host` | `cupidbuild_frozen_stream_contract.cc`, `cupidbuild_hash_workload.cc`, `cupidbuild_host_runner_contract.cc`, `cupidbuild_observer_batch_contract.cc`, `cupidbuild_observer_directory_snapshot_contract.cc`, `cupidbuild_observer_kind_contract.cc`, `cupidbuild_snapshot_blocks_contract.cc`, `cupidbuild_stream_contract.cc` |
+| `cupidbuild/iso` | `cupidbuild_iso_capture_contract.cc`, `cupidbuild_iso_image_contract.cc`, `cupidbuild_iso_inventory_contract.cc`, `cupidbuild_iso_publication_contract.cc` |
+| `cupidc/runtime` | `cupidc_flexible_array_runtime.cc`, `cupidc_frame_load_runtime.cc`, `cupidc_mixed_wide_mutation_runtime.cc`, `cupidc_rotate_call_runtime.cc`, `cupidc_rotate_leaf_runtime.cc`, `cupidc_stack_transfer_entry_contract.cc`, `cupidc_stack_transfer_runtime.cc`, `cupidc_wide_pointer_runtime.cc` |
+| `cupiddis` | `cupiddis_kernel_adapter_contract.cc` |
+| `cupidobj` | `cupidobj_disk_stream_contract.cc` |
+| `hosted/runtime` | `hosted_fgets_contract.cc`, `hosted_heap_density_contract.cc`, `hosted_heap_fault_contract.cc`, `hosted_heap_thread_contract.cc`, `hosted_putchar_contract.cc`, `hosted_strtoull_contract.cc`, `hosted_update_modes_contract.cc`, `hosted_wide_file_contract.cc` |
+| `hosted/windows` | `hosted_windows_thread_contract.cc`, `hosted_windows_thread_exit.asm`, `windows_long_path_contract.cc`, `windows_utf8_contract.cc`, `windows_utf8_entry_contract.cc` |
+| `shared/abi` | `user_abi_allocation_probe.cc`, `user_abi_observer_probe.cc` |
+| `shared/elf32` | `elf32_oracle.cc` |
+| `shared/paths` | `native_utf8_argv_contract.cc`, `native_utf8_fault_contract.cc`, `path_encoding_contract.cc` |
+| `shared/storage` | `disk_image_contract.cc`, `disk_stage_contract.cc`, `fat16_allocation_contract.cc`, `fat16_names_contract.cc`, `fat16_stage_contract.cc`, `iso_fixture_bundle_contract.cc` |
+
+</details>
+
 ## Review queue on December 12, 2026
 
 The audit lists 22 active project files with at least 2,000 lines.

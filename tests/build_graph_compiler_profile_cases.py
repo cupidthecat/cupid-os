@@ -843,11 +843,11 @@ class CompilerProfileCases:
             for fixture in (
                 "tests/fixtures/ed/commands.cc",
                 "tests/fixtures/notepad/document.cc",
-                "toolchain/tests/artifact_size_policy_contract.cc",
-                "toolchain/tests/cupidbuild_artifact_allocation_contract.cc",
-                "toolchain/tests/cupidbuild_artifact_race_contract.cc",
-                "toolchain/tests/cupidbuild_observer_batch_contract.cc",
-                "toolchain/tests/fat16_allocation_contract.cc",
+                "toolchain/tests/bootstrap/artifact_size_policy_contract.cc",
+                "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_allocation_contract.cc",
+                "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_race_contract.cc",
+                "toolchain/tests/cupidbuild/host/cupidbuild_observer_batch_contract.cc",
+                "toolchain/tests/shared/storage/fat16_allocation_contract.cc",
             ):
                 self.assertEqual(unreachable[fixture], "not_reached")
             for fixture in (
@@ -855,8 +855,8 @@ class CompilerProfileCases:
                 "bootstrap/guest/engine_image.cc",
                 "bootstrap/guest/engine_image.h",
                 "bootstrap/guest/engine_linux_contract.cc",
-                "toolchain/tests/user_abi_allocation_probe.cc",
-                "toolchain/tests/user_abi_observer_probe.cc",
+                "toolchain/tests/shared/abi/user_abi_allocation_probe.cc",
+                "toolchain/tests/shared/abi/user_abi_observer_probe.cc",
             ):
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {

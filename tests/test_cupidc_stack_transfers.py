@@ -10,7 +10,7 @@ from tests.test_cupidc_frame_load import ROOT, function_bytes
 
 
 class CupidCStackTransferTests(FrameToolCase):
-    fixture_source = '/toolchain/tests/cupidc_stack_transfer_runtime.cc'
+    fixture_source = '/toolchain/tests/cupidc/runtime/cupidc_stack_transfer_runtime.cc'
 
     def test_binary_and_unary_word_transfers_use_register_moves(self):
         self.assertIn(bytes.fromhex('89c15831c889c0'), self.code['binary_words'])

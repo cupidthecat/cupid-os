@@ -141,7 +141,7 @@ class CupidBuildIsoPublicationTests(unittest.TestCase):
                 "-D_CRT_SECURE_NO_WARNINGS", "-DCUPIDBUILD_PUBLICATION_RACE_TEST",
                 "-I", str(ROOT / "toolchain"), "-x", "c",
                 *[str(ROOT / "toolchain" / (n + ".cc")) for n in SOURCES],
-                str(ROOT / "toolchain/tests/cupidbuild_iso_publication_contract.cc"),
+                str(ROOT / "toolchain/tests/cupidbuild/iso/cupidbuild_iso_publication_contract.cc"),
                 *(["-lntdll"] if os.name == "nt" else []), "-o", str(cls.program)]
             result = subprocess.run(command, capture_output=True, timeout=180)
             if result.returncode:

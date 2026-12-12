@@ -33,7 +33,7 @@ static void changing_free(void *pointer) {
 #define cupid_windows_get_current_directory tested_current_directory
 #define CUPID_WINDOWS_LONG_PATHS 1
 #define CUPID_WINDOWS_BUILD 1
-#include "../hosted/i386-windows/windows_utf8.cc"
+#include "../../../hosted/i386-windows/windows_utf8.cc"
 #undef free
 
 unsigned int tested_last_error(void) {

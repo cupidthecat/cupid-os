@@ -44,7 +44,7 @@ static FILE *cupid_stdio_open(const char *path, int flags) {
 }
 #define fopen cupid_contract_fopen
 ''' + parser.group() + '\n' +
-            (ROOT / 'toolchain/tests/hosted_update_modes_contract.cc').read_text(),
+            (ROOT / 'toolchain/tests/hosted/runtime/hosted_update_modes_contract.cc').read_text(),
             encoding='utf-8')
         result = subprocess.run([compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
             '-D_CRT_SECURE_NO_WARNINGS', '-x', 'c',

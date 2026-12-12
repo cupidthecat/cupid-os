@@ -36,7 +36,7 @@ def function_bytes(data):
 
 
 class FrameToolCase(unittest.TestCase):
-    fixture_source = '/toolchain/tests/cupidc_frame_load_runtime.cc'
+    fixture_source = '/toolchain/tests/cupidc/runtime/cupidc_frame_load_runtime.cc'
     compiler_flags = ()
     @classmethod
     def setUpClass(cls):

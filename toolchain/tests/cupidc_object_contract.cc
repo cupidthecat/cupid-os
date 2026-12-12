@@ -44224,7 +44224,7 @@ static int run_unsigned_rotate_leaves(const char *host_root) {
     int ok = 0;
     if (!open_job(host_root, &adapter, &config, &job))
         return 1;
-    path.text = ctool_string("/toolchain/tests/cupidc_rotate_leaf_runtime.cc");
+    path.text = ctool_string("/toolchain/tests/cupidc/runtime/cupidc_rotate_leaf_runtime.cc");
     if (ctool_job_load_source(job, &path, &source) != CTOOL_OK ||
         !parse_source(job, path.text.data, (const char *)source.contents.data, &unit) ||
         ctool_job_open_buffer(job, 1024u, config.limits.output_bytes, &first) != CTOOL_OK ||

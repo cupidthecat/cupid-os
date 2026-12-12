@@ -50,8 +50,8 @@ class HostedHeapTests(unittest.TestCase):
         inputs = [ROOT / 'toolchain/hosted/i386-linux/runtime.cc',
                   ROOT / ('toolchain/hosted/' + platform + '/runtime.cc'),
                   startup,
-                  ROOT / 'toolchain/tests/hosted_heap_density_contract.cc',
-                  ROOT / 'toolchain/tests/hosted_heap_fault_contract.cc',
+                  ROOT / 'toolchain/tests/hosted/runtime/hosted_heap_density_contract.cc',
+                  ROOT / 'toolchain/tests/hosted/runtime/hosted_heap_fault_contract.cc',
                   ROOT / ('toolchain/tests/hosted_i386_windows_runtime_contract.cc'
                           if cls.windows else 'toolchain/tests/hosted_i386_runtime_contract.cc'),
                   Path(__file__)]
@@ -94,14 +94,14 @@ class HostedHeapTests(unittest.TestCase):
         if cls.runtime.read_bytes() != repeated.read_bytes():
             raise AssertionError('Repeated runtime compilation differs')
         cls.program = cls.link('heap', cls.compile(
-            'toolchain/tests/hosted_heap_density_contract.cc', 'density.o'), cls.runtime)
+            'toolchain/tests/hosted/runtime/hosted_heap_density_contract.cc', 'density.o'), cls.runtime)
         definitions = (['cupid_windows_virtual_alloc=cupid_heap_contract_virtual_alloc',
                         'cupid_windows_virtual_free=cupid_heap_contract_virtual_free']
                        if cls.windows else ['cupid_linux_syscall1=cupid_heap_contract_syscall1'])
         fault_runtime = cls.compile(runtime, 'fault-runtime.o', gnu=True,
                                     definitions=[*runtime_definitions, *definitions])
         cls.fault_program = cls.link('heap-fault', cls.compile(
-            'toolchain/tests/hosted_heap_fault_contract.cc', 'fault.o',
+            'toolchain/tests/hosted/runtime/hosted_heap_fault_contract.cc', 'fault.o',
             definitions=['CUPID_HEAP_WINDOWS=1'] if cls.windows else []), fault_runtime)
         legacy_source = ('toolchain/tests/hosted_i386_windows_runtime_contract.cc'
                          if cls.windows else 'toolchain/tests/hosted_i386_runtime_contract.cc')
@@ -139,8 +139,8 @@ class HostedHeapTests(unittest.TestCase):
     def compile(cls, source, name, *, gnu=False, definitions=()):
         output = cls.products / name
         if cls.threaded and source in {
-                'toolchain/tests/hosted_heap_density_contract.cc',
-                'toolchain/tests/hosted_heap_fault_contract.cc',
+                'toolchain/tests/hosted/runtime/hosted_heap_density_contract.cc',
+                'toolchain/tests/hosted/runtime/hosted_heap_fault_contract.cc',
                 'toolchain/tests/hosted_i386_windows_runtime_contract.cc',
                 'toolchain/tests/hosted_i386_runtime_contract.cc'}:
             wrapper = cls.products / ('threaded-' + name + '.cc')
@@ -292,9 +292,9 @@ class HostedThreadedHeapTests(HostedHeapTests):
         if '_thread_programs' in cls.__dict__:
             return cls._thread_programs
         paths = [ROOT / 'toolchain/hosted/i386-windows/observer_thread.asm',
-                 ROOT / 'toolchain/tests/hosted_windows_thread_exit.asm',
-                 ROOT / 'toolchain/tests/hosted_windows_thread_contract.cc',
-                 ROOT / 'toolchain/tests/hosted_heap_thread_contract.cc']
+                 ROOT / 'toolchain/tests/hosted/windows/hosted_windows_thread_exit.asm',
+                 ROOT / 'toolchain/tests/hosted/windows/hosted_windows_thread_contract.cc',
+                 ROOT / 'toolchain/tests/hosted/runtime/hosted_heap_thread_contract.cc']
         cls.source_bytes.update({path: path.read_bytes() for path in paths})
         extras = []
         for path in paths[:2]:
@@ -320,8 +320,8 @@ class HostedThreadedHeapTests(HostedHeapTests):
         cls.source_bytes.update({p: p.read_bytes() for p in [hook_path, header]})
         hook_runtime = cls.compile(hook_path.relative_to(ROOT).as_posix(), 'thread-hook-runtime.o',
                                    gnu=True, definitions=['CUPID_WINDOWS_UTF8=1'] if cls.utf8 else [])
-        abi = cls.compile('toolchain/tests/hosted_windows_thread_contract.cc', 'thread-abi.o')
-        heap = cls.compile('toolchain/tests/hosted_heap_thread_contract.cc', 'thread-heap.o', gnu=True)
+        abi = cls.compile('toolchain/tests/hosted/windows/hosted_windows_thread_contract.cc', 'thread-abi.o')
+        heap = cls.compile('toolchain/tests/hosted/runtime/hosted_heap_thread_contract.cc', 'thread-heap.o', gnu=True)
         options = {'extras': extras, 'extra_imports': ['CreateThread', 'GetExitCodeThread', 'WaitForSingleObject']}
         cls._thread_programs = {
             'abi': cls.link('thread-abi', abi, cls.runtime, **options),

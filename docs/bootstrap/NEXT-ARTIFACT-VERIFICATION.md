@@ -119,7 +119,7 @@ The public success output is exactly `Cupid artifact sizes: ok (16 exact artifac
 
 ## Reusable C policy core
 
-`toolchain/tests/artifact_size_policy_contract.cc` already contains the semantic verifier. Its request parser and `validate_request` cover raw policy JSON, Linux manifest JSON and its observed digest, Windows manifest JSON, six Windows size/hash observations, and sixteen regular-file size observations. The parser checks schemas, owners, sorted unique safe paths, exact cohorts, positive integer limits, UTF-8/JSON validity, truncation, trailing bytes, paired source identity/counts, and the admitted parent windows. Windows tool sizes and hashes must agree with the manifest. The observation producer, not this parser, computes filesystem digests and proves path identity.
+`toolchain/tests/bootstrap/artifact_size_policy_contract.cc` already contains the semantic verifier. Its request parser and `validate_request` cover raw policy JSON, Linux manifest JSON and its observed digest, Windows manifest JSON, six Windows size/hash observations, and sixteen regular-file size observations. The parser checks schemas, owners, sorted unique safe paths, exact cohorts, positive integer limits, UTF-8/JSON validity, truncation, trailing bytes, paired source identity/counts, and the admitted parent windows. Windows tool sizes and hashes must agree with the manifest. The observation producer, not this parser, computes filesystem digests and proves path identity.
 
 The smallest useful source step is to extract this parser/validator into a reusable module with an explicit result and error buffer. Keep its existing executable adapter and CUPSIZE2 tests. Avoid including a test `.cc` directly into CupidBuild or exposing static global `contract_error` as a shared API. The contract file rereads its request before success; an in-memory API should receive owned immutable bytes and document who proves their lifetime. The current native seed reader is reusable for execution-seed trust, but its platform selection and parent-window policy cannot by themselves prove the opposite platform's manifest or the pair relationship.
 
@@ -189,7 +189,7 @@ For a native transaction, reuse the semantic fixtures through both old contract 
 
 Both stage matrices need live native verification cases using each generation's own paired seed inputs, plus audit mutations that cannot pass under dead code. A later ownership change also needs a normal parallel OS build, all sixteen checks, preserved image on verification failure, and kernel/boot smoke as appropriate. The existing audit records this as `verify_artifact_size_policy` with CupidASM, CupidC, the contract, CupidLD, and Host Python; it is not safe to subtract one Python row without accounting for the changed participants and closure.
 
-References: ADR0297, `tools/artifact_size_contract.py`, `tools/artifact_size_policy.py`, `toolchain/tests/artifact_size_policy_contract.cc`, `toolchain/cupidbuild_host.h`, Makefile lines206-246 and1595 onward, and the three test modules above. Current raw-size observations are evidence only; this audit proposes no automatic policy update.
+References: ADR0297, `tools/artifact_size_contract.py`, `tools/artifact_size_policy.py`, `toolchain/tests/bootstrap/artifact_size_policy_contract.cc`, `toolchain/cupidbuild_host.h`, Makefile lines206-246 and1595 onward, and the three test modules above. Current raw-size observations are evidence only; this audit proposes no automatic policy update.
 
 
 ## Isolated extraction and parser integration

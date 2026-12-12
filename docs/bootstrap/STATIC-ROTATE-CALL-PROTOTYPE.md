@@ -6,7 +6,7 @@ source order and emits one shared-encoder ROR or ROL. External and indirect
 calls, `noinline` functions and qualified helper bodies keep ordinary emission.
 See [ADR 0442](../adr/0442-fold-calls-to-proven-static-rotate-helpers.md).
 
-The source fixture is `toolchain/tests/cupidc_rotate_call_runtime.cc`; Python
+The source fixture is `toolchain/tests/cupidc/runtime/cupidc_rotate_call_runtime.cc`; Python
 controls are `tests/test_cupidc_rotate_calls.py`. They share tool setup with
 the frame-load controls without importing a concrete test class. Both hosts
 pass all eight retained native frame and static-call tests. The fixture checks

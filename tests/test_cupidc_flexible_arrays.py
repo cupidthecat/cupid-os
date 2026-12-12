@@ -5,7 +5,7 @@ from tests.test_cupidc_frame_load import FrameToolCase, ROOT
 
 
 class CupidCFlexibleArrayTests(FrameToolCase):
-    fixture_source = '/toolchain/tests/cupidc_flexible_array_runtime.cc'
+    fixture_source = '/toolchain/tests/cupidc/runtime/cupidc_flexible_array_runtime.cc'
 
     def test_member_addresses_qualifiers_alignment_and_tail_padding_execute(self):
         self.execute_runtime()

@@ -32,7 +32,7 @@ class CupidBuildObserverKindTests(unittest.TestCase):
         command = [compiler, *config, "-std=c11", "-O2",
                    "-Wall", "-Wextra", "-Werror", "-D_CRT_SECURE_NO_WARNINGS",
                    "-I", str(ROOT / "toolchain"), "-x", "c",
-                   str(ROOT / "toolchain/tests/cupidbuild_observer_kind_contract.cc"),
+                   str(ROOT / "toolchain/tests/cupidbuild/host/cupidbuild_observer_kind_contract.cc"),
                    str(ROOT / "toolchain/cupidbuild_host.cc"),
                    str(ROOT / "toolchain/path_encoding.cc"),
                    *(["-lntdll"] if os.name == "nt" else []), "-o", str(cls.program)]

@@ -250,7 +250,7 @@ class CupidBuildArtifactTests(unittest.TestCase):
                    for name in SOURCES if name != "cupidbuild_artifacts"]
         command = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                    "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"), "-x", "c",
-                   str(ROOT / "toolchain/tests/cupidbuild_artifact_allocation_contract.cc"),
+                   str(ROOT / "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_allocation_contract.cc"),
                    *sources, *(["-lntdll"] if os.name == "nt" else []), "-o", str(program)]
         built = subprocess.run(command, capture_output=True, timeout=300)
         self.assertEqual(built.returncode, 0, built.stderr.decode(errors="replace"))
@@ -278,7 +278,7 @@ class CupidBuildArtifactTests(unittest.TestCase):
         built = subprocess.run(
             [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
              "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"), "-x", "c",
-             str(ROOT / "toolchain/tests/cupidbuild_artifact_race_contract.cc"),
+             str(ROOT / "toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_race_contract.cc"),
              *sources, *(["-lntdll"] if os.name == "nt" else []), "-o", str(program)],
             capture_output=True, timeout=300)
         self.assertEqual(built.returncode, 0, built.stderr.decode(errors="replace"))

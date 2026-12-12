@@ -231,62 +231,62 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/native_utf8.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |
 | `toolchain/native_utf8_entry.cc` | `cupid_c` | `not_reached` | 28 | not reachable from the supported Make target or include closure |
 | `toolchain/shared/guest/guest_job.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/artifact_size_policy_contract.cc` | `cupid_c` | `not_reached` | 97 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_artifact_allocation_contract.cc` | `cupid_c` | `not_reached` | 134 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_artifact_race_contract.cc` | `cupid_c` | `not_reached` | 63 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_candidate_extent_contract.cc` | `cupid_c` | `not_reached` | 499 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_disk_input_discovery_contract.cc` | `cupid_c` | `not_reached` | 299 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_frozen_stream_contract.cc` | `cupid_c` | `not_reached` | 182 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_hash_workload.cc` | `cupid_c` | `not_reached` | 17 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_host_runner_contract.cc` | `cupid_c` | `not_reached` | 1339 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_iso_capture_contract.cc` | `cupid_c` | `not_reached` | 216 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_iso_image_contract.cc` | `cupid_c` | `not_reached` | 181 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_iso_inventory_contract.cc` | `cupid_c` | `not_reached` | 67 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_iso_publication_contract.cc` | `cupid_c` | `not_reached` | 84 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_jpeg_contract.cc` | `cupid_c` | `not_reached` | 470 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_observer_batch_contract.cc` | `cupid_c` | `not_reached` | 84 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_observer_directory_snapshot_contract.cc` | `cupid_c` | `not_reached` | 310 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_observer_kind_contract.cc` | `cupid_c` | `not_reached` | 179 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_previous_output_contract.cc` | `cupid_c` | `not_reached` | 299 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_snapshot_blocks_contract.cc` | `cupid_c` | `not_reached` | 204 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_stream_contract.cc` | `cupid_c` | `not_reached` | 144 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidbuild_user_elf_contract.cc` | `cupid_c` | `not_reached` | 165 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_flexible_array_runtime.cc` | `cupid_c` | `not_reached` | 95 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_frame_load_runtime.cc` | `cupid_c` | `not_reached` | 83 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_mixed_wide_mutation_runtime.cc` | `cupid_c` | `not_reached` | 201 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_rotate_call_runtime.cc` | `cupid_c` | `not_reached` | 134 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_rotate_leaf_runtime.cc` | `cupid_c` | `not_reached` | 80 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_stack_transfer_entry_contract.cc` | `cupid_c` | `not_reached` | 135 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_stack_transfer_runtime.cc` | `cupid_c` | `not_reached` | 218 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupidc_wide_pointer_runtime.cc` | `cupid_c` | `not_reached` | 102 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupiddis_kernel_adapter_contract.cc` | `cupid_c` | `host_oracle` | 634 | native public kernel-adapter contract outside production build roots |
-| `toolchain/tests/cupidobj_disk_stream_contract.cc` | `cupid_c` | `not_reached` | 531 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/disk_image_contract.cc` | `cupid_c` | `not_reached` | 142 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/disk_stage_contract.cc` | `cupid_c` | `not_reached` | 208 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/elf32_oracle.cc` | `cupid_c` | `host_oracle` | 8 | optional host compiler input for ELF32 reader comparison |
-| `toolchain/tests/fat16_allocation_contract.cc` | `cupid_c` | `not_reached` | 297 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/fat16_names_contract.cc` | `cupid_c` | `not_reached` | 87 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/fat16_stage_contract.cc` | `cupid_c` | `not_reached` | 156 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_fgets_contract.cc` | `cupid_c` | `not_reached` | 126 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_heap_density_contract.cc` | `cupid_c` | `not_reached` | 203 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_heap_fault_contract.cc` | `cupid_c` | `not_reached` | 143 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_heap_thread_contract.cc` | `cupid_c` | `not_reached` | 171 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_putchar_contract.cc` | `cupid_c` | `not_reached` | 33 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_strtoull_contract.cc` | `cupid_c` | `not_reached` | 62 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_update_modes_contract.cc` | `cupid_c` | `not_reached` | 61 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_wide_file_contract.cc` | `cupid_c` | `not_reached` | 144 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_windows_thread_contract.cc` | `cupid_c` | `not_reached` | 125 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/hosted_windows_thread_exit.asm` | `assembly` | `not_reached` | 45 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/iso_fixture_bundle_contract.cc` | `cupid_c` | `not_reached` | 245 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/native_utf8_argv_contract.cc` | `cupid_c` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/native_utf8_fault_contract.cc` | `cupid_c` | `not_reached` | 202 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/path_encoding_contract.cc` | `cupid_c` | `not_reached` | 158 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/seed_manifest_iso_profile_contract.cc` | `cupid_c` | `not_reached` | 135 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/user_abi_allocation_probe.cc` | `cupid_c` | `host_fixture` | 54 | native syscall ABI allocation-failure probe compiled by the host test harness |
-| `toolchain/tests/user_abi_observer_probe.cc` | `cupid_c` | `host_fixture` | 41 | native syscall ABI observer-failure probe compiled by the host test harness |
-| `toolchain/tests/windows_long_path_contract.cc` | `cupid_c` | `not_reached` | 286 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/windows_utf8_contract.cc` | `cupid_c` | `not_reached` | 380 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/windows_utf8_entry_contract.cc` | `cupid_c` | `not_reached` | 36 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/bootstrap/artifact_size_policy_contract.cc` | `cupid_c` | `not_reached` | 97 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/bootstrap/seed_manifest_iso_profile_contract.cc` | `cupid_c` | `not_reached` | 135 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_allocation_contract.cc` | `cupid_c` | `not_reached` | 134 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/artifacts/cupidbuild_artifact_race_contract.cc` | `cupid_c` | `not_reached` | 63 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/artifacts/cupidbuild_candidate_extent_contract.cc` | `cupid_c` | `not_reached` | 499 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/artifacts/cupidbuild_jpeg_contract.cc` | `cupid_c` | `not_reached` | 470 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/artifacts/cupidbuild_previous_output_contract.cc` | `cupid_c` | `not_reached` | 299 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/artifacts/cupidbuild_user_elf_contract.cc` | `cupid_c` | `not_reached` | 165 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/disk/cupidbuild_disk_input_discovery_contract.cc` | `cupid_c` | `not_reached` | 299 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/host/cupidbuild_frozen_stream_contract.cc` | `cupid_c` | `not_reached` | 182 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/host/cupidbuild_hash_workload.cc` | `cupid_c` | `not_reached` | 17 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/host/cupidbuild_host_runner_contract.cc` | `cupid_c` | `not_reached` | 1339 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/host/cupidbuild_observer_batch_contract.cc` | `cupid_c` | `not_reached` | 84 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/host/cupidbuild_observer_directory_snapshot_contract.cc` | `cupid_c` | `not_reached` | 310 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/host/cupidbuild_observer_kind_contract.cc` | `cupid_c` | `not_reached` | 179 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/host/cupidbuild_snapshot_blocks_contract.cc` | `cupid_c` | `not_reached` | 204 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/host/cupidbuild_stream_contract.cc` | `cupid_c` | `not_reached` | 144 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/iso/cupidbuild_iso_capture_contract.cc` | `cupid_c` | `not_reached` | 216 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/iso/cupidbuild_iso_image_contract.cc` | `cupid_c` | `not_reached` | 181 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/iso/cupidbuild_iso_inventory_contract.cc` | `cupid_c` | `not_reached` | 67 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidbuild/iso/cupidbuild_iso_publication_contract.cc` | `cupid_c` | `not_reached` | 84 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc/runtime/cupidc_flexible_array_runtime.cc` | `cupid_c` | `not_reached` | 95 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc/runtime/cupidc_frame_load_runtime.cc` | `cupid_c` | `not_reached` | 83 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc/runtime/cupidc_mixed_wide_mutation_runtime.cc` | `cupid_c` | `not_reached` | 201 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc/runtime/cupidc_rotate_call_runtime.cc` | `cupid_c` | `not_reached` | 134 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc/runtime/cupidc_rotate_leaf_runtime.cc` | `cupid_c` | `not_reached` | 80 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc/runtime/cupidc_stack_transfer_entry_contract.cc` | `cupid_c` | `not_reached` | 135 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc/runtime/cupidc_stack_transfer_runtime.cc` | `cupid_c` | `not_reached` | 218 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupidc/runtime/cupidc_wide_pointer_runtime.cc` | `cupid_c` | `not_reached` | 102 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/cupiddis/cupiddis_kernel_adapter_contract.cc` | `cupid_c` | `host_oracle` | 634 | native public kernel-adapter contract outside production build roots |
+| `toolchain/tests/cupidobj/cupidobj_disk_stream_contract.cc` | `cupid_c` | `not_reached` | 531 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/runtime/hosted_fgets_contract.cc` | `cupid_c` | `not_reached` | 126 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/runtime/hosted_heap_density_contract.cc` | `cupid_c` | `not_reached` | 203 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/runtime/hosted_heap_fault_contract.cc` | `cupid_c` | `not_reached` | 143 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/runtime/hosted_heap_thread_contract.cc` | `cupid_c` | `not_reached` | 171 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/runtime/hosted_putchar_contract.cc` | `cupid_c` | `not_reached` | 33 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/runtime/hosted_strtoull_contract.cc` | `cupid_c` | `not_reached` | 62 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/runtime/hosted_update_modes_contract.cc` | `cupid_c` | `not_reached` | 61 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/runtime/hosted_wide_file_contract.cc` | `cupid_c` | `not_reached` | 144 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/windows/hosted_windows_thread_contract.cc` | `cupid_c` | `not_reached` | 125 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/windows/hosted_windows_thread_exit.asm` | `assembly` | `not_reached` | 45 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/windows/windows_long_path_contract.cc` | `cupid_c` | `not_reached` | 286 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/windows/windows_utf8_contract.cc` | `cupid_c` | `not_reached` | 380 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/hosted/windows/windows_utf8_entry_contract.cc` | `cupid_c` | `not_reached` | 36 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/abi/user_abi_allocation_probe.cc` | `cupid_c` | `host_fixture` | 54 | native syscall ABI allocation-failure probe compiled by the host test harness |
+| `toolchain/tests/shared/abi/user_abi_observer_probe.cc` | `cupid_c` | `host_fixture` | 41 | native syscall ABI observer-failure probe compiled by the host test harness |
+| `toolchain/tests/shared/elf32/elf32_oracle.cc` | `cupid_c` | `host_oracle` | 8 | optional host compiler input for ELF32 reader comparison |
+| `toolchain/tests/shared/paths/native_utf8_argv_contract.cc` | `cupid_c` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/paths/native_utf8_fault_contract.cc` | `cupid_c` | `not_reached` | 202 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/paths/path_encoding_contract.cc` | `cupid_c` | `not_reached` | 158 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/storage/disk_image_contract.cc` | `cupid_c` | `not_reached` | 142 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/storage/disk_stage_contract.cc` | `cupid_c` | `not_reached` | 208 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/storage/fat16_allocation_contract.cc` | `cupid_c` | `not_reached` | 297 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/storage/fat16_names_contract.cc` | `cupid_c` | `not_reached` | 87 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/storage/fat16_stage_contract.cc` | `cupid_c` | `not_reached` | 156 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/storage/iso_fixture_bundle_contract.cc` | `cupid_c` | `not_reached` | 245 | not reachable from the supported Make target or include closure |
 
 ## Audit contracts
 

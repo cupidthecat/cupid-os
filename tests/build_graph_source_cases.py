@@ -424,14 +424,14 @@ class SourceInventoryCases:
                 "int host_fixture(void) { return 0; }\n",
             )
             _write(
-                root / "toolchain" / "tests" / "elf32_oracle.cc",
+                root / "toolchain" / "tests/shared/elf32/elf32_oracle.cc",
                 "int host_oracle(void) { return 0; }\n",
             )
 
             roles = {
                 "kernel/lang/cupidc_runtime.cc": "dormant",
                 "tests/usb_reconciliation_runtime.cc": "host_fixture",
-                "toolchain/tests/elf32_oracle.cc": "host_oracle",
+                "toolchain/tests/shared/elf32/elf32_oracle.cc": "host_oracle",
             }
             _write_source_suffix_policy(root, unreachable_cupid_c_sources=roles)
 

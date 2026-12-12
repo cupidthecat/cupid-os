@@ -738,7 +738,7 @@ $(BUILD_DIR)/elf32_contract.o: tests/elf32_contract.cc elf32.h ctool.h ctool_hos
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidc_stack_transfer_entry_contract.o: \
-    tests/cupidc_stack_transfer_entry_contract.cc cupidc_emit.cc cupidc_emit.h \
+    tests/cupidc/runtime/cupidc_stack_transfer_entry_contract.cc cupidc_emit.cc cupidc_emit.h \
     cupidc_ir.h cupidc_frontend.h cupidc_type.h cupidc_pp.h \
     elf32.h x86.h ctool.h ctool_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
@@ -759,7 +759,7 @@ $(BUILD_DIR)/cupiddis_kernel_adapter.o: ../kernel/lang/dis.cc \
 		$(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupiddis_kernel_adapter_contract.o: \
-    tests/cupiddis_kernel_adapter_contract.cc ../kernel/lang/dis.h \
+    tests/cupiddis/cupiddis_kernel_adapter_contract.cc ../kernel/lang/dis.h \
     ../kernel/lang/ctool_kernel.h ../kernel/core/types.h \
     ctool_host.h cupiddis.h elf32.h x86.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CUPIDDIS_KERNEL_ADAPTER_HOST_FLAGS) \
@@ -787,15 +787,15 @@ $(BUILD_DIR)/cupidld_contract.o: tests/cupidld_contract.cc tests/cupidld_pe32_ca
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidbuild_jpeg_contract.o: \
-    tests/cupidbuild_jpeg_contract.cc cupidbuild.h | $(BUILD_DIR)
+    tests/cupidbuild/artifacts/cupidbuild_jpeg_contract.cc cupidbuild.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidbuild_user_elf_contract.o: \
-    tests/cupidbuild_user_elf_contract.cc cupidbuild.h | $(BUILD_DIR)
+    tests/cupidbuild/artifacts/cupidbuild_user_elf_contract.cc cupidbuild.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidbuild_host_runner_contract.o: \
-    tests/cupidbuild_host_runner_contract.cc cupidbuild_host.h | $(BUILD_DIR)
+    tests/cupidbuild/host/cupidbuild_host_runner_contract.cc cupidbuild_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CUPIDBUILD_HOST_RUNNER_CONTRACT_FLAGS) \
 		-x c -c $< -o $@
 

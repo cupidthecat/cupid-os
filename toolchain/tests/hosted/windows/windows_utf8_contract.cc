@@ -58,7 +58,7 @@ static void error_changing_free(void *pointer) {
 #define cupid_windows_remove_directory tested_remove_directory
 #define cupid_windows_move_file_ex tested_move_file
 #define CUPID_WINDOWS_BUILD 1
-#include "../hosted/i386-windows/windows_utf8.cc"
+#include "../../../hosted/i386-windows/windows_utf8.cc"
 #undef free
 
 unsigned int tested_get_error(void) {

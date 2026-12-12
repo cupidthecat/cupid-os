@@ -22,7 +22,7 @@ from tools.cupidld_user_link import UserLinkError, validate_user_executable_byte
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACT = "/toolchain/tests/cupidbuild_user_elf_contract.cc"
+CONTRACT = "/toolchain/tests/cupidbuild/artifacts/cupidbuild_user_elf_contract.cc"
 BASE = 0x01C00000
 END = 0x01E00000
 

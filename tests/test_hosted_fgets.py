@@ -36,7 +36,7 @@ class HostedFgetsTests(unittest.TestCase):
                             'int feof(FILE *stream);', 'void clearerr(FILE *stream);']:
             if declaration not in header:
                 raise AssertionError(declaration)
-        fixture = (ROOT / 'toolchain/tests/hosted_fgets_contract.cc').read_text()
+        fixture = (ROOT / 'toolchain/tests/hosted/runtime/hosted_fgets_contract.cc').read_text()
         source = cls.products / 'native-contract.cc'
         source.write_text('''#include <errno.h>
 #include <stdio.h>

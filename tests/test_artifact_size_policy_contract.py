@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SOURCE = REPO_ROOT / "toolchain/tests/artifact_size_policy_contract.cc"
+SOURCE = REPO_ROOT / "toolchain/tests/bootstrap/artifact_size_policy_contract.cc"
 MAGIC = b"CUPSIZE2"
 LEGACY_FIXTURES = Path(__file__).resolve().parent / "fixtures"
 MANIFEST_PATH = "bootstrap/seeds/i386-linux/manifest.json"
@@ -76,8 +76,8 @@ def _build_contract(build):
         "-x",
         "c",
         str(SOURCE),
-        str(SOURCE.parent.parent / "artifact_size_policy.cc"),
-        str(SOURCE.parent.parent / "contract_parse_internal.cc"),
+        str(REPO_ROOT / "toolchain" / "artifact_size_policy.cc"),
+        str(REPO_ROOT / "toolchain" / "contract_parse_internal.cc"),
         "-o",
         str(output),
     ]

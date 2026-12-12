@@ -341,7 +341,7 @@ class BuildPublicationCases:
             "tests/usb_interrupt_ownership_contract.cc": "host_fixture",
             "tests/usb_msc_lifetime_contract.cc": "host_fixture",
             "tests/usb_reconciliation_runtime.cc": "host_fixture",
-            "toolchain/tests/elf32_oracle.cc": "host_oracle",
+            "toolchain/tests/shared/elf32/elf32_oracle.cc": "host_oracle",
         }
         unreachable_cupid_c = {
             source["path"]: source["classification"]

@@ -84,7 +84,7 @@ class IsoFixtureBundleCodecTests(unittest.TestCase):
             compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-shared",
             "-x", "c", "-I", str(ROOT / "toolchain"),
             *[str(ROOT / "toolchain" / name) for name in
-              ("ctool.cc", "iso_fixture_bundle.cc", "tests/iso_fixture_bundle_contract.cc")],
+              ("ctool.cc", "iso_fixture_bundle.cc", "tests/shared/storage/iso_fixture_bundle_contract.cc")],
             *flags, "-o", str(target),
         ], capture_output=True, text=True, timeout=120)
         if result.returncode:

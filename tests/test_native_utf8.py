@@ -22,9 +22,9 @@ class NativeUtf8Tests(unittest.TestCase):
         source = ROOT / "toolchain"
         cls.programs = {}
         for name, inputs in (
-            ("faults", ("path_encoding.cc", "tests/native_utf8_fault_contract.cc")),
+            ("faults", ("path_encoding.cc", "tests/shared/paths/native_utf8_fault_contract.cc")),
             ("argv", ("path_encoding.cc", "native_utf8.cc", "native_utf8_entry.cc",
-                      "tests/native_utf8_argv_contract.cc")),
+                      "tests/shared/paths/native_utf8_argv_contract.cc")),
         ):
             output = cls.build / (name + ".exe")
             command = [

@@ -972,19 +972,19 @@ KNOWN_UNREACHABLE_SOURCE_POLICIES = {
         "host_fixture",
         "Linux harness for the opt-in freestanding compiler fixed-point test",
     ),
-    "toolchain/tests/elf32_oracle.cc": (
+    "toolchain/tests/shared/elf32/elf32_oracle.cc": (
         "host_oracle",
         "optional host compiler input for ELF32 reader comparison",
     ),
-    "toolchain/tests/cupiddis_kernel_adapter_contract.cc": (
+    "toolchain/tests/cupiddis/cupiddis_kernel_adapter_contract.cc": (
         "host_oracle",
         "native public kernel-adapter contract outside production build roots",
     ),
-    "toolchain/tests/user_abi_allocation_probe.cc": (
+    "toolchain/tests/shared/abi/user_abi_allocation_probe.cc": (
         "host_fixture",
         "native syscall ABI allocation-failure probe compiled by the host test harness",
     ),
-    "toolchain/tests/user_abi_observer_probe.cc": (
+    "toolchain/tests/shared/abi/user_abi_observer_probe.cc": (
         "host_fixture",
         "native syscall ABI observer-failure probe compiled by the host test harness",
     ),
@@ -14565,7 +14565,7 @@ def _c_preprocessor_active_cases_manifest(
                     and path not in USER_SYSCALL_ABI_SOURCE_INPUTS
                     and path not in HOST_BOOTSTRAP_INPUTS
                     and path
-                    != "toolchain/tests/artifact_size_policy_contract.cc"
+                    != "toolchain/tests/bootstrap/artifact_size_policy_contract.cc"
                 ]
                 expected_closure = (
                     _C_PP_HOSTED_I386_STRICT_CASES

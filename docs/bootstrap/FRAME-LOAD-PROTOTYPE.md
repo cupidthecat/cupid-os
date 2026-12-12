@@ -7,7 +7,7 @@ read, flags and stack result. Incoming branches to the second instruction
 prohibit the fold.
 
 The source fixtures and Python controls are
-`toolchain/tests/cupidc_frame_load_runtime.cc` and
+`toolchain/tests/cupidc/runtime/cupidc_frame_load_runtime.cc` and
 `tests/test_cupidc_frame_load.py`. The controls support explicit tool paths for
 retained experiments; their default path builds the native development tools.
 The original checked compiler fails the selection case, and the native

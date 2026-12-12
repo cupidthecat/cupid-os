@@ -214,7 +214,7 @@ class ToolchainElf32ContractTests(unittest.TestCase):
                     "-c",
                     "-x",
                     "c",
-                    str(TOOLCHAIN_ROOT / "tests" / "elf32_oracle.cc"),
+                    str(TOOLCHAIN_ROOT / "tests/shared/elf32/elf32_oracle.cc"),
                     "-o",
                     str(output),
                 ]

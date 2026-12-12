@@ -83,7 +83,7 @@ i386-overflow, rollback and recovery cases remain present.
 
 ## Qualification source and current evidence
 
-`toolchain/tests/cupidobj_disk_stream_contract.cc` is a standalone caller shared
+`toolchain/tests/cupidobj/cupidobj_disk_stream_contract.cc` is a standalone caller shared
 by native and supplied Cupid-built executables. Its independent byte oracle
 checks every produced byte. The span oracle classifies and clips u64 regions
 once per callback span, then compares every byte with bounded u32 loops against

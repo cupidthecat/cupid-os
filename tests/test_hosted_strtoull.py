@@ -50,7 +50,7 @@ class HostedStrtoullTests(unittest.TestCase):
         header = (ROOT / 'toolchain/hosted/i386-linux/include/stdlib.h').read_text()
         if 'unsigned long long strtoull(const char *text, char **end, int base);' not in header:
             raise AssertionError('The hosted declaration is absent')
-        fixture = (ROOT / 'toolchain/tests/hosted_strtoull_contract.cc').read_text()
+        fixture = (ROOT / 'toolchain/tests/hosted/runtime/hosted_strtoull_contract.cc').read_text()
         suffix = '.exe' if os.name == 'nt' else ''
         cls.program = cls.products / ('strtoull-contract' + suffix)
         cls.reference = cls.products / ('strtoull-reference' + suffix)
