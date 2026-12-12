@@ -47,7 +47,7 @@ def check(scratch: Path, root: Path, peer: str, qemu: str, timeout: float) -> No
     jobs, asset_inputs, (output, expected) = fixture(root, peer)
     if peer == "cupiddis":
         expected = scratch / expected.name
-        expected.write_bytes(hosted_disassembly(root, root / "kernel/cpu/isr.o", "--all"))
+        expected.write_bytes(hosted_disassembly(root, root / "src/kernel/cpu/isr.o", "--all"))
     references[output] = expected
     success = rf"\[{peer}-guest\] wrote /home/{re.escape(output)}" + COMPILER_REAPED
     if peer == "cupidbuild":

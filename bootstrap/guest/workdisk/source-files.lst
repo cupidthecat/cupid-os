@@ -324,7 +324,6 @@ kernel/audio/opl_smoke.h
 kernel/core/app_launch.cc
 kernel/core/app_launch.h
 kernel/core/assert.h
-kernel/core/context_switch.asm
 kernel/core/debug.h
 kernel/core/kernel.cc
 kernel/core/kernel.h
@@ -347,7 +346,6 @@ kernel/cpu/idt.cc
 kernel/cpu/idt.h
 kernel/cpu/irq.cc
 kernel/cpu/irq.h
-kernel/cpu/isr.asm
 kernel/cpu/isr.h
 kernel/cpu/ksyms.cc
 kernel/cpu/ksyms.h
@@ -801,6 +799,8 @@ kernel/usb/usb_msc.cc
 kernel/util/calendar.cc
 kernel/util/calendar.h
 link.ld
+src/kernel/cpu/isr.asm
+src/kernel/scheduler/context_switch.asm
 test_iso/big_pattern.asm
 test_iso/fixtures/gen_big.sh
 test_iso/fixtures/long_named_file.txt
@@ -1109,6 +1109,7 @@ tests/test_seed_release.py
 tests/test_seed_release_identity.py
 tests/test_seed_release_match.py
 tests/test_shell_preprocessor.py
+tests/test_source_layout.py
 tests/test_source_owner_plan.py
 tests/test_sync_wiki.py
 tests/test_terminal_serial_record.py
@@ -1422,6 +1423,7 @@ tools/build_graph_features.py
 tools/build_graph_kernel_inputs.py
 tools/build_graph_preprocessor.py
 tools/build_graph_report.py
+tools/build_graph_seed_runner.py
 tools/cupidc_i386_object.py
 tools/cupidc_kernel_compile.py
 tools/cupidc_kernel_inputs.py
@@ -1446,6 +1448,7 @@ tools/native_user_toolchain.py
 tools/net_pcap.py
 tools/net_test.py
 tools/seed_release_identity.py
+tools/source_layout.py
 tools/sync_wiki.py
 tools/toolchain_manifest_contract.py
 tools/user_syscall_abi.py

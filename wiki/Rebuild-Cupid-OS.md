@@ -91,7 +91,7 @@ line per file after `sources`. Keep each list to 256 pairs or fewer.
 
 ```text
 a
-/home/project/kernel/cpu/isr.asm
+/home/project/src/kernel/cpu/isr.asm
 /home/parts/isr.o
 .
 wq /home/parts/isr.job

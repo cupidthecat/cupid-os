@@ -1174,7 +1174,7 @@ class DoomProfileManifestTests(DoomProfileFixture, unittest.TestCase):
     def test_parallel_make_profiles_before_source_directory_writers(self):
         makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
         barrier = re.search(
-            r"(?m)^\$\(filter kernel/% drivers/% toolchain/%,\$\(BOOTSTRAP_ARTIFACTS\)\).*?"
+            r"(?m)^\$\(filter src/kernel/% kernel/% drivers/% toolchain/%,\$\(BOOTSTRAP_ARTIFACTS\)\).*?"
             r"\| \$\(DOOM_CUPIDC_INPUT_MANIFEST\)$",
             makefile.replace("\\\n", ""),
         )

@@ -1,5 +1,11 @@
 ; @file isr.asm
 ; @brief Dispatch i386 interrupts and exceptions to the kernel handlers.
+;
+; Enter in 32-bit protected mode with the CPU interrupt frame on the stack.
+; The common stubs pass a register frame to C and keep GS local to the CPU.
+; After leaving interrupt context they check for a pending reschedule, then
+; discard the vector and error code before IRET. FPU traps pass EIP directly.
+; load_idt takes a pointer to the descriptor on the caller's stack.
 [BITS 32]
 extern isr_handler
 extern irq_handler

@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-12 - Move kernel assembly under src
+
+The [source inventory](SOURCE-LAYOUT.md) records the new interrupt and
+scheduler paths. Both objects kept their positions in the link. The
+profile rule now waits for the manifest before writing under `src/kernel`.
+Guest planning first failed against an audit that still named the old
+objects. Regenerating the audit and checkout list fixed that mismatch.
+
+Windows and Linux assembled identical copies of both original objects.
+On Linux the symbol table and both kernel links matched the originals
+byte for byte with unchanged inputs reused. The Windows layout, process,
+assembly and guest checks ran 129 cases with one platform skip. Four
+focused build graph checks passed after moving seed runner validation
+into its own module. The regenerated audit and wiki checks passed.
+
+Reviewed both assembly headers and ten driver headers. The scheduler
+programs the PIT for 200 Hz. Mouse coordinates follow the framebuffer.
+The remaining header review and compiled splits are tracked in #37.
+
 ## 2026-12-12 - Check object bytes before repeat builds
 
 [Host commands](HOST-BUILDS.md) and [receipt format](../adr/0556-check-object-bytes-before-reuse.md)

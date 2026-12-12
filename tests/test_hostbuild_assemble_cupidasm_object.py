@@ -191,8 +191,8 @@ def _relocatable_object_with_unowned_relocation() -> bytes:
 class HostbuildAssembleCupidAsmObjectTests(unittest.TestCase):
     def _write_fixture(self, root: Path) -> tuple[Path, Path, Path]:
         seed = root / "bootstrap" / "seeds" / "manifest.json"
-        source = root / "kernel" / "cpu" / "isr.asm"
-        output = root / "kernel" / "cpu" / "isr.o"
+        source = root / "src" / "kernel" / "cpu" / "isr.asm"
+        output = root / "src" / "kernel" / "cpu" / "isr.o"
         seed.parent.mkdir(parents=True)
         source.parent.mkdir(parents=True)
         seed.write_text(
@@ -223,9 +223,9 @@ class HostbuildAssembleCupidAsmObjectTests(unittest.TestCase):
                     "--root",
                     str(root),
                     "--source",
-                    "kernel/cpu/isr.asm",
+                    "src/kernel/cpu/isr.asm",
                     "--output",
-                    "kernel/cpu/isr.o",
+                    "src/kernel/cpu/isr.o",
                 ]
             )
         return status, stdout.getvalue(), stderr.getvalue()
@@ -262,7 +262,7 @@ class HostbuildAssembleCupidAsmObjectTests(unittest.TestCase):
                             "elf32",
                             "-o",
                             ".cupid-output/isr.o",
-                            "kernel/cpu/isr.asm",
+                            "src/kernel/cpu/isr.asm",
                         ),
                     )
                     (private_root / string_arguments[3]).write_bytes(candidate)

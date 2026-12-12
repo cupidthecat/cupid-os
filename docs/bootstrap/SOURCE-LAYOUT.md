@@ -1,73 +1,70 @@
-# Source files over 2,000 lines
+# Source layout
 
-This inventory covers tracked C, CupidC, assembly and Python source files
-and their headers as of November 21, 2026. It excludes TempleOS. The
-[active-source audit](ACTIVE-SOURCE-AUDIT.md) records build ownership.
+Run `python tools/source_layout.py --headers` from the repository root.
+It reads tracked paths, counts lines in the checkout and looks up each
+file in the [active build audit](ACTIVE-SOURCE-AUDIT.md). Stage new files
+and refresh the audit before counting. The report lists every directory,
+including the individual prototype folders. It leaves out TempleOS and
+third-party packages.
 
-## OS and installed programs
+## Where the code lives
 
-| Area | Files |
+| Directory | Responsibility and next step |
 | --- | --- |
-| Browser | `bin/browser/js_interp.cc` |
-| Installed programs | `bin/notepad.cc` |
-| Graphics and window management | `kernel/gfx/gfx2d.cc`, `kernel/gui/desktop.cc` |
-| Language and shell | `kernel/lang/as.cc`, `kernel/lang/cupidc.cc`, `kernel/lang/cupidc_parse.cc`, `kernel/lang/shell.cc` |
-| Generated TLS data | `kernel/tls/tls_ca_bundle_data.cc` |
+| `boot` | Boot sector. Keep its size and mode checks with the boot code when moving it under `src`. |
+| `src/kernel/cpu`, `src/kernel/scheduler` | Interrupt entry and task switching. Assemble each file separately. |
+| `kernel/core`, `cpu`, `mm`, `smp`, `util` | Kernel startup, CPU support, memory, multiprocessor support and helpers. Move scheduler code with its private state. |
+| `kernel/audio`, `crypto`, `fs`, `gfx`, `gui`, `lang`, `network`, `tls`, `usb` | Keep these subsystem boundaries under `src/kernel`. Move private headers with their callers. |
+| `kernel/doom` | Cupid OS port. Keep imported sources in `src` separate from local compatibility headers in `src/include_stubs`, including `machine` and `sys`. |
+| `drivers` | Group ATA under storage, E1000 and RTL8139 under network, keyboard and mouse under input, and PIT, RTC and timer under timekeeping. Serial, PCI, speaker and VGA belong with their hardware. |
+| `bin`, `bin/browser`, `bin/legacy` | Installed apps, browser components and archived programs. Preserve install names when moving apps. Keep legacy copies out of the install set. |
+| `demos`, `user`, `user/examples` | Assembly examples, user startup and sample programs. Preserve the paths that guest jobs use. |
+| `bootstrap/guest`, `selfhost`, `workdisk` | Guest workers, rebuild jobs and editable disk inventory. |
+| `bootstrap/host`, `toolchain` | Host bootstrap driver and tool sources. Group each tool with its private code. Share object formats and job support across tools. |
+| `toolchain/hosted` | SDK linking, `i386-linux` runtime and `include` headers, and `i386-windows` runtime. |
+| `toolchain/tests`, `tests`, `test_iso` | Tool contracts, integration checks and ISO fixtures. Keep `tests/fixtures/ed`, `tests/fixtures/notepad`, `tests/kernel_contract_support`, `tests/private_cupidc`, `tests/support` and `test_iso/fixtures` with their suites. |
+| `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. Keep the `native-*` experiments outside production inputs. |
 
-Separate parser logic from runtime bindings, and graphics primitives from
-surface and window management. Update the TLS generator if the generated
-certificate data moves into several files.
+## Moves and splits
 
-SSH keeps setup and authentication in `bin/ssh.cc`. Its private
-`bin/ssh_channel.h` holds the session and terminal code. Both files are
-installed with the other `/bin` sources so the shell can compile `ssh`.
+| Previous path | Current path | Owner and responsibility |
+| --- | --- | --- |
+| `kernel/cpu/isr.asm` | `src/kernel/cpu/isr.asm` | CPU interrupt and exception entry. The object moved from `kernel/cpu/isr.o` to `src/kernel/cpu/isr.o`. |
+| `kernel/core/context_switch.asm` | `src/kernel/scheduler/context_switch.asm` | Scheduler stack handoff. The object moved from `kernel/core/context_switch.o` to `src/kernel/scheduler/context_switch.o`. |
+| `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
 
-## Toolchain
+The assembly files already built separately. The Python extraction changes
+how the audit runs. Neither change adds a compiled unit. For a compiled
+split, link the new object through a header and check the result on both
+hosts. The checked compiler driver uses ordered source lists in
+`toolchain/cupidbuild_compile_inputs.inc`. Moving kernel C files requires
+updating those lists and the checked tools that consume them.
 
-| Area | Files |
+## Review queue on December 12, 2026
+
+The audit lists 22 active project files with at least 2,000 lines.
+Start with the largest contracts and the two parsers. Keep shared state
+with its owner and split at a callable interface.
+
+| Area | Candidates, largest first within each group |
 | --- | --- |
-| Compiler | `toolchain/cupidc_pp.cc`, `toolchain/cupidc_frontend.cc`, `toolchain/cupidc_ir.cc`, `toolchain/cupidc_emit.cc` |
-| Assembly and inspection | `toolchain/cupidasm.cc`, `toolchain/cupiddis.cc`, `toolchain/x86.cc` |
-| Linking | `toolchain/cupidld.cc` |
+| Tool contracts in `toolchain/tests` | `cupidc_object_contract.cc`, `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `cupiddis_contract.cc`, `toolchain_manifest_contract.cc` |
+| Compiler in `toolchain` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
+| Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
+| Language and shell in `kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc`, `as.cc` |
+| Graphics, desktop and storage | `kernel/gfx/gfx2d.cc`, `kernel/gui/desktop.cc`, `kernel/fs/fat16.cc` |
+| Apps | `bin/browser/js_interp.cc`, `bin/notepad.cc` |
 
-Keep command parsing, format handling and publication in focused modules.
-Compare emitted objects and checked seed outputs after moving code.
+Of 733 project C sources, headers and assembly files, 591 need a file tag
+or brief checked. A clean tag scan still needs a human read for accuracy.
+This pass reviewed the two assembly files and all ten driver headers.
+It skipped 186 imported files and four generated files. Local Doom header
+stubs remain in scope.
 
-CupidObj keeps its binary transforms and dispatch in `toolchain/cupidobj.cc`.
-Private includes hold ISO 9660 and Rock Ridge output, compiler profile
-manifests, and the source tables installed in Cupid OS.
-
-CupidBuild keeps its entry points in `cupidbuild.cc`. Five private includes
-hold compiler inputs, profile transactions, kernel image work, FAT16 image
-publication and executable validation. The build audit tracks each include
-and bootstrap freezes it with the rest of the producer sources.
-
-`toolchain/cupidbuild_host.cc` holds the shared transaction types and helpers.
-Private includes hold the Windows and POSIX backends, tool execution,
-publication, retained source observation and path checks.
-
-## Verification
-
-| Area | Files |
-| --- | --- |
-| Compiler contracts | `toolchain/tests/cupidc_frontend_contract.cc`, `toolchain/tests/cupidc_ir_contract.cc`, `toolchain/tests/cupidc_object_contract.cc` |
-| Disassembler contracts | `toolchain/tests/cupiddis_contract.cc` |
-| Manifest contracts | `toolchain/tests/toolchain_manifest_contract.cc` |
-| Build and verification scripts | `tools/bootstrap_toolchain.py`, `tools/build_graph_audit.py`, `tools/cupidc_toolchain_contracts.py` |
-
-Organize contract cases by behavior and keep the existing test commands.
-The seed suite now keeps all 156 test IDs under the original module while
-moving fixtures and cases into focused files. The Hostbuild and CupidBuild
-command-line suites have smaller case files too. The Doom libc shim,
-configuration code and map-object tables have been split with matching
-object bytes.
-
-## Retained sources
-
-Historical program copies live under `bin/legacy/`, outside the install
-glob. The audit also lists the excluded `bin/old_cc2_single.cc` and the
-superseded `kernel/gui/notepad.cc`. Hosted tests use `.cc` and select C mode
-explicitly.
+The [suffix migration](../adr/0513-use-cc-for-retained-c-sources.md) left no
+tracked Cupid OS `.c` files. Host comparison fixtures still use C mode.
+Earlier work below includes private includes. Count those as organization
+within an existing compilation unit.
 
 ## Production compiler and linker tests
 
@@ -171,7 +168,7 @@ assertions, and passed on Windows and WSL.
 
 `tools/gui_terminal_smoke.py` drives QEMU and checks the resulting output.
 `tools/gui_terminal_contracts.py` holds the command sequence and the expected
-serial output. The runner is now 1,912 lines, and its command-line entry
+serial output. The split left a 1,912-line runner, and its command-line entry
 point stays the same. All 160 terminal, fullscreen and user-runtime tests
 passed on Windows.
 

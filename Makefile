@@ -230,13 +230,13 @@ ARTIFACT_SIZE_OUTPUTS = $(BOOTLOADER) \
 HDD_MB ?= 200
 FAT_START_LBA ?= 20480
 WAD_SRCS := $(sort $(wildcard /usr/share/games/doom/freedoom*.wad))
-KERNEL_OBJS=kernel/core/kernel.o kernel/cpu/idt.o kernel/cpu/isr.o kernel/cpu/irq.o kernel/cpu/pic.o \
+KERNEL_OBJS=kernel/core/kernel.o kernel/cpu/idt.o src/kernel/cpu/isr.o kernel/cpu/irq.o kernel/cpu/pic.o \
             kernel/fs/fs.o drivers/keyboard.o drivers/timer.o kernel/cpu/math.o drivers/pit.o \
             drivers/speaker.o kernel/lang/shell.o kernel/core/string.o kernel/mm/memory.o drivers/pci.o kernel/usb/usb.o kernel/usb/uhci.o kernel/usb/ehci.o kernel/usb/usb_hid.o kernel/usb/usb_hub.o kernel/usb/usb_msc.o \
             kernel/mm/paging.o drivers/ata.o kernel/fs/blockdev.o kernel/fs/blockcache.o kernel/fs/fat16.o \
             drivers/serial.o kernel/core/panic.o kernel/gui/ed.o \
             drivers/vga.o drivers/mouse.o kernel/gfx/font_8x8.o kernel/gfx/graphics.o \
-			kernel/gui/gui.o kernel/gui/desktop.o kernel/core/app_launch.o kernel/core/process.o kernel/core/context_switch.o \
+			kernel/gui/gui.o kernel/gui/desktop.o kernel/core/app_launch.o kernel/core/process.o src/kernel/scheduler/context_switch.o \
 			kernel/gui/clipboard.o kernel/gui/ui.o \
 			kernel/lang/godspeak.o \
 			kernel/cpu/fpu.o kernel/cpu/libm.o \
@@ -380,7 +380,7 @@ kernel/cpu/idt.o: kernel/cpu/idt.cc drivers/serial.h kernel/core/kernel.h \
 		--source kernel/cpu/idt.cc --output kernel/cpu/idt.o
 
 # Compile assembly files
-kernel/cpu/isr.o: kernel/cpu/isr.asm Makefile $(PRODUCTION_SEED_INPUTS)
+src/kernel/cpu/isr.o: src/kernel/cpu/isr.asm Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
@@ -1081,7 +1081,7 @@ BOOTSTRAP_ARTIFACTS := $(KERNEL_OBJS) \
 # parallel recipes create or replace their outputs there. Other roots stay free
 # to build. The added scheduling edges do not make the profile timestamp a
 # content dependency.
-$(filter kernel/% drivers/% toolchain/%,$(BOOTSTRAP_ARTIFACTS)) \
+$(filter src/kernel/% kernel/% drivers/% toolchain/%,$(BOOTSTRAP_ARTIFACTS)) \
 	kernel/util/bin_programs_gen.cc kernel/util/docs_programs_gen.cc \
 	kernel/util/demos_programs_gen.cc: | $(DOOM_CUPIDC_INPUT_MANIFEST)
 
@@ -1271,7 +1271,7 @@ kernel/core/process.o: kernel/core/process.cc drivers/serial.h drivers/timer.h \
 		--source kernel/core/process.cc --output kernel/core/process.o
 
 # Context switch (assembly)
-kernel/core/context_switch.o: kernel/core/context_switch.asm \
+src/kernel/scheduler/context_switch.o: src/kernel/scheduler/context_switch.asm \
 	Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
@@ -2193,7 +2193,7 @@ ifeq ($(strip $(WAD_SRCS)),)
 endif
 
 clean:
-	$(PYTHON) tools/hostbuild.py clean $(BOOTLOADER) $(KERNEL) "kernel/*.o" "kernel/audio/*.o" "kernel/core/*.o" "kernel/cpu/*.o" "kernel/crypto/*.o" "kernel/doom/*.o" "kernel/doom/src/*.o" "kernel/fs/*.o" "kernel/gfx/*.o" "kernel/gui/*.o" "kernel/lang/*.o" "kernel/mm/*.o" "kernel/network/*.o" "kernel/smp/*.o" "kernel/tls/*.o" "kernel/usb/*.o" "kernel/util/*.o" "toolchain/*.o" "drivers/*.o" "filesystem/*.o" "bin/*.o" "bin/browser/*.o" "cupidos-txt/*.o" "demos/*.o" "god/*.o" "system/fonts/*.ttf.o" "*.bmp.o" "*.png.o" "*.jpg.o" "*.jpeg.o" "kernel/kernel.elf" "kernel/kernel.elf.pass1" "kernel/kernel.bin" "kernel/smp_trampoline.bin" "kernel/util/bin_programs_gen.c" "kernel/util/docs_programs_gen.c" "kernel/util/demos_programs_gen.c" "kernel/util/bin_programs_gen.cc" "kernel/util/docs_programs_gen.cc" "kernel/util/demos_programs_gen.cc" "kernel/cpu/ksyms_data.c" "kernel/cpu/ksyms_data.cc" "$(USER_CUPIDC_RUNTIME_FIXTURE)" "debug.log" "tests/*.log" "tests/__pycache__" "tools/__pycache__"
+	$(PYTHON) tools/hostbuild.py clean $(BOOTLOADER) $(KERNEL) "src/kernel/cpu/*.o" "src/kernel/scheduler/*.o" "kernel/*.o" "kernel/audio/*.o" "kernel/core/*.o" "kernel/cpu/*.o" "kernel/crypto/*.o" "kernel/doom/*.o" "kernel/doom/src/*.o" "kernel/fs/*.o" "kernel/gfx/*.o" "kernel/gui/*.o" "kernel/lang/*.o" "kernel/mm/*.o" "kernel/network/*.o" "kernel/smp/*.o" "kernel/tls/*.o" "kernel/usb/*.o" "kernel/util/*.o" "toolchain/*.o" "drivers/*.o" "filesystem/*.o" "bin/*.o" "bin/browser/*.o" "cupidos-txt/*.o" "demos/*.o" "god/*.o" "system/fonts/*.ttf.o" "*.bmp.o" "*.png.o" "*.jpg.o" "*.jpeg.o" "kernel/kernel.elf" "kernel/kernel.elf.pass1" "kernel/kernel.bin" "kernel/smp_trampoline.bin" "kernel/util/bin_programs_gen.c" "kernel/util/docs_programs_gen.c" "kernel/util/demos_programs_gen.c" "kernel/util/bin_programs_gen.cc" "kernel/util/docs_programs_gen.cc" "kernel/util/demos_programs_gen.cc" "kernel/cpu/ksyms_data.c" "kernel/cpu/ksyms_data.cc" "$(USER_CUPIDC_RUNTIME_FIXTURE)" "debug.log" "tests/*.log" "tests/__pycache__" "tools/__pycache__"
 
 clean-image:
 	$(PYTHON) tools/hostbuild.py clean $(OS_IMAGE)

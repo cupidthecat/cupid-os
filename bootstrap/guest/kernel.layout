@@ -285,7 +285,7 @@ end
 objects
 kernel /kernel/core/kernel.cc
 kernel /kernel/cpu/idt.cc
-assemble /kernel/cpu/isr.asm
+assemble /src/kernel/cpu/isr.asm
 kernel /kernel/cpu/irq.cc
 kernel /kernel/cpu/pic.cc
 kernel /kernel/fs/fs.cc
@@ -320,7 +320,7 @@ kernel /kernel/gui/gui.cc
 kernel /kernel/gui/desktop.cc
 kernel /kernel/core/app_launch.cc
 kernel /kernel/core/process.cc
-assemble /kernel/core/context_switch.asm
+assemble /src/kernel/scheduler/context_switch.asm
 kernel /kernel/gui/clipboard.cc
 kernel /kernel/gui/ui.cc
 kernel /kernel/lang/godspeak.cc

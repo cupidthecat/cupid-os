@@ -1,6 +1,9 @@
 /**
  * @file mouse.h
- * @brief Mouse packets, button masks, and pointer state.
+ * @brief Report pointer movement, button changes and wheel input.
+ *
+ * PS/2 and USB events update the same pointer. Relative input preserves
+ * movement before clipping, while cursor drawing uses screen coordinates.
  */
 
 #ifndef MOUSE_H
@@ -17,9 +20,9 @@
 /* Clamp helper */
 #define CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
-/* Mouse state (global, updated by IRQ12) */
+/* Mouse state (shared by IRQ12 and USB input) */
 typedef struct {
-    int16_t  x, y;           /* Cursor position (0-319, 0-199) */
+    int16_t  x, y;           /* Cursor position within the VGA framebuffer */
     int8_t   scroll_z;       /* Scroll wheel delta (neg=up, pos=down) */
     uint8_t  buttons;        /* Current button state */
     uint8_t  prev_buttons;   /* Previous button state */

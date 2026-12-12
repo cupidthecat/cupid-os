@@ -1,6 +1,10 @@
 /**
  * @file ata.h
- * @brief ATA disk commands, status bits, and block I/O.
+ * @brief Declare primary ATA drive discovery and sector I/O.
+ *
+ * The driver selects the master or slave and uses 28-bit LBA commands.
+ * Callers can inspect a drive's model and capacity or register it as a
+ * block device.
  */
 
 #ifndef ATA_H

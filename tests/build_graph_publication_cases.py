@@ -562,11 +562,11 @@ class BuildPublicationCases:
             ],
         )
         for object_output, object_source in (
-            ("kernel/cpu/isr.o", "kernel/cpu/isr.asm"),
+            ("src/kernel/cpu/isr.o", "src/kernel/cpu/isr.asm"),
             ("kernel/doom/raster_i386.o", "kernel/doom/raster_i386.asm"),
             (
-                "kernel/core/context_switch.o",
-                "kernel/core/context_switch.asm",
+                "src/kernel/scheduler/context_switch.o",
+                "src/kernel/scheduler/context_switch.asm",
             ),
         ):
             with self.subTest(object_output=object_output):

@@ -43,7 +43,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, installed_tree: 
     product_dir = INSTALLED_BUILD if installed_tree else "/home"
     executable = f"{product_dir}/hello.elf"
     installed_source, request = installation_request(demos, installation_jobs(root)[demos], product_dir)
-    sources = {Path(path) for path in (*INSTALL_HEADERS, "kernel/cpu/isr.asm",
+    sources = {Path(path) for path in (*INSTALL_HEADERS, "src/kernel/cpu/isr.asm",
                                        "user/cupid.h", "user/examples/hello.cc")}
     source_root = INSTALLED_ROOT if installed_tree else "/src"
     asset_root = source_root if installed_tree else ASSET_ROOT
@@ -54,7 +54,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, installed_tree: 
         ("wrap-jpeg", "file_example_JPG_1MB.jpg", "file_example_JPG_1MB.jpg.o"),
     )
     steps = (
-        ("assemble", b"isr.job", job_contents(f"{source_root}/kernel/cpu/isr.asm", f"{product_dir}/isr.o")),
+        ("assemble", b"isr.job", job_contents(f"{source_root}/src/kernel/cpu/isr.asm", f"{product_dir}/isr.o")),
         ("install", b"install.job", request),
         ("compile", b"compile-install.job", job_contents(
             f"{product_dir}/{installed_source}", f"{product_dir}/demos.o",
@@ -99,7 +99,7 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, installed_tree: 
                              rf"\[elf-syscall\] pid=(?P=pid) op={USER_OUTPUT['hello']}[\r\n]+.*?"
                              r"\[PROCESS\] PID (?P=pid) .* exiting")
     products = {
-        "isr.o": root / "kernel/cpu/isr.o",
+        "isr.o": root / "src/kernel/cpu/isr.o",
         installed_source: root / demos,
         "demos.o": root / Path(demos).with_suffix(".o"),
         "hello.o": root / "user/build/hello.o",

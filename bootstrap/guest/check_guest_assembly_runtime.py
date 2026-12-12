@@ -20,8 +20,8 @@ from check_guest_runtime import (
 
 
 ASSEMBLY_SOURCES = {
-    "isr": "kernel/cpu/isr.asm",
-    "switch": "kernel/core/context_switch.asm",
+    "isr": "src/kernel/cpu/isr.asm",
+    "switch": "src/kernel/scheduler/context_switch.asm",
     "raster": "kernel/doom/raster_i386.asm",
 }
 

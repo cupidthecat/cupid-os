@@ -347,7 +347,7 @@ class KernelFpuInitializationSourceContractTests(unittest.TestCase):
 class KernelInterruptGsSourceContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        source = (REPO_ROOT / "kernel/cpu/isr.asm").read_text()
+        source = (REPO_ROOT / "src/kernel/cpu/isr.asm").read_text()
         cls.isr_common = source.split("isr_common_stub:", 1)[1].split(
             "irq_common_stub:", 1
         )[0]
@@ -507,7 +507,7 @@ class KernelContextSwitchSourceContractTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        source = (REPO_ROOT / "kernel/core/context_switch.asm").read_text()
+        source = (REPO_ROOT / "src/kernel/scheduler/context_switch.asm").read_text()
         cls.handoff, cls.resume = cls.bodies(source)
 
     def test_typed_exports_and_comments_cannot_replace_body_labels(self):

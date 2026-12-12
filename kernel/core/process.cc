@@ -42,7 +42,7 @@ _Static_assert(__alignof__(((process_t *)0)->fp_state) >= 16,
                "fp_state must be 16-byte aligned for FXSAVE/FXRSTOR");
 _Static_assert(sizeof(((process_t *)0)->fp_state) == 512, "fp_state must be 512 bytes");
 
-/* PCB field offsets baked into kernel/context_switch.asm.  If any of
+/* PCB field offsets baked into src/kernel/scheduler/context_switch.asm.  If any of
  * these asserts fire, update the matching %define in that file.*/
 _Static_assert(__builtin_offsetof(process_t, context) + __builtin_offsetof(cpu_context_t, esp) ==
                    32,

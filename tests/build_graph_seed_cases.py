@@ -511,7 +511,7 @@ class SeedDeliveryCases:
                   \t\t--seed-release $(PRODUCTION_SEED_RELEASE) \
                 \t\t--output $@
                 BOOTSTRAP_ARTIFACTS := kernel/doom/unit.o
-                $(filter kernel/% drivers/% toolchain/%,$(BOOTSTRAP_ARTIFACTS)) \
+                $(filter src/kernel/% kernel/% drivers/% toolchain/%,$(BOOTSTRAP_ARTIFACTS)) \
                     kernel/util/bin_programs_gen.cc kernel/util/docs_programs_gen.cc \
                     kernel/util/demos_programs_gen.cc: | $(DOOM_CUPIDC_INPUT_MANIFEST)
                 """,
@@ -663,10 +663,10 @@ class SeedDeliveryCases:
 
     def test_checked_seed_runner_contract_rejects_drift(self):
         module = _load_audit_module()
-        module._validate_checked_seed_runner_contract(REPO_ROOT)
+        module.seed_runner.validate(REPO_ROOT)
         sources = {
             relative: (REPO_ROOT / relative).read_text(encoding="utf-8")
-            for relative in module._CHECKED_SEED_RUNNER_FILES
+            for relative in module.seed_runner.RUNNER_FILES
         }
         mutations = (
             (
@@ -1276,7 +1276,7 @@ class SeedDeliveryCases:
                     module.AuditError,
                     r"checked-seed runner contract changed",
                 ):
-                    module._validate_checked_seed_runner_contract(root)
+                    module.seed_runner.validate(root)
 
     def test_checked_seed_runner_production_identity_uses_build_inputs(self):
         module = _load_audit_module()
@@ -1292,15 +1292,15 @@ class SeedDeliveryCases:
                 (root / relative).mkdir(parents=True)
             _write(root / "CONTEXT.md", "# mutable documentation\n")
             self.assertTrue(
-                module._is_checked_seed_runner_production_root(root)
+                module.seed_runner.is_production_root(root)
             )
             (root / "CONTEXT.md").unlink()
             self.assertTrue(
-                module._is_checked_seed_runner_production_root(root)
+                module.seed_runner.is_production_root(root)
             )
             (root / "Makefile").unlink()
             self.assertFalse(
-                module._is_checked_seed_runner_production_root(root)
+                module.seed_runner.is_production_root(root)
             )
 
     def test_cupidobj_profile_manifest_wrapper_rejects_drift(self):

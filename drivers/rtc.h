@@ -1,10 +1,10 @@
 /**
  * @file rtc.h
- * @brief CMOS real-time clock registers and time queries.
- * Provides access to the CMOS Real-Time Clock hardware for reading
- * the current time and date. The RTC is accessed through CMOS ports
- * 0x70 (index) and 0x71 (data).
-*/
+ * @brief Read and validate the CMOS clock and calendar.
+ *
+ * The driver reads ports 0x70 and 0x71. Callers can request separate
+ * date and time fields or a Unix timestamp based on the local clock.
+ */
 
 #ifndef RTC_H
 #define RTC_H

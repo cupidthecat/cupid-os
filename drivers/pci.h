@@ -1,6 +1,9 @@
 /**
  * @file pci.h
- * @brief PCI configuration registers, devices, and enumeration.
+ * @brief Enumerate PCI functions and access configuration space.
+ *
+ * Drivers can find a device by class or identifier, inspect its six base
+ * address registers and enable bus mastering.
  */
 
 #ifndef PCI_H

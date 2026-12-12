@@ -494,8 +494,9 @@ path from `/home/cupidasm.job`. It uses case-sensitive symbols and the
 source's declarations. The shell command keeps its kernel call bindings.
 CupidDis checks the object before the worker saves it.
 
-The guest reproduced `kernel/cpu/isr.o` and
-`kernel/core/context_switch.o` byte for byte. A truncated instruction
+The guest reproduced both interrupt and context switch objects byte for
+byte. The build now places them in `src/kernel/cpu/isr.o` and
+`src/kernel/scheduler/context_switch.o`. A truncated instruction
 failed inspection, and the saved ISR object kept its original bytes.
 Add `--rebuild-assembly` to the kernel replay to use both guest objects
 in both production links.

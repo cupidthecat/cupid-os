@@ -5412,36 +5412,6 @@
       },
       {
         "inputs": [
-          "kernel/core/context_switch.asm",
-          "Makefile",
-          "bootstrap/seeds/i386-windows/manifest.json",
-          "bootstrap/seeds/release.json",
-          "bootstrap/seeds/i386-windows/cupidasm.exe",
-          "bootstrap/seeds/i386-windows/cupidc.exe",
-          "bootstrap/seeds/i386-windows/cupiddis.exe",
-          "bootstrap/seeds/i386-windows/cupidld.exe",
-          "bootstrap/seeds/i386-windows/cupidobj.exe",
-          "bootstrap/seeds/i386-windows/cupidbuild.exe"
-        ],
-        "operation": "assemble_elf32_relocatable",
-        "order_only_inputs": [
-          "build/bootstrap/doom-cupidc-inputs.json"
-        ],
-        "output": "kernel/core/context_switch.o",
-        "recipe": [
-          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \\",
-          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
-          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
-          "--source $< --output $@"
-        ],
-        "tools": [
-          "cupid_assembler",
-          "cupid_disassembler",
-          "cupid_builder"
-        ]
-      },
-      {
-        "inputs": [
           "kernel/core/kernel.cc",
           "drivers/ata.h",
           "drivers/keyboard.h",
@@ -5813,36 +5783,6 @@
         "tools": [
           "cupid_builder",
           "cupid_c_compiler"
-        ]
-      },
-      {
-        "inputs": [
-          "kernel/cpu/isr.asm",
-          "Makefile",
-          "bootstrap/seeds/i386-windows/manifest.json",
-          "bootstrap/seeds/release.json",
-          "bootstrap/seeds/i386-windows/cupidasm.exe",
-          "bootstrap/seeds/i386-windows/cupidc.exe",
-          "bootstrap/seeds/i386-windows/cupiddis.exe",
-          "bootstrap/seeds/i386-windows/cupidld.exe",
-          "bootstrap/seeds/i386-windows/cupidobj.exe",
-          "bootstrap/seeds/i386-windows/cupidbuild.exe"
-        ],
-        "operation": "assemble_elf32_relocatable",
-        "order_only_inputs": [
-          "build/bootstrap/doom-cupidc-inputs.json"
-        ],
-        "output": "kernel/cpu/isr.o",
-        "recipe": [
-          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \\",
-          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
-          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
-          "--source $< --output $@"
-        ],
-        "tools": [
-          "cupid_assembler",
-          "cupid_disassembler",
-          "cupid_builder"
         ]
       },
       {
@@ -41713,7 +41653,7 @@
           "kernel/kernel.elf",
           "kernel/core/kernel.o",
           "kernel/cpu/idt.o",
-          "kernel/cpu/isr.o",
+          "src/kernel/cpu/isr.o",
           "kernel/cpu/irq.o",
           "kernel/cpu/pic.o",
           "kernel/fs/fs.o",
@@ -41748,7 +41688,7 @@
           "kernel/gui/desktop.o",
           "kernel/core/app_launch.o",
           "kernel/core/process.o",
-          "kernel/core/context_switch.o",
+          "src/kernel/scheduler/context_switch.o",
           "kernel/gui/clipboard.o",
           "kernel/gui/ui.o",
           "kernel/lang/godspeak.o",
@@ -42179,7 +42119,7 @@
         "inputs": [
           "kernel/core/kernel.o",
           "kernel/cpu/idt.o",
-          "kernel/cpu/isr.o",
+          "src/kernel/cpu/isr.o",
           "kernel/cpu/irq.o",
           "kernel/cpu/pic.o",
           "kernel/fs/fs.o",
@@ -42214,7 +42154,7 @@
           "kernel/gui/desktop.o",
           "kernel/core/app_launch.o",
           "kernel/core/process.o",
-          "kernel/core/context_switch.o",
+          "src/kernel/scheduler/context_switch.o",
           "kernel/gui/clipboard.o",
           "kernel/gui/ui.o",
           "kernel/lang/godspeak.o",
@@ -42639,7 +42579,7 @@
         "inputs": [
           "kernel/core/kernel.o",
           "kernel/cpu/idt.o",
-          "kernel/cpu/isr.o",
+          "src/kernel/cpu/isr.o",
           "kernel/cpu/irq.o",
           "kernel/cpu/pic.o",
           "kernel/fs/fs.o",
@@ -42674,7 +42614,7 @@
           "kernel/gui/desktop.o",
           "kernel/core/app_launch.o",
           "kernel/core/process.o",
-          "kernel/core/context_switch.o",
+          "src/kernel/scheduler/context_switch.o",
           "kernel/gui/clipboard.o",
           "kernel/gui/ui.o",
           "kernel/lang/godspeak.o",
@@ -45928,6 +45868,66 @@
         ],
         "tools": [
           "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "src/kernel/cpu/isr.asm",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "assemble_elf32_relocatable",
+        "order_only_inputs": [
+          "build/bootstrap/doom-cupidc-inputs.json"
+        ],
+        "output": "src/kernel/cpu/isr.o",
+        "recipe": [
+          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \\",
+          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
+          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
+          "--source $< --output $@"
+        ],
+        "tools": [
+          "cupid_assembler",
+          "cupid_disassembler",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "src/kernel/scheduler/context_switch.asm",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "assemble_elf32_relocatable",
+        "order_only_inputs": [
+          "build/bootstrap/doom-cupidc-inputs.json"
+        ],
+        "output": "src/kernel/scheduler/context_switch.o",
+        "recipe": [
+          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) assemble-cupidasm-object \\",
+          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
+          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
+          "--source $< --output $@"
+        ],
+        "tools": [
+          "cupid_assembler",
+          "cupid_disassembler",
           "cupid_builder"
         ]
       },
@@ -52110,10 +52110,10 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -52199,8 +52199,8 @@
       "files": [
         "boot/boot.asm",
         "demos/parity_priv.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
         "toolchain/hosted/i386-windows/generation_clock.asm",
@@ -52323,10 +52323,10 @@
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "test_iso/big_pattern.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
@@ -52506,24 +52506,24 @@
       "category": "directive",
       "examples": [
         {
-          "line": 29,
-          "path": "kernel/core/context_switch.asm",
-          "text": "extern bkl_context_switch_release"
-        },
-        {
-          "line": 4,
-          "path": "kernel/cpu/isr.asm",
+          "line": 10,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "extern isr_handler"
         },
         {
-          "line": 5,
-          "path": "kernel/cpu/isr.asm",
+          "line": 11,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "extern irq_handler"
+        },
+        {
+          "line": 12,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "extern percpu_interrupt_enter"
         }
       ],
       "files": [
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -52544,25 +52544,25 @@
       "category": "directive",
       "examples": [
         {
-          "line": 27,
-          "path": "kernel/core/context_switch.asm",
-          "text": "global context_switch:function"
+          "line": 6,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "global doom_expand_rgba2x:function"
         },
         {
-          "line": 28,
-          "path": "kernel/core/context_switch.asm",
-          "text": "global context_switch_resume:function"
+          "line": 7,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "global doom_raster_column:function"
         },
         {
-          "line": 14,
-          "path": "kernel/cpu/isr.asm",
-          "text": "global isr0:function"
+          "line": 8,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "global doom_raster_span:function"
         }
       ],
       "files": [
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -52752,8 +52752,8 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -52907,8 +52907,8 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/cpu/isr.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
@@ -52979,8 +52979,8 @@
       "files": [
         "boot/boot.asm",
         "demos/math.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/start.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
@@ -53045,9 +53045,9 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -53083,14 +53083,14 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 107,
-          "path": "kernel/core/context_switch.asm",
-          "text": "cld                        ; clear DF - C ABI requires it clear on function entry"
-        },
-        {
           "line": 8,
           "path": "kernel/smp/smp_trampoline.S",
           "text": "cld"
+        },
+        {
+          "line": 107,
+          "path": "src/kernel/scheduler/context_switch.asm",
+          "text": "cld                        ; clear DF - C ABI requires it clear on function entry"
         },
         {
           "line": 14,
@@ -53099,8 +53099,8 @@
         }
       ],
       "files": [
-        "kernel/core/context_switch.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/start.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
@@ -53122,16 +53122,16 @@
           "text": "cli"
         },
         {
-          "line": 95,
-          "path": "kernel/core/context_switch.asm",
+          "line": 7,
+          "path": "kernel/smp/smp_trampoline.S",
           "text": "cli"
         }
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
-        "kernel/smp/smp_trampoline.S"
+        "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.instruction.cli",
       "occurrences": 31
@@ -53377,13 +53377,13 @@
         },
         {
           "line": 69,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "fxrstor [edx + PCB_FP_STATE_OFFSET]"
         }
       ],
       "files": [
         "demos/fpu_kernel.asm",
-        "kernel/core/context_switch.asm"
+        "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.instruction.fxrstor",
       "occurrences": 2
@@ -53398,13 +53398,13 @@
         },
         {
           "line": 60,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "fxsave [eax + PCB_FP_STATE_OFFSET]"
         }
       ],
       "files": [
         "demos/fpu_kernel.asm",
-        "kernel/core/context_switch.asm"
+        "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.instruction.fxsave",
       "occurrences": 2
@@ -53413,13 +53413,13 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 97,
-          "path": "kernel/core/context_switch.asm",
+          "line": 74,
+          "path": "kernel/smp/smp_trampoline.S",
           "text": "hlt"
         },
         {
-          "line": 74,
-          "path": "kernel/smp/smp_trampoline.S",
+          "line": 97,
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "hlt"
         },
         {
@@ -53429,8 +53429,8 @@
         }
       ],
       "files": [
-        "kernel/core/context_switch.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/start.asm",
         "toolchain/hosted/i386-windows/tool_start.asm",
         "toolchain/hosted/i386-windows/utf8_tool_start.asm"
@@ -53579,23 +53579,23 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 89,
-          "path": "kernel/cpu/isr.asm",
+          "line": 95,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "iret"
         },
         {
-          "line": 128,
-          "path": "kernel/cpu/isr.asm",
+          "line": 134,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "iret                   ; Return from interrupt"
         },
         {
-          "line": 307,
-          "path": "kernel/cpu/isr.asm",
+          "line": 313,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "iret"
         }
       ],
       "files": [
-        "kernel/cpu/isr.asm"
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.instruction.iret",
       "occurrences": 5
@@ -53802,9 +53802,9 @@
         "demos/jcc_aliases.asm",
         "demos/parity_priv.asm",
         "demos/stack.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
-        "kernel/smp/smp_trampoline.S"
+        "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.instruction.jmp",
       "occurrences": 52
@@ -53949,18 +53949,18 @@
         },
         {
           "line": 78,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "jz .handoff_failure"
         },
         {
           "line": 84,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "jz .jump_target"
         }
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/core/context_switch.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
       ],
@@ -54039,14 +54039,14 @@
           "text": "lidt   [idt_ptr]"
         },
         {
-          "line": 330,
-          "path": "kernel/cpu/isr.asm",
+          "line": 336,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "lidt [eax]          ; Load IDT"
         }
       ],
       "files": [
         "demos/parity_priv.asm",
-        "kernel/cpu/isr.asm"
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.instruction.lidt",
       "occurrences": 2
@@ -54118,10 +54118,10 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -54323,9 +54323,9 @@
         "demos/factorial.asm",
         "demos/fibonacci.asm",
         "demos/stack.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -54345,23 +54345,23 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 87,
-          "path": "kernel/cpu/isr.asm",
+          "line": 93,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "popa"
         },
         {
-          "line": 126,
-          "path": "kernel/cpu/isr.asm",
+          "line": 132,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "popa                   ; Restore registers"
         },
         {
-          "line": 306,
-          "path": "kernel/cpu/isr.asm",
+          "line": 312,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "popa"
         }
       ],
       "files": [
-        "kernel/cpu/isr.asm"
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.instruction.popa",
       "occurrences": 5
@@ -54371,12 +54371,12 @@
       "examples": [
         {
           "line": 106,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "popfd                      ; restore the suspended schedule caller's flags"
         }
       ],
       "files": [
-        "kernel/core/context_switch.asm"
+        "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.instruction.popfd",
       "occurrences": 1
@@ -54423,9 +54423,9 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -54446,23 +54446,23 @@
       "category": "instruction",
       "examples": [
         {
-          "line": 50,
-          "path": "kernel/cpu/isr.asm",
+          "line": 56,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "pusha           ; Pushes edi,esi,ebp,esp,ebx,edx,ecx,eax"
         },
         {
-          "line": 93,
-          "path": "kernel/cpu/isr.asm",
+          "line": 99,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "pusha                   ; Pushes edi,esi,ebp,esp,ebx,edx,ecx,eax"
         },
         {
-          "line": 301,
-          "path": "kernel/cpu/isr.asm",
+          "line": 307,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "pusha"
         }
       ],
       "files": [
-        "kernel/cpu/isr.asm"
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.instruction.pusha",
       "occurrences": 5
@@ -54538,9 +54538,9 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -54756,13 +54756,13 @@
         },
         {
           "line": 85,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "sti"
         }
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/core/context_switch.asm"
+        "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.instruction.sti",
       "occurrences": 2
@@ -54883,20 +54883,20 @@
           "text": "test ax, ax"
         },
         {
-          "line": 77,
-          "path": "kernel/core/context_switch.asm",
-          "text": "test eax, eax"
+          "line": 22,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "test ebp, ebp"
         },
         {
-          "line": 83,
-          "path": "kernel/core/context_switch.asm",
-          "text": "test dword [edx + PCB_EFLAGS_OFFSET], (1 << 9)"
+          "line": 24,
+          "path": "kernel/doom/raster_i386.asm",
+          "text": "test ebx, ebx"
         }
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
       ],
@@ -55046,10 +55046,10 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -55099,9 +55099,9 @@
         "demos/simd_blur.asm",
         "demos/stack.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm"
       ],
       "id": "asm.label.local",
@@ -55112,24 +55112,24 @@
       "examples": [
         {
           "line": 1,
-          "path": "kernel/core/context_switch.asm",
-          "text": "assemble_elf32_relocatable -> kernel/core/context_switch.o"
-        },
-        {
-          "line": 1,
-          "path": "kernel/cpu/isr.asm",
-          "text": "assemble_elf32_relocatable -> kernel/cpu/isr.o"
-        },
-        {
-          "line": 1,
           "path": "kernel/doom/raster_i386.asm",
           "text": "assemble_elf32_relocatable -> kernel/doom/raster_i386.o"
+        },
+        {
+          "line": 1,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "assemble_elf32_relocatable -> src/kernel/cpu/isr.o"
+        },
+        {
+          "line": 1,
+          "path": "src/kernel/scheduler/context_switch.asm",
+          "text": "assemble_elf32_relocatable -> src/kernel/scheduler/context_switch.o"
         }
       ],
       "files": [
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
-        "kernel/doom/raster_i386.asm"
+        "kernel/doom/raster_i386.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.output.elf32_relocatable",
       "occurrences": 3
@@ -55211,22 +55211,22 @@
       "examples": [
         {
           "line": 31,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "%define PCB_ESP_OFFSET      32"
         },
         {
           "line": 32,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "%define PCB_EIP_OFFSET      40"
         },
         {
           "line": 33,
-          "path": "kernel/core/context_switch.asm",
+          "path": "src/kernel/scheduler/context_switch.asm",
           "text": "%define PCB_EFLAGS_OFFSET   44"
         }
       ],
       "files": [
-        "kernel/core/context_switch.asm"
+        "src/kernel/scheduler/context_switch.asm"
       ],
       "id": "asm.preprocessor.define",
       "occurrences": 4
@@ -55319,8 +55319,8 @@
       "files": [
         "boot/boot.asm",
         "demos/parity_priv.asm",
-        "kernel/cpu/isr.asm",
-        "kernel/smp/smp_trampoline.S"
+        "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.register.ax",
       "occurrences": 79
@@ -55448,8 +55448,8 @@
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/cpu/isr.asm",
-        "kernel/smp/smp_trampoline.S"
+        "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.register.ds",
       "occurrences": 16
@@ -55519,10 +55519,10 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm",
@@ -55556,8 +55556,8 @@
         "demos/bubblesort.asm",
         "demos/factorial.asm",
         "demos/stack.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
@@ -55601,8 +55601,8 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
       "id": "asm.register.ebx",
@@ -55637,9 +55637,9 @@
         "demos/parity_priv.asm",
         "demos/simd_blur.asm",
         "demos/stack.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm",
         "toolchain/hosted/i386-windows/start.asm"
@@ -55670,8 +55670,8 @@
         "boot/boot.asm",
         "demos/bubblesort.asm",
         "demos/simd_blur.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
       "id": "asm.register.edi",
@@ -55700,8 +55700,8 @@
         "demos/bubblesort.asm",
         "demos/fibonacci.asm",
         "demos/math.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/observer_thread.asm"
       ],
@@ -55729,8 +55729,8 @@
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/cpu/isr.asm",
-        "kernel/smp/smp_trampoline.S"
+        "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.register.es",
       "occurrences": 16
@@ -55760,8 +55760,8 @@
         "demos/data.asm",
         "demos/factorial.asm",
         "demos/simd_blur.asm",
-        "kernel/core/context_switch.asm",
         "kernel/doom/raster_i386.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm"
       ],
       "id": "asm.register.esi",
@@ -55809,10 +55809,10 @@
         "demos/stack.asm",
         "demos/syscall_table_demo.asm",
         "demos/syscall_vfs_extended_demo.asm",
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
         "kernel/doom/raster_i386.asm",
         "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -55838,20 +55838,20 @@
           "text": "mov fs, ax"
         },
         {
-          "line": 53,
-          "path": "kernel/cpu/isr.asm",
-          "text": "push fs"
+          "line": 56,
+          "path": "kernel/smp/smp_trampoline.S",
+          "text": "mov fs, ax"
         },
         {
-          "line": 63,
-          "path": "kernel/cpu/isr.asm",
-          "text": "mov fs, ax"
+          "line": 59,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "push fs"
         }
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/cpu/isr.asm",
-        "kernel/smp/smp_trampoline.S"
+        "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.register.fs",
       "occurrences": 8
@@ -55865,20 +55865,20 @@
           "text": "mov gs, ax"
         },
         {
-          "line": 54,
-          "path": "kernel/cpu/isr.asm",
-          "text": "push gs"
+          "line": 81,
+          "path": "kernel/smp/smp_trampoline.S",
+          "text": "mov gs, ax"
         },
         {
-          "line": 98,
-          "path": "kernel/cpu/isr.asm",
+          "line": 60,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "push gs"
         }
       ],
       "files": [
         "boot/boot.asm",
-        "kernel/cpu/isr.asm",
-        "kernel/smp/smp_trampoline.S"
+        "kernel/smp/smp_trampoline.S",
+        "src/kernel/cpu/isr.asm"
       ],
       "id": "asm.register.gs",
       "occurrences": 4
@@ -56040,24 +56040,24 @@
       "category": "relocation",
       "examples": [
         {
-          "line": 75,
-          "path": "kernel/core/context_switch.asm",
-          "text": "call bkl_context_switch_release"
-        },
-        {
-          "line": 65,
-          "path": "kernel/cpu/isr.asm",
+          "line": 71,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "call percpu_interrupt_enter"
         },
         {
-          "line": 69,
-          "path": "kernel/cpu/isr.asm",
+          "line": 75,
+          "path": "src/kernel/cpu/isr.asm",
           "text": "call isr_handler"
+        },
+        {
+          "line": 83,
+          "path": "src/kernel/cpu/isr.asm",
+          "text": "call percpu_interrupt_leave"
         }
       ],
       "files": [
-        "kernel/core/context_switch.asm",
-        "kernel/cpu/isr.asm",
+        "src/kernel/cpu/isr.asm",
+        "src/kernel/scheduler/context_switch.asm",
         "toolchain/hosted/i386-linux/start.asm",
         "toolchain/hosted/i386-windows/cupidbuild_start.asm",
         "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -61236,7 +61236,7 @@
           "text": "#define COUNT(a) (sizeof(a) / sizeof((a)[0]))"
         },
         {
-          "line": 18,
+          "line": 21,
           "path": "drivers/mouse.h",
           "text": "#define CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))"
         },
@@ -61308,17 +61308,17 @@
       "category": "preprocessor",
       "examples": [
         {
-          "line": 63,
+          "line": 66,
           "path": "drivers/serial.h",
           "text": "#define KDEBUG(fmt, ...) klog(LOG_DEBUG, \"[DEBUG] \" fmt, ##__VA_ARGS__)"
         },
         {
-          "line": 64,
+          "line": 67,
           "path": "drivers/serial.h",
           "text": "#define KINFO(fmt, ...)  klog(LOG_INFO,  \"[INFO]  \" fmt, ##__VA_ARGS__)"
         },
         {
-          "line": 65,
+          "line": 68,
           "path": "drivers/serial.h",
           "text": "#define KWARN(fmt, ...)  klog(LOG_WARN,  \"[WARN]  \" fmt, ##__VA_ARGS__)"
         }
@@ -62544,17 +62544,17 @@
       "category": "preprocessor",
       "examples": [
         {
-          "line": 63,
+          "line": 66,
           "path": "drivers/serial.h",
           "text": "#define KDEBUG(fmt, ...) klog(LOG_DEBUG, \"[DEBUG] \" fmt, ##__VA_ARGS__)"
         },
         {
-          "line": 64,
+          "line": 67,
           "path": "drivers/serial.h",
           "text": "#define KINFO(fmt, ...)  klog(LOG_INFO,  \"[INFO]  \" fmt, ##__VA_ARGS__)"
         },
         {
-          "line": 65,
+          "line": 68,
           "path": "drivers/serial.h",
           "text": "#define KWARN(fmt, ...)  klog(LOG_WARN,  \"[WARN]  \" fmt, ##__VA_ARGS__)"
         }
@@ -62623,17 +62623,17 @@
       "category": "preprocessor",
       "examples": [
         {
-          "line": 63,
+          "line": 66,
           "path": "drivers/serial.h",
           "text": "#define KDEBUG(fmt, ...) klog(LOG_DEBUG, \"[DEBUG] \" fmt, ##__VA_ARGS__)"
         },
         {
-          "line": 64,
+          "line": 67,
           "path": "drivers/serial.h",
           "text": "#define KINFO(fmt, ...)  klog(LOG_INFO,  \"[INFO]  \" fmt, ##__VA_ARGS__)"
         },
         {
-          "line": 65,
+          "line": 68,
           "path": "drivers/serial.h",
           "text": "#define KWARN(fmt, ...)  klog(LOG_WARN,  \"[WARN]  \" fmt, ##__VA_ARGS__)"
         }
@@ -63197,7 +63197,7 @@
           "text": "extern int unused_extern_var;"
         },
         {
-          "line": 29,
+          "line": 32,
           "path": "drivers/mouse.h",
           "text": "extern mouse_state_t mouse;"
         },
@@ -67926,11 +67926,11 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "d3f0fc42416f2e28db5101a8e45d133e72d1b53f593154315291479f382090da",
+    "active_source_digest": "87a5933a183e3656cc53afb60718edeb0538197ac7820a769094d934306c3262",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "14dedcb5aa1b010ed140bb591cc4aecc9471fe8bc0b4d798bf15377e4c018c88"
+        "sha256": "25e295f70d22451a870c5950a85972c753c6d2f15b557eb9bc72e459bfc6962b"
       },
       {
         "path": "user/Makefile",
@@ -67983,11 +67983,15 @@
       {
         "path": "tools/build_graph_kernel_inputs.py",
         "sha256": "5bd848c08f5263887eceffea76abe76989817d71e3682530ee0ba7612551a90c"
+      },
+      {
+        "path": "tools/build_graph_seed_runner.py",
+        "sha256": "a485f9b140823144d0e0761aeaad54a2411edf2ac82956210ca9c6ed78b04e7d"
       }
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "accec4a43d5b1cbf544f0c9ffdb103ac0c13d9e0abc1cacd90806af642ee8326"
+      "sha256": "7e8453829275112c830ad0c537e979be180b3b02042ccf91cedcd39405129b16"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -68217,12 +68221,12 @@
         "rationale": "Assembler migration needs independent sections, symbols, relocation, and instruction evidence.",
         "sample_sources": [
           "boot/boot.asm",
-          "kernel/core/context_switch.asm",
-          "kernel/cpu/isr.asm",
           "kernel/doom/raster_i386.asm",
           "kernel/lang/dis.cc",
           "kernel/lang/dis.h",
           "kernel/smp/smp_trampoline.S",
+          "src/kernel/cpu/isr.asm",
+          "src/kernel/scheduler/context_switch.asm",
           "test_iso/big_pattern.asm",
           "toolchain/cupiddis.cc",
           "toolchain/cupiddis.h",
@@ -68314,7 +68318,7 @@
           "demos/stack.asm",
           "demos/syscall_table_demo.asm",
           "demos/syscall_vfs_extended_demo.asm",
-          "kernel/core/context_switch.asm"
+          "kernel/doom/raster_i386.asm"
         ],
         "source_count": 28,
         "title": "Reach byte parity for boot and trampoline binaries"
@@ -68332,10 +68336,10 @@
         "rank": 7,
         "rationale": "ISR and context-switch objects must interoperate with host- and CupidC-produced objects.",
         "sample_sources": [
-          "kernel/core/context_switch.asm",
-          "kernel/cpu/isr.asm",
           "kernel/doom/raster_i386.asm",
           "kernel/smp/smp_trampoline.S",
+          "src/kernel/cpu/isr.asm",
+          "src/kernel/scheduler/context_switch.asm",
           "toolchain/hosted/i386-linux/start.asm",
           "toolchain/hosted/i386-windows/cupidbuild_start.asm",
           "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -68589,9 +68593,9 @@
         "rationale": "Keep the four boot and kernel transforms plus the ISO lane fixture CupidASM-owned while retaining NASM only as an optional parity oracle.",
         "sample_sources": [
           "boot/boot.asm",
-          "kernel/core/context_switch.asm",
-          "kernel/cpu/isr.asm",
-          "kernel/smp/smp_trampoline.S"
+          "kernel/smp/smp_trampoline.S",
+          "src/kernel/cpu/isr.asm",
+          "src/kernel/scheduler/context_switch.asm"
         ],
         "source_count": 4
       },
@@ -72746,7 +72750,7 @@
       "path": "bootstrap/host/driver.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "2870c91409952f9c39cc986e3d5f1e9288eb46bb39391a4bd2f6f1d306234665"
+      "sha256": "5ea825c53133ea05dee788bf032948effd1d0e2ea874df6525bf4f53f79cec13"
     },
     {
       "build_owners": [
@@ -73669,12 +73673,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 55,
+      "lines": 59,
       "origin": "tracked",
       "path": "drivers/ata.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "87c44981ace0034103ad51769cf8e30ff892468fbedd592a1861d86293e8d0a2"
+      "sha256": "f022f9c181cc06c1e0e4705126785b65d3b73b649742b83e3e3b3b4e1650f98a"
     },
     {
       "build_owners": [
@@ -73801,12 +73805,12 @@
         "kernel/cpu/irq.h"
       ],
       "language": "c_header",
-      "lines": 68,
+      "lines": 71,
       "origin": "tracked",
       "path": "drivers/keyboard.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "57ee40993b09902af0e82a044a696af6ba60c2534780c7a63532e501f8b53dd6"
+      "sha256": "1b92c280096d78e86050e4b067d97a38307887cdb341f2ad5012e6313953db74"
     },
     {
       "build_owners": [
@@ -73879,12 +73883,12 @@
         "kernel/cpu/isr.h"
       ],
       "language": "c_header",
-      "lines": 64,
+      "lines": 67,
       "origin": "tracked",
       "path": "drivers/mouse.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "bd9552bd9049f51a2b416b87357bd1111f0ad47fd775f580808067acfe95dfed"
+      "sha256": "114b2b691b21d56b28a88c4fd6cdbc2b4f709056530d2c0c9b09c4deb31c4001"
     },
     {
       "build_owners": [
@@ -73944,12 +73948,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 46,
+      "lines": 49,
       "origin": "tracked",
       "path": "drivers/pci.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8d106a59130db1b51531fca6e2665f151bb51d04465ab8e2a9c81c7c33056936"
+      "sha256": "ef94992f1dc5669fd38e72822d99744307189630054a446b8f9e2df01f31fbac"
     },
     {
       "build_owners": [
@@ -74009,12 +74013,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 35,
+      "lines": 38,
       "origin": "tracked",
       "path": "drivers/pit.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "ccc77d19c1901272c5e3ff5e2c9465146c514974771010348e431eb17929987d"
+      "sha256": "3970e1dd3fdc71246c918172d082a394393a0689e2c8f292afb93df1ecd9f53c"
     },
     {
       "build_owners": [
@@ -74086,7 +74090,7 @@
       "path": "drivers/rtc.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "26eae14b956e2efa84f21a76b85cec0846af76def02c9c0c4b6ff7e75f6fe311"
+      "sha256": "62eae914f79f7005f0c3c1f5456e3a83d7b91410859c29845742391c7e37978a"
     },
     {
       "build_owners": [
@@ -74221,12 +74225,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 68,
+      "lines": 71,
       "origin": "tracked",
       "path": "drivers/serial.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "79e06f9cea68c856dc1b23db4e9b2d5e63f10701e293af383f7e24f263df68d1"
+      "sha256": "067c3e7ee273d0630f56a9ae52009fe27c7ad1f6733c370924521a5cd1039326"
     },
     {
       "build_owners": [
@@ -74280,12 +74284,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 29,
+      "lines": 32,
       "origin": "tracked",
       "path": "drivers/speaker.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "c14157e73c6c745be7108278eaacb564f9d7322ae7b4094ac50cb4042b81abfc"
+      "sha256": "85392749003df5f958a5bbd1a0adcc97d06da1b19b1cd8ca066fe4e55a5d6f40"
     },
     {
       "build_owners": [
@@ -74356,12 +74360,12 @@
         "kernel/cpu/isr.h"
       ],
       "language": "c_header",
-      "lines": 36,
+      "lines": 39,
       "origin": "tracked",
       "path": "drivers/timer.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8dd931e737c7254857fcaa54e6a6b336d35937233107777ebb8eb5ad22b60d5b"
+      "sha256": "1f8ddbcbaf8d51909d3d81b3460c2771ffd72a962ddb5b1ced0083f22355f505"
     },
     {
       "build_owners": [
@@ -74425,12 +74429,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 66,
+      "lines": 69,
       "origin": "tracked",
       "path": "drivers/vga.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "95354806b0074abe36b9155289dac79f0e08803def8f67248c86191eac931372"
+      "sha256": "866055783f503739d74afe78aa7cbc966652b9bb85ea5720ae758d62ef1e39b7"
     },
     {
       "build_owners": [
@@ -75098,62 +75102,6 @@
     },
     {
       "build_owners": [
-        "cupid_assembler",
-        "cupid_builder",
-        "cupid_disassembler"
-      ],
-      "builds": [
-        "."
-      ],
-      "cohort": "kernel_assembly",
-      "features": [
-        "asm.addressing.memory",
-        "asm.addressing.size.dword",
-        "asm.directive.bits",
-        "asm.directive.extern",
-        "asm.directive.global",
-        "asm.directive.section",
-        "asm.instruction.and",
-        "asm.instruction.call",
-        "asm.instruction.cld",
-        "asm.instruction.cli",
-        "asm.instruction.fxrstor",
-        "asm.instruction.fxsave",
-        "asm.instruction.hlt",
-        "asm.instruction.jmp",
-        "asm.instruction.jz",
-        "asm.instruction.mov",
-        "asm.instruction.pop",
-        "asm.instruction.popfd",
-        "asm.instruction.push",
-        "asm.instruction.ret",
-        "asm.instruction.sti",
-        "asm.instruction.test",
-        "asm.label.global",
-        "asm.label.local",
-        "asm.output.elf32_relocatable",
-        "asm.preprocessor.define",
-        "asm.register.eax",
-        "asm.register.ebp",
-        "asm.register.ebx",
-        "asm.register.ecx",
-        "asm.register.edi",
-        "asm.register.edx",
-        "asm.register.esi",
-        "asm.register.esp",
-        "asm.relocation.pc_relative_external"
-      ],
-      "includes": [],
-      "language": "assembly",
-      "lines": 112,
-      "origin": "tracked",
-      "path": "kernel/core/context_switch.asm",
-      "reachability": "direct_build_input",
-      "runtime_owner": "CupidASM",
-      "sha256": "463b4ecd09a3d7da9035bee32dc011538e6ed080a982dff3751626f406a48e0e"
-    },
-    {
-      "build_owners": [
         "cupid_builder",
         "cupid_c_compiler",
         "cupid_object"
@@ -75510,7 +75458,7 @@
       "path": "kernel/core/process.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "ea2e459765067ff12dfc15f1aa046d61369541d28cfc59c551b358807d6eb2d8"
+      "sha256": "f6bfc35eca23a54e228cc1dc186d4b25b239560c099e6ba601b2d1e3318cb78c"
     },
     {
       "build_owners": [
@@ -76046,53 +75994,6 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "004aee5320606f2f729737f38e9d94ed813a2137143c9cde89190e8cb10eec12"
-    },
-    {
-      "build_owners": [
-        "cupid_assembler",
-        "cupid_builder",
-        "cupid_disassembler"
-      ],
-      "builds": [
-        "."
-      ],
-      "cohort": "kernel_assembly",
-      "features": [
-        "asm.addressing.memory",
-        "asm.directive.bits",
-        "asm.directive.extern",
-        "asm.directive.global",
-        "asm.instruction.add",
-        "asm.instruction.call",
-        "asm.instruction.cli",
-        "asm.instruction.iret",
-        "asm.instruction.jmp",
-        "asm.instruction.lidt",
-        "asm.instruction.mov",
-        "asm.instruction.pop",
-        "asm.instruction.popa",
-        "asm.instruction.push",
-        "asm.instruction.pusha",
-        "asm.instruction.ret",
-        "asm.label.global",
-        "asm.output.elf32_relocatable",
-        "asm.register.ax",
-        "asm.register.ds",
-        "asm.register.eax",
-        "asm.register.es",
-        "asm.register.esp",
-        "asm.register.fs",
-        "asm.register.gs",
-        "asm.relocation.pc_relative_external"
-      ],
-      "includes": [],
-      "language": "assembly",
-      "lines": 331,
-      "origin": "tracked",
-      "path": "kernel/cpu/isr.asm",
-      "reachability": "direct_build_input",
-      "runtime_owner": "CupidASM",
-      "sha256": "1c17491a35980a08c35127f5fd859bf45f89a1ce1607482dda9006926245941e"
     },
     {
       "build_owners": [
@@ -92810,6 +92711,109 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": null
+    },
+    {
+      "build_owners": [
+        "cupid_assembler",
+        "cupid_builder",
+        "cupid_disassembler"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "kernel_assembly",
+      "features": [
+        "asm.addressing.memory",
+        "asm.directive.bits",
+        "asm.directive.extern",
+        "asm.directive.global",
+        "asm.instruction.add",
+        "asm.instruction.call",
+        "asm.instruction.cli",
+        "asm.instruction.iret",
+        "asm.instruction.jmp",
+        "asm.instruction.lidt",
+        "asm.instruction.mov",
+        "asm.instruction.pop",
+        "asm.instruction.popa",
+        "asm.instruction.push",
+        "asm.instruction.pusha",
+        "asm.instruction.ret",
+        "asm.label.global",
+        "asm.output.elf32_relocatable",
+        "asm.register.ax",
+        "asm.register.ds",
+        "asm.register.eax",
+        "asm.register.es",
+        "asm.register.esp",
+        "asm.register.fs",
+        "asm.register.gs",
+        "asm.relocation.pc_relative_external"
+      ],
+      "includes": [],
+      "language": "assembly",
+      "lines": 337,
+      "origin": "tracked",
+      "path": "src/kernel/cpu/isr.asm",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidASM",
+      "sha256": "2e99a1c481850e02d6bc0e1ab4f32d86b4b3984ffd24353ee020d9fa00ff3f08"
+    },
+    {
+      "build_owners": [
+        "cupid_assembler",
+        "cupid_builder",
+        "cupid_disassembler"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "kernel_assembly",
+      "features": [
+        "asm.addressing.memory",
+        "asm.addressing.size.dword",
+        "asm.directive.bits",
+        "asm.directive.extern",
+        "asm.directive.global",
+        "asm.directive.section",
+        "asm.instruction.and",
+        "asm.instruction.call",
+        "asm.instruction.cld",
+        "asm.instruction.cli",
+        "asm.instruction.fxrstor",
+        "asm.instruction.fxsave",
+        "asm.instruction.hlt",
+        "asm.instruction.jmp",
+        "asm.instruction.jz",
+        "asm.instruction.mov",
+        "asm.instruction.pop",
+        "asm.instruction.popfd",
+        "asm.instruction.push",
+        "asm.instruction.ret",
+        "asm.instruction.sti",
+        "asm.instruction.test",
+        "asm.label.global",
+        "asm.label.local",
+        "asm.output.elf32_relocatable",
+        "asm.preprocessor.define",
+        "asm.register.eax",
+        "asm.register.ebp",
+        "asm.register.ebx",
+        "asm.register.ecx",
+        "asm.register.edi",
+        "asm.register.edx",
+        "asm.register.esi",
+        "asm.register.esp",
+        "asm.relocation.pc_relative_external"
+      ],
+      "includes": [],
+      "language": "assembly",
+      "lines": 112,
+      "origin": "tracked",
+      "path": "src/kernel/scheduler/context_switch.asm",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidASM",
+      "sha256": "9cb7fe446ef58c1c1c2854c33276f6767f04a9cb3d6a1f1716d77e0246918d26"
     },
     {
       "build_owners": [

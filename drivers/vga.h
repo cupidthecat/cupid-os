@@ -1,6 +1,9 @@
 /**
  * @file vga.h
- * @brief VBE framebuffer dimensions, drawing, and presentation.
+ * @brief Draw and present frames on the 640 by 480 VBE display.
+ *
+ * Drawing uses four bytes per pixel. Callers can mark a changed region
+ * for the next flip or access the displayed page for cursor updates.
  */
 
 #ifndef VGA_GFX_H

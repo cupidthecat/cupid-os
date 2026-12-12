@@ -70,7 +70,7 @@ def peer_fixture(root: Path, build: Path, peer: str) -> tuple[tuple[tuple[str, b
         request = ("cupidc.job", job_contents("/toolchain/ctool.cc", "/home/check.o"))
         return (request,), (), ("check.o", build / "ctool.o")
     if peer in ("cupidasm", "cupidbuild"):
-        source = root / "kernel/cpu/isr.asm"
+        source = root / "src/kernel/cpu/isr.asm"
         name = "asm.job" if peer == "cupidbuild" else "cupidasm.job"
         jobs = ((name, job_contents("/disk/in.asm", "/home/check.o")),)
         if peer == "cupidbuild":
@@ -78,7 +78,7 @@ def peer_fixture(root: Path, build: Path, peer: str) -> tuple[tuple[tuple[str, b
         return jobs, (f"{source}:/in.asm",), ("check.o", source.with_suffix(".o"))
     if peer == "cupiddis":
         request = job_contents("/disk/in.o", "/home/check.txt")
-        return (("cupiddis.job", request),), (f"{root / 'kernel/cpu/isr.o'}:/in.o",), (
+        return (("cupiddis.job", request),), (f"{root / 'src/kernel/cpu/isr.o'}:/in.o",), (
             "check.txt", build / "isr-disassembly.txt",
         )
     if peer == "cupidld":

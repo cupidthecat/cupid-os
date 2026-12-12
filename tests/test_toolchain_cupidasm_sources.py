@@ -57,7 +57,7 @@ RAW_FIXTURES = (
 OBJECT_FIXTURES = (
     {
         "name": "isr",
-        "source": REPO_ROOT / "kernel" / "cpu" / "isr.asm",
+        "source": REPO_ROOT / "src" / "kernel" / "cpu" / "isr.asm",
         "text_size": 417,
         "text_sha256": "bcf582569c26029d5143ec42f6de24388596c412bca2b4a672608800fe2606e3",
         "symbol_count": 41,
@@ -80,7 +80,7 @@ OBJECT_FIXTURES = (
     },
     {
         "name": "context-switch",
-        "source": REPO_ROOT / "kernel" / "core" / "context_switch.asm",
+        "source": REPO_ROOT / "src" / "kernel" / "scheduler" / "context_switch.asm",
         "text_size": 73,
         "text_sha256": "25b78f4c2cbf3dfadc6dc87a9731a097bfd9df0675534d8449c24d890114fbfa",
         "symbol_count": 6,

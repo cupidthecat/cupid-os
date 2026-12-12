@@ -1,6 +1,9 @@
 /**
  * @file serial.h
- * @brief Serial output, log levels, and redirection controls.
+ * @brief Read COM1 input and write serial diagnostics.
+ *
+ * The kernel can filter timestamped messages by level and dump buffered
+ * lines to the display. Emergency writes bypass the big kernel lock.
  */
 
 #ifndef SERIAL_H

@@ -1,6 +1,9 @@
 /**
  * @file timer.h
- * @brief Kernel ticks, delays, and timer callbacks.
+ * @brief Track system ticks and dispatch timer callbacks.
+ *
+ * The IRQ handler updates the tick count. Callers can query uptime,
+ * request delays and measure elapsed time in milliseconds.
  */
 
 #ifndef TIMER_H
@@ -30,7 +33,7 @@ uint64_t timer_end_measure(timer_measure_t* measure);
 typedef void (*timer_callback_t)(struct registers*, uint32_t channel);
 bool timer_configure_channel(uint8_t channel, uint32_t frequency, timer_callback_t callback);
 
-// Add these function declarations
+// IRQ0 entry point
 void timer_irq_handler(struct registers* r);
 
 #endif 

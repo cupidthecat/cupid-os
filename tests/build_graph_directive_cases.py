@@ -1691,8 +1691,8 @@ class DirectiveInventoryCases:
             }
             expected_assembly = {
                 "boot/boot.bin": "assemble_flat_binary",
-                "kernel/core/context_switch.o": "assemble_elf32_relocatable",
-                "kernel/cpu/isr.o": "assemble_elf32_relocatable",
+                "src/kernel/scheduler/context_switch.o": "assemble_elf32_relocatable",
+                "src/kernel/cpu/isr.o": "assemble_elf32_relocatable",
                 "kernel/doom/raster_i386.o": "assemble_elf32_relocatable",
                 "kernel/smp_trampoline.bin": "assemble_flat_binary",
             }

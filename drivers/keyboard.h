@@ -1,6 +1,9 @@
 /**
  * @file keyboard.h
- * @brief Scancodes, keyboard state, and input queue operations.
+ * @brief Read key events and track modifier state.
+ *
+ * The PS/2 interrupt handler and USB input path share scancodes. Readers
+ * can consume queued events or subscribe to press and release notifications.
  */
 
 #ifndef KEYBOARD_H

@@ -36,7 +36,7 @@ TOOL_PLANS = {
     "cupidobj": "object.job",
     "cupidbuild": "builder.job",
 }
-BEHAVIOR_FILES = (Path("kernel/cpu/isr.asm"), Path("file_example_JPG_1MB.jpg"))
+BEHAVIOR_FILES = (Path("src/kernel/cpu/isr.asm"), Path("file_example_JPG_1MB.jpg"))
 INCLUDE_ROOTS = (
     ("toolchain", ("quoted", "angle")),
     ("toolchain/hosted/i386-linux/include", ("angle",)),
@@ -80,7 +80,7 @@ def project_plan_files() -> dict[Path, bytes]:
         jobs, _, (previous, _) = peer_fixture(ROOT, ROOT / "build/guest-engine", peer)
         contents = jobs[0][1].replace(f"/home/{previous}".encode("ascii"), f"{output}/{result}".encode("ascii"))
         for source, replacement in (
-            ("/disk/in.asm", f"{PROJECT_SOURCE_ROOT}/kernel/cpu/isr.asm"),
+            ("/disk/in.asm", f"{PROJECT_SOURCE_ROOT}/src/kernel/cpu/isr.asm"),
             ("/disk/in.o", f"{PROJECT_SOURCE_ROOT}/user/build/hello.o"),
             ("/disk/in.jpg", f"{PROJECT_SOURCE_ROOT}/file_example_JPG_1MB.jpg"),
         ):
@@ -298,9 +298,9 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, first_generation
     references.update((f"{home_output}/previous-{name}.elf", build / f"{name}-guest.elf")
                       for name in tool_sources())
     references[f"{home_output}/ctool-check.o"] = build / "ctool.o"
-    references[f"{home_output}/asm-check.o"] = root / "kernel/cpu/isr.o"
+    references[f"{home_output}/asm-check.o"] = root / "src/kernel/cpu/isr.o"
     disassembly = scratch / "isr-disassembly.txt"
-    disassembly.write_bytes(hosted_disassembly(root, root / "kernel/cpu/isr.o", "--all"))
+    disassembly.write_bytes(hosted_disassembly(root, root / "src/kernel/cpu/isr.o", "--all"))
     references[f"{home_output}/asm-check.txt"] = disassembly
     references[f"{home_output}/hello-check.elf"] = user_references["project/user/build/hello.elf"]
     references[f"{home_output}/jpeg-check.o"] = root / "file_example_JPG_1MB.jpg.o"

@@ -1,6 +1,9 @@
 /**
  * @file speaker.h
- * @brief PC speaker port definitions and tone controls.
+ * @brief Control the PC speaker and play test tones.
+ *
+ * The driver programs PIT channel 2 for the requested frequency and
+ * switches the speaker on and off through port 0x61.
  */
 
 #ifndef SPEAKER_H

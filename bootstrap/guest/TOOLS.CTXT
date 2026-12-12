@@ -10,8 +10,8 @@ executable for the source work disk. The checked tools build it without
 Python. The host disk preparation script then installs it at /b.
 
 On a host, make -C toolchain builds the SDK from the checked seeds.
-Python starts the build and freezes its inputs. CupidBuild compares both
-generations, writes the manifest, and installs the verified SDK.
+CupidBuild checks the seeds, freezes the source files and builds the
+first worker. It compares both generations before installing the SDK.
 On the host, make sync-demos and make sync-user use the checked
 CupidBuild to stage files on an existing FAT16 disk. The command keeps
 the disk size and boot region and publishes the completed image in one
@@ -224,8 +224,12 @@ the bytes in a read-only ELF segment and resolves references to its labels.
 For a production kernel object, run the standalone assembler worker. Put
 the assembly source and the /home object path in /home/cupidasm.job.
 
-  /disk/isr.asm
+  /home/project/src/kernel/cpu/isr.asm
   /home/isr.o
+
+For the scheduler, use /home/project/src/kernel/scheduler/context_switch.asm
+and /home/context_switch.o. On the assembly test disk the interrupt source
+is also available at /disk/isr.asm.
 
 The worker keeps symbols case-sensitive and uses the source's own names.
 CupidDis checks instruction bytes, local jumps and function starts before

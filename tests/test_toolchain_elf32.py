@@ -253,7 +253,7 @@ class ToolchainElf32ContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "isr.o"
             assembled = subprocess.run(
-                [*nasm, "-f", "elf32", str(REPO_ROOT / "kernel" / "cpu" / "isr.asm"), "-o", str(output)],
+                [*nasm, "-f", "elf32", str(REPO_ROOT / "src" / "kernel" / "cpu" / "isr.asm"), "-o", str(output)],
                 cwd=REPO_ROOT,
                 text=True,
                 capture_output=True,

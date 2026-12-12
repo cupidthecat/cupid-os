@@ -1,6 +1,6 @@
 kernel/core/kernel.o
 kernel/cpu/idt.o
-kernel/cpu/isr.o
+src/kernel/cpu/isr.o
 kernel/cpu/irq.o
 kernel/cpu/pic.o
 kernel/fs/fs.o
@@ -35,7 +35,7 @@ kernel/gui/gui.o
 kernel/gui/desktop.o
 kernel/core/app_launch.o
 kernel/core/process.o
-kernel/core/context_switch.o
+src/kernel/scheduler/context_switch.o
 kernel/gui/clipboard.o
 kernel/gui/ui.o
 kernel/lang/godspeak.o

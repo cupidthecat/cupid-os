@@ -37,10 +37,10 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupidc` | 8 | 20809 |
 | `cupiddis` | 5 | 5949 |
 | `doom_port` | 9 | 3712 |
-| `driver` | 22 | 4299 |
+| `driver` | 22 | 4327 |
 | `generated_install_table` | 3 | 0 |
 | `generated_symbol_table` | 1 | 0 |
-| `kernel_assembly` | 3 | 536 |
+| `kernel_assembly` | 3 | 542 |
 | `kernel_audio` | 14 | 4254 |
 | `kernel_core` | 17 | 4329 |
 | `kernel_cpu` | 19 | 3230 |

@@ -1,6 +1,9 @@
 /**
  * @file pit.h
- * @brief Programmable interval timer registers, modes, and channel controls.
+ * @brief Program the interval timer and measure timestamp-counter ticks.
+ *
+ * Channel 0 drives scheduler interrupts. The kernel borrows channel 2
+ * for calibration before the PC speaker starts.
  */
 
 #ifndef PIT_H
@@ -29,7 +32,7 @@ void pit_set_frequency(uint32_t channel, uint32_t frequency);
 /* Measure timestamp-counter ticks over a channel 2 interval before the speaker starts. */
 uint64_t pit_measure_tsc(uint16_t count);
 
-// Configure PIT channel 0 for 100Hz scheduler ticks (10ms time slices)
+// Configure PIT channel 0 for 200 Hz scheduler ticks (5 ms intervals)
 void pit_set_scheduler_mode(void);
 
 #endif

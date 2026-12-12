@@ -269,8 +269,8 @@ class SeedProductCases:
                         )
                     )
                     for target in (
-                        "kernel/cpu/isr.o",
-                        "kernel/core/context_switch.o",
+                        "src/kernel/cpu/isr.o",
+                        "src/kernel/scheduler/context_switch.o",
                     )
                 }
 

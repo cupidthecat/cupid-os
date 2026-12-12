@@ -3,9 +3,9 @@
 ; void context_switch(process_t *old_proc, process_t *new_proc,
 ;                     uint32_t resume_eflags);
 ;
-; Saves all callee-saved registers (EBX, ESI, EDI, EBP, EFLAGS) and
-; the SSE/x87 state (via FXSAVE) into the old PCB, then loads the new
-; PCB's ESP + SSE/x87 state and returns through context_switch_resume.
+; In 32-bit mode, push EBP, EDI, ESI, EBX and the supplied flags onto the
+; old stack. Save ESP and x87/SSE state in the old PCB. Restore the target
+; stack and FPU state, release the BKL, then jump to the target EIP.
 ;
 ; Bakes the following PCB offsets (C-side _Static_asserts in process.cc
 ; lock these):
@@ -19,7 +19,7 @@
 ;
 ; The caller enters with interrupts disabled.  Interrupts remain disabled
 ; until ESP and FPU state belong to the new process; STI's one-instruction
-; shadow then covers the final jump to the new EIP.
+; shadow covers the jump when the target requests interrupts.
 
 [BITS 32]
 section .text

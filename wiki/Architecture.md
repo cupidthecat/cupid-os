@@ -180,7 +180,7 @@ core     → (nothing)
 |-----------|-------|---------|
 | Kernel entry | `kernel/core/kernel.cc`, `kernel/core/kernel.h` | Fixed stack, linked BSS clear, non-returning entry handoff, VGA, initialization, and main print functions |
 | IDT | `idt.cc/h` | Interrupt descriptor table setup |
-| ISR/IRQ | `isr.asm`, `irq.cc/h` | Interrupt/exception dispatching |
+| ISR/IRQ | `src/kernel/cpu/isr.asm`, `irq.cc/h` | Interrupt/exception dispatching |
 | PIC | `pic.cc/h` | Programmable interrupt controller |
 | Memory | `memory.cc/h`, `paging.cc` | PMM, heap, paging, canaries, leak detection |
 | VFS | `vfs.cc/h` | Virtual filesystem, mount table, path resolution |
@@ -214,7 +214,7 @@ core     → (nothing)
 | FAT16 | `fat16.cc/h`, `blockdev.cc/h`, `blockcache.cc/h` | FAT16 driver with block cache |
 | In-Memory FS | `fs.cc/h` | Legacy read-only system file table |
 | Exec | `exec.cc/h` | CUPD program loader |
-| Process Mgr | `process.cc/h`, `context_switch.asm` | Scheduler, context switching |
+| Process Mgr | `process.cc/h`, `src/kernel/scheduler/context_switch.asm` | Scheduler, context switching |
 | GUI | `gui.cc/h`, `desktop.cc/h`, `graphics.cc/h`, `font_8x8.cc/h` | Window manager, desktop |
 | Terminal | `terminal_app.cc/h` | GUI terminal application |
 | Notepad | `bin/notepad.cc` | Text editor application (VFS file dialog) |

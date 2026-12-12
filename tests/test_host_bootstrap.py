@@ -123,7 +123,7 @@ class HostBootstrapTests(unittest.TestCase):
                 target = root / path
                 target.parent.mkdir(exist_ok=True, parents=True)
                 target.write_bytes(b"original")
-            order.write_text("\n".join([*files, "kernel/cpu/isr.o", "kernel/cpu/ksyms_data.o",
+            order.write_text("\n".join([*files, "src/kernel/cpu/isr.o", "kernel/cpu/ksyms_data.o",
                                         "kernel/util/bin_programs_gen.o", "kernel/kernel.elf"]))
 
             def plan():
