@@ -863,6 +863,21 @@ class GuiTerminalInputTests(unittest.TestCase):
             command,
         )
 
+    def test_command_wait_rescans_replaced_text_and_keeps_polling_on_silence(self):
+        proc = mock.Mock()
+        proc.poll.return_value = None
+        for final, expected in (("done", True), ("fail", False)):
+            with self.subTest(final=final), (
+                mock.patch.object(gui_terminal_smoke, "read_log", side_effect=["busy"] * 4 + [final])
+            ), mock.patch.object(gui_terminal_smoke.time, "sleep"), mock.patch.object(
+                gui_terminal_smoke, "success_count", wraps=gui_terminal_smoke.success_count
+            ) as count:
+                self.assertEqual(gui_terminal_smoke.wait_log_success_count(
+                    proc, Path("serial.log"), "done", 1, 10, failure=("fail", 1)
+                ), (expected, final))
+                self.assertEqual(count.call_count, 4 if expected else 3)
+        self.assertEqual(proc.poll.call_count, 8)
+
     def test_wait_log_after_ignores_matching_history(self):
         with tempfile.TemporaryDirectory() as temporary:
             log = Path(temporary) / "serial.log"

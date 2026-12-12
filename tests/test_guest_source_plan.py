@@ -703,12 +703,37 @@ class GuestSourcePlanTests(unittest.TestCase):
                 self.assertIn("exec ../selfhost/build/cupidbuild.elf", publish)
                 self.assertIn("rm /home/project/build/cupidos.img", publish)
                 self.assertEqual((scratch / "release.img").read_bytes(), b"preserved release")
-                pause = "3.0" if rebuilt == source.read_bytes() else "2.2"
+                pause = "3.0" if rebuilt == source.read_bytes() else "0.85"
                 for call in run.call_args_list:
                     args = call.args
                     self.assertEqual(args[args.index("--image") + 1], str(scratch / "build.img"))
                     self.assertEqual(args[args.index("--key-pause") + 1], pause)
                 self.assertEqual(source.read_bytes(), b"checked disk")
+
+    def test_repeat_image_check_rejects_a_changed_tail_with_the_same_timestamp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            left = Path(directory) / "original"
+            right = Path(directory) / "produced"
+            data = bytes(1024 * 1024) + b"x"
+            left.write_bytes(data)
+            right.write_bytes(data)
+            stamp = right.stat()
+            self.assertTrue(checkout.same_image(left, right))
+            right.write_bytes(data[:-1] + b"y")
+            os.utime(right, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            self.assertFalse(checkout.same_image(left, right))
+            right.write_bytes(data[:-1])
+            self.assertFalse(checkout.same_image(left, right))
+
+    def test_checkout_phase_counts_only_completed_homefs_writes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "release.log"
+            log.write_bytes(b"[homefs] flushed 1234 bytes to HOMEFS.SYS\r\n"
+                            b"[homefs] flush failed rc=-1 size=55\n"
+                            b"[homefs] flushed 1 bytes to HOMEFS.SYS\n")
+            with patch.object(checkout.time, "monotonic", return_value=15.5), patch("sys.stdout", new=StringIO()) as out:
+                checkout.report_phase("release", 12, log)
+            self.assertIn("release took 3.5s, 2 HomeFS saves, 1,235 bytes", out.getvalue())
 
     def test_work_disk_fixed_point_stops_if_the_rebuilt_worker_differs(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -25,6 +25,8 @@ jobs:
         with:
           ref: bootstrap/cupid-self-hosting
           path: source
+          # A single-commit push already includes the previous wiki tree.
+          fetch-depth: 2
           sparse-checkout: |
             wiki
             tools/sync_wiki.py
@@ -42,7 +44,9 @@ jobs:
           WIKI_BEFORE: ${{ github.event.before }}
         run: |
           if [[ "$WIKI_BEFORE" =~ ^[0-9a-f]{40}$ && "$WIKI_BEFORE" != 0000000000000000000000000000000000000000 ]]; then
-            git -C source fetch --no-tags --filter=blob:none --depth=1 origin "$WIKI_BEFORE"
+            if ! git -C source cat-file -e "$WIKI_BEFORE^{commit}" 2>/dev/null; then
+              git -C source fetch --no-tags --filter=blob:none --depth=1 origin "$WIKI_BEFORE"
+            fi
           fi
           python3 source/tools/sync_wiki.py --source source --destination published-wiki --before "$WIKI_BEFORE"
 

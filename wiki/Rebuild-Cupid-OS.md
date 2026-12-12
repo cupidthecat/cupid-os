@@ -195,6 +195,19 @@ image that Cupid OS built. Keep the original work disk for editing.
 To carry your edits, new kernel and rebuilt worker onto another source
 disk, [publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os).
 
+## Time a full rebuild
+
+For the full check, start with a fresh editable disk and a host release
+built from the same sources and assets. Use a new work directory each time.
+
+```sh
+python3 bootstrap/guest/check_guest_checkout.py --fixed-point build/guest-engine/checkout.img --reference-release cupidos.img --work-directory build/guest-engine/timed-run --timeout 43200
+```
+
+The checker times each boot and counts HomeFS saves and bytes written.
+It compares both disks byte for byte and runs `hello.elf` on the new
+work disk. If the guest misses keystrokes, add `--key-pause 2.2`.
+
 ## If a build stops
 
 - **Wrong job or missing plan.** Check the current directory with `pwd`.

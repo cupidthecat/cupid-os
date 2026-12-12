@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-12 - Measure guest verification and skip repeated serial searches
+
+The fixed-point check now reports elapsed time for each phase and counts
+completed HomeFS saves from each boot log. It still reads the log on every
+poll. On WSL, searching an unchanged 879,986-character tool build log for
+50 polls took 1.29 CPU seconds before the change and 0.062 after it.
+This measures the host polling work alone.
+
+The guest still writes every file at the same point. The first four-CPU
+baseline ran for 500 seconds on a busy host and wrote 293,464,388 bytes
+over eight saves from boot through the user build. The checker now uses
+the 0.85 second key interval tested on this host. Slower guests can use
+the previous 2.2 second interval. A repeat comparison with a changed last
+byte and restored timestamp failed as expected. The guest, terminal and
+wiki checks passed 126 tests.
+
 ## 2026-12-12 - Rebuild the host toolchains without Python
 
 [Build commands](HOST-BUILDS.md) · [Why the driver is separate](../adr/0555-build-the-host-driver-with-the-checked-seed.md)

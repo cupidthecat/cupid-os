@@ -2,7 +2,8 @@
 """Check the guest source archive and boot an editable disk published by CupidBuild."""
 
 import argparse
-import filecmp
+import re
+import time
 import hashlib
 from pathlib import Path
 import shutil
@@ -170,10 +171,33 @@ def check_rebuilt_worker(source_disk: Path, running: Path, worker: str, saved_wo
     print("The rebuilt CupidBuild matches /b on the starting disk.", flush=True)
 
 
+def same_image(first: Path, second: Path) -> bool:
+    """Compare the current bytes even on a retry with unchanged file timestamps."""
+    if first.stat().st_size != second.stat().st_size:
+        return False
+    with first.open("rb") as left, second.open("rb") as right:
+        while True:
+            data = left.read(1024 * 1024)
+            if data != right.read(1024 * 1024):
+                return False
+            if not data:
+                return True
+
+
+def report_phase(name: str, started: float, log: Path | None = None) -> None:
+    message = f"[checkout] {name} took {time.monotonic() - started:.1f}s"
+    if log is not None and log.is_file():
+        saves = re.findall(rb"\[homefs\] flushed ([0-9]+) bytes to HOMEFS[.]SYS", log.read_bytes())
+        message += f", {len(saves)} HomeFS saves, {sum(map(int, saves)):,} bytes"
+    print(message, flush=True)
+
+
 def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: float,
-                      *, key_pause: float = 2.2, reference_release: Path | None = None) -> None:
+                      *, key_pause: float = 0.85, reference_release: Path | None = None) -> None:
+    started = time.monotonic()
     running = scratch / "build.img"
     shutil.copyfile(source_disk, running)
+    report_phase("copy starting disk", started)
     tools = "/home/project/bootstrap/guest/selfhost"
     worker = f"{tools}/build/cupidbuild.elf"
     project = "/home/project/bootstrap/guest/workdisk"
@@ -198,26 +222,35 @@ def check_fixed_point(scratch: Path, source_disk: Path, qemu: str, timeout: floa
          "exec ../../selfhost/build/cupidbuild.elf", worker_publication(worker, "cupiddisk", output)),
     )
     for name, setup, command, success in phases:
+        begin = time.monotonic()
         arguments = [arg for line, marker in setup
                      for arg in ("--setup-command", line, "--setup-success-pattern", marker)]
         run(*smoke, "--smp", "1", "--image", str(running), "--log", str(scratch / f"{name}.log"),
             "--failure-pattern", BUILD_FAILURE_PATTERN + r"|\[checkout\] could not publish|\[exec\] Cannot open|\[cupidc\] error",
             *arguments, "--command", command, "--success-pattern", success)
+        report_phase(name, begin, scratch / f"{name}.log")
+        begin = time.monotonic()
         if name == "tools":
             check_rebuilt_worker(source_disk, running, worker, scratch / "rebuilt-cupidbuild.elf")
+            report_phase("export and check worker", begin)
         elif name == "release":
             # Preserve the release before freeing its HomeFS backing on the working copy.
             saved_release = scratch / "release.img"
             export_file(running, release, saved_release)
             if reference_release is not None:
-                if not filecmp.cmp(reference_release, saved_release, shallow=False):
+                if not same_image(reference_release, saved_release):
                     raise ValueError("the rebuilt release differs from the hosted image")
                 print("The native release matches the hosted image.", flush=True)
+            report_phase("export release and check any reference", begin)
     produced = scratch / "next.img"
     export_file(running, output, produced)
-    if not filecmp.cmp(source_disk, produced, shallow=False):
+    if not same_image(source_disk, produced):
         raise ValueError("the rebuilt work disk differs from the starting disk")
+    report_phase("export and compare work disk", begin)
+    begin = time.monotonic()
     boot_user_project(scratch, produced, smoke)
+    report_phase("four-CPU boot and user build", begin, scratch / "next-boot.log")
+    report_phase("full verification", started)
     print("Cupid OS reproduced the entire editable work disk and booted the copy.", flush=True)
 
 
@@ -235,7 +268,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--timeout", type=positive_delay,
                         help="seconds per guest command (14400 for a full rebuild, 3600 for publication only)")
     parser.add_argument("--key-pause", type=positive_delay,
-                        help="seconds between emulated key reports (2.2 for a full rebuild, 0.75 for publication only)")
+                        help="seconds between emulated key reports (0.85 for a full rebuild, 0.75 for publication only)")
     parser.add_argument("--work-directory", type=Path, help="create and keep a new directory for the disks and serial logs")
     args = parser.parse_args(argv)
     if args.reference_release is not None:
@@ -251,7 +284,7 @@ def main(argv: list[str] | None = None) -> None:
             check_native(scratch)
         elif args.fixed_point:
             check_fixed_point(scratch, args.fixed_point, args.qemu, args.timeout or 14400,
-                              key_pause=args.key_pause if args.key_pause is not None else 2.2,
+                              key_pause=args.key_pause if args.key_pause is not None else 0.85,
                               reference_release=args.reference_release)
         else:
             check_guest(scratch, args.production_root.resolve(), args.qemu, args.timeout or 3600, args.source_disk,

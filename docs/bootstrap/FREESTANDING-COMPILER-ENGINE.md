@@ -1202,8 +1202,12 @@ emulation. The checker gives each command four hours by default. Increase
 `--timeout` on a slower host.
 Pass `--reference-release cupidos.img` to compare the exported release
 with a hosted build made from the same checkout and release assets.
-The checker types a key report every 2.2 seconds. Increase `--key-pause`
-if a loaded host drops characters.
+The checker waits 0.85 seconds between keys. If the guest drops a
+character, retry with `--key-pause 2.2`. Each boot reports elapsed time,
+completed HomeFS saves and bytes written. These counts cover the whole
+serial log for that phase, including startup. The checker times disk
+copies, exports and comparisons separately. It reads both images again
+on every retry, even if the file sizes and timestamps match.
 
 ```sh
 python3 bootstrap/guest/check_guest_checkout.py --fixed-point build/guest-engine/checkout.img \

@@ -522,16 +522,21 @@ def wait_log_success_count(
     start_offset: int = 0,
 ) -> tuple[bool, str]:
     """Wait for a new command result or an immediate panic."""
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+    deadline = time.monotonic() + timeout
+    previous = None
+    while time.monotonic() < deadline:
         data = read_log(log)
-        recent = data[start_offset:]
-        if failure is not None and success_count(recent, failure[0]) >= failure[1]:
-            return False, data
-        if PANIC_RE.search(data):
-            return True, data
-        if success_count(recent, success_pattern) >= minimum_count:
-            return True, data
+        # Compiling one large file can leave the UART quiet for minutes.
+        # Check the bytes again each poll, but only search a changed log.
+        if data != previous:
+            previous = data
+            recent = data[start_offset:]
+            if failure is not None and success_count(recent, failure[0]) >= failure[1]:
+                return False, data
+            if PANIC_RE.search(data):
+                return True, data
+            if success_count(recent, success_pattern) >= minimum_count:
+                return True, data
         if proc.poll() is not None:
             return False, data
         time.sleep(0.1)
