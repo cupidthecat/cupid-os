@@ -1963,7 +1963,8 @@ static ctool_status_t cemit_index_initializers(cemit_context_t *context) {
                     ctool_u32 width = context->unit->layout.members[edge->subobject].bit_width;
                     if (width == 0u || width > 64u ||
                         (child->kind != CTOOL_C_INITIALIZER_ZERO &&
-                         child->kind != CTOOL_C_INITIALIZER_INTEGER)) {
+                         child->kind != CTOOL_C_INITIALIZER_INTEGER &&
+                         child->kind != CTOOL_C_INITIALIZER_EXPRESSION)) {
                         return cemit_invalid_unit(context, &initializer->location);
                     }
                     if (child->kind == CTOOL_C_INITIALIZER_INTEGER) {

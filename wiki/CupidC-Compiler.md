@@ -31,6 +31,20 @@ and [shell examples](#examples) cover the interactive compiler.
 The shell REPL reads the next token's kind from cached lookahead. Its
 parser uses about 15 KiB less stack for its fixed frame.
 
+## Bit-fields in local records
+
+The freestanding compiler built from source can initialize named
+bit-fields in local records. For example, this initializes only the
+green channel in the second color. The remaining channels start at zero.
+
+```c
+struct color { unsigned int r : 8, g : 8, b : 8, a : 8; };
+struct color palette[2] = { [1] = { .g = 128 } };
+```
+
+Use a four-byte integer storage unit. This initializer form excludes
+volatile and atomic fields. The checked host seed still rejects it.
+
 ## Hosted flexible-array members
 
 Hosted CupidC can address and decay a final flexible-array member such as

@@ -37,6 +37,14 @@ The shell compiler keeps source after the matching `#exe` brace in both
 modes. JIT runs the block once before entry. AOT skips its body and keeps
 its line breaks. An unclosed block fails in the file that opened it.
 
+## Freestanding C11 initializers
+
+A source build of CupidC initializes named bit-fields in automatic
+records, including records in arrays. The field and its storage unit
+must both use four-byte integers. Volatile and atomic aggregates remain
+unsupported here. The checked seed has the earlier initializer rules.
+[Bit-field stores and callback test](../adr/0554-initialize-automatic-bit-fields.md)
+
 ## Guest user projects
 
 CupidBuild can compile a list of sources and link their objects under the

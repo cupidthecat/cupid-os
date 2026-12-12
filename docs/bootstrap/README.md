@@ -20,7 +20,9 @@ and prepares the SDK worker. Add
 compare the stages and manifest independently in Python as well.
 The Linux and Windows seeds come from the same 144-file source snapshot.
 Both compiler seeds pass the i386 checks for unions by value and
-records passed through variadic calls.
+records passed through variadic calls. A compiler rebuilt from source
+also supports [automatic bit-field initializers](../adr/0554-initialize-automatic-bit-fields.md).
+The checked seeds still reject them.
 Cold builds on both hosts matched the kernel and user programs. Ubuntu 24.04
 also reproduced the disk and passed the four-CPU shell and ISO checks.
 A WSL build passed all sixteen size checks with GCC, NASM, Clang and GNU

@@ -1,5 +1,45 @@
 # Bootstrapping log
 
+## 2026-12-12 - Initialize automatic bit-fields in freestanding CupidC
+
+The checked seed rejected an automatic record with a designated field.
+After the first IR change, object validation still required a constant.
+A nested compound literal then lost the containing array selector.
+[Record stores and selector lifetime](../adr/0554-initialize-automatic-bit-fields.md)
+covers both fixes and the limits on storage widths and qualifiers.
+
+An i386 assembly caller and variadic callback passed with source-built
+CupidC and GCC 15.2. A four-CPU guest compiled the same C fixture.
+Its 1,136-byte object matched the host. The narrow-field diagnostic
+preserved the input and output. The frontend fixture had stale emitter
+counts even on the previous source. Both updated compiler files passed
+the syntax counts, repeated object emission and code fingerprints.
+
+The Windows run passed 30 focused tests. WSL passed 12 object tests and
+the IR, frontend and object checks. Both runs compared stages two and
+three of all five Linux tools. Windows used WSL to execute the ELF tools.
+The Windows and Linux seeds produced identical guest compilers and
+CupidBuild workers. The loaded compiler reproduced its nine objects
+and 2,425,112-byte engine. Both checked seeds remain unchanged.
+
+The three user objects matched the checked build. Their code totaled
+1,765 bytes against 963 for GCC with the December 2 flags. The 1,155-byte
+gate remains open. The four-CPU release completed Freedoom demo 1 in
+3,299 realtics for 7,117 gametics and returned to Terminal. Concurrent
+builds were running, so this run measures completion only.
+
+The 384 MiB editable disk has SHA-256
+`1a78c46615af6c31eb64011295ff19de96412e127a2550cb0d1b3bd3a732bb60`.
+Readback matched all 1,457 source entries. A private copy rebuilt
+`cat`, `hello` and `ls` and ran `hello.elf`. This run used the new
+guest worker. It did not rebuild the entire kernel inside Cupid OS.
+
+For #52, boot a fresh copy with QEMU 10.2.1, four max-model CPUs and
+e1000. Run `exec /disk/b` in `/home/project/user`. Between launch and
+`build complete`, seven `[homefs] flushed` records totaled 257,384,046
+bytes for the three programs. The count covers container writes only.
+Deferring them would change when each object becomes durable.
+
 ## 2026-12-12 - Save complete shell programs and initialize array rows
 
 The previous 107-program check counted ELF headers. It missed a short

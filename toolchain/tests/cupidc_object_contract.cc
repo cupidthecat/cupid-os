@@ -10048,6 +10048,11 @@ static int run_aggregate_initializer_object(const char *host_root) {
         "  bit_record_t record = {.flag = seed, .value = seed};\n"
         "  return record.value;\n"
         "}\n";
+    static const char narrow_field_source[] =
+        "int narrow(int x) {\n"
+        "  struct { unsigned char flag : 3; } value = { .flag = x };\n"
+        "  return 0;\n"
+        "}\n";
     static const char record_expression_source[] =
         "typedef unsigned int ctool_u32;\n"
         "typedef struct { ctool_u32 left; ctool_u32 right; } pair_t;\n"
@@ -10065,6 +10070,7 @@ static int run_aggregate_initializer_object(const char *host_root) {
     ctool_c_translation_unit_t string_unit;
     ctool_c_translation_unit_t invalid_string_unit;
     ctool_c_translation_unit_t bit_field_unit;
+    ctool_c_translation_unit_t narrow_field_unit;
     ctool_c_translation_unit_t record_expression_unit;
     unit_snapshot_t snapshot;
     ctool_source_t object_source;
@@ -10087,6 +10093,7 @@ static int run_aggregate_initializer_object(const char *host_root) {
     (void)memset(&string_unit, 0, sizeof(string_unit));
     (void)memset(&invalid_string_unit, 0, sizeof(invalid_string_unit));
     (void)memset(&bit_field_unit, 0, sizeof(bit_field_unit));
+    (void)memset(&narrow_field_unit, 0, sizeof(narrow_field_unit));
     (void)memset(&record_expression_unit, 0, sizeof(record_expression_unit));
     (void)memset(&snapshot, 0, sizeof(snapshot));
     if (!open_job(host_root, &adapter, &config, &job) ||
@@ -10233,11 +10240,15 @@ static int run_aggregate_initializer_object(const char *host_root) {
             "undersized runtime string expression object") ||
         ctool_buffer_rewind(output, 0u) != CTOOL_OK ||
         !parse_source(job, "/aggregate-bit-field-leaf.c", bit_field_source, &bit_field_unit) ||
-        !expect_object_failure_preserves_unit(
-            job, &bit_field_unit, output, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_UNSUPPORTED_TYPE,
-            "CupidC IR lowering does not yet support bit-field leaves in "
-            "automatic aggregate initializer lists",
+        !expect_object_success_preserves_unit(
+            job, &bit_field_unit, output,
             "automatic aggregate bit-field leaf") ||
+        ctool_buffer_rewind(output, 0u) != CTOOL_OK ||
+        !parse_source(job, "/aggregate-narrow-field.cc", narrow_field_source, &narrow_field_unit) ||
+        !expect_object_failure_preserves_unit(
+            job, &narrow_field_unit, output, CTOOL_ERR_UNSUPPORTED, CTOOL_C_IR_DIAG_UNSUPPORTED_TYPE,
+            "CupidC automatic bit-field initializers require a four-byte integer unit",
+            "automatic aggregate narrow bit-field leaf") ||
         ctool_buffer_rewind(output, 0u) != CTOOL_OK ||
         !parse_source(job, "/aggregate-record-expression-leaf.c", record_expression_source,
                       &record_expression_unit) ||
@@ -28349,15 +28360,15 @@ static int validate_active_self_host_frontier_objects(const char *host_root, cto
                                                    378u, 463u, 91u, 37u,  65u, 46u};
     static const ctool_u32 expected_text_sizes[] = {
         37693u, 190979u, 103007u, 173481u, 38661u, 171505u,
-        444478u, 554051u, 830164u, 147393u, 63196u, 78161u,
+        445758u, 554110u, 830164u, 147393u, 63196u, 78161u,
         67141u};
     static const ctool_u32 expected_object_sizes[] = {
         42296u, 221580u, 121976u, 211108u, 45932u, 207872u,
-        483536u, 625844u, 998636u, 168892u, 72176u, 134256u,
+        484824u, 625904u, 998636u, 168892u, 72176u, 134256u,
         74452u};
     static const ctool_u32 expected_text_fingerprints[] = {
         0xf1f1b16fu, 0xdde7ca5eu, 0xff264bd8u, 0x511691a9u, 0xd1778d0fu, 0x5bafe2bbu,
-        0x0033c39bu, 0xf73ea707u, 0x1c875794u, 0x92df03fau, 0xf99451a0u, 0x2075a741u,
+        0xa20e4fa1u, 0xce88e2e3u, 0x1c875794u, 0x92df03fau, 0xf99451a0u, 0x2075a741u,
         0x05e246f1u};
     ctool_u32 index;
     int all_matched = 1;

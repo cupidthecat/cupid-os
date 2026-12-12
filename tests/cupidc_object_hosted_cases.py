@@ -251,6 +251,79 @@ done:
 """
         self._run_cdecl_probe(source, caller, gnu=True)
 
+    def test_variadic_callback_promotes_fields_and_float_before_wide_argument(self):
+        source = """\
+typedef struct {
+    signed int delta : 5;
+    unsigned int index : 11;
+    unsigned char bytes[3];
+} entry_t;
+typedef int (*sink_t)(int, ...);
+
+int send_entry(sink_t sink, float scale, unsigned long long offset) {
+    unsigned int n = 3373;
+    entry_t items[2] = {
+        [1] = { .bytes = { [2] = 0xa5 },
+                .delta = (entry_t){ .delta = -7 }.delta, .index = n++ }
+    };
+    if (n != 3374 || items[0].delta || items[0].index) return 7;
+    return sink(3, items[1].delta, items[1].index, scale,
+                items[1].bytes[0], items[1].bytes[2], offset);
+}
+"""
+        caller = """\
+BITS 32
+SECTION .text
+GLOBAL _start
+EXTERN send_entry
+{imports}_start:
+    and esp, -16
+    mov esi, esp
+    push dword 0x89abcdef
+    push dword 0x76543210
+    push dword 0xbfc00000
+    push inspect
+    call send_entry
+    add esp, 16
+    cmp esp, esi
+    je finish
+    mov eax, 1
+finish:
+    {exit_code}
+inspect:
+    mov eax, 2
+    mov edx, esp
+    and edx, 15
+    cmp edx, 12
+    jne done
+    cmp dword [esp + 4], 3
+    jne done
+    mov eax, 3
+    cmp dword [esp + 8], -7
+    jne done
+    cmp dword [esp + 12], 1325
+    jne done
+    mov eax, 4
+    cmp dword [esp + 16], 0
+    jne done
+    cmp dword [esp + 20], 0xbff80000
+    jne done
+    mov eax, 5
+    cmp dword [esp + 24], 0
+    jne done
+    cmp dword [esp + 28], 0xa5
+    jne done
+    mov eax, 6
+    cmp dword [esp + 32], 0x76543210
+    jne done
+    cmp dword [esp + 36], 0x89abcdef
+    jne done
+    xor eax, eax
+done:
+    ret
+"""
+        self._run_cdecl_probe(source, caller)
+
     def test_calls_align_the_i386_stack_to_sixteen_bytes(self):
         result = subprocess.run(
             [str(self.contract_path), "call-alignment", str(REPO_ROOT)],

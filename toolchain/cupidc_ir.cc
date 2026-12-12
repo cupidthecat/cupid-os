@@ -7756,9 +7756,11 @@ static ctool_status_t cir_lower_aggregate_initializer_leaf(cir_context_t *contex
                                                            const cir_initializer_object_t *object,
                                                            const ctool_c_initializer_t *initializer,
                                                            ctool_u32 path_count,
+                                                           ctool_u32 field,
                                                            ctool_u32 expression_depth) {
     cir_stack_entry_t address;
     cir_stack_entry_t value;
+    ctool_u32 destination = initializer->type;
     ctool_u32 base_depth;
     ctool_status_t status;
     if (initializer->kind != CTOOL_C_INITIALIZER_EXPRESSION ||
@@ -7798,6 +7800,10 @@ static ctool_status_t cir_lower_aggregate_initializer_leaf(cir_context_t *contex
             "CupidC IR lowering does not yet support this value type in "
             "automatic aggregate initializer lists");
     }
+    /* A bit-field has no address. Stop at its containing record. */
+    if (field != CTOOL_C_AST_NONE) {
+        destination = context->initializer_path[--path_count].parent_type;
+    }
     status = cir_append_initializer_path(context, object, path_count, &initializer->location,
                                          &initializer->physical_location);
     base_depth = context->stack_depth;
@@ -7818,12 +7824,25 @@ static ctool_status_t cir_lower_aggregate_initializer_leaf(cir_context_t *contex
         return status;
     }
     if (value.kind != CIR_STACK_VALUE || address.kind != CIR_STACK_ADDRESS ||
-        address.type != initializer->type ||
+        address.type != destination ||
         (cir_type_is_value_scalar(context, initializer->type) == CTOOL_TRUE
              ? cir_scalar_value_types_match(context, initializer->type, value.type) == CTOOL_FALSE
              : cir_record_value_types_match(context, initializer->type, value.type) ==
                    CTOOL_FALSE)) {
         return cir_invalid_unit(context, &initializer->location);
+    }
+    if (field != CTOOL_C_AST_NONE) {
+        status = cir_append_instruction(
+            context, CTOOL_C_IR_INSTRUCTION_BIT_FIELD_STORE_VALUE, value.type, destination,
+            CTOOL_C_EXPRESSION_OPERATOR_NONE, CTOOL_C_CONVERSION_NONE, field, 0u,
+            &initializer->location, &initializer->physical_location, (ctool_u32 *)0);
+        if (status != CTOOL_OK) {
+            return status;
+        }
+        return cir_append_instruction(
+            context, CTOOL_C_IR_INSTRUCTION_DISCARD, CTOOL_C_TYPE_NONE, value.type,
+            CTOOL_C_EXPRESSION_OPERATOR_NONE, CTOOL_C_CONVERSION_NONE, CTOOL_C_AST_NONE, 0u,
+            &initializer->location, &initializer->physical_location, (ctool_u32 *)0);
     }
     return cir_append_instruction(
         context, CTOOL_C_IR_INSTRUCTION_STORE, initializer->type, value.type,
@@ -7873,10 +7892,13 @@ static ctool_status_t cir_lower_aggregate_initializer_list(cir_context_t *contex
         (parent->kind != CTOOL_C_TYPE_ARRAY && parent->kind != CTOOL_C_TYPE_RECORD)) {
         return cir_invalid_unit(context, &initializer->location);
     }
+    /* A compound literal in a leaf starts its own path at depth zero. */
+    cir_initializer_path_t previous_path = context->initializer_path[depth];
     for (edge_offset = 0u; edge_offset < initializer->element_count; edge_offset++) {
         const ctool_c_initializer_element_t *edge =
             &context->unit->initializer_elements[initializer->first_element + edge_offset];
         const ctool_c_initializer_t *child;
+        ctool_u32 field = CTOOL_C_AST_NONE;
         cir_initializer_path_t *path = &context->initializer_path[depth];
         if (edge->initializer >= initializer_index) {
             return cir_invalid_unit(context, &initializer->location);
@@ -7912,10 +7934,17 @@ static ctool_status_t cir_lower_aggregate_initializer_list(cir_context_t *contex
                 return cir_invalid_unit(context, &initializer->location);
             }
             if (member->is_bit_field == CTOOL_TRUE) {
-                return cir_unsupported_initializer_leaf(
-                    context, &child->location,
-                    "CupidC IR lowering does not yet support bit-field leaves in "
-                    "automatic aggregate initializer lists");
+                if (member->name.size == 0u || member->bit_width == 0u ||
+                    child->kind != CTOOL_C_INITIALIZER_EXPRESSION) {
+                    return cir_invalid_unit(context, &child->location);
+                }
+                if (cir_type_is_i32_integer(context, member->type) == CTOOL_FALSE ||
+                    context->unit->layout.members[edge->subobject].size != 4u) {
+                    return cir_unsupported_initializer_leaf(
+                        context, &child->location,
+                        "CupidC automatic bit-field initializers require a four-byte integer unit");
+                }
+                field = edge->subobject;
             }
             path->kind = CIR_INITIALIZER_RECORD_MEMBER;
             path->child_type = member->type;
@@ -7931,7 +7960,7 @@ static ctool_status_t cir_lower_aggregate_initializer_list(cir_context_t *contex
             }
         } else if (child->kind == CTOOL_C_INITIALIZER_EXPRESSION) {
             ctool_status_t status = cir_lower_aggregate_initializer_leaf(
-                context, object, child, depth + 1u, expression_depth);
+                context, object, child, depth + 1u, field, expression_depth);
             if (status != CTOOL_OK) {
                 return status;
             }
@@ -7945,6 +7974,7 @@ static ctool_status_t cir_lower_aggregate_initializer_list(cir_context_t *contex
             return cir_invalid_unit(context, &child->location);
         }
     }
+    context->initializer_path[depth] = previous_path;
     return CTOOL_OK;
 }
 
