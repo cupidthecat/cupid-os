@@ -88,7 +88,7 @@ try:
         native_objects.append(destination)
     if windows:
         destination = OUTPUT / 'native-utf8.o'
-        run('native-compile-utf8', [*common, '-c', ROOT / 'toolchain/native_utf8.cc', '-o', destination], 180, native=True)
+        run('native-compile-utf8', [*common, '-c', ROOT / 'toolchain/hosted/native-windows/native_utf8.cc', '-o', destination], 180, native=True)
         native_objects.append(destination)
     native_images = {}
     for program in ('source-file', 'source-optional'):

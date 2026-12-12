@@ -88,7 +88,7 @@ try:
             native.append(path)
         if profile=='utf8':
             path=output/'native-utf8.o'
-            run('native-utf8-adapter',[*common,*flags,'-c',ROOT/'toolchain/native_utf8.cc','-o',path],True)
+            run('native-utf8-adapter',[*common,*flags,'-c',ROOT/'toolchain/hosted/native-windows/native_utf8.cc','-o',path],True)
             native.append(path)
         native_profiles[profile]=native
     if windows:
@@ -159,7 +159,7 @@ try:
     guard()
     state.update(status='pass',native_images=native_images,checked_images=checked_images,
                  objects={p.name:identity(read(p)) for p in objects.iterdir()},
-                 support_inputs={name:identity(read(ROOT/name)) for name in ['tools/bootstrap_toolchain.py','tools/hostbuild.py','toolchain/native_utf8.cc','toolchain/native_utf8.h']})
+                 support_inputs={name:identity(read(ROOT/name)) for name in ['tools/bootstrap_toolchain.py','tools/hostbuild.py','toolchain/hosted/native-windows/native_utf8.cc','toolchain/native_utf8.h']})
 except BaseException as error:
     state.update(status='fail',error=repr(error));traceback.print_exc()
 state['seconds']=time.monotonic()-started

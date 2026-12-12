@@ -23,7 +23,8 @@ class NativeUtf8Tests(unittest.TestCase):
         cls.programs = {}
         for name, inputs in (
             ("faults", ("path_encoding.cc", "tests/shared/paths/native_utf8_fault_contract.cc")),
-            ("argv", ("path_encoding.cc", "native_utf8.cc", "native_utf8_entry.cc",
+            ("argv", ("path_encoding.cc", "hosted/native-windows/native_utf8.cc",
+                      "hosted/native-windows/native_utf8_entry.cc",
                       "tests/shared/paths/native_utf8_argv_contract.cc")),
         ):
             output = cls.build / (name + ".exe")

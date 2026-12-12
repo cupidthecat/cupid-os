@@ -527,10 +527,10 @@ $(BUILD_DIR)/path_encoding.o: path_encoding.cc path_encoding.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 ifeq ($(OS),Windows_NT)
-$(BUILD_DIR)/native_utf8.o: native_utf8.cc native_utf8.h path_encoding.h | $(BUILD_DIR)
+$(BUILD_DIR)/native_utf8.o: hosted/native-windows/native_utf8.cc native_utf8.h path_encoding.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/native_utf8_entry.o: native_utf8_entry.cc native_utf8.h | $(BUILD_DIR)
+$(BUILD_DIR)/native_utf8_entry.o: hosted/native-windows/native_utf8_entry.cc native_utf8.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/ctool_host_utf8.o: ctool_host.cc native_utf8.h ctool_host.h ctool.h | $(BUILD_DIR)

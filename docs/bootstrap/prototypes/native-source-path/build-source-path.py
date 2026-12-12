@@ -62,7 +62,7 @@ receipt = {'schema': 'cupid.native-source-path-build.v1', 'status': 'running', '
 support_controls = {path: read(path) for path in
     (BASE / 'consumer_audit_common.py', ROOT / 'tools/bootstrap_toolchain.py')}
 if windows:
-    for name in ('native_utf8.cc', 'native_utf8.h'):
+    for name in ('hosted/native-windows/native_utf8.cc', 'native_utf8.h'):
         support_controls[ROOT / 'toolchain' / name] = read(ROOT / 'toolchain' / name)
 receipt['support_inputs'] = {str(path): identity(data) for path, data in support_controls.items()}
 
@@ -115,7 +115,7 @@ try:
         native_host = OUTPUT / 'native-host-utf8.o'
         native_utf8 = OUTPUT / 'native-utf8.o'
         run('native-compile-host-utf8', [*native_common, '-c', baseline / 'source/cupidbuild_host.cc', '-o', native_host], 180, native=True)
-        run('native-compile-utf8', [*native_common, '-c', ROOT / 'toolchain/native_utf8.cc', '-o', native_utf8], 180, native=True)
+        run('native-compile-utf8', [*native_common, '-c', ROOT / 'toolchain/hosted/native-windows/native_utf8.cc', '-o', native_utf8], 180, native=True)
         native_argv = [native_host if Path(str(argument)).name == 'native-host.o' else argument for argument in native_argv]
         native_argv[1:1] = ['-DNATIVE_SOURCE_PATH_WINDOWS=1']
         native_argv.append(native_utf8)

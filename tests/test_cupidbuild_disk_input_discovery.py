@@ -37,7 +37,7 @@ class CupidBuildDiskInputDiscoveryTests(unittest.TestCase):
                    str(ROOT / 'toolchain/tests/cupidbuild/disk/cupidbuild_disk_input_discovery_contract.cc'),
                    *[str(ROOT / 'toolchain' / (name + '.cc')) for name in
                      (*MODULES, 'cupidbuild_host', 'path_encoding')],
-                   *([str(ROOT / 'toolchain/native_utf8.cc'), '-lntdll'] if os.name == 'nt' else []),
+                   *([str(ROOT / 'toolchain/hosted/native-windows/native_utf8.cc'), '-lntdll'] if os.name == 'nt' else []),
                    '-o', str(cls.program)]
         result = subprocess.run(command, capture_output=True, timeout=180)
         if (result.returncode, result.stdout, result.stderr) != (0, b'', b''):

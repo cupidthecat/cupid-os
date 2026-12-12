@@ -94,7 +94,7 @@ class CupidBuildUserLinkAliasTests(unittest.TestCase):
                    ROOT / 'toolchain/cupidbuild_host.cc', ROOT / 'toolchain/path_encoding.cc']
         if os.name == 'nt':
             command += ['-DNATIVE_ALIAS_WINDOWS', '-DCUPID_NATIVE_UTF8_ENABLE',
-                        ROOT / 'toolchain/native_utf8.cc', '-lntdll']
+                        ROOT / 'toolchain/hosted/native-windows/native_utf8.cc', '-lntdll']
         result = subprocess.run(list(map(str, [*command, '-o', cls.program])),
                                 capture_output=True, text=True, timeout=180)
         if result.returncode:

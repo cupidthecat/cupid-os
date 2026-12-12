@@ -1,3 +1,12 @@
+/**
+ * @file native_utf8.h
+ * @brief Declare the Windows UTF-8 adapters shared by the native tools.
+ *
+ * The macros route file, process and environment calls to the adapters.
+ * Defining CUPID_NATIVE_UTF8_IMPLEMENTATION leaves the original names
+ * available to the wrappers.
+ */
+
 #ifndef CUPID_NATIVE_UTF8_H
 #define CUPID_NATIVE_UTF8_H
 #include <stdio.h>

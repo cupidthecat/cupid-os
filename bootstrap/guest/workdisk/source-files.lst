@@ -1297,12 +1297,12 @@ toolchain/hosted/i386-windows/utf8_long_path_start.asm
 toolchain/hosted/i386-windows/utf8_publication_start.asm
 toolchain/hosted/i386-windows/utf8_tool_start.asm
 toolchain/hosted/i386-windows/windows_utf8.cc
+toolchain/hosted/native-windows/native_utf8.cc
+toolchain/hosted/native-windows/native_utf8_entry.cc
 toolchain/hosted/sdk_stage_link.cc
 toolchain/iso_fixture_bundle.cc
 toolchain/iso_fixture_bundle.h
-toolchain/native_utf8.cc
 toolchain/native_utf8.h
-toolchain/native_utf8_entry.cc
 toolchain/path_encoding.cc
 toolchain/path_encoding.h
 toolchain/pe32.h

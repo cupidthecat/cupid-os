@@ -84,7 +84,7 @@ class CupidBuildUserLinkTests(unittest.TestCase):
                        *[ROOT / ('toolchain/' + name + '.cc') for name in names]]
             if os.name == 'nt':
                 command += ['-DNATIVE_USER_LINK_WINDOWS', '-DCUPID_NATIVE_UTF8_ENABLE',
-                            ROOT / 'toolchain/native_utf8.cc', '-lntdll']
+                            ROOT / 'toolchain/hosted/native-windows/native_utf8.cc', '-lntdll']
             checked_run([*command, '-o', cls.program])
         cls.linker = directory / ('current-cupidld' + SUFFIX)
         cls.build_checked_tool(directory, 'cupidld', cls.linker, 'linker')

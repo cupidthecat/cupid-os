@@ -1,5 +1,14 @@
 # Bootstrapping log
 
+## 2026-12-12 - Group native Windows adapters
+
+Moved the [UTF-8 adapter and entry point](SOURCE-LAYOUT.md#moves-and-splits)
+to `toolchain/hosted/native-windows`. Each keeps its own object. The
+shared header stays at the path recorded in the bootstrap and SDK inputs.
+Updated five file headers, the Make rules, fixtures and prototype scripts.
+The checkout inventory includes both moved sources. The build audit still
+lists 848 active inputs. Native comparison builds and tests remain pending.
+
 ## 2026-12-12 - Document CPU and memory code
 
 Reviewed the 40 source files and headers under `kernel/cpu`, `kernel/smp`

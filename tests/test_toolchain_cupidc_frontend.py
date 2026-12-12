@@ -518,7 +518,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
                 "/kernel/core/types.h", 4, 9, "0x09000005",
             ),
             "/toolchain/native_utf8.h": (
-                "/toolchain/native_utf8.h", 20, 9, "0x09000005",
+                "/toolchain/native_utf8.h", 29, 9, "0x09000005",
             ),
             "/src/kernel/scheduler/legacy/scheduler.h": (
                 "/src/kernel/scheduler/legacy/scheduler.h",

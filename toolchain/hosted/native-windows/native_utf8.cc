@@ -1,4 +1,12 @@
-/* UTF-8 file, environment and process adapters for the native Windows host. */
+/**
+ * @file native_utf8.cc
+ * @brief Adapt UTF-8 tool paths and process arguments to Windows.
+ *
+ * The native tools use wide Windows calls for files and child processes.
+ * Long paths get an extended prefix. Environment lookups cache the converted
+ * strings until the value changes or the tool exits.
+ */
+
 #define CUPID_NATIVE_UTF8_IMPLEMENTATION
 #include "native_utf8.h"
 #include "path_encoding.h"

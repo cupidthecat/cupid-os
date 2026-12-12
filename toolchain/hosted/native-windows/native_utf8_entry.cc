@@ -1,3 +1,12 @@
+/**
+ * @file native_utf8_entry.cc
+ * @brief Start a native Windows tool with UTF-8 arguments.
+ *
+ * Convert the wide argument vector before calling cupid_tool_utf8_main.
+ * Release the arguments and cached environment afterwards. Startup failures
+ * return 126.
+ */
+
 #define CUPID_NATIVE_UTF8_IMPLEMENTATION
 #include "native_utf8.h"
 #include <wchar.h>

@@ -57,7 +57,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_util` | 2 | 692 |
 | `project_source` | 2 | 461 |
 | `toolchain_contract` | 25 | 138638 |
-| `toolchain_core` | 139 | 123078 |
+| `toolchain_core` | 139 | 123087 |
 | `toolchain_host_adapter` | 2 | 255 |
 | `toolchain_kernel_adapter` | 2 | 579 |
 | `user_program` | 3 | 140 |
@@ -230,8 +230,8 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/cupidld/guest/cupidld_guest.cc` | `cupid_c` | `not_reached` | 178 | not reachable from the supported Make target or include closure |
 | `toolchain/cupidobj/guest/cupidinstall_guest.cc` | `cupid_c` | `not_reached` | 153 | not reachable from the supported Make target or include closure |
 | `toolchain/cupidobj/guest/cupidobj_guest.cc` | `cupid_c` | `not_reached` | 349 | not reachable from the supported Make target or include closure |
-| `toolchain/native_utf8.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |
-| `toolchain/native_utf8_entry.cc` | `cupid_c` | `not_reached` | 28 | not reachable from the supported Make target or include closure |
+| `toolchain/hosted/native-windows/native_utf8.cc` | `cupid_c` | `not_reached` | 375 | not reachable from the supported Make target or include closure |
+| `toolchain/hosted/native-windows/native_utf8_entry.cc` | `cupid_c` | `not_reached` | 37 | not reachable from the supported Make target or include closure |
 | `toolchain/shared/guest/guest_job.cc` | `cupid_c` | `not_reached` | 367 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/bootstrap/artifact_size_policy_contract.cc` | `cupid_c` | `not_reached` | 97 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/bootstrap/seed_manifest_iso_profile_contract.cc` | `cupid_c` | `not_reached` | 135 | not reachable from the supported Make target or include closure |
@@ -280,8 +280,8 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/tests/shared/abi/user_abi_allocation_probe.cc` | `cupid_c` | `host_fixture` | 54 | native syscall ABI allocation-failure probe compiled by the host test harness |
 | `toolchain/tests/shared/abi/user_abi_observer_probe.cc` | `cupid_c` | `host_fixture` | 41 | native syscall ABI observer-failure probe compiled by the host test harness |
 | `toolchain/tests/shared/elf32/elf32_oracle.cc` | `cupid_c` | `host_oracle` | 8 | optional host compiler input for ELF32 reader comparison |
-| `toolchain/tests/shared/paths/native_utf8_argv_contract.cc` | `cupid_c` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/shared/paths/native_utf8_fault_contract.cc` | `cupid_c` | `not_reached` | 202 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/paths/native_utf8_argv_contract.cc` | `cupid_c` | `not_reached` | 17 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/paths/native_utf8_fault_contract.cc` | `cupid_c` | `not_reached` | 211 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/shared/paths/path_encoding_contract.cc` | `cupid_c` | `not_reached` | 158 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/shared/storage/disk_image_contract.cc` | `cupid_c` | `not_reached` | 142 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/shared/storage/disk_stage_contract.cc` | `cupid_c` | `not_reached` | 208 | not reachable from the supported Make target or include closure |

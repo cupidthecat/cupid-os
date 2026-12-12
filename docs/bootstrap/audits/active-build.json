@@ -51761,7 +51761,7 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "6b32c9bfc45ab242ea8add8749b527c0edc5f03d499762a9211574677008081f",
+        "sha256": "6360d1cf14f6c80b128141dfaa0584ab0c1f9b3fa22b65a4099fa7a67f46edc5",
         "unreachable_cupid_c_sources": 100
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 438,
@@ -51982,12 +51982,12 @@
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/native_utf8.cc",
+          "path": "toolchain/hosted/native-windows/native_utf8.cc",
           "policy": "source_suffix_policy"
         },
         {
           "classification": "not_reached",
-          "path": "toolchain/native_utf8_entry.cc",
+          "path": "toolchain/hosted/native-windows/native_utf8_entry.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -68322,7 +68322,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "1ec30ab49d039069a62d23e67f72152d428d4a80999cf7e67e16d23c79419df4",
+    "active_source_digest": "375381217ca6b146a19134db9ce40612cf7511bacc12a584186266a58124022f",
     "control_files": [
       {
         "path": "Makefile",
@@ -68334,11 +68334,11 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "0743d81dbef55fa6dbd2179b336563d0be222cabdf4ca98e1097d54d8046913a"
+        "sha256": "230d15bbf38df7774a694f4cfa191689e33d0b0fc7a1d0ea4b0de2e666bf0d9b"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "6b32c9bfc45ab242ea8add8749b527c0edc5f03d499762a9211574677008081f"
+        "sha256": "6360d1cf14f6c80b128141dfaa0584ab0c1f9b3fa22b65a4099fa7a67f46edc5"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -98298,12 +98298,12 @@
         "kernel/doom/src/include_stubs/stdlib.h"
       ],
       "language": "c_header",
-      "lines": 31,
+      "lines": 40,
       "origin": "tracked",
       "path": "toolchain/native_utf8.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "694c99a3183529de4855f4d383d29334340c71ccd1505d7b9fec5edbc492e47e"
+      "sha256": "11b5ba99c4780207e9165bf8c2d9e2f18668dd3453f093486caf9780b1ab883b"
     },
     {
       "build_owners": [
@@ -101326,21 +101326,21 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 367,
-      "path": "toolchain/native_utf8.cc",
+      "lines": 375,
+      "path": "toolchain/hosted/native-windows/native_utf8.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "4d0a5a71dc4ebd4e36ef716946d59d0c66e59a6d2477fa1d8478b395f958a174"
+      "sha256": "868d5f94b2531da382c0e0299c7a090fc62eaec7b69d9719e810d1a29608df45"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 28,
-      "path": "toolchain/native_utf8_entry.cc",
+      "lines": 37,
+      "path": "toolchain/hosted/native-windows/native_utf8_entry.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "cfddf2a28ad9a44c0ddd152bef0cb2ce5858df816ec091ddc5caec44bae7d1c3"
+      "sha256": "7abfd3801291dacb716b33f5a456a8666547884f913baaefcfa6634d2c9fe7b5"
     },
     {
       "classification": "not_reached",
@@ -101826,21 +101826,21 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 9,
+      "lines": 17,
       "path": "toolchain/tests/shared/paths/native_utf8_argv_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "57a82838e71a1891048fe8d7eeb81326551bd18e09d24f7e62b8e3895c8022ea"
+      "sha256": "45089796851f5dd4fc74d6a2f7755135e1da886630d6b8c1002f20f0da9aea11"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 202,
+      "lines": 211,
       "path": "toolchain/tests/shared/paths/native_utf8_fault_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "c7790d0363d103fa7e11269207d8e723bc08363d4b8724c1125e6ee5447b08cf"
+      "sha256": "92df11ff14e92f76b05b07c08562f3614b2079f1524dbee7b17ead54e12d2efe"
     },
     {
       "classification": "not_reached",

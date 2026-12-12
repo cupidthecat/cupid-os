@@ -59,7 +59,7 @@ class CupidBuildSeedReleaseOperationsTests(unittest.TestCase):
                    '-x', 'c', str(caller), *[str(ROOT / ('toolchain/' + name + '.cc')) for name in modules]]
         if os.name == 'nt':
             command += ['-DNATIVE_USER_LINK_WINDOWS', '-DCUPID_NATIVE_UTF8_ENABLE',
-                        str(ROOT / 'toolchain/native_utf8.cc'), '-lntdll']
+                        str(ROOT / 'toolchain/hosted/native-windows/native_utf8.cc'), '-lntdll']
         result = subprocess.run([*command, '-o', str(cls.physical)], cwd=ROOT,
                                 capture_output=True, text=True, timeout=120)
         if result.returncode:

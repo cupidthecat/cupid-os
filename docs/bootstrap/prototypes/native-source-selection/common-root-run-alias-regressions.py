@@ -43,7 +43,7 @@ source.write_text(alias.CALLER, encoding='ascii', newline='\n')
 sentinels = {name: 'forbidden-host-' + name for name in ('CC', 'CXX', 'CPP', 'AS', 'AR', 'LD', 'NM', 'OBJCOPY', 'NASM')}
 commands, records, programs = [], [], {}
 controls = {str(source): identity(read(source)), str(Path(alias.__file__)): identity(read(Path(alias.__file__))),
-    str(ROOT / 'toolchain/native_utf8.cc'): identity(read(ROOT / 'toolchain/native_utf8.cc')),
+    str(ROOT / 'toolchain/hosted/native-windows/native_utf8.cc'): identity(read(ROOT / 'toolchain/hosted/native-windows/native_utf8.cc')),
     str(ROOT / 'toolchain/native_utf8.h'): identity(read(ROOT / 'toolchain/native_utf8.h'))}
 receipt = {'schema': 'cupid.native-observer-paths-alias-regression.v1', 'status': 'running', 'host': host,
     'original_build': identity(build_bytes), 'runner': identity(read(Path(__file__))), 'commands': commands,
@@ -94,7 +94,7 @@ try:
     argv = [shutil.which('clang'), '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-D_CRT_SECURE_NO_WARNINGS=1',
         '-I', products / 'source', '-I', ROOT / 'toolchain', '-x', 'c', source,
         products / 'source/cupidbuild_host.cc', products / 'source/path_encoding.cc']
-    if os.name == 'nt': argv.extend(['-DNATIVE_ALIAS_WINDOWS=1', '-DCUPID_NATIVE_UTF8_ENABLE=1', ROOT / 'toolchain/native_utf8.cc', '-lntdll'])
+    if os.name == 'nt': argv.extend(['-DNATIVE_ALIAS_WINDOWS=1', '-DCUPID_NATIVE_UTF8_ENABLE=1', ROOT / 'toolchain/hosted/native-windows/native_utf8.cc', '-lntdll'])
     run('native-build', [*argv, '-o', native], native=True)
     programs['native'] = identity(read(native))
     checked = output / ('checked-alias.' + suffix)

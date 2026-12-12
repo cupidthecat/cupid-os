@@ -159,7 +159,11 @@ drivers/        ATA, keyboard, mouse, PIT, RTC, serial, speaker,
 
 Guest workers live under `toolchain/<tool>/guest`. Look in
 `toolchain/tests/<tool>` for standalone fixtures and `toolchain/tests/hosted`
-for runtime checks. The [source map](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/SOURCE-LAYOUT.md)
+for runtime checks. Native Windows comparison builds use the UTF-8 adapters
+in `toolchain/hosted/native-windows`. The checked 32-bit Windows runtime
+lives in `toolchain/hosted/i386-windows`.
+
+The [source map](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/SOURCE-LAYOUT.md)
 lists the directories for each subsystem.
 
 The [active build audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)

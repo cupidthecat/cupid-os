@@ -273,6 +273,8 @@ Fresh proofs from that commit match 41 Windows and 34 Linux final-stage
 artifacts. The installed verifier passes 40 Windows and 56 Linux cases across
 ASCII, accented, Japanese and emoji paths. The Windows tools use UTF-8 paths
 at their public boundary and wide Windows APIs internally.
+The checked runtime lives in toolchain/hosted/i386-windows. Native
+comparison builds use the adapters in toolchain/hosted/native-windows.
 
 CupidBuild now carries verify-artifact-sizes. This read-only command retains
 filesystem observations while checking the reviewed paired release, both seed

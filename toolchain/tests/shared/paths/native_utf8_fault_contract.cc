@@ -1,3 +1,12 @@
+/**
+ * @file native_utf8_fault_contract.cc
+ * @brief Check cleanup after Windows UTF-8 conversion and allocation failures.
+ *
+ * The fixture counts live allocations in the native adapters and fails
+ * individual requests. It also exercises long paths, invalid arguments and
+ * the environment cache.
+ */
+
 #define CUPID_NATIVE_UTF8_IMPLEMENTATION
 #include "native_utf8.h"
 #include <string.h>
@@ -37,9 +46,9 @@ static void checked_free(void *pointer) {
 #define malloc checked_malloc
 #define calloc checked_calloc
 #define free checked_free
-#include "native_utf8.cc"
+#include "hosted/native-windows/native_utf8.cc"
 #define wmain private_wmain
-#include "native_utf8_entry.cc"
+#include "hosted/native-windows/native_utf8_entry.cc"
 #undef wmain
 #undef malloc
 #undef calloc

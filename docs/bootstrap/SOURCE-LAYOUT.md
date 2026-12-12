@@ -9,7 +9,7 @@ third-party packages.
 
 Run `python tools/source_layout.py --moves` to list proposed destinations.
 The command checks for name collisions on case-insensitive filesystems
-and leaves the checkout alone. It lists 577 pending paths, including
+and leaves the checkout alone. It lists 575 pending paths, including
 user jobs. The table below describes the current tree.
 
 ## Where the code lives
@@ -30,7 +30,7 @@ user jobs. The table below describes the current tree.
 | `bootstrap/host`, `toolchain` | Host bootstrap driver and tool sources. Group each tool with its private code. Share object formats and job support across tools. |
 | `toolchain/cupidbuild` | The host driver shares file reads and hashes with the kernel object planner. |
 | `toolchain/<tool>/guest`, `toolchain/shared/guest` | Guest entry points and the job interfaces they share. See the list below. |
-| `toolchain/hosted` | SDK linking, `i386-linux` runtime and `include` headers, and `i386-windows` runtime. |
+| `toolchain/hosted` | SDK linking, `i386-linux` runtime and `include` headers, `i386-windows` runtime and `native-windows` adapters for comparison builds. |
 | `toolchain/tests`, `tests`, `test_iso` | Tool contracts, integration checks and ISO fixtures. Keep `tests/fixtures/ed`, `tests/fixtures/notepad`, `tests/kernel_contract_support`, `tests/private_cupidc`, `tests/support` and `test_iso/fixtures` with their suites. |
 | `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. Keep the `native-*` experiments outside production inputs. |
 
@@ -49,6 +49,7 @@ user jobs. The table below describes the current tree.
 | `bin/build.cup` | `src/apps/legacy/build.cup` | Historical script for compiling a short list of programs. |
 | `bin/legacy/*.cc` | `src/apps/legacy/*.cc` | Seven archived sources retain their filenames. |
 | `bin/old_cc2.cc`, `bin/old_cc2_single.cc` | `src/apps/legacy/old_cc2.cc`, `src/apps/legacy/old_cc2_single.cc` | The archived compiler and its fixture no longer need special exclusions from the app list. |
+| `toolchain/native_utf8.cc`, `native_utf8_entry.cc` | `toolchain/hosted/native-windows/` | Native Windows file and process calls, environment access and command-line conversion. All six tools share `toolchain/native_utf8.h`, which the SDK lists at its original path. |
 | `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/observed_file.cc` | Read observed files, hash their contents and format digests. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/object_receipt.cc` | Pair kernel objects with their inputs, check bytes before reuse and publish the new receipt. |
@@ -131,7 +132,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../drivers/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-576 of 737 project files, all in C sources or headers. The earlier
+571 of 737 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.
