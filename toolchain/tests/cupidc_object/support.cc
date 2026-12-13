@@ -488,7 +488,7 @@ int obj_test_active_object_sources_are_unchanged(ctool_job_t *job) {
                job, "/toolchain/cupiddis.cc", "load active disassembler source",
                "the active fixed-width hexadecimal helper changed", active_dis_hex_body, NULL) &&
            obj_test_active_source_contains(
-               job, "/kernel/lang/cupidc_parse.cc", "load active private CupidC source",
+               job, "/kernel/lang/cupidc_declarations.cc", "load active private CupidC source",
                "the active initializer result changed", active_initializer_success, NULL) &&
            obj_test_active_source_contains(
                job, "/kernel/core/syscall.cc", "load active syscall source",

@@ -3029,12 +3029,13 @@ static int run_unused_attributes(const char *host_root) {
     static const char *const attributed_names[] = {
         "emit_movups_local_xmm", "cc_last_xmm",     "cc_xmm_alloc",  "cc_xmm_free",  "late_unused",
         "early_unused",          "suffix_function", "late_function", "middle_unused"};
-    static const char *const active_names[] = {"emit_movups_local_xmm", "cc_last_xmm",
-                                               "cc_xmm_alloc", "cc_xmm_free"};
+    static const frontend_failure_case_t shell_declaration = {
+        "shell file-scope register", "register int __attribute__((unused)) maybe_reg;",
+        CTOOL_ERR_INPUT, CTOOL_C_PARSE_DIAG_DECLARATION_SPECIFIERS};
     frontend_fixture_t fixture;
-    ctool_c_pp_include_root_t include_roots[ARRAY_COUNT(active_rows)];
-    ctool_c_pp_macro_action_t macro_actions[ARRAY_COUNT(active_rows)];
-    ctool_path_t forced_includes[ARRAY_COUNT(active_rows)];
+    ctool_path_t path;
+    ctool_source_t wide_types;
+    const ctool_c_binding_t *active;
     ctool_c_translation_unit_t unit;
     const ctool_c_binding_t *ordinary;
     ctool_u32 index;
@@ -3080,21 +3081,23 @@ static int run_unused_attributes(const char *host_root) {
     }
     fixture.pp_request.gnu_extensions = CTOOL_TRUE;
     fixture.parse_request.gnu_extensions = CTOOL_TRUE;
-    if (build_kernel_profile(&fixture.pp_request, include_roots, macro_actions, forced_includes) !=
-            0 ||
-        parse_loaded_fixture(&fixture, "/kernel/lang/cupidc_parse.cc", "cc_xmm_reset", 0u, &unit) !=
-            0) {
+    /* Shell CupidC allows file-scope register. The C11 front end rejects
+     * that storage class. Check the attribute separately on the same object. */
+    path.text = ctool_string("/src/apps/bin/feature24_widetypes.cc");
+    if (ctool_job_load_source(fixture.job, &path, &wide_types) != CTOOL_OK ||
+        wide_types.contents.data == NULL ||
+        strstr((const char *)wide_types.contents.data, shell_declaration.source) == NULL ||
+        expect_frontend_failure(&fixture, &shell_declaration, "/unused-register.c") != 0 ||
+        parse_valid_fixture(&fixture, "/unused-active.c",
+                            shell_declaration.source + strlen("register "), &unit) != 0) {
+        (void)fprintf(stderr, "unused-attributes: active declaration differs\n");
         goto cleanup;
     }
-    for (index = 0u; index < ARRAY_COUNT(active_names); index++) {
-        const ctool_c_binding_t *binding = find_binding(&unit, active_names[index]);
-        if (binding == NULL ||
-            (binding->kind != CTOOL_C_BINDING_OBJECT &&
-             binding->kind != CTOOL_C_BINDING_FUNCTION) ||
-            binding->attributes != CTOOL_C_DECL_ATTR_UNUSED) {
-            (void)fprintf(stderr, "unused-attributes: active site metadata differs\n");
-            goto cleanup;
-        }
+    active = find_binding(&unit, "maybe_reg");
+    if (active == NULL || active->kind != CTOOL_C_BINDING_OBJECT ||
+        active->attributes != CTOOL_C_DECL_ATTR_UNUSED) {
+        (void)fprintf(stderr, "unused-attributes: active site metadata differs\n");
+        goto cleanup;
     }
     failed = 0;
 
@@ -6222,7 +6225,7 @@ static int block_enum_active_source_is_unchanged(frontend_fixture_t *fixture) {
         {"/kernel/gui/desktop.cc", "CURSOR_W = 8,"},
         {"/kernel/gui/desktop.cc", "CURSOR_H = 10,"},
         {"/kernel/gui/desktop.cc", "CURSOR_PAD = 1"},
-        {"/kernel/lang/shell.cc", "enum { CC_REPL_LINE_MAX = 512, CC_REPL_SRC_MAX = 64 * 1024 };"}};
+        {"/kernel/lang/shell_builtins.cc", "enum { CC_REPL_LINE_MAX = 512, CC_REPL_SRC_MAX = 64 * 1024 };"}};
 
     ctool_u32 index;
     for (index = 0u; index < ARRAY_COUNT(cases); index++) {

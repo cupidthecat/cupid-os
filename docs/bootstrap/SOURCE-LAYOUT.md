@@ -349,6 +349,13 @@ Both cancel longer input before it reaches history or the REPL. QEMU
 kept the redirect at 255 bytes and left the file alone at 256. Native
 tests cover history recall and Tab completion at the limit.
 
+The compiler checks read the shell enum from `shell_builtins.cc` and
+initializer code from `cupidc_declarations.cc`. The old XMM helpers are
+gone. The `unused` check reads the declaration in `feature24_widetypes.cc`.
+The C11 front end rejects its file-scope `register` and keeps the attribute
+when the storage class is omitted. The enum, attribute, IR and object
+checks passed with the new paths.
+
 The release seeds predate the shell and compiler input lists. Make builds
 CupidBuild from the checkout with the checked tools, then uses it for
 21 `compile-kernel` jobs. The compiler still comes from the seed.

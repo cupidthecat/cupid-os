@@ -2277,7 +2277,7 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active linker cleanup path changed\n");
         return 0;
     }
-    path.text = ctool_string("/kernel/lang/cupidc_parse.cc");
+    path.text = ctool_string("/kernel/lang/cupidc_declarations.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active private CupidC source") ||
