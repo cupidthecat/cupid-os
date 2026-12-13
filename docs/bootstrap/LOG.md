@@ -1,5 +1,12 @@
 # Bootstrapping log
 
+## 2026-12-13 - Account for the SDK manual in the kernel (#37)
+
+The Windows build rejected a 9,313,656-byte kernel. The new SDK audit
+paragraph in `12HOLYC-CUPIDC.CTXT` adds exactly 136 bytes. The kernel
+contains the full manual once. Both ELF sizes held steady. After
+updating the raw kernel size, CupidBuild verified all 16 artifacts.
+
 ## 2026-12-13 - Check the SDK worker against the publisher (#37)
 
 The [audit driver](../../tools/build_graph_audit.py) fell from 13,319 to
