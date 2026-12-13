@@ -5,6 +5,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
+
+from tools.build_graph_audit import _source_universe
 from tools.build_graph_features import AuditError, normalize_c_preprocessing_tokens
 from tests.build_graph_audit_fixtures import (
     ACTIVE_BUILD_MANIFEST,
@@ -30,6 +33,18 @@ class SourceInventoryCases:
     def test_punctuators_do_not_skip_unknown_input(self):
         with self.assertRaisesRegex(AuditError, "operators.cc:8: unrecognized.*@"):
             normalize_c_preprocessing_tokens("x + @ -> y", "operators.cc", 8)
+
+    def test_staged_inventory_skips_only_private_object_directories(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            scratch = ".cupidbuild-object-0000000a/source.asm"
+            sources = [".cupidbuild-object-example/source.asm", "src/" + scratch]
+            for name in [scratch, *sources]:
+                _write(root / name, "bits 32\n")
+            with patch("tools.build_graph_audit._tracked_paths", return_value=None):
+                self.assertEqual(_source_universe(root), sources)
+            with patch("tools.build_graph_audit._tracked_paths", return_value=[scratch]):
+                self.assertEqual(_source_universe(root), [scratch])
 
     def test_inventory_accounts_for_unreachable_and_duplicate_sources(self):
         with tempfile.TemporaryDirectory() as td:

@@ -3253,14 +3253,28 @@ def _tracked_paths(root: Path) -> list[str] | None:
     ]
 
 
+def _staged_source_paths(root: Path) -> list[str]:
+    paths = []
+    for directory, children, files in os.walk(root):
+        relative = Path(directory).relative_to(root)
+        # A concurrent Windows build copies source.asm under the staging root.
+        # Skip the private directory before opening any of its short-lived files.
+        children[:] = [
+            name for name in children if name.lower() not in EXCLUDED_SOURCE_TREES
+        ]
+        if not relative.parts:
+            children[:] = [
+                name for name in children
+                if not re.fullmatch(r"\.cupidbuild-object-[0-9a-f]{8}", name)
+            ]
+        paths.extend((relative / name).as_posix() for name in files)
+    return paths
+
+
 def _source_universe(root: Path) -> list[str]:
     candidates = _tracked_paths(root)
     if candidates is None:
-        candidates = [
-            path.relative_to(root).as_posix()
-            for path in root.rglob("*")
-            if path.is_file()
-        ]
+        candidates = _staged_source_paths(root)
     return sorted(
         path
         for path in candidates

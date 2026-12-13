@@ -1,5 +1,17 @@
 # Bootstrapping log
 
+## 2026-12-13 - Keep temporary assembly out of the staged source audit (#37)
+
+During a Windows build, the audit counted a private copy of
+`source.asm` as an unreachable source. The count went from 112 to
+113 and dropped again when CupidBuild finished.
+
+The staged scan skips CupidBuild's numbered object directories at
+the root and stops before entering excluded trees. The regression
+test keeps similarly named folders, nested paths and tracked files
+visible. The audit passed while the image build ran. All 153 build
+graph tests and 39 preprocessor tests passed.
+
 ## 2026-12-13 - Round hosted CupidC literals in the type module (#37)
 
 The [parser](../../toolchain/cupidc/cupidc_frontend.cc) selects a type
