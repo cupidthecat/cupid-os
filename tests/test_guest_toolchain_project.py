@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.checkout import source_file
+from tests.checkout import guest_project_root, source_file
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,14 +30,14 @@ class GuestToolchainProjectTests(unittest.TestCase):
             result = subprocess.run(
                 ["make", "-s", "-C", "bootstrap/guest", "--eval",
                  f"print-tool-objects:;@echo $({variable})", "print-tool-objects"],
-                cwd=ROOT, capture_output=True, text=True, check=True,
+                cwd=guest_project_root(ROOT), capture_output=True, text=True, check=True,
             )
             self.assertEqual([Path(path).name for path in result.stdout.split()], [
                 Path(source).with_suffix(".o").name for source in peer_replay.PEERS[name]
             ])
 
     def test_closure_contains_nested_fragments_and_leaves_host_adapters_out(self):
-        paths = toolchain_project.toolchain_project_files(ROOT)
+        paths = toolchain_project.toolchain_project_files(guest_project_root(ROOT))
         self.assertEqual(len(paths), 73)
         self.assertTrue(set(map(Path, peer_replay.PEERS["cupidbuild"])).issubset(paths))
         self.assertIn(Path("toolchain/fat16_name_profiles.inc"), paths)
@@ -90,7 +90,7 @@ class GuestToolchainProjectTests(unittest.TestCase):
                 relative = Path(source)
                 destination = root / relative
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes((ROOT / relative).read_bytes())
+                destination.write_bytes((guest_project_root(ROOT) / relative).read_bytes())
             plans = toolchain_project.project_plan_files()
             for relative, contents in plans.items():
                 destination = root / relative

@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import DEFAULT, patch
 
+from tests.checkout import guest_project_root
 from tests.private_cupidc.harness import PrivateCupidCHarness
 
 
@@ -63,12 +64,13 @@ class GuestMakeTests(unittest.TestCase):
         targets = ("all", "guest-compiler", "guest-assembler", "guest-disassembler",
                    "guest-raw", "guest-linker", "guest-build", "guest-media-build",
                    "guest-checkout", "guest-object", "guest-install", "guest-ksyms", "guest-disk")
+        guest = guest_project_root(GUEST_TOOLS.parents[1]) / "bootstrap/guest"
         for host in ("Linux", "Windows_NT"):
             with self.subTest(host=host):
                 extra = ("../../build/guest-engine/start.o",) if host == "Linux" else ()
                 plan = subprocess.run(
                     ("make", "-Bn", f"OS={host}", "PYTHON=forbidden-python", *targets, *extra),
-                    cwd=GUEST_TOOLS, text=True, capture_output=True, check=True,
+                    cwd=guest, text=True, capture_output=True, check=True,
                 ).stdout
                 self.assertNotIn("forbidden-python", plan)
                 self.assertNotIn("bootstrap_toolchain.py", plan)

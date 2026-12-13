@@ -20,8 +20,9 @@ class GuestPeerSelfHostTests(unittest.TestCase):
         self.root = Path("checked-production")
         self.calls = self.enterContext(patch.multiple(
             peer_replay, publish_plan_iso=DEFAULT, create_disk=DEFAULT, run=DEFAULT,
-            read_homefs=DEFAULT, compare_homefs_files=DEFAULT,
+            read_homefs=DEFAULT, compare_homefs_files=DEFAULT, hosted_disassembly=DEFAULT,
         ))
+        self.calls["hosted_disassembly"].return_value = b"isr listing\n"
         self.calls["publish_plan_iso"].return_value = 0
         self.enterContext(patch.object(peer_replay, "print", create=True))
 
@@ -45,6 +46,12 @@ class GuestPeerSelfHostTests(unittest.TestCase):
                 command = self.calls["run"].call_args.args
                 self.assertLess(command.index("mount /disk/p.iso /plan"), command.index("exec /disk/b"))
                 self.assertGreater(command.index("exec /home/worker.elf"), command.index("exec /disk/b"))
+                if tool == "cupiddis":
+                    self.calls["hosted_disassembly"].assert_called_once_with(
+                        self.root, self.root / "src/kernel/cpu/isr.o", "--all",
+                    )
+                    references = self.calls["compare_homefs_files"].call_args.args[1]
+                    self.assertEqual(references["check.txt"].read_bytes(), b"isr listing\n")
                 if tool == "cupidbuild":
                     self.assertEqual((self.scratch / "r1").read_bytes(), b"assemble\n/home/asm.job\n")
                     self.assertIn("cp /disk/r1 /home/cupidbuild.job", command)

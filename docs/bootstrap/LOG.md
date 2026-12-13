@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-13 - Run guest project checks from a fresh checkout (#37)
+
+The guest jobs still name files like `user/cupid.h`. A dry run of Make
+cannot create the tree those jobs read. The guest tests now run
+`make seed-tree` once per checkout and reuse that tree for both host
+profiles, the link order and the include scan. A staged run uses its own
+files. An individual job check reads the current file under `src/user`.
+
+The peer plan test tried to start CupidDis under a fictional production
+root. It now checks the requested object and listing with a test double.
+The Linux seed separately disassembled the real interrupt object and
+returned a 9,499-byte listing.
+
+All 101 guest tests passed in both layouts on Linux. Windows passed
+100 in each layout and skipped the Linux startup assembly test.
+
 ## 2026-12-13 - Share the kernel assembler setup and file operations (#37, #52)
 
 The shell loads a source once per assembly job. JIT and file output share

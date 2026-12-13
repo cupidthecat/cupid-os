@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.checkout import source_file
+from tests.checkout import guest_project_root, source_file
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +33,7 @@ class GuestUserProjectTests(unittest.TestCase):
         ])
         for source in user_runtime.USER_SOURCES:
             name = Path(source).stem
-            self.assertEqual((ROOT / f"user/jobs/{name}.job").read_text(encoding="ascii"),
+            self.assertEqual(source_file(ROOT, f"src/user/jobs/{name}.job").read_text(encoding="ascii"),
                              f"build/{name}.elf\n0x01c00000\n_start\nbuild/{name}.o\n")
 
     def test_runtime_installs_checked_jobs_then_rebuilds_twice_from_the_project(self):
@@ -46,14 +46,15 @@ class GuestUserProjectTests(unittest.TestCase):
                 patch.object(user_runtime, "read_homefs", return_value=b"saved") as read_homefs,
                 patch.object(user_runtime, "compare_homefs_files") as compare,
             ):
-                user_runtime.check(scratch, ROOT, "qemu", 75)
+                root = guest_project_root(ROOT)
+                user_runtime.check(scratch, root, "qemu", 75)
 
             files = dict(write_homefs.call_args.args[1])
             self.assertEqual(set(files), {b"readme.txt", *(
                 f"project/{name}".encode("ascii") for name in user_runtime.USER_PROJECT_FILES
             )})
             for name in user_runtime.USER_PROJECT_FILES:
-                self.assertEqual(files[f"project/{name}".encode("ascii")], (ROOT / name).read_bytes())
+                self.assertEqual(files[f"project/{name}".encode("ascii")], (root / name).read_bytes())
             self.assertNotIn(b"cupidbuild.job", files)
             self.assertFalse(any(".iso:" in str(item) for item in create_disk.call_args.args))
 
@@ -85,7 +86,7 @@ class GuestUserProjectTests(unittest.TestCase):
             read_homefs.assert_called_once_with(scratch / "user.img")
             self.assertEqual(compare.call_args.args, (b"saved", {
                 f"{user_runtime.USER_PROJECT_DIRECTORY}/build/{Path(source).stem}{suffix}":
-                    ROOT / "user/build" / f"{Path(source).stem}{reference_suffix}"
+                    root / "user/build" / f"{Path(source).stem}{reference_suffix}"
                 for source in user_runtime.USER_SOURCES
                 for suffix, reference_suffix in ((".o", ".o"), (".elf", ""))
             }))
