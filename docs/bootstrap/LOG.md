@@ -1,5 +1,30 @@
 # Bootstrapping log
 
+## 2026-12-13 - Check the SDK worker against the publisher (#37)
+
+The [audit driver](../../tools/build_graph_audit.py) fell from 13,319 to
+11,545 lines. Separate modules read Make rules, check the CupidObj
+profile manifest and check SDK publication. The bootstrap and publisher
+checks now share a Python syntax tree reader. Each audit keeps its own
+cache of live statements.
+
+The previous audit accepted a test that reversed two SDK link inputs.
+The new [publication check](../../tools/build_graph_publication.py)
+compares the worker's compile and link tables with the publisher's
+plans. It rejects all eight test changes and accepts a comment and a
+line break. The profile check also catches a missing Make rule in a
+source tree without `CONTEXT.md`.
+
+The Windows installer still expects 17 object pairs. Splitting the
+object contract requires an installer that can check the extra pair.
+The contract, compiler, seed and SDK format stayed unchanged.
+
+The first Linux run found one stale include count. The active sources
+have 2,755 includes, 2,393 of them quoted. All 152 tests passed after
+the correction. Three focused Windows tests and eight guest inventory
+checks passed. Both hosts reproduced the same audit. Only the driver
+hash and the four new module hashes changed.
+
 ## 2026-12-13 - Share clipping and drawing between graphics APIs (#37)
 
 [graphics.cc](../../src/kernel/gfx/drawing/graphics.cc) now draws to

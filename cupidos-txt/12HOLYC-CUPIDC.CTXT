@@ -25,6 +25,9 @@ the checked seed schedules SDK stage two. Each later stage uses the
 previous CupidBuild. CupidBuild also schedules the contracts and checks the
 i386 runtime. Python checks the source inputs and fixed-point results.
 
+Run make check-bootstrap-audit from the host checkout to check the
+SDK worker's compile and link tables against the publisher's plans.
+
 >h2 Hosted tool allocator source
 The shared hosted runtime source now searches free blocks by size on Linux
 and Windows. Small Windows allocations share regions of at least 64 KiB.

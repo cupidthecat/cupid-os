@@ -42,6 +42,10 @@ Run from the repository root.
 The [ownership audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
 shows which tool produces each part of the current build.
 
+When changing an SDK contract, run `make check-bootstrap-audit` from the
+checkout. It compares the worker's sources, compile time limits, output
+names and link order with the publisher's plans.
+
 `make sync-demos` and `make sync-user` call `image --existing-image` in
 the checked CupidBuild. The command stages the files on FAT16, keeps the
 boot and kernel bytes and replaces the image after the full write passes.

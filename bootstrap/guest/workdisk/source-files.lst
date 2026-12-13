@@ -1446,11 +1446,15 @@ tools/bootstrap_baseline.py
 tools/bootstrap_stage_release.py
 tools/bootstrap_toolchain.py
 tools/bootstrap_user_abi.py
+tools/build_graph_ast.py
 tools/build_graph_audit.py
 tools/build_graph_features.py
 tools/build_graph_kernel_inputs.py
+tools/build_graph_make.py
 tools/build_graph_pe32.py
 tools/build_graph_preprocessor.py
+tools/build_graph_profile.py
+tools/build_graph_publication.py
 tools/build_graph_report.py
 tools/build_graph_seed_runner.py
 tools/checkout_paths.py

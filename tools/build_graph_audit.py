@@ -17,24 +17,38 @@ import shlex
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 if __name__ in {"__main__", "__mp_main__"} and not __package__:
+    import build_graph_ast as python_ast
     import build_graph_features as source_features
     import build_graph_kernel_inputs as kernel_inputs
+    import build_graph_make as make_rules
     import build_graph_pe32 as pe32
+    import build_graph_profile as profile_manifest
     import build_graph_preprocessor as preprocessing
+    import build_graph_publication as publication
     import build_graph_report as report
     import build_graph_seed_runner as seed_runner
 else:
+    from tools import build_graph_ast as python_ast
     from tools import build_graph_features as source_features
     from tools import build_graph_kernel_inputs as kernel_inputs
+    from tools import build_graph_make as make_rules
     from tools import build_graph_pe32 as pe32
+    from tools import build_graph_profile as profile_manifest
     from tools import build_graph_preprocessor as preprocessing
+    from tools import build_graph_publication as publication
     from tools import build_graph_report as report
     from tools import build_graph_seed_runner as seed_runner
 
+MakeRule = make_rules.MakeRule
+_parse_make_rules = make_rules.parse_make_rules
+_reachable_rules = make_rules.reachable_rules
+_recipe_tokens = make_rules.recipe_tokens
+LINUX_BOOTSTRAP_SEED_INPUTS = make_rules.LINUX_BOOTSTRAP_SEED_INPUTS
+WINDOWS_PRODUCTION_SEED_INPUTS = make_rules.WINDOWS_PRODUCTION_SEED_INPUTS
 AuditError = source_features.AuditError
 _language = source_features.source_language
 
@@ -69,25 +83,6 @@ BROWSER_FRAGMENT_COUNT = 24
 # Linux builds cover the Linux execution branch.
 # The canonical graph excludes host-local, optional WAD assets.
 CANONICAL_MAKE_VARIABLES = ("OS=Windows_NT", "WAD_SRCS=")
-LINUX_BOOTSTRAP_SEED_INPUTS = (
-    "bootstrap/seeds/i386-linux/manifest.json",
-    "bootstrap/seeds/i386-linux/cupidasm.elf",
-    "bootstrap/seeds/i386-linux/cupidc.elf",
-    "bootstrap/seeds/i386-linux/cupiddis.elf",
-    "bootstrap/seeds/i386-linux/cupidld.elf",
-    "bootstrap/seeds/i386-linux/cupidobj.elf",
-    "bootstrap/seeds/i386-linux/cupidbuild.elf",
-)
-WINDOWS_PRODUCTION_SEED_INPUTS = (
-    "bootstrap/seeds/i386-windows/manifest.json",
-    "bootstrap/seeds/release.json",
-    "bootstrap/seeds/i386-windows/cupidasm.exe",
-    "bootstrap/seeds/i386-windows/cupidc.exe",
-    "bootstrap/seeds/i386-windows/cupiddis.exe",
-    "bootstrap/seeds/i386-windows/cupidld.exe",
-    "bootstrap/seeds/i386-windows/cupidobj.exe",
-    "bootstrap/seeds/i386-windows/cupidbuild.exe",
-)
 ARTIFACT_SIZE_CONTRACT_TRANSFORM_INPUTS = frozenset(
     {
         "Makefile",
@@ -871,29 +866,6 @@ CUPIDC_KERNEL_CONTROL_FILES = (
     "tools/bootstrap_toolchain.py",
     "bootstrap/seeds/i386-windows/manifest.json",
 )
-_CUPIDOBJ_PROFILE_MANIFEST_OUTPUT = "build/bootstrap/doom-cupidc-inputs.json"
-_CUPIDOBJ_PROFILE_WRITER_BARRIER = (
-    "$(filter src/kernel/% kernel/% drivers/% toolchain/%,$(BOOTSTRAP_ARTIFACTS)) "
-    "kernel/util/bin_programs_gen.cc kernel/util/docs_programs_gen.cc "
-    "kernel/util/demos_programs_gen.cc: | $(DOOM_CUPIDC_INPUT_MANIFEST)"
-)
-_CUPIDOBJ_PROFILE_MANIFEST_RECIPE = [
-    "$(PRODUCTION_SEED_DIRECTORY)cupidbuild."
-    "$(PRODUCTION_SEED_SUFFIX) generate-profile-manifest \\",
-    '--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \\',
-    '--seed-release $(PRODUCTION_SEED_RELEASE) \\',
-    "--output $@",
-]
-_CUPIDOBJ_PROFILE_MANIFEST_CONTROL_INPUTS = (
-    "Makefile",
-    *WINDOWS_PRODUCTION_SEED_INPUTS,
-)
-_CUPIDOBJ_PROFILE_MANIFEST_PRODUCTION_FILES = (
-    "tools/cupidc_kernel_compile.py",
-    "toolchain/cupidobj.cc",
-    "CONTEXT.md",
-)
-_CUPIDOBJ_PROFILE_MANIFEST_PRODUCTION_DIRECTORIES = ("kernel/doom/src",)
 CUPIDC_PRODUCTION_CONTROL_FILES = (
     "tools/cupidc_production_compile.py",
     "tools/cupidc_production_frontier.py",
@@ -1019,15 +991,6 @@ SOURCE_SUFFIX_CLASSIFICATIONS = {
     "not_reached",
     "superseded",
 }
-
-
-@dataclass
-class MakeRule:
-    """One expanded target rule from GNU Make's database."""
-
-    prerequisites: list[str] = field(default_factory=list)
-    recipe: list[str] = field(default_factory=list)
-    order_only_prerequisites: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -1451,80 +1414,6 @@ def _read_make_json_list(root: Path, make: str, target: str) -> list[str]:
     raise AuditError(
         f"GNU Make target {target!r} did not emit a JSON string list"
     )
-
-
-def _parse_make_rules(database: str) -> dict[str, MakeRule]:
-    marker = "# Files"
-    if marker not in database:
-        raise AuditError("GNU Make database did not contain a Files section")
-
-    rules: dict[str, MakeRule] = {}
-    current_targets: list[str] = []
-    in_files = False
-    for raw_line in database.splitlines():
-        line = raw_line.rstrip()
-        if line == marker:
-            in_files = True
-            continue
-        if not in_files:
-            continue
-        if line.startswith("# files hash-table stats:"):
-            break
-        if line.startswith("\t"):
-            command = line.lstrip()
-            for target in current_targets:
-                rules[target].recipe.append(command)
-            continue
-        if not line or line[0].isspace() or line.startswith("#"):
-            continue
-        if ":" not in line:
-            continue
-
-        target_text, prerequisite_text = line.split(":", 1)
-        if "=" in target_text:
-            continue
-        current_targets = target_text.split()
-        normal_text, _, order_only_text = prerequisite_text.partition("|")
-        prerequisites = [
-            item
-            for item in normal_text.split()
-            if item != "FORCE"
-        ]
-        order_only = [
-            item
-            for item in order_only_text.split()
-            if item != "FORCE" and item not in prerequisites
-        ]
-        for target in current_targets:
-            rules[target] = MakeRule(
-                prerequisites=list(prerequisites),
-                order_only_prerequisites=list(order_only),
-            )
-
-    return rules
-
-
-def _reachable_rules(rules: dict[str, MakeRule], target: str) -> set[str]:
-    if target not in rules:
-        raise AuditError(f"GNU Make database has no target named {target!r}")
-    reachable: set[str] = set()
-    pending = [target]
-    while pending:
-        current = pending.pop()
-        if current in reachable:
-            continue
-        reachable.add(current)
-        rule = rules.get(current)
-        if rule is None:
-            continue
-        pending.extend(
-            prerequisite
-            for prerequisite in [
-                *rule.prerequisites, *rule.order_only_prerequisites
-            ]
-            if prerequisite in rules and prerequisite not in reachable
-        )
-    return reachable
 
 
 def _declared_includes(
@@ -2403,10 +2292,6 @@ def _include_closure(
     return includes_by_source
 
 
-def _recipe_tokens(recipe: list[str]) -> list[str]:
-    return [token for token in "\n".join(recipe).split() if token != "\\"]
-
-
 def _checked_tool_runner_owner(command: str, tool: str) -> str | None:
     normalized = " ".join(command.replace("\\", "/").split())
     if (
@@ -3276,30 +3161,15 @@ def _provenance(
                     "sha256": _source_digest(path),
                 }
             )
-    control_files.append({
-        "path": "tools/build_graph_features.py",
-        "sha256": _source_digest(Path(source_features.__file__)),
-    })
-    control_files.append({
-        "path": "tools/build_graph_pe32.py",
-        "sha256": _source_digest(Path(pe32.__file__)),
-    })
-    control_files.append({
-        "path": "tools/build_graph_preprocessor.py",
-        "sha256": _source_digest(Path(preprocessing.__file__)),
-    })
-    control_files.append({
-        "path": "tools/build_graph_report.py",
-        "sha256": _source_digest(Path(report.__file__)),
-    })
-    control_files.append({
-        "path": "tools/build_graph_kernel_inputs.py",
-        "sha256": _source_digest(Path(kernel_inputs.__file__)),
-    })
-    control_files.append({
-        "path": "tools/build_graph_seed_runner.py",
-        "sha256": _source_digest(Path(seed_runner.__file__)),
-    })
+    for module in (
+        source_features, pe32, preprocessing, report, kernel_inputs, seed_runner,
+        python_ast, publication, make_rules, profile_manifest,
+    ):
+        source_path = Path(module.__file__)
+        control_files.append({
+            "path": f"tools/{source_path.name}",
+            "sha256": _source_digest(source_path),
+        })
     aggregate = hashlib.sha256()
     for source in sources:
         aggregate.update(
@@ -4113,7 +3983,7 @@ def build_audit(
         iso_pair_inputs, iso_fixture_inputs = _validate_iso_image_make_binding(root, make)
         _validate_iso_image_delivery(root_model.transforms, pair_inputs=iso_pair_inputs,
                                      fixture_inputs=iso_fixture_inputs)
-    _validate_cupidobj_profile_manifest_delivery(
+    profile_manifest.validate_delivery(
         root,
         root_model.transforms,
     )
@@ -5173,21 +5043,13 @@ def _cupid_toolchain_fixed_point_contract(
     test_path = root / "tests" / "test_toolchain_cupidc_object.py"
     driver_path = root / "toolchain" / "cupidc_main.cc"
     bootstrap_path = root / "tools" / "bootstrap_toolchain.py"
-    contract_publisher_path = root / "tools" / "cupidc_toolchain_contracts.py"
     try:
         test_source = test_path.read_text(encoding="utf-8")
         driver_source = driver_path.read_text(encoding="utf-8")
         bootstrap_source = bootstrap_path.read_text(encoding="utf-8")
-        contract_publisher_source = contract_publisher_path.read_text(
-            encoding="utf-8"
-        )
         test_tree = ast.parse(test_source, filename=str(test_path))
         bootstrap_tree = ast.parse(
             bootstrap_source, filename=str(bootstrap_path)
-        )
-        contract_publisher_tree = ast.parse(
-            contract_publisher_source,
-            filename=str(contract_publisher_path),
         )
     except (OSError, SyntaxError) as exc:
         raise AuditError(
@@ -5561,7 +5423,7 @@ def _cupid_toolchain_fixed_point_contract(
             for node in parents
             if isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
-            and not _ast_node_is_statically_dead(node, function, parents)
+            and not python_ast.is_statically_dead(node, function, parents)
         )
 
     def live_linked_code_policy_call_count(
@@ -6354,7 +6216,7 @@ def _cupid_toolchain_fixed_point_contract(
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
         and node.func.id == "_expect_status"
-        and not _ast_node_is_statically_dead(
+        and not python_ast.is_statically_dead(
             node,
             cupidbuild_jpeg_helper,
             cupidbuild_jpeg_parents,
@@ -6377,7 +6239,7 @@ def _cupid_toolchain_fixed_point_contract(
         *fragments: str,
     ) -> bool:
         for guard in ast.walk(cupidbuild_jpeg_helper):
-            if not isinstance(guard, ast.If) or _ast_node_is_statically_dead(
+            if not isinstance(guard, ast.If) or python_ast.is_statically_dead(
                 guard,
                 cupidbuild_jpeg_helper,
                 cupidbuild_jpeg_parents,
@@ -8809,7 +8671,7 @@ def _cupid_toolchain_fixed_point_contract(
             ):
                 return False
             current = parent
-        return not _ast_node_is_statically_dead(
+        return not python_ast.is_statically_dead(
             node, bootstrap_tree, bootstrap_parents
         )
 
@@ -9000,85 +8862,21 @@ def _cupid_toolchain_fixed_point_contract(
             or ""
         )
 
-    @functools.cache
-    def live_function_nodes(
-        function: ast.FunctionDef | ast.AsyncFunctionDef | None,
-    ) -> tuple[list[ast.AST], dict[ast.AST, ast.AST]]:
-        if function is None:
-            return [], {}
-        parents = {
-            child: parent
-            for parent in ast.walk(function)
-            for child in ast.iter_child_nodes(parent)
-        }
-        return [
-            node
-            for node in ast.walk(function)
-            if not _ast_node_is_statically_dead(node, function, parents)
-        ], parents
-
-    def live_name_writes(
-        function: ast.FunctionDef | ast.AsyncFunctionDef | None,
-        name: str,
-    ) -> list[ast.Name]:
-        nodes, _parents = live_function_nodes(function)
-        return [
-            node
-            for node in nodes
-            if isinstance(node, ast.Name)
-            and isinstance(node.ctx, ast.Store)
-            and node.id == name
-        ]
-
-    def live_name_assignment_values(
-        function: ast.FunctionDef | ast.AsyncFunctionDef | None,
-        name: str,
-    ) -> list[ast.expr]:
-        nodes, _parents = live_function_nodes(function)
-        values: list[ast.expr] = []
-        for node in nodes:
-            if (
-                isinstance(node, ast.Assign)
-                and len(node.targets) == 1
-                and isinstance(node.targets[0], ast.Name)
-                and node.targets[0].id == name
-            ):
-                values.append(node.value)
-            elif (
-                isinstance(node, ast.AnnAssign)
-                and isinstance(node.target, ast.Name)
-                and node.target.id == name
-                and node.value is not None
-            ):
-                values.append(node.value)
-        return values
+    live = python_ast.LiveFunctions()
 
     def has_exact_live_expression_assignment(
         function: ast.FunctionDef | ast.AsyncFunctionDef | None,
         target_name: str,
         expression_source: str,
     ) -> bool:
-        values = live_name_assignment_values(function, target_name)
+        values = live.assignment_values(function, target_name)
         expected = ast.parse(expression_source, mode="eval").body
         return (
-            len(live_name_writes(function, target_name)) == 1
+            len(live.writes(function, target_name)) == 1
             and len(values) == 1
             and ast.dump(values[0], include_attributes=False)
             == ast.dump(expected, include_attributes=False)
         )
-
-    def live_calls(
-        function: ast.FunctionDef | ast.AsyncFunctionDef | None,
-        function_name: str,
-    ) -> list[ast.Call]:
-        nodes, _parents = live_function_nodes(function)
-        return [
-            node
-            for node in nodes
-            if isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == function_name
-        ]
 
     def calls_use_named_argument(
         function: ast.FunctionDef | ast.AsyncFunctionDef | None,
@@ -9087,7 +8885,7 @@ def _cupid_toolchain_fixed_point_contract(
         argument_name: str,
         expected_count: int,
     ) -> bool:
-        calls = live_calls(function, function_name)
+        calls = live.calls(function, function_name)
         return len(calls) == expected_count and all(
             len(call.args) > argument_index
             and isinstance(call.args[argument_index], ast.Name)
@@ -9305,7 +9103,7 @@ def _cupid_toolchain_fixed_point_contract(
     ).body[0]
     table_captures = []
     if len(source_input_helpers) == 1:
-        nodes, parents = live_function_nodes(source_input_helpers[0])
+        nodes, parents = live.nodes(source_input_helpers[0])
         table_captures = [
             node for node in nodes if isinstance(node, ast.If)
             and ast.dump(node, include_attributes=False)
@@ -9318,7 +9116,7 @@ def _cupid_toolchain_fixed_point_contract(
         missing_bootstrap_fragments.append(
             "disk name source must explicitly capture its Unicode table"
         )
-    linux_stage_calls = sorted(live_calls(linux_bootstrap_function, "_build_stage"), key=lambda node: node.lineno)
+    linux_stage_calls = sorted(live.calls(linux_bootstrap_function, "_build_stage"), key=lambda node: node.lineno)
     expected_stage_calls = []
     for stage, producers in (
         ("two", "seed_producers"), ("three", "stage_two_producers"), ("four", "stage_three_producers"),
@@ -9331,7 +9129,7 @@ def _cupid_toolchain_fixed_point_contract(
         'if "cupidbuild" in seed_tools:\n'
         '    seed_producers["cupidbuild"] = seed_tools["cupidbuild"]\n'
     ).body[0]
-    linux_nodes, _linux_parents = live_function_nodes(linux_bootstrap_function)
+    linux_nodes, _linux_parents = live.nodes(linux_bootstrap_function)
     seed_scheduler_bindings = [
         node for node in linux_nodes if isinstance(node, ast.If)
         and ast.dump(node, include_attributes=False) == ast.dump(scheduled_seed, include_attributes=False)
@@ -9348,8 +9146,8 @@ def _cupid_toolchain_fixed_point_contract(
 
     linux_stage_builder = next((node for node in bootstrap_tree.body
                                 if isinstance(node, ast.FunctionDef) and node.name == "_build_stage"), None)
-    native_dispatch = live_calls(linux_stage_builder, "_build_native_sdk_generation")
-    _nodes, stage_parents = live_function_nodes(linux_stage_builder)
+    native_dispatch = live.calls(linux_stage_builder, "_build_native_sdk_generation")
+    _nodes, stage_parents = live.nodes(linux_stage_builder)
     dispatch_return = stage_parents.get(native_dispatch[0]) if len(native_dispatch) == 1 else None
     dispatch_guard = stage_parents.get(dispatch_return)
     if (not isinstance(dispatch_return, ast.Return) or not isinstance(dispatch_guard, ast.If)
@@ -10065,7 +9863,7 @@ def _cupid_toolchain_fixed_point_contract(
                 and isinstance(node.value, ast.Call)
                 and isinstance(node.value.func, ast.Name)
                 and node.value.func.id == "_run_stage_pair"
-                and not _ast_node_is_statically_dead(
+                and not python_ast.is_statically_dead(
                     node, behavior_function, behavior_parents
                 )
             ]
@@ -10079,870 +9877,9 @@ def _cupid_toolchain_fixed_point_contract(
             "Cupid Toolchain native Windows fixed-point behavior differs: "
             f"{missing_native_windows_fragments!r}"
         )
-    source_input_functions = [
-        statement
-        for statement in bootstrap_tree.body
-        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and statement.name == "_source_input_paths"
-    ]
-    source_input_strings = (
-        [
-            node.value
-            for node in ast.walk(source_input_functions[0])
-            if isinstance(node, ast.Constant) and isinstance(node.value, str)
-        ]
-        if len(source_input_functions) == 1
-        else []
+    publication_input_count = publication.validate(
+        root, bootstrap_tree, USER_SYSCALL_ABI_PUBLICATION_INPUTS, missing_bootstrap_fragments
     )
-    required_windows_source_inputs = (
-        "toolchain/hosted/i386-windows/cupidbuild_start.asm",
-        "toolchain/hosted/i386-windows/final_path_start.asm",
-        "toolchain/hosted/i386-windows/observer_thread.asm",
-        "toolchain/hosted/i386-windows/publication_runtime.cc",
-        "toolchain/hosted/i386-windows/publication_start.asm",
-        "toolchain/hosted/i386-windows/runtime.cc",
-        "toolchain/hosted/i386-windows/start.asm",
-        "toolchain/hosted/i386-windows/tool_start.asm",
-        "toolchain/hosted/i386-windows/utf8_tool_start.asm",
-        "toolchain/hosted/i386-windows/utf8_publication_start.asm",
-        "toolchain/hosted/i386-windows/utf8_long_path_start.asm",
-        "toolchain/hosted/i386-windows/utf8_cupidbuild_start.asm",
-        "toolchain/hosted/i386-windows/windows_utf8.cc",
-        "toolchain/path_encoding.cc",
-        "toolchain/tests/hosted_i386_windows_contract.cc",
-        "toolchain/tests/hosted_i386_windows_runtime_contract.cc",
-    )
-    required_windows_publisher_inputs = (
-        "toolchain/hosted/i386-linux/include/windows.h",
-        *required_windows_source_inputs,
-    )
-    required_contract_control_inputs = (
-        "tools/__init__.py",
-        "tools/bootstrap_stage_release.py",
-        "tools/bootstrap_user_abi.py",
-        "tools/seed_release_identity.py",
-        "toolchain/Makefile",
-        "toolchain/contract_parse_internal.cc",
-        "toolchain/contract_parse_internal.h",
-        "toolchain/tests/toolchain_manifest_contract.cc",
-        "tools/bootstrap_toolchain.py",
-        "tools/cupidc_toolchain_contracts.py",
-        "tools/user_syscall_abi.py",
-    )
-    required_user_abi_inputs = (
-        "kernel/core/types.h",
-        "kernel/core/syscall.h",
-        "kernel/core/syscall.cc",
-        "kernel/fs/vfs.h",
-        "kernel/network/socket.h",
-        "user/cupid.h",
-    )
-    windows_source_inputs_are_exact = all(
-        source_input_strings.count(path) == 1
-        for path in (*required_windows_source_inputs,
-                     "toolchain/cupidbuild_sdk_generation_windows.inc",
-                     "toolchain/hosted/i386-windows/generation_clock.asm")
-    )
-    publisher_control_values: list[object] = []
-    publisher_windows_values: list[object] = []
-    publisher_user_abi_values: list[object] = []
-    publisher_plan_source_values: list[tuple[str, ...] | None] = []
-    for statement in contract_publisher_tree.body:
-        if (
-            isinstance(statement, ast.Assign)
-            and len(statement.targets) == 1
-            and isinstance(statement.targets[0], ast.Name)
-            and statement.targets[0].id == "CONTRACT_CONTROL_INPUTS"
-        ):
-            try:
-                publisher_control_values.append(
-                    ast.literal_eval(statement.value)
-                )
-            except (TypeError, ValueError):
-                publisher_control_values.append(None)
-        if (
-            isinstance(statement, ast.Assign)
-            and len(statement.targets) == 1
-            and isinstance(statement.targets[0], ast.Name)
-            and statement.targets[0].id == "WINDOWS_RUNTIME_INPUTS"
-        ):
-            try:
-                publisher_windows_values.append(
-                    ast.literal_eval(statement.value)
-                )
-            except (TypeError, ValueError):
-                publisher_windows_values.append(None)
-        if (
-            isinstance(statement, ast.Assign)
-            and len(statement.targets) == 1
-            and isinstance(statement.targets[0], ast.Name)
-            and statement.targets[0].id == "USER_SYSCALL_ABI_INPUTS"
-        ):
-            try:
-                publisher_user_abi_values.append(
-                    ast.literal_eval(statement.value)
-                )
-            except (TypeError, ValueError):
-                publisher_user_abi_values.append(None)
-        if (
-            isinstance(statement, ast.Assign)
-            and len(statement.targets) == 1
-            and isinstance(statement.targets[0], ast.Name)
-            and statement.targets[0].id == "CONTRACT_PLANS"
-        ):
-            plan_sources: list[str] = []
-            if isinstance(statement.value, ast.Tuple):
-                for plan in statement.value.elts:
-                    if (
-                        not isinstance(plan, ast.Call)
-                        or not isinstance(plan.func, ast.Name)
-                        or plan.func.id != "ContractPlan"
-                        or len(plan.args) < 2
-                        or not isinstance(plan.args[1], ast.Constant)
-                        or not isinstance(plan.args[1].value, str)
-                    ):
-                        plan_sources = []
-                        break
-                    plan_sources.append(plan.args[1].value)
-            publisher_plan_source_values.append(
-                tuple(plan_sources) if plan_sources else None
-            )
-    publisher_input_functions = [
-        statement
-        for statement in contract_publisher_tree.body
-        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and statement.name == "_contract_input_paths"
-    ]
-    expected_publication_path_source = """
-paths = {root / plan.source for plan in CONTRACT_PLANS}
-paths.update(root / path for path in CONTRACT_CONTROL_INPUTS)
-if include_sdk_link_worker:
-    paths.add(root / SDK_STAGE_LINK_SOURCE)
-paths.update(root / path for path in WINDOWS_RUNTIME_INPUTS)
-paths.update(root / path for path in USER_SYSCALL_ABI_INPUTS)
-paths.add(root / "toolchain/tests/hosted_i386_runtime_contract.cc")
-paths.add(root / "kernel/lang/as_elf.cc")
-paths.add(root / "kernel/lang/as_elf.h")
-paths.add(root / "toolchain/x86.cc")
-paths.update((root / "toolchain").glob("*.h"))
-paths.update((root / "toolchain/tests").glob("*.inc"))
-paths.update((root / "toolchain/tests").glob("*.h"))
-paths.update((root / "toolchain/hosted/i386-linux/include").glob("*.h"))
-missing = sorted(
-    path.relative_to(root).as_posix()
-    for path in paths
-    if not path.is_file() or path.is_symlink()
-)
-return tuple(
-    sorted(paths, key=lambda path: path.relative_to(root).as_posix())
-)
-"""
-    expected_publication_path_statements = [
-        ast.dump(statement, include_attributes=False)
-        for statement in ast.parse(expected_publication_path_source).body
-    ]
-
-    def statement_references_paths(statement: ast.stmt) -> bool:
-        return any(
-            isinstance(node, ast.Name) and node.id == "paths"
-            for node in ast.walk(statement)
-        )
-
-    publisher_path_statements = (
-        [
-            ast.dump(statement, include_attributes=False)
-            for statement in publisher_input_functions[0].body
-            if statement_references_paths(statement)
-        ]
-        if len(publisher_input_functions) == 1
-        else []
-    )
-    publisher_plan_sources = (
-        publisher_plan_source_values[0]
-        if len(publisher_plan_source_values) == 1
-        else None
-    )
-
-    publisher_protocol_errors: list[str] = []
-    publisher_functions = {
-        name: [
-            statement
-            for statement in contract_publisher_tree.body
-            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and statement.name == name
-        ]
-        for name in (
-            "_build_native_contract_cohort",
-            "_checked_manifest_author_bytes",
-            "_stage_sdk_author_request",
-            "_capture_stage_pairs",
-            "_capture_regular_stage_file",
-            "_stage_file_identity",
-            "build_contracts",
-            "verify_publication_inputs",
-            "publish_directory",
-            "ensure_contracts",
-            "_capture_behavior_request",
-            "_require_behavior_request_live",
-            "_require_sdk_oracle_agreement",
-            "_bind_native_sdk_manifest",
-            "_publish_prepared_sdk",
-        )
-    }
-    if any(len(functions) != 1 for functions in publisher_functions.values()):
-        publisher_protocol_errors.append(
-            "publisher protocol functions must each be unique"
-        )
-    else:
-        build_function = publisher_functions["build_contracts"][0]
-        build_parents = {
-            child: parent
-            for parent in ast.walk(build_function)
-            for child in ast.iter_child_nodes(parent)
-        }
-
-        def live_build_calls(name: str) -> list[ast.Call]:
-            return [
-                node
-                for node in ast.walk(build_function)
-                if isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == name
-                and not _ast_node_is_statically_dead(
-                    node, build_function, build_parents
-                )
-            ]
-
-        bootstrap_calls = live_build_calls("_bootstrap_for_manifest_author")
-        public_bootstrap_calls = live_build_calls("bootstrap_from_seed")
-        if len(bootstrap_calls) != 1 or public_bootstrap_calls:
-            publisher_protocol_errors.append(
-                "publisher must use the private pending bootstrap"
-            )
-
-        def live_function_calls(
-            function: ast.FunctionDef | ast.AsyncFunctionDef, name: str
-        ) -> list[ast.Call]:
-            parents = {
-                child: parent
-                for parent in ast.walk(function)
-                for child in ast.iter_child_nodes(parent)
-            }
-            return [
-                node for node in ast.walk(function)
-                if isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == name
-                and not _ast_node_is_statically_dead(node, function, parents)
-            ]
-
-        native_contract_builds = live_build_calls("_build_native_contract_cohort")
-        legacy_contract_builds = live_build_calls("_build_contract_stage")
-        source_requests = live_build_calls("_write_sdk_source_bundle_request")
-        source_assignment = build_parents.get(source_requests[0]) if len(source_requests) == 1 else None
-        native_assignment = build_parents.get(native_contract_builds[0]) if len(native_contract_builds) == 1 else None
-        generation_choice = build_parents.get(native_assignment) if native_assignment else None
-        cohort_function = publisher_functions["_build_native_contract_cohort"][0]
-        worker_calls = live_function_calls(cohort_function, "_run_clean")
-        if not (
-            isinstance(generation_choice, ast.If)
-            and ast.unparse(generation_choice.test) == "include_sdk_verifier"
-            and native_assignment in generation_choice.body
-            and isinstance(source_assignment, ast.Assign)
-            and [ast.unparse(target) for target in source_assignment.targets] == ["request_digest"]
-            and source_assignment in generation_choice.body
-            and generation_choice.body.index(source_assignment) < generation_choice.body.index(native_assignment)
-            and len(native_contract_builds[0].args) == 4
-            and ast.unparse(native_contract_builds[0].args[2]) == "request_digest"
-            and [ast.unparse(k.value) for k in native_contract_builds[0].keywords if k.arg == "checkout"] == ["root"]
-            and len(live_build_calls("_freeze_contract_inputs")) == 1
-            and build_parents.get(live_build_calls("_freeze_contract_inputs")[0]) in generation_choice.orelse
-            and len(legacy_contract_builds) == 2
-            and all(build_parents.get(call) in generation_choice.orelse for call in legacy_contract_builds)
-            and len(worker_calls) == 1 and len(worker_calls[0].args) >= 3
-            and ast.unparse(worker_calls[0].args[2])
-            == "('build-cohort', workspace, request_digest, str(workers), *((checkout,) if checkout else ()))"
-            and any(argument.arg == "capture_stdout" and isinstance(argument.value, ast.Constant)
-                    and argument.value.value is True for argument in worker_calls[0].keywords)
-        ):
-            publisher_protocol_errors.append(
-                "the current SDK must capture its sources and build both contract generations through one CupidBuild worker"
-            )
-
-        def has_request_forward(call: ast.Call, keyword: str) -> bool:
-            expected = ast.parse(
-                '{"' + keyword + '": behavior_request} '
-                'if behavior_request is not None else {}', mode="eval"
-            ).body
-            return any(
-                argument.arg is None
-                and ast.dump(argument.value, include_attributes=False)
-                == ast.dump(expected, include_attributes=False)
-                for argument in call.keywords
-            )
-
-        capture_calls = live_build_calls("_capture_behavior_request")
-        live_release_calls = sorted(
-            live_build_calls("_require_behavior_request_live"),
-            key=lambda call: call.lineno,
-        )
-        publication_calls = live_build_calls("publish_directory")
-        publication_tool_calls = live_build_calls(
-            "_require_behavior_publication_tools"
-        )
-        release_author_calls = live_build_calls("_checked_manifest_author_bytes")
-        legacy_staging_choices = [
-            node for node in ast.walk(build_function) if isinstance(node, ast.If)
-            and ast.unparse(node.test) == "not include_sdk_verifier"
-            and not _ast_node_is_statically_dead(node, build_function, build_parents)
-        ]
-        copy_calls = {
-            node for node in ast.walk(build_function)
-            if isinstance(node, ast.Call) and ast.unparse(node.func) == "shutil.copyfile"
-            and not _ast_node_is_statically_dead(node, build_function, build_parents)
-        }
-        legacy_staging = (
-            {node for statement in legacy_staging_choices[0].body for node in ast.walk(statement)}
-            if len(legacy_staging_choices) == 1 else set()
-        )
-        if not (
-            isinstance(generation_choice, ast.If)
-            and len(live_release_calls) == 3 and len(release_author_calls) == 1
-            and len(legacy_staging_choices) == 1
-            and generation_choice.lineno < live_release_calls[1].lineno
-            < legacy_staging_choices[0].lineno < release_author_calls[0].lineno
-            and len(copy_calls) == 3 and copy_calls <= legacy_staging
-        ):
-            publisher_protocol_errors.append(
-                "the current SDK must stage publication through CupidBuild before authoring"
-            )
-        capture_values = live_name_assignment_values(
-            build_function, "behavior_request"
-        )
-        expected_capture = ast.parse(
-            "_capture_behavior_request(root, manifest, behavior_release)",
-            mode="eval",
-        ).body
-        if not (
-            len(capture_calls) == len(capture_values) == len(bootstrap_calls) == 1
-            and ast.dump(capture_values[0], include_attributes=False)
-            == ast.dump(expected_capture, include_attributes=False)
-            and len(live_release_calls) == 3
-            and all(
-                ast.unparse(call) == "_require_behavior_request_live(behavior_request)"
-                for call in live_release_calls
-            )
-            and len(publication_calls) == len(publication_tool_calls)
-            == len(release_author_calls) == 1
-            and ast.unparse(publication_tool_calls[0])
-            == "_require_behavior_publication_tools(report, behavior_request)"
-            and capture_calls[0].lineno < bootstrap_calls[0].lineno
-            < live_release_calls[0].lineno < live_release_calls[1].lineno
-            < release_author_calls[0].lineno < publication_tool_calls[0].lineno
-            < live_release_calls[2].lineno < publication_calls[0].lineno
-            and has_request_forward(bootstrap_calls[0], "release_request")
-            and has_request_forward(publication_calls[0], "behavior_request")
-        ):
-            publisher_protocol_errors.append(
-                "reviewed behavior release must remain captured and live "
-                "through bootstrap, authoring and publication"
-            )
-
-        publish_function = publisher_functions["publish_directory"][0]
-        publish_guards = live_function_calls(
-            publish_function, "_require_behavior_request_live"
-        )
-        output_checks = live_function_calls(
-            publish_function, "_validate_output_target"
-        )
-        replace_calls = [
-            node for node in ast.walk(publish_function)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "replace"
-        ]
-        if not (
-            len(publish_guards) == len(output_checks) == 1
-            and ast.unparse(publish_guards[0])
-            == "_require_behavior_request_live(behavior_request)"
-            and replace_calls
-            and output_checks[0].lineno < publish_guards[0].lineno
-            < min(call.lineno for call in replace_calls)
-        ):
-            publisher_protocol_errors.append(
-                "reviewed behavior release must be rechecked after output "
-                "validation and before the first replacement"
-            )
-
-        ensure_function = publisher_functions["ensure_contracts"][0]
-        ensure_captures = live_function_calls(
-            ensure_function, "_capture_behavior_request"
-        )
-        ensure_guards = live_function_calls(
-            ensure_function, "_require_behavior_request_live"
-        )
-        ensure_tools = live_function_calls(
-            ensure_function, "_require_behavior_publication_tools"
-        )
-        ensure_builds = live_function_calls(ensure_function, "build_contracts")
-        if not (
-            len(ensure_captures) == len(ensure_tools) == len(ensure_builds) == 1
-            and len(ensure_guards) == 2
-            and ensure_captures[0].lineno < ensure_tools[0].lineno
-            < min(call.lineno for call in ensure_guards)
-            and max(call.lineno for call in ensure_guards)
-            < ensure_builds[0].lineno
-        ):
-            publisher_protocol_errors.append(
-                "cached publication must retain reviewed behavior authority "
-                "and exact tool identity checks"
-            )
-
-        capture_function = publisher_functions["_capture_behavior_request"][0]
-        checked_captures = live_function_calls(
-            capture_function, "capture_seed_behavior_release"
-        )
-        if not (
-            len(checked_captures) == 1
-            and ast.unparse(checked_captures[0])
-            == "capture_seed_behavior_release(path, verify_seed_inputs(manifest))"
-        ):
-            publisher_protocol_errors.append(
-                "reviewed behavior authority must capture the selected "
-                "release and checked Linux seed"
-            )
-        live_function = publisher_functions["_require_behavior_request_live"][0]
-        live_parents = {
-            child: parent
-            for parent in ast.walk(live_function)
-            for child in ast.iter_child_nodes(parent)
-        }
-        live_checks = [
-            node for node in ast.walk(live_function)
-            if isinstance(node, ast.Call)
-            and ast.unparse(node) == "request.require_live()"
-            and not _ast_node_is_statically_dead(node, live_function, live_parents)
-        ]
-        if len(live_checks) != 1:
-            publisher_protocol_errors.append(
-                "reviewed behavior lifetime helper must recheck the request"
-            )
-
-        verify_inputs_function = publisher_functions[
-            "verify_publication_inputs"
-        ][0]
-        recapture_values = live_name_assignment_values(
-            verify_inputs_function, "live_bootstrap_inputs"
-        )
-        sdk_selection_values = live_name_assignment_values(verify_inputs_function, "include_sdk_verifier")
-        expected_sdk_selection = ast.parse(
-            'bootstrap["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256', mode="eval"
-        ).body
-        live_plan_values = live_name_assignment_values(verify_inputs_function, "live_plan")
-        expected_live_plan = ast.parse(
-            "_candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)", mode="eval"
-        ).body
-        expected_recapture = ast.parse(
-            'capture_source_snapshot(root, live_plan, windows_utf8=True, windows_long_paths=("toolchain/hosted/i386-windows/utf8_long_path_start.asm" in bootstrap["source_inputs"]["files"]), windows_user_link_aliases=("toolchain/hosted/i386-windows/final_path_start.asm" in bootstrap["source_inputs"]["files"]), windows_observer_workers=True)',
-            mode="eval",
-        ).body
-        if (
-            len(live_name_writes(verify_inputs_function, "include_sdk_verifier")) != 1
-            or len(sdk_selection_values) != 1
-            or ast.dump(sdk_selection_values[0], include_attributes=False)
-            != ast.dump(expected_sdk_selection, include_attributes=False)
-            or len(live_name_writes(verify_inputs_function, "live_plan")) != 1
-            or len(live_plan_values) != 1
-            or ast.dump(live_plan_values[0], include_attributes=False)
-            != ast.dump(expected_live_plan, include_attributes=False)
-            or len(
-                live_name_writes(
-                    verify_inputs_function, "live_bootstrap_inputs"
-                )
-            )
-            != 1
-            or len(recapture_values) != 1
-            or ast.dump(recapture_values[0], include_attributes=False)
-            != ast.dump(expected_recapture, include_attributes=False)
-        ):
-            publisher_protocol_errors.append(
-                "publication verification must recapture the candidate plan"
-            )
-
-        author_calls = live_build_calls("_checked_manifest_author_bytes")
-        author = publisher_functions["_checked_manifest_author_bytes"][0]
-        native_author_paths = [
-            node for node in author.body
-            if isinstance(node, ast.If) and ast.unparse(node.test) == "stage_worker is not None"
-        ]
-        native_author = native_author_paths[0] if len(native_author_paths) == 1 else None
-        staged_author_request = publisher_functions["_stage_sdk_author_request"][0]
-
-        def author_protocol_calls(nodes: list[ast.stmt], name: str) -> list[ast.Call]:
-            return [
-                node for statement in nodes for node in ast.walk(statement)
-                if isinstance(node, ast.Call) and ast.unparse(node.func) == name
-                and not _ast_node_is_statically_dead(node, author, author_parents)
-            ]
-
-        author_parents = {
-            child: node
-            for node in ast.walk(author) for child in ast.iter_child_nodes(node)
-        }
-        stage_request_calls = [
-            node for node in staged_author_request.body
-            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
-            and ast.unparse(node.value.func) == "_run_clean"
-            and len(node.value.args) >= 3
-            and [ast.unparse(argument) for argument in node.value.args[:3]] == [
-                "ToolRunner(workspace)", "worker",
-                "('stage-author-request', workspace, hashlib.sha256(payload).hexdigest(), "
-                "*((checkout,) if checkout else ()))",
-            ]
-        ]
-        worker_sources = live_name_assignment_values(build_function, "worker")
-        if not (
-            len(worker_sources) == 2
-            and [ast.unparse(value) for value in worker_sources] == [
-                "None",
-                "_build_sdk_stage_link_worker(private_root, bootstrap_output / CONVERGED_GENERATIONS[1], "
-                "private_root / 'sdk-stage-link', root, source_snapshot)",
-            ]
-            and len(author_calls) == 1
-            and [ast.unparse(keyword.value) for keyword in author_calls[0].keywords
-                 if keyword.arg == "stage_worker"] == ["worker"]
-            and [ast.unparse(keyword.value) for keyword in author_calls[0].keywords
-                 if keyword.arg == "checkout"] == ["root if include_sdk_verifier else None"]
-            and native_author is not None
-            and len(stage_request_calls) == 1
-            and len(author_protocol_calls(author.body, "_stage_sdk_author_request")) == 1
-            and [ast.unparse(call) for call in author_protocol_calls(
-                native_author.body, "_stage_sdk_author_request"
-            )] == [
-                "_stage_sdk_author_request(workspace, stage_worker, prefix, observations, "
-                "source_inputs.get('sha256'), manifest_relative, lanes, checkout=checkout)"
-            ]
-            and [ast.unparse(value) for value in live_name_assignment_values(
-                author, "observations"
-            )] == ["(sorted((path.name for path in artifacts)), sorted(inputs), sorted(bootstrap_files))"]
-            and author_protocol_calls(author.body, "_manifest_author_bootstrap_snapshot")
-            == author_protocol_calls(native_author.orelse, "_manifest_author_bootstrap_snapshot")
-            and len(author_protocol_calls(native_author.orelse, "_manifest_author_bootstrap_snapshot")) == 1
-            and author_protocol_calls(author.body, "_capture_stage_pairs")
-            == author_protocol_calls(native_author.orelse, "_capture_stage_pairs")
-            and len(author_protocol_calls(native_author.orelse, "_capture_stage_pairs")) == 1
-            and not author_protocol_calls(author.body, "_append_author_tail")
-            and not author_protocol_calls(native_author.body, "hashlib.sha256")
-            and len(author_protocol_calls(native_author.orelse, "hashlib.sha256")) == 1
-        ):
-            publisher_protocol_errors.append(
-                "the current SDK author request must capture stage pairs and file observations through CupidBuild"
-            )
-        native_author_invocations = [
-            node for node in ast.walk(author)
-            if isinstance(node, ast.If)
-            and node is not native_author
-            and ast.unparse(node.test) == "stage_worker is not None"
-            and not _ast_node_is_statically_dead(node, author, author_parents)
-        ]
-        if len(native_author_invocations) != 1 or [
-            [ast.unparse(argument) for argument in call.args[:3]]
-            for call in author_protocol_calls(native_author_invocations[0].body, "_run_clean")
-        ] != [["ToolRunner(workspace)", "author_runner", "('run-author', workspace)"]]:
-            publisher_protocol_errors.append(
-                "the current SDK must run the manifest author through CupidBuild"
-            )
-        windows_author_paths = [
-            node for invocation in native_author_invocations for node in invocation.body
-            if isinstance(node, ast.If) and ast.unparse(node.test) == "_is_windows_host()"
-        ]
-        if (
-            [ast.unparse(value) for value in live_name_assignment_values(author, "author_runner")]
-            != ["stage_worker", "_build_windows_sdk_author_runner(workspace, stage_worker, source_bundle, inputs, workers, checkout=checkout)"]
-            or len(windows_author_paths) != 1
-            or len(author_protocol_calls(windows_author_paths[0].body, "_build_windows_sdk_author_runner")) != 1
-        ):
-            publisher_protocol_errors.append(
-                "the current Windows SDK must start its native CupidBuild author runner"
-            )
-        def guarded_build_call(call: ast.Call, guard: str) -> bool:
-            statement = build_parents.get(call)
-            choice = build_parents.get(statement)
-            return isinstance(choice, ast.If) and ast.unparse(choice.test) == guard and statement in choice.body
-
-        oracle = publisher_functions["_require_sdk_oracle_agreement"][0]
-        oracle_calls = live_build_calls("_require_sdk_oracle_agreement")
-        comparisons = live_function_calls(oracle, "_compare_stage_files")
-        python_summaries = live_function_calls(oracle, "_tool_fixed_point_record")
-        native_bindings = live_build_calls("_bind_native_sdk_manifest")
-        native_publishes = live_build_calls("_publish_prepared_sdk")
-        keyword_defaults = dict(zip(
-            (arg.arg for arg in build_function.args.kwonlyargs), build_function.args.kw_defaults,
-        ))
-        oracle_default = keyword_defaults.get("compare_oracle")
-        if not (
-            isinstance(oracle_default, ast.Constant) and oracle_default.value is False
-            and [ast.unparse(value) for value in live_name_assignment_values(build_function, "native_publication")]
-            == ["worker is not None and behavior_request is not None"]
-            and [ast.unparse(value) for value in live_name_assignment_values(build_function, "need_oracle")]
-            == ["compare_oracle or not native_publication"]
-            and not live_build_calls("_compare_stage_files")
-            and not live_build_calls("_tool_fixed_point_record")
-            and len(author_calls) == len(oracle_calls) == len(native_bindings) == len(native_publishes) == 1
-            and guarded_build_call(oracle_calls[0], "need_oracle")
-            and guarded_build_call(native_bindings[0], "native_publication")
-            and guarded_build_call(native_publishes[0], "native_publication")
-            and ast.unparse(native_bindings[0])
-            == "_bind_native_sdk_manifest(authored_report, bootstrap_record, snapshot, runtime_digest)"
-            and author_calls[0].lineno < oracle_calls[0].lineno < native_bindings[0].lineno < native_publishes[0].lineno
-            and len(comparisons) == 4 and len(python_summaries) == 1
-            and max(call.lineno for call in comparisons) < python_summaries[0].lineno
-        ):
-            publisher_protocol_errors.append(
-                "CupidBuild must author and install the checked SDK with the Python comparison optional"
-            )
-
-        comparison_guards = []
-        for node in ast.walk(build_function):
-            if (
-                not isinstance(node, ast.Compare)
-                or not isinstance(node.left, ast.Constant)
-                or node.left.value != "comparisons"
-                or len(node.ops) != 1
-                or not isinstance(node.ops[0], ast.In)
-                or len(node.comparators) != 1
-                or not isinstance(node.comparators[0], ast.Name)
-                or node.comparators[0].id != "bootstrap_report"
-                or _ast_node_is_statically_dead(
-                    node, build_function, build_parents
-                )
-            ):
-                continue
-            parent = build_parents.get(node)
-            while parent is not None and not isinstance(parent, ast.If):
-                parent = build_parents.get(parent)
-            if parent is not None and any(
-                isinstance(descendant, ast.Raise)
-                for statement in parent.body
-                for descendant in ast.walk(statement)
-            ):
-                comparison_guards.append(node)
-        if (
-            len(comparison_guards) != 1
-            or len(author_calls) != 1
-            or comparison_guards[0].lineno >= author_calls[0].lineno
-        ):
-            publisher_protocol_errors.append(
-                "publisher must reject a precomputed bootstrap comparison"
-            )
-
-        pending_status_guards = []
-        for node in ast.walk(build_function):
-            if (
-                not isinstance(node, ast.Compare)
-                or not isinstance(node.left, ast.Call)
-                or not isinstance(node.left.func, ast.Attribute)
-                or not isinstance(node.left.func.value, ast.Name)
-                or node.left.func.value.id != "bootstrap_report"
-                or node.left.func.attr != "get"
-                or len(node.left.args) != 1
-                or not isinstance(node.left.args[0], ast.Constant)
-                or node.left.args[0].value != "status"
-                or len(node.ops) != 1
-                or not isinstance(node.ops[0], ast.NotEq)
-                or len(node.comparators) != 1
-                or not isinstance(node.comparators[0], ast.Constant)
-                or node.comparators[0].value != "pending-fixed-point-author"
-                or _ast_node_is_statically_dead(
-                    node, build_function, build_parents
-                )
-            ):
-                continue
-            parent = build_parents.get(node)
-            while parent is not None and not isinstance(parent, ast.If):
-                parent = build_parents.get(parent)
-            if parent is not None and any(
-                isinstance(descendant, ast.Raise)
-                for statement in parent.body
-                for descendant in ast.walk(statement)
-            ):
-                pending_status_guards.append(node)
-        if (
-            len(pending_status_guards) != 1
-            or len(author_calls) != 1
-            or pending_status_guards[0].lineno >= author_calls[0].lineno
-        ):
-            publisher_protocol_errors.append(
-                "publisher must require the pending bootstrap status"
-            )
-
-        capture_pairs = publisher_functions["_capture_stage_pairs"][0]
-        capture_pair_parents = {
-            child: parent
-            for parent in ast.walk(capture_pairs)
-            for child in ast.iter_child_nodes(parent)
-        }
-        capture_pair_calls = [
-            node
-            for node in ast.walk(capture_pairs)
-            if isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "_capture_regular_stage_file"
-            and not _ast_node_is_statically_dead(
-                node, capture_pairs, capture_pair_parents
-            )
-        ]
-        capture_pair_reads_paths = any(
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "read_bytes"
-            for node in ast.walk(capture_pairs)
-        )
-        if len(capture_pair_calls) != 2 or capture_pair_reads_paths:
-            publisher_protocol_errors.append(
-                "each stage pair must use two checked regular-file captures"
-            )
-
-        capture_regular = publisher_functions["_capture_regular_stage_file"][0]
-        capture_parents = {
-            child: parent
-            for parent in ast.walk(capture_regular)
-            for child in ast.iter_child_nodes(parent)
-        }
-
-        def live_capture_call_count(base: str, name: str) -> int:
-            return sum(
-                1
-                for node in ast.walk(capture_regular)
-                if isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == base
-                and node.func.attr == name
-                and not _ast_node_is_statically_dead(
-                    node, capture_regular, capture_parents
-                )
-            )
-
-        nofollow_calls = [
-            node
-            for node in ast.walk(capture_regular)
-            if isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "getattr"
-            and len(node.args) == 3
-            and isinstance(node.args[0], ast.Name)
-            and node.args[0].id == "os"
-            and isinstance(node.args[1], ast.Constant)
-            and node.args[1].value == "O_NOFOLLOW"
-            and isinstance(node.args[2], ast.Constant)
-            and node.args[2].value == 0
-            and not _ast_node_is_statically_dead(
-                node, capture_regular, capture_parents
-            )
-        ]
-        identity_calls = [
-            node
-            for node in ast.walk(capture_regular)
-            if isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "_stage_file_identity"
-            and not _ast_node_is_statically_dead(
-                node, capture_regular, capture_parents
-            )
-        ]
-        regular_capture_is_pinned = (
-            live_capture_call_count("path", "lstat") == 2
-            and live_capture_call_count("stat", "S_ISREG") == 3
-            and live_capture_call_count("os", "open") == 1
-            and live_capture_call_count("os", "fstat") == 2
-            and live_capture_call_count("os", "read") == 1
-            and live_capture_call_count("os", "close") == 1
-            and len(nofollow_calls) == 1
-            and len(identity_calls) == 6
-        )
-        if not regular_capture_is_pinned:
-            publisher_protocol_errors.append(
-                "stage evidence must retain descriptor-pinned regular-file "
-                "identity checks"
-            )
-
-        identity_function = publisher_functions["_stage_file_identity"][0]
-        identity_source = (
-            ast.get_source_segment(
-                contract_publisher_source, identity_function
-            )
-            or ""
-        )
-        for field in (
-            "value.st_dev",
-            "value.st_ino",
-            "stat.S_IFMT(value.st_mode)",
-            "value.st_size",
-            "value.st_mtime_ns",
-        ):
-            if identity_source.count(field) != 1:
-                publisher_protocol_errors.append(
-                    f"stage-file identity omits {field}"
-                )
-
-    if publisher_protocol_errors:
-        raise AuditError(
-            "Cupid Toolchain manifest author decision order differs: "
-            f"{publisher_protocol_errors!r}"
-        )
-
-    if (
-        missing_bootstrap_fragments
-        or not windows_source_inputs_are_exact
-        or publisher_control_values != [required_contract_control_inputs]
-        or publisher_windows_values != [required_windows_publisher_inputs]
-        or publisher_user_abi_values != [required_user_abi_inputs]
-        or publisher_plan_sources is None
-    ):
-        raise AuditError(
-            "Cupid Toolchain fixed-point source freeze differs: "
-            f"{missing_bootstrap_fragments!r}"
-        )
-    if publisher_path_statements != expected_publication_path_statements:
-        raise AuditError(
-            "Cupid Toolchain fixed-point publication input closure differs"
-        )
-
-    publication_paths = {
-        root / path
-        for path in (
-            *publisher_plan_sources,
-            *required_contract_control_inputs,
-            *required_windows_publisher_inputs,
-            *required_user_abi_inputs,
-            "toolchain/tests/hosted_i386_runtime_contract.cc",
-            "kernel/lang/as_elf.cc",
-            "kernel/lang/as_elf.h",
-            "toolchain/x86.cc",
-        )
-    }
-    publication_paths.update((root / "toolchain").glob("*.h"))
-    publication_paths.update((root / "toolchain/tests").glob("*.inc"))
-    publication_paths.update((root / "toolchain/tests").glob("*.h"))
-    publication_paths.update(
-        (root / "toolchain/hosted/i386-linux/include").glob("*.h")
-    )
-    invalid_publication_paths = sorted(
-        path.relative_to(root).as_posix()
-        for path in publication_paths
-        if not path.is_file() or path.is_symlink()
-    )
-    publication_inputs = tuple(
-        sorted(path.relative_to(root).as_posix() for path in publication_paths)
-    )
-    if (
-        invalid_publication_paths
-        or publication_inputs != USER_SYSCALL_ABI_PUBLICATION_INPUTS
-    ):
-        raise AuditError(
-            "Cupid Toolchain fixed-point publication input closure differs"
-        )
-
     return {
         "status": "pass",
         "platform": "i386-linux",
@@ -10986,7 +9923,7 @@ return tuple(
         "user_abi_behavior_sha256": _source_digest(root / "tools/bootstrap_user_abi.py"),
         "user_abi_success_cases": 11,
         "user_abi_failure_cases": 11,
-        "contract_manifest_inputs": len(publication_inputs),
+        "contract_manifest_inputs": publication_input_count,
         "sdk_contract_generation_owner": "CupidBuild",
         "sdk_publication_staging_owner": "CupidBuild",
         "sdk_author_request_owner": "CupidBuild",
@@ -11472,184 +10409,6 @@ def _validate_native_user_tools_transform(
         )
 
 
-def _read_cupidc_kernel_wrapper(root: Path) -> tuple[str, ast.Module]:
-    wrapper = root / "tools" / "cupidc_kernel_compile.py"
-    try:
-        source = wrapper.read_text(encoding="utf-8")
-        return source, ast.parse(source, filename=str(wrapper))
-    except (OSError, SyntaxError) as error:
-        raise AuditError(
-            f"CupidObj profile manifest wrapper is unavailable: {error}"
-        ) from error
-
-
-def _cupidobj_profile_argument_sets(
-    tree: ast.Module,
-) -> dict[str, tuple[str, ...]]:
-    profile_names = (
-        "DOOM_COMPAT_I386_ARGUMENTS",
-        "DOOM_TREE_I386_ARGUMENTS",
-    )
-    arguments: dict[str, tuple[str, ...]] = {}
-    for statement in tree.body:
-        if (
-            not isinstance(statement, ast.Assign)
-            or len(statement.targets) != 1
-        ):
-            continue
-        target = statement.targets[0]
-        if not isinstance(target, ast.Name) or target.id not in profile_names:
-            continue
-        if target.id in arguments or not isinstance(
-            statement.value, ast.Tuple
-        ):
-            raise AuditError(
-                "CupidObj profile manifest wrapper profile declarations "
-                f"changed: {target.id} is not one literal tuple"
-            )
-        expanded: list[str] = []
-        for item in statement.value.elts:
-            if isinstance(item, ast.Constant) and isinstance(item.value, str):
-                expanded.append(item.value)
-                continue
-            if (
-                isinstance(item, ast.Starred)
-                and isinstance(item.value, ast.Name)
-                and item.value.id in arguments
-            ):
-                expanded.extend(arguments[item.value.id])
-                continue
-            raise AuditError(
-                "CupidObj profile manifest wrapper profile declarations "
-                f"changed: {target.id} contains a dynamic argument"
-            )
-        arguments[target.id] = tuple(expanded)
-    missing = [name for name in profile_names if name not in arguments]
-    if missing:
-        raise AuditError(
-            "CupidObj profile manifest wrapper profile declarations "
-            f"changed: missing {missing!r}"
-        )
-    return arguments
-
-
-def _cupidobj_profile_include_roots(
-    root: Path,
-    tree: ast.Module,
-) -> tuple[Path, ...]:
-    try:
-        resolved_root = root.resolve(strict=True)
-    except OSError as error:
-        raise AuditError(
-            f"CupidObj profile manifest root is unavailable: {error}"
-        ) from error
-    include_names = set()
-    for profile, arguments in _cupidobj_profile_argument_sets(tree).items():
-        for index, argument in enumerate(arguments):
-            if argument != "-I":
-                continue
-            if index + 1 == len(arguments):
-                raise AuditError(
-                    "CupidObj profile manifest wrapper profile declarations "
-                    f"changed: {profile} ends with -I"
-                )
-            include_name = arguments[index + 1]
-            normalized = posixpath.normpath(include_name)
-            if (
-                not include_name.startswith("/")
-                or "\\" in include_name
-                or normalized != include_name
-                or include_name == "/"
-            ):
-                raise AuditError(
-                    "CupidObj profile manifest wrapper has an invalid "
-                    f"include root: {include_name!r}"
-                )
-            include_names.add(include_name[1:])
-
-    include_roots = []
-    for include_name in sorted(include_names):
-        include_root = resolved_root / include_name
-        try:
-            resolved_include = include_root.resolve(strict=True)
-            resolved_include.relative_to(resolved_root)
-        except (OSError, ValueError) as error:
-            raise AuditError(
-                "CupidObj profile manifest include root is unavailable: "
-                f"/{include_name}"
-            ) from error
-        if not resolved_include.is_dir():
-            raise AuditError(
-                "CupidObj profile manifest include root is not a directory: "
-                f"/{include_name}"
-            )
-        include_roots.append(resolved_include)
-    return tuple(include_roots)
-
-
-def _path_is_link_or_junction(path: Path) -> bool:
-    if path.is_symlink():
-        return True
-    isjunction = getattr(os.path, "isjunction", None)
-    return bool(isjunction is not None and isjunction(path))
-
-
-def _cupidobj_profile_manifest_expected_inputs(root: Path) -> list[str]:
-    _source, tree = _read_cupidc_kernel_wrapper(root)
-    resolved_root = root.resolve(strict=True)
-    profile_inputs = set()
-    try:
-        for include_root in _cupidobj_profile_include_roots(root, tree):
-            for path in include_root.rglob("*"):
-                relative_parts = path.relative_to(include_root).parts
-                if any(part.startswith(".") for part in relative_parts):
-                    continue
-                if _path_is_link_or_junction(path):
-                    raise AuditError(
-                        "CupidObj profile manifest input may not be a link "
-                        f"or junction: {path.relative_to(resolved_root).as_posix()}"
-                    )
-                if not path.is_file() or path.suffix not in {".h", ".inc"}:
-                    continue
-                try:
-                    relative = path.resolve(strict=True).relative_to(
-                        resolved_root
-                    )
-                except (OSError, ValueError) as error:
-                    raise AuditError(
-                        "CupidObj profile manifest input escapes the "
-                        f"repository: {path}"
-                    ) from error
-                profile_inputs.add(relative.as_posix())
-    except OSError as error:
-        raise AuditError(
-            f"CupidObj profile manifest inputs are unavailable: {error}"
-        ) from error
-    return [
-        *sorted(profile_inputs),
-        *_CUPIDOBJ_PROFILE_MANIFEST_CONTROL_INPUTS,
-    ]
-
-
-def _normalized_make_lines(source: str) -> list[str]:
-    logical_source = re.sub(r"\\\r?\n[ \t]*", " ", source)
-    return [
-        " ".join(line.split())
-        for line in logical_source.splitlines()
-        if line.strip()
-    ]
-
-
-def _is_cupidobj_profile_manifest_production_root(root: Path) -> bool:
-    return all(
-        (root / relative).is_file()
-        for relative in _CUPIDOBJ_PROFILE_MANIFEST_PRODUCTION_FILES
-    ) and all(
-        (root / relative).is_dir()
-        for relative in _CUPIDOBJ_PROFILE_MANIFEST_PRODUCTION_DIRECTORIES
-    )
-
-
 def _validate_iso_pattern_delivery(
     transforms: list[dict[str, object]], *, seed_inputs: list[str]
 ) -> None:
@@ -11952,539 +10711,6 @@ def _validate_kernel_flatten_delivery(
         input_manifest=input_manifest,
         seed_inputs=seed_inputs,
     )
-
-
-def _validate_cupidobj_profile_manifest_make_source(source: str) -> None:
-    lines = _normalized_make_lines(source)
-    required_lines = (
-        "override DOOM_CUPIDC_INPUT_MANIFEST := build/bootstrap/doom-cupidc-inputs.json",
-        "$(DOOM_CUPIDC_INPUT_MANIFEST): FORCE $(DOOM_CUPIDC_HEADERS) "
-        "Makefile $(PRODUCTION_SEED_INPUTS)",
-        " ".join(_recipe_tokens(_CUPIDOBJ_PROFILE_MANIFEST_RECIPE)),
-        _CUPIDOBJ_PROFILE_WRITER_BARRIER,
-    )
-    changed = [line for line in required_lines if lines.count(line) != 1]
-    expected_rule = "\n".join(
-        (
-            required_lines[1],
-            "ifneq ($(OS),Windows_NT)",
-            "test ! -L build && test ! -L build/bootstrap && mkdir -p build/bootstrap",
-            "endif",
-            required_lines[2],
-        )
-    )
-    if "\n".join(lines).count(expected_rule) != 1:
-        changed.append("profile rule with explicit POSIX parent preparation")
-    artifact_definitions = [
-        index for index, line in enumerate(lines)
-        if line.startswith("BOOTSTRAP_ARTIFACTS := ")
-    ]
-    if (
-        len(artifact_definitions) != 1
-        or _CUPIDOBJ_PROFILE_WRITER_BARRIER not in lines
-        or lines.index(_CUPIDOBJ_PROFILE_WRITER_BARRIER) <= artifact_definitions[0]
-    ):
-        changed.append("profile writer barrier after the complete artifact cohort")
-    if changed:
-        raise AuditError(
-            "CupidObj profile manifest Make contract changed; expected one "
-            f"copy of each line: {changed!r}"
-        )
-
-
-def _cupidobj_wrapper_structure_error(detail: str) -> None:
-    raise AuditError(
-        f"CupidObj profile manifest wrapper structure changed: {detail}"
-    )
-
-
-def _single_cupidobj_wrapper_node(
-    publisher: ast.AST,
-    node_type: type[ast.AST],
-    source: str,
-    description: str,
-) -> ast.AST:
-    matches = [
-        node
-        for node in ast.walk(publisher)
-        if isinstance(node, node_type) and ast.unparse(node) == source
-    ]
-    if len(matches) != 1:
-        _cupidobj_wrapper_structure_error(
-            f"expected one {description}, found {len(matches)}"
-        )
-    return matches[0]
-
-
-def _cupidobj_wrapper_nodes(
-    publisher: ast.AST,
-    node_type: type[ast.AST],
-    source: str,
-    description: str,
-    count: int,
-) -> list[ast.AST]:
-    matches = [
-        node
-        for node in ast.walk(publisher)
-        if isinstance(node, node_type) and ast.unparse(node) == source
-    ]
-    if len(matches) != count:
-        _cupidobj_wrapper_structure_error(
-            f"expected {count} {description}, found {len(matches)}"
-        )
-    return sorted(
-        matches,
-        key=lambda node: (node.lineno, node.col_offset),
-    )
-
-
-def _single_cupidobj_wrapper_if(
-    publisher: ast.AST,
-    condition: str,
-    description: str,
-) -> ast.If:
-    matches = [
-        node
-        for node in ast.walk(publisher)
-        if isinstance(node, ast.If) and ast.unparse(node.test) == condition
-    ]
-    if len(matches) != 1:
-        _cupidobj_wrapper_structure_error(
-            f"expected one {description}, found {len(matches)}"
-        )
-    return matches[0]
-
-
-def _ast_contains(parent: ast.AST, child: ast.AST) -> bool:
-    return any(node is child for node in ast.walk(parent))
-
-
-def _ast_statements_contain(
-    statements: list[ast.stmt],
-    child: ast.AST,
-) -> bool:
-    return any(_ast_contains(statement, child) for statement in statements)
-
-
-def _ast_node_is_statically_dead(
-    node: ast.AST,
-    publisher: ast.AST,
-    parents: dict[ast.AST, ast.AST],
-) -> bool:
-    current = node
-    while current is not publisher and current in parents:
-        parent = parents[current]
-        if (
-            isinstance(
-                parent,
-                (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda),
-            )
-            and parent is not publisher
-        ):
-            return True
-        if isinstance(parent, ast.If) and isinstance(
-            parent.test,
-            ast.Constant,
-        ):
-            condition_is_true = bool(parent.test.value)
-            if (
-                not condition_is_true
-                and current in parent.body
-                or condition_is_true
-                and current in parent.orelse
-            ):
-                return True
-        if (
-            isinstance(parent, ast.While)
-            and isinstance(parent.test, ast.Constant)
-            and not bool(parent.test.value)
-            and current in parent.body
-        ):
-            return True
-        current = parent
-    return False
-
-
-def _if_raises_kernel_compile_error(statement: ast.AST) -> bool:
-    if not isinstance(statement, ast.If) or len(statement.body) != 1:
-        return False
-    raised = statement.body[0]
-    return (
-        isinstance(raised, ast.Raise)
-        and isinstance(raised.exc, ast.Call)
-        and isinstance(raised.exc.func, ast.Name)
-        and raised.exc.func.id == "KernelCompileError"
-    )
-
-
-def _if_returns_false(statement: ast.AST) -> bool:
-    if not isinstance(statement, ast.If) or len(statement.body) != 1:
-        return False
-    returned = statement.body[0]
-    return (
-        isinstance(returned, ast.Return)
-        and isinstance(returned.value, ast.Constant)
-        and returned.value.value is False
-    )
-
-
-def _validate_cupidobj_profile_manifest_wrapper(root: Path) -> None:
-    _source, tree = _read_cupidc_kernel_wrapper(root)
-    functions = [
-        node
-        for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and node.name == "write_profile_input_manifest"
-    ]
-    if len(functions) != 1:
-        _cupidobj_wrapper_structure_error(
-            f"expected one publisher, found {len(functions)}"
-        )
-    publisher = functions[0]
-
-    output_directory = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "output_directory = _capture_profile_directory(resolved.parent, "
-        "'profile output directory')",
-        "output-directory capture",
-    )
-    publication_lock = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "publication_lock = _acquire_profile_manifest_lock(resolved)",
-        "publication lock",
-    )
-    checked_seed = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "checked_seed = verify_seed_inputs(manifest_path)",
-        "initial checked-seed verification",
-    )
-    capture = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "capture = _capture_profile_inputs(root)",
-        "profile-input capture",
-    )
-    document = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Call,
-        "_profile_input_document(root, capture)",
-        "Python oracle document",
-    )
-    frozen_seed = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "frozen_seed = freeze_seed_inputs(manifest_path, private / 'checked-seed')",
-        "private checked-seed freeze",
-    )
-    frozen_seed_check = _single_cupidobj_wrapper_if(
-        publisher,
-        "frozen_seed.manifest_sha256 != checked_seed.manifest_sha256",
-        "frozen-seed identity gate",
-    )
-    snapshot = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "snapshot_payload = _profile_snapshot_bytes(root, capture)",
-        "profile snapshot",
-    )
-    snapshot_capture = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "snapshot_capture = _capture_profile_file(snapshot, 'CupidObj "
-        "profile snapshot')",
-        "profile-snapshot capture",
-    )
-    arguments = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.AnnAssign,
-        "arguments: tuple[str | Path, ...] = ('profile-manifest', "
-        "snapshot.resolve(), '-o', candidate.resolve(strict=False))",
-        "CupidObj profile-manifest argument vector",
-    )
-    seed_run = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "result = run_seed_tool(manifest_path, private, 'cupidobj', "
-        "arguments, timeout=60, frozen_seed=frozen_seed)",
-        "checked CupidObj invocation",
-    )
-    snapshot_recheck = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Expr,
-        "_require_profile_file_unchanged(snapshot_capture, 'CupidObj "
-        "profile snapshot')",
-        "profile-snapshot recheck",
-    )
-    checked_output = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "checked_output = _capture_profile_file(candidate, 'checked "
-        "CupidObj profile manifest output')",
-        "CupidObj candidate capture",
-    )
-    candidate_capture = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "candidate_capture = checked_output",
-        "verified candidate selection",
-    )
-    parity_gate = _single_cupidobj_wrapper_if(
-        publisher,
-        "candidate_capture.payload != oracle_payload",
-        "CupidObj/Python parity gate",
-    )
-    live_seed = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Assign,
-        "live_seed = verify_seed_inputs(manifest_path)",
-        "live checked-seed verification",
-    )
-    live_seed_check = _single_cupidobj_wrapper_if(
-        publisher,
-        "live_seed.manifest_sha256 != checked_seed.manifest_sha256",
-        "live checked-seed identity gate",
-    )
-    profile_recheck = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Expr,
-        "_require_profile_inputs_unchanged(root, capture)",
-        "live profile-input recheck",
-    )
-    directory_rechecks = _cupidobj_wrapper_nodes(
-        publisher,
-        ast.Expr,
-        "_require_profile_directory_unchanged(output_directory)",
-        "output-directory rechecks",
-        3,
-    )
-    output_recheck = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Expr,
-        "_require_profile_output_unchanged(resolved, initial_output)",
-        "live output recheck",
-    )
-    unchanged_gate = _single_cupidobj_wrapper_if(
-        publisher,
-        "initial_output is not None and initial_output.payload == "
-        "candidate_capture.payload",
-        "unchanged-output gate",
-    )
-    publication = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Expr,
-        "_replace_profile_candidate_with_retry(candidate_capture, resolved, "
-        "initial_output, output_directory)",
-        "checked candidate publication",
-    )
-    release = _single_cupidobj_wrapper_node(
-        publisher,
-        ast.Expr,
-        "_release_profile_manifest_lock(publication_lock)",
-        "publication-lock release",
-    )
-    checked_branch = _single_cupidobj_wrapper_if(
-        publisher,
-        "manifest_path is not None",
-        "checked-seed branch",
-    )
-    manifest_branch = _single_cupidobj_wrapper_if(
-        publisher,
-        "manifest_path is None",
-        "checked CupidObj branch",
-    )
-
-    parents = {
-        child: parent
-        for parent in ast.walk(publisher)
-        for child in ast.iter_child_nodes(parent)
-    }
-    ordered_nodes = (
-        output_directory,
-        publication_lock,
-        directory_rechecks[0],
-        checked_seed,
-        capture,
-        document,
-        frozen_seed,
-        frozen_seed_check,
-        snapshot,
-        snapshot_capture,
-        arguments,
-        seed_run,
-        directory_rechecks[1],
-        snapshot_recheck,
-        checked_output,
-        candidate_capture,
-        parity_gate,
-        live_seed,
-        live_seed_check,
-        profile_recheck,
-        directory_rechecks[2],
-        output_recheck,
-        unchanged_gate,
-        publication,
-        release,
-    )
-    if any(
-        _ast_node_is_statically_dead(node, publisher, parents)
-        for node in ordered_nodes
-    ):
-        _cupidobj_wrapper_structure_error(
-            "a required safety step is in statically dead code"
-        )
-    locations = [(node.lineno, node.col_offset) for node in ordered_nodes]
-    if locations != sorted(locations) or len(set(locations)) != len(locations):
-        _cupidobj_wrapper_structure_error(
-            "the safety steps are not in their checked order"
-        )
-
-    outer_tries = [
-        statement
-        for statement in publisher.body
-        if isinstance(statement, ast.Try)
-        and _ast_statements_contain(statement.finalbody, release)
-    ]
-    temporary_scopes = [
-        node
-        for node in ast.walk(publisher)
-        if isinstance(node, ast.With)
-        and any(
-            ast.unparse(item.context_expr)
-            == "tempfile.TemporaryDirectory(prefix=f'.{resolved.name}.profile-', "
-            "dir=resolved.parent)"
-            for item in node.items
-        )
-    ]
-    if len(outer_tries) != 1 or len(temporary_scopes) != 1:
-        _cupidobj_wrapper_structure_error(
-            "the publication try/finally or private workspace changed"
-        )
-    outer_try = outer_tries[0]
-    temporary_scope = temporary_scopes[0]
-    if (
-        output_directory not in publisher.body
-        or publication_lock not in publisher.body
-        or directory_rechecks[0] not in outer_try.body
-        or checked_branch not in outer_try.body
-        or temporary_scope not in outer_try.body
-        or release not in outer_try.finalbody
-        or not _ast_statements_contain(checked_branch.body, checked_seed)
-        or manifest_branch not in temporary_scope.body
-        or not _ast_statements_contain(
-            manifest_branch.orelse,
-            seed_run,
-        )
-        or not all(
-            _ast_statements_contain(manifest_branch.orelse, node)
-            for node in (
-                frozen_seed,
-                frozen_seed_check,
-                snapshot,
-                snapshot_capture,
-                arguments,
-                directory_rechecks[1],
-                snapshot_recheck,
-                checked_output,
-                candidate_capture,
-                parity_gate,
-                live_seed,
-                live_seed_check,
-            )
-        )
-        or not all(
-            node in temporary_scope.body
-            for node in (
-                profile_recheck,
-                directory_rechecks[2],
-                output_recheck,
-                unchanged_gate,
-                publication,
-            )
-        )
-    ):
-        _cupidobj_wrapper_structure_error(
-            "a safety step moved outside its checked control-flow scope"
-        )
-    if not all(
-        _if_raises_kernel_compile_error(node)
-        for node in (frozen_seed_check, parity_gate, live_seed_check)
-    ) or not _if_returns_false(unchanged_gate):
-        _cupidobj_wrapper_structure_error(
-            "a safety gate no longer stops or preserves publication"
-        )
-
-
-def _validate_cupidobj_profile_manifest_delivery(
-    root: Path,
-    transforms: list[dict[str, object]],
-) -> None:
-    makefile = root / "Makefile"
-    try:
-        make_source = makefile.read_text(encoding="utf-8")
-    except OSError as error:
-        raise AuditError(f"could not read root Makefile: {error}") from error
-    deliveries = [
-        transform
-        for transform in transforms
-        if transform.get("output") == _CUPIDOBJ_PROFILE_MANIFEST_OUTPUT
-    ]
-    if not deliveries and not _is_cupidobj_profile_manifest_production_root(
-        root
-    ):
-        return
-
-    _validate_cupidobj_profile_manifest_make_source(make_source)
-    if len(deliveries) != 1:
-        raise AuditError(
-            "CupidObj profile manifest delivery must appear exactly once; "
-            f"found {len(deliveries)}"
-        )
-    delivery = deliveries[0]
-    if (
-        delivery.get("operation") != "generate_profile_manifest"
-        or delivery.get("tools") != ["cupid_builder", "cupid_object"]
-        or delivery.get("recipe") != _CUPIDOBJ_PROFILE_MANIFEST_RECIPE
-    ):
-        raise AuditError(
-            "CupidObj profile manifest delivery differs from its checked "
-            "operation, tools, or recipe"
-        )
-    expected_inputs = _cupidobj_profile_manifest_expected_inputs(root)
-    inputs = delivery.get("inputs")
-    if inputs != expected_inputs:
-        actual_inputs = inputs if isinstance(inputs, list) else []
-        missing = [
-            path for path in expected_inputs if path not in actual_inputs
-        ]
-        unexpected = [
-            path for path in actual_inputs if path not in expected_inputs
-        ]
-        raise AuditError(
-            "CupidObj profile manifest inputs changed; "
-            f"missing={missing!r}, unexpected={unexpected!r}, "
-            f"order_changed={not missing and not unexpected}"
-        )
-    _validate_cupidobj_profile_writer_dependencies(transforms)
-
-
-def _validate_cupidobj_profile_writer_dependencies(
-    transforms: list[dict[str, object]],
-) -> None:
-    for transform in transforms:
-        output = str(transform.get("output", ""))
-        if output.startswith(("src/kernel/", "kernel/", "drivers/", "toolchain/")):
-            dependencies = [
-                *(transform.get("inputs") or []),
-                *(transform.get("order_only_inputs") or []),
-            ]
-            if dependencies.count(_CUPIDOBJ_PROFILE_MANIFEST_OUTPUT) != 1:
-                raise AuditError(
-                    "profile publisher must finish before source-directory "
-                    f"writer: {output}"
-                )
 
 
 _CUPIDOBJ_INSTALL_SOURCE_DELIVERIES = {

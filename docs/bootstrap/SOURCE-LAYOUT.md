@@ -130,6 +130,10 @@ Regenerate the kernel plan from the staged Make recipes if its inputs change.
 | `toolchain/native_utf8.cc`, `native_utf8_entry.cc` | `toolchain/hosted/native-windows/` | Native Windows file and process calls, environment access and command-line conversion. All six tools share `toolchain/shared/native_utf8.h`, which the SDK lists at its original path. |
 | `tools/gui_terminal_smoke.py` | `tools/gui_terminal_capture.py` | Read QEMU screenshots, count changed pixels and check WAV recordings. The guest release test shares the PPM reader. |
 | `tools/build_graph_audit.py` | `tools/build_graph_pe32.py` | Check Windows runtime calls and the PE32 linker interface, publication order, section layout and imports. |
+| `tools/build_graph_audit.py` | `tools/build_graph_ast.py` | Find calls, writes and assignments in live Python code. |
+| `tools/build_graph_audit.py` | `tools/build_graph_make.py` | Read GNU Make rules and follow content and scheduling dependencies. |
+| `tools/build_graph_audit.py` | `tools/build_graph_profile.py` | Check the CupidObj profile manifest, its header inputs and writer order. |
+| `tools/build_graph_audit.py` | `tools/build_graph_publication.py` | Check SDK sources, compiler and linker tables, stage comparisons and publication. |
 | `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/observed_file.cc` | Read observed files, hash their contents and format digests. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/object_receipt.cc` | Pair kernel objects with their inputs, check bytes before reuse and publish the new receipt. |
@@ -478,7 +482,7 @@ through `python -m unittest tests.test_private_cupidc_call_abi`.
 
 ## Build graph tests
 
-The 150 cases cover Make rules, source inventories, compiler profiles
+The 152 cases cover Make rules, source inventories, compiler profiles
 and fixed-point checks. Run `python -m unittest tests.test_build_graph_audit`
 in `build/seed` after `make seed-tree`. This suite checks the paths that
 the staged Makefile passes to the tools.
@@ -492,9 +496,14 @@ punctuators longest first, so `>>=` stays one token.
 
 `tools/build_graph_pe32.py` checks the Windows runtime and CupidLD
 sources for the fixed-point audit. Each C source keeps its masked text
-for all function lookups. The driver dropped from 15,091 to 13,317
-lines. Its remaining checks include bootstrap inputs, stage comparisons
-and contract publication.
+for all function lookups. The driver now has 11,545 lines.
+
+The SDK audit compares each compile and link table in
+`toolchain/hosted/sdk_stage_link.cc` with the plans in
+`tools/cupidc_toolchain_contracts.py`. The order of link inputs matters.
+The current Windows installer checks 17 object pairs and 16 program
+pairs. A split that adds an object needs a matching manifest reader
+in the installer.
 
 `tools/build_graph_preprocessor.py` checks include operands, line directives,
 conditionals, pragmas, and `#exe` blocks. The audit uses the same include

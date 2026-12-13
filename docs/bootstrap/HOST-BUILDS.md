@@ -142,8 +142,10 @@ The self-host links share one group. The native integration tests start
 when all eight groups pass. For easier reading, add `--output-sync=line`.
 Use `-j1` to run the groups one at a time.
 
-For a change to build rules, run `make check-bootstrap-audit` and
-`python3 -m unittest tests.test_build_graph_audit`. Use `python` on Windows.
+After changing build rules, run `make check-bootstrap-audit` from the
+checkout. It checks the SDK worker's compile and link tables against
+the publisher's plans. Run `python3 -m unittest tests.test_build_graph_audit`
+in `build/seed` to test the staged rules. Use `python` on Windows.
 The fixed-point test checks invalid inputs in separate temporary trees.
 It uses up to four processes by default. Set `CUPID_AUDIT_JOBS=1` to run
 them in sequence.

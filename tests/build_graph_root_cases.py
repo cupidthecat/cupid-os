@@ -239,17 +239,17 @@ class RootGraphCases:
             if item["output"].startswith(("src/kernel/", "kernel/", "drivers/", "toolchain/"))
         ]
         self.assertEqual(len(writers), 255)
-        module._validate_cupidobj_profile_manifest_delivery(REPO_ROOT, transforms)
+        module.profile_manifest.validate_delivery(REPO_ROOT, transforms)
         for writer in writers:
             changed = {
                 **writer,
                 "inputs": [
                     path for path in writer["inputs"]
-                    if path != module._CUPIDOBJ_PROFILE_MANIFEST_OUTPUT
+                    if path != module.profile_manifest.OUTPUT
                 ],
                 "order_only_inputs": [
                     path for path in writer.get("order_only_inputs", [])
-                    if path != module._CUPIDOBJ_PROFILE_MANIFEST_OUTPUT
+                    if path != module.profile_manifest.OUTPUT
                 ],
             }
             with self.subTest(output=writer["output"]):
@@ -257,7 +257,7 @@ class RootGraphCases:
                     module.AuditError,
                     "source-directory writer: " + re.escape(writer["output"]),
                 ):
-                    module._validate_cupidobj_profile_writer_dependencies(
+                    module.profile_manifest.validate_writer_dependencies(
                         [
                             changed if item is writer else item
                             for item in transforms

@@ -50,7 +50,7 @@ Make stages the build inputs in `build/seed`.
 - [Bootstrap capabilities and validation](docs/bootstrap/README.md)
 - [Freestanding CupidC build and replay](docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md)
 - [Source map for the kernel, apps and tools](docs/bootstrap/SOURCE-LAYOUT.md)
-- [Active build ownership audit](docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
+- [Active build ownership audit](docs/bootstrap/ACTIVE-SOURCE-AUDIT.md) and [SDK checks](docs/bootstrap/HOST-BUILDS.md#build-the-sdk)
 - [Architectural decisions](docs/adr/)
 - [Detailed reference and historical checkpoints](docs/README-reference.md)
 

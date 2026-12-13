@@ -331,8 +331,8 @@ class SeedDeliveryCases:
 
     def test_cupidobj_profile_manifest_is_a_checked_generator(self):
         module = _load_audit_module()
-        target = module._CUPIDOBJ_PROFILE_MANIFEST_OUTPUT
-        expected_inputs = module._cupidobj_profile_manifest_expected_inputs(
+        target = module.profile_manifest.OUTPUT
+        expected_inputs = module.profile_manifest.expected_inputs(
             REPO_ROOT
         )
         delivery = module._build_transforms(
@@ -341,7 +341,7 @@ class SeedDeliveryCases:
             {
                 target: module.MakeRule(
                     prerequisites=expected_inputs,
-                    recipe=list(module._CUPIDOBJ_PROFILE_MANIFEST_RECIPE),
+                    recipe=list(module.profile_manifest.RECIPE),
                 )
             },
         )[0]
@@ -350,7 +350,7 @@ class SeedDeliveryCases:
         self.assertEqual(delivery["tools"], ["cupid_builder", "cupid_object"])
         self.assertEqual(delivery["inputs"], expected_inputs)
         self.assertIn("toolchain/fat16_name_profiles.inc", delivery["inputs"])
-        module._validate_cupidobj_profile_manifest_delivery(
+        module.profile_manifest.validate_delivery(
             REPO_ROOT,
             [delivery],
         )
@@ -434,7 +434,7 @@ class SeedDeliveryCases:
                     r"CupidObj profile manifest",
                 ),
             ):
-                module._validate_cupidobj_profile_manifest_delivery(
+                module.profile_manifest.validate_delivery(
                     REPO_ROOT,
                     changed,
                 )
@@ -464,19 +464,19 @@ class SeedDeliveryCases:
         make = shutil.which("make")
         self.assertIsNotNone(make)
         rules = module._parse_make_rules(module._run_make_database(REPO_ROOT, make, "all"))
-        target = module._CUPIDOBJ_PROFILE_MANIFEST_OUTPUT
-        expected = module._cupidobj_profile_manifest_expected_inputs(REPO_ROOT)
+        target = module.profile_manifest.OUTPUT
+        expected = module.profile_manifest.expected_inputs(REPO_ROOT)
         delivery = module._build_transforms(".", {target}, rules)[0]
         self.assertEqual(delivery["inputs"], expected)
         self.assertIn("toolchain/fat16_name_profiles.inc", delivery["inputs"])
-        module._validate_cupidobj_profile_manifest_delivery(REPO_ROOT, [delivery])
+        module.profile_manifest.validate_delivery(REPO_ROOT, [delivery])
 
     def test_cupidobj_profile_manifest_tracks_nested_profile_headers(self):
         module = _load_audit_module()
         wrapper_source = (
             REPO_ROOT / "tools" / "cupidc_kernel_compile.py"
         ).read_text(encoding="utf-8")
-        current_inputs = module._cupidobj_profile_manifest_expected_inputs(
+        current_inputs = module.profile_manifest.expected_inputs(
             REPO_ROOT
         )
 
@@ -518,14 +518,14 @@ class SeedDeliveryCases:
             )
 
             expected_inputs = (
-                module._cupidobj_profile_manifest_expected_inputs(root)
+                module.profile_manifest.expected_inputs(root)
             )
             self.assertIn(nested_header, expected_inputs)
             delivery = {
-                "output": module._CUPIDOBJ_PROFILE_MANIFEST_OUTPUT,
+                "output": module.profile_manifest.OUTPUT,
                 "operation": "generate_profile_manifest",
                 "tools": ["cupid_builder", "cupid_object"],
-                "recipe": list(module._CUPIDOBJ_PROFILE_MANIFEST_RECIPE),
+                "recipe": list(module.profile_manifest.RECIPE),
                 "inputs": [
                     path for path in expected_inputs if path != nested_header
                 ],
@@ -534,7 +534,7 @@ class SeedDeliveryCases:
                 module.AuditError,
                 rf"CupidObj profile manifest inputs changed.*{re.escape(nested_header)}",
             ):
-                module._validate_cupidobj_profile_manifest_delivery(
+                module.profile_manifest.validate_delivery(
                     root,
                     [delivery],
                 )
@@ -546,7 +546,7 @@ class SeedDeliveryCases:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             _write(root / "Makefile", ".PHONY: all\nall:\n")
-            module._validate_cupidobj_profile_manifest_delivery(root, [])
+            module.profile_manifest.validate_delivery(root, [])
 
             _write(
                 root / "Makefile",
@@ -570,11 +570,13 @@ class SeedDeliveryCases:
                 exist_ok=True,
             )
 
-            with self.assertRaisesRegex(
-                module.AuditError,
-                r"CupidObj profile manifest Make contract changed",
-            ):
-                module._validate_cupidobj_profile_manifest_delivery(root, [])
+            for has_docs in (True, False):
+                if not has_docs:
+                    (root / "CONTEXT.md").unlink()
+                with self.subTest(has_docs=has_docs), self.assertRaisesRegex(
+                    module.AuditError, r"CupidObj profile manifest Make contract changed"
+                ):
+                    module.profile_manifest.validate_delivery(root, [])
 
     def test_cupidobj_profile_manifest_make_contract_rejects_drift(self):
         module = _load_audit_module()
@@ -624,9 +626,9 @@ class SeedDeliveryCases:
                 "DOOM_CUPIDC_INPUT_MANIFEST :=",
             ),
         }
-        module._validate_cupidobj_profile_manifest_make_source(source)
-        normalized = "\n".join(module._normalized_make_lines(source))
-        barrier = module._CUPIDOBJ_PROFILE_WRITER_BARRIER
+        module.profile_manifest.validate_make_source(source)
+        normalized = "\n".join(module.make_rules.normalized_make_lines(source))
+        barrier = module.profile_manifest.WRITER_BARRIER
         for member in (
             "kernel/%", "drivers/%", "toolchain/%",
             "kernel/util/bin_programs_gen.cc",
@@ -640,12 +642,12 @@ class SeedDeliveryCases:
                 with self.assertRaisesRegex(
                     module.AuditError, "Make contract changed"
                 ):
-                    module._validate_cupidobj_profile_manifest_make_source(changed)
+                    module.profile_manifest.validate_make_source(changed)
         early = normalized.replace(barrier, "").replace(
             "BOOTSTRAP_ARTIFACTS :=", barrier + "\nBOOTSTRAP_ARTIFACTS :=", 1
         )
         with self.assertRaisesRegex(module.AuditError, "complete artifact cohort"):
-            module._validate_cupidobj_profile_manifest_make_source(early)
+            module.profile_manifest.validate_make_source(early)
         for name, (old, new) in mutations.items():
             with self.subTest(name=name):
                 self.assertEqual(source.count(old), 1)
@@ -654,7 +656,7 @@ class SeedDeliveryCases:
                     module.AuditError,
                     r"CupidObj profile manifest Make contract changed",
                 ):
-                    module._validate_cupidobj_profile_manifest_make_source(
+                    module.profile_manifest.validate_make_source(
                         changed
                     )
 
@@ -1364,7 +1366,7 @@ class SeedDeliveryCases:
                 "                    result = run_unchecked_tool(",
             ),
         }
-        module._validate_cupidobj_profile_manifest_wrapper(REPO_ROOT)
+        module.profile_manifest.validate_wrapper(REPO_ROOT)
         for name, (old, new) in mutations.items():
             with self.subTest(name=name), tempfile.TemporaryDirectory() as td:
                 self.assertEqual(publisher.count(old), 1)
@@ -1378,7 +1380,7 @@ class SeedDeliveryCases:
                     module.AuditError,
                     r"CupidObj profile manifest wrapper .* changed",
                 ):
-                    module._validate_cupidobj_profile_manifest_wrapper(root)
+                    module.profile_manifest.validate_wrapper(root)
 
     def test_cupidobj_install_source_is_a_checked_delivery_generator(self):
         module = _load_audit_module()

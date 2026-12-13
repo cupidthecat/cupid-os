@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import os
 import shutil
 import unittest
+from unittest.mock import patch
 import tempfile
 import textwrap
 from pathlib import Path
@@ -24,6 +25,40 @@ def _expect_contract_failure(root, message):
 
 
 class FixedPointGraphCases:
+    def test_sdk_worker_matches_publisher_contracts(self):
+        module = _load_audit_module()
+        worker = REPO_ROOT / "toolchain/hosted/sdk_stage_link.cc"
+        publisher = REPO_ROOT / "tools/cupidc_toolchain_contracts.py"
+        read = Path.read_text
+
+        def check(path, old, new):
+            source = read(path, encoding="utf-8")
+            self.assertIn(old, source)
+            changed = source.replace(old, new, 1)
+
+            def substitute(current, *args, **kwargs):
+                return changed if current == path else read(current, *args, **kwargs)
+
+            with patch.object(Path, "read_text", substitute):
+                module._cupid_toolchain_fixed_point_contract(REPO_ROOT)
+
+        pair = '"cupidc_emit.o", "cupidc_ir.o"'
+        check(worker, pair, '"cupidc_emit.o", /* IR */\n "cupidc_ir.o"')
+        for path, old, new in (
+            (worker, pair, '"cupidc_ir.o", "cupidc_emit.o"'),
+            (worker, pair, '"cupidc_ir.o"'),
+            (worker, '"cupidc-object-contract.elf"', '"cupidc-ir-contract.elf"'),
+            (worker, '/tests/cupidc_object_contract.cc', '/tests/cupidc_ir_contract.cc'),
+            (worker, '1800000u', '900000u'),
+            (publisher, 'compile_timeout=1800', 'compile_timeout=900'),
+            (publisher, 'exclusive_compile=True', 'exclusive_compile=False'),
+            (publisher, '"cupidc-object",', '"cupidc-ir",'),
+        ):
+            with self.subTest(path=path, change=new), self.assertRaisesRegex(
+                module.AuditError, "SDK contract"
+            ):
+                check(path, old, new)
+
     def test_cupid_toolchain_fixed_point_contract_fails_closed(self):
         module = _load_audit_module()
         contract = module._cupid_toolchain_fixed_point_contract(REPO_ROOT)
