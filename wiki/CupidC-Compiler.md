@@ -28,8 +28,9 @@ Select either `cupid` or `doom` for each job. Ordinary jobs use C11.
 The [language reference](#language-reference), [kernel bindings](#kernel-bindings)
 and [shell examples](#examples) cover the interactive compiler.
 
-The shell REPL reads the next token's kind from cached lookahead. Its
-parser uses about 15 KiB less stack for its fixed frame.
+The [interactive compiler](../src/kernel/lang/cupidc) reads one token ahead.
+If a string, character literal or block comment runs off the end of the
+file, the diagnostic points to its opening line.
 
 ## Bit-fields in local records
 
@@ -1559,7 +1560,7 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 |------|------|
 | `cupidc.h` | Tokens, types, limits, compiler state, and public API |
 | `cupidc.cc` | JIT/AOT driver, preprocessor, kernel bindings, and state setup |
-| `cupidc_lex.cc` | Lexer for keywords, literals, operators, and delimiters |
+| `cupidc_lex.cc` | Token scanning, lookahead, numeric literals and saved lexer positions |
 | `cupidc_parse.cc` | Recursive-descent parser and direct x86/SSE code generator |
 | `cupidc_elf.cc` | Fixed-address ELF32 executable writer for AOT mode |
 

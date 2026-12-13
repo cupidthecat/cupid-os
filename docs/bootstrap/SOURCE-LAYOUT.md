@@ -205,6 +205,12 @@ with its owner and split at a callable interface.
 | Graphics and desktop | `src/kernel/gfx/drawing/gfx2d.cc`, `src/kernel/gui/desktop/desktop.cc` |
 | Apps | `src/apps/bin/browser/js_interp.cc`, `src/apps/bin/notepad.cc` |
 
+The kernel compiler keeps token scanning, lexer checkpoints and numeric
+literal conversion in `lang/cupidc/cupidc_lex.cc`. Use `cc_lex_advance`
+to consume a token and inspect `cc->cur`. Use `cc_lex_next` when the
+caller needs a copy that survives the next read. The parser still
+combines declarations, expressions and x86 emission in 13,932 lines.
+
 The kernel builds three objects for the assembler commands. In
 `lang/assembly`, `as.cc` loads the program, registers kernel bindings and
 runs JIT code. The JIT region checks and recovery filenames moved from
@@ -241,7 +247,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-512 of 738 project files, all in C sources or headers. The earlier
+510 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

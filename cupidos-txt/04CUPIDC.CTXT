@@ -444,9 +444,8 @@ passed in 3,569.451 seconds.
 >tree open What Is CupidC
 CupidC is the in-OS C-like compiler used for most shell programs in /bin.
 
-Source files: kernel/lang/cupidc.cc, kernel/lang/cupidc_lex.cc,
-              kernel/lang/cupidc_parse.cc, kernel/lang/cupidc_string.cc,
-              kernel/lang/cupidc_elf.cc
+The sources live in src/kernel/lang/cupidc/. The lexer reports the line
+where an unfinished string, character literal or block comment starts.
 
 CupidC has three modes:
 1) JIT run:

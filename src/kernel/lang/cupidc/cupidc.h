@@ -1,19 +1,16 @@
 /**
- * cupidc.h - CupidC compiler for CupidOS
+ * @file cupidc.h
+ * @brief Define the kernel CupidC compiler state and entry points.
  *
- * A HolyC-inspired C compiler that compiles directly to x86 machine code
- * and can emit ELF32 binaries.  Runs in ring 0 with full system access.
+ * Shell commands use this interface to run code, save an ELF32 program
+ * or disassemble it. The REPL retains bindings, symbols and emitted bytes
+ * across commands. JIT code and saved programs use separate arenas.
  *
  * Features:
- *   - JIT mode: compile .cc source and execute immediately
- *   - AOT mode: compile .cc source to an ELF32 binary on disk
- *   - Types: int, char, void, pointers, arrays
- *   - Control flow: if/else, while, for, return
- *   - Functions with cdecl calling convention
- *   - Inline assembly (asm { ... })
- *   - Direct port I/O via inb()/outb() builtins
- *   - Full kernel API access via predefined bindings
-*/
+ * - Tokens, scalar and vector types, records and callback signatures
+ * - Code and data buffers, symbol tables and forward references
+ * - Kernel bindings, inline assembly and direct port I/O
+ */
 
 #ifndef CUPIDC_H
 #define CUPIDC_H
@@ -21,10 +18,9 @@
 #include "types.h"
 #include "dis.h"
 
-/* Limits - meaningfully bigger than the legacy values, but kept tight
- * enough that sizeof(cc_state_t) stays around 1 MB.  A bigger struct
- * means a single huge kmalloc on every JIT invocation, which has hit
- * heap-canary panics in practice.*/
+/* The compiler allocates its tables together in cc_state_t. Code and
+ * data have separate buffers. Keep the table sizes in mind when adding
+ * fields to symbols, records or patch entries. */
 #define CC_MAX_CODE (1024u * 1024u)  /* 1 MB code buffer */
 #define CC_MAX_DATA (8192u * 1024u)  /* 8 MB data/string buffer */
 #define CC_MAX_SYMBOLS 4096          /* max symbols in scope */
@@ -190,6 +186,15 @@ typedef struct {
   int line;
 } cc_token_t;
 
+/* A checkpoint belongs to the current source. It excludes diagnostics. */
+typedef struct {
+    int pos;
+    int line;
+    cc_token_t cur;
+    cc_token_t peek_buf;
+    int has_peek;
+} cc_lexer_checkpoint_t;
+
 /* Symbol Table */
 
 /* Symbol kind */
@@ -308,7 +313,7 @@ typedef struct {
   cc_field_t fields[CC_MAX_FIELDS];
   int field_count;
   int32_t total_size; /* total size in bytes (includes field padding) */
-  int32_t align;      /* natural alignment (1 or 4 for current types) */
+  int32_t align;      /* natural alignment in bytes */
   int is_complete;    /* 1 after full definition parsed, 0 for forward tag */
 } cc_struct_def_t;
 
@@ -475,9 +480,18 @@ void cupidc_aot(const char *src_path, const char *out_path);
 void cupidc_dis(const char *src_path, dis_output_fn out_fn);
 
 void cc_lex_init(cc_state_t *cc, const char *source);
+/* Consume into cc->cur. Use cc_lex_next when a copy must survive another read. */
+cc_token_type_t cc_lex_advance(cc_state_t *cc);
 cc_token_t cc_lex_next(cc_state_t *cc);
 cc_token_t cc_lex_peek(cc_state_t *cc);
 cc_token_type_t cc_lex_peek_type(cc_state_t *cc);
+
+void cc_checkpoint_lexer(cc_state_t *cc, cc_lexer_checkpoint_t *checkpoint);
+void cc_restore_lexer(cc_state_t *cc, const cc_lexer_checkpoint_t *checkpoint);
+int cc_take_floating_literal(cc_state_t *cc, cc_token_t *token, int *negate);
+uint64_t cc_integer_fp_bits(uint64_t magnitude, int is_unsigned, int is_double);
+int cc_fp_literal_integer_value(double number, int negate, int is_unsigned,
+                               uint32_t width, uint64_t *value);
 
 void cc_parse_program(cc_state_t *cc);
 

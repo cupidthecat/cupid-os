@@ -1,10 +1,11 @@
 /**
- * cupidc_lex.cc - Lexer for the CupidC compiler
+ * @file cupidc_lex.cc
+ * @brief Read tokens and convert numeric literals for the kernel compiler.
  *
- * Tokenizes CupidC source code into a stream of tokens.
- * Handles keywords, identifiers, integer literals (decimal & hex),
- * string literals, character literals, operators, and delimiters.
- * Skips whitespace and // line comments.
+ * The scanner writes into the current token or the lookahead buffer.
+ * Checkpoints let the parser retry a declaration or expression without
+ * losing the current token, the pending token or the source line.
+ * Decimal literals round directly to binary32 or binary64.
  */
 
 #include "cupidc.h"
@@ -58,6 +59,16 @@ static int cc_is_integer_suffix(char c) {
     return c == 'u' || c == 'U' || c == 'l' || c == 'L';
 }
 
+static void cc_token_error(cc_token_t *token, const char *message) {
+    int i = 0;
+    while (message[i] && i < CC_MAX_STRING - 1) {
+        token->text[i] = message[i];
+        i++;
+    }
+    token->text[i] = '\0';
+    token->type = CC_TOK_ERROR;
+}
+
 static void cc_finish_integer_literal(cc_state_t *cc, cc_token_t *token, int length,
                                       uint64_t value, int hexadecimal, const char *error) {
     char previous = '\0';
@@ -89,16 +100,9 @@ static void cc_finish_integer_literal(cc_state_t *cc, cc_token_t *token, int len
     if (error == NULL && !hexadecimal && !unsigned_suffix && value > 0x7fffffffffffffffULL)
         error = "integer literal overflow";
     if (error != NULL) {
-        int i = 0;
-        while (error[i] != '\0' && i < CC_MAX_STRING - 1) {
-            token->text[i] = error[i];
-            i++;
-        }
-        token->text[i] = '\0';
-        token->type = CC_TOK_ERROR;
+        cc_token_error(token, error);
         return;
     }
-
     int wide = long_count == 2 || value > 0xffffffffULL;
     token->text[length] = '\0';
     token->type = wide ? CC_TOK_WIDE_NUMBER : CC_TOK_NUMBER;
@@ -487,7 +491,7 @@ static double cc_decimal_bits_as_double(uint64_t bits, int source_bits) {
     }
 }
 
-static void cc_skip_whitespace(cc_state_t *cc) {
+static int cc_skip_whitespace(cc_state_t *cc) {
     for (;;) {
         char c = cc_peek_char(cc);
 
@@ -507,22 +511,20 @@ static void cc_skip_whitespace(cc_state_t *cc) {
             continue;
         }
 
-        /* Block comment: / * ... * / */
+        /* Return the opening line if the comment reaches end of input. */
         if (c == '/' && cc_peek_char2(cc) == '*') {
+            int line = cc->line;
             cc_next_char(cc);
             cc_next_char(cc);
-            while (cc_peek_char(cc) != '\0') {
-                if (cc_peek_char(cc) == '*' && cc_peek_char2(cc) == '/') {
-                    cc_next_char(cc);
-                    cc_next_char(cc);
-                    break;
-                }
-                cc_next_char(cc);
+            while (cc_peek_char(cc) != '*' || cc_peek_char2(cc) != '/') {
+                if (cc_next_char(cc) == '\0')
+                    return line;
             }
+            cc_next_char(cc);
+            cc_next_char(cc);
             continue;
         }
-
-        break;
+        return 0;
     }
 }
 
@@ -699,55 +701,49 @@ static char cc_parse_escape(cc_state_t *cc) {
     }
 }
 
-cc_token_t cc_lex_next(cc_state_t *cc) {
-    /* If we have a peeked token, return it */
-    if (cc->has_peek) {
-        cc->has_peek = 0;
-        cc->cur = cc->peek_buf;
-        return cc->cur;
+static void cc_scan_token(cc_state_t *cc, cc_token_t *tok) {
+    int comment_line = cc_skip_whitespace(cc);
+    memset(tok, 0, sizeof(*tok));
+    if (comment_line) {
+        tok->line = comment_line;
+        cc_token_error(tok, "unterminated block comment");
+        return;
     }
-
-    cc_skip_whitespace(cc);
-
-    cc_token_t tok;
-    memset(&tok, 0, sizeof(tok));
-    tok.line = cc->line;
+    tok->line = cc->line;
 
     char c = cc_peek_char(cc);
 
     /* End of file */
     if (c == '\0') {
-        tok.type = CC_TOK_EOF;
-        tok.text[0] = '\0';
-        cc->cur = tok;
-        return tok;
+        tok->type = CC_TOK_EOF;
+        tok->text[0] = '\0';
+        return;
     }
 
     /* Identifier or keyword */
     if (cc_is_alpha(c)) {
         int i = 0;
         while (cc_is_alnum(cc_peek_char(cc)) && i < CC_MAX_IDENT - 1) {
-            tok.text[i++] = cc_next_char(cc);
+            tok->text[i++] = cc_next_char(cc);
         }
-        tok.text[i] = '\0';
-        tok.type = cc_check_keyword(tok.text);
+        tok->text[i] = '\0';
+        tok->type = cc_check_keyword(tok->text);
 
         /* Built-in constants: NULL, true, false -> integer literals */
-        if (tok.type == CC_TOK_IDENT) {
-            if (strcmp(tok.text, "NULL") == 0) {
-                tok.type = CC_TOK_NUMBER;
-                tok.int_value = 0;
-            } else if (strcmp(tok.text, "true") == 0) {
-                tok.type = CC_TOK_NUMBER;
-                tok.int_value = 1;
-            } else if (strcmp(tok.text, "false") == 0) {
-                tok.type = CC_TOK_NUMBER;
-                tok.int_value = 0;
+        if (tok->type == CC_TOK_IDENT) {
+            if (strcmp(tok->text, "NULL") == 0) {
+                tok->type = CC_TOK_NUMBER;
+                tok->int_value = 0;
+            } else if (strcmp(tok->text, "true") == 0) {
+                tok->type = CC_TOK_NUMBER;
+                tok->int_value = 1;
+            } else if (strcmp(tok->text, "false") == 0) {
+                tok->type = CC_TOK_NUMBER;
+                tok->int_value = 0;
             }
         }
 
-        cc->cur = tok;
-        return tok;
+        return;
     }
 
     /* Number literal (integer or float) */
@@ -763,14 +759,14 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
         /* Check for hex: 0x... or 0X... (integer only - no hex floats) */
         if (c == '0' && (cc_peek_char2(cc) == 'x' || cc_peek_char2(cc) == 'X')) {
             int hex_digits = 0;
-            tok.text[i++] = cc_next_char(cc); /* '0' */
-            tok.text[i++] = cc_next_char(cc); /* 'x'/'X' */
+            tok->text[i++] = cc_next_char(cc); /* '0' */
+            tok->text[i++] = cc_next_char(cc); /* 'x'/'X' */
             while (cc_is_hexdigit(cc_peek_char(cc))) {
                 char h = cc_next_char(cc);
                 uint32_t digit = 0u;
                 hex_digits++;
                 if (i < CC_MAX_IDENT - 1)
-                    tok.text[i++] = h;
+                    tok->text[i++] = h;
                 else
                     literal_too_long = 1;
                 if (h >= '0' && h <= '9')
@@ -794,16 +790,15 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
                 error = "numeric literal exceeds 95 characters";
             else if (integer_overflow)
                 error = "integer literal overflow";
-            cc_finish_integer_literal(cc, &tok, i, integer_value, 1, error);
-            cc->cur = tok;
-            return tok;
+            cc_finish_integer_literal(cc, tok, i, integer_value, 1, error);
+            return;
         }
 
         /* Decimal integer part (may be empty for ".5") */
         while (cc_is_digit(cc_peek_char(cc))) {
             char d = cc_next_char(cc);
             if (i < CC_MAX_IDENT - 1) {
-                tok.text[i++] = d;
+                tok->text[i++] = d;
             } else {
                 literal_too_long = 1;
             }
@@ -821,7 +816,7 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
         if (cc_peek_char(cc) == '.') {
             is_float = 1;
             if (i < CC_MAX_IDENT - 1)
-                tok.text[i++] = cc_next_char(cc); /* '.' */
+                tok->text[i++] = cc_next_char(cc); /* '.' */
             else {
                 cc_next_char(cc);
                 literal_too_long = 1;
@@ -829,7 +824,7 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
             while (cc_is_digit(cc_peek_char(cc))) {
                 char digit = cc_next_char(cc);
                 if (i < CC_MAX_IDENT - 1)
-                    tok.text[i++] = digit;
+                    tok->text[i++] = digit;
                 else
                     literal_too_long = 1;
             }
@@ -839,7 +834,7 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
         if (cc_peek_char(cc) == 'e' || cc_peek_char(cc) == 'E') {
             is_float = 1;
             if (i < CC_MAX_IDENT - 1)
-                tok.text[i++] = cc_next_char(cc); /* 'e'/'E' */
+                tok->text[i++] = cc_next_char(cc); /* 'e'/'E' */
             else {
                 cc_next_char(cc);
                 literal_too_long = 1;
@@ -847,14 +842,14 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
             if (cc_peek_char(cc) == '+' || cc_peek_char(cc) == '-') {
                 char sign = cc_next_char(cc);
                 if (i < CC_MAX_IDENT - 1)
-                    tok.text[i++] = sign;
+                    tok->text[i++] = sign;
                 else
                     literal_too_long = 1;
             }
             while (cc_is_digit(cc_peek_char(cc))) {
                 char digit = cc_next_char(cc);
                 if (i < CC_MAX_IDENT - 1)
-                    tok.text[i++] = digit;
+                    tok->text[i++] = digit;
                 else
                     literal_too_long = 1;
             }
@@ -874,35 +869,19 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
             int literal_width = f_suffix ? 32 : 64;
             const char *literal_error;
             if (literal_too_long) {
-                const char *message = "numeric literal exceeds 95 characters";
-                int message_index = 0;
-                while (message[message_index] != '\0') {
-                    tok.text[message_index] = message[message_index];
-                    message_index++;
-                }
-                tok.text[message_index] = '\0';
-                tok.type = CC_TOK_ERROR;
-                cc->cur = tok;
-                return tok;
+                cc_token_error(tok, "numeric literal exceeds 95 characters");
+                return;
             }
-            tok.text[i] = '\0';
-            literal_error = cc_decimal_floating_bits(tok.text, literal_width, &literal_bits);
+            tok->text[i] = '\0';
+            literal_error = cc_decimal_floating_bits(tok->text, literal_width, &literal_bits);
             if (literal_error != NULL) {
-                int error_index = 0;
-                while (literal_error[error_index] != '\0' && error_index < CC_MAX_STRING - 1) {
-                    tok.text[error_index] = literal_error[error_index];
-                    error_index++;
-                }
-                tok.text[error_index] = '\0';
-                tok.type = CC_TOK_ERROR;
-                cc->cur = tok;
-                return tok;
+                cc_token_error(tok, literal_error);
+                return;
             }
-            tok.type = CC_TOK_FLIT;
-            tok.fval = cc_decimal_bits_as_double(literal_bits, literal_width);
-            tok.flit_bits = literal_width;
-            cc->cur = tok;
-            return tok;
+            tok->type = CC_TOK_FLIT;
+            tok->fval = cc_decimal_bits_as_double(literal_bits, literal_width);
+            tok->flit_bits = literal_width;
+            return;
         }
 
         const char *error = NULL;
@@ -910,9 +889,8 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
             error = "numeric literal exceeds 95 characters";
         else if (integer_overflow)
             error = "integer literal overflow";
-        cc_finish_integer_literal(cc, &tok, i, integer_value, 0, error);
-        cc->cur = tok;
-        return tok;
+        cc_finish_integer_literal(cc, tok, i, integer_value, 0, error);
+        return;
     }
 
     /* String literal */
@@ -929,29 +907,22 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
                 value = cc_next_char(cc);
             }
             if (i < CC_MAX_STRING - 1)
-                tok.text[i++] = value;
+                tok->text[i++] = value;
             else
                 overflow = 1;
         }
-        tok.text[i] = '\0';
-        tok.int_value = i; /* store string length */
-        if (cc_peek_char(cc) == '"')
-            cc_next_char(cc); /* consume closing quote */
-        if (overflow) {
-            const char *message = "string literal is too long; split it into adjacent literals";
-            int message_index = 0;
-            while (message[message_index] != '\0' && message_index < CC_MAX_STRING - 1) {
-                tok.text[message_index] = message[message_index];
-                message_index++;
-            }
-            tok.text[message_index] = '\0';
-            tok.type = CC_TOK_ERROR;
-            cc->cur = tok;
-            return tok;
+        tok->text[i] = '\0';
+        tok->int_value = i; /* store string length */
+        if (cc_next_char(cc) != '"') {
+            cc_token_error(tok, "unterminated string literal");
+            return;
         }
-        tok.type = CC_TOK_STRING;
-        cc->cur = tok;
-        return tok;
+        if (overflow) {
+            cc_token_error(tok, "string literal is too long; split it into adjacent literals");
+            return;
+        }
+        tok->type = CC_TOK_STRING;
+        return;
     }
 
     /* Character literal */
@@ -959,17 +930,19 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
         cc_next_char(cc); /* consume opening quote */
         if (cc_peek_char(cc) == '\\') {
             cc_next_char(cc);
-            tok.int_value = (int32_t)(unsigned char)cc_parse_escape(cc);
+            tok->int_value = (int32_t)(unsigned char)cc_parse_escape(cc);
         } else {
-            tok.int_value = (int32_t)(unsigned char)cc_next_char(cc);
+            tok->int_value = (int32_t)(unsigned char)cc_next_char(cc);
         }
-        tok.text[0] = (char)tok.int_value;
-        tok.text[1] = '\0';
-        if (cc_peek_char(cc) == '\'')
-            cc_next_char(cc); /* consume closing quote */
-        tok.type = CC_TOK_CHAR_LIT;
-        cc->cur = tok;
-        return tok;
+        tok->text[0] = (char)tok->int_value;
+        tok->text[1] = '\0';
+        if (cc_peek_char(cc) != '\'') {
+            cc_token_error(tok, "unterminated character literal");
+            return;
+        }
+        cc_next_char(cc);
+        tok->type = CC_TOK_CHAR_LIT;
+        return;
     }
 
     /* Operators and delimiters */
@@ -979,322 +952,333 @@ cc_token_t cc_lex_next(cc_state_t *cc) {
         case '+':
             if (cc_peek_char(cc) == '+') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_PLUSPLUS;
-                tok.text[0] = '+';
-                tok.text[1] = '+';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_PLUSPLUS;
+                tok->text[0] = '+';
+                tok->text[1] = '+';
+                tok->text[2] = '\0';
             } else if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_PLUSEQ;
-                tok.text[0] = '+';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_PLUSEQ;
+                tok->text[0] = '+';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_PLUS;
-                tok.text[0] = '+';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_PLUS;
+                tok->text[0] = '+';
+                tok->text[1] = '\0';
             }
             break;
 
         case '-':
             if (cc_peek_char(cc) == '-') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_MINUSMINUS;
-                tok.text[0] = '-';
-                tok.text[1] = '-';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_MINUSMINUS;
+                tok->text[0] = '-';
+                tok->text[1] = '-';
+                tok->text[2] = '\0';
             } else if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_MINUSEQ;
-                tok.text[0] = '-';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_MINUSEQ;
+                tok->text[0] = '-';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else if (cc_peek_char(cc) == '>') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_ARROW;
-                tok.text[0] = '-';
-                tok.text[1] = '>';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_ARROW;
+                tok->text[0] = '-';
+                tok->text[1] = '>';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_MINUS;
-                tok.text[0] = '-';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_MINUS;
+                tok->text[0] = '-';
+                tok->text[1] = '\0';
             }
             break;
 
         case '*':
             if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_STAREQ;
-                tok.text[0] = '*';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_STAREQ;
+                tok->text[0] = '*';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_STAR;
-                tok.text[0] = '*';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_STAR;
+                tok->text[0] = '*';
+                tok->text[1] = '\0';
             }
             break;
 
         case '/':
             if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_SLASHEQ;
-                tok.text[0] = '/';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_SLASHEQ;
+                tok->text[0] = '/';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_SLASH;
-                tok.text[0] = '/';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_SLASH;
+                tok->text[0] = '/';
+                tok->text[1] = '\0';
             }
             break;
 
         case '%':
             if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_PERCENTEQ;
-                tok.text[0] = '%';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_PERCENTEQ;
+                tok->text[0] = '%';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_PERCENT;
-                tok.text[0] = '%';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_PERCENT;
+                tok->text[0] = '%';
+                tok->text[1] = '\0';
             }
             break;
 
         case '=':
             if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_EQEQ;
-                tok.text[0] = '=';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_EQEQ;
+                tok->text[0] = '=';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_EQ;
-                tok.text[0] = '=';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_EQ;
+                tok->text[0] = '=';
+                tok->text[1] = '\0';
             }
             break;
 
         case '!':
             if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_NE;
-                tok.text[0] = '!';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_NE;
+                tok->text[0] = '!';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_NOT;
-                tok.text[0] = '!';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_NOT;
+                tok->text[0] = '!';
+                tok->text[1] = '\0';
             }
             break;
 
         case '<':
             if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_LE;
-                tok.text[0] = '<';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_LE;
+                tok->text[0] = '<';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else if (cc_peek_char(cc) == '<') {
                 cc_next_char(cc);
                 if (cc_peek_char(cc) == '=') {
                     cc_next_char(cc);
-                    tok.type = CC_TOK_SHLEQ;
-                    tok.text[0] = '<';
-                    tok.text[1] = '<';
-                    tok.text[2] = '=';
-                    tok.text[3] = '\0';
+                    tok->type = CC_TOK_SHLEQ;
+                    tok->text[0] = '<';
+                    tok->text[1] = '<';
+                    tok->text[2] = '=';
+                    tok->text[3] = '\0';
                 } else {
-                    tok.type = CC_TOK_SHL;
-                    tok.text[0] = '<';
-                    tok.text[1] = '<';
-                    tok.text[2] = '\0';
+                    tok->type = CC_TOK_SHL;
+                    tok->text[0] = '<';
+                    tok->text[1] = '<';
+                    tok->text[2] = '\0';
                 }
             } else {
-                tok.type = CC_TOK_LT;
-                tok.text[0] = '<';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_LT;
+                tok->text[0] = '<';
+                tok->text[1] = '\0';
             }
             break;
 
         case '>':
             if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_GE;
-                tok.text[0] = '>';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_GE;
+                tok->text[0] = '>';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else if (cc_peek_char(cc) == '>') {
                 cc_next_char(cc);
                 if (cc_peek_char(cc) == '=') {
                     cc_next_char(cc);
-                    tok.type = CC_TOK_SHREQ;
-                    tok.text[0] = '>';
-                    tok.text[1] = '>';
-                    tok.text[2] = '=';
-                    tok.text[3] = '\0';
+                    tok->type = CC_TOK_SHREQ;
+                    tok->text[0] = '>';
+                    tok->text[1] = '>';
+                    tok->text[2] = '=';
+                    tok->text[3] = '\0';
                 } else {
-                    tok.type = CC_TOK_SHR;
-                    tok.text[0] = '>';
-                    tok.text[1] = '>';
-                    tok.text[2] = '\0';
+                    tok->type = CC_TOK_SHR;
+                    tok->text[0] = '>';
+                    tok->text[1] = '>';
+                    tok->text[2] = '\0';
                 }
             } else {
-                tok.type = CC_TOK_GT;
-                tok.text[0] = '>';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_GT;
+                tok->text[0] = '>';
+                tok->text[1] = '\0';
             }
             break;
 
         case '&':
             if (cc_peek_char(cc) == '&') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_AND;
-                tok.text[0] = '&';
-                tok.text[1] = '&';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_AND;
+                tok->text[0] = '&';
+                tok->text[1] = '&';
+                tok->text[2] = '\0';
             } else if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_ANDEQ;
-                tok.text[0] = '&';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_ANDEQ;
+                tok->text[0] = '&';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_AMP;
-                tok.text[0] = '&';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_AMP;
+                tok->text[0] = '&';
+                tok->text[1] = '\0';
             }
             break;
 
         case '|':
             if (cc_peek_char(cc) == '|') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_OR;
-                tok.text[0] = '|';
-                tok.text[1] = '|';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_OR;
+                tok->text[0] = '|';
+                tok->text[1] = '|';
+                tok->text[2] = '\0';
             } else if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_OREQ;
-                tok.text[0] = '|';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_OREQ;
+                tok->text[0] = '|';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_BOR;
-                tok.text[0] = '|';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_BOR;
+                tok->text[0] = '|';
+                tok->text[1] = '\0';
             }
             break;
 
         case '^':
             if (cc_peek_char(cc) == '=') {
                 cc_next_char(cc);
-                tok.type = CC_TOK_XOREQ;
-                tok.text[0] = '^';
-                tok.text[1] = '=';
-                tok.text[2] = '\0';
+                tok->type = CC_TOK_XOREQ;
+                tok->text[0] = '^';
+                tok->text[1] = '=';
+                tok->text[2] = '\0';
             } else {
-                tok.type = CC_TOK_BXOR;
-                tok.text[0] = '^';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_BXOR;
+                tok->text[0] = '^';
+                tok->text[1] = '\0';
             }
             break;
 
         case '~':
-            tok.type = CC_TOK_BNOT;
-            tok.text[0] = '~';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_BNOT;
+            tok->text[0] = '~';
+            tok->text[1] = '\0';
             break;
 
         case '(':
-            tok.type = CC_TOK_LPAREN;
-            tok.text[0] = '(';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_LPAREN;
+            tok->text[0] = '(';
+            tok->text[1] = '\0';
             break;
         case ')':
-            tok.type = CC_TOK_RPAREN;
-            tok.text[0] = ')';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_RPAREN;
+            tok->text[0] = ')';
+            tok->text[1] = '\0';
             break;
         case '{':
-            tok.type = CC_TOK_LBRACE;
-            tok.text[0] = '{';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_LBRACE;
+            tok->text[0] = '{';
+            tok->text[1] = '\0';
             break;
         case '}':
-            tok.type = CC_TOK_RBRACE;
-            tok.text[0] = '}';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_RBRACE;
+            tok->text[0] = '}';
+            tok->text[1] = '\0';
             break;
         case '[':
-            tok.type = CC_TOK_LBRACK;
-            tok.text[0] = '[';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_LBRACK;
+            tok->text[0] = '[';
+            tok->text[1] = '\0';
             break;
         case ']':
-            tok.type = CC_TOK_RBRACK;
-            tok.text[0] = ']';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_RBRACK;
+            tok->text[0] = ']';
+            tok->text[1] = '\0';
             break;
         case ';':
-            tok.type = CC_TOK_SEMICOLON;
-            tok.text[0] = ';';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_SEMICOLON;
+            tok->text[0] = ';';
+            tok->text[1] = '\0';
             break;
         case ',':
-            tok.type = CC_TOK_COMMA;
-            tok.text[0] = ',';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_COMMA;
+            tok->text[0] = ',';
+            tok->text[1] = '\0';
             break;
         case '.':
             if (cc_peek_char(cc) == '.' && cc_peek_char2(cc) == '.') {
                 cc_next_char(cc);
                 cc_next_char(cc);
-                tok.type = CC_TOK_ELLIPSIS;
-                tok.text[0] = '.';
-                tok.text[1] = '.';
-                tok.text[2] = '.';
-                tok.text[3] = '\0';
+                tok->type = CC_TOK_ELLIPSIS;
+                tok->text[0] = '.';
+                tok->text[1] = '.';
+                tok->text[2] = '.';
+                tok->text[3] = '\0';
             } else {
-                tok.type = CC_TOK_DOT;
-                tok.text[0] = '.';
-                tok.text[1] = '\0';
+                tok->type = CC_TOK_DOT;
+                tok->text[0] = '.';
+                tok->text[1] = '\0';
             }
             break;
         case ':':
-            tok.type = CC_TOK_COLON;
-            tok.text[0] = ':';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_COLON;
+            tok->text[0] = ':';
+            tok->text[1] = '\0';
             break;
         case '?':
-            tok.type = CC_TOK_QUESTION;
-            tok.text[0] = '?';
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_QUESTION;
+            tok->text[0] = '?';
+            tok->text[1] = '\0';
             break;
 
         default:
-            tok.type = CC_TOK_ERROR;
-            tok.text[0] = c;
-            tok.text[1] = '\0';
+            tok->type = CC_TOK_ERROR;
+            tok->text[0] = c;
+            tok->text[1] = '\0';
             break;
     }
 
-    cc->cur = tok;
-    return tok;
+    return;
+}
+
+cc_token_type_t cc_lex_advance(cc_state_t *cc) {
+    if (cc->has_peek) {
+        cc->cur = cc->peek_buf;
+        cc->has_peek = 0;
+    } else {
+        cc_scan_token(cc, &cc->cur);
+    }
+    return cc->cur.type;
+}
+
+cc_token_t cc_lex_next(cc_state_t *cc) {
+    cc_lex_advance(cc);
+    return cc->cur;
 }
 
 static void cc_lex_fill_peek(cc_state_t *cc) {
-    if (cc->has_peek)
-        return;
-    /* Save current token, lex next, restore */
-    cc_token_t saved = cc->cur;
-    cc->peek_buf = cc_lex_next(cc);
-    cc->cur = saved;
-    cc->has_peek = 1;
+    if (!cc->has_peek) {
+        cc_scan_token(cc, &cc->peek_buf);
+        cc->has_peek = 1;
+    }
 }
 
 cc_token_t cc_lex_peek(cc_state_t *cc) {
@@ -1305,4 +1289,106 @@ cc_token_t cc_lex_peek(cc_state_t *cc) {
 cc_token_type_t cc_lex_peek_type(cc_state_t *cc) {
     cc_lex_fill_peek(cc);
     return cc->peek_buf.type;
+}
+
+void cc_checkpoint_lexer(cc_state_t *cc, cc_lexer_checkpoint_t *checkpoint) {
+    checkpoint->pos = cc->pos;
+    checkpoint->line = cc->line;
+    checkpoint->cur = cc->cur;
+    checkpoint->peek_buf = cc->peek_buf;
+    checkpoint->has_peek = cc->has_peek;
+}
+
+void cc_restore_lexer(cc_state_t *cc, const cc_lexer_checkpoint_t *checkpoint) {
+    cc->pos = checkpoint->pos;
+    cc->line = checkpoint->line;
+    cc->cur = checkpoint->cur;
+    cc->peek_buf = checkpoint->peek_buf;
+    cc->has_peek = checkpoint->has_peek;
+}
+
+int cc_take_floating_literal(cc_state_t *cc, cc_token_t *token, int *negate) {
+    cc_token_type_t type = cc_lex_peek_type(cc);
+    *negate = type == CC_TOK_MINUS;
+    if (type == CC_TOK_FLIT) {
+        *token = cc_lex_next(cc);
+        return 1;
+    }
+    if (type != CC_TOK_MINUS && type != CC_TOK_PLUS)
+        return 0;
+
+    cc_lexer_checkpoint_t checkpoint;
+    cc_checkpoint_lexer(cc, &checkpoint);
+    cc_lex_advance(cc);
+    if (cc_lex_peek_type(cc) == CC_TOK_FLIT) {
+        *token = cc_lex_next(cc);
+        return 1;
+    }
+    cc_restore_lexer(cc, &checkpoint);
+    return 0;
+}
+
+/* Pack a wide literal directly into its IEEE payload, using nearest-even
+ * rounding. An intermediate binary64 value can lose a binary32 tie bit. */
+uint64_t cc_integer_fp_bits(uint64_t magnitude, int is_unsigned, int is_double) {
+    int negative = !is_unsigned && (magnitude >> 63) != 0;
+    if (negative)
+        magnitude = 0ULL - magnitude;
+    if (!magnitude)
+        return 0;
+
+    int fraction_bits = is_double ? 52 : 23;
+    int leading_bit = 0;
+    for (uint64_t remaining = magnitude; remaining > 1; remaining >>= 1)
+        leading_bit++;
+
+    uint64_t hidden_bit = 1ULL << fraction_bits;
+    uint64_t significand;
+    if (leading_bit > fraction_bits) {
+        int discarded_bits = leading_bit - fraction_bits;
+        significand = magnitude >> discarded_bits;
+        uint64_t discarded = magnitude - (significand << discarded_bits);
+        uint64_t halfway = 1ULL << (discarded_bits - 1);
+        if (discarded > halfway || (discarded == halfway && (significand & 1ULL)))
+            significand++;
+        if (significand == (hidden_bit << 1)) {
+            significand = hidden_bit;
+            leading_bit++;
+        }
+    } else {
+        significand = magnitude << (fraction_bits - leading_bit);
+    }
+
+    int biased_exponent = leading_bit + (is_double ? 1023 : 127);
+    uint64_t sign = (uint64_t)negative << (is_double ? 63 : 31);
+    return sign | ((uint64_t)biased_exponent << fraction_bits) | (significand - hidden_bit);
+}
+
+/* The lexer supplies binary64 bits even for a token rounded to binary32.
+ * Recover the integral magnitude before testing the destination range. */
+int cc_fp_literal_integer_value(double number, int negate, int is_unsigned,
+                                       uint32_t width, uint64_t *value) {
+    uint64_t bits;
+    memcpy(&bits, &number, 8);
+    int exponent = (int)((bits >> 52) & 0x7ffu) - 1023;
+    if (exponent >= 64)
+        return 0;
+    if (exponent < 0) {
+        *value = 0;
+        return 1;
+    }
+
+    uint64_t significand = (bits & 0xfffffffffffffULL) | (1ULL << 52);
+    uint64_t magnitude = exponent >= 52 ? significand << (exponent - 52)
+                                         : significand >> (52 - exponent);
+    int negative = (int)(bits >> 63) != negate;
+    uint64_t sign_bit = 1ULL << (width * 8u - 1u);
+    if (is_unsigned) {
+        if (negative || magnitude > (sign_bit | (sign_bit - 1ULL)))
+            return 0;
+    } else if (magnitude > sign_bit || (!negative && magnitude == sign_bit)) {
+        return 0;
+    }
+    *value = negative ? 0ULL - magnitude : magnitude;
+    return 1;
 }

@@ -1127,74 +1127,8 @@ static int cc_patch_data32(cc_state_t *cc, uint32_t offset, uint32_t value) {
     return 1;
 }
 
-static uint64_t cc_wide_literal_value(const cc_token_t *token, int negate) {
-    uint64_t value = ((uint64_t)token->int_high << 32) | (uint32_t)token->int_value;
-    return negate ? 0ULL - value : value;
-}
-
-/* Pack a wide literal directly into its IEEE payload, using nearest-even
- * rounding. An intermediate binary64 value can lose a binary32 tie bit. */
-static uint64_t cc_integer_fp_bits(uint64_t magnitude, int is_unsigned, int is_double) {
-    int negative = !is_unsigned && (magnitude >> 63) != 0;
-    if (negative)
-        magnitude = 0ULL - magnitude;
-    if (!magnitude)
-        return 0;
-
-    int fraction_bits = is_double ? 52 : 23;
-    int leading_bit = 0;
-    for (uint64_t remaining = magnitude; remaining > 1; remaining >>= 1)
-        leading_bit++;
-
-    uint64_t hidden_bit = 1ULL << fraction_bits;
-    uint64_t significand;
-    if (leading_bit > fraction_bits) {
-        int discarded_bits = leading_bit - fraction_bits;
-        significand = magnitude >> discarded_bits;
-        uint64_t discarded = magnitude - (significand << discarded_bits);
-        uint64_t halfway = 1ULL << (discarded_bits - 1);
-        if (discarded > halfway || (discarded == halfway && (significand & 1ULL)))
-            significand++;
-        if (significand == (hidden_bit << 1)) {
-            significand = hidden_bit;
-            leading_bit++;
-        }
-    } else {
-        significand = magnitude << (fraction_bits - leading_bit);
-    }
-
-    int biased_exponent = leading_bit + (is_double ? 1023 : 127);
-    uint64_t sign = (uint64_t)negative << (is_double ? 63 : 31);
-    return sign | ((uint64_t)biased_exponent << fraction_bits) | (significand - hidden_bit);
-}
-
-/* The lexer supplies binary64 bits even for a token rounded to binary32.
- * Recover the integral magnitude before testing the destination range. */
-static int cc_fp_literal_integer_value(double number, int negate, int is_unsigned,
-                                       uint32_t width, uint64_t *value) {
-    uint64_t bits;
-    memcpy(&bits, &number, 8);
-    int exponent = (int)((bits >> 52) & 0x7ffu) - 1023;
-    if (exponent >= 64)
-        return 0;
-    if (exponent < 0) {
-        *value = 0;
-        return 1;
-    }
-
-    uint64_t significand = (bits & 0xfffffffffffffULL) | (1ULL << 52);
-    uint64_t magnitude = exponent >= 52 ? significand << (exponent - 52)
-                                         : significand >> (52 - exponent);
-    int negative = (int)(bits >> 63) != negate;
-    uint64_t sign_bit = 1ULL << (width * 8u - 1u);
-    if (is_unsigned) {
-        if (negative || magnitude > (sign_bit | (sign_bit - 1ULL)))
-            return 0;
-    } else if (magnitude > sign_bit || (!negative && magnitude == sign_bit)) {
-        return 0;
-    }
-    *value = negative ? 0ULL - magnitude : magnitude;
-    return 1;
+static uint64_t cc_wide_literal_value(const cc_token_t *token) {
+    return ((uint64_t)token->int_high << 32) | (uint32_t)token->int_value;
 }
 
 static int cc_coerce_cdecl_argument(cc_state_t *cc, cc_type_t target_type);
@@ -1358,44 +1292,21 @@ static int cc_data_reserve(cc_state_t *cc, uint32_t bytes) {
 
 /* Token Helpers */
 
+static cc_token_type_t cc_advance(cc_state_t *cc) {
+    cc_token_type_t type = cc_lex_advance(cc);
+    if (type == CC_TOK_ERROR)
+        cc_error(cc, cc->cur.text[0] != '\0' ? cc->cur.text : "invalid token");
+    return type;
+}
+
 static cc_token_t cc_next(cc_state_t *cc) {
-    cc_token_t token = cc_lex_next(cc);
-    if (token.type == CC_TOK_ERROR)
-        cc_error(cc, token.text[0] != '\0' ? token.text : "invalid token");
-    return token;
-}
-
-static cc_token_t cc_peek(cc_state_t *cc) {
-    return cc_lex_peek(cc);
-}
-
-typedef struct {
-    int pos;
-    int line;
-    cc_token_t cur;
-    cc_token_t peek_buf;
-    int has_peek;
-} cc_lexer_checkpoint_t;
-
-static void cc_checkpoint_lexer(cc_state_t *cc, cc_lexer_checkpoint_t *checkpoint) {
-    checkpoint->pos = cc->pos;
-    checkpoint->line = cc->line;
-    checkpoint->cur = cc->cur;
-    checkpoint->peek_buf = cc->peek_buf;
-    checkpoint->has_peek = cc->has_peek;
-}
-
-static void cc_restore_lexer(cc_state_t *cc, const cc_lexer_checkpoint_t *checkpoint) {
-    cc->pos = checkpoint->pos;
-    cc->line = checkpoint->line;
-    cc->cur = checkpoint->cur;
-    cc->peek_buf = checkpoint->peek_buf;
-    cc->has_peek = checkpoint->has_peek;
+    cc_advance(cc);
+    return cc->cur;
 }
 
 static int cc_expect(cc_state_t *cc, cc_token_type_t type) {
-    cc_token_t tok = cc_next(cc);
-    if (tok.type != type) {
+    if (cc_advance(cc) != type) {
+        const cc_token_t *tok = &cc->cur;
         /* Include the bad token's text and a numeric type tag so callers
          * can diagnose which token cupidc choked on. The previous bare
          * "unexpected token" was not actionable.*/
@@ -1407,8 +1318,8 @@ static int cc_expect(cc_state_t *cc, cc_token_type_t type) {
             p++;
         }
         int t = 0;
-        while (tok.text[t] && p < 90 && t < 64) {
-            buf[p++] = tok.text[t++];
+        while (tok->text[t] && p < 90 && t < 64) {
+            buf[p++] = tok->text[t++];
         }
         buf[p++] = '\'';
         buf[p++] = ' ';
@@ -1419,7 +1330,7 @@ static int cc_expect(cc_state_t *cc, cc_token_type_t type) {
         buf[p++] = 'e';
         buf[p++] = '=';
         /* Append type as decimal */
-        int tt = (int)tok.type;
+        int tt = (int)tok->type;
         char num[12];
         int n = 0;
         if (tt == 0) {
@@ -1453,7 +1364,7 @@ static int cc_expect(cc_state_t *cc, cc_token_type_t type) {
 
 static int cc_match(cc_state_t *cc, cc_token_type_t type) {
     if (cc_lex_peek_type(cc) == type) {
-        cc_next(cc);
+        cc_advance(cc);
         return 1;
     }
     return 0;
@@ -1483,7 +1394,7 @@ static uint32_t cc_emit_adjacent_string_literal(cc_state_t *cc, cc_token_t first
 
 static void cc_skip_attributes(cc_state_t *cc) {
     while (cc_lex_peek_type(cc) == CC_TOK_ATTRIBUTE) {
-        cc_next(cc);
+        cc_advance(cc);
         if (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
             int depth = 0;
             do {
@@ -2065,7 +1976,7 @@ static cc_type_t cc_adjust_array_parameter_declarator(cc_state_t *cc, cc_type_t 
     if (cc_lex_peek_type(cc) != CC_TOK_LBRACK)
         return element_type;
 
-    cc_next(cc);
+    cc_advance(cc);
     if (cc_lex_peek_type(cc) != CC_TOK_RBRACK) {
         int32_t ignored_count;
         cc_parse_const_int_expr(cc, &ignored_count);
@@ -2401,7 +2312,7 @@ static cc_type_t cc_const_cast_type(cc_state_t *cc) {
 static int cc_parse_const_int_primary(cc_state_t *cc, int evaluate, cc_const_int_value_t *out) {
     cc_token_t token = cc_next(cc);
     if (token.type == CC_TOK_LPAREN) {
-        if (cc_is_type_or_typedef(cc, cc_peek(cc))) {
+        if (cc_is_type_or_typedef(cc, cc_lex_peek(cc))) {
             cc_type_t target = cc_const_cast_type(cc);
             if (cc->error || !cc_expect(cc, CC_TOK_RPAREN) ||
                 !cc_parse_const_int_primary(cc, evaluate, out))
@@ -2438,7 +2349,7 @@ static int cc_parse_const_int_primary(cc_state_t *cc, int evaluate, cc_const_int
         return 1;
     }
     if (token.type == CC_TOK_WIDE_NUMBER) {
-        *out = cc_const_int(cc_wide_literal_value(&token, 0),
+        *out = cc_const_int(cc_wide_literal_value(&token),
                             token.int_is_unsigned ? TYPE_U64 : TYPE_I64);
         return 1;
     }
@@ -2468,7 +2379,7 @@ static int cc_parse_const_int_value(cc_state_t *cc, int min_prec, int evaluate,
         int prec = cc_precedence(op);
         if (prec < min_prec)
             break;
-        cc_next(cc);
+        cc_advance(cc);
         int rhs_active = evaluate && !(op == CC_TOK_AND && out->bits == 0) &&
                          !(op == CC_TOK_OR && out->bits != 0);
         cc_const_int_value_t rhs;
@@ -2530,27 +2441,6 @@ static int cc_write_constant_bytes(cc_state_t *cc, uint32_t offset, uint32_t wid
     return 1;
 }
 
-static int cc_take_floating_literal(cc_state_t *cc, cc_token_t *token, int *negate) {
-    cc_token_type_t type = cc_lex_peek_type(cc);
-    *negate = type == CC_TOK_MINUS;
-    if (type == CC_TOK_FLIT) {
-        *token = cc_next(cc);
-        return 1;
-    }
-    if (type != CC_TOK_MINUS && type != CC_TOK_PLUS)
-        return 0;
-
-    cc_lexer_checkpoint_t checkpoint;
-    cc_checkpoint_lexer(cc, &checkpoint);
-    cc_next(cc);
-    if (cc_lex_peek_type(cc) == CC_TOK_FLIT) {
-        *token = cc_next(cc);
-        return 1;
-    }
-    cc_restore_lexer(cc, &checkpoint);
-    return 0;
-}
-
 static int cc_parse_static_integer_initializer(cc_state_t *cc, cc_type_t type, uint64_t *bits) {
     cc_token_t token;
     int negate;
@@ -2577,9 +2467,9 @@ static int cc_parse_static_integer_initializer(cc_state_t *cc, cc_type_t type, u
 /* File and REPL enumerators retain the type of each explicit value. The
  * implicit successor uses that type, including its existing unsigned wrap. */
 static int cc_parse_enum_definition(cc_state_t *cc) {
-    cc_next(cc); /* enum */
+    cc_advance(cc); /* enum */
     if (cc_lex_peek_type(cc) == CC_TOK_IDENT)
-        cc_next(cc); /* optional tag */
+        cc_advance(cc); /* optional tag */
     if (!cc_expect(cc, CC_TOK_LBRACE))
         return 0;
     cc_const_int_value_t next = cc_const_int(0, TYPE_INT);
@@ -2668,11 +2558,11 @@ static int cc_parse_static_scalar_initializer(cc_state_t *cc, uint32_t offset, c
 
 static void cc_discard_array_declarator_suffixes(cc_state_t *cc) {
     while (cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-        cc_next(cc);
+        cc_advance(cc);
         while (cc_lex_peek_type(cc) != CC_TOK_RBRACK && cc_lex_peek_type(cc) != CC_TOK_EOF)
-            cc_next(cc);
+            cc_advance(cc);
         if (cc_lex_peek_type(cc) == CC_TOK_RBRACK)
-            cc_next(cc);
+            cc_advance(cc);
     }
 }
 
@@ -2688,9 +2578,9 @@ static int cc_parse_typedef_array_declarator(cc_state_t *cc, cc_type_t element_t
         return 0;
     }
 
-    cc_next(cc);
+    cc_advance(cc);
     if (cc_lex_peek_type(cc) == CC_TOK_RBRACK) {
-        cc_next(cc);
+        cc_advance(cc);
         cc_error(cc, "typedef array size is required");
         return 0;
     }
@@ -2777,7 +2667,7 @@ static int cc_parse_struct_body(cc_state_t *cc, int struct_index) {
                 cc_error(cc, "array declarator after typedef array is not supported");
                 return 0;
             }
-            cc_next(cc);
+            cc_advance(cc);
             int32_t array_count;
             if (!cc_parse_const_int_expr(cc, &array_count)) {
                 cc_error(cc, "expected array size");
@@ -2840,7 +2730,7 @@ static uint32_t cc_parse_pointer_qualifiers(cc_state_t *cc) {
         } else {
             if (token == CC_TOK_CONST)
                 qualifiers |= CC_CONST_OBJECT;
-            cc_next(cc);
+            cc_advance(cc);
         }
         token = cc_lex_peek_type(cc);
     }
@@ -3032,7 +2922,7 @@ static cc_type_t cc_parse_type(cc_state_t *cc) {
             if (si < 0)
                 return TYPE_INT;
             if (cc_lex_peek_type(cc) == CC_TOK_LBRACE) {
-                cc_next(cc);
+                cc_advance(cc);
                 if (!cc_parse_struct_body(cc, si))
                     return TYPE_INT;
             }
@@ -3076,7 +2966,7 @@ have_base:
         if (prefix == CC_TOK_ATTRIBUTE)
             cc_skip_attributes(cc);
         else
-            cc_next(cc);
+            cc_advance(cc);
     }
 
     if (saw_short) {
@@ -3114,7 +3004,7 @@ have_base:
     /* Pointer depth support: T*, T**, ... */
     int pointer_depth = 0;
     while (cc_lex_peek_type(cc) == CC_TOK_STAR) {
-        cc_next(cc);
+        cc_advance(cc);
         pointer_depth++;
         cc_last_type_const_qualifiers = (cc_last_type_const_qualifiers << 1) |
                                         cc_parse_pointer_qualifiers(cc);
@@ -4574,28 +4464,23 @@ static void cc_prescan_add_function(cc_state_t *cc, const char *name) {
 }
 
 static void cc_prescan_functions(cc_state_t *cc) {
-    int saved_pos = cc->pos;
-    int saved_line = cc->line;
-    int saved_has_peek = cc->has_peek;
-    cc_token_t saved_peek = cc->peek_buf;
-    cc_token_t saved_cur = cc->cur;
+    cc_lexer_checkpoint_t saved_lexer;
+    cc_checkpoint_lexer(cc, &saved_lexer);
 
-    cc->pos = 0;
-    cc->line = 1;
-    cc->has_peek = 0;
+    cc_lex_init(cc, cc->source);
 
     int brace_depth = 0;
 
     while (!cc->error) {
-        cc_token_t tok = cc_lex_next(cc);
-        if (tok.type == CC_TOK_EOF || tok.type == CC_TOK_ERROR)
+        cc_token_type_t type = cc_lex_advance(cc);
+        if (type == CC_TOK_EOF || type == CC_TOK_ERROR)
             break;
 
-        if (tok.type == CC_TOK_LBRACE) {
+        if (type == CC_TOK_LBRACE) {
             brace_depth++;
             continue;
         }
-        if (tok.type == CC_TOK_RBRACE) {
+        if (type == CC_TOK_RBRACE) {
             if (brace_depth > 0)
                 brace_depth--;
             continue;
@@ -4603,69 +4488,42 @@ static void cc_prescan_functions(cc_state_t *cc) {
         if (brace_depth != 0)
             continue;
 
-        if (tok.type == CC_TOK_STATIC || tok.type == CC_TOK_EXTERN || tok.type == CC_TOK_INLINE ||
-            tok.type == CC_TOK_REGISTER || tok.type == CC_TOK_CONST ||
-            tok.type == CC_TOK_UNSIGNED || tok.type == CC_TOK_SIGNED ||
-            tok.type == CC_TOK_VOLATILE || tok.type == CC_TOK_RESTRICT) {
-            tok = cc_lex_next(cc);
-        }
-        while (tok.type == CC_TOK_CONST || tok.type == CC_TOK_UNSIGNED ||
-               tok.type == CC_TOK_SIGNED || tok.type == CC_TOK_LONG || tok.type == CC_TOK_SHORT ||
-               tok.type == CC_TOK_VOLATILE || tok.type == CC_TOK_EXTERN ||
-               tok.type == CC_TOK_INLINE || tok.type == CC_TOK_REGISTER ||
-               tok.type == CC_TOK_RESTRICT) {
-            tok = cc_lex_next(cc);
+        while (type == CC_TOK_CONST || type == CC_TOK_UNSIGNED ||
+               type == CC_TOK_SIGNED || type == CC_TOK_LONG || type == CC_TOK_SHORT ||
+               type == CC_TOK_VOLATILE || type == CC_TOK_EXTERN ||
+               type == CC_TOK_INLINE || type == CC_TOK_REGISTER ||
+               type == CC_TOK_RESTRICT) {
+            type = cc_lex_advance(cc);
         }
 
-        if (!cc_is_prescan_type_token(tok.type))
+        if (!cc_is_prescan_type_token(type))
             continue;
 
-        if (tok.type == CC_TOK_STRUCT) {
-            cc_token_t sname = cc_lex_next(cc);
-            if (sname.type != CC_TOK_IDENT)
-                continue;
-            tok = cc_lex_next(cc);
-        } else {
-            tok = cc_lex_next(cc);
-        }
-
-        while (tok.type == CC_TOK_STAR) {
-            tok = cc_lex_next(cc);
-        }
-
-        if (tok.type != CC_TOK_IDENT)
-            continue;
-        char fname[CC_MAX_IDENT];
-        int fi = 0;
-        while (tok.text[fi] && fi < CC_MAX_IDENT - 1) {
-            fname[fi] = tok.text[fi];
-            fi++;
-        }
-        fname[fi] = '\0';
-
-        tok = cc_lex_next(cc);
-        if (tok.type != CC_TOK_LPAREN)
+        if (type == CC_TOK_STRUCT && cc_lex_advance(cc) != CC_TOK_IDENT)
             continue;
 
-        cc_prescan_add_function(cc, fname);
+        do {
+            type = cc_lex_advance(cc);
+        } while (type == CC_TOK_STAR);
+
+        if (type != CC_TOK_IDENT || cc_lex_peek_type(cc) != CC_TOK_LPAREN)
+            continue;
+        cc_prescan_add_function(cc, cc->cur.text);
+        cc_lex_advance(cc);
 
         int paren_depth = 1;
         while (paren_depth > 0) {
-            tok = cc_lex_next(cc);
-            if (tok.type == CC_TOK_EOF || tok.type == CC_TOK_ERROR)
+            type = cc_lex_advance(cc);
+            if (type == CC_TOK_EOF || type == CC_TOK_ERROR)
                 break;
-            if (tok.type == CC_TOK_LPAREN)
+            if (type == CC_TOK_LPAREN)
                 paren_depth++;
-            else if (tok.type == CC_TOK_RPAREN)
+            else if (type == CC_TOK_RPAREN)
                 paren_depth--;
         }
     }
 
-    cc->pos = saved_pos;
-    cc->line = saved_line;
-    cc->has_peek = saved_has_peek;
-    cc->peek_buf = saved_peek;
-    cc->cur = saved_cur;
+    cc_restore_lexer(cc, &saved_lexer);
 }
 
 /* Expression Types for Tracking */
@@ -5112,7 +4970,7 @@ static void cc_emit_intrinsic(cc_state_t *cc, const cc_intrin_t *intr) {
 }
 
 static int cc_extract_simd_lane(cc_state_t *cc, cc_type_t vector_type) {
-    cc_next(cc); /* consume '.' */
+    cc_advance(cc); /* consume '.' */
     cc_token_t field_token = cc_next(cc);
     if (field_token.type != CC_TOK_IDENT) {
         cc_error(cc, "expected SIMD lane name after '.'");
@@ -5230,7 +5088,7 @@ static int cc_emit_retained_postfix_call(cc_state_t *cc, int signature_handle) {
     /* Keep the selected field value below the arguments. Argument layout only
      * permutes the source arguments at the top of the stack. */
     emit_push_eax(cc);
-    cc_next(cc); /* consume '(' */
+    cc_advance(cc); /* consume '(' */
     if (cc_lex_peek_type(cc) != CC_TOK_RPAREN) {
         for (;;) {
             if (argc >= CC_MAX_PARAMS) {
@@ -5296,7 +5154,7 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
          * check before any argument parsing so we don't push-then-discard.*/
         const cc_intrin_t *intr = cc_intrin_lookup(name);
         if (intr) {
-            cc_next(cc); /* consume '(' */
+            cc_advance(cc); /* consume '(' */
             cc_emit_intrinsic(cc, intr);
             cc_reset_expr_subscript_metadata();
             cc_last_expr_direct_lvalue_sym = NULL;
@@ -5313,7 +5171,7 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
             cc_error(cc, "SIMD function-pointer returns are not supported");
             return;
         }
-        cc_next(cc); /* consume '(' */
+        cc_advance(cc); /* consume '(' */
 
         /* Evaluate arguments in source order and retain their stack widths. */
         int argc = 0;
@@ -5680,7 +5538,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             break;
 
         case CC_TOK_STRING: {
-            /* ISO C Ãƒâ€šÃ‚Â§6.4.5p5 adjacent string literal concatenation:
+            /* ISO C section 6.4.5p5 adjacent string literal concatenation:
              * "foo" "bar" parses as a single literal "foobar".*/
             uint32_t str_addr = cc_emit_adjacent_string_literal(cc, tok);
             if (str_addr == 0) {
@@ -5708,12 +5566,12 @@ static void cc_parse_primary(cc_state_t *cc) {
             /* sizeof(type) or sizeof(*ptr) */
             cc_expect(cc, CC_TOK_LPAREN);
             int32_t size = 0;
-            cc_token_t p = cc_peek(cc);
+            cc_token_t p = cc_lex_peek(cc);
 
             if (p.type == CC_TOK_STAR) {
                 int deref_count = 0;
                 while (cc_lex_peek_type(cc) == CC_TOK_STAR) {
-                    cc_next(cc);
+                    cc_advance(cc);
                     deref_count++;
                 }
                 cc_token_t id = cc_next(cc);
@@ -5825,7 +5683,7 @@ static void cc_parse_primary(cc_state_t *cc) {
 
         case CC_TOK_LPAREN: {
             /* Check for type cast: (int)expr, (char*)expr, (struct Foo*)expr */
-            cc_token_t p = cc_peek(cc);
+            cc_token_t p = cc_lex_peek(cc);
             if (cc_is_type_or_typedef(cc, p)) {
                 cc_type_t cast_type = cc_parse_type(cc);
                 int cast_si = cc_last_type_struct_index;
@@ -6310,7 +6168,7 @@ static void cc_parse_primary(cc_state_t *cc) {
     for (;;) {
         if (cc->error)
             return;
-        cc_token_t next = cc_peek(cc);
+        cc_token_t next = cc_lex_peek(cc);
 
         if (next.type == CC_TOK_DOT &&
             (cc_last_expr_type == TYPE_FLOAT4 || cc_last_expr_type == TYPE_DOUBLE2)) {
@@ -6327,7 +6185,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                 return;
             cc_last_expr_direct_lvalue_sym = NULL;
             cc_last_expr_indirect_lvalue = 0;
-            cc_next(cc); /* consume . or -> */
+            cc_advance(cc); /* consume . or -> */
             cc_token_t field_tok = cc_next(cc);
             if (field_tok.type != CC_TOK_IDENT) {
                 cc_error(cc, "expected field name");
@@ -6346,7 +6204,7 @@ static void cc_parse_primary(cc_state_t *cc) {
 
                 cc_symbol_t *msym = cc_sym_find(cc, method_sym_name);
 
-                cc_next(cc); /* consume '(' */
+                cc_advance(cc); /* consume '(' */
 
                 /* First implicit argument is self pointer in eax. */
                 int argc = 0;
@@ -6544,7 +6402,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             cc_last_expr_direct_lvalue_sym = NULL;
             cc_last_expr_indirect_lvalue = 0;
             /* Array subscript: expr[index] */
-            cc_next(cc);
+            cc_advance(cc);
             cc_type_t base_type = cc_last_expr_type;
             cc_type_t base_array_elem_type = cc_last_expr_array_elem_type;
             int base_elem_size = cc_last_expr_elem_size;
@@ -6752,7 +6610,7 @@ static void cc_parse_primary(cc_state_t *cc) {
         if (next.type == CC_TOK_PLUSPLUS) {
             if (cc_reject_incomplete_simd_row(cc))
                 return;
-            cc_next(cc);
+            cc_advance(cc);
             if (!cc_last_expr_direct_lvalue_sym && cc_last_expr_indirect_lvalue &&
                 (cc_last_expr_type == TYPE_FLOAT || cc_last_expr_type == TYPE_DOUBLE ||
                  cc_is_integer_scalar_type(cc_last_expr_type) ||
@@ -6776,7 +6634,7 @@ static void cc_parse_primary(cc_state_t *cc) {
         if (next.type == CC_TOK_MINUSMINUS) {
             if (cc_reject_incomplete_simd_row(cc))
                 return;
-            cc_next(cc);
+            cc_advance(cc);
             if (!cc_last_expr_direct_lvalue_sym && cc_last_expr_indirect_lvalue &&
                 (cc_last_expr_type == TYPE_FLOAT || cc_last_expr_type == TYPE_DOUBLE ||
                  cc_is_integer_scalar_type(cc_last_expr_type) ||
@@ -6808,7 +6666,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
     cc_parse_primary(cc);
 
     while (!cc->error) {
-        cc_token_t op = cc_peek(cc);
+        cc_token_t op = cc_lex_peek(cc);
         int prec = cc_precedence(op.type);
         if (prec < min_prec)
             break;
@@ -6817,7 +6675,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         if (cc_reject_incomplete_simd_row(cc))
             return;
 
-        cc_next(cc); /* consume operator */
+        cc_advance(cc); /* consume operator */
 
         cc_type_t left_type = cc_last_expr_type;
         int32_t left_pointer_stride = cc_last_expr_elem_size;
@@ -7213,7 +7071,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         uint32_t condition_integer_constant = cc_last_expr_integer_constant_value;
         if (cc_reject_incomplete_simd_row(cc))
             return;
-        cc_next(cc); /* consume ? */
+        cc_advance(cc); /* consume ? */
 
         if (!cc_materialize_scalar_truth(cc, condition_type))
             return;
@@ -8210,7 +8068,7 @@ static void cc_parse_call_result_subscript_mutation(cc_state_t *cc) {
     cc_expect(cc, CC_TOK_RBRACK);
     if (cc->error)
         return;
-    cc_token_type_t op = cc_next(cc).type;
+    cc_token_type_t op = cc_advance(cc);
     if (!cc_is_assignment_op(op) && op != CC_TOK_PLUSPLUS && op != CC_TOK_MINUSMINUS) {
         cc_error(cc, "expected assignment or update after call result subscript");
         return;
@@ -8247,7 +8105,7 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
         cc_field_t *field;
         cc_token_t field_token;
 
-        cc_next(cc); /* consume . or -> */
+        cc_advance(cc); /* consume . or -> */
         field_token = cc_next(cc);
         if (field_token.type != CC_TOK_IDENT) {
             cc_error(cc, "expected field");
@@ -8408,7 +8266,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
     }
     /* Handle 2D/3D char array second subscript: arr[i][j] = val */
     else if (is_char && array_rank_remaining > 0 && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-        cc_next(cc); /* consume '[' */
+        cc_advance(cc); /* consume '[' */
         emit_push_eax(cc);
         if (!cc_parse_runtime_subscript_index(cc))
             return;
@@ -8440,7 +8298,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         is_char = 1;
         /* Optional third subscript for 3D char arrays. */
         if (array_rank_remaining > 0 && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-            cc_next(cc);
+            cc_advance(cc);
             emit_push_eax(cc);
             if (!cc_parse_runtime_subscript_index(cc))
                 return;
@@ -8458,7 +8316,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
              cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
         int scalar_size = cc_type_size(cc, elem_type, -1);
         int j_stride = sym->array_dim2 > 0 ? sym->array_dim2 : scalar_size;
-        cc_next(cc);
+        cc_advance(cc);
         emit_push_eax(cc);
         if (!cc_parse_runtime_subscript_index(cc))
             return;
@@ -8482,7 +8340,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         array_rank_remaining--;
 
         if (array_rank_remaining > 0 && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-            cc_next(cc);
+            cc_advance(cc);
             emit_push_eax(cc);
             if (!cc_parse_runtime_subscript_index(cc))
                 return;
@@ -8509,7 +8367,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
     /* Handle 2D/3D int array second subscript */
     else if (!is_char && !is_fp && !is_simd && array_rank_remaining > 0 &&
              cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-        cc_next(cc); /* consume '[' */
+        cc_advance(cc); /* consume '[' */
         emit_push_eax(cc);
         if (!cc_parse_runtime_subscript_index(cc))
             return;
@@ -8539,7 +8397,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         is_char = 0;
         /* Optional third subscript for 3D int arrays. Innermost stride = 4. */
         if (array_rank_remaining > 0 && cc_lex_peek_type(cc) == CC_TOK_LBRACK) {
-            cc_next(cc);
+            cc_advance(cc);
             emit_push_eax(cc);
             if (!cc_parse_runtime_subscript_index(cc))
                 return;
@@ -8588,7 +8446,7 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
     }
 
     if (cc_lex_peek_type(cc) == CC_TOK_PLUSPLUS || cc_lex_peek_type(cc) == CC_TOK_MINUSMINUS) {
-        int decrement = cc_next(cc).type == CC_TOK_MINUSMINUS;
+        int decrement = cc_advance(cc) == CC_TOK_MINUSMINUS;
         if (!is_fp && !is_simd && !cc_is_integer_scalar_type(elem_type) &&
             !cc_is_wide_integer_type(elem_type)) {
             cc_error(cc, "indirect increment or decrement is not supported");
@@ -8792,10 +8650,10 @@ static cc_asm_mem_t cc_parse_asm_mem(cc_state_t *cc) {
     mem.ok = 0;
 
     /* Optional size-prefix keyword: dword / qword / word (ignored). */
-    cc_token_t p = cc_peek(cc);
+    cc_token_t p = cc_lex_peek(cc);
     if (p.type == CC_TOK_IDENT && (strcmp(p.text, "dword") == 0 || strcmp(p.text, "qword") == 0 ||
                                    strcmp(p.text, "word") == 0 || strcmp(p.text, "byte") == 0)) {
-        cc_next(cc);
+        cc_advance(cc);
     }
 
     if (!cc_match(cc, CC_TOK_LBRACK)) {
@@ -9006,11 +8864,11 @@ static int cc_parse_asm_fpu_opcode(cc_state_t *cc, const char *mn) {
     for (unsigned i = 0; i < sizeof(mov_variants) / sizeof(mov_variants[0]); i++) {
         if (strcmp(mn, mov_variants[i].mn) == 0) {
             uint8_t prefix = mov_variants[i].prefix;
-            cc_token_t first = cc_peek(cc);
+            cc_token_t first = cc_lex_peek(cc);
             int dst_is_xmm = (first.type == CC_TOK_IDENT && cc_parse_xmm_reg(first.text) >= 0);
             if (dst_is_xmm) {
                 /* xmm, [mem]  -- load, opcode 0x10 */
-                cc_next(cc); /* consume xmm name */
+                cc_advance(cc); /* consume xmm name */
                 int xmm = cc_parse_xmm_reg(first.text);
                 cc_expect(cc, CC_TOK_COMMA);
                 cc_asm_mem_t mem = cc_parse_asm_mem(cc);
@@ -9204,16 +9062,16 @@ static void cc_parse_asm_block(cc_state_t *cc) {
 
             /* out dx, al */
         } else if (strcmp(instr.text, "out") == 0) {
-            cc_next(cc); /* dx */
+            cc_advance(cc); /* dx */
             cc_expect(cc, CC_TOK_COMMA);
-            cc_next(cc); /* al */
+            cc_advance(cc); /* al */
             emit8(cc, 0xEE);
 
             /* in al, dx */
         } else if (strcmp(instr.text, "in") == 0) {
-            cc_next(cc); /* al */
+            cc_advance(cc); /* al */
             cc_expect(cc, CC_TOK_COMMA);
-            cc_next(cc); /* dx */
+            cc_advance(cc); /* dx */
             emit8(cc, 0xEC);
 
         } else if (cc_parse_asm_fpu_opcode(cc, instr.text)) {
@@ -9352,7 +9210,7 @@ static int cc_scan_array_expression(cc_state_t *cc) {
             }
             depth--;
         }
-        cc_next(cc);
+        cc_advance(cc);
         seen = 1;
     }
     if (!seen)
@@ -9367,7 +9225,7 @@ static int cc_array_string_item(cc_state_t *cc) {
     cc_lexer_checkpoint_t checkpoint;
     cc_checkpoint_lexer(cc, &checkpoint);
     do {
-        cc_next(cc);
+        cc_advance(cc);
     } while (!cc->error && cc_lex_peek_type(cc) == CC_TOK_STRING);
     cc_token_type_t next = cc_lex_peek_type(cc);
     cc_restore_lexer(cc, &checkpoint);
@@ -9838,7 +9696,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
         cc_type_t elem_type = (type == TYPE_FLOAT4) ? TYPE_FLOAT : TYPE_DOUBLE;
 
         if (cc_lex_peek_type(cc) == CC_TOK_EQ) {
-            cc_next(cc); /* consume '=' */
+            cc_advance(cc); /* consume '=' */
             cc_expect(cc, CC_TOK_LBRACE);
             for (int i = 0; i < expected_count && !cc->error; i++) {
                 cc_parse_expression(cc, 1);
@@ -9925,7 +9783,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
     while (cc_lex_peek_type(cc) == CC_TOK_COMMA) {
         if (type == TYPE_STRUCT)
             break;
-        cc_next(cc); /* consume ',' */
+        cc_advance(cc); /* consume ',' */
         cc_token_t next_name = cc_next(cc);
         if (next_name.type != CC_TOK_IDENT) {
             cc_error(cc, "expected variable name after ','");
@@ -9948,12 +9806,12 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
 }
 
 static cc_token_type_t cc_statement_token_type(cc_state_t *cc) {
-    cc_token_t tok = cc_peek(cc);
+    cc_token_t tok = cc_lex_peek(cc);
     return tok.type;
 }
 
 static void cc_consume_statement_keyword(cc_state_t *cc) {
-    cc_next(cc);
+    cc_advance(cc);
 }
 
 static void cc_parse_if(cc_state_t *cc) {
@@ -9970,7 +9828,7 @@ static void cc_parse_if(cc_state_t *cc) {
     cc_parse_statement(cc);
 
     if (cc_statement_token_type(cc) == CC_TOK_ELSE) {
-        cc_next(cc);
+        cc_advance(cc);
         uint32_t end_patch = emit_jmp_placeholder(cc);
         patch_jump(cc, else_patch);
         cc_parse_statement(cc);
@@ -10037,7 +9895,7 @@ static void cc_parse_while(cc_state_t *cc) {
 
 static void cc_parse_for_initializer(cc_state_t *cc) {
     if (cc_lex_peek_type(cc) != CC_TOK_SEMICOLON) {
-        if (cc_is_type_or_typedef(cc, cc_peek(cc))) {
+        if (cc_is_type_or_typedef(cc, cc_lex_peek(cc))) {
             cc_type_t type = cc_parse_type(cc);
             cc_parse_declaration(cc, type);
             /* declaration already consumed semicolon */
@@ -10055,7 +9913,7 @@ static void cc_parse_for_initializer(cc_state_t *cc) {
             cc_expect(cc, CC_TOK_SEMICOLON);
         }
     } else {
-        cc_next(cc); /* consume ';' */
+        cc_advance(cc); /* consume ';' */
     }
 }
 
@@ -10067,11 +9925,11 @@ static void cc_parse_for_increment(cc_state_t *cc) {
         if (id.type == CC_TOK_IDENT && cc_is_assignment_op(cc_lex_peek_type(cc))) {
             cc_parse_assignment(cc, id.text);
         } else if (id.type == CC_TOK_IDENT && cc_lex_peek_type(cc) == CC_TOK_PLUSPLUS) {
-            cc_next(cc);
+            cc_advance(cc);
             cc_symbol_t *sym = cc_sym_find(cc, id.text);
             cc_emit_variable_update(cc, sym, 0, 0);
         } else if (id.type == CC_TOK_IDENT && cc_lex_peek_type(cc) == CC_TOK_MINUSMINUS) {
-            cc_next(cc);
+            cc_advance(cc);
             cc_symbol_t *sym = cc_sym_find(cc, id.text);
             cc_emit_variable_update(cc, sym, 1, 0);
         } else {
@@ -10237,7 +10095,7 @@ typedef struct cc_switch_scope {
 
 static int cc_register_switch_label(cc_state_t *cc, cc_token_type_t label) {
     cc_switch_scope_t *scope = cc->switch_scope;
-    cc_next(cc);
+    cc_advance(cc);
     if (!scope) {
         cc_error(cc, "case or default outside switch");
         return 0;
@@ -10414,7 +10272,7 @@ static int cc_skip_balanced_declarator_tokens(cc_state_t *cc, cc_token_type_t op
         cc_error(cc, "expected declarator delimiter");
         return 0;
     }
-    cc_next(cc);
+    cc_advance(cc);
     while (depth > 0 && !cc->error) {
         cc_token_t token = cc_next(cc);
         if (token.type == open)
@@ -10451,15 +10309,15 @@ static int cc_parse_function_pointer_parameter_type(cc_state_t *cc, cc_type_t *o
 
     if (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
         int pointer_depth = 0;
-        cc_next(cc);
+        cc_advance(cc);
         while (cc_lex_peek_type(cc) == CC_TOK_STAR) {
-            cc_next(cc);
+            cc_advance(cc);
             pointer_depth++;
             while (cc_is_type_prefix(cc_lex_peek_type(cc))) {
                 if (cc_lex_peek_type(cc) == CC_TOK_ATTRIBUTE)
                     cc_skip_attributes(cc);
                 else
-                    cc_next(cc);
+                    cc_advance(cc);
             }
         }
         if (pointer_depth == 0) {
@@ -10467,7 +10325,7 @@ static int cc_parse_function_pointer_parameter_type(cc_state_t *cc, cc_type_t *o
             return 0;
         }
         if (cc_lex_peek_type(cc) == CC_TOK_IDENT)
-            cc_next(cc); /* optional parameter name */
+            cc_advance(cc); /* optional parameter name */
         cc_expect(cc, CC_TOK_RPAREN);
         if (cc->error)
             return 0;
@@ -10520,7 +10378,7 @@ static int cc_parse_function_pointer_parameter_type(cc_state_t *cc, cc_type_t *o
         }
     } else {
         if (cc_lex_peek_type(cc) == CC_TOK_IDENT)
-            cc_next(cc); /* optional parameter name */
+            cc_advance(cc); /* optional parameter name */
         parameter_type =
             cc_adjust_array_parameter_declarator(cc, parameter_type, typedef_array_count);
         if (cc->error)
@@ -10561,7 +10419,7 @@ static int cc_parse_function_pointer_signature_depth(cc_state_t *cc,
     if (cc->error)
         return 0;
     if (cc_lex_peek_type(cc) == CC_TOK_RPAREN) {
-        cc_next(cc); /* C's empty, unprototyped parameter list */
+        cc_advance(cc); /* C's empty, unprototyped parameter list */
         return 1;
     }
 
@@ -10571,7 +10429,7 @@ static int cc_parse_function_pointer_signature_depth(cc_state_t *cc,
         cc_checkpoint_lexer(cc, &checkpoint);
         void_type = cc_parse_type(cc);
         if (!cc->error && void_type == TYPE_VOID && cc_lex_peek_type(cc) == CC_TOK_RPAREN) {
-            cc_next(cc);
+            cc_advance(cc);
             *has_param_types = 1;
             return 1;
         }
@@ -10582,7 +10440,7 @@ static int cc_parse_function_pointer_signature_depth(cc_state_t *cc,
         cc_type_t parameter_type;
         int8_t parameter_struct_index;
         if (cc_lex_peek_type(cc) == CC_TOK_ELLIPSIS) {
-            cc_next(cc);
+            cc_advance(cc);
             *has_param_types = 1;
             *is_variadic = 1;
             cc_expect(cc, CC_TOK_RPAREN);
@@ -10601,7 +10459,7 @@ static int cc_parse_function_pointer_signature_depth(cc_state_t *cc,
         *has_param_types = 1;
 
         if (cc_lex_peek_type(cc) == CC_TOK_RPAREN) {
-            cc_next(cc);
+            cc_advance(cc);
             return 1;
         }
         cc_expect(cc, CC_TOK_COMMA);
@@ -10866,7 +10724,7 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
         uint32_t return_const_qualifiers = cc_pointer_result_qualifiers(declared_type, qualifiers);
         cc_token_t alias_tok;
 
-        cc_next(cc);
+        cc_advance(cc);
         cc_expect(cc, CC_TOK_STAR);
         qualifiers = cc_parse_pointer_qualifiers(cc);
         alias_tok = cc_next(cc);
@@ -10906,7 +10764,7 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
         if (require_semicolon)
             cc_expect(cc, CC_TOK_SEMICOLON);
         else if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-            cc_next(cc);
+            cc_advance(cc);
         return !cc->error;
     }
 
@@ -10945,7 +10803,7 @@ static int cc_parse_typedef_declaration(cc_state_t *cc, int require_semicolon) {
     if (!cc->error && require_semicolon && !semicolon_consumed)
         cc_expect(cc, CC_TOK_SEMICOLON);
     else if (!cc->error && !require_semicolon && cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-        cc_next(cc);
+        cc_advance(cc);
     return !cc->error;
 }
 
@@ -10971,15 +10829,15 @@ cc_probe_function_pointer_initializer(cc_state_t *cc, cc_symbol_t **out_target, 
 
     cc_checkpoint_lexer(cc, &checkpoint);
     while (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
-        (void)cc_lex_next(cc);
+        cc_lex_advance(cc);
         grouping_depth++;
     }
 
     if (cc_lex_peek_type(cc) == CC_TOK_AMP) {
-        (void)cc_lex_next(cc);
+        cc_lex_advance(cc);
         explicit_address = 1;
         while (cc_lex_peek_type(cc) == CC_TOK_LPAREN) {
-            (void)cc_lex_next(cc);
+            cc_lex_advance(cc);
             grouping_depth++;
         }
     }
@@ -10988,7 +10846,7 @@ cc_probe_function_pointer_initializer(cc_state_t *cc, cc_symbol_t **out_target, 
     if (token.type != CC_TOK_IDENT && token.type != CC_TOK_NUMBER)
         goto done;
     while (grouping_depth > 0) {
-        if (cc_lex_next(cc).type != CC_TOK_RPAREN)
+        if (cc_lex_advance(cc) != CC_TOK_RPAREN)
             goto done;
         grouping_depth--;
     }
@@ -11434,17 +11292,17 @@ static int cc_parse_global_function_pointer_null_inner(cc_state_t *cc, int depth
 
     if (depth >= CC_MAX_PARAMS)
         return 0;
-    token = cc_peek(cc);
+    token = cc_lex_peek(cc);
     if (token.type == CC_TOK_NUMBER && token.int_value == 0) {
-        cc_next(cc);
+        cc_advance(cc);
         return 1;
     }
     if (token.type != CC_TOK_LPAREN)
         return 0;
 
-    cc_next(cc);
+    cc_advance(cc);
     if (cc_lex_peek_type(cc) == CC_TOK_VOID) {
-        cc_next(cc);
+        cc_advance(cc);
         if (!cc_match(cc, CC_TOK_STAR) || !cc_match(cc, CC_TOK_RPAREN))
             return 0;
         return cc_parse_global_function_pointer_null_inner(cc, depth + 1);
@@ -11473,7 +11331,7 @@ static int cc_parse_global_function_pointer_initializer(cc_state_t *cc, cc_symbo
             while (cc_match(cc, CC_TOK_LPAREN))
                 grouping_depth++;
         }
-        if (cc_next(cc).type != CC_TOK_IDENT) {
+        if (cc_advance(cc) != CC_TOK_IDENT) {
             cc_error(cc, "expected function name in global initializer");
             return 0;
         }
@@ -11524,7 +11382,7 @@ static int cc_finish_data_backed_declaration(cc_state_t *cc, int require_semicol
     if (require_semicolon)
         cc_expect(cc, CC_TOK_SEMICOLON);
     else if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-        cc_next(cc);
+        cc_advance(cc);
     return !cc->error;
 }
 
@@ -11607,7 +11465,7 @@ static int cc_parse_data_backed_raw_function_pointer_declaration(
                          "unsized raw function-pointer array requires at least one initializer");
                 return 0;
             }
-            cc_next(cc);
+            cc_advance(cc);
             return cc_finish_data_backed_declaration(cc, require_semicolon);
         }
 
@@ -11803,11 +11661,11 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
     if (cc->error)
         return;
 
-    cc_token_t tok = cc_peek(cc);
+    cc_token_t tok = cc_lex_peek(cc);
 
     if (tok.type == CC_TOK_STATIC) {
-        cc_next(cc); /* drop storage class in function scope */
-        cc_token_t next_tok = cc_peek(cc);
+        cc_advance(cc); /* drop storage class in function scope */
+        cc_token_t next_tok = cc_lex_peek(cc);
         if (!cc_is_type_or_typedef(cc, next_tok)) {
             cc_error(cc, "expected type after static");
             return;
@@ -11867,12 +11725,12 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
 
     switch (tok.type) {
         case CC_TOK_RETURN:
-            cc_next(cc);
+            cc_advance(cc);
             cc_parse_return(cc);
             break;
 
         case CC_TOK_BREAK:
-            cc_next(cc);
+            cc_advance(cc);
             if (cc->control_depth <= 0) {
                 cc_error(cc, "break outside loop or switch");
             } else {
@@ -11889,7 +11747,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
             break;
 
         case CC_TOK_CONTINUE:
-            cc_next(cc);
+            cc_advance(cc);
             {
                 int idx = cc->control_depth - 1;
                 while (idx >= 0 && cc->control_kinds[idx] != CC_CONTROL_LOOP)
@@ -11907,7 +11765,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
             break;
 
         case CC_TOK_GOTO: {
-            cc_next(cc);
+            cc_advance(cc);
             cc_token_t label_tok = cc_next(cc);
             if (label_tok.type != CC_TOK_IDENT) {
                 cc_error(cc, "expected label after goto");
@@ -11919,7 +11777,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
         }
 
         case CC_TOK_DEL: {
-            cc_next(cc); /* consume del */
+            cc_advance(cc); /* consume del */
             cc_token_t id = cc_next(cc);
             if (id.type != CC_TOK_IDENT) {
                 cc_error(cc, "del expects a pointer variable");
@@ -11966,17 +11824,17 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
         }
 
         case CC_TOK_ASM:
-            cc_next(cc);
+            cc_advance(cc);
             cc_parse_asm_block(cc);
             break;
 
         case CC_TOK_SEMICOLON:
-            cc_next(cc); /* empty statement */
+            cc_advance(cc); /* empty statement */
             break;
 
         case CC_TOK_STAR: {
             /* Dereference assignment: *ptr = val; */
-            cc_next(cc);
+            cc_advance(cc);
             cc_parse_deref_assignment(cc);
             cc_expect(cc, CC_TOK_SEMICOLON);
             break;
@@ -11984,11 +11842,11 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
 
         case CC_TOK_IDENT: {
             cc_token_t id = cc_next(cc);
-            cc_token_t next = cc_peek(cc);
+            cc_token_t next = cc_lex_peek(cc);
 
             /* Local label: name: */
             if (next.type == CC_TOK_COLON) {
-                cc_next(cc);
+                cc_advance(cc);
                 cc_define_label(cc, id.text);
             }
             /* Assignment */
@@ -12006,7 +11864,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 if (cc_is_simd_value_type(sym->type)) {
                     cc_lexer_checkpoint_t checkpoint;
                     cc_checkpoint_lexer(cc, &checkpoint);
-                    cc_next(cc); /* consume '.' */
+                    cc_advance(cc); /* consume '.' */
                     cc_token_t lane = cc_next(cc);
                     cc_token_type_t lane_op = cc_lex_peek_type(cc);
                     cc_restore_lexer(cc, &checkpoint);
@@ -12019,11 +11877,8 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
 
                 /* Method-call statement sugar: obj.Method(args); / ptr->Method(args); */
                 {
-                    int saved_pos = cc->pos;
-                    int saved_line = cc->line;
-                    int saved_has_peek = cc->has_peek;
-                    cc_token_t saved_peek = cc->peek_buf;
-                    cc_token_t saved_cur = cc->cur;
+                    cc_lexer_checkpoint_t saved_lexer;
+                    cc_checkpoint_lexer(cc, &saved_lexer);
 
                     cc_token_t dot_or_arrow_tok = cc_next(cc);
                     cc_token_t member_tok = cc_next(cc);
@@ -12035,11 +11890,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                          (sym->type == TYPE_STRUCT || sym->type == TYPE_STRUCT_PTR) &&
                          !cc_find_field(cc, sym->struct_index, member_tok.text));
 
-                    cc->pos = saved_pos;
-                    cc->line = saved_line;
-                    cc->has_peek = saved_has_peek;
-                    cc->peek_buf = saved_peek;
-                    cc->cur = saved_cur;
+                    cc_restore_lexer(cc, &saved_lexer);
 
                     if (is_method_stmt) {
                         char method_sym_name[CC_MAX_IDENT];
@@ -12061,8 +11912,8 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                             emit_load_local(cc, sym->offset);
                         }
 
-                        cc_next(cc); /* consume . or -> */
-                        cc_next(cc); /* consume method name */
+                        cc_advance(cc); /* consume . or -> */
+                        cc_advance(cc); /* consume method name */
                         cc_expect(cc, CC_TOK_LPAREN);
 
                         {
@@ -12194,7 +12045,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                     break;
 
                 /* Expect assignment operator */
-                cc_token_t assign_op = cc_peek(cc);
+                cc_token_t assign_op = cc_lex_peek(cc);
                 if (assign_op.type == CC_TOK_LPAREN && ftype == TYPE_FUNC_PTR &&
                     function_pointer_signature_handle >= 0) {
                     emit_deref_dword(cc);
@@ -12208,7 +12059,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                     break;
                 }
                 if (assign_op.type == CC_TOK_PLUSPLUS || assign_op.type == CC_TOK_MINUSMINUS) {
-                    int decrement = cc_next(cc).type == CC_TOK_MINUSMINUS;
+                    int decrement = cc_advance(cc) == CC_TOK_MINUSMINUS;
                     if (ftype != TYPE_FLOAT && ftype != TYPE_DOUBLE &&
                         !cc_is_integer_scalar_type(ftype) && !cc_is_wide_integer_type(ftype)) {
                         cc_error(cc, "indirect increment or decrement is not supported");
@@ -12229,7 +12080,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                     cc_expect(cc, CC_TOK_SEMICOLON);
                     break;
                 }
-                cc_next(cc);       /* consume assignment op */
+                cc_advance(cc);       /* consume assignment op */
                 emit_push_eax(cc); /* save field address */
                 cc_last_expr_const_qualifiers = destination_qualifiers;
                 (void)cc_finish_indirect_assignment(
@@ -12240,20 +12091,20 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
             }
             /* Array subscript assignment */
             else if (next.type == CC_TOK_LBRACK) {
-                cc_next(cc); /* consume '[' */
+                cc_advance(cc); /* consume '[' */
                 cc_parse_subscript_assignment(cc, id.text);
                 cc_expect(cc, CC_TOK_SEMICOLON);
             }
             /* Post-increment */
             else if (next.type == CC_TOK_PLUSPLUS) {
-                cc_next(cc);
+                cc_advance(cc);
                 cc_symbol_t *sym = cc_sym_find(cc, id.text);
                 cc_emit_variable_update(cc, sym, 0, 0);
                 cc_expect(cc, CC_TOK_SEMICOLON);
             }
             /* Post-decrement */
             else if (next.type == CC_TOK_MINUSMINUS) {
-                cc_next(cc);
+                cc_advance(cc);
                 cc_symbol_t *sym = cc_sym_find(cc, id.text);
                 cc_emit_variable_update(cc, sym, 1, 0);
                 cc_expect(cc, CC_TOK_SEMICOLON);
@@ -12383,7 +12234,7 @@ static void cc_parse_function(cc_state_t *cc) {
         int param_offset = 8; /* first param at [ebp+8] */
 
         if (cc_lex_peek_type(cc) == CC_TOK_ELLIPSIS) {
-            cc_next(cc); /* variadic-only parameter list */
+            cc_advance(cc); /* variadic-only parameter list */
             if (func_sym)
                 func_sym->is_variadic = 1;
         } else {
@@ -12400,7 +12251,7 @@ static void cc_parse_function(cc_state_t *cc) {
                                                             ptype_const_qualifiers, ptype_typedef_index,
                                                             &parameter))
                     goto function_failure;
-                /* `T name[N]` decays to a pointer per C99 Ãƒâ€šÃ‚Â§6.7.5.3p7. Consume
+                /* `T name[N]` decays to a pointer per C99 section 6.7.5.3p7. Consume
                  * the dimension (its value is irrelevant - we only track the
                  * pointer type).*/
                 ptype = parameter.type;
@@ -12430,7 +12281,7 @@ static void cc_parse_function(cc_state_t *cc) {
 
             while (cc_match(cc, CC_TOK_COMMA)) {
                 if (cc_lex_peek_type(cc) == CC_TOK_ELLIPSIS) {
-                    cc_next(cc); /* consume ... and finish param list */
+                    cc_advance(cc); /* consume ... and finish param list */
                     if (func_sym)
                         func_sym->is_variadic = 1;
                     break;
@@ -12524,7 +12375,7 @@ static void cc_parse_function(cc_state_t *cc) {
      * top-level functions, but explicit forward decls let authors write
      * mutually-recursive helpers and split sigs from bodies.*/
     if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON) {
-        cc_next(cc);
+        cc_advance(cc);
         if (func_sym) {
             if (had_prior_symbol &&
                 (prior_function_symbol.kind == SYM_KERNEL || prior_function_symbol.is_defined ||
@@ -12698,7 +12549,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
         int param_offset = 12; /* after implicit self */
 
         if (cc_lex_peek_type(cc) == CC_TOK_ELLIPSIS) {
-            cc_next(cc);
+            cc_advance(cc);
             if (func_sym)
                 func_sym->is_variadic = 1;
         } else {
@@ -12744,7 +12595,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
 
             while (cc_match(cc, CC_TOK_COMMA)) {
                 if (cc_lex_peek_type(cc) == CC_TOK_ELLIPSIS) {
-                    cc_next(cc);
+                    cc_advance(cc);
                     if (func_sym)
                         func_sym->is_variadic = 1;
                     break;
@@ -12928,28 +12779,28 @@ void cc_parse_program(cc_state_t *cc) {
             extra_errors = extra_errors + 1;
             int brace_depth = 0;
             while (cc_lex_peek_type(cc) != CC_TOK_EOF) {
-                cc_token_t st = cc_peek(cc);
+                cc_token_t st = cc_lex_peek(cc);
                 if (st.type == CC_TOK_LBRACE) {
                     brace_depth = brace_depth + 1;
-                    cc_next(cc);
+                    cc_advance(cc);
                     continue;
                 }
                 if (st.type == CC_TOK_RBRACE) {
                     if (brace_depth > 0) {
                         brace_depth = brace_depth - 1;
-                        cc_next(cc);
+                        cc_advance(cc);
                         if (brace_depth == 0)
                             break;
                         continue;
                     }
-                    cc_next(cc);
+                    cc_advance(cc);
                     break;
                 }
                 if (st.type == CC_TOK_SEMICOLON && brace_depth == 0) {
-                    cc_next(cc);
+                    cc_advance(cc);
                     break;
                 }
-                cc_next(cc);
+                cc_advance(cc);
             }
             cc->error = 0;
             /* Bound recovery to a reasonable count so a corrupt file can't
@@ -12963,7 +12814,7 @@ void cc_parse_program(cc_state_t *cc) {
         }
         parse_iter++;
         if ((parse_iter & 2047u) == 0u) {
-            cc_token_t pt = cc_peek(cc);
+            cc_token_t pt = cc_lex_peek(cc);
             serial_printf("[cupidc] parse iter=%u line=%d tok=%d\n", parse_iter, pt.line,
                           (int)pt.type);
         }
@@ -12972,11 +12823,11 @@ void cc_parse_program(cc_state_t *cc) {
             break;
         }
 
-        cc_token_t tok = cc_peek(cc);
+        cc_token_t tok = cc_lex_peek(cc);
         if (tok.type == CC_TOK_STATIC) {
             /* File-scope static is accepted; linkage is not distinguished. */
-            cc_next(cc);
-            tok = cc_peek(cc);
+            cc_advance(cc);
+            tok = cc_lex_peek(cc);
         }
 
         if (tok.type == CC_TOK_ENUM) {
@@ -12987,7 +12838,7 @@ void cc_parse_program(cc_state_t *cc) {
 
         /* Typedef: typedef <type> <alias>; */
         if (tok.type == CC_TOK_TYPEDEF) {
-            cc_next(cc); /* consume 'typedef' */
+            cc_advance(cc); /* consume 'typedef' */
             if (!cc_parse_typedef_declaration(cc, 1))
                 break;
             continue;
@@ -12995,7 +12846,7 @@ void cc_parse_program(cc_state_t *cc) {
 
         /* Class definition: class Name { fields... methods... }; */
         if (tok.type == CC_TOK_CLASS) {
-            cc_next(cc); /* consume 'class' */
+            cc_advance(cc); /* consume 'class' */
             cc_token_t name_tok = cc_next(cc);
             if (name_tok.type != CC_TOK_IDENT) {
                 cc_error(cc, "expected class name");
@@ -13024,28 +12875,21 @@ void cc_parse_program(cc_state_t *cc) {
 
                 while (!cc->error && cc_lex_peek_type(cc) != CC_TOK_RBRACE &&
                        cc_lex_peek_type(cc) != CC_TOK_EOF) {
-                    if (!cc_is_type_or_typedef(cc, cc_peek(cc))) {
+                    if (!cc_is_type_or_typedef(cc, cc_lex_peek(cc))) {
                         cc_error(cc, "expected class field or method declaration");
                         break;
                     }
 
                     /* Look ahead: <type> <name> '(' => method, else field */
-                    int saved_pos = cc->pos;
-                    int saved_line = cc->line;
-                    int saved_has_peek = cc->has_peek;
-                    cc_token_t saved_peek = cc->peek_buf;
-                    cc_token_t saved_cur = cc->cur;
+                    cc_lexer_checkpoint_t saved_lexer;
+                    cc_checkpoint_lexer(cc, &saved_lexer);
 
                     cc_parse_type(cc);
                     cc_token_t member_name = cc_next(cc);
-                    cc_token_t after_member = cc_peek(cc);
+                    cc_token_t after_member = cc_lex_peek(cc);
                     int member_is_raw_callback = member_name.type == CC_TOK_LPAREN;
 
-                    cc->pos = saved_pos;
-                    cc->line = saved_line;
-                    cc->has_peek = saved_has_peek;
-                    cc->peek_buf = saved_peek;
-                    cc->cur = saved_cur;
+                    cc_restore_lexer(cc, &saved_lexer);
 
                     if (member_name.type != CC_TOK_IDENT && !member_is_raw_callback) {
                         cc_error(cc, "expected class member name");
@@ -13109,7 +12953,7 @@ void cc_parse_program(cc_state_t *cc) {
                                          "array declarator after typedef array is not supported");
                                 break;
                             }
-                            cc_next(cc);
+                            cc_advance(cc);
                             int32_t array_count;
                             if (!cc_parse_const_int_expr(cc, &array_count)) {
                                 cc_error(cc, "expected array size");
@@ -13188,27 +13032,20 @@ void cc_parse_program(cc_state_t *cc) {
         /* Struct definition: struct Name { fields... }; */
         if (tok.type == CC_TOK_STRUCT) {
             /* Peek further: struct Name { -> definition, struct Name var -> decl */
-            int saved_pos = cc->pos;
-            int saved_line = cc->line;
-            int saved_has_peek = cc->has_peek;
-            cc_token_t saved_peek = cc->peek_buf;
-            cc_token_t saved_cur = cc->cur;
+            cc_lexer_checkpoint_t saved_lexer;
+            cc_checkpoint_lexer(cc, &saved_lexer);
 
-            cc_next(cc); /* consume 'struct' */
+            cc_advance(cc); /* consume 'struct' */
             cc_token_t sname = cc_next(cc);
-            cc_token_t after = cc_peek(cc);
+            cc_token_t after = cc_lex_peek(cc);
             (void)sname;
 
             /* Restore lexer state */
-            cc->pos = saved_pos;
-            cc->line = saved_line;
-            cc->has_peek = saved_has_peek;
-            cc->peek_buf = saved_peek;
-            cc->cur = saved_cur;
+            cc_restore_lexer(cc, &saved_lexer);
 
             if (after.type == CC_TOK_LBRACE) {
                 /* Struct definition */
-                cc_next(cc); /* consume 'struct' */
+                cc_advance(cc); /* consume 'struct' */
                 cc_token_t name_tok = cc_next(cc);
                 if (name_tok.type != CC_TOK_IDENT) {
                     cc_error(cc, "expected struct name");
@@ -13269,7 +13106,7 @@ void cc_parse_program(cc_state_t *cc) {
                             cc_error(cc, "array declarator after typedef array is not supported");
                             break;
                         }
-                        cc_next(cc); /* consume '[' */
+                        cc_advance(cc); /* consume '[' */
                         int32_t array_count;
                         if (!cc_parse_const_int_expr(cc, &array_count)) {
                             cc_error(cc, "expected array size");
@@ -13337,7 +13174,7 @@ void cc_parse_program(cc_state_t *cc) {
             }
             if (after.type == CC_TOK_SEMICOLON) {
                 /* Forward tag declaration: struct Name; */
-                cc_next(cc); /* consume 'struct' */
+                cc_advance(cc); /* consume 'struct' */
                 cc_token_t name_tok = cc_next(cc);
                 if (name_tok.type != CC_TOK_IDENT) {
                     cc_error(cc, "expected struct name");
@@ -13356,23 +13193,16 @@ void cc_parse_program(cc_state_t *cc) {
             /* Could be function or global variable */
             /* Look ahead: type name ( -> function, type name ; -> global */
             /* Save lexer state */
-            int saved_pos = cc->pos;
-            int saved_line = cc->line;
-            int saved_has_peek = cc->has_peek;
-            cc_token_t saved_peek = cc->peek_buf;
-            cc_token_t saved_cur = cc->cur;
+            cc_lexer_checkpoint_t saved_lexer;
+            cc_checkpoint_lexer(cc, &saved_lexer);
 
             cc_type_t type = cc_parse_type(cc);
             cc_skip_attributes(cc);
             cc_token_t name_tok = cc_next(cc);
-            cc_token_t after = cc_peek(cc);
+            cc_token_t after = cc_lex_peek(cc);
 
             /* Restore lexer state */
-            cc->pos = saved_pos;
-            cc->line = saved_line;
-            cc->has_peek = saved_has_peek;
-            cc->peek_buf = saved_peek;
-            cc->cur = saved_cur;
+            cc_restore_lexer(cc, &saved_lexer);
 
             if (after.type == CC_TOK_LPAREN) {
                 /* If we're in implicit top-level execution mode, emitted function
@@ -13661,11 +13491,8 @@ void cc_parse_program(cc_state_t *cc) {
  **/
 
 static int cc_repl_try_zero_arg_call(cc_state_t *cc, int *is_expr) {
-    int saved_pos = cc->pos;
-    int saved_line = cc->line;
-    int saved_has_peek = cc->has_peek;
-    cc_token_t saved_peek = cc->peek_buf;
-    cc_token_t saved_cur = cc->cur;
+    cc_lexer_checkpoint_t saved_lexer;
+    cc_checkpoint_lexer(cc, &saved_lexer);
     cc_token_t ident_tok;
     cc_token_t after_tok;
     cc_symbol_t *sym;
@@ -13674,13 +13501,9 @@ static int cc_repl_try_zero_arg_call(cc_state_t *cc, int *is_expr) {
         return 0;
 
     ident_tok = cc_next(cc);
-    after_tok = cc_peek(cc);
+    after_tok = cc_lex_peek(cc);
 
-    cc->pos = saved_pos;
-    cc->line = saved_line;
-    cc->has_peek = saved_has_peek;
-    cc->peek_buf = saved_peek;
-    cc->cur = saved_cur;
+    cc_restore_lexer(cc, &saved_lexer);
 
     if (after_tok.type != CC_TOK_SEMICOLON && after_tok.type != CC_TOK_EOF)
         return 0;
@@ -13691,7 +13514,7 @@ static int cc_repl_try_zero_arg_call(cc_state_t *cc, int *is_expr) {
     if (sym->kind != SYM_FUNC && sym->kind != SYM_KERNEL)
         return 0;
 
-    cc_next(cc); /* consume identifier */
+    cc_advance(cc); /* consume identifier */
 
     if (sym->kind == SYM_KERNEL) {
         emit_call_abs(cc, sym->address);
@@ -13720,7 +13543,7 @@ static int cc_repl_try_zero_arg_call(cc_state_t *cc, int *is_expr) {
     }
 
     if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-        cc_next(cc);
+        cc_advance(cc);
     return 1;
 }
 
@@ -13746,12 +13569,12 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
     if (cc->error || cc_lex_peek_type(cc) == CC_TOK_EOF)
         return;
 
-    cc_token_t tok = cc_peek(cc);
+    cc_token_t tok = cc_lex_peek(cc);
 
     /* Static qualifier */
     if (tok.type == CC_TOK_STATIC) {
-        cc_next(cc);
-        tok = cc_peek(cc);
+        cc_advance(cc);
+        tok = cc_lex_peek(cc);
     }
 
     if (tok.type == CC_TOK_ENUM) {
@@ -13762,32 +13585,25 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
 
     /* Typedef: typedef <type> <alias>; */
     if (tok.type == CC_TOK_TYPEDEF) {
-        cc_next(cc);
+        cc_advance(cc);
         (void)cc_parse_typedef_declaration(cc, 0);
         return;
     }
 
     /* Struct definition: struct Name { fields... }; */
     if (tok.type == CC_TOK_STRUCT) {
-        int saved_pos = cc->pos;
-        int saved_line = cc->line;
-        int saved_has_peek = cc->has_peek;
-        cc_token_t saved_peek = cc->peek_buf;
-        cc_token_t saved_cur = cc->cur;
+        cc_lexer_checkpoint_t saved_lexer;
+        cc_checkpoint_lexer(cc, &saved_lexer);
 
-        cc_next(cc);
+        cc_advance(cc);
         cc_token_t sname = cc_next(cc);
-        cc_token_t after = cc_peek(cc);
+        cc_token_t after = cc_lex_peek(cc);
         (void)sname;
 
-        cc->pos = saved_pos;
-        cc->line = saved_line;
-        cc->has_peek = saved_has_peek;
-        cc->peek_buf = saved_peek;
-        cc->cur = saved_cur;
+        cc_restore_lexer(cc, &saved_lexer);
 
         if (after.type == CC_TOK_LBRACE) {
-            cc_next(cc);
+            cc_advance(cc);
             cc_token_t name_tok = cc_next(cc);
             if (name_tok.type != CC_TOK_IDENT) {
                 cc_error(cc, "expected struct name");
@@ -13842,7 +13658,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                         cc_error(cc, "array declarator after typedef array is not supported");
                         return;
                     }
-                    cc_next(cc);
+                    cc_advance(cc);
                     int32_t array_count;
                     if (!cc_parse_const_int_expr(cc, &array_count)) {
                         cc_error(cc, "expected array size");
@@ -13881,7 +13697,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
             }
             cc_expect(cc, CC_TOK_RBRACE);
             if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-                cc_next(cc);
+                cc_advance(cc);
             int32_t final_offset;
             int32_t final_size;
             if (!cc_checked_record_field_layout(cc, field_offset, 0, struct_align, &final_offset,
@@ -13893,7 +13709,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
             return;
         }
         if (after.type == CC_TOK_SEMICOLON) {
-            cc_next(cc);
+            cc_advance(cc);
             cc_token_t name_tok = cc_next(cc);
             if (name_tok.type != CC_TOK_IDENT) {
                 cc_error(cc, "expected struct name");
@@ -13908,22 +13724,15 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
 
     /* Check if line starts with a type (function def or global var) */
     if (cc_is_type_or_typedef(cc, tok)) {
-        int saved_pos = cc->pos;
-        int saved_line = cc->line;
-        int saved_has_peek = cc->has_peek;
-        cc_token_t saved_peek = cc->peek_buf;
-        cc_token_t saved_cur = cc->cur;
+        cc_lexer_checkpoint_t saved_lexer;
+        cc_checkpoint_lexer(cc, &saved_lexer);
 
         cc_type_t type = cc_parse_type(cc);
         cc_skip_attributes(cc);
         cc_token_t name_tok = cc_next(cc);
-        cc_token_t after = cc_peek(cc);
+        cc_token_t after = cc_lex_peek(cc);
 
-        cc->pos = saved_pos;
-        cc->line = saved_line;
-        cc->has_peek = saved_has_peek;
-        cc->peek_buf = saved_peek;
-        cc->cur = saved_cur;
+        cc_restore_lexer(cc, &saved_lexer);
 
         if (after.type == CC_TOK_LPAREN) {
             cc_parse_function(cc);
@@ -14007,7 +13816,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                     return;
             }
             if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-                cc_next(cc);
+                cc_advance(cc);
             return;
         }
 
@@ -14038,7 +13847,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                         if (!cc_parse_global_function_pointer_initializer(cc, gsym, addr_off, 0))
                             return;
                         if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-                            cc_next(cc);
+                            cc_advance(cc);
                         return;
                     }
                     if (!cc_parse_static_scalar_initializer(cc, addr_off, gtype, 0))
@@ -14046,7 +13855,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
                 }
             }
             if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-                cc_next(cc);
+                cc_advance(cc);
             return;
         }
     }
@@ -14070,7 +13879,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
 
         while (!cc->error && cc_lex_peek_type(cc) != CC_TOK_EOF) {
             last_was_expr = 0;
-            cc_token_t next = cc_peek(cc);
+            cc_token_t next = cc_lex_peek(cc);
 
             if (cc_is_type_or_typedef(cc, next)) {
                 cc_parse_statement(cc);
@@ -14090,7 +13899,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
             cc_parse_expression(cc, 1);
             last_was_expr = 1;
             if (cc_lex_peek_type(cc) == CC_TOK_SEMICOLON)
-                cc_next(cc);
+                cc_advance(cc);
         }
 
         *is_expr =

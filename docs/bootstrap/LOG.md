@@ -1,5 +1,36 @@
 # Bootstrapping log
 
+## 2026-12-13 - Let the kernel lexer own token lookahead (#37)
+
+The parser discarded most token copies. It now advances in place and
+takes a copy only when it needs the value after another read. The
+[lexer](../../src/kernel/lang/cupidc/cupidc_lex.cc) also owns saved
+positions, signed literal lookahead and floating-point conversions.
+The parser still has 13,932 lines. The scan flagged 510 files for
+header review across the project.
+
+An unfinished block comment after a valid program used to pass.
+Unclosed strings and character literals could report the wrong line.
+All three cases failed the new checks before the fix. The tests also
+cover retrying in the same compiler state and reading a signed integer
+after checking for a floating-point literal.
+
+The i386 prologue of `cc_parse_program` reserves 46,184 bytes, down
+from 72,584. Peak stack use depends on the call chain. The lexer
+and parser objects together shrank by 10,952 bytes. The raw kernel
+shrank by 11,524 bytes to 9,329,088.
+
+All 484 private compiler tests passed on Windows and Linux. The two
+hosts produced identical lexer and parser objects. The 41 kernel
+frontier checks passed, including two builds of 156 sources. After
+fixing two garbled comments I checked the new 535-file fingerprint
+and confirmed the parser object stayed identical. Both build audits
+and all 16 artifact sizes passed.
+
+The four-CPU QEMU guest passed the ISO and floating-point JIT tests.
+It compiled `feature13_derived_aot.cc`, ran the ELF with a score of
+41 and released the image after exit.
+
 ## 2026-12-13 - Keep bundled files together (#37)
 
 The [checkout map](SOURCE-LAYOUT.md#bundled-files) now covers four home

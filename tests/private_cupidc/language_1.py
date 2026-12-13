@@ -14,6 +14,30 @@ from .harness import (
 )
 
 class Language1Cases:
+    def test_unclosed_tokens_report_the_opening_line_and_allow_retry(self):
+        for tail, diagnostic in (
+            ("/* comment\nstill open", "unterminated block comment"),
+            ('char *s = "first\nsecond', "unterminated string literal"),
+            ("int c = 'a", "unterminated character literal"),
+        ):
+            source = "int main() { return 0; }\n" + tail
+            with self.subTest(tail=tail), tempfile.TemporaryDirectory() as folder:
+                result, _, _ = self._compile_after_failure(
+                    Path(folder), source, "int main() { return 11; }", same_state=True
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"(line 2): {diagnostic}", result.stderr)
+
+    def test_closed_tokens_and_signed_literal_lookahead(self):
+        self._assert_halfword_runtime(r"""
+            /* ' " */ int n = - /* sign */ 3.75;
+            int m = + /* retry as integer */ 4;
+            int main() {
+                char *s = "a\"b" /* boundary */ "c";
+                return n != -3 || m != 4 || s[1] != '"' || s[3] != 'c';
+            }
+        """)
+
     def test_parser_error_helper_stays_private(self):
         header = (KERNEL_LANG / "cupidc.h").read_text(encoding="utf-8")
         parser = PARSER_SOURCE.read_text(encoding="utf-8")

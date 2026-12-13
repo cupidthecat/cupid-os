@@ -47103,7 +47103,7 @@
           "evidence": [
             {
               "directive": "if",
-              "line": 51,
+              "line": 47,
               "path": "kernel/lang/cupidc.h",
               "text": "#if (CC_RAW_FUNCTION_POINTER_SIGNATURE_BASE +      CC_MAX_RAW_FUNCTION_POINTER_SIGNATURES) > 128"
             }
@@ -56572,7 +56572,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2255
+      "occurrences": 2253
     },
     {
       "category": "control",
@@ -56880,7 +56880,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1352
+      "occurrences": 1351
     },
     {
       "category": "control",
@@ -57050,7 +57050,7 @@
         "toolchain/user_syscall_abi.cc"
       ],
       "id": "c.control.do",
-      "occurrences": 137
+      "occurrences": 138
     },
     {
       "category": "control",
@@ -58289,7 +58289,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46349
+      "occurrences": 46347
     },
     {
       "category": "control",
@@ -58726,7 +58726,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28855
+      "occurrences": 28860
     },
     {
       "category": "control",
@@ -59172,7 +59172,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3134
+      "occurrences": 3130
     },
     {
       "category": "declaration",
@@ -60049,7 +60049,7 @@
           "text": "__attribute__((unused)) static void emit_movups_local_xmm(cc_state_t *cc, int xmm, int32_t offset) {"
         },
         {
-          "line": 2131,
+          "line": 2042,
           "path": "kernel/lang/cupidc_parse.cc",
           "text": "__attribute__((unused)) static int cc_xmm_alloc(cc_state_t *cc) {"
         }
@@ -61495,7 +61495,7 @@
           "text": "#error \"Unknown byte order\""
         },
         {
-          "line": 53,
+          "line": 49,
           "path": "kernel/lang/cupidc.h",
           "text": "#error \"function-pointer signature handles must fit in int8_t\""
         },
@@ -63409,7 +63409,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19451
+      "occurrences": 19452
     },
     {
       "category": "qualifier",
@@ -64020,7 +64020,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10960
+      "occurrences": 10957
     },
     {
       "category": "type",
@@ -64556,7 +64556,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13123
+      "occurrences": 13121
     },
     {
       "category": "type",
@@ -64611,7 +64611,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.type.double",
-      "occurrences": 571
+      "occurrences": 572
     },
     {
       "category": "type",
@@ -65431,7 +65431,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26869
+      "occurrences": 26850
     },
     {
       "category": "type",
@@ -68263,7 +68263,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "ba800c25b0162f123c89676dfbf37d354e71f4e1fea5edf1c41173d0bb454a35",
+    "active_source_digest": "8c17846c79ce81a09b5da394f4e0ae0e9348e4020db484c2ee86f75e104b543c",
     "control_files": [
       {
         "path": "Makefile",
@@ -85243,12 +85243,12 @@
         "kernel/lang/dis.h"
       ],
       "language": "c_header",
-      "lines": 569,
+      "lines": 583,
       "origin": "tracked",
       "path": "kernel/lang/cupidc.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8800163c9680296c828667cef3c2bfef8353303cbfc3a6e87641f93bc25c52fd"
+      "sha256": "755ef06742904eb6b2dfab13c54db56e0f563e4935be51115153867e3d4a9f8a"
     },
     {
       "build_owners": [
@@ -85329,12 +85329,12 @@
         "kernel/lang/cupidc.h"
       ],
       "language": "cupid_c",
-      "lines": 1308,
+      "lines": 1394,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_lex.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "598edb1f7ee5842e97998c84ba359b280cecfa0b9c1517afb472d52906d3671c"
+      "sha256": "1181b8d98decf47c8ff6b9e1f4b47c14b3aa793ac6ac3feebd838eb4e73ba97b"
     },
     {
       "build_owners": [
@@ -85384,12 +85384,12 @@
         "kernel/lang/cupidc.h"
       ],
       "language": "cupid_c",
-      "lines": 14123,
+      "lines": 13932,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "989f03f9e19b6b041a7ea96e12f24f8292846d9ff346729a7670561df569005f"
+      "sha256": "cf662e4607e730514773829296818ae097db0014bb1ab493b1ae80ecc6325020"
     },
     {
       "build_owners": [
