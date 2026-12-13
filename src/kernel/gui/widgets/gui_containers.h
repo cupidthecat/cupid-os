@@ -1,9 +1,10 @@
 /**
- * gui_containers.h - Advanced Layout & Containers for cupid-os
+ * @file gui_containers.h
+ * @brief Declare container layout and drawing.
  *
- * Tab controls, split panes, scroll areas, tree views,
- * group boxes, and collapsible panels.
-*/
+ * Tabs, group boxes and collapsible panels organize child controls within
+ * content rectangles.
+ */
 
 #ifndef GUI_CONTAINERS_H
 #define GUI_CONTAINERS_H

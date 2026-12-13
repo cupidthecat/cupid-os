@@ -31,7 +31,7 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 FRONTIER_INPUT_FINGERPRINT = (
     535,
-    '285ccdbfaea8ec7e40f524ec44aa7d755768340dc7d90c5725e92fcb5a6cc85e',
+    '9af970ea62e19060842e1073453a116533214d6a24dc0ae8b4c79bbe8eb9d33e',
 )
 
 
@@ -548,6 +548,17 @@ class DefaultSeedExecutionTests(unittest.TestCase):
 
 
 class KernelCupidCFrontierCliTests(unittest.TestCase):
+    def test_nonpositive_worker_count_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            output = Path(td) / "out"
+            result = subprocess.run(
+                [sys.executable, str(FRONTIER_TOOL), "--jobs", "0", "--output-dir", str(output)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--jobs must be positive", result.stderr)
+            self.assertFalse(output.exists())
+
     def test_duplicate_object_stems_are_rejected_case_insensitively(self):
         with self.assertRaisesRegex(
             frontier.FrontierError,
@@ -656,6 +667,7 @@ class KernelCupidCFrontierCliTests(unittest.TestCase):
                 [
                     sys.executable,
                     str(FRONTIER_TOOL),
+                    "--jobs", "4",
                     "--root",
                     str(root),
                     "--compiler",
@@ -1651,14 +1663,14 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                 object_records["kernel/gui/desktop.cc"],
                 (
                     63824,
-                    '9af4fbb1bebc01e048fd7e084a1d1f35dd03df69615843ada2e8a48145a5e366',
+                    'b4c72deb25bac63a30b05b7c06ea9cb2f411198ce00b02310707fb08107847de',
                 ),
             )
             self.assertEqual(
                 object_records["kernel/network/socket.cc"],
                 (
                     11408,
-                    '00a074692f53f7990779c792220f629cc189f34cb26b3ff9d15f77601a00b084',
+                    'd8e19361528774903cb4da97006c8fb495d1c7eb266ee995cbb651e6fbf8c764',
                 ),
             )
             self.assertEqual(
@@ -1679,7 +1691,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                 object_records["kernel/lang/exec.cc"],
                 (
                     19904,
-                    '06c44b79a4d7e728aebc3ef89ac3abfcb761b01407e8ccc14fe10a5b5ed7f699',
+                    'c2d1fb20f44ab4ced33af42c3cc12b9942b15ac287d54e513042660f801baaec',
                 ),
             )
             self.assertEqual(
@@ -1728,7 +1740,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                   ),
                 "kernel/audio/ac97.cc": (
                                             13268,
-                                            '251db1cdd4bb1dfbe978752bb918636752d07c4d738e96f9cbe3ba3d5d7839af',
+                                            'c695c4816d91f9030185c025e1ff3108aec8e3c295834044cd71a2919dd13d7b',
                                         ),
                 "kernel/core/syscall.cc": (
                                               12388,
@@ -1740,11 +1752,11 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                         ),
                 "kernel/usb/ehci.cc": (
                                           20896,
-                                          '449507377a810c309f51461f8d8302b7fca5f251848e7cb4d91adfe07919188a',
+                                          'b44feee5606be0d799edb06cf42027e80d387d07cada8a9a1643162c4ab697e6',
                                       ),
                 "kernel/usb/uhci.cc": (
                                           16884,
-                                          '9f633071b2eb0ade387fd581360bff4fd9321676919406fa9ad88f81ae411125',
+                                          '040d1fd79f2357fd2fd8c87603d4fb0b19fb2032093c790b838db29331359852',
                                       ),
             }
             self.assertEqual(
@@ -1840,19 +1852,19 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                        ),
                 "kernel/gfx/glyph_raster.cc": (
                                                   10456,
-                                                  'b75e68cefcc8911336417843dd976218c83f1cac8bb1a00771401b2e4e9a907f',
+                                                  '91e5c7f9fa14691e97476be1f63d0dc75b3a6082246eae8749cdb5f7d4fbcda7',
                                               ),
                 "kernel/gfx/jpeg.cc": (
                                           19164,
-                                          'a04b943b860e831ec28ffb016e7d67a7ae84f704a3884f48072de6bb935aaeb5',
+                                          '269fd9e02674f26e00978e01d774e7a8bfda77a80b3ca94be7dc6db9197ea596',
                                       ),
                 "kernel/gfx/png.cc": (
                                          21516,
-                                         '0b41b0ff8e768cff969e54769dba7b804686f77e4e28088da938d63df91b6f12',
+                                         '38628465c8b73dc2cb185d7be6c4227db8e310f403b1ff5b9862cbb93481e4ec',
                                      ),
                 "kernel/gui/ed.cc": (
                                         51008,
-                                        'a302cf678f85aee346b6a25ba86d1483e87af4d67162140eb342c20bf39e41c1',
+                                        '939ce4cad259d74b3bc0241db8ab66440ab7633777e8caa1fbccd03745411b9b',
                                     ),
                 "kernel/lang/as.cc": (
                                          141172,
@@ -1860,7 +1872,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                      ),
                 "kernel/lang/cupidc.cc": (
                                              287748,
-                                             '1a3478ae18f25bcd04943481cc6dd933fa1bdc2cf5a7b910e6fe5f63978ea6c6',
+                                             '7e463667a24de4d2ac23fa33d3c56f4a09e896b88ffd1e8b308cd225ca4ca702',
                                          ),
                 "kernel/lang/cupidc_lex.cc": (
                                                  52696,

@@ -1,3 +1,11 @@
+/**
+ * @file user_abi_observer_probe.cc
+ * @brief Instrument file observations for ABI tests.
+ *
+ * The probe configures observer behavior and tracks revalidation and
+ * closure.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <string.h>

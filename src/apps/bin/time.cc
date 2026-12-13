@@ -3,6 +3,13 @@
 // help: Displays how long the system has been running
 // help: in seconds and milliseconds.
 
+/**
+ * @file time.cc
+ * @brief Display system uptime.
+ *
+ * The command converts elapsed milliseconds into a formatted time interval.
+ */
+
 void main() {
     int ms = uptime_ms();
     int seconds = ms / 1000;

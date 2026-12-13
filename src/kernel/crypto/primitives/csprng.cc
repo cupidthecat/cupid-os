@@ -1,14 +1,10 @@
-/* ChaCha20-based CSPRNG for Cupid OS.
+/**
+ * @file csprng.cc
+ * @brief Generate random bytes with ChaCha20.
  *
- * The state replaces the LCG formerly kept in kernel/fs/devfs.cc. It consists
- * of a 32-byte key and a 12-byte nonce. Each call advances the key with
- * DJB-style fast key erasure: a fresh 64-byte ChaCha20 block is produced; the
- * first 32 bytes become the next key, the second 32 are the output.
- * That makes past output unrecoverable from a state compromise.
- *
- * Seeding pulls entropy from RDRAND when CPUID reports it (with a
- * sanity check to defend against emulators that hardwire it to a
- * constant), and falls back to RDTSC jitter otherwise.
+ * Seeding checks for RDRAND and uses timestamp jitter as a fallback.
+ * Each output block supplies 32 bytes for the next key and up to 32
+ * bytes for the caller.
  */
 
 #include "csprng.h"

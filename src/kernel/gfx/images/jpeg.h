@@ -1,14 +1,11 @@
 /**
- * jpeg.h - Minimal baseline JPEG decoder for cupid-os
+ * @file jpeg.h
+ * @brief Declare the in-memory JPEG decoder.
  *
- * Decodes a JFIF/EXIF JPEG byte stream held in memory into a 32bpp
- * XRGB pixel buffer (0x00RRGGBB).
- *
- * Supported: SOF0 baseline / SOF1 extended sequential, 8-bit samples,
- * 1- or 3-component images, sub-samplings 1x1 / 2x1 / 1x2 / 2x2,
- * standard Huffman tables, restart markers (DRI / RSTn).
- * NOT supported: progressive (SOF2), arithmetic coding, 12-bit, CMYK.
-*/
+ * The decoder reconstructs image blocks and converts component samples to
+ * XRGB pixels. The reader accepts SOF0 and SOF1 frames with eight-bit
+ * samples and one or three components.
+ */
 
 #ifndef JPEG_H
 #define JPEG_H

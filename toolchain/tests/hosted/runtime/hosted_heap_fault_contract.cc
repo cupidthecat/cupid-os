@@ -1,3 +1,11 @@
+/**
+ * @file hosted_heap_fault_contract.cc
+ * @brief Test hosted heap allocation failures.
+ *
+ * Simulated Windows memory operations exercise growth failures and size
+ * overflow handling.
+ */
+
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>

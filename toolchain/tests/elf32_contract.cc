@@ -1,3 +1,11 @@
+/**
+ * @file elf32_contract.cc
+ * @brief Test ELF32 object serialization and parsing.
+ *
+ * The harness checks encoded fields and reads independently assembled
+ * interrupt code.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "elf32.h"

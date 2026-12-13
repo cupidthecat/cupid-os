@@ -1,3 +1,11 @@
+/**
+ * @file pe32_impl.h
+ * @brief Parse PE32 images for inspection.
+ *
+ * The reader checks image ranges and decodes section and import records into
+ * a shared view.
+ */
+
 #include "pe32.h"
 
 #define PE32_DOS_HEADER_SIZE 128u

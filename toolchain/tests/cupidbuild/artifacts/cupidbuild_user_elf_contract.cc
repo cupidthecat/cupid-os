@@ -1,3 +1,10 @@
+/**
+ * @file cupidbuild_user_elf_contract.cc
+ * @brief Validate user ELF candidates before publication.
+ *
+ * The harness runs individual and batched checks on supplied image paths.
+ */
+
 #if defined(_WIN32) && !defined(_CRT_SECURE_NO_WARNINGS)
 #define _CRT_SECURE_NO_WARNINGS
 #endif

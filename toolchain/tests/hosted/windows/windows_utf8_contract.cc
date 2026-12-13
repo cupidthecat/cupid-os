@@ -1,3 +1,11 @@
+/**
+ * @file windows_utf8_contract.cc
+ * @brief Test Windows UTF-8 adapters.
+ *
+ * Instrumented memory routines and path cases check conversions and failure
+ * handling.
+ */
+
 #include <stdlib.h>
 #include <string.h>
 static unsigned int last_error;

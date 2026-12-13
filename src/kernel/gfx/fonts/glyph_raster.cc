@@ -1,4 +1,9 @@
-/* glyph_raster.cc - see glyph_raster.h.
+/**
+ * @file glyph_raster.cc
+ * @brief Rasterize glyph outlines into coverage masks.
+ *
+ * The rasterizer flattens curves and sorts scanline crossings to compute
+ * eight-bit coverage.
  *
  * Pipeline:
  *   1. Walk every contour, emitting line segments into a flat seg[] array.
@@ -15,7 +20,8 @@
  * Floating-point work stays inside this checked CupidC root. The public
  * API remains integer-only, so callers do not inherit FP representation
  * or rounding details. That boundary keeps rasterization choices private
- * to this translation unit and its integer-only callers.*/
+ * to this translation unit and its integer-only callers.
+ */
 
 #include "glyph_raster.h"
 #include "../mm/memory.h"

@@ -5,6 +5,14 @@
 // icon_type: app
 // icon_color: 0x404040
 
+/**
+ * @file terminal.cc
+ * @brief Present a shell terminal in a desktop window.
+ *
+ * The renderer maps terminal colors and draws the cursor while processing
+ * input.
+ */
+
 int win;
 int scale;
 int scroll;

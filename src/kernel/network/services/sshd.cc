@@ -1,11 +1,11 @@
-/* Minimal OpenSSH-compatible SSH-2 server for CupidOS.
+/**
+ * @file sshd.cc
+ * @brief Run the kernel SSH server.
  *
- * Supported v1 surface:
- *   kex:      curve25519-sha256
- *   hostkey:  ecdsa-sha2-nistp256
- *   cipher:   chacha20-poly1305@openssh.com
- *   auth:     root/password
- *   channels: session shell and exec
+ * The server provides shell and command sessions and exposes startup,
+ * shutdown and status operations. The server advertises curve25519-sha256
+ * key exchange and a P-256 ECDSA host key. Sessions use
+ * chacha20-poly1305@openssh.com.
  */
 
 #include "sshd.h"

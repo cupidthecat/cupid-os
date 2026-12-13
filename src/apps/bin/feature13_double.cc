@@ -2,6 +2,14 @@
 // help: Usage: feature13_double
 // help: Verifies sin/cos/sqrt/exp/log/pow/tanh/cbrt within tight tolerances.
 
+/**
+ * @file feature13_double.cc
+ * @brief Test double arithmetic and math functions.
+ *
+ * The checks compare computed values within a tolerance and exercise
+ * indirect indexing.
+ */
+
 float feature13_update_global_float;
 double feature13_update_global_double;
 float feature13_lvalue_global[2][3];

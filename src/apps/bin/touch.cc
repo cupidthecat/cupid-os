@@ -2,6 +2,13 @@
 // help: Usage: touch <file1> [file2] ...
 // help: Creates files if they do not exist. Existing files are left unchanged.
 
+/**
+ * @file touch.cc
+ * @brief Create files from shell arguments.
+ *
+ * The command resolves each path and closes successfully opened files.
+ */
+
 enum { VFS_WRONLY = 1, VFS_CREAT = 256 };
 
 int parse_token(char *str, int start, char *out, int maxlen) {

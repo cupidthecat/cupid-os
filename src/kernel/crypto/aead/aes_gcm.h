@@ -1,3 +1,11 @@
+/**
+ * @file aes_gcm.h
+ * @brief Declare the AES-128-GCM interface.
+ *
+ * Seal and open operations process associated data alongside the message and
+ * authentication tag.
+ */
+
 #ifndef CUPID_TLS_AES_GCM_H
 #define CUPID_TLS_AES_GCM_H
 

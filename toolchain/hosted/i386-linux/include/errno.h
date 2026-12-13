@@ -1,3 +1,11 @@
+/**
+ * @file errno.h
+ * @brief Define hosted runtime error codes.
+ *
+ * The errno macro accesses the integer returned by the runtime error
+ * location function.
+ */
+
 #ifndef CUPID_HOSTED_I386_LINUX_ERRNO_H
 #define CUPID_HOSTED_I386_LINUX_ERRNO_H
 

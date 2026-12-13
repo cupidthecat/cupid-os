@@ -1,4 +1,9 @@
-/* DOM nodes + attribute pool + color + entities */
+/**
+ * @file dom.cc
+ * @brief Store document nodes and decode HTML entities.
+ *
+ * Attribute storage and character conversion support the HTML parser.
+ */
 
 /* CSS Color Module Level 4 named colors. Matches Blink's
  * platform/graphics/Color::parseHexColor and named-color table

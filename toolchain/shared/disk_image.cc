@@ -1,6 +1,9 @@
 /**
  * @file disk_image.cc
- * @brief Compose a complete disk image from retained inputs.
+ * @brief Compose disk images from retained inputs.
+ *
+ * The composer can preserve an existing image and write the result through
+ * range callbacks.
  */
 
 #include "disk_image.h"

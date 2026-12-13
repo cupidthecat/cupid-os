@@ -222,7 +222,7 @@ class ToolchainCupidCObjectContractTests(
                         ),
                     )
 
-                with ThreadPoolExecutor(max_workers=2) as executor:
+                with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as executor:
                     compiled = list(
                         executor.map(
                             compile_source,

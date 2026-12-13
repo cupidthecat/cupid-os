@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_wide_pointer_runtime.cc
+ * @brief Test pointer arithmetic with wide indices.
+ *
+ * Signed, unsigned and volatile indices exercise element scaling for
+ * structure pointers.
+ */
+
 struct triple {
     int first;
     int second;

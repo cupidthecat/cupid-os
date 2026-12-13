@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -284,12 +285,18 @@ def _parse_arguments(argv):
         help="repository root as seen by the compiler",
     )
     parser.add_argument(
+        "--jobs", type=int,
+        help="independent source pairs to compile concurrently (default up to eight with the checked seed)",
+    )
+    parser.add_argument(
         "--output-dir",
         type=Path,
         required=True,
         help="empty host directory inside the repository for audit artifacts",
     )
     arguments = parser.parse_args(argv)
+    if arguments.jobs is not None and arguments.jobs < 1:
+        parser.error("--jobs must be positive")
     if arguments.seed_manifest is not None and (
         arguments.compiler is not None or arguments.compiler_host_path is not None
         or arguments.runner is not None or arguments.runner_arg
@@ -560,11 +567,11 @@ def _execute_frontier(
     compiler_root,
     provenance,
     input_snapshot,
+    jobs=1,
 ):
     common = _compiler_arguments(compiler_root)
-    source_records = []
 
-    for source in KERNEL_SOURCES:
+    def compile_pair(source):
         name = Path(source).stem + ".o"
         first_path = output / "first" / name
         second_path = output / "second" / name
@@ -594,14 +601,27 @@ def _execute_frontier(
             _validate_elf32_header(first)
         except FrontierError as error:
             raise FrontierError(f"{source} produced invalid ELF32: {error}") from error
-        source_records.append(
-            {
-                "source": source,
-                "size": len(first),
-                "source_sha256": input_snapshot[source],
-                "object_sha256": hashlib.sha256(first).hexdigest(),
-            }
-        )
+        return {
+            "source": source,
+            "size": len(first),
+            "source_sha256": input_snapshot[source],
+            "object_sha256": hashlib.sha256(first).hexdigest(),
+        }
+
+    # Names were checked for collisions before opening the staging tree.
+    # Start large sources early and keep each pair's snapshot checks in order.
+    # Join all writers, including on failure, before cleanup or publication.
+    if jobs == 1:
+        source_records = [compile_pair(source) for source in KERNEL_SOURCES]
+    else:
+        order = sorted(KERNEL_SOURCES, key=lambda p: (root / p).stat().st_size, reverse=True)
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            futures = {source: pool.submit(compile_pair, source) for source in order}
+            try:
+                source_records = [futures[source].result() for source in KERNEL_SOURCES]
+            finally:
+                for future in futures.values():
+                    future.cancel()
 
     boundary_records = []
     for source, line, code, message in BOUNDARIES:
@@ -689,13 +709,10 @@ def _run_frontier(arguments):
 
     output = _prepare_output(root, arguments.output_dir)
     input_snapshot = _capture_input_snapshot(root)
+    checked = arguments.compiler is None and arguments.compiler_host_path is None and arguments.runner is None
     execution_context = (
         _default_seed_execution(root, arguments.seed_manifest)
-        if (
-            arguments.compiler is None
-            and arguments.compiler_host_path is None
-            and arguments.runner is None
-        )
+        if checked
         else _explicit_compiler_execution(arguments, root)
     )
     with _staged_output(output) as staging:
@@ -708,6 +725,7 @@ def _run_frontier(arguments):
                 arguments.compiler_root or compiler_root,
                 provenance,
                 input_snapshot,
+                jobs=arguments.jobs or (min(8, os.cpu_count() or 1) if checked else 1),
             )
             _require_input_snapshot(root, input_snapshot)
 

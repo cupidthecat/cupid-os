@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso.cc
+ * @brief Validate ISO fixture inventories.
+ *
+ * The checker examines the requested paths and entries before the build
+ * captures file contents.
+ */
+
 #include "cupidbuild_iso.h"
 
 #define ISO_ENTRIES 512u

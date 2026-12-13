@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_frontend_contract.cc
+ * @brief Verify typed parsing in CupidC.
+ *
+ * The harness inspects declarations, language-specific types and diagnostic
+ * locations.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #define CUPID_TOOLCHAIN_CUPIDC_STATIC_LONG_DOUBLE_INTERNAL
@@ -95,59 +103,59 @@ typedef struct {
 } binding_oracle_t;
 
 static const binding_oracle_t binding_oracles[] = {
-    {"false", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 8u, 0u},
-    {"true", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 8u, 1u},
-    {"bool", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 8u, 0u},
-    {"uint8_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 11u, 0u},
-    {"uint16_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 12u, 0u},
-    {"uint32_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 13u, 0u},
-    {"uint64_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 14u, 0u},
-    {"size_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 15u, 0u},
-    {"int8_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 17u, 0u},
-    {"int16_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 18u, 0u},
-    {"int32_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 19u, 0u},
-    {"int64_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 20u, 0u},
-    {"KEY_UP", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 27u, 0u},
-    {"KEY_DOWN", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 28u, 1u},
-    {"KEY_HELD", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 29u, 2u},
-    {"key_state_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 30u, 0u},
-    {"key_event_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 38u, 0u},
-    {"keyboard_buffer_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 46u, 0u},
-    {"keyboard_state_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 54u, 0u},
-    {"timer_state_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 62u, 0u},
-    {"timer_measure_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 68u, 0u},
-    {"block_device_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/blockdev.h", 18u, 0u},
-    {"blkdev_init", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 28u, 0u},
-    {"blkdev_register", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 29u, 0u},
-    {"blkdev_unregister", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 30u, 0u},
-    {"blkdev_get", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 31u, 0u},
-    {"blkdev_put", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 32u, 0u},
-    {"blkdev_count", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 34u, 0u},
-    {"blkdev_index_limit", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 36u, 0u},
-    {"blkdev_read", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 37u, 0u},
-    {"blkdev_write", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 38u, 0u},
-    {"mbr_partition_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 36u, 0u},
-    {"mbr_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 42u, 0u},
-    {"fat16_boot_sector_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 59u, 0u},
-    {"fat16_dir_entry_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 75u, 0u},
-    {"fat16_fs_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 91u, 0u},
-    {"fat16_file_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 103u, 0u},
-    {"fat16_enum_callback_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 107u, 0u},
-    {"fat16_init", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 111u, 0u},
-    {"fat16_is_initialized", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 112u, 0u},
-    {"fat16_open", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 113u, 0u},
-    {"fat16_read", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 114u, 0u},
-    {"fat16_close", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 115u, 0u},
-    {"fat16_list_root", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 116u, 0u},
-    {"fat16_write_file", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 117u, 0u},
-    {"fat16_delete_file", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 118u, 0u},
-    {"fat16_set_output", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 119u, 0u},
-    {"fat16_enumerate_root", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 120u, 0u},
-    {"fat16_mkdir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 121u, 0u},
-    {"fat16_is_dir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 122u, 0u},
-    {"fat16_enumerate_subdir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 123u, 0u},
-    {"fat16_total_bytes", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 127u, 0u},
-    {"fat16_free_bytes", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 128u, 0u}};
+    {"false", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 16u, 0u},
+    {"true", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 16u, 1u},
+    {"bool", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 16u, 0u},
+    {"uint8_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 19u, 0u},
+    {"uint16_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 20u, 0u},
+    {"uint32_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 21u, 0u},
+    {"uint64_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 22u, 0u},
+    {"size_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 23u, 0u},
+    {"int8_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 25u, 0u},
+    {"int16_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 26u, 0u},
+    {"int32_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 27u, 0u},
+    {"int64_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 28u, 0u},
+    {"KEY_UP", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 35u, 0u},
+    {"KEY_DOWN", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 36u, 1u},
+    {"KEY_HELD", CTOOL_C_BINDING_ENUMERATOR, "/kernel/core/types.h", 37u, 2u},
+    {"key_state_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 38u, 0u},
+    {"key_event_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 46u, 0u},
+    {"keyboard_buffer_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 54u, 0u},
+    {"keyboard_state_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 62u, 0u},
+    {"timer_state_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 70u, 0u},
+    {"timer_measure_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/core/types.h", 76u, 0u},
+    {"block_device_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/blockdev.h", 24u, 0u},
+    {"blkdev_init", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 34u, 0u},
+    {"blkdev_register", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 35u, 0u},
+    {"blkdev_unregister", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 36u, 0u},
+    {"blkdev_get", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 37u, 0u},
+    {"blkdev_put", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 38u, 0u},
+    {"blkdev_count", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 40u, 0u},
+    {"blkdev_index_limit", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 42u, 0u},
+    {"blkdev_read", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 43u, 0u},
+    {"blkdev_write", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/blockdev.h", 44u, 0u},
+    {"mbr_partition_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 42u, 0u},
+    {"mbr_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 48u, 0u},
+    {"fat16_boot_sector_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 65u, 0u},
+    {"fat16_dir_entry_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 81u, 0u},
+    {"fat16_fs_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 97u, 0u},
+    {"fat16_file_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 109u, 0u},
+    {"fat16_enum_callback_t", CTOOL_C_BINDING_TYPEDEF, "/kernel/fs/fat16.h", 113u, 0u},
+    {"fat16_init", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 117u, 0u},
+    {"fat16_is_initialized", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 118u, 0u},
+    {"fat16_open", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 119u, 0u},
+    {"fat16_read", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 120u, 0u},
+    {"fat16_close", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 121u, 0u},
+    {"fat16_list_root", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 122u, 0u},
+    {"fat16_write_file", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 123u, 0u},
+    {"fat16_delete_file", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 124u, 0u},
+    {"fat16_set_output", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 125u, 0u},
+    {"fat16_enumerate_root", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 126u, 0u},
+    {"fat16_mkdir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 127u, 0u},
+    {"fat16_is_dir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 128u, 0u},
+    {"fat16_enumerate_subdir", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 129u, 0u},
+    {"fat16_total_bytes", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 133u, 0u},
+    {"fat16_free_bytes", CTOOL_C_BINDING_FUNCTION, "/kernel/fs/fat16.h", 134u, 0u}};
 
 typedef struct {
     const char *binding;
@@ -603,17 +611,17 @@ static int validate_fat16_tape(const ctool_c_pp_result_t *tape) {
     if (tape->tokens[97].kind != CTOOL_C_PP_TOKEN_NUMBER ||
         !string_equal(tape->tokens[97].spelling, "256") ||
         !dual_location_matches(&tape->tokens[97].location, &tape->tokens[97].physical_location,
-                               "/kernel/core/types.h", 42u) ||
+                               "/kernel/core/types.h", 50u) ||
         tape->tokens[97].physical_location.column != 24u ||
         !string_equal(tape->tokens[337].spelling, "typedef") ||
         !dual_location_matches(&tape->tokens[337].location, &tape->tokens[337].physical_location,
-                               "/kernel/fs/fat16.h", 29u) ||
+                               "/kernel/fs/fat16.h", 35u) ||
         !string_equal(tape->tokens[492].spelling, ";") ||
         !dual_location_matches(&tape->tokens[492].location, &tape->tokens[492].physical_location,
-                               "/kernel/fs/fat16.h", 75u) ||
+                               "/kernel/fs/fat16.h", 81u) ||
         !string_equal(tape->tokens[493].spelling, "typedef") ||
         !dual_location_matches(&tape->tokens[493].location, &tape->tokens[493].physical_location,
-                               "/kernel/fs/fat16.h", 79u)) {
+                               "/kernel/fs/fat16.h", 85u)) {
         (void)fprintf(stderr, "fat16: preprocessing tape anchors differ\n");
         return 1;
     }
@@ -1238,10 +1246,10 @@ static int run_redeclarations(const char *host_root) {
     static const redeclaration_header_oracle_t additional_headers[] = {
         {"/kernel/cpu/irq.h", 512u, 57u, "irq_handler_t", "/kernel/cpu/isr.h", 27u,
          CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
-        {"/kernel/lang/cupidscript.h", 1867u, 177u, "script_context_t",
-         "/kernel/lang/cupidscript_streams.h", 13u, CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
-        {"/kernel/lang/shell.h", 601u, 75u, "shell_jit_program_is_running", "/kernel/lang/shell.h",
-         81u, CTOOL_C_BINDING_FUNCTION, CTOOL_C_LINKAGE_EXTERNAL}};
+        {"/kernel/lang/cupidscript.h", 1895u, 179u, "script_context_t",
+         "/kernel/lang/cupidscript_streams.h", 14u, CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
+        {"/kernel/lang/shell.h", 595u, 75u, "shell_jit_program_is_running", "/kernel/lang/shell.h",
+         146u, CTOOL_C_BINDING_FUNCTION, CTOOL_C_LINKAGE_EXTERNAL}};
     ctool_c_pp_include_root_t include_roots[ARRAY_COUNT(active_rows)];
     ctool_c_pp_macro_action_t macro_actions[ARRAY_COUNT(active_rows)];
     ctool_path_t forced_includes[ARRAY_COUNT(active_rows)];
@@ -4105,7 +4113,7 @@ static int validate_debug_body_unit(const ctool_c_translation_unit_t *unit) {
     const ctool_u32 definition_bindings[] = {69u, 70u};
     const ctool_u32 definition_types[] = {80u, 88u};
     const ctool_u32 definition_bodies[] = {3u, 7u};
-    const ctool_u32 definition_lines[] = {8u, 15u};
+    const ctool_u32 definition_lines[] = {14u, 21u};
     ctool_u32 identifier_count = 0u;
     ctool_u32 parameter_count = 0u;
     ctool_u32 string_count = 0u;
@@ -7116,7 +7124,7 @@ static int validate_toolchain_frontier(const char *host_root) {
          0u},
         {"/toolchain/cupidc_emit.cc", CTOOL_OK, 0u, 0u, 0u, "", 378u, 9734u, 82531u, 1223u, 810u,
          0u, 0u},
-        {"/toolchain/cupidc_frontend.cc", CTOOL_OK, 0u, 0u, 0u, "", 463u, 17792u, 116656u, 2652u,
+        {"/toolchain/cupidc_frontend.cc", CTOOL_OK, 0u, 0u, 0u, "", 464u, 17760u, 116548u, 2649u,
          1602u, 0u, 0u},
         {"/toolchain/cupidasm.cc", CTOOL_OK, 0u, 0u, 0u, "", 91u, 3383u, 22340u, 376u, 209u, 0u,
          0u},
@@ -7186,10 +7194,10 @@ static int validate_toolchain_frontier(const char *host_root) {
                 int static_string_valid = 1;
                 if (strcmp(test_case->path, "/toolchain/ctool.cc") == 0) {
                     static_string_valid = validate_toolchain_static_string(
-                                              &unit, "digits", "/toolchain/ctool.cc", 1083u) == 0;
+                                              &unit, "digits", "/toolchain/ctool.cc", 1091u) == 0;
                 } else if (strcmp(test_case->path, "/toolchain/cupiddis.cc") == 0) {
                     static_string_valid = validate_toolchain_static_string(
-                                              &unit, "hex", "/toolchain/cupiddis.cc", 2206u) == 0;
+                                              &unit, "hex", "/toolchain/cupiddis.cc", 2214u) == 0;
                 }
                 if (status == CTOOL_OK && ctool_job_diagnostic_count(job) == 0u &&
                     unit.function_definition_count == test_case->function_definitions &&
@@ -26424,7 +26432,7 @@ static int validate_active_variadic_header(const ctool_c_translation_unit_t *uni
                                                : NULL;
     return alias != NULL && alias->kind == CTOOL_C_BINDING_TYPEDEF &&
                    dual_location_matches(&alias->location, &alias->physical_location,
-                                         "/kernel/doom/dglibc_compat.h", 13u) != 0 &&
+                                         "/kernel/doom/dglibc_compat.h", 16u) != 0 &&
                    cursor != NULL && cursor->kind == CTOOL_C_TYPE_POINTER && character != NULL &&
                    character->kind == CTOOL_C_TYPE_CHAR && formatted != NULL &&
                    formatted->kind == CTOOL_C_BINDING_FUNCTION
@@ -27238,7 +27246,7 @@ static int validate_port_io_assembly_unit(const ctool_c_translation_unit_t *unit
     static const ctool_u32 first_operands[] = {0u, 2u, 4u, 6u, 8u, 10u, 12u, 15u};
     static const ctool_u32 output_counts[] = {1u, 0u, 1u, 0u, 1u, 0u, 2u, 2u};
     static const ctool_u32 input_counts[] = {1u, 2u, 1u, 2u, 1u, 2u, 1u, 1u};
-    static const ctool_u32 lines[] = {8u, 13u, 18u, 23u, 28u, 33u, 38u, 46u};
+    static const ctool_u32 lines[] = {16u, 21u, 26u, 31u, 36u, 41u, 46u, 54u};
     static const char *const constraints[] = {"=a", "d", "a", "d",  "=a", "d", "a",  "d",  "=a",
                                               "d",  "a", "d", "+D", "+c", "d", "+S", "+c", "d"};
     static const ctool_u32 expected_sizes[] = {1u, 2u, 1u, 2u, 2u, 2u, 2u, 2u, 4u,

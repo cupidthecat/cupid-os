@@ -1,4 +1,9 @@
-/* Navigation */
+/**
+ * @file nav.cc
+ * @brief Navigate between web pages.
+ *
+ * History traversal and form submission feed the browser navigation path.
+ */
 
 void compute_url_relative(char *rel, char *out, int max) {
     if (b_strieq_n(rel, "http://", 7) || b_strieq_n(rel, "https://", 8)) {

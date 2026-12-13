@@ -1,3 +1,11 @@
+/**
+ * @file ctool.cc
+ * @brief Manage toolchain jobs and diagnostics.
+ *
+ * Each invocation uses a configured job for memory, input and output, and
+ * diagnostic reporting.
+ */
+
 #include "ctool.h"
 
 #define CTOOL_U32_MAX 4294967295u

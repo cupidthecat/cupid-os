@@ -2,6 +2,14 @@
 // help: Usage: bible
 // help: Prints a random KJV verse from Psalms/Proverbs (/god/Psalms.DD).
 
+/**
+ * @file bible.cc
+ * @brief Print a random verse.
+ *
+ * The command reads /god/Psalms.DD through the VFS and selects an entry from
+ * the buffer.
+ */
+
 #define BIBLE_PATH "/god/Psalms.DD"
 #define BIBLE_BUF_MAX 524287
 

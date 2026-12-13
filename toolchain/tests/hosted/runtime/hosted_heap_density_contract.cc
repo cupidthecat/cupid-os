@@ -1,3 +1,10 @@
+/**
+ * @file hosted_heap_density_contract.cc
+ * @brief Check allocation density in the hosted heap.
+ *
+ * Stress cases combine repeated allocations with storage reuse checks.
+ */
+
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>

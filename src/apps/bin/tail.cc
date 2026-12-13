@@ -2,6 +2,13 @@
 // help: Usage: tail [-n N] <file>
 // help: Default N is 10. Reads up to 64KB.
 
+/**
+ * @file tail.cc
+ * @brief Print the end of a file.
+ *
+ * The command buffers input to locate the requested trailing lines.
+ */
+
 int parse_token(char *str, int start, char *out, int maxlen) {
     int i = start;
     while (str[i] == ' ' || str[i] == '\t')

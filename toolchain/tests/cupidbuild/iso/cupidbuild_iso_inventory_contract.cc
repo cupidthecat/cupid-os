@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_inventory_contract.cc
+ * @brief Check ISO fixture inventories.
+ *
+ * The driver passes inventory inputs to the validator and reports the
+ * result.
+ */
+
 #include "cupidbuild_iso.h"
 
 static ctool_obj_iso_fixture_entry_t many[512];

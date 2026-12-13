@@ -13,8 +13,9 @@ the names used by the checked tools under `build/seed`. Run standalone
 host scripts from that directory after `make seed-tree`.
 
 
-For repeated OS builds, run [`make -j8 incremental`](HOST-BUILDS.md#rebuild-the-os-after-an-edit)
-from the repository root. The first build records the objects for later runs.
+For repeated OS builds, run [`make`](HOST-BUILDS.md#rebuild-the-os-after-an-edit)
+from the repository root. The first build records the objects, kernel
+and standard disk for later runs. Use `make all` for the release build.
 
 GNU Make schedules the normal OS and user builds. CupidBuild participates
 in all 457 supported build steps. On both hosts, the checked seed schedules

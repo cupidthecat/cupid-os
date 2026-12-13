@@ -1,3 +1,11 @@
+/**
+ * @file string.h
+ * @brief Declare hosted memory and string primitives.
+ *
+ * The runtime provides byte copying, overlapping moves and string operations
+ * for tool code.
+ */
+
 #ifndef CUPID_HOSTED_I386_LINUX_STRING_H
 #define CUPID_HOSTED_I386_LINUX_STRING_H
 

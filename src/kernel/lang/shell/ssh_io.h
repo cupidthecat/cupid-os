@@ -1,3 +1,11 @@
+/**
+ * @file ssh_io.h
+ * @brief Declare SSH client input and output helpers.
+ *
+ * The bridge translates key events into terminal sequences and exposes
+ * screen dimensions and text output.
+ */
+
 #ifndef CUPID_SSH_IO_H
 #define CUPID_SSH_IO_H
 

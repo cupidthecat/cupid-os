@@ -1,3 +1,11 @@
+/**
+ * @file iso_fixture_bundle_contract.cc
+ * @brief Check ISO fixture bundle serialization.
+ *
+ * The driver exercises bundle encoding and decoding with controlled memory
+ * allocation.
+ */
+
 #include "iso_fixture_bundle.h"
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_disk_options.cc
- * @brief Parse image options and derive WAD stage destinations.
+ * @brief Parse image options and derive WAD destinations.
+ *
+ * The option parser combines disk geometry and source paths with the
+ * requested image contents.
  */
 
 #include "cupidbuild_disk_options.h"

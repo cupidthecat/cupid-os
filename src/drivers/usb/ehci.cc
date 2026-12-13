@@ -1,3 +1,11 @@
+/**
+ * @file ehci.cc
+ * @brief Drive EHCI USB host controllers.
+ *
+ * The driver manages transfer descriptors and polls root ports and interrupt
+ * transfers.
+ */
+
 #include "irq.h"
 #include "isr.h"
 #include "memory.h"

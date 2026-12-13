@@ -1,14 +1,10 @@
 /**
- * exec.cc - Program loader for Cupid OS
+ * @file exec.cc
+ * @brief Load ELF32 and CUPD programs.
  *
- * Supports two binary formats:
- *   1. ELF32 - Static fixed-address i386 executables from CupidLD or the
- *              CupidC/CupidASM AOT writers
- *   2. CUPD  - Cupid OS flat binary format (20-byte header + code + data)
- *
- * Format detection is automatic: the first 4 bytes determine which
- * loader is used.  ELF programs receive a pointer to the kernel
- * syscall table as their first argument to _start().
+ * The dispatcher selects the loader for a fixed-address ELF executable or a
+ * flat CUPD image. The first four bytes identify the format. The ELF entry
+ * point receives a pointer to the kernel syscall table.
  */
 
 #include "exec.h"

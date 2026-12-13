@@ -1,3 +1,11 @@
+/**
+ * @file pe32.h
+ * @brief Define the PE32 image reader interface.
+ *
+ * The image view exposes parsed sections and imports to toolchain inspection
+ * code.
+ */
+
 #ifndef CUPID_TOOLCHAIN_PE32_H
 #define CUPID_TOOLCHAIN_PE32_H
 

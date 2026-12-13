@@ -1,8 +1,9 @@
 /**
- * desktop.cc - Desktop shell for Cupid OS
+ * @file desktop.cc
+ * @brief Run the graphical desktop.
  *
- * Implements the desktop background, taskbar, icons, and the
- * main event loop that drives the graphical environment.
+ * The desktop loop handles keyboard input and redraws workspace regions,
+ * icons and calendar controls.
  */
 
 #include "desktop.h"

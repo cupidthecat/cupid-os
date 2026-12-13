@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_ir_contract.cc
+ * @brief Check CupidC intermediate code.
+ *
+ * Lowering cases inspect type references and the representation of aggregate
+ * initializers.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidc_exact_floating_literal_fixture.h"

@@ -1,3 +1,11 @@
+/**
+ * @file artifact_size_policy.h
+ * @brief Define artifact size validation requests.
+ *
+ * The checker compares observed files with policy entries and reports size
+ * violations.
+ */
+
 #ifndef CUPID_ARTIFACT_SIZE_POLICY_H
 #define CUPID_ARTIFACT_SIZE_POLICY_H
 #include <stddef.h>

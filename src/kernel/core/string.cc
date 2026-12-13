@@ -1,3 +1,11 @@
+/**
+ * @file string.cc
+ * @brief Implement kernel memory and string utilities.
+ *
+ * Alongside byte copies and string comparisons, the library provides
+ * floating-point formatting helpers.
+ */
+
 #include "string.h"
 
 size_t strlen(const char *str) {

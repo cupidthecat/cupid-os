@@ -1,3 +1,10 @@
+/**
+ * @file icmp.cc
+ * @brief Handle ICMP echo traffic.
+ *
+ * The interface pairs echo transmission with a wait for a matching reply.
+ */
+
 #include "icmp.h"
 #include "ip.h"
 #include "net_if.h"

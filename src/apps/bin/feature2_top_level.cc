@@ -2,6 +2,13 @@
 // help: Usage: feature2_top_level
 // help: Verifies top-level code runs automatically and main() still runs after top-level.
 
+/**
+ * @file feature2_top_level.cc
+ * @brief Demonstrate top-level CupidC statements.
+ *
+ * The program combines file-scope calls with a main function.
+ */
+
 print("[feature2] top-level begin\n");
 
 I32 top_answer;

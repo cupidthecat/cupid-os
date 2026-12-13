@@ -1,6 +1,9 @@
 /**
  * @file style.cc
- * @brief Browser style defaults and CSS value parsing.
+ * @brief Initialize browser styles and parse CSS values.
+ *
+ * Tag defaults leave inheritable properties available for resolution during
+ * the cascade.
  */
 
 void ua_default_style(int tag, int cs) {

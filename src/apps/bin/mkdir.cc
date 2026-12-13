@@ -3,6 +3,13 @@
 // help: Creates one or more directories. Parent directories must
 // help: already exist - mkdir does not create parent directories.
 
+/**
+ * @file mkdir.cc
+ * @brief Create directories through the VFS.
+ *
+ * The command parses path arguments and reports creation failures.
+ */
+
 // Parse a single token from a string
 // Returns the length of the token (0 if no token found)
 int parse_token(char *str, int start, char *out, int maxlen) {

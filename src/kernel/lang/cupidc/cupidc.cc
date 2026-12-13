@@ -1,12 +1,14 @@
 /**
- * cupidc.cc - CupidC compiler driver for Cupid OS
+ * @file cupidc.cc
+ * @brief Drive the in-kernel CupidC compiler.
  *
- * Provides the main entry points for JIT and AOT compilation:
- *   - cupidc_jit(): Compile and execute a .cc file immediately
- *   - cupidc_aot(): Compile a .cc file to an ELF32 binary on disk
+ * The driver sets up kernel bindings for JIT execution, saved executables
+ * and disassembly.
  *
- * Initializes kernel function bindings so CupidC programs can call
- * print(), kmalloc(), outb(), inb(), and other kernel APIs directly.
+ * Features:
+ * - Immediate execution with cupidc_jit
+ * - ELF output with cupidc_aot
+ * - Disassembly with cupidc_dis
  */
 
 #include "cupidc.h"

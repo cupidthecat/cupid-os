@@ -1,3 +1,11 @@
+/**
+ * @file cupiddis.h
+ * @brief Declare CupidDis inspection and rendering.
+ *
+ * Structured reports separate decoding and validation from text output and
+ * support explicit raw image maps.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDDIS_H
 #define CUPID_TOOLCHAIN_CUPIDDIS_H
 

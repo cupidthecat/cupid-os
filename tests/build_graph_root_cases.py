@@ -24,6 +24,24 @@ from tests.build_graph_audit_fixtures import (
 
 
 class RootGraphCases:
+    def test_parallel_scan_preserves_serial_evidence(self):
+        module = _load_audit_module()
+        features = module.source_features
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "sample.cc"
+            path.write_text("int n;\nint f(void) { return n + n; }\n", encoding="utf-8")
+            inputs = [(f"src/{i}.cc", path, "c") for i in range(129)]
+            with mock.patch.dict(os.environ, CUPID_AUDIT_JOBS="1"):
+                serial = features.scan_sources(inputs)
+            with mock.patch.dict(os.environ, CUPID_AUDIT_JOBS="2"):
+                parallel = features.scan_sources(inputs)
+            self.assertEqual(serial.inventory(), parallel.inventory())
+            for name, _, _ in inputs:
+                self.assertEqual(serial.for_source(name), parallel.for_source(name))
+            with mock.patch.dict(os.environ, CUPID_AUDIT_JOBS="0"):
+                with self.assertRaises(features.AuditError):
+                    features.scan_sources(inputs)
+
     def test_audit_keeps_unchanged_output_and_replaces_changed_bytes(self):
         audit = _load_audit_module()
         with tempfile.TemporaryDirectory() as directory:
@@ -253,6 +271,7 @@ class RootGraphCases:
         sources = {source["path"]: source for source in audit["sources"]}
 
         for path in (
+            "bootstrap/host/blocks.asm",
             "toolchain/hosted/i386-linux/start.asm",
             "toolchain/hosted/i386-windows/cupidbuild_start.asm",
             "toolchain/hosted/i386-windows/final_path_start.asm",
@@ -273,8 +292,8 @@ class RootGraphCases:
             audit["contracts"]["assembly_source_ownership"],
             {
                 "status": "pass",
-                "active_sources": 40,
-                "cupidasm_owned_sources": 40,
+                "active_sources": 41,
+                "cupidasm_owned_sources": 41,
                 "other_owned_sources": 0,
                 "ownerless_sources": 0,
                 "explicit_classifications": [],
@@ -283,7 +302,7 @@ class RootGraphCases:
         )
         markdown = render_markdown(audit)
         self.assertIn(
-            "40 active assembly sources; 40 CupidASM-owned; "
+            "41 active assembly sources; 41 CupidASM-owned; "
             "12 Toolchain startup; 0 other-owned; 0 ownerless; "
             "0 explicit host-only classifications",
             markdown,

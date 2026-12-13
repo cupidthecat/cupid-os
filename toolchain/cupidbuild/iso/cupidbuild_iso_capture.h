@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_capture.h
+ * @brief Declare ISO capture session operations.
+ *
+ * The session retains observations so publication can check that the
+ * manifest inputs remain unchanged.
+ */
+
 #ifndef CUPIDBUILD_ISO_CAPTURE_H
 #define CUPIDBUILD_ISO_CAPTURE_H
 

@@ -1,3 +1,11 @@
+/**
+ * @file textfile.h
+ * @brief Save editor text through the VFS.
+ *
+ * The helper handles file replacement and cleans up temporary paths after
+ * failed renames.
+ */
+
 #pragma once
 
 /* HomeFS rename commits the completed edit. Each live caller has its own

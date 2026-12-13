@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_host_runner_contract.cc
+ * @brief Exercise the hosted process runner.
+ *
+ * Child process cases check launch and wait behavior, including interrupted
+ * waits on supported hosts.
+ */
+
 #if !defined(_WIN32)
 #if !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L

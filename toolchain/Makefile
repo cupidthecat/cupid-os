@@ -49,7 +49,7 @@ SDK_MAKE := $(WSL) --exec make
 else
 SDK_MAKE := $(MAKE)
 endif
-SDK_DRIVER := ../bootstrap/host/Makefile ../bootstrap/host/driver.cc ../bootstrap/host/layout.cc \
+SDK_DRIVER := ../bootstrap/host/Makefile ../bootstrap/host/blocks.asm ../bootstrap/host/driver.cc ../bootstrap/host/layout.cc \
 	../bootstrap/host/entry.mk ../bootstrap/host/source-paths.txt ../bootstrap/host/extra-files.txt \
 	../bootstrap/host/inputs.inc ../bootstrap/host/generations.inc ../bootstrap/host/sdk.inc \
 	cupidbuild/observed_file.cc cupidbuild/observed_file.h \
@@ -514,6 +514,13 @@ CFLAGS ?= -std=c11 -O2 -pedantic -Werror -Wall -Wextra -Wshadow \
 CPPFLAGS ?=
 override CPPFLAGS += -I.
 ifneq ($(checkout),)
+ifeq ($(MAKECMDGOALS),native-tools)
+# The comparison tools build directly in the checkout, outside entry.mk.
+CUPID_JOBS ?= 8
+ifeq ($(filter -j% --jobserver%,$(MAKEFLAGS)),)
+MAKEFLAGS += -j$(or $(CUPID_JOBS),8)
+endif
+endif
 native-dirs := shared $(native-names) cupidbuild/host cupidbuild/disk cupidbuild/source cupidbuild/iso
 vpath %.cc $(native-dirs)
 vpath %.inc $(native-dirs)

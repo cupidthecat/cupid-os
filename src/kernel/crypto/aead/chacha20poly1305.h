@@ -1,3 +1,11 @@
+/**
+ * @file chacha20poly1305.h
+ * @brief Declare ChaCha20-Poly1305 message operations.
+ *
+ * The tag covers associated data and ciphertext together with their encoded
+ * lengths.
+ */
+
 #ifndef CUPID_TLS_CHACHA20POLY1305_H
 #define CUPID_TLS_CHACHA20POLY1305_H
 

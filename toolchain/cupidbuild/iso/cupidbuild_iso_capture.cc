@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_capture.cc
+ * @brief Capture ISO fixture inputs.
+ *
+ * The session retains observations so publication can check that the
+ * manifest inputs remain unchanged.
+ */
+
 #include "cupidbuild_iso_capture.h"
 #include <stdlib.h>
 #include <string.h>

@@ -1,14 +1,10 @@
-/* §7 JS DOM bindings.
- *   - window / document globals
- *   - document.body          (DOMNODE)
- *   - document.getElementById(id)         -> DOMNODE
- *   - element.textContent / innerText     (read)
- *   - element.tagName                     (read)
+/**
+ * @file js_dom.cc
+ * @brief Expose document objects to JavaScript.
  *
- * DOMNODE values carry an int dom_idx in jvs_dom_idx. Property reads
- * on a DOMNODE go through jsd_dom_member_get; method calls (e.g.
- * getElementById) are surfaced as NATIVE function values so the
- * existing CALL machinery stays uniform.
+ * DOMNODE values carry a node index in jvs_dom_idx. Property lookups use
+ * jsd_dom_member_get and method calls use the same native function
+ * dispatch as other JavaScript builtins.
  */
 
 void js_push_domnode(int dom_idx) {

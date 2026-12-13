@@ -1,6 +1,14 @@
 // help:kill - kill a process by PID
 // help:Usage: kill <pid>
 // help:Terminates the process with the given PID. Cannot kill PID 1 (idle process).
+/**
+ * @file kill.cc
+ * @brief Request process termination.
+ *
+ * The command parses a numeric process identifier and calls the kernel kill
+ * routine.
+ */
+
 void main() {
     char *args = get_args();
     if (args == 0) {

@@ -3,6 +3,14 @@
 // help: Exercises FP compound assignment, comparison, and scalar truth.
 // help: Reports PASS/FAIL via serial and console.
 
+/**
+ * @file test_fpaug.cc
+ * @brief Test floating-point compound assignment.
+ *
+ * The regression checks compare updated values and evaluate floating-point
+ * conditions.
+ */
+
 int fpaug_equal(double left, double right) {
     return left == right;
 }

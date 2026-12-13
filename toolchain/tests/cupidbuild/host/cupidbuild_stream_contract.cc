@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_stream_contract.cc
+ * @brief Check streaming observations against a byte limit.
+ *
+ * A callback records delivered data and the harness checks the observation
+ * afterward.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <stdlib.h>

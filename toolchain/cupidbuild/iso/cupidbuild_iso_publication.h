@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_publication.h
+ * @brief Declare the ISO publication request.
+ *
+ * The publisher coordinates retained inputs and candidate validation inside
+ * a host transaction.
+ */
+
 #ifndef CUPIDBUILD_ISO_PUBLICATION_H
 #define CUPIDBUILD_ISO_PUBLICATION_H
 

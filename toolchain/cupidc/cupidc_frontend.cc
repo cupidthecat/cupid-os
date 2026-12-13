@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_frontend.cc
+ * @brief Parse preprocessed CupidC tokens.
+ *
+ * The parser builds typed declarations, expressions and initializers for
+ * subsequent lowering.
+ */
+
 #define CUPID_TOOLCHAIN_CUPIDC_STATIC_LONG_DOUBLE_INTERNAL
 #include "cupidc_frontend.h"
 #undef CUPID_TOOLCHAIN_CUPIDC_STATIC_LONG_DOUBLE_INTERNAL
@@ -454,13 +462,10 @@ static ctool_status_t cfront_vector_get(const cfront_vector_t *vector, ctool_u32
 
 static ctool_status_t cfront_vector_replace(cfront_context_t *context, cfront_vector_t *vector,
                                             ctool_u32 index, const void *value) {
-    const ctool_limits_t *limits;
-    ctool_buffer_t *replacement = (ctool_buffer_t *)0;
+    const ctool_u8 *replacement = (const ctool_u8 *)value;
     ctool_bytes_t bytes;
     ctool_u32 offset;
-    ctool_u32 suffix_offset;
-    ctool_u32 initial;
-    ctool_status_t status;
+    ctool_u32 i;
     if (context == (cfront_context_t *)0 || vector == (cfront_vector_t *)0 ||
         value == (const void *)0 || vector->storage == (ctool_buffer_t *)0 ||
         index >= vector->count ||
@@ -472,30 +477,17 @@ static ctool_status_t cfront_vector_replace(cfront_context_t *context, cfront_ve
     if (offset > bytes.size || vector->element_size > bytes.size - offset) {
         return CTOOL_ERR_INTERNAL;
     }
-    suffix_offset = offset + vector->element_size;
-    limits = ctool_job_limits(context->job);
-    initial = bytes.size < 256u ? bytes.size : 256u;
-    if (initial == 0u) {
-        initial = 1u;
+    /* The complete slot is in bounds. Fixed-width patches cannot grow the
+     * buffer or invalidate its view. Most updates change just a few fields. */
+    for (i = 0u; i < vector->element_size; i++) {
+        if (bytes.data[offset + i] != replacement[i]) {
+            ctool_status_t status = ctool_buffer_patch_u8(vector->storage, offset + i, replacement[i]);
+            if (status != CTOOL_OK) {
+                return status;
+            }
+        }
     }
-    status = ctool_job_open_buffer(context->job, initial, limits->output_bytes, &replacement);
-    if (status == CTOOL_OK && offset != 0u) {
-        status = ctool_buffer_append(replacement, ctool_bytes(bytes.data, offset));
-    }
-    if (status == CTOOL_OK) {
-        status = ctool_buffer_append(replacement, ctool_bytes(value, vector->element_size));
-    }
-    if (status == CTOOL_OK && suffix_offset < bytes.size) {
-        status = ctool_buffer_append(
-            replacement, ctool_bytes(bytes.data + suffix_offset, bytes.size - suffix_offset));
-    }
-    if (status == CTOOL_OK) {
-        ctool_buffer_close(vector->storage);
-        vector->storage = replacement;
-    } else {
-        ctool_buffer_close(replacement);
-    }
-    return status;
+    return CTOOL_OK;
 }
 
 static ctool_u32 cfront_vector_mark(const cfront_vector_t *vector) {
@@ -1336,45 +1328,51 @@ static ctool_bool cfront_prototype_name_exists_from(const cfront_context_t *cont
     return cfront_prototype_name_exists_range(context, first, context->prototype_names.count, name);
 }
 
+/* Read the leading name from each record without imposing alignment on
+ * byte storage. No binding writes occur during the reverse scope walk. */
+static ctool_bool cfront_lookup_binding(const cfront_context_t *context, ctool_u32 first,
+                                        ctool_u32 end, ctool_string_t name, ctool_bool file_only,
+                                        ctool_c_binding_t *binding_out, ctool_u32 *index_out) {
+    ctool_bytes_t bytes = ctool_buffer_view(context->bindings.storage);
+    ctool_u32 stride = (ctool_u32)sizeof(ctool_c_binding_t);
+    if (end > context->bindings.count || end > bytes.size / stride) {
+        return CTOOL_FALSE;
+    }
+    while (end > first) {
+        ctool_string_t candidate;
+        ctool_c_binding_t binding;
+        const ctool_u8 *record;
+        end--;
+        record = bytes.data + end * stride;
+        cfront_copy(&candidate, record, (ctool_u32)sizeof(candidate));
+        if (cfront_string_equal(candidate, name) != CTOOL_TRUE) {
+            continue;
+        }
+        cfront_copy(&binding, record, stride);
+        if (file_only && binding.file_scope_visible != CTOOL_TRUE) {
+            continue;
+        }
+        if (binding_out != (ctool_c_binding_t *)0) {
+            *binding_out = binding;
+        }
+        if (index_out != (ctool_u32 *)0) {
+            *index_out = end;
+        }
+        return CTOOL_TRUE;
+    }
+    return CTOOL_FALSE;
+}
+
 static ctool_bool cfront_find_binding_range(const cfront_context_t *context, ctool_u32 first,
                                             ctool_u32 end, ctool_string_t name,
                                             ctool_c_binding_t *binding_out) {
-    ctool_u32 index = end;
-    while (index > first) {
-        ctool_c_binding_t binding;
-        index--;
-        if (cfront_binding_get(context, index, &binding) != CTOOL_OK) {
-            return CTOOL_FALSE;
-        }
-        if (cfront_string_equal(binding.name, name) == CTOOL_TRUE) {
-            if (binding_out != (ctool_c_binding_t *)0) {
-                *binding_out = binding;
-            }
-            return CTOOL_TRUE;
-        }
-    }
-    return CTOOL_FALSE;
+    return cfront_lookup_binding(context, first, end, name, CTOOL_FALSE, binding_out, (ctool_u32 *)0);
 }
 
 static ctool_bool cfront_find_file_binding_range(const cfront_context_t *context, ctool_u32 first,
                                                  ctool_u32 end, ctool_string_t name,
                                                  ctool_c_binding_t *binding_out) {
-    ctool_u32 index = end;
-    while (index > first) {
-        ctool_c_binding_t binding;
-        index--;
-        if (cfront_binding_get(context, index, &binding) != CTOOL_OK) {
-            return CTOOL_FALSE;
-        }
-        if (binding.file_scope_visible == CTOOL_TRUE &&
-            cfront_string_equal(binding.name, name) == CTOOL_TRUE) {
-            if (binding_out != (ctool_c_binding_t *)0) {
-                *binding_out = binding;
-            }
-            return CTOOL_TRUE;
-        }
-    }
-    return CTOOL_FALSE;
+    return cfront_lookup_binding(context, first, end, name, CTOOL_TRUE, binding_out, (ctool_u32 *)0);
 }
 
 static ctool_bool cfront_find_binding_from(const cfront_context_t *context, ctool_u32 first,
@@ -2591,25 +2589,8 @@ static ctool_bool cfront_find_file_binding_index(const cfront_context_t *context
                                                  ctool_string_t name,
                                                  ctool_c_binding_t *binding_out,
                                                  ctool_u32 *index_out) {
-    ctool_u32 index = context->bindings.count;
-    while (index != 0u) {
-        ctool_c_binding_t binding;
-        index--;
-        if (cfront_binding_get(context, index, &binding) != CTOOL_OK) {
-            return CTOOL_FALSE;
-        }
-        if (binding.file_scope_visible == CTOOL_TRUE &&
-            cfront_string_equal(binding.name, name) == CTOOL_TRUE) {
-            if (binding_out != (ctool_c_binding_t *)0) {
-                *binding_out = binding;
-            }
-            if (index_out != (ctool_u32 *)0) {
-                *index_out = index;
-            }
-            return CTOOL_TRUE;
-        }
-    }
-    return CTOOL_FALSE;
+    return cfront_lookup_binding(context, 0u, context->bindings.count, name, CTOOL_TRUE,
+                                 binding_out, index_out);
 }
 
 static ctool_bool cfront_find_visible_function_type(const cfront_context_t *context,

@@ -1,18 +1,16 @@
 /**
- * syscall.h - Kernel syscall table for CupidOS ELF programs
+ * @file syscall.h
+ * @brief Define the syscall table interfaces.
  *
- * Provides a function-pointer table that the ELF loader passes to
- * user programs.  Since CupidOS runs everything in ring 0 with a
- * flat address space (TempleOS-style), there is no privilege boundary
- * - the table simply gives ELF programs clean access to kernel APIs
- * without needing to know fixed addresses.
+ * The ELF loader supplies the table directly so programs can call kernel
+ * functions without linking to fixed addresses.
  *
  * Usage from an ELF program:
  *   void _start(cupid_syscall_table_t *sys) {
  *       sys->print("Hello from ELF!\n");
  *       sys->exit();
  *   }
-*/
+ */
 
 #ifndef SYSCALL_H
 #define SYSCALL_H

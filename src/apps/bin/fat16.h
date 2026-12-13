@@ -1,3 +1,11 @@
+/**
+ * @file fat16.h
+ * @brief Declare FAT16 access for shell programs.
+ *
+ * The interface describes on-disk records, file operations and directory
+ * enumeration callbacks.
+ */
+
 #ifndef FAT16_H
 #define FAT16_H
 

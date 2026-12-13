@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_user_abi.cc
+ * @brief Check the user syscall ABI against source inputs.
+ *
+ * The build adapter resolves inputs under the repository root and invokes
+ * the shared ABI validator.
+ */
+
 #include "cupidbuild_user_abi.h"
 #include "cupidbuild_host.h"
 

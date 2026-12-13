@@ -2,6 +2,13 @@
 // help: Usage: feature7_new_del
 // help: Verifies new T, new T[n], zero-init, and del pointer reset behavior.
 
+/**
+ * @file feature7_new_del.cc
+ * @brief Demonstrate dynamic allocation in CupidC.
+ *
+ * The sample pairs new expressions with del to release storage.
+ */
+
 class Pair {
     I32 a;
     I32 b;

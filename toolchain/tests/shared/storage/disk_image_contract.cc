@@ -1,3 +1,11 @@
+/**
+ * @file disk_image_contract.cc
+ * @brief Exercise disk image composition.
+ *
+ * The harness supplies source reads and candidate range writes through test
+ * callbacks.
+ */
+
 #include "disk_image.h"
 #include <stdio.h>
 #include <stdlib.h>

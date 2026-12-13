@@ -2,6 +2,14 @@
 // help: Usage: cupidc_test2
 // help: Verifies sizeof(struct), sizeof(*ptr), object macros, include, and hex literals.
 
+/**
+ * @file cupidc_test2.cc
+ * @brief Check CupidC size expressions.
+ *
+ * The test evaluates structure and pointer operand sizes alongside macro
+ * values.
+ */
+
 #ifndef CUPIDC_TEST2_DEFS
 #define CUPIDC_TEST2_DEFS
 #define T2_EXPECT_STRUCT_SIZE 12

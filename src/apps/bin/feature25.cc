@@ -1,6 +1,13 @@
 // help: Smoke test: continue reaches the nearest loop through a switch
 // help: Usage: feature25
 
+/**
+ * @file feature25.cc
+ * @brief Check loop control inside a switch.
+ *
+ * Nested statements exercise continue targets and compiler depth recovery.
+ */
+
 int condition_calls;
 char nested_statement_source[8192];
 

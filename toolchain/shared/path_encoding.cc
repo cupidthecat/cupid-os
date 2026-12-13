@@ -1,3 +1,11 @@
+/**
+ * @file path_encoding.cc
+ * @brief Convert host paths between UTF-8 and UTF-16.
+ *
+ * The Windows path routines also prepare extended paths for wide system
+ * calls.
+ */
+
 #include "path_encoding.h"
 
 static int next_utf8(const char *input, size_t size, size_t *offset, unsigned int *scalar) {

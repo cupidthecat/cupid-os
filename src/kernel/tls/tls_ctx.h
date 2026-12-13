@@ -1,3 +1,11 @@
+/**
+ * @file tls_ctx.h
+ * @brief Define client TLS state and connection operations.
+ *
+ * Each context carries the configuration and record state used during a
+ * connection.
+ */
+
 #ifndef CUPID_TLS_CTX_H
 #define CUPID_TLS_CTX_H
 

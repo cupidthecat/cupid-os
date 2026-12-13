@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import bisect
 import collections
+import os
 import re
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -41,13 +43,28 @@ class FeatureCollector:
     ) -> None:
         if occurrences <= 0:
             return
-        evidence = self._features.setdefault(feature_id, FeatureEvidence())
+        evidence = self._features.get(feature_id)
+        if evidence is None:
+            evidence = self._features[feature_id] = FeatureEvidence()
         evidence.occurrences += occurrences
         evidence.files.add(path)
         self._by_source.setdefault(path, set()).add(feature_id)
-        example = {"path": path, "line": line, "text": text.strip()[:160]}
-        if example not in evidence.examples and len(evidence.examples) < 3:
-            evidence.examples.append(example)
+        if len(evidence.examples) < 3:
+            example = {"path": path, "line": line, "text": text.strip()[:160]}
+            if example not in evidence.examples:
+                evidence.examples.append(example)
+
+    def merge(self, batch: FeatureCollector) -> None:
+        """Merge disjoint source batches in path order, retaining the first three examples."""
+        self._by_source.update(batch._by_source)
+        for key, other in batch._features.items():
+            current = self._features.get(key)
+            if current is None:
+                self._features[key] = other
+            else:
+                current.occurrences += other.occurrences
+                current.files.update(other.files)
+                current.examples.extend(other.examples[:3 - len(current.examples)])
 
     def for_source(self, path: str) -> list[str]:
         return sorted(self._by_source.get(path, set()))
@@ -1169,3 +1186,25 @@ def scan_source_features(
         scan_c_features(path, text, language, collector)
     elif language == "assembly":
         _scan_asm_features(path, text, collector)
+
+
+def _scan_batch(batch: list[tuple[str, Path, str]]) -> FeatureCollector:
+    collector = FeatureCollector()
+    for relative, path, language in batch:
+        scan_source_features(relative, path, language, collector)
+    return collector
+
+
+def scan_sources(sources: list[tuple[str, Path, str]]) -> FeatureCollector:
+    """Keep small fixtures local and distribute the full lexical scan across CPUs."""
+    workers = int(os.environ.get("CUPID_AUDIT_JOBS", min(8, os.cpu_count() or 1)))
+    if workers < 1:
+        raise AuditError("CUPID_AUDIT_JOBS must be positive")
+    if len(sources) < 128 or workers == 1:
+        return _scan_batch(sources)
+    batches = [sources[i:i + 8] for i in range(0, len(sources), 8)]
+    collector = FeatureCollector()
+    with ProcessPoolExecutor(max_workers=min(workers, len(batches))) as executor:
+        for batch in executor.map(_scan_batch, batches):
+            collector.merge(batch)
+    return collector

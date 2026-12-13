@@ -1,6 +1,13 @@
 // help: AC97 master volume - print or set 0..100
 // help: Usage: volume [0..100]
 
+/**
+ * @file volume.cc
+ * @brief Read or change AC97 master volume.
+ *
+ * The command parses a numeric setting or displays the current level.
+ */
+
 int parse_int(char *s) {
     int v = 0;
     int i = 0;

@@ -1,3 +1,10 @@
+/**
+ * @file cupidc_type_contract.cc
+ * @brief Test i386 type layout in CupidC.
+ *
+ * The harness checks layout results and arena state after rejected requests.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidc_type.h"

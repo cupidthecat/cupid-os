@@ -1,4 +1,10 @@
-/* Hit testing + Input */
+/**
+ * @file input.cc
+ * @brief Route keyboard and pointer input in the browser.
+ *
+ * Hit testing determines which page elements receive clicks and hover
+ * changes.
+ */
 
 /* Reverse-depth render-tree hit test: returns the deepest render node whose
  * paint rectangle contains (mx, my). Inputs are window-content-relative

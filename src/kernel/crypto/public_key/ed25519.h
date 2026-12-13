@@ -1,3 +1,11 @@
+/**
+ * @file ed25519.h
+ * @brief Declare Ed25519 signature verification.
+ *
+ * The verifier checks a signature against the supplied message and public
+ * key.
+ */
+
 #ifndef CUPID_TLS_ED25519_H
 #define CUPID_TLS_ED25519_H
 

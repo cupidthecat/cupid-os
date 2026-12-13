@@ -1,8 +1,10 @@
-/* RFC 6234 SHA-256 - pure portable implementation.
+/**
+ * @file sha256.cc
+ * @brief Compute SHA-256 digests.
  *
- * Streaming API (init/update/final) plus a one-shot helper. Used as the
- * transcript hash, the HMAC hash, and the HKDF hash for TLS 1.3 with
- * SHA-256 cipher suites.*/
+ * Callers can hash a complete buffer or supply successive fragments before
+ * finalization.
+ */
 
 #include "sha256.h"
 

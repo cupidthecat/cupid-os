@@ -1,8 +1,9 @@
 /**
- * gui_containers.cc - Advanced Layout and Containers for Cupid OS
+ * @file gui_containers.cc
+ * @brief Lay out and draw container widgets.
  *
- * Tab controls, split panes, scroll areas, tree views,
- * group boxes, and collapsible panels.
+ * Tabs, group boxes and collapsible panels organize child controls within
+ * content rectangles.
  */
 
 #include "gui_containers.h"

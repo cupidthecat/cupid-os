@@ -1,5 +1,10 @@
-/* Checked-host UTF-8 boundary. Role selection changes
- * imports, not encoding semantics. All string lengths are UTF-8 bytes. */
+/**
+ * @file windows_utf8.cc
+ * @brief Adapt UTF-8 paths to Windows services.
+ *
+ * The checked tools use wide Windows calls for file operations and process
+ * creation. String lengths count UTF-8 bytes across build roles.
+ */
 #include "path_encoding.h"
 #include <stdlib.h>
 #include <string.h>

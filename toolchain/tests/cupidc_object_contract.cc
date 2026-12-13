@@ -1,6 +1,9 @@
 /**
  * @file cupidc_object_contract.cc
- * @brief Verify CupidC object emission, linking, and error recovery.
+ * @brief Verify CupidC object emission, linking and error recovery.
+ *
+ * The harness compiles source fixtures and checks generated objects and
+ * linked results.
  */
 #include "ctool.h"
 #include "ctool_host.h"

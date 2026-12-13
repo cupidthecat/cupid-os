@@ -1,6 +1,9 @@
 /**
  * @file runtime.cc
- * @brief Provide C runtime operations for Cupid's hosted i386 tools.
+ * @brief Provide C runtime operations for hosted i386 tools.
+ *
+ * The shared implementation handles heap allocation, file streams and string
+ * operations using platform services.
  */
 
 #include <cupid_runtime.h>
@@ -204,6 +207,7 @@ char *strcpy(char *destination, const char *source) {
     return result;
 }
 
+#ifndef CUPID_BOOTSTRAP_BLOCKS
 void *memcpy(void *destination, const void *source, size_t bytes) {
     unsigned char *target = (unsigned char *)destination;
     const unsigned char *input = (const unsigned char *)source;
@@ -214,6 +218,7 @@ void *memcpy(void *destination, const void *source, size_t bytes) {
     return destination;
 }
 
+#endif
 void *memmove(void *destination, const void *source, size_t bytes) {
     unsigned char *target = (unsigned char *)destination;
     const unsigned char *input = (const unsigned char *)source;
@@ -258,6 +263,7 @@ void *memchr(const void *memory, int value, size_t bytes) {
     return (void *)0;
 }
 
+#ifndef CUPID_BOOTSTRAP_BLOCKS
 void *memset(void *destination, int value, size_t bytes) {
     unsigned char *target = (unsigned char *)destination;
     unsigned char byte = (unsigned char)value;
@@ -268,6 +274,7 @@ void *memset(void *destination, int value, size_t bytes) {
     return destination;
 }
 
+#endif
 size_t strlen(const char *text) {
     size_t size = 0u;
     while (text[size] != '\0') {

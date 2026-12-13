@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_image_contract.cc
+ * @brief Test ISO image validation with controlled reads.
+ *
+ * The harness supplies image data through callbacks and tracks temporary
+ * allocations.
+ */
+
 #include "cupidbuild_iso_image.h"
 #include <stdio.h>
 #include <stdlib.h>

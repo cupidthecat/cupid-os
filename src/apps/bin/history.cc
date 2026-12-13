@@ -3,6 +3,13 @@
 // help: Displays recently executed commands, numbered from
 // help: oldest to newest.
 
+/**
+ * @file history.cc
+ * @brief Display shell command history.
+ *
+ * The program numbers entries from the shell history buffer.
+ */
+
 void main() {
     int count = get_history_count();
     if (count == 0) {

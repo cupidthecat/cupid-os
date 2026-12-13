@@ -1,3 +1,10 @@
+/**
+ * @file stdint.h
+ * @brief Supply fixed-width integer types for hosted tools.
+ *
+ * The aliases map signed and unsigned widths to the i386 compiler types.
+ */
+
 #ifndef CUPID_HOSTED_I386_LINUX_STDINT_H
 #define CUPID_HOSTED_I386_LINUX_STDINT_H
 

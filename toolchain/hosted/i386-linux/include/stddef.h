@@ -1,3 +1,11 @@
+/**
+ * @file stddef.h
+ * @brief Supply core types for hosted i386 builds.
+ *
+ * The header defines pointer differences, wide characters, maximum alignment
+ * and member offsets.
+ */
+
 #ifndef CUPID_HOSTED_I386_LINUX_STDDEF_H
 #define CUPID_HOSTED_I386_LINUX_STDDEF_H
 

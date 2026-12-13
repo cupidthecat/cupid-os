@@ -1,12 +1,9 @@
 /**
- * gui_widgets.cc - Essential GUI Controls for Cupid OS
+ * @file gui_widgets.cc
+ * @brief Draw interactive desktop widgets.
  *
- * Stateless rendering functions for checkboxes, radio buttons,
- * dropdowns, list boxes, sliders, progress bars, spinners,
- * and toggle switches.
- *
- * All drawing goes through the gfx2d/graphics primitives so
- * clipping and surfaces are respected.
+ * The widget library renders controls including checkboxes, progress bars,
+ * spinners and toggles.
  */
 
 #include "gui_widgets.h"

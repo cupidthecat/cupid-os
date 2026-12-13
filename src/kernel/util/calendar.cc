@@ -1,8 +1,9 @@
 /**
- * calendar.cc - Calendar Math and Time/Date Formatting
+ * @file calendar.cc
+ * @brief Format dates and manage calendar notes.
  *
- * Implements calendar calculations and time/date string formatting
- * for the taskbar clock and interactive calendar popup.
+ * The calendar associates note files with dates and tracks changes for
+ * persistence.
  */
 
 #include "calendar.h"

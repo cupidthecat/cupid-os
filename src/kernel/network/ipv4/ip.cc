@@ -1,3 +1,11 @@
+/**
+ * @file ip.cc
+ * @brief Send and receive IPv4 packets.
+ *
+ * Packet processing shares checksum and dotted address parsing helpers with
+ * network clients.
+ */
+
 #include "ip.h"
 #include "arp.h"
 #include "icmp.h"

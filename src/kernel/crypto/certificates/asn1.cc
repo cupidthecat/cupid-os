@@ -1,7 +1,10 @@
-/* DER reader for X.509. Strict bounds checks + canonical-form
- * enforcement. Bug class to remember: BERserk (lax length parsing) and
- * goto-fail (skipped check). Every length is verified to fit in the
- * parent before we advance the cursor.*/
+/**
+ * @file asn1.cc
+ * @brief Read DER structures for X.509 certificates.
+ *
+ * A cursor tracks remaining bytes while typed readers extract strings,
+ * identifiers and times.
+ */
 
 #include "asn1.h"
 

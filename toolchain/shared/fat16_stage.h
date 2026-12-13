@@ -1,6 +1,9 @@
 /**
  * @file fat16_stage.h
- * @brief Describe the sector store and payloads for FAT16 staging.
+ * @brief Declare sector storage and FAT16 staging requests.
+ *
+ * The staging code reads payloads and updates allocation and directory
+ * records through sector callbacks.
  */
 
 #ifndef CUPID_TOOLCHAIN_FAT16_STAGE_H

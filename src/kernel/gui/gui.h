@@ -1,3 +1,11 @@
+/**
+ * @file gui.h
+ * @brief Declare window management and presentation.
+ *
+ * The GUI tracks focus and damaged regions and coordinates input,
+ * minimization and repainting.
+ */
+
 #ifndef GUI_H
 #define GUI_H
 

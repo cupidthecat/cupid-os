@@ -2,6 +2,13 @@
 // help: Usage: sort [-r] <file>
 // help: Reads up to 64KB. Up to 4096 lines. -r reverses sort order.
 
+/**
+ * @file sort.cc
+ * @brief Sort lines from a file.
+ *
+ * The command compares buffered lines and prints them in sorted order.
+ */
+
 int parse_token(char *str, int start, char *out, int maxlen) {
     int i = start;
     while (str[i] == ' ' || str[i] == '\t')

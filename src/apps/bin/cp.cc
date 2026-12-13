@@ -3,6 +3,13 @@
 // help: Copies a file to a new path. If <dest> is a directory,
 // help: the source filename is copied into that directory.
 
+/**
+ * @file cp.cc
+ * @brief Copy a file through the VFS.
+ *
+ * A directory destination inherits the source filename.
+ */
+
 char *cp_basename(char *path) {
     int i = strlen(path) - 1;
     while (i >= 0) {

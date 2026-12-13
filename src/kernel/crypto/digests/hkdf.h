@@ -1,3 +1,11 @@
+/**
+ * @file hkdf.h
+ * @brief Declare HKDF extraction and expansion.
+ *
+ * The labeled expansion helper encodes TLS labels and context for the key
+ * schedule.
+ */
+
 #ifndef CUPID_TLS_HKDF_H
 #define CUPID_TLS_HKDF_H
 

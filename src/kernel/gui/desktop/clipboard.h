@@ -1,9 +1,10 @@
 /**
- * clipboard.h - Global clipboard for cupid-os
+ * @file clipboard.h
+ * @brief Declare clipboard access for GUI clients.
  *
- * Provides a system-wide clipboard for copy/cut/paste operations
- * shared between all applications (Notepad, Terminal, etc.).
-*/
+ * Clients can copy data, inspect the stored length and clear the shared
+ * buffer.
+ */
 
 #ifndef CLIPBOARD_H
 #define CLIPBOARD_H

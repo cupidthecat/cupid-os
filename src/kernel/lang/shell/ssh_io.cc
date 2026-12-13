@@ -1,4 +1,11 @@
-/* Terminal I/O bridge for the cupidc SSH client. */
+/**
+ * @file ssh_io.cc
+ * @brief Bridge the SSH client to the terminal.
+ *
+ * The bridge translates key events into terminal sequences, reports
+ * screen dimensions and reads lines or passwords. It also adapts SSH
+ * signature blobs for the kernel P-256 verifier.
+ */
 
 #include "ssh_io.h"
 #include "ecdsa.h"

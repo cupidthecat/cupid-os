@@ -1,3 +1,11 @@
+/**
+ * @file asn1.h
+ * @brief Declare the ASN.1 reader for certificate parsing.
+ *
+ * A cursor tracks remaining bytes while typed readers extract strings,
+ * identifiers and times.
+ */
+
 #ifndef CUPID_TLS_ASN1_H
 #define CUPID_TLS_ASN1_H
 

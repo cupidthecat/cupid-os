@@ -1,11 +1,10 @@
-/* AES-128 (FIPS 197) - table-based implementation.
+/**
+ * @file aes.cc
+ * @brief Encrypt blocks with AES-128.
  *
- * Uses the canonical 256-byte S-box plus on-the-fly mixing in MixColumns.
- * Avoids the 4 KB T-tables variant; the trade-off is slightly slower
- * encryption but smaller code and identical cache footprint per round.
- *
- * Public surface: aes128_set_key + aes128_encrypt_block. Decryption is
- * not implemented - TLS GCM uses encrypt-only.
+ * Callers expand the key once and reuse the round keys for individual
+ * blocks. The block operation uses a 256-byte S-box and computes MixColumns
+ * during encryption.
  */
 
 #include "aes.h"

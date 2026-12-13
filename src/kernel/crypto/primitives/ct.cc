@@ -1,3 +1,11 @@
+/**
+ * @file ct.cc
+ * @brief Implement byte comparison, selection and clearing.
+ *
+ * The interface includes a buffer comparison, masked byte selection and an
+ * explicit memory wipe.
+ */
+
 #include "ct.h"
 
 int ct_memcmp(const uint8_t *a, const uint8_t *b, uint32_t n) {

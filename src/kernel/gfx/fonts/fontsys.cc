@@ -1,15 +1,10 @@
-/* fontsys.cc - see fontsys.h.
+/**
+ * @file fontsys.cc
+ * @brief Manage system fonts and glyph metrics.
  *
- * Layered on top of kernel/gfx/ttf.cc and kernel/gfx/glyph_raster.cc.
- * Owns:
- *   - face registry (parallel arrays, cap FONTSYS_MAX_FACES)
- *   - generic family fallback table (serif/sans/mono/default)
- *   - glyph cache (parallel arrays, LRU eviction by byte budget)
- *   - run drawing (alpha-blit via gfx2d g2d_put_alpha)
- *
- * Design loosely follows Blink's minimum-viable subset (FontDescription
- * -> FontCache -> SimpleFontData -> GlyphPage / GlyphMetricsMap) with
- * the runtime/streaming pieces stripped out.*/
+ * The font registry accepts memory and file sources and tracks the default
+ * face and size.
+ */
 
 #include "fontsys.h"
 #include "../drivers/serial.h"

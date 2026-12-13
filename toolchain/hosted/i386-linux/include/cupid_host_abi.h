@@ -1,3 +1,11 @@
+/**
+ * @file cupid_host_abi.h
+ * @brief Define the hosted i386 ABI foundation.
+ *
+ * Runtime headers share size definitions and require a target with four-byte
+ * pointers.
+ */
+
 #ifndef CUPID_HOSTED_I386_LINUX_ABI_H
 #define CUPID_HOSTED_I386_LINUX_ABI_H
 

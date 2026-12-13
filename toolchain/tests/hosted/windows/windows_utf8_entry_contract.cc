@@ -1,3 +1,11 @@
+/**
+ * @file windows_utf8_entry_contract.cc
+ * @brief Verify UTF-8 startup arguments on Windows.
+ *
+ * The program compares non-ASCII arguments and checks handling of malformed
+ * wide input.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

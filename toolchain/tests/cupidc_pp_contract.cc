@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_pp_contract.cc
+ * @brief Exercise the CupidC preprocessor.
+ *
+ * The harness compares token output and diagnostics for individual cases and
+ * a source corpus.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidc_pp.h"

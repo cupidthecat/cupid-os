@@ -3,6 +3,13 @@
 // help: Runs self-tests for cc2 string, lexer, preprocessor, parser, and ELF utility functions.
 // help: If tests pass and a source path is provided, compiles source.cc to an ELF output.
 
+/**
+ * @file old_cc2_single.cc
+ * @brief Compile a source file with the archived cc2 prototype.
+ *
+ * The standalone driver combines parser tests with ELF output generation.
+ */
+
 typedef unsigned int uint32_t;
 
 #define O_RDONLY 0x0000

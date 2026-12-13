@@ -1,3 +1,11 @@
+/**
+ * @file dglibc.h
+ * @brief Declare the Doom C runtime adapter.
+ *
+ * The interface covers allocation, file access and recovery from a nonlocal
+ * exit.
+ */
+
 #ifndef KERNEL_DOOM_DGLIBC_H
 #define KERNEL_DOOM_DGLIBC_H
 

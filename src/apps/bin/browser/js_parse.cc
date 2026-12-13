@@ -1,6 +1,9 @@
-/* §7 JavaScript parser. Recursive-descent over the token stream
- * produced by js_lex.cc. AST nodes use the parallel jn_*[] arrays;
- * per-kind a/b/c/d slots are documented below.
+/**
+ * @file js_parse.cc
+ * @brief Parse and schedule page scripts.
+ *
+ * Recursive descent builds expression and statement nodes for the
+ * interpreter.
  *
  * Per-kind slot layout (a/b/c/d, jn_next is sibling link in lists):
  *   NUM:           value is stored in jn_num

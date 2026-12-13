@@ -1,3 +1,11 @@
+/**
+ * @file iso_fixture_bundle.h
+ * @brief Define ISO fixture bundle operations.
+ *
+ * A bundle carries the inventory and payload data needed to reproduce the
+ * requested fixture.
+ */
+
 #ifndef CUPID_ISO_FIXTURE_BUNDLE_H
 #define CUPID_ISO_FIXTURE_BUNDLE_H
 

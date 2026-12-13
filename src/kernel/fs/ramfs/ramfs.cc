@@ -1,9 +1,9 @@
 /**
  * @file ramfs.cc
  * @brief Provide the in-memory directory tree used for the root filesystem.
- * Implements a simple RAM-based filesystem with directory tree support.
- * Files are stored in dynamically allocated memory.  Used for root
- * filesystem (/), /bin, and /tmp mount points.
+ *
+ * RAMFS keeps file contents in dynamically allocated memory and exposes
+ * directory operations through the VFS.
  */
 
 #include "ramfs.h"

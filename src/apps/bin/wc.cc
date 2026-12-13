@@ -5,6 +5,13 @@
 // help:   -w  words only
 // help:   -c  bytes only
 
+/**
+ * @file wc.cc
+ * @brief Count text in files.
+ *
+ * The command scans input and reports line, word and byte totals.
+ */
+
 int parse_token(char *str, int start, char *out, int maxlen) {
     int i = start;
     while (str[i] == ' ' || str[i] == '\t')

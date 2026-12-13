@@ -1,4 +1,9 @@
-/* URL parsing */
+/**
+ * @file url.cc
+ * @brief Parse and resolve browser URLs.
+ *
+ * Redirect handling combines a new location with the current address.
+ */
 
 int parse_url(char *url, char *host, int *port_out, char *path, int *is_https_out) {
     int i = 0;

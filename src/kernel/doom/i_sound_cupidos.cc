@@ -1,8 +1,9 @@
-/* i_sound_cupidos.cc: SFX path for DOOM through the Cupid OS mixer.
- * The music path remains separate.
+/**
+ * @file i_sound_cupidos.cc
+ * @brief Route Doom sound and music through kernel audio.
  *
- * Compiled through the checked Doom source-tree CupidC profile. Kernel
- * symbols are included explicitly.
+ * Sound callbacks cache effects and control playback while music callbacks
+ * update the active song.
  */
 
 #include "doomgeneric_cupidos.h"

@@ -1,4 +1,10 @@
-// debug.h
+/**
+ * @file debug.h
+ * @brief Print labeled diagnostic values.
+ *
+ * Inline helpers combine kernel console output with decimal or hexadecimal
+ * formatting.
+ */
 #ifndef DEBUG_H
 #define DEBUG_H
 

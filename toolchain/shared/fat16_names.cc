@@ -1,6 +1,9 @@
 /**
  * @file fat16_names.cc
- * @brief Project guest paths into FAT16 short names.
+ * @brief Convert guest paths to FAT16 short names.
+ *
+ * The selected Unicode tables guide character conversion for directory
+ * entries.
  */
 
 #include "fat16_names.h"

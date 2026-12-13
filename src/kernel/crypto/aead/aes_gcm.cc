@@ -1,4 +1,9 @@
-/* AES-128-GCM (NIST SP 800-38D / RFC 5116).
+/**
+ * @file aes_gcm.cc
+ * @brief Authenticate and encrypt data with AES-128-GCM.
+ *
+ * Seal and open operations process associated data alongside the message and
+ * authentication tag.
  *
  * GCM = CTR (encrypt) + GHASH (authenticate). For 12-byte nonces:
  *   J0   = nonce || 0x00000001
@@ -8,8 +13,7 @@
  *
  * GHASH multiplies in GF(2^128) under the polynomial
  *   p(x) = x^128 + x^7 + x^2 + x + 1
- * using the bit-by-bit shift-and-xor algorithm - slow but constant-time
- * and small.
+ * using the bit-by-bit shift-and-xor algorithm.
  */
 
 #include "aes_gcm.h"

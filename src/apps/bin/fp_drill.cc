@@ -3,6 +3,13 @@
 // help: Usage: fp_drill
 // help: Use this to verify the #XF handler dumps MXCSR correctly.
 
+/**
+ * @file fp_drill.cc
+ * @brief Deliberately trigger a SIMD floating-point exception.
+ *
+ * The drill unmasks division by zero in MXCSR before dividing by zero.
+ */
+
 void main() {
     println("fp_drill: about to unmask #XF(DE) and divide by zero...");
     println("fp_drill: this will panic the kernel. Reboot required afterward.");

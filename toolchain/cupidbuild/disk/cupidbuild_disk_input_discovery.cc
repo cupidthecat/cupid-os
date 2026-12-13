@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_disk_input_discovery.cc
- * @brief Retain the required files and optional stages for a disk build.
+ * @brief Retain required files and optional stages for a disk build.
+ *
+ * A discovery session keeps the selected source views available while the
+ * builder binds file requests.
  */
 
 #include "cupidbuild_disk_input_discovery.h"

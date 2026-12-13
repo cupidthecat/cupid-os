@@ -1,3 +1,11 @@
+/**
+ * @file godspeak.h
+ * @brief Declare shell vocabulary lookup.
+ *
+ * The implementation scans vocabulary entries and selects text for the
+ * caller to insert.
+ */
+
 #ifndef GODSPEAK_H
 #define GODSPEAK_H
 

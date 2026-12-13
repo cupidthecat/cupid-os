@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_user_abi.h
+ * @brief Declare the hosted user ABI check.
+ *
+ * The build adapter resolves inputs under the repository root and invokes
+ * the shared ABI validator.
+ */
+
 #ifndef CUPIDBUILD_USER_ABI_H
 #define CUPIDBUILD_USER_ABI_H
 

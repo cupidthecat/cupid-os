@@ -1,3 +1,11 @@
+/**
+ * @file csprng.h
+ * @brief Declare kernel random byte generation.
+ *
+ * The generator maintains internal state and accepts additional entropy
+ * after initialization.
+ */
+
 #ifndef CUPID_TLS_CSPRNG_H
 #define CUPID_TLS_CSPRNG_H
 

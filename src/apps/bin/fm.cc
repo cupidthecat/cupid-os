@@ -5,12 +5,12 @@
 // icon_type: folder
 // icon_color: 0xFFFF00
 
-/* fm.cc - CupidFM (rewritten)
+/**
+ * @file fm.cc
+ * @brief Browse files in a desktop window.
  *
- * Clean windowed File Manager using the same GUI window loop pattern as
- * Notepad/Terminal:
- *   gui_win_create -> gui_win_is_open -> gui_win_can_draw ->
- *   gui_win_draw_frame -> gui_win_flip
+ * The file manager handles directory views, toolbar controls and context
+ * menu actions.
  */
 
 int FM_MAX_FILES = 256;

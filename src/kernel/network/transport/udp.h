@@ -1,3 +1,11 @@
+/**
+ * @file udp.h
+ * @brief Declare UDP packet operations.
+ *
+ * The transport layer builds outgoing headers and delivers incoming
+ * datagrams to sockets.
+ */
+
 #ifndef UDP_H
 #define UDP_H
 

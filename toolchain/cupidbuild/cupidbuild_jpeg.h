@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_jpeg.h
- * @brief Check the JPEG stream and the ELF payload before publication.
+ * @brief Check JPEG streams and ELF payloads before publication.
+ *
+ * The validators inspect the image bytes and the object that packages them
+ * for the build.
  */
 
 #ifndef CUPIDBUILD_JPEG_H

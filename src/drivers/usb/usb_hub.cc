@@ -1,3 +1,11 @@
+/**
+ * @file usb_hub.cc
+ * @brief Handle downstream USB hub ports.
+ *
+ * The hub driver uses status notifications to process connection changes and
+ * detach devices.
+ */
+
 #include "memory.h"
 #include "serial.h"
 #include "usb.h"

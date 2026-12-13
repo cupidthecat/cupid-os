@@ -1,4 +1,10 @@
-/* Private worker for the hosted SDK tool and contract stages. */
+/**
+ * @file sdk_stage_link.cc
+ * @brief Run hosted SDK compilation and linking stages.
+ *
+ * The worker selects compile and link requests and coordinates stage
+ * execution.
+ */
 #include "contract_parse_internal.h"
 #include "cupidbuild.h"
 #include "cupidbuild_host.h"

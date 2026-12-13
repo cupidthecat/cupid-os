@@ -1,3 +1,11 @@
+/**
+ * @file ip.h
+ * @brief Declare IPv4 packet handling.
+ *
+ * Packet processing shares checksum and dotted address parsing helpers with
+ * network clients.
+ */
+
 #ifndef IP_H
 #define IP_H
 

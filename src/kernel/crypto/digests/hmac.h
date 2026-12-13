@@ -1,3 +1,11 @@
+/**
+ * @file hmac.h
+ * @brief Declare the HMAC-SHA256 function.
+ *
+ * Key derivation uses the keyed digest to extract and expand secret
+ * material.
+ */
+
 #ifndef CUPID_TLS_HMAC_H
 #define CUPID_TLS_HMAC_H
 

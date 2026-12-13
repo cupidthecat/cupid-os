@@ -1,3 +1,11 @@
+/**
+ * @file user_syscall_abi_contract.cc
+ * @brief Exercise user syscall ABI validation.
+ *
+ * The harness reads source inputs under a selected root and reports the
+ * checker result.
+ */
+
 #include "user_syscall_abi.h"
 #include <stdio.h>
 #include <stdlib.h>

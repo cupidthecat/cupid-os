@@ -1,3 +1,11 @@
+/**
+ * @file ports.h
+ * @brief Access x86 I/O ports.
+ *
+ * Inline assembly provides scalar port operations and repeated word
+ * transfers.
+ */
+
 #ifndef PORTS_H
 #define PORTS_H
 

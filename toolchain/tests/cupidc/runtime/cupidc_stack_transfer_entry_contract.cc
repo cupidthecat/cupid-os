@@ -1,4 +1,10 @@
-/* Keep a valid IR branch entering the consumer with two live operands. */
+/**
+ * @file cupidc_stack_transfer_entry_contract.cc
+ * @brief Test a branch into a stack-consuming instruction.
+ *
+ * The fixture modifies lowered code to create a second path to the consumer
+ * with two live operands.
+ */
 #if defined(_WIN32) && !defined(_CRT_SECURE_NO_WARNINGS)
 #define _CRT_SECURE_NO_WARNINGS
 #endif

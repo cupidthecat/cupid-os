@@ -1,13 +1,10 @@
-/* §7 JavaScript tree-walking interpreter. F1b scope:
- *   - primitives: number (double), string, bool, null, undefined
- *   - operators: + - * / %, == !=  !==, < <= > >=, && || !
- *               assignment + compound, prefix/postfix ++/--
- *   - control flow: if/else, while, for(init;cond;step), break/continue
- *   - var declarations (let/const treated as var; const-write check
- *     deferred until F1c gives us the binding kind tag at lookup)
- *   - console.log builtin: stringify args, route to serial_printf and
- *     status_msg
- * Functions, objects, arrays land in F1c / F1d.*/
+/**
+ * @file js_interp.cc
+ * @brief Evaluate JavaScript syntax trees.
+ *
+ * The interpreter walks expressions and statements and dispatches function
+ * calls.
+ */
 
 /* JavaScript treats both zero encodings and NaN as false. */
 int js_number_truth(double v) {

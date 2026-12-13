@@ -1,3 +1,11 @@
+/**
+ * @file artifact_size_policy.cc
+ * @brief Enforce artifact size policy.
+ *
+ * The checker compares observed files with policy entries and reports size
+ * violations.
+ */
+
 #include "artifact_size_policy.h"
 #include "contract_parse_internal.h"
 #include <stdint.h>

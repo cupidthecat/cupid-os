@@ -1,8 +1,9 @@
-/*
- * cupidscript_arrays.cc - Array and associative array implementation
+/**
+ * @file cupidscript_arrays.cc
+ * @brief Manage CupidScript arrays.
  *
- * Provides bash-like arrays: arr=(one two three), ${arr[0]}, ${arr[@]}
- * and associative arrays: declare -A map; map[key]=value
+ * Script variables can hold collections addressed by numeric indices or
+ * string keys.
  */
 
 #include "cupidscript_arrays.h"

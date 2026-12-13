@@ -1,5 +1,10 @@
-/** @file ac97.cc
- *  @brief Drive AC97 playback and maintain the DMA ring. */
+/**
+ * @file ac97.cc
+ * @brief Drive AC97 playback and maintain the DMA ring.
+ *
+ * The driver supplies audio buffers to the controller and exposes volume
+ * controls and playback tests.
+ */
 #include "ac97.h"
 #include "irq.h"
 #include "kernel.h"

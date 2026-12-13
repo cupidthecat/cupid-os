@@ -1,12 +1,12 @@
-/* ttf.h - TrueType parser for CupidOS fontsys.
+/**
+ * @file ttf.h
+ * @brief Define the TrueType font reader interface.
  *
- * Reads exactly the tables needed for ASCII/Latin-1 glyph rendering:
- *   head, hhea, maxp, name, OS/2, cmap (formats 4 and 12), loca, glyf,
- *   hmtx. Composite glyphs are resolved recursively (depth cap 4). No
- *   hinting interpreter, no kerning, no GPOS.
- *
- * Reference: stb_truetype.h by Sean Barrett (public domain).
-*/
+ * Character mapping locates glyphs whose advance widths and outlines feed
+ * text layout and rasterization. The parser follows the table layout
+ * described in stb_truetype.h by Sean Barrett. Composite glyph traversal
+ * stops beyond recursion depth four.
+ */
 
 #ifndef TTF_H
 #define TTF_H

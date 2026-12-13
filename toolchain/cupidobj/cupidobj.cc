@@ -1,6 +1,14 @@
 /**
  * @file cupidobj.cc
  * @brief Transform binary inputs and dispatch CupidObj packaging jobs.
+ *
+ * Operations include extracting flat images, wrapping binary data in objects
+ * and streaming disk templates.
+ *
+ * Features:
+ * - Flat image extraction and object wrapping
+ * - Disk template generation
+ * - Installation and symbol source generation
  */
 
 #include "cupidobj.h"

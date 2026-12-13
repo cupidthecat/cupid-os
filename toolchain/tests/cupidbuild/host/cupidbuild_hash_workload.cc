@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_hash_workload.cc
+ * @brief Generate a repeatable hashing workload.
+ *
+ * The program repeatedly hashes a block filled with a deterministic byte
+ * pattern.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 

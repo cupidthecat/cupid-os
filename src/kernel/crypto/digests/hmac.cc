@@ -1,4 +1,10 @@
-/* HMAC-SHA256 (RFC 2104) - used by HKDF and by the TLS 1.2 PRF. */
+/**
+ * @file hmac.cc
+ * @brief Compute HMAC with SHA-256.
+ *
+ * HKDF and the TLS 1.2 pseudorandom function use this keyed digest
+ * to derive secret material.
+ */
 
 #include "hmac.h"
 

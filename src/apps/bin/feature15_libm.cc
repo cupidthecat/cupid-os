@@ -1,6 +1,13 @@
 // help: Check linked libm paths against fixed reference values
 // help: Usage: feature15_libm
 
+/**
+ * @file feature15_libm.cc
+ * @brief Check linked math functions.
+ *
+ * The program compares library results against fixed reference values.
+ */
+
 /* Inline tolerance helper - avoid user function with FP params
  * (CupidC has edge cases there).  Pattern used via a C macro that
  * expands to a block setting the ok flag.*/

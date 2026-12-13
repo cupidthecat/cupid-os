@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_artifact_race_contract.cc
+ * @brief Test file changes during artifact verification.
+ *
+ * The harness alters observations between checks to exercise rejection of
+ * inconsistent inputs.
+ */
+
 #include "cupidbuild_host.h"
 #include "seed_manifest.h"
 #include "seed_release.h"

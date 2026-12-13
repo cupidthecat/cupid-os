@@ -1,3 +1,11 @@
+/**
+ * @file stdlib.h
+ * @brief Declare hosted storage and conversion functions.
+ *
+ * The runtime supplies heap management and unsigned integer parsing for tool
+ * programs.
+ */
+
 #ifndef CUPID_HOSTED_I386_LINUX_STDLIB_H
 #define CUPID_HOSTED_I386_LINUX_STDLIB_H
 

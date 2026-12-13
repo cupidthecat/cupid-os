@@ -1,3 +1,10 @@
+/**
+ * @file cupidc_kernel_simd_fixture.h
+ * @brief Supply packed operations for compiler tests.
+ *
+ * Copy, blend and addition functions exercise kernel-style SIMD expressions.
+ */
+
 typedef unsigned int kernel_simd_u32;
 
 void kernel_simd_copy64(void *destination, const void *source) {

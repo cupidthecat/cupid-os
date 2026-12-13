@@ -1,4 +1,10 @@
-/* Checked by the Cupid-owned i386 toolchain closure. */
+/**
+ * @file hosted_i386_runtime_contract.cc
+ * @brief Exercise the hosted i386 Linux runtime.
+ *
+ * The test program combines runtime library calls with direct Linux system
+ * calls.
+ */
 
 #include <errno.h>
 #include <stdint.h>

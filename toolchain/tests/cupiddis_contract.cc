@@ -1,3 +1,11 @@
+/**
+ * @file cupiddis_contract.cc
+ * @brief Verify CupidDis inspection and rendering.
+ *
+ * The harness exercises raw map parsing and report output through controlled
+ * sinks.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupiddis.h"

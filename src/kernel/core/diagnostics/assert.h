@@ -1,3 +1,11 @@
+/**
+ * @file assert.h
+ * @brief Define kernel assertion macros.
+ *
+ * Debug builds report the failed condition and source location through
+ * kernel_panic.
+ */
+
 #ifndef ASSERT_H
 #define ASSERT_H
 

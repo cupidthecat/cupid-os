@@ -1,8 +1,9 @@
-/*
- * cupidscript_jobs.cc - Background job management for CupidScript
+/**
+ * @file cupidscript_jobs.cc
+ * @brief Track CupidScript jobs.
  *
- * Manages background jobs started with & operator.
- * Tracks job status and prints completion notifications.
+ * The table associates jobs with process identifiers and supports completion
+ * checks and job selection.
  */
 
 #include "cupidscript_jobs.h"

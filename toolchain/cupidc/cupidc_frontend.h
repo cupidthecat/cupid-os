@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_frontend.h
+ * @brief Define the CupidC front end interface.
+ *
+ * The parser builds typed declarations, expressions and initializers for
+ * subsequent lowering.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDC_FRONTEND_H
 #define CUPID_TOOLCHAIN_CUPIDC_FRONTEND_H
 

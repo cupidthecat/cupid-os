@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_artifacts.h
+ * @brief Declare artifact size checks for CupidBuild.
+ *
+ * The verifier evaluates file observations against policy limits for a
+ * selected build configuration.
+ */
+
 #ifndef CUPID_BUILD_ARTIFACTS_H
 #define CUPID_BUILD_ARTIFACTS_H
 #include "artifact_size_policy.h"

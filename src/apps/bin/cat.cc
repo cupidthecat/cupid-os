@@ -3,6 +3,13 @@
 // help: Prints the contents of a file to the terminal.
 // help: Output is truncated at 64KB for safety.
 
+/**
+ * @file cat.cc
+ * @brief Print a file on the terminal.
+ *
+ * The command resolves the supplied path and streams bytes from the VFS.
+ */
+
 void main() {
     char *args = (char *)get_args();
     if (strlen(args) == 0) {

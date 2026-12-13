@@ -2,6 +2,13 @@
 // help: Usage: feature8_reg_noreg
 // help: Verifies reg/noreg are recognized and compile as storage hints.
 
+/**
+ * @file feature8_reg_noreg.cc
+ * @brief Exercise local storage hints.
+ *
+ * The demo uses reg and noreg declarations in computations.
+ */
+
 void main() {
     reg I32 i;
     noreg I32 counter;

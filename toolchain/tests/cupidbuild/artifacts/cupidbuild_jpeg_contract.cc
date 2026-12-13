@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_jpeg_contract.cc
+ * @brief Check JPEG publication validation.
+ *
+ * The harness examines ELF payloads and exercises rejection of malformed
+ * image data.
+ */
+
 #include "ctool_host.h"
 #include "cupidbuild.h"
 #include "elf32.h"

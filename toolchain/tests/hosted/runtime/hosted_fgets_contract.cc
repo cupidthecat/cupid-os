@@ -1,3 +1,11 @@
+/**
+ * @file hosted_fgets_contract.cc
+ * @brief Exercise line reads in the hosted runtime.
+ *
+ * The program checks fgets results and buffer contents for different input
+ * conditions.
+ */
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>

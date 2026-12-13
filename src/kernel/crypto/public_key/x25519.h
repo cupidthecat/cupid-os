@@ -1,3 +1,11 @@
+/**
+ * @file x25519.h
+ * @brief Declare the X25519 operation.
+ *
+ * Key exchange combines a private scalar with a supplied public coordinate
+ * to produce a shared value.
+ */
+
 #ifndef CUPID_TLS_X25519_H
 #define CUPID_TLS_X25519_H
 

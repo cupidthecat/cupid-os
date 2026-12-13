@@ -1,9 +1,9 @@
 /**
- * gui_menus.h - Menu System & Toolbars for cupid-os
+ * @file gui_menus.h
+ * @brief Declare menu and shortcut services.
  *
- * Menu bars, context menus, toolbars, status bars,
- * tooltips, and keyboard shortcut handling.
-*/
+ * The controls include menu bars, context menus, status bars and tooltips.
+ */
 #ifndef GUI_MENUS_H
 #define GUI_MENUS_H
 

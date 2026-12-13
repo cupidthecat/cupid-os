@@ -1,6 +1,14 @@
 // help: Holds nested fullscreen ownership until another process kills it.
 // help: Usage: gfxhandoff_kill <pid>
 
+/**
+ * @file gfxhandoff_kill.cc
+ * @brief Check fullscreen cleanup after process termination.
+ *
+ * The test holds nested acquisitions while yielding until the process is
+ * killed.
+ */
+
 int main(void) {
     char *args = get_args();
     int pid = 0;

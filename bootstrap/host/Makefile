@@ -41,6 +41,7 @@ CORE := driver observed_file object_receipt cupidbuild_host path_encoding seed_m
 $(OUT)/seed_manifest.o: FLAGS := -D CUPIDBUILD_SDK_SEED_PROFILE=1
 $(OUT)/runtime.o: FLAGS := --gnu
 ifeq ($(OS),Windows_NT)
+$(OUT)/runtime.o: toolchain/hosted/i386-linux/runtime.cc
 $(OUT)/runtime.o: FLAGS += -D CUPID_WINDOWS_UTF8=1
 $(OUT)/layout.o $(OUT)/driver.o $(OUT)/observed_file.o $(OUT)/object_receipt.o $(OUT)/cupidbuild_host.o $(OUT)/publication_runtime.o: FLAGS := -D _WIN32=1
 $(OUT)/windows_utf8.o: FLAGS := --gnu -D _WIN32=1 -D CUPID_WINDOWS_BUILD=1 -D CUPID_WINDOWS_LONG_PATHS=1
@@ -65,7 +66,12 @@ else
 ASM := start
 LINK := -m elf_i386 --text-address 0x08048000
 endif
-OBJECTS := $(addprefix $(OUT)/,$(addsuffix .o,$(ASM) $(CORE)))
+OBJECTS := $(addprefix $(OUT)/,$(addsuffix .o,$(ASM) $(CORE) blocks))
+# Only these two host objects use the block routines. SDK and
+# fixed-point builds still compile the portable runtime and SHA implementation.
+$(OUT)/runtime.o $(OUT)/cupidbuild_host.o: FLAGS += -D CUPID_BOOTSTRAP_BLOCKS=1
+$(OUT)/blocks.o: bootstrap/host/blocks.asm
+	$(BUILD) assemble-cupidasm-object $(CHECK) --source $< --output $@
 ifneq ($(TARGET_OS),)
 ifneq ($(TARGET),i386-$(TARGET_OS))
 $(error Run the $(TARGET_OS) bootstrap on its matching host)
@@ -103,7 +109,7 @@ endif
 verify: $(DRIVER)
 	$(DRIVER) verify "$(ROOT)"
 bootstrap: $(DRIVER)
-	$(DRIVER) bootstrap "$(ROOT)" "$(OUTPUT)"
+	$(DRIVER) bootstrap "$(ROOT)" "$(OUTPUT)" $(if $(CUPID_BOOTSTRAP_JOBS),"$(CUPID_BOOTSTRAP_JOBS)")
 
 $(OUT):
 ifeq ($(OS),Windows_NT)
@@ -117,7 +123,7 @@ $(addprefix $(OUT)/,$(addsuffix .o,$(CORE))): $(HEADERS)
 $(OUT)/cupidbuild_host.o: $(wildcard toolchain/cupidbuild_host*.inc)
 $(OUT)/observed_file.o: toolchain/cupidbuild/observed_file.cc toolchain/cupidbuild/observed_file.h
 	$(COMPILE) $(FLAGS) -c /$< -o /$@
-$(OUT)/object_receipt.o: toolchain/cupidbuild/object_receipt.cc toolchain/cupidbuild/object_receipt.h toolchain/cupidbuild/observed_file.h
+$(OUT)/object_receipt.o: toolchain/cupidbuild/object_receipt.cc toolchain/cupidbuild/object_receipt.h toolchain/cupidbuild/observed_file.h $(wildcard toolchain/cupidbuild_compile_inputs.inc toolchain/cupidbuild/cupidbuild_compile_inputs.inc)
 	$(COMPILE) $(FLAGS) -c /$< -o /$@
 $(OUT)/driver.o: toolchain/cupidbuild/observed_file.h toolchain/cupidbuild/object_receipt.h
 $(OUT)/driver.o: bootstrap/host/driver.cc $(wildcard bootstrap/host/*.inc)
@@ -140,4 +146,34 @@ $(LAYOUT): $(OUT)/layout.o $(filter-out $(OUT)/driver.o $(OUT)/object_receipt.o,
 .PHONY: layout
 layout: $(LAYOUT)
 	$(LAYOUT) "$(ROOT)"
+
+.PHONY: driver
+driver: $(DRIVER)
+
+# Build a local coordinator in the staged tree. The seed still compiles,
+# assembles and links this program and supplies every tool it invokes.
+PUBLISHER := $(OUT)/cupidbuild.$(EXT)
+PUBLISHER_CORE := cupidbuild_main cupidbuild ctool_host ctool elf32 \
+	cupidbuild_artifacts artifact_size_policy user_syscall_abi cupidbuild_user_abi \
+	iso_fixture_bundle cupidbuild_iso cupidbuild_iso_capture cupidbuild_iso_image \
+	cupidbuild_iso_publication fat16_stage fat16_names disk_image cupidbuild_source_path \
+	cupidbuild_source_file cupidbuild_source_stage cupidbuild_disk_integer \
+	cupidbuild_disk_options cupidbuild_disk_input_discovery cupidbuild_sdk_manifest
+PUBLISHER_OBJECTS := $(addprefix $(OUT)/,$(addsuffix .o,$(PUBLISHER_CORE)))
+$(PUBLISHER_OBJECTS): bootstrap/host/Makefile $(INPUTS) $(HEADERS) | $(OUT)
+$(OUT)/cupidbuild.o: $(wildcard toolchain/cupidbuild*.inc)
+$(OUT)/fat16_names.o: toolchain/fat16_name_profiles.inc
+$(OUT)/cupidbuild_disk_integer.o: toolchain/cupidbuild_disk_integer_tables.inc
+$(OUT)/cupidbuild_main.o: FLAGS := -D CUPID_TOOLCHAIN_MANIFEST_LIVE=1
+ifeq ($(OS),Windows_NT)
+$(OUT)/ctool_host.o: FLAGS := -D _WIN32=1
+$(OUT)/cupidbuild.o: FLAGS := -D _WIN32=1 -D CUPIDBUILD_WINDOWS_GENERATION=1
+endif
+$(OUT)/cupidbuild_sdk_manifest.o: toolchain/tests/toolchain_manifest_contract.cc
+	$(COMPILE) -D CUPID_TOOLCHAIN_MANIFEST_LIVE=1 -D CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1 -c /$< -o /$@
+$(PUBLISHER): $(filter-out $(OUT)/driver.o $(OUT)/object_receipt.o $(OUT)/observed_file.o,$(OBJECTS)) $(PUBLISHER_OBJECTS)
+	$(RUN) --tool cupidld -- $(LINK) --entry _start -o $@ $^
+
+.PHONY: publisher
+publisher: $(PUBLISHER)
 endif

@@ -1,3 +1,11 @@
+/**
+ * @file panic.h
+ * @brief Declare kernel panic and diagnostic hooks.
+ *
+ * Panic handlers can include register or floating-point state and route
+ * diagnostics through configurable output functions.
+ */
+
 #ifndef PANIC_H
 #define PANIC_H
 

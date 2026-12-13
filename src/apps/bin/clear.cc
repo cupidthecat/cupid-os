@@ -3,6 +3,13 @@
 // help: Sends ANSI escape codes to erase the display
 // help: and reset the cursor to the top-left corner.
 
+/**
+ * @file clear.cc
+ * @brief Clear the terminal display.
+ *
+ * The command writes escape sequences to the shell output stream.
+ */
+
 void main() {
     // ANSI escape: clear screen + move cursor home
     char esc[2];

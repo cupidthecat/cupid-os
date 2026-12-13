@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_source_path.cc
- * @brief Normalize requested source paths under host pathname rules.
+ * @brief Normalize source paths under host naming rules.
+ *
+ * The path helpers combine relative requests with a working directory before
+ * file selection.
  */
 
 #include "cupidbuild_source_path.h"

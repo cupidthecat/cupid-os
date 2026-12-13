@@ -1,4 +1,10 @@
-// Feature 11 demo: ternary conditional operator (?:)
+/**
+ * @file feature11_ternary.cc
+ * @brief Exercise conditional expressions.
+ *
+ * The demo calls a selection function to check which operand supplies the
+ * result.
+ */
 // Run with: cupidc /bin/feature11_ternary.cc
 
 int pick(int cond, int a, int b) {

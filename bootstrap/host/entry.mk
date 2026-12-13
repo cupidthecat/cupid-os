@@ -3,6 +3,33 @@
 .DEFAULT_GOAL := $(ENTRY_DEFAULT)
 REQUESTED := $(if $(MAKECMDGOALS),$(MAKECMDGOALS),$(ENTRY_DEFAULT))
 VIEW := $(ENTRY_ROOT)/build/seed
+# Let an explicit -j (including -j1) or an inherited jobserver win. Expand
+# at recipe time, when GNU Make has finished setting its parallel flags.
+CUPID_JOBS ?= 8
+entry-jobs = $(if $(filter -j% --jobserver%,$(MAKEFLAGS)),,-j$(or $(CUPID_JOBS),8))
+ifneq ($(word 2,$(MAKECMDGOALS)),)
+# Preserve command-line ordering for combinations such as clean all.
+entry-jobs :=
+endif
+ifeq ($(ENTRY_ROOT),.)
+ifeq ($(ENTRY_ARGS),)
+# Keep dry runs, explicit all, custom configurations and combined goals on
+# the release graph. Dry runs cannot create a missing receipt checker.
+ifeq ($(strip $(findstring n,$(firstword -$(MAKEFLAGS))) \
+	$(PRODUCTION_SEED_MANIFEST) $(PRODUCTION_SEED_RELEASE) \
+	$(BOOTSTRAP_SEED_MANIFEST) $(BOOTSTRAP_WINDOWS_SEED_MANIFEST) \
+	$(KERNEL) $(BOOTLOADER) $(OS_IMAGE) $(ARTIFACT_SIZE_POLICY)),)
+ifeq ($(MAKECMDGOALS),)
+REQUESTED := incremental
+else ifeq ($(words $(MAKECMDGOALS)),1)
+ifneq ($(filter run run-% headless-image headless-net-image cupidos.img,$(MAKECMDGOALS)),)
+REQUESTED := incremental
+AFTER_IMAGE := $(filter run run-%,$(MAKECMDGOALS))
+endif
+endif
+endif
+endif
+endif
 FORWARDED := $(filter-out seed-tree,$(REQUESTED))
 # The checked seeds still bind each output to its bundle source. Translate
 # individual checkout object requests and copy only those results back.
@@ -26,18 +53,18 @@ else
 PYTHON ?= python3
 endif
 
-.PHONY: seed-tree forward $(FORWARDED)
+.PHONY: seed-tree forward $(FORWARDED) $(MAKECMDGOALS) $(ENTRY_DEFAULT)
 seed-tree:
-	+$(MAKE) --no-print-directory -C $(ENTRY_ROOT) -f bootstrap/host/Makefile layout
+	+$(MAKE) --no-print-directory $(entry-jobs) -C $(ENTRY_ROOT) -f bootstrap/host/Makefile layout
 
 ifneq ($(FORWARDED),)
-$(FORWARDED): forward
+$(filter-out seed-tree,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),$(ENTRY_DEFAULT))): forward
 ifneq ($(strip $(EXPORT_OBJECTS)),)
 $(EXPORT_OBJECTS):
 	$(call export-file,$(call seed-object,$@),$@)
 endif
 forward: seed-tree
-	+$(MAKE) --no-print-directory -C $(VIEW) $(ENTRY_ARGS) $(SEED_GOALS)
+	+$(MAKE) --no-print-directory $(entry-jobs) -C $(VIEW) $(ENTRY_ARGS) $(SEED_GOALS)
 ifeq ($(ENTRY_ROOT),.)
 ifneq ($(filter clean distclean,$(FORWARDED)),)
 	$(PYTHON) tools/hostbuild.py clean boot/boot.bin "src/kernel/**/*.o" "src/drivers/**/*.o"
@@ -49,6 +76,9 @@ ifneq ($(filter bootstrap-audit,$(FORWARDED)),)
 	$(call export-file,docs/bootstrap/audits/active-build.json)
 	$(call export-file,docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
 	$(call export-file,toolchain/tests/cupidc_pp_active_cases.inc)
+endif
+ifneq ($(AFTER_IMAGE),)
+	+$(MAKE) --no-print-directory -C $(VIEW) -o cupidos.img $(AFTER_IMAGE)
 endif
 ifneq ($(filter all incremental cupidos.img run run-log run-headless sync-% stage-wads,$(FORWARDED)),)
 	$(call export-file,cupidos.img)

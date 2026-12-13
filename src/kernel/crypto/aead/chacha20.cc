@@ -1,8 +1,11 @@
-/* RFC 8439 ChaCha20 block function and stream cipher.
+/**
+ * @file chacha20.cc
+ * @brief Generate and apply the ChaCha20 keystream.
  *
- * Used by the CSPRNG in kernel/crypto/csprng.cc and the AEAD construction
- * in kernel/crypto/chacha20poly1305.cc. This is portable 32-bit C with no
- * assembly or SIMD.*/
+ * The block function supplies keystream bytes for the counter-based XOR
+ * operation. The random generator and ChaCha20-Poly1305 share the RFC 8439
+ * implementation.
+ */
 
 #include "chacha20.h"
 

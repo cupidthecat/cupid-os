@@ -1,3 +1,11 @@
+/**
+ * @file cupidscript_streams.cc
+ * @brief Route CupidScript input and output.
+ *
+ * A descriptor table connects script reads and writes to buffers, pipes and
+ * files.
+ */
+
 #include "cupidscript_streams.h"
 #include "cupidscript.h"
 #include "keyboard.h"

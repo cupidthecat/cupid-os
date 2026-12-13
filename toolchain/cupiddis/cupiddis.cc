@@ -1,3 +1,11 @@
+/**
+ * @file cupiddis.cc
+ * @brief Inspect and render x86 binary images.
+ *
+ * Structured reports separate decoding and validation from text output and
+ * support explicit raw image maps.
+ */
+
 #include "cupiddis.h"
 #include "pe32_impl.h"
 

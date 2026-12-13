@@ -1,3 +1,10 @@
+/**
+ * @file dhcp.cc
+ * @brief Obtain IPv4 configuration through DHCP.
+ *
+ * The client collects server replies during address negotiation.
+ */
+
 #include "dhcp.h"
 #include "ip.h"
 #include "net_if.h"

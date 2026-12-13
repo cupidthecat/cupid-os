@@ -1,6 +1,14 @@
 // help: Verifies derived floating updates in CupidC AOT executables.
 // help: Usage: feature13_derived_aot
 
+/**
+ * @file feature13_derived_aot.cc
+ * @brief Check floating-point updates in compiled programs.
+ *
+ * Indexed operands exercise evaluation of address expressions with side
+ * effects.
+ */
+
 struct feature13_derived_record {
     float single;
     double wide;

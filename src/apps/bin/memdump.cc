@@ -1,4 +1,10 @@
-// memdump.cc - Dump memory region in hex
+/**
+ * @file memdump.cc
+ * @brief Inspect a range of memory.
+ *
+ * The command parses an address and length and displays bytes in hexadecimal
+ * and text.
+ */
 // Usage: memdump ADDR [length]
 
 int parse_hex_char(int c) {

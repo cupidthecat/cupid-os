@@ -6,6 +6,13 @@
 // help:   date +epoch  Seconds since Unix epoch
 // help:   date +short  Short date and time
 
+/**
+ * @file date.cc
+ * @brief Show the calendar date and time.
+ *
+ * Command options select short or full formatting of the clock values.
+ */
+
 void main() {
     char *args = (char *)get_args();
 

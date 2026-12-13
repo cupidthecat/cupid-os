@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild.h
- * @brief Declare the hosted build commands and their requests.
+ * @brief Declare hosted build commands and their requests.
+ *
+ * CupidBuild coordinates tool selection, input capture and output validation
+ * for builds and SDK generation.
  */
 
 #ifndef CUPID_TOOLCHAIN_BUILD_H

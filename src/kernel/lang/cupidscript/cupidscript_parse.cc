@@ -1,7 +1,9 @@
-/*
- * cupidscript_parse.cc - Parser for CupidScript
+/**
+ * @file cupidscript_parse.cc
+ * @brief Build CupidScript syntax trees.
  *
- * Transforms a flat token array into an Abstract Syntax Tree (AST).
+ * Statement and block parsers consume the token stream and the cleanup
+ * routine releases tree storage.
  */
 #include "cupidscript.h"
 #include "memory.h"

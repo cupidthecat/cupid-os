@@ -1,3 +1,11 @@
+/**
+ * @file ctxt.cc
+ * @brief Parse and interact with formatted text.
+ *
+ * Document helpers expose links and update layout metrics when a tree is
+ * toggled.
+ */
+
 #pragma once
 
 int CTXT_BODY;

@@ -1,3 +1,11 @@
+/**
+ * @file socket.h
+ * @brief Declare the kernel socket interface.
+ *
+ * The socket layer manages endpoint state and routes operations to TCP or
+ * UDP.
+ */
+
 #ifndef SOCKET_H
 #define SOCKET_H
 

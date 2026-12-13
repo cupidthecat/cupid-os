@@ -1,9 +1,10 @@
-/* doom_libc_stubs.cc
- * Minimal libc-like stubs needed by the DOOM source tree that are not
- * provided by dglibc or the kernel string implementation.
+/**
+ * @file doom_libc_stubs.cc
+ * @brief Supply missing runtime symbols for Doom.
  *
- * The compatibility profile omits the forced dglibc_compat.h include to
- * avoid macro conflicts.
+ * Conversion functions and integer arithmetic helpers satisfy references
+ * from the game build. The build omits the forced compatibility include here
+ * to avoid macro conflicts.
  */
 
 #include "dglibc.h"

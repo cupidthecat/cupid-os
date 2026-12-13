@@ -2,6 +2,13 @@
 // help: Usage: feature4_forward_calls
 // help: Verifies function calls work before definition, without prototypes.
 
+/**
+ * @file feature4_forward_calls.cc
+ * @brief Check calls to later definitions.
+ *
+ * The caller invokes AddNoProto before its definition appears in the source.
+ */
+
 void main() {
     I32 v = AddNoProto(40, 2);
 

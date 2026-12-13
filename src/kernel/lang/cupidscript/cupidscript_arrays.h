@@ -1,6 +1,10 @@
-/*
- * cupidscript_arrays.h - Array and associative array support for CupidScript
-*/
+/**
+ * @file cupidscript_arrays.h
+ * @brief Declare indexed and associative array operations.
+ *
+ * Script variables can hold collections addressed by numeric indices or
+ * string keys.
+ */
 #ifndef CUPIDSCRIPT_ARRAYS_H
 #define CUPIDSCRIPT_ARRAYS_H
 

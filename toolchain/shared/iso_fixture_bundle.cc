@@ -1,3 +1,11 @@
+/**
+ * @file iso_fixture_bundle.cc
+ * @brief Encode and decode ISO fixture bundles.
+ *
+ * A bundle carries the inventory and payload data needed to reproduce the
+ * requested fixture.
+ */
+
 #include "iso_fixture_bundle.h"
 #include <string.h>
 

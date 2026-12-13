@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_previous_output_contract.cc
+ * @brief Exercise previous output handling in build transactions.
+ *
+ * Test cases vary file paths, aliases and size bounds for the retained
+ * output.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <stdlib.h>

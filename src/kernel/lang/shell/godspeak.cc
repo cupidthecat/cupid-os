@@ -1,3 +1,11 @@
+/**
+ * @file godspeak.cc
+ * @brief Select words for shell insertion.
+ *
+ * The implementation scans vocabulary entries and selects text for the
+ * caller to insert.
+ */
+
 #include "godspeak.h"
 
 #include "string.h"

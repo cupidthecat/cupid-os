@@ -1,25 +1,10 @@
-/* TLS 1.2 handshake driver - ECDHE_{RSA,ECDSA}_{AES_128_GCM,CHACHA20_POLY1305}_SHA256.
+/**
+ * @file tls12_handshake.cc
+ * @brief Continue the TLS 1.2 client handshake.
  *
- * Flow (RFC 5246 §7.3 + RFC 4492 + RFC 5288 / RFC 7905):
- *
- *    (caller already sent ClientHello, parsed ServerHello)
- *   recv Certificate
- *   recv ServerKeyExchange     (curve_type | named_curve | ECPoint || sigalg | siglen | sig)
- *   recv ServerHelloDone
- *   send ClientKeyExchange     (ECPoint with our pubkey)
- *   compute pre_master = ECDHE shared X coord
- *   compute master_secret = PRF(pre_master, "extended master secret", session_hash, 48)
- *                                  if EMS extension was negotiated, else
- *                          PRF(pre_master, "master secret", client_random||server_random, 48)
- *   compute key_block = PRF(master, "key expansion", server_random||client_random, key_block_len)
- *   send ChangeCipherSpec      (1-byte 0x01 record, type=20, cleartext)
- *   install client write key + iv
- *   send Finished              (handshake type 20, body = PRF(master, "client finished",
- * SHA256(handshake_msgs), 12)) recv ChangeCipherSpec install server read key + iv recv Finished
- * (verify_data = PRF(master, "server finished", SHA256(handshake_msgs_inc_client_finished), 12))
- *
- * Conservative: rejects everything we don't expect - unknown sig algs,
- * unsupported curves, malformed messages.
+ * After the server hello, the client processes certificate and key exchange
+ * messages and establishes record keys. The caller has already sent
+ * ClientHello and parsed ServerHello.
  */
 
 #include "tls12_handshake.h"

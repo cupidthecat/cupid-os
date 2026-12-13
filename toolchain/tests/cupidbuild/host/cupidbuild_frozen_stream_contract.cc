@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_frozen_stream_contract.cc
+ * @brief Test streamed access to frozen build inputs.
+ *
+ * The harness varies capacity and modifies file contents to check
+ * revalidation.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <stdlib.h>

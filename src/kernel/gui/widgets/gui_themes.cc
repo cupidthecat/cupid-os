@@ -1,8 +1,9 @@
 /**
- * gui_themes.cc - Theming System for Cupid OS
+ * @file gui_themes.cc
+ * @brief Manage desktop themes and background settings.
  *
- * Active theme management, 7 built-in theme presets,
- * style properties, and .theme file I/O.
+ * Theme selection, persistence and style lookup provide shared settings for
+ * widget rendering.
  */
 
 #include "gui_themes.h"

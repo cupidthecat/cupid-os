@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_frame_load_runtime.cc
+ * @brief Check emitted loads from i386 stack frames.
+ *
+ * The cases read signed and unsigned parameters and use loaded values across
+ * branches.
+ */
+
 typedef unsigned int u32;
 typedef unsigned long long u64;
 static u32 shared_value;

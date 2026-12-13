@@ -1,3 +1,16 @@
+/**
+ * @file usb.cc
+ * @brief Coordinate USB discovery and device removal.
+ *
+ * Host controllers register with the USB core, which matches devices to
+ * drivers and processes port changes.
+ *
+ * Features:
+ * - Controller registration and IRQ dispatch
+ * - Driver matching and device removal
+ * - Deferred processing of bus changes
+ */
+
 #include "usb.h"
 #include "irq.h"
 #include "isr.h"

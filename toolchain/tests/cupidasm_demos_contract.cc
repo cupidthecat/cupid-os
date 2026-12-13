@@ -1,3 +1,11 @@
+/**
+ * @file cupidasm_demos_contract.cc
+ * @brief Assemble the demonstration programs.
+ *
+ * The harness locates output regions and compares assembly results for the
+ * selected demos.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidasm.h"

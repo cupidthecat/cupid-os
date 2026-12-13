@@ -1,3 +1,11 @@
+/**
+ * @file chacha20.h
+ * @brief Declare ChaCha20 block and stream operations.
+ *
+ * The block function supplies keystream bytes for the counter-based XOR
+ * operation.
+ */
+
 #ifndef CUPID_TLS_CHACHA20_H
 #define CUPID_TLS_CHACHA20_H
 

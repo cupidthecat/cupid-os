@@ -2,8 +2,12 @@
 // help: Usage: cupidfetch
 // help: Shows a neofetch-style system information display with a cat mascot.
 
-// CupidC implementation of cupidfetch
-// Displays system information in a colorful, neofetch-style format
+/**
+ * @file cupidfetch.cc
+ * @brief Display a system summary with ASCII art.
+ *
+ * The command formats machine information alongside the cat mascot.
+ */
 
 void main() {
     // ANSI color codes

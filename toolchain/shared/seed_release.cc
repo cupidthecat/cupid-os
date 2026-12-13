@@ -1,3 +1,11 @@
+/**
+ * @file seed_release.cc
+ * @brief Parse reviewed seed releases.
+ *
+ * The matcher compares release provenance with the corresponding seed
+ * manifest.
+ */
+
 #include "seed_release.h"
 #include "contract_parse_internal.h"
 #include <string.h>

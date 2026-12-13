@@ -1,4 +1,10 @@
-/* Checked by the Cupid-owned native Windows toolchain closure. */
+/**
+ * @file hosted_i386_windows_runtime_contract.cc
+ * @brief Exercise the hosted Windows i386 runtime.
+ *
+ * The test executable checks allocation, file handling and directory
+ * operations.
+ */
 
 #include <direct.h>
 #include <errno.h>

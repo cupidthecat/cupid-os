@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_observer_batch_contract.cc
+ * @brief Test batched file observations.
+ *
+ * Requests combine ordinary files with missing entries, directories and
+ * paths outside the root.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <string.h>

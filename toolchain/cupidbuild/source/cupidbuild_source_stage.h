@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_source_stage.h
- * @brief Select optional stage files and check their requested paths.
+ * @brief Declare optional stage selection.
+ *
+ * A stage records selected files and missing paths so the build can recheck
+ * the original request.
  */
 
 #ifndef CUPID_TOOLCHAIN_BUILD_SOURCE_STAGE_H

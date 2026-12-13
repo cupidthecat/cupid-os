@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_image.h
+ * @brief Declare the ISO image validator.
+ *
+ * The validator reads directory records and checks their contents against
+ * the expected fixture inventory.
+ */
+
 #ifndef CUPIDBUILD_ISO_IMAGE_H
 #define CUPIDBUILD_ISO_IMAGE_H
 

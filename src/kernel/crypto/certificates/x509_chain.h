@@ -1,3 +1,11 @@
+/**
+ * @file x509_chain.h
+ * @brief Declare X.509 chain assembly and verification.
+ *
+ * The verifier checks issuer relationships and signatures and looks for a
+ * matching trusted root.
+ */
+
 #ifndef CUPID_TLS_X509_CHAIN_H
 #define CUPID_TLS_X509_CHAIN_H
 

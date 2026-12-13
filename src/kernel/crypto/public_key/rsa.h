@@ -1,3 +1,11 @@
+/**
+ * @file rsa.h
+ * @brief Declare RSA signature checks.
+ *
+ * The interface covers PKCS#1 v1.5 with SHA-256, SHA-384 or SHA-512 and PSS
+ * with SHA-256.
+ */
+
 #ifndef CUPID_TLS_RSA_H
 #define CUPID_TLS_RSA_H
 

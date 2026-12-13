@@ -1,7 +1,9 @@
-/* §2 CSS lexer + selector parser + rule extractor.
- * css_parse_block(text, len) appends to css_rule_*[] every rule it sees.
- * Selectors supported: tag, .class, #id, comma list, descendant (whitespace).
- * Unsupported (>, +, ~, [attr=...], :pseudo, *) parse-skip silently.
+/**
+ * @file css.cc
+ * @brief Parse CSS rules and font declarations.
+ *
+ * css_parse_block appends selector chains and declarations for later
+ * style matching. Each property consumes one rule slot.
  *
  * Pools (declared in main.cc):
  *   css_rule_*    - flattened (selector-chain, property, value) tuples
@@ -10,7 +12,7 @@
  *
  * Caps from main.cc enums:
  *   MAX_CSS_RULES, MAX_CSS_SELECTORS, CSS_VALUE_POOL_SIZE.
- * Overflow drops further rules/selectors per spec §2.*/
+ */
 
 int css_intern_value(char *src, int len) {
     if (css_value_pool_pos + len + 1 >= CSS_VALUE_POOL_SIZE)

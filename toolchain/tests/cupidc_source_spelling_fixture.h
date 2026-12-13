@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_source_spelling_fixture.h
+ * @brief Compare source fragments by token spelling.
+ *
+ * The matcher skips formatting and comments while retaining literal contents
+ * and operator boundaries.
+ */
+
 #ifndef CUPIDC_SOURCE_SPELLING_FIXTURE_H
 #define CUPIDC_SOURCE_SPELLING_FIXTURE_H
 

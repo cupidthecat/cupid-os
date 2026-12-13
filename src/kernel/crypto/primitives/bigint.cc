@@ -1,8 +1,11 @@
-/* Fixed-size 4096-bit big-int for RSA-PSS / PKCS#1 verify.
+/**
+ * @file bigint.cc
+ * @brief Perform fixed-capacity integer arithmetic for RSA.
  *
- * Schoolbook multiply, bit-by-bit reduction. Slow (tens of ms per 4096-
- * bit modexp in QEMU) but compact and correct. Variable-time - fine
- * because RSA verify operates only on public inputs.*/
+ * Wide products and modular reduction support exponentiation with a public
+ * key. The 4096-bit representation uses schoolbook multiplication and
+ * bitwise reduction.
+ */
 
 #include "bigint.h"
 

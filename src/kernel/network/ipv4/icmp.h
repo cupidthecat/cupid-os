@@ -1,3 +1,10 @@
+/**
+ * @file icmp.h
+ * @brief Declare ICMP input and echo operations.
+ *
+ * The interface pairs echo transmission with a wait for a matching reply.
+ */
+
 #ifndef ICMP_H
 #define ICMP_H
 

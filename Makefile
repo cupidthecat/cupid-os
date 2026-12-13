@@ -48,6 +48,12 @@ override PRODUCTION_SEED_INPUTS := \
 	$(PRODUCTION_SEED_DIRECTORY)cupidld.$(PRODUCTION_SEED_SUFFIX) \
 	$(PRODUCTION_SEED_DIRECTORY)cupidobj.$(PRODUCTION_SEED_SUFFIX) \
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX)
+# The incremental submake uses the host coordinator built by the checked
+# seed. Only the launcher changes. Its six input tools, release and manifest
+# remain bound to the original seed paths above.
+ifeq ($(CUPID_LOCAL_BUILD),1)
+override PRODUCTION_SEED_DIRECTORY := build/host-i386-$(if $(filter Windows_NT,$(OS)),windows,linux)/
+endif
 CUPIDC_KERNEL_COMPILE := $(PYTHON) tools/cupidc_kernel_compile.py --root . \
 	--manifest $(PRODUCTION_SEED_MANIFEST)
 CUPIDC_KERNEL_COMPILE_INPUTS := Makefile tools/cupidc_kernel_compile.py \
@@ -1100,6 +1106,16 @@ $(filter src/kernel/% kernel/% drivers/% toolchain/%,$(BOOTSTRAP_ARTIFACTS)) \
 # A regular build always rebuilds these targets, even after a checkout
 # that left stale objects with newer timestamps than the source files.
 $(KERNEL_OBJS) $(BOOTLOADER) $(KERNEL): FORCE
+ifeq ($(CUPID_LOCAL_BUILD),1)
+# Recreate intermediates on a kernel miss even when a damaged file looks
+# newer than its inputs. A verified kernel skips this subtree altogether.
+kernel/smp_trampoline.bin kernel/util/bin_programs_gen.cc \
+	kernel/util/docs_programs_gen.cc kernel/util/demos_programs_gen.cc \
+	kernel/kernel.elf.pass1 kernel/cpu/ksyms_data.cc kernel/cpu/ksyms_data.o \
+	kernel/kernel.elf: FORCE
+# Refresh the checked ISO alongside profile generation before planning.
+test_iso/fixtures/big.bin test_iso/hello.iso: FORCE
+endif
 
 # The incremental entry point checks inputs and outputs before letting
 # GNU Make treat a matching object as already up to date.
@@ -1109,7 +1125,18 @@ ifeq ($(MAKECMDGOALS),_incremental)
 ifneq ($(PRODUCTION_SEED_MANIFEST) $(PRODUCTION_SEED_RELEASE),bootstrap/seeds/i386-$(if $(filter Windows_NT,$(OS)),windows,linux)/manifest.json bootstrap/seeds/release.json)
 $(error Use make all for a custom seed)
 endif
+ifeq ($(CUPID_LOCAL_BUILD),1)
+ifneq ($(strip $(CUPIDDIS_PRODUCTION_INPUTS)),$(strip $(file <$(CUPIDDIS_PRODUCTION_INPUT_MANIFEST))))
+$(error Kernel link order differs from the checked input list)
+endif
+override IMAGE_MODE := custom
+ifeq ($(strip $(HDD_MB) $(FAT_START_LBA) $(WAD_SRCS) $(OS_IMAGE)),200 20480 cupidos.img)
+override IMAGE_MODE := default
+endif
+override REUSE_PLAN := $(shell "$(OBJECT_CHECKER)" build-receipt "$(CURDIR)" plan $(IMAGE_MODE))
+else
 override REUSE_PLAN := $(shell "$(OBJECT_CHECKER)" plan "$(CURDIR)")
+endif
 ifneq ($(.SHELLSTATUS) $(lastword $(REUSE_PLAN)),0 ready)
 $(error CupidBuild could not check the object receipt)
 endif
@@ -1117,14 +1144,29 @@ override REUSED_OBJECTS := $(filter %.o,$(REUSE_PLAN))
 endif
 
 .PHONY: incremental _incremental
-incremental: $(DOOM_CUPIDC_INPUT_MANIFEST)
-	$(MAKE) -f bootstrap/host/Makefile verify
-	$(MAKE) _incremental
+incremental:
+	$(MAKE) -f bootstrap/host/Makefile driver publisher
+	$(MAKE) CUPID_LOCAL_BUILD=1 $(DOOM_CUPIDC_INPUT_MANIFEST) test_iso/hello.iso
+	$(MAKE) CUPID_LOCAL_BUILD=1 _incremental
 
 _incremental:
+ifeq ($(CUPID_LOCAL_BUILD),1)
+ifneq ($(filter image,$(REUSE_PLAN)),)
+	@echo Verified kernel products and disk image
+else
+ifneq ($(filter kernel,$(REUSE_PLAN)),)
+	$(MAKE) -o $(KERNEL) -o $(BOOTLOADER) -o kernel/kernel.elf -o kernel/kernel.elf.pass1 -o test_iso/hello.iso all
+else
+	+$(MAKE) -o $(DOOM_CUPIDC_INPUT_MANIFEST) -o test_iso/hello.iso $(addprefix -o,$(REUSED_OBJECTS)) all
+endif
+	$(MAKE) $(DOOM_CUPIDC_INPUT_MANIFEST)
+	"$(OBJECT_CHECKER)" build-receipt "$(CURDIR)" "$(firstword $(REUSE_PLAN))" $(IMAGE_MODE)
+endif
+else
 	+$(MAKE) $(addprefix -o,$(REUSED_OBJECTS)) all
 	$(MAKE) $(DOOM_CUPIDC_INPUT_MANIFEST)
 	"$(OBJECT_CHECKER)" record "$(CURDIR)" "$(firstword $(REUSE_PLAN))"
+endif
 	@echo Verified $(words $(REUSED_OBJECTS)) reusable objects
 
 # Add new rule for paging.o

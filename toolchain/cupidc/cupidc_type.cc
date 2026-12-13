@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_type.cc
+ * @brief Compute i386 layouts for CupidC types.
+ *
+ * The layout pass resolves dependencies between types to determine sizes,
+ * alignments and member offsets.
+ */
+
 #include "cupidc_type.h"
 
 #define CTYPE_U32_MAX 0xffffffffu

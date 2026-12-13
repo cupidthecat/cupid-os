@@ -1,6 +1,14 @@
 // help: P6 TCP client smoke - DNS + connect + HTTP GET
 // help: Usage: feature21_net
 
+/**
+ * @file feature21_net.cc
+ * @brief Exercise a TCP client.
+ *
+ * The demo resolves a host and sends an HTTP request over a connected
+ * socket.
+ */
+
 U0 Main() {
     U32 ip = 0;
     if (dns_resolve("example.com", &ip) != 0) {

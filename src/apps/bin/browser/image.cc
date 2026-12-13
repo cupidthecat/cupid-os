@@ -1,15 +1,11 @@
-/* <img> fetch + decode pump.
+/**
+ * @file image.cc
+ * @brief Load document and background images.
  *
- * Mirrors font_face.cc's per-tick async pump. After first paint, walk
- * the DOM for T_IMG nodes whose `src` attr resolves to a fetchable URL,
- * queue them, and decode one per render tick. Branches on Content-Type
- * to feed PNG / JPEG into kernel/gfx/gfx2d_assets.gfx2d_image_load_mem,
- * which returns an opaque handle paint.cc draws via
- * gfx2d_image_draw_scaled.
- *
- * Reference: blink/Source/core/loader/ImageLoader.cpp (deferred fetch +
- * once-loaded relayout); blink/Source/core/rendering/RenderImage.cpp
- * (intrinsic size from decoded data).*/
+ * The browser advances queued requests during page updates. It passes
+ * downloaded bytes to gfx2d_image_load_mem and retains the resulting
+ * handles for painting.
+ */
 
 enum { IMG_S_PENDING = 0, IMG_S_LOADED = 1, IMG_S_FAILED = 2 };
 

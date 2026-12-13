@@ -1,3 +1,11 @@
+/**
+ * @file cupidld_main.cc
+ * @brief Run the hosted CupidLD command.
+ *
+ * The driver collects object paths and link options and writes the resulting
+ * image.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidld.h"

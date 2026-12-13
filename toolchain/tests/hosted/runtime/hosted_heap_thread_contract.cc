@@ -1,3 +1,11 @@
+/**
+ * @file hosted_heap_thread_contract.cc
+ * @brief Exercise concurrent hosted heap operations.
+ *
+ * Worker threads allocate and release memory with runtime synchronization
+ * enabled.
+ */
+
 #include <cupid_runtime.h>
 #include <stdint.h>
 #include <stdio.h>

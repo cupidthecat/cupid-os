@@ -4,6 +4,14 @@
 // help: changes to the root directory (/). Supports relative
 // help: paths, "." (current) and ".." (parent).
 
+/**
+ * @file cd.cc
+ * @brief Change the shell working directory.
+ *
+ * The command checks the resolved path with the VFS before updating shell
+ * state.
+ */
+
 void main() {
     char *args = (char *)get_args();
     char path[256];

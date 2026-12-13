@@ -1,3 +1,11 @@
+/**
+ * @file ui.h
+ * @brief Declare UI geometry and drawing helpers.
+ *
+ * Window and control rendering share frames, text fields, title bars and
+ * scrollbar geometry.
+ */
+
 #ifndef UI_H
 #define UI_H
 

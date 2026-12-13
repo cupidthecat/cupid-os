@@ -1,4 +1,10 @@
-/* §3 Render tree builder */
+/**
+ * @file render_tree.cc
+ * @brief Build a render tree from styled nodes.
+ *
+ * The builder repairs table structure and collects positioned boxes for
+ * layout.
+ */
 
 int rt_alloc(int kind, int dom, int parent, int style_cs) {
     if (rt_count >= MAX_RT_NODES)

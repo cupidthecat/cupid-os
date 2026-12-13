@@ -1,3 +1,11 @@
+/**
+ * @file publication_runtime.cc
+ * @brief Resolve Windows publication paths.
+ *
+ * The _fullpath adapter translates Windows path lookup errors into runtime
+ * error codes.
+ */
+
 #include <direct.h>
 #include <errno.h>
 #include <stdlib.h>

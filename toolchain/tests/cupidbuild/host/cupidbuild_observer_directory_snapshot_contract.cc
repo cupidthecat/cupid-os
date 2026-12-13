@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_observer_directory_snapshot_contract.cc
+ * @brief Check directory snapshot consistency.
+ *
+ * A test checkpoint allows changes during enumeration so the harness can
+ * inspect the captured names.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <stdlib.h>

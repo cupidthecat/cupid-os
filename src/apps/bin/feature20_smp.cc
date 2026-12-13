@@ -1,6 +1,13 @@
 // help: P5 SMP smoke: count CPUs + atomic-increment binding verification
 // help: Usage: feature20_smp
 
+/**
+ * @file feature20_smp.cc
+ * @brief Check processor discovery and atomic increments.
+ *
+ * The demo reads the CPU count and tests the atomic binding on a counter.
+ */
+
 U0 Main() {
     I32 n = smp_cpu_count();
     I32 me = smp_current_cpu();

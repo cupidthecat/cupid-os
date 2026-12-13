@@ -2,6 +2,14 @@
 // help: Usage: telnet <host> [port]
 // help:   Default port is 23. Press Ctrl+] for the local telnet prompt.
 
+/**
+ * @file telnet.cc
+ * @brief Run an interactive Telnet client.
+ *
+ * The client resolves the host, negotiates options and relays terminal and
+ * socket data.
+ */
+
 enum {
     SOCK_TCP = 2,
     TCPS_ESTABLISHED = 4,

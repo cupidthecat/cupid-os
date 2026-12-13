@@ -1,10 +1,15 @@
-/*
- * cupidscript.h - CupidScript scripting language for Cupid OS
+/**
+ * @file cupidscript.h
+ * @brief Define CupidScript syntax and runtime interfaces.
  *
- * A bash-like scripting language supporting variables, conditionals,
- * loops, and functions. Scripts use .cup extension and can be run
- * via "cupid script.cup" or "./script.cup".
-*/
+ * Token and syntax tree definitions connect parsing to execution and
+ * variable expansion.
+ *
+ * Features:
+ * - Script tokenization and parsing
+ * - Statement execution and variable expansion
+ * - String operations
+ */
 #ifndef CUPIDSCRIPT_H
 #define CUPIDSCRIPT_H
 

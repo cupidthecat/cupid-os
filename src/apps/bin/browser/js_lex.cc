@@ -1,8 +1,10 @@
-/* §7 JavaScript lexer. Reads `src[0..len)` and appends tokens into
- * jtk_*[]. Keywords are looked up by string match against an interned
- * identifier; everything else is a punctuator or operator. Decimal forms
- * and prefixed hexadecimal, binary, and octal integers keep their double
- * value in jtk_num. Numeric separators are checked by the shared scanner.*/
+/**
+ * @file js_lex.cc
+ * @brief Tokenize JavaScript source.
+ *
+ * The scanner interns identifier text and distinguishes keywords before
+ * parsing. Numeric tokens retain their double values in jtk_num.
+ */
 
 int js_is_digit(int c) {
     return c >= '0' && c <= '9';

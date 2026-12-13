@@ -1,3 +1,12 @@
+/**
+ * @file ctxt_image_worker.cc
+ * @brief Process formatted text images in the background.
+ *
+ * The worker reads queued jobs containing a URL, destination and two
+ * status paths. After a fetch it writes a success or failure marker
+ * and removes the job file.
+ */
+
 #include "ctxt_image_worker.h"
 
 #include "dns.h"

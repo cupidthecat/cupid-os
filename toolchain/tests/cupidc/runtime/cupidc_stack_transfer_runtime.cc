@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_stack_transfer_runtime.cc
+ * @brief Check scalar stack transfers at runtime.
+ *
+ * Unary and binary expressions exercise operand order alongside packed call
+ * arguments.
+ */
+
 unsigned int binary_words(unsigned int left, unsigned int right) {
     return left ^ right;
 }

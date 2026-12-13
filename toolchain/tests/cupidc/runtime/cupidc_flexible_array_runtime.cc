@@ -1,3 +1,10 @@
+/**
+ * @file cupidc_flexible_array_runtime.cc
+ * @brief Check flexible array member access at runtime.
+ *
+ * The program exercises member expressions and addresses of whole arrays.
+ */
+
 struct Bytes {
     unsigned int head;
     char tail[];

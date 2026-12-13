@@ -1,17 +1,10 @@
 /**
- * cupidc_string.h - String utility functions for CupidC programs
+ * @file cupidc_string.h
+ * @brief Declare CupidC string and buffer utilities.
  *
- * Provides additional string operations beyond the basic kernel string.h:
- *   - strdup (kmalloc'd copy)
- *   - strncat
- *   - strtok
- *   - atoi / itoa
- *   - Character classification (isspace, isdigit, isalpha, isalnum)
- *   - Utility helpers (strtrim, startswith, endswith)
- *   - memmove
- *
- * These are bound into CupidC programs as kernel API calls.
-*/
+ * The helpers duplicate, tokenize and trim text and test prefixes and
+ * suffixes.
+ */
 
 #ifndef CUPIDC_STRING_H
 #define CUPIDC_STRING_H

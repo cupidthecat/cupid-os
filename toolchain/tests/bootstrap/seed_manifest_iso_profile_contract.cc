@@ -1,3 +1,11 @@
+/**
+ * @file seed_manifest_iso_profile_contract.cc
+ * @brief Exercise ISO profile validation in seed manifests.
+ *
+ * The harness varies validation settings and checks that manifest and
+ * release input bytes remain intact.
+ */
+
 #include "seed_manifest.h"
 #include <stdio.h>
 #include <stdlib.h>

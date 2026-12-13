@@ -1,3 +1,11 @@
+/**
+ * @file net_if.cc
+ * @brief Register network interfaces and process received frames.
+ *
+ * Device drivers enqueue frames for deferred processing by the network
+ * stack.
+ */
+
 #include "net_if.h"
 #include "arp.h"
 #include "dhcp.h"

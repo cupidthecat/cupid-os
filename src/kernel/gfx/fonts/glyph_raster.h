@@ -1,9 +1,10 @@
-/* glyph_raster.h - outline -> 8-bit alpha bitmap.
+/**
+ * @file glyph_raster.h
+ * @brief Declare glyph outline rasterization.
  *
- * Takes a font-unit outline (flat point arrays + per-contour endpoints,
- * as produced by ttf_glyph_outline) and produces an anti-aliased
- * coverage bitmap at a given pixel size. 4x4 supersampling, non-zero
- * winding fill, no hinting.*/
+ * The rasterizer flattens curves and sorts scanline crossings to compute
+ * eight-bit coverage.
+ */
 
 #ifndef GLYPH_RASTER_H
 #define GLYPH_RASTER_H

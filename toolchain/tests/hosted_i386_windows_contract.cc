@@ -1,3 +1,11 @@
+/**
+ * @file hosted_i386_windows_contract.cc
+ * @brief Check standard output from a Windows i386 program.
+ *
+ * The entry point calls the Windows output adapter and returns a status to
+ * the launcher.
+ */
+
 int cupid_windows_write_stdout(const char *text, unsigned int size);
 
 static const char cupid_windows_marker[] = "Cupid-built Windows runtime: ok\n";

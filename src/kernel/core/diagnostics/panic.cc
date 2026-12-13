@@ -1,4 +1,10 @@
-/* CupidC-owned panic implementation. */
+/**
+ * @file panic.cc
+ * @brief Report fatal kernel errors.
+ *
+ * Panic handlers can include register or floating-point state and route
+ * diagnostics through configurable output functions.
+ */
 #include "panic.h"
 #include "fpu.h"
 #include "kernel.h"

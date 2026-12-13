@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_disk_input_discovery.h
- * @brief Expose the retained source views needed to prepare a disk image.
+ * @brief Declare disk image input discovery.
+ *
+ * A discovery session keeps the selected source views available while the
+ * builder binds file requests.
  */
 
 #ifndef CUPIDBUILD_DISK_INPUT_DISCOVERY_H

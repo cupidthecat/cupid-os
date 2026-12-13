@@ -1,3 +1,11 @@
+/**
+ * @file aes.h
+ * @brief Declare AES-128 key setup and block encryption.
+ *
+ * Callers expand the key once and reuse the round keys for individual
+ * blocks.
+ */
+
 #ifndef CUPID_TLS_AES_H
 #define CUPID_TLS_AES_H
 

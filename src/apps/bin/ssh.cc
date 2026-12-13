@@ -8,6 +8,9 @@
 /**
  * @file ssh.cc
  * @brief Connect to an SSH server and run an interactive shell.
+ *
+ * The client parses the destination, negotiates the connection and
+ * authenticates before starting the session channel.
  */
 
 enum {

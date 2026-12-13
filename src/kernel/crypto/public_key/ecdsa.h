@@ -1,3 +1,11 @@
+/**
+ * @file ecdsa.h
+ * @brief Declare ECDSA signing and verification on P-256.
+ *
+ * Both operations take a precomputed digest and use curve and scalar
+ * arithmetic to process signature components.
+ */
+
 #ifndef CUPID_TLS_ECDSA_H
 #define CUPID_TLS_ECDSA_H
 

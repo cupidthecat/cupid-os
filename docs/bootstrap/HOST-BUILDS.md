@@ -36,27 +36,42 @@ Doom's directory scan and full OS and SDK builds still use `build/seed`.
 
 ## Rebuild the OS after an edit
 
-Run `make -j8 incremental` in the same checkout each time. Use GNU Make
-4.2 or newer. Choose fewer jobs on a smaller machine. The first run builds
-the objects and saves their hashes in `build/bootstrap/kernel-objects.bin`.
-Keep the directory between runs. To start over, remove just that file.
+From the checkout, use GNU Make 4.2 or newer. Keep the same build directory
+between runs and use a separate checkout for each simultaneous build.
 
-CupidBuild checks the source and the object before allowing reuse. Editing
-one C file or embedded program invalidates its own object. A header change
-invalidates the shared profile, so expect a larger rebuild. A verified
-object can keep its original timestamp. When the source or object bytes
-change, Make rebuilds it even if the timestamps match.
+| Command | Work performed |
+| --- | --- |
+| `make` or `make incremental` | Build the OS and reuse verified outputs. |
+| `make run` or `make run-headless` | Check or build the image, then start QEMU once. |
+| `make all` | Force a release build using the checked publisher. Use this for custom seeds or an unfamiliar output directory. |
+| `make -j4` or `make CUPID_JOBS=4` | Limit the build to four jobs. Use `-j1` to serialize it. |
 
-The link, kernel checks and image publication still run. Wait for Make to
-exit successfully before booting. If the input check fails during the
-build, let file edits finish and run the command again. Keep simultaneous
-builds in separate checkouts. Use `make all` for a full rebuild or a custom
-seed. Both targets write `cupidos.img`.
+Single goals use up to eight jobs by default. An explicit job count or
+parent Make jobserver takes precedence. The same default applies to
+`make -C toolchain native-tools`. Combined goals retain Make's scheduling.
 
-To boot the image you just built, run `make -C build/seed -o cupidos.img run` from the checkout. This
-starts QEMU without rebuilding. It skips all checks, so use it only
-after a successful build with no further edits. Plain `make run` starts
-a full build first.
+The first incremental build uses the checked tools to compile a local
+CupidBuild executable. It still runs the release compiler, assembler,
+linker, object tools and disassembler. The driver verifies both seed sets
+and records hashes in `build/seed/build/bootstrap/kernel-objects.bin`.
+Delete just that receipt to start a fresh incremental build.
+
+The driver checks bytes even when timestamps match. Kernel objects use
+the header lists from the compiler's checked input table. Doom uses the
+full discovered header profile. Embedded programs and assets depend on
+their own contents. A change to the build rules or local publisher
+invalidates the object set.
+
+An unchanged kernel can skip both links, symbol generation and flattening
+when all its inputs and products match. The default 200 MiB disk with
+FAT starting at sector 20480 and no WADs can also be reused after a
+complete hash check. Custom disks and WAD builds still run the image
+publisher. If QEMU wrote to the staged disk, the next build checks the
+kernel independently and republishes the disk. If inputs change during
+compilation, let the edits finish and rerun Make.
+
+See [build performance](BUILD-PERFORMANCE.md) for the measured costs,
+worker limits and regression commands.
 
 ## Work on the bootstrap driver
 

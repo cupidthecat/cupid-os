@@ -1,6 +1,10 @@
-/*
- * cupidscript_jobs.h - Background job management for CupidScript
-*/
+/**
+ * @file cupidscript_jobs.h
+ * @brief Declare the CupidScript job table interface.
+ *
+ * The table associates jobs with process identifiers and supports completion
+ * checks and job selection.
+ */
 #ifndef CUPIDSCRIPT_JOBS_H
 #define CUPIDSCRIPT_JOBS_H
 

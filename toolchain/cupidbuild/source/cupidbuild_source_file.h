@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_source_file.h
- * @brief Select a source file while retaining its original path binding.
+ * @brief Declare source file selection.
+ *
+ * The selection preserves the requested path and supplies a view for
+ * required or optional inputs.
  */
 
 #ifndef CUPID_TOOLCHAIN_BUILD_SOURCE_FILE_H

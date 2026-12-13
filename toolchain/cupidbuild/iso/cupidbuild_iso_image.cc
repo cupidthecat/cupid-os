@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_image.cc
+ * @brief Validate complete ISO images.
+ *
+ * The validator reads directory records and checks their contents against
+ * the expected fixture inventory.
+ */
+
 #include "cupidbuild_iso_image.h"
 #include <string.h>
 

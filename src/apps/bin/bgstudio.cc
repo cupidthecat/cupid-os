@@ -5,7 +5,13 @@
 // icon_type: app
 // icon_color: 0x44AAFF
 
-/* BG Studio - Desktop background editor */
+/**
+ * @file bgstudio.cc
+ * @brief Preview and apply desktop backgrounds.
+ *
+ * The editor renders the selected pattern or gradient before updating
+ * desktop settings.
+ */
 
 int clamp255(int v) {
     if (v < 0)

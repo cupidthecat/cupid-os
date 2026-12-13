@@ -1,3 +1,11 @@
+/**
+ * @file tcp.cc
+ * @brief Manage TCP connections.
+ *
+ * Outgoing connections and listening sockets share segment processing and
+ * periodic timer updates.
+ */
+
 #include "tcp.h"
 #include "bkl.h"
 #include "cpu.h"

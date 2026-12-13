@@ -5,6 +5,13 @@
 // help: marked with [DIR], devices with [DEV], and file sizes
 // help: are shown in bytes.
 
+/**
+ * @file ls.cc
+ * @brief List directory contents.
+ *
+ * The command reads VFS directory entries and formats names and sizes.
+ */
+
 void main() {
     char *args = (char *)get_args();
     char path[256];

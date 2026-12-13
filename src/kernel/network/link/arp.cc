@@ -1,3 +1,10 @@
+/**
+ * @file arp.cc
+ * @brief Resolve IPv4 neighbors through ARP.
+ *
+ * Incoming messages update the address cache used for link-layer delivery.
+ */
+
 #include "arp.h"
 #include "net_if.h"
 #include "serial.h"

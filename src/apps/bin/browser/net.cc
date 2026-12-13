@@ -1,4 +1,10 @@
-/* HTTP fetch */
+/**
+ * @file net.cc
+ * @brief Fetch page resources over HTTP.
+ *
+ * The client parses each URL, enables TLS on the socket for HTTPS and
+ * resolves redirects against the current location.
+ */
 
 int build_request(char *buf, char *method, char *p, char *h) {
     int q = 0;

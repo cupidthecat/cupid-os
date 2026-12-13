@@ -1,6 +1,13 @@
 // help:mount - list mounted filesystems
 // help:Usage: mount
 // help:Displays all currently mounted filesystems and their mount points.
+/**
+ * @file mount.cc
+ * @brief List mounted filesystems.
+ *
+ * The command pairs each mount name with its registered path.
+ */
+
 void main() {
     int count = mount_count();
     if (count == 0) {

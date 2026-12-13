@@ -3,6 +3,13 @@
 // help:   -O file   output filename (default: derived from URL path)
 // help:   -q        quiet (suppress progress + error messages)
 
+/**
+ * @file wget.cc
+ * @brief Download a URL to a file.
+ *
+ * The client builds a request and writes received data through the VFS.
+ */
+
 enum {
     VFS_WRONLY = 1,
     VFS_CREAT = 256,

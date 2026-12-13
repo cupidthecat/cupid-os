@@ -2,6 +2,13 @@
 // help: Usage: feature12_float
 // help: Verifies float add/sub/mul/div and int<->float casts. Prints PASS/FAIL.
 
+/**
+ * @file feature12_float.cc
+ * @brief Test single-precision arithmetic.
+ *
+ * The demo compares floating-point results with expected values.
+ */
+
 void main() {
     int ok = 1;
 

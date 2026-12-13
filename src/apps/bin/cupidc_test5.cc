@@ -3,6 +3,14 @@
 // help: Verifies volatile(parse/ignore), static locals, #ifdef, variadic defs, and struct
 // initializer-list parsing.
 
+/**
+ * @file cupidc_test5.cc
+ * @brief Exercise CupidC declaration compatibility.
+ *
+ * Conditional compilation selects test code that uses static locals and
+ * variadic functions.
+ */
+
 #define T5_ENABLED 1
 
 #ifdef T5_ENABLED

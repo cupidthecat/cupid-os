@@ -1,3 +1,11 @@
+/**
+ * @file tls_kdf.cc
+ * @brief Derive TLS secrets and traffic keys.
+ *
+ * TLS 1.3 uses labeled derivation for traffic and Finished keys alongside a
+ * separate TLS 1.2 PRF.
+ */
+
 #include "tls_kdf.h"
 #include "hkdf.h"
 #include "hmac.h"

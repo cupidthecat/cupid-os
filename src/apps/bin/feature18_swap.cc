@@ -1,6 +1,14 @@
 // help: P3 opt-in swap smoke: per-class round-trip, disk cap, nested pin, bad-handle
 // help: Usage: swapinit && feature18_swap
 
+/**
+ * @file feature18_swap.cc
+ * @brief Check swap storage and handle lifetimes.
+ *
+ * The opt-in test verifies byte patterns across storage operations and
+ * probes invalid handles.
+ */
+
 /* Keep the per-class fill and byte checks local. Native swap bindings use
  * unsigned four-byte handles; the class tests below retain their original
  * integer storage and the conversion probe uses U32 explicitly. */

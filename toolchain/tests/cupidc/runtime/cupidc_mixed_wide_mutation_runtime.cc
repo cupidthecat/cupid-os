@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_mixed_wide_mutation_runtime.cc
+ * @brief Exercise mixed-width integer updates.
+ *
+ * The runtime checks cover addition and subtraction as well as writes to
+ * volatile fields.
+ */
+
 typedef unsigned long long u64;
 typedef long long i64;
 

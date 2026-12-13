@@ -4,6 +4,14 @@
 // help: Commands: a i c d p n l = q Q w r e f s m t j k u g v H h
 // help: Enter '.' on a line by itself to end input mode.
 
+/**
+ * @file ed.cc
+ * @brief Edit text with line commands.
+ *
+ * The editor tracks buffered lines and parses addresses and substitutions in
+ * its command loop.
+ */
+
 #include "/bin/textfile.h"
 
 // Constants

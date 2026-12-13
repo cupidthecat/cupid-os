@@ -1,3 +1,11 @@
+/**
+ * @file seed_manifest.h
+ * @brief Declare seed manifest and pair checks.
+ *
+ * Validation compares manifest data with release requirements and checks
+ * paired seed metadata.
+ */
+
 #ifndef CUPID_SEED_MANIFEST_H
 #define CUPID_SEED_MANIFEST_H
 #include <stddef.h>

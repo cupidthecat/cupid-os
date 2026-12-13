@@ -1,6 +1,9 @@
 /**
  * @file fat16_stage.cc
- * @brief Create directories and stage files in a FAT16 image.
+ * @brief Create directories and stage files in FAT16 images.
+ *
+ * The staging code reads payloads and updates allocation and directory
+ * records through sector callbacks.
  */
 
 #include "fat16_stage.h"

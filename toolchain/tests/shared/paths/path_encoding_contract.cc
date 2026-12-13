@@ -1,3 +1,11 @@
+/**
+ * @file path_encoding_contract.cc
+ * @brief Test conversion of host path encodings.
+ *
+ * The checks cover UTF-8 and UTF-16 conversion and Windows extended path
+ * construction.
+ */
+
 #include "path_encoding.h"
 #include <stdlib.h>
 #include <string.h>

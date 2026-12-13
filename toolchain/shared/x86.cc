@@ -1,3 +1,11 @@
+/**
+ * @file x86.cc
+ * @brief Encode and decode x86 instructions.
+ *
+ * Assemblers and disassemblers use the same form catalogue and indexed
+ * candidate lookup.
+ */
+
 #include "x86.h"
 
 #define X86_MODE16_MASK 0x01u

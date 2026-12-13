@@ -1,4 +1,10 @@
-// loglevel.cc - Get/set serial log level
+/**
+ * @file loglevel.cc
+ * @brief Inspect or change serial logging verbosity.
+ *
+ * The command maps level names to kernel settings and displays the current
+ * level.
+ */
 // Usage: loglevel [debug|info|warn|error|panic]
 
 void main() {

@@ -1,14 +1,10 @@
 /**
- * FAT16 Filesystem Implementation
+ * @file fat16.cc
+ * @brief Preserve the earlier FAT16 driver.
  *
- * Implements FAT16 filesystem with MBR partition support.
- * Provides file operations: open, read, close, list directory, write.
- *
- * Limitations:
- * - Root directory only (no subdirectories)
- * - 8.3 filenames only
- * - First partition only
-*/
+ * The implementation reads partition metadata and manages files and
+ * directory entries.
+ */
 
 #include "fat16.h"
 #include "blockcache.h"

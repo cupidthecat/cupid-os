@@ -1,3 +1,11 @@
+/**
+ * @file doomgeneric_cupidos.h
+ * @brief Declare Doom startup and platform timing.
+ *
+ * The launcher locates game data and runs the game loop using kernel timing
+ * and input services.
+ */
+
 #ifndef KERNEL_DOOM_PLATFORM_H
 #define KERNEL_DOOM_PLATFORM_H
 

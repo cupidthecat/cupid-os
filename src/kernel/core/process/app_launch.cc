@@ -1,3 +1,11 @@
+/**
+ * @file app_launch.cc
+ * @brief Resolve and launch applications.
+ *
+ * The registry maps names and paths to descriptors and supports launching
+ * CupidC programs as processes.
+ */
+
 #include "app_launch.h"
 
 #include "ctxt_image_worker.h"

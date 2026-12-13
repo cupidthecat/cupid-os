@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_pp.cc
+ * @brief Preprocess source for the hosted CupidC parser.
+ *
+ * The preprocessor resolves includes and expands macros into a token stream
+ * with source locations.
+ */
+
 #include "cupidc_pp.h"
 
 #define PP_INCLUDE_DEPTH_LIMIT 64u

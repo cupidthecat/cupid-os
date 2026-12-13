@@ -1,3 +1,11 @@
+/**
+ * @file stdio.h
+ * @brief Declare hosted stream I/O.
+ *
+ * The runtime interface lets tools open files and read and write blocks of
+ * data.
+ */
+
 #ifndef CUPID_HOSTED_I386_LINUX_STDIO_H
 #define CUPID_HOSTED_I386_LINUX_STDIO_H
 

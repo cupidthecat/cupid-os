@@ -1,9 +1,9 @@
 /**
- * cupidc_string.cc - String utility functions for CupidC programs
+ * @file cupidc_string.cc
+ * @brief Implement string helpers for CupidC.
  *
- * Provides additional string operations beyond the basic kernel string.h.
- * These are bound into CupidC as kernel API calls so that CupidC shell
- * and other programs can use them.
+ * The helpers duplicate, tokenize and trim text and test prefixes and
+ * suffixes.
  */
 
 #include "cupidc_string.h"

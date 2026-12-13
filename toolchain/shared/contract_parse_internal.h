@@ -1,3 +1,11 @@
+/**
+ * @file contract_parse_internal.h
+ * @brief Declare internal contract parsing helpers.
+ *
+ * Text storage and bounded binary readers support manifest validation and
+ * error reporting.
+ */
+
 #ifndef CUPID_CONTRACT_PARSE_INTERNAL_H
 #define CUPID_CONTRACT_PARSE_INTERNAL_H
 #include <stddef.h>

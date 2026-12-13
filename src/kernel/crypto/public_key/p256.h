@@ -1,3 +1,11 @@
+/**
+ * @file p256.h
+ * @brief Define P-256 field elements and point operations.
+ *
+ * Public key decoding and scalar multiplication support elliptic curve
+ * signature operations.
+ */
+
 #ifndef CUPID_TLS_P256_H
 #define CUPID_TLS_P256_H
 

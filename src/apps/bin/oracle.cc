@@ -2,6 +2,14 @@
 // help: Usage: oracle [count]
 // help: Prints <count> random words from /god/Vocab.DD as one sentence (default 7).
 
+/**
+ * @file oracle.cc
+ * @brief Compose a random sentence.
+ *
+ * The command selects the requested number of words from the vocabulary
+ * file.
+ */
+
 #define OR_VOCAB_PATH "/god/Vocab.DD"
 #define OR_BUF_MAX 65535
 #define OR_DEFAULT_WORDS 7

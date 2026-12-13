@@ -1,14 +1,11 @@
 /**
- * png.h - Minimal PNG decoder for cupid-os
+ * @file png.h
+ * @brief Declare the in-memory PNG decoder.
  *
- * Decodes a PNG image held in memory into a 32bpp XRGB pixel buffer
- * (0x00RRGGBB), suitable for direct blit to the framebuffer or upload
- * into a gfx2d image slot.
- *
- * Supported: PNG color types 0 (gray), 2 (RGB), 3 (palette), 6 (RGBA),
- * 8-bit-per-channel only.  Filters None/Sub/Up/Average/Paeth.
- * Interlacing (Adam7) is not supported; non-interlaced PNGs only.
-*/
+ * The decoder inflates scanlines, reverses row filters and converts the
+ * samples to XRGB pixels. Input must be non-interlaced with eight-bit
+ * grayscale, RGB, indexed or RGBA samples.
+ */
 
 #ifndef PNG_H
 #define PNG_H

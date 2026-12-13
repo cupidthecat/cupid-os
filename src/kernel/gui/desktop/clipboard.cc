@@ -1,8 +1,9 @@
 /**
- * clipboard.cc - Global clipboard for Cupid OS
+ * @file clipboard.cc
+ * @brief Manage the shared clipboard.
  *
- * System-wide clipboard singleton that persists across application
- * lifetime.  Shared between Notepad, Terminal, and future apps.
+ * Clients can copy data, inspect the stored length and clear the shared
+ * buffer.
  */
 
 #include "clipboard.h"

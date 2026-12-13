@@ -1,11 +1,10 @@
 /**
- * jpeg.cc - Minimal baseline JPEG decoder for cupid-os
+ * @file jpeg.cc
+ * @brief Decode sequential JPEG images in memory.
  *
- * Decodes SOF0/SOF1 baseline JPEGs into 32bpp XRGB pixel buffers.
- * Uses two-pass O(N^2) IDCT in single-precision float (FPU enabled
- * at boot).  Handles 1-component grayscale and 3-component YCbCr
- * with sub-samplings 1x1, 2x1, 1x2, 2x2.  Restart markers are
- * honoured; progressive, arithmetic, 12-bit, and CMYK are rejected.
+ * The decoder reconstructs image blocks and converts component samples to
+ * XRGB pixels. The reader accepts SOF0 and SOF1 frames with eight-bit
+ * samples and one or three components.
  */
 
 #include "jpeg.h"

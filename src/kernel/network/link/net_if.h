@@ -1,3 +1,11 @@
+/**
+ * @file net_if.h
+ * @brief Define the network interface and receive queue.
+ *
+ * Device drivers enqueue frames for deferred processing by the network
+ * stack.
+ */
+
 #ifndef NET_IF_H
 #define NET_IF_H
 

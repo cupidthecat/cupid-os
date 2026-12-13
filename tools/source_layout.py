@@ -101,6 +101,19 @@ def pending_moves(paths: list[str], checkout_names: dict[str, str] | None = None
     return moves
 
 
+def _leading_comments_only(prefix: bytes) -> bool:
+    """Allow a license and shell directives, but stop at the first C token."""
+    prefix = prefix.removeprefix(b"\xef\xbb\xbf")
+    comments = re.compile(rb"\s+|//[^\r\n]*|/\*.*?\*/", re.S)
+    pos = 0
+    while pos < len(prefix):
+        match = comments.match(prefix, pos)
+        if not match:
+            return False
+        pos = match.end()
+    return True
+
+
 def header_problem(path: str, data: bytes) -> str | None:
     """Check file header structure. Only a reader can verify the prose."""
     tags = re.findall(rb"(?m)^[ \t;/*#]*[@\\]file\b[ \t]*([\w.-]*)", data)
@@ -121,6 +134,8 @@ def header_problem(path: str, data: bytes) -> str | None:
         block = re.search(rb"(?m)^/\*\*\r?\n \* @file " + filename + rb"\r?\n(.*?)\*/", data, re.S)
         if not block:
             return "expected Doxygen file block"
+        if not _leading_comments_only(data[:block.start()]):
+            return "place the file header before the first C token"
         if not re.match(rb" \* @brief \S[^\r\n]*\.\r?\n", block[1]):
             return "missing one-line brief"
         if not re.search(rb"(?m)^ \*\r?\n \* \S", block[1]):

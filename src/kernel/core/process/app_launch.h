@@ -1,3 +1,11 @@
+/**
+ * @file app_launch.h
+ * @brief Declare application lookup and launch services.
+ *
+ * The registry maps names and paths to descriptors and supports launching
+ * CupidC programs as processes.
+ */
+
 #ifndef APP_LAUNCH_H
 #define APP_LAUNCH_H
 

@@ -1,14 +1,10 @@
-/* X.509 v3 certificate parser. It rejects malformed DER, unknown
- * critical extensions, and oversize fields. Unsupported public-key
- * and signature algorithms remain visible as X509_PK_NONE or
- * X509_SIG_NONE so the current lenient chain checker can inspect the
- * rest of the certificate.
+/**
+ * @file x509.cc
+ * @brief Parse X.509 certificates and match hostnames.
  *
- * RFC 5280 layout:
- *   Certificate            ::= SEQUENCE { tbs, sigAlg, sigBitString }
- *   TBSCertificate         ::= SEQUENCE { ver,serial,sigAlg,issuer,
- *                                         validity,subject,SPKI,
- *                                         (uniqueIDs)?, exts? }
+ * Chain validation uses the extracted names, extensions and signature
+ * information. Unsupported algorithms are represented by X509_PK_NONE or
+ * X509_SIG_NONE.
  */
 
 #include "x509.h"

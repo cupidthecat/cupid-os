@@ -1,10 +1,10 @@
 /**
- * calendar.h - Calendar Math & Time/Date Formatting
+ * @file calendar.h
+ * @brief Declare clock formatting and calendar note operations.
  *
- * Provides calendar calculations (leap year, days in month,
- * first weekday) and time/date formatting for display in the
- * taskbar clock and calendar popup.
-*/
+ * The calendar associates note files with dates and tracks changes for
+ * persistence.
+ */
 
 #ifndef CALENDAR_H
 #define CALENDAR_H

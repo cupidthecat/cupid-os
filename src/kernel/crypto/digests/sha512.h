@@ -1,3 +1,11 @@
+/**
+ * @file sha512.h
+ * @brief Declare SHA-384 and SHA-512 hashing.
+ *
+ * The two variants share the update path and use distinct initialization and
+ * finalization routines.
+ */
+
 #ifndef CUPID_TLS_SHA512_H
 #define CUPID_TLS_SHA512_H
 

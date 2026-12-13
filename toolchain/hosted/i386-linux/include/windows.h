@@ -1,3 +1,11 @@
+/**
+ * @file windows.h
+ * @brief Declare Windows types and system call adapters.
+ *
+ * The i386 tools use these declarations for file handles, directory searches
+ * and path operations.
+ */
+
 #ifndef CUPID_HOSTED_I386_WINDOWS_H
 #define CUPID_HOSTED_I386_WINDOWS_H
 

@@ -1,9 +1,10 @@
-/* ttf.cc - TrueType parser. See ttf.h.
+/**
+ * @file ttf.cc
+ * @brief Read TrueType glyphs and metrics.
  *
- * All offsets in the public API are absolute byte offsets into a single
- * flat blob. Every read is bounds-checked against the blob length the
- * caller passed once at table-discovery time and then trusted within
- * each table. Malformed fonts return errors rather than crashing.
+ * The parser reads format 4 and 12 character maps and follows component
+ * references to assemble composite outlines. Table offsets are relative
+ * to the start of the supplied font blob.
  */
 
 #include "ttf.h"

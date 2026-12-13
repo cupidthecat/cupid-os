@@ -1,3 +1,11 @@
+/**
+ * @file fat16_names_contract.cc
+ * @brief Run FAT16 name conversion on binary test cases.
+ *
+ * The driver reads encoded requests and writes the converted results for
+ * comparison.
+ */
+
 #include "fat16_names.h"
 #include <stdio.h>
 #include <stdlib.h>

@@ -4,6 +4,14 @@
 // help: must be empty (contain no files or subdirectories) to be
 // help: removed. Use 'rm' to delete files.
 
+/**
+ * @file rmdir.cc
+ * @brief Remove empty directories.
+ *
+ * The command resolves directory arguments and reports unsuccessful
+ * removals.
+ */
+
 // Parse a single token from a string
 // Returns the length of the token (0 if no token found)
 int parse_token(char *str, int start, char *out, int maxlen) {

@@ -1,9 +1,9 @@
 /**
  * @file opl_smoke.cc
  * @brief Exercise playback through OPL3, the mixer and AC97.
- * Plays a single sustained FM note for ~2 seconds via slot 8
- * using a streaming-source pull callback that resamples
- * 49716 -> 22050 Hz with linear interpolation.
+ *
+ * Mixer slot 8 streams a sustained note for about two seconds. The callback
+ * uses linear interpolation to convert 49716 Hz samples to 22050 Hz.
  */
 #include "opl_smoke.h"
 #include "ac97.h"

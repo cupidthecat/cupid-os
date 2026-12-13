@@ -1,14 +1,10 @@
 /**
- * cupidc_elf.cc - ELF32 binary writer for the CupidC compiler
+ * @file cupidc_elf.cc
+ * @brief Write CupidC programs as ELF executables.
  *
- * Writes compiled CupidC code as a standard ELF32 executable that
- * can be loaded by the existing Cupid OS ELF loader.
- *
- * The output ELF has:
- *   - ELF header (52 bytes)
- *   - A PT_LOAD program header for code and one for non-empty data
- *   - Code section loaded at CC_AOT_CODE_BASE (0x01100000)
- *   - Data section loaded at CC_AOT_DATA_BASE
+ * The writer lays out compiled program bytes and emits the image to a file.
+ * The loader maps code at CC_AOT_CODE_BASE and nonempty data at
+ * CC_AOT_DATA_BASE.
  */
 
 #include "cupidc.h"

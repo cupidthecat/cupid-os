@@ -1,6 +1,10 @@
-/* RSA verify-only: PKCS#1 v1.5 (cert chain signatures) and PSS
- * (TLS 1.3 CertificateVerify). RFC 3447. Variable-time - every input
- * is public.*/
+/**
+ * @file rsa.cc
+ * @brief Verify RSA signatures.
+ *
+ * The interface covers PKCS#1 v1.5 with SHA-256, SHA-384 or SHA-512 and PSS
+ * with SHA-256.
+ */
 
 #include "rsa.h"
 #include "bigint.h"

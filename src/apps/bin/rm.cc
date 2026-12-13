@@ -3,6 +3,13 @@
 // help: Deletes one or more files from the filesystem.
 // help: Use with caution - deleted files cannot be recovered!
 
+/**
+ * @file rm.cc
+ * @brief Remove files through the VFS.
+ *
+ * The command parses path arguments and reports deletion failures.
+ */
+
 // Parse a single token from a string
 // Returns the length of the token (0 if no token found)
 int parse_token(char *str, int start, char *out, int maxlen) {

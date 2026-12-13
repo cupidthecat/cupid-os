@@ -13,6 +13,11 @@ CupidBuild at `/disk/b` reads `cupidbuild.job` in the current directory.
 
 ## Build a bootable release
 
+To use the faster compiler on an existing work disk, rebuild the tools
+from the updated sources and run the rebuilt CupidBuild. The installed
+`/disk/b` contains its own compiler. Updating the source alone leaves
+that executable unchanged. See [build performance](BUILD-PERFORMANCE.md).
+
 After editing a file such as `/home/project/kernel/fs/ramfs.cc`, save it
 and run these commands in Terminal.
 

@@ -2,6 +2,13 @@
 // help: Usage: feature3_class
 // help: Verifies class fields, methods, self, and method-call sugar.
 
+/**
+ * @file feature3_class.cc
+ * @brief Demonstrate CupidC class methods.
+ *
+ * The sample accesses instance state through the implicit receiver.
+ */
+
 class Vec2 {
     I32 x;
     I32 y;

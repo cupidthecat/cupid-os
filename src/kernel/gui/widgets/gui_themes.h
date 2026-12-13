@@ -1,9 +1,10 @@
 /**
- * gui_themes.h - Theming System for cupid-os
+ * @file gui_themes.h
+ * @brief Declare UI theme and style services.
  *
- * Theme palettes, style properties, built-in theme presets,
- * and theme load/save from .theme files.
-*/
+ * Theme selection, persistence and style lookup provide shared settings for
+ * widget rendering.
+ */
 #ifndef GUI_THEMES_H
 #define GUI_THEMES_H
 

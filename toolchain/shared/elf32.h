@@ -1,3 +1,11 @@
+/**
+ * @file elf32.h
+ * @brief Define the shared ELF32 object interface.
+ *
+ * The reader and writer translate section, symbol and relocation records
+ * between files and toolchain data structures.
+ */
+
 #ifndef CUPID_TOOLCHAIN_ELF32_H
 #define CUPID_TOOLCHAIN_ELF32_H
 

@@ -1,6 +1,9 @@
 /**
  * @file style_cascade.cc
- * @brief Match selectors, resolve the cascade, and inherit styles.
+ * @brief Match CSS selectors and resolve the cascade.
+ *
+ * Rule matching and inheritance determine which declarations apply to each
+ * element.
  */
 
 /* Inline style declarations.

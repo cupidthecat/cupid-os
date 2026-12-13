@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_rotate_call_runtime.cc
+ * @brief Check calls to local rotate helpers.
+ *
+ * The program verifies both rotation directions and evaluation of call
+ * arguments.
+ */
+
 static unsigned int local_right(unsigned int value, unsigned int count) {
     return (value >> count) | (value << (32u - count));
 }

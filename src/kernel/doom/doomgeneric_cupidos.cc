@@ -1,15 +1,14 @@
-/* doomgeneric_cupidos.cc
- * Cupid OS platform shim for doomgeneric.
+/**
+ * @file doomgeneric_cupidos.cc
+ * @brief Connect DoomGeneric to Cupid OS.
  *
- * Provides:
- *   DG_DrawFrame  - blits 640x400 ARGB into VBE backbuffer (y=40 letterbox)
- *   DG_GetKey     - drains ring buffer fed by keyboard_subscribe callback
- *   DG_SleepMs    - timer_sleep_ms wrapper
- *   DG_GetTicksMs - timer_get_uptime_ms wrapper
- *   DG_Init       - registers kbd subscriber, ensures /home/doom exists
- *   doom_main     - entry with dg_setjmp envelope so dg_exit returns to shell
+ * The launcher locates game data and runs the game loop using kernel timing
+ * and input services.
  *
- * Compiled through the checked Doom compatibility CupidC profile.
+ * Features:
+ * - Frame presentation and keyboard input
+ * - Tick and sleep callbacks
+ * - Recovery from game exit through dg_setjmp
  */
 
 #include "doomgeneric_cupidos.h"

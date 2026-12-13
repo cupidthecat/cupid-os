@@ -1,6 +1,10 @@
-/* SHA-384 / SHA-512 (FIPS 180-4).  Plain C reference implementation,
- * no SIMD, no assembly.  64-bit arithmetic via uint64_t.  Intended for
- * X.509 cert chain validation; not perf-critical.*/
+/**
+ * @file sha512.cc
+ * @brief Compute SHA-384 and SHA-512 digests.
+ *
+ * The two variants share the update path and use distinct initialization and
+ * finalization routines.
+ */
 
 #include "sha512.h"
 

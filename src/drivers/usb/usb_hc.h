@@ -1,3 +1,11 @@
+/**
+ * @file usb_hc.h
+ * @brief Define the USB host controller interface.
+ *
+ * Controller callbacks submit transfers and track ownership through
+ * interrupt delivery and cancellation.
+ */
+
 #ifndef USB_HC_H
 #define USB_HC_H
 

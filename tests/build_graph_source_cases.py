@@ -1288,8 +1288,8 @@ class SourceInventoryCases:
                 contract,
             )
             self.assertEqual(contract["source_files"], 804)
-            self.assertEqual(contract["include_occurrences"], 2755)
-            self.assertEqual(contract["direct_quoted_occurrences"], 2393)
+            self.assertEqual(contract["include_occurrences"], 2756)
+            self.assertEqual(contract["direct_quoted_occurrences"], 2394)
             self.assertEqual(contract["direct_angle_occurrences"], 362)
             self.assertEqual(contract["pp_token_operand_occurrences"], 0)
 

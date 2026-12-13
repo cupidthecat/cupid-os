@@ -1,10 +1,9 @@
 /**
- * ui.cc - Lightweight UI widget toolkit for Cupid OS
+ * @file ui.cc
+ * @brief Draw common user interface elements.
  *
- * Builds on top of the raw graphics primitives in graphics.h to
- * provide composite, self-contained widgets (buttons, labels, panels,
- * text fields, scrollbars) that handle their own text centering,
- * padding, and 3D effects.
+ * Window and control rendering share frames, text fields, title bars and
+ * scrollbar geometry.
  */
 
 #include "ui.h"

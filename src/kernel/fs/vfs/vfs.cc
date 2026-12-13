@@ -1,6 +1,9 @@
 /**
  * @file vfs.cc
  * @brief Resolve paths and route file operations to mounted filesystems.
+ *
+ * The VFS associates open descriptors with filesystem callbacks and
+ * maintains the mount table.
  */
 
 #include "vfs.h"

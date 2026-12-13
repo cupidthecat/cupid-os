@@ -1,6 +1,8 @@
 /**
  * @file cupidbuild_disk_integer.h
- * @brief Report the sign and range of disk option integers.
+ * @brief Declare disk option integer parsing.
+ *
+ * The parser reports the sign and range of a value for option validation.
  */
 
 #ifndef CUPIDBUILD_DISK_INTEGER_H

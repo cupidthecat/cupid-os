@@ -2,6 +2,13 @@
 // help: Usage: feature16_asm_fpu
 // help: Verifies asm { } blocks accept SSE scalar and x87 opcodes from Phase B.
 
+/**
+ * @file feature16_asm_fpu.cc
+ * @brief Exercise inline floating-point assembly.
+ *
+ * The demo embeds SSE and x87 instructions in CupidC code.
+ */
+
 void main() {
     int ok = 1;
 

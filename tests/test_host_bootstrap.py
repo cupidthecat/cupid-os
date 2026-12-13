@@ -42,6 +42,46 @@ def products():
     return set(objects) | {f"{name}.{EXT}" for name in plan["links"]}
 
 
+class CheckoutEntryTests(unittest.TestCase):
+    def test_default_parallel_build_full_build_and_run(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            view = root / "build/seed"
+            (root / "bootstrap/host").mkdir(parents=True)
+            (root / "boot").mkdir()
+            (view / "boot").mkdir(parents=True)
+            (view / "boot/boot.bin").write_bytes(b"boot")
+            (view / "cupidos.img").write_bytes(b"disk")
+            shutil.copy2(HOST / "entry.mk", root / "bootstrap/host")
+            (root / "Makefile").write_text("ENTRY_ROOT := .\nENTRY_DEFAULT := all\n"
+                                           "include bootstrap/host/entry.mk\n")
+            (root / "bootstrap/host/Makefile").write_text(
+                "layout:\n\t@echo layout $(filter -j%,$(MAKEFLAGS))\n")
+            (view / "Makefile").write_text(
+                ".PHONY: all incremental run cupidos.img\n"
+                "all incremental:\n\t@echo build-$@ $(filter -j%,$(MAKEFLAGS))\n"
+                "cupidos.img:\n\t@echo unexpected-rebuild\n"
+                "run: cupidos.img\n\t@echo boot-verified-image\n")
+
+            def run(*args):
+                env = {k: v for k, v in os.environ.items()
+                       if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "CUPID_JOBS")}
+                return subprocess.run(["make", "-s", *args], cwd=root, env=env,
+                                      capture_output=True, text=True, check=True).stdout
+
+            self.assertIn("build-incremental -j8", run())
+            self.assertIn("build-incremental -j3", run("CUPID_JOBS=3"))
+            self.assertIn("build-incremental -j1", run("-j1"))
+            self.assertIn("build-all -j2", run("-j2", "all"))
+            self.assertIn("build-all", run("PRODUCTION_SEED_MANIFEST=custom"))
+            boot = run("run")
+            self.assertIn("build-incremental", boot)
+            self.assertIn("boot-verified-image", boot)
+            self.assertNotIn("unexpected-rebuild", boot)
+            self.assertEqual((root / "cupidos.img").read_bytes(), b"disk")
+            self.assertEqual((root / "boot/boot.bin").read_bytes(), b"boot")
+
+
 class HostBootstrapTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -200,6 +240,115 @@ class HostBootstrapTests(unittest.TestCase):
             (root / "drivers/demo.cc").write_bytes(b"modified")
             self.assertIn("compile-demo", schedule())
 
+    def test_host_hashes_match_sha256_at_padding_and_stream_boundaries(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            shutil.copytree(SEEDS, root / "bootstrap/seeds")
+            profile = root / "build/bootstrap/doom-cupidc-inputs.json"
+            for path in ("Makefile", *DRIVER_INPUTS, profile):
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"input")
+            lengths = (0, 1, 55, 56, 63, 64, 65, 65535, 65536, 65537)
+            objects = []
+            digests = bytearray()
+            for size in lengths:
+                source = root / f"asset{size}.bmp"
+                data = bytes(i % 251 for i in range(size))
+                source.write_bytes(data)
+                digests.extend(hashlib.sha256(data).digest())
+                objects.append(source.name + ".o")
+                (root / objects[-1]).write_bytes(b"wrapped")
+            (root / "bootstrap/cupiddis-production-inputs.txt").write_text("\n".join(objects))
+            key = self.invoke("plan", root).stdout.split()[0]
+            self.invoke("record", root, key)
+            receipt = profile.with_name("kernel-objects.bin").read_bytes()
+            self.assertIn(bytes(digests), receipt)
+            self.assertEqual(hashlib.sha256(receipt[:-32]).digest(), receipt[-32:])
+            self.assertEqual(hashlib.sha256(receipt[:-32 * (len(objects) + 1)]).hexdigest(), key)
+
+    def test_build_receipt_checks_header_dependencies_products_and_image_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            shutil.copytree(SEEDS, root / "bootstrap/seeds")
+            objects = {"drivers/ata.o", "kernel/doom/src/demo.o", "image.bmp.o"}
+            (root / "bootstrap/cupiddis-production-inputs.txt").write_text("\n".join(sorted(objects)))
+            profile = "build/bootstrap/doom-cupidc-inputs.json"
+            launcher = f"build/host-{TARGET}/cupidbuild.{EXT}"
+            inputs = (
+                "Makefile", *DRIVER_INPUTS, "bootstrap/host/Makefile", "bootstrap/host/blocks.asm",
+                "toolchain/cupidbuild_compile_inputs.inc", launcher, profile, "drivers/ata.cc",
+                "drivers/ata.h", "kernel/core/debug.h", "kernel/core/kernel.h", "kernel/core/ports.h",
+                "kernel/core/types.h", "kernel/cpu/isr.h", "kernel/fs/blockdev.h",
+                "kernel/doom/src/demo.cc", "image.bmp", "link.ld", "src/boot/boot.asm",
+                "src/kernel/cpu/isr.asm", "src/kernel/scheduler/context_switch.asm",
+                "src/kernel/smp/smp_trampoline.S", "src/kernel/doom/raster_i386.asm",
+                "bootstrap/artifact-size-policy.json", "test_iso/big_pattern.asm",
+                "test_iso/fixtures.manifest", "test_iso/fixtures/big.bin", "test_iso/fixtures/gen_big.sh",
+                "test_iso/fixtures/jpeg_baseline_8x8.jpg", "test_iso/fixtures/long_named_file.txt",
+                "test_iso/fixtures/readme.txt", "test_iso/fixtures/sub/nested.txt", "test_iso/hello.iso",
+            )
+            products = (
+                "boot/boot.bin", "src/kernel/cpu/isr.o", "src/kernel/scheduler/context_switch.o",
+                "src/kernel/doom/raster_i386.o", "kernel/smp_trampoline.bin",
+                "src/kernel/smp/smp_trampoline.o", "kernel/kernel.elf.pass1", "kernel/kernel.elf",
+                "kernel/cpu/ksyms_data.cc", "kernel/cpu/ksyms_data.o", "kernel/kernel.bin",
+                *(f"kernel/util/{name}_programs_gen.{ext}"
+                  for name in ("bin", "docs", "demos") for ext in ("cc", "o")),
+            )
+            for name in (*inputs, *products, *objects):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"original")
+
+            def plan(mode="default"):
+                result = self.invoke("build-receipt", root, "plan", mode)
+                key, *reuse, end = result.stdout.split()
+                self.assertEqual(end, "ready")
+                return key, set(reuse)
+
+            key, cold = plan()
+            self.assertFalse(cold)
+            self.invoke("build-receipt", root, key, "default", success=False)
+            disk = root / "cupidos.img"
+            with disk.open("wb") as stream:
+                stream.truncate(200 * 1048576)
+            self.invoke("build-receipt", root, key, "default")
+            self.assertEqual(plan(), (key, objects | {"image"}))
+            self.assertEqual(plan("custom"), (key, objects | {"kernel"}))
+            self.invoke("build-receipt", root, "plan", "invalid", success=False)
+            for name, expected in (
+                ("drivers/ata.h", objects - {"drivers/ata.o"}),
+                (profile, objects - {"kernel/doom/src/demo.o"}),
+                ("image.bmp.o", objects - {"image.bmp.o"}),
+                ("link.ld", objects), ("kernel/kernel.elf", objects),
+                ("kernel/cpu/ksyms_data.cc", objects), ("test_iso/hello.iso", objects | {"kernel"}),
+                (launcher, set()), ("cupidos.img", objects | {"kernel"}),
+            ):
+                with self.subTest(name=name):
+                    target = root / name
+                    old = target.stat()
+                    with target.open("r+b") as stream:
+                        stream.write(b"modified")
+                    os.utime(target, ns=(old.st_atime_ns, old.st_mtime_ns))
+                    self.assertEqual(plan()[1], expected)
+                    if name in inputs:
+                        self.invoke("build-receipt", root, key, "default", success=False)
+                    if target != disk:
+                        target.write_bytes(b"original")
+            self.invoke("build-receipt", root, key, "custom")
+            self.assertEqual(plan(), (key, objects | {"kernel"}))
+
+    def test_bootstrap_rejects_out_of_range_worker_counts(self):
+        for value in ("0", "9", "12", "2x"):
+            with self.subTest(value=value):
+                result = self.invoke("bootstrap", ROOT, "unused", value, success=False)
+                self.assertIn("between 1 and 8", result.stderr)
+                self.assertFalse((ROOT / "unused").exists())
+        if WINDOWS:
+            result = self.invoke("bootstrap", ROOT, "unused", "8", success=False)
+            self.assertIn("requires two workers", result.stderr)
+
     def test_do_not_overwrite_an_existing_build(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             folder = Path(temp)
@@ -243,6 +392,11 @@ class HostBootstrapTests(unittest.TestCase):
             else:
                 groups = bootstrap._compiler_stage_sources(LINUX["sources"], LINUX["links"], ("start",))
                 _, request = bootstrap._sdk_generation_request(tools, LINUX, *groups)
+                # The local Linux driver selects concurrency independently
+                # of the signed seed plan. Check the entire resulting request.
+                offset = len(b"CUPGEN1\n") + 4 * hashlib.sha256().digest_size
+                jobs = int(os.environ.get("CUPID_BOOTSTRAP_JOBS", 8))
+                request = request[:offset] + jobs.to_bytes(4, "little") + request[offset + 4:]
             self.assertEqual((output / f"{stage}.request").read_bytes(), request)
             producers = output / stage
             self.assertEqual({path.name for path in producers.iterdir()}, products())

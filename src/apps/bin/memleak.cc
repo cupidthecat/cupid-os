@@ -1,4 +1,9 @@
-// memleak.cc - Detect memory leaks
+/**
+ * @file memleak.cc
+ * @brief Request a memory leak report.
+ *
+ * The command passes the parsed argument to the kernel allocation checker.
+ */
 // Usage: memleak [threshold_sec]
 
 void main() {

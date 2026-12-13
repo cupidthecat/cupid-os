@@ -1,3 +1,11 @@
+/**
+ * @file types.h
+ * @brief Define common kernel scalar types.
+ *
+ * The header supplies integer aliases and basic definitions for code
+ * compiled without hosted headers.
+ */
+
 #ifndef TYPES_H
 #define TYPES_H
 

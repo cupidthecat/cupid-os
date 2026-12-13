@@ -1,5 +1,10 @@
-/* HKDF-SHA256 (RFC 5869) plus the HKDF-Expand-Label construction from
- * RFC 8446 §7.1, used throughout the TLS 1.3 key schedule.*/
+/**
+ * @file hkdf.cc
+ * @brief Derive keys with HKDF-SHA256.
+ *
+ * Extraction and expansion follow RFC 5869. The label helper encodes
+ * the TLS 1.3 prefix, label and context for the RFC 8446 key schedule.
+ */
 
 #include "hkdf.h"
 #include "hmac.h"

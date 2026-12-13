@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_disk_input_discovery_contract.cc
+ * @brief Check input discovery for disk builds.
+ *
+ * The harness captures disk source selections and exercises their use in
+ * publication.
+ */
+
 #include "cupidbuild_disk_input_discovery.h"
 #include "cupidbuild_source_path.h"
 #include <stdio.h>

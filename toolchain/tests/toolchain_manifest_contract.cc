@@ -1,3 +1,10 @@
+/**
+ * @file toolchain_manifest_contract.cc
+ * @brief Verify toolchain publication manifests.
+ *
+ * The driver loads request data and runs checks against supplied files.
+ */
+
 #include "contract_parse_internal.h"
 #include <stdio.h>
 #include <stdlib.h>

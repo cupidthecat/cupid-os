@@ -1,6 +1,9 @@
-/* TLS crypto self-test: runs RFC test vectors at boot and panics on
- * mismatch. Catches endian bugs, off-by-one in padding, miswired KDFs
- * before they corrupt a TLS handshake silently.*/
+/**
+ * @file tls_selftest.cc
+ * @brief Check cryptographic primitives against test vectors.
+ *
+ * The tests cover symmetric primitives, P-256 arithmetic and ECDSA.
+ */
 
 #include "tls_selftest.h"
 #include "aes.h"

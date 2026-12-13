@@ -1,6 +1,11 @@
-/* Poly1305 (RFC 8439). 32-bit limbs in radix 2^26, mostly following the
- * poly1305-donna 32-bit reference. Used for the ChaCha20-Poly1305 AEAD
- * MAC.*/
+/**
+ * @file poly1305.cc
+ * @brief Compute and verify Poly1305 tags.
+ *
+ * Incremental updates support fragmented input alongside the single-message
+ * helpers. The arithmetic follows the 32-bit poly1305-donna design with
+ * 26-bit limbs.
+ */
 
 #include "poly1305.h"
 #include "ct.h"

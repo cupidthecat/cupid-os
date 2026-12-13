@@ -1,3 +1,11 @@
+/**
+ * @file hosted_update_modes_contract.cc
+ * @brief Check hosted file update modes.
+ *
+ * The tests combine reading and writing on the same stream and inspect the
+ * resulting data.
+ */
+
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>

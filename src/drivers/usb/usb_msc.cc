@@ -1,3 +1,11 @@
+/**
+ * @file usb_msc.cc
+ * @brief Expose USB mass storage as block devices.
+ *
+ * The driver serializes storage commands, scans partition records and
+ * handles disconnection.
+ */
+
 #include "blockdev.h"
 #include "memory.h"
 #include "serial.h"

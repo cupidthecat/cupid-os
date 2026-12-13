@@ -1,6 +1,9 @@
 /**
  * @file disk_image.h
- * @brief Request a bounded disk image build that can preserve an existing FAT volume.
+ * @brief Declare bounded disk image composition.
+ *
+ * The composer can preserve an existing image and write the result through
+ * range callbacks.
  */
 
 #ifndef CUPID_TOOLCHAIN_DISK_IMAGE_H

@@ -1,3 +1,11 @@
+/**
+ * @file seed_release.h
+ * @brief Declare seed release parsing and matching.
+ *
+ * The matcher compares release provenance with the corresponding seed
+ * manifest.
+ */
+
 #ifndef CUPID_SEED_RELEASE_H
 #define CUPID_SEED_RELEASE_H
 #include <stddef.h>

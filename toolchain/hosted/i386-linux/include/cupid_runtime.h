@@ -1,6 +1,9 @@
 /**
  * @file cupid_runtime.h
- * @brief Declare shared hosted runtime synchronization operations.
+ * @brief Declare hosted runtime synchronization operations.
+ *
+ * Worker startup can enable heap serialization and use the runtime mutex
+ * primitives.
  */
 
 #ifndef CUPID_HOSTED_I386_RUNTIME_H

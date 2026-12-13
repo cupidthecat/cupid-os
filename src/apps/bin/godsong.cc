@@ -3,6 +3,14 @@
 // help: GUI mode opens a TempleOS-style settings flow before generation.
 // help: Generates 2-measure phrases using GodSong rhythm rules, then plays AABB.
 
+/**
+ * @file godsong.cc
+ * @brief Play a song on the PC speaker.
+ *
+ * The player translates notes into frequencies and silences the speaker at
+ * the end.
+ */
+
 #define DUR_4 0
 #define DUR_8_8 1
 #define DUR_3_3_3 2

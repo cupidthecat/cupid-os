@@ -1,3 +1,11 @@
+/**
+ * @file tls12_handshake.h
+ * @brief Declare TLS 1.2 client negotiation.
+ *
+ * After the server hello, the client processes certificate and key exchange
+ * messages and establishes record keys.
+ */
+
 #ifndef CUPID_TLS12_HANDSHAKE_H
 #define CUPID_TLS12_HANDSHAKE_H
 

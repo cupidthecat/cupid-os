@@ -1,15 +1,9 @@
 /**
- * cupidc_parse.cc - Parser and x86 code generator for CupidC
+ * @file cupidc_parse.cc
+ * @brief Parse shell CupidC and emit x86 code.
  *
- * Single-pass recursive descent parser that emits x86 machine code
- * directly into a code buffer.  Implements the full CupidC language:
- *   - Types: int, char, void, pointers, arrays
- *   - Expressions with full C operator precedence
- *   - Control flow: if/else, while, for, break, continue, return
- *   - Functions with cdecl calling convention
- *   - Inline assembly blocks
- *   - Kernel function bindings (print, kmalloc, etc.)
- *   - Port I/O builtins (inb, outb)
+ * Recursive descent emits instructions into a code buffer for complete
+ * programs and persistent shell submissions.
  */
 
 #include "cupidc.h"

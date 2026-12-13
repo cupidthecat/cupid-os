@@ -1,3 +1,10 @@
+/**
+ * @file hosted_putchar_contract.cc
+ * @brief Test hosted character output.
+ *
+ * The program checks putchar results and runtime error reporting.
+ */
+
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>

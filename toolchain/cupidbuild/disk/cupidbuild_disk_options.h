@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_disk_options.h
- * @brief Read the geometry, input paths, and staging options for a disk build.
+ * @brief Define disk image options and staging requests.
+ *
+ * The option parser combines disk geometry and source paths with the
+ * requested image contents.
  */
 
 #ifndef CUPIDBUILD_DISK_OPTIONS_H

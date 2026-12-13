@@ -1,7 +1,10 @@
-/* dglibc_compat.h - included via -include into every DOOM source file.
- * Aliases standard libc names to dglibc shim symbols.
- * Task 12: CupidOS DOOM port.
-*/
+/**
+ * @file dglibc_compat.h
+ * @brief Adapt Doom translation units to the kernel runtime.
+ *
+ * The forced include provides compatibility declarations and redirects
+ * library calls to Cupid OS implementations.
+ */
 #ifndef DGLIBC_COMPAT_H
 #define DGLIBC_COMPAT_H
 

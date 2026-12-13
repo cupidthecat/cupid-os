@@ -1,16 +1,10 @@
-/* fontsys.h - OS-wide TTF font system for Cupid OS.
+/**
+ * @file fontsys.h
+ * @brief Declare font registration and lookup.
  *
- * Resolves CSS-shaped font queries (family list, size_px, weight, italic)
- * to concrete font faces, rasterizes glyphs on demand from TrueType
- * outlines, caches the alpha bitmaps, and renders runs of text.
- *
- * Design references:
- *   - Lexbor (lxb_css_property_font_*) - CSS property surface, generic
- *     family enum ordering. See lexbor/source/lexbor/css/property.h.
- *   - Blink minimum-viable subset (FontDescription -> FontCache ->
- *     SimpleFontData -> GlyphPage). See blink/Source/platform/fonts/.
- *   - stb_truetype - outline + rasterizer reference.
-*/
+ * The font registry accepts memory and file sources and tracks the default
+ * face and size.
+ */
 
 #ifndef FONTSYS_H
 #define FONTSYS_H

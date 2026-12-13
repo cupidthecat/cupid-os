@@ -1,6 +1,14 @@
 // help: Verifies fullscreen ownership cleanup when a child process exits.
 // help: Usage: gfxhandoff_exit
 
+/**
+ * @file gfxhandoff_exit.cc
+ * @brief Check fullscreen cleanup on process exit.
+ *
+ * The program enters fullscreen twice and exits with both acquisitions
+ * outstanding.
+ */
+
 int main(void) {
     if (!is_gui_mode()) {
         serial_printf("[gfxhandoff_exit] FAIL requires GUI mode\n");

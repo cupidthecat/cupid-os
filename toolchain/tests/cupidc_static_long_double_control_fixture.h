@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_static_long_double_control_fixture.h
+ * @brief Provide long double control expression cases.
+ *
+ * The fixture records expected initializer kinds and values for compile-time
+ * decisions.
+ */
+
 #ifndef CUPIDC_STATIC_LONG_DOUBLE_CONTROL_FIXTURE_H
 #define CUPIDC_STATIC_LONG_DOUBLE_CONTROL_FIXTURE_H
 

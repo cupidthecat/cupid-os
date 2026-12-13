@@ -1,6 +1,9 @@
 /**
  * @file fat16_allocation_contract.cc
- * @brief Check production allocation and file reads with controlled sectors.
+ * @brief Check production FAT16 allocation and reads with controlled sectors.
+ *
+ * The fixture supplies disk contents to the filesystem code and verifies
+ * file access.
  */
 /* The include contains the allocator and file reader from fat16.cc. */
 /* The Windows native oracle has a compiler-provided size_t. The kernel's

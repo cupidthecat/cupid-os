@@ -3,6 +3,13 @@
 // help: Recursively searches files under directories and prints matches
 // help: as path:line:content
 
+/**
+ * @file grep.cc
+ * @brief Search files for matching text.
+ *
+ * The command parses search arguments and walks paths to scan file contents.
+ */
+
 int str_contains(char *s, char *needle) {
     if (!needle || needle[0] == 0)
         return 1;

@@ -1,4 +1,11 @@
-/* Test-only allocation injection around the unchanged verifier translation unit. */
+/**
+ * @file cupidbuild_artifact_allocation_contract.cc
+ * @brief Test allocation failures during artifact checks.
+ *
+ * Instrumented allocation tracks live storage while the verifier runs.
+ *
+ * Test-only allocation injection around the unchanged verifier translation unit.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -5,10 +5,12 @@
 // icon_type: app
 // icon_color: 0xFF6600
 
-/* paint.cc - CupidPaint
+/**
+ * @file paint.cc
+ * @brief Edit a bitmap in fullscreen mode.
  *
- * A Win95-style paint program for CupidOS.
- * REFACTOR: Removed preprocessor macros for CupidC compatibility.
+ * The drawing tools preview shapes over a canvas and commit them when
+ * drawing finishes.
  */
 
 /* Replaced #define with global variables */

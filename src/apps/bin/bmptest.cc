@@ -1,8 +1,9 @@
-/* bmptest.cc - BMP encode/decode round-trip test
+/**
+ * @file bmptest.cc
+ * @brief Check a BMP round trip.
  *
- * Creates a test pattern in memory, encodes it as a 24-bit BMP,
- * decodes it back, verifies pixels match, then displays on screen.
- * Uses kmalloc for pixel buffers to stay within CupidC data limits.
+ * The test allocates pixel buffers with kmalloc, writes a 32 by 32 pattern
+ * to /tmp/test.bmp and compares the decoded pixels before displaying them.
  */
 
 int W = 32;

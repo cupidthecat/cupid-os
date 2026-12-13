@@ -1,3 +1,11 @@
+/**
+ * @file elf32_oracle.cc
+ * @brief Supply symbol references for ELF32 reader tests.
+ *
+ * A function combines common and external data with a call to a weak
+ * definition.
+ */
+
 int common_value;
 extern int external_value;
 

@@ -1,3 +1,11 @@
+/**
+ * @file cupidobj_disk_stream_contract.cc
+ * @brief Exercise streamed disk template output.
+ *
+ * The harness checks image bytes and failure handling for the CupidObj
+ * streaming interface.
+ */
+
 #include "ctool_host.h"
 #include "cupidobj.h"
 

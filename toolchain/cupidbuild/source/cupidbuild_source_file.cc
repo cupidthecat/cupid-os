@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_source_file.cc
- * @brief Resolve and retain required and optional source files.
+ * @brief Resolve and retain source files.
+ *
+ * The selection preserves the requested path and supplies a view for
+ * required or optional inputs.
  */
 
 #include "cupidbuild_source_file.h"

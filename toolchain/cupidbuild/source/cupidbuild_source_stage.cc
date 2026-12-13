@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_source_stage.cc
- * @brief Resolve optional image stages and retain missing path checks.
+ * @brief Resolve optional image stages.
+ *
+ * A stage records selected files and missing paths so the build can recheck
+ * the original request.
  */
 
 #include "cupidbuild_source_stage.h"

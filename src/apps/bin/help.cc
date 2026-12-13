@@ -4,6 +4,14 @@
 // help: one-line descriptions. With a command name, shows
 // help: the full help text for that command.
 
+/**
+ * @file help.cc
+ * @brief Display help for installed programs.
+ *
+ * The command reads help metadata for a single program or lists summaries by
+ * directory.
+ */
+
 void strip_cc(char *name) {
     int len = strlen(name);
     if (len > 3) {

@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_ir.h
+ * @brief Define CupidC intermediate code and lowering operations.
+ *
+ * Lowering records operands and control flow and checks type compatibility
+ * at call boundaries.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDC_IR_H
 #define CUPID_TOOLCHAIN_CUPIDC_IR_H
 

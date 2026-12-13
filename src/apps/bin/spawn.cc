@@ -1,6 +1,13 @@
 // help:spawn - spawn test processes
 // help:Usage: spawn [N]
 // help:Spawns N test processes that print messages and yield. Default N=1,
+/**
+ * @file spawn.cc
+ * @brief Launch scheduler test processes.
+ *
+ * The command parses an optional count and invokes the kernel spawn test.
+ */
+
 void main() {
     int count = 1;
     char *args = get_args();

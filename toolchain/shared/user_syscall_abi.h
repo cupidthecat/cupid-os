@@ -1,3 +1,11 @@
+/**
+ * @file user_syscall_abi.h
+ * @brief Declare user syscall ABI validation.
+ *
+ * The checker examines source declarations and formats the resulting report
+ * as JSON.
+ */
+
 #ifndef CUPID_USER_SYSCALL_ABI_H
 #define CUPID_USER_SYSCALL_ABI_H
 

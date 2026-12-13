@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_artifacts.cc
+ * @brief Verify artifact sizes against build policy.
+ *
+ * The verifier evaluates file observations against policy limits for a
+ * selected build configuration.
+ */
+
 #include "cupidbuild_artifacts.h"
 #include "cupidbuild.h"
 #include "cupidbuild_host.h"

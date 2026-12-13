@@ -1,3 +1,11 @@
+/**
+ * @file cupidasm_main.cc
+ * @brief Run the hosted CupidASM command.
+ *
+ * The driver prepares an assembly job and publishes the requested output
+ * after assembly.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidasm.h"

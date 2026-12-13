@@ -1,9 +1,9 @@
-/*
- * cupidscript_exec.cc - Interpreter/executor for CupidScript
+/**
+ * @file cupidscript_exec.cc
+ * @brief Execute CupidScript syntax trees.
  *
- * Walks the AST and executes nodes: commands, assignments,
- * conditionals, loops, functions, and test expressions.
- * Also contains the top-level cupidscript_run_file() entry point.
+ * The file runner prepares arguments and dispatches parsed statements
+ * through the execution context.
  */
 #include "ansi.h"
 #include "calendar.h"

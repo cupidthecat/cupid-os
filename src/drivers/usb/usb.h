@@ -1,3 +1,11 @@
+/**
+ * @file usb.h
+ * @brief Declare USB device and driver services.
+ *
+ * Host controllers register with the USB core, which matches devices to
+ * drivers and processes port changes.
+ */
+
 #ifndef USB_H
 #define USB_H
 

@@ -1,3 +1,11 @@
+/**
+ * @file x509.h
+ * @brief Define parsed certificate fields and matching functions.
+ *
+ * Chain validation uses the extracted names, extensions and signature
+ * information.
+ */
+
 #ifndef CUPID_TLS_X509_H
 #define CUPID_TLS_X509_H
 

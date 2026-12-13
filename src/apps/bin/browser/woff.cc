@@ -1,19 +1,11 @@
-/* WOFF1 (W3C WOFF File Format 1.0) decoder.
+/**
+ * @file woff.cc
+ * @brief Unpack WOFF1 web fonts.
  *
- * Web fonts are typically served as WOFF1 (zlib-compressed sfnt) or
- * WOFF2 (Brotli; see woff2.cc). woff1_unwrap reverses the wrapping:
- * read the 44-byte header, walk the per-table directory, kdeflate_raw
- * each compressed table, and rebuild a plain sfnt with the standard
- * 12-byte offset subtable + 16-byte directory entries.
- *
- * Caller invokes only after detecting the 'wOFF' magic. Returns a
- * fresh kmalloc'd sfnt buffer (caller frees) or NULL on any failure -
- * caller falls through to next URL in the @font-face src list.
- *
- * Reference:
- *   https://www.w3.org/TR/WOFF/
- *   kernel/gfx/png.cc (zlib-strip pattern: skip 2-byte CMF/FLG header,
- *                    drop 4-byte trailing Adler-32, kdeflate_raw rest)
+ * The decoder reads the 44-byte header and table directory, inflates
+ * compressed tables with kdeflate_raw and rebuilds an sfnt buffer.
+ * The caller frees the buffer or tries another URL on failure. See
+ * https://www.w3.org/TR/WOFF/ for the directory layout.
  */
 
 int woff_be32(char *p, int o) {

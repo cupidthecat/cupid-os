@@ -1,14 +1,10 @@
 /**
- * fat16_vfs.c - FAT16 VFS wrapper for CupidOS
+ * @file fat16_vfs.cc
+ * @brief Adapt the archived FAT16 driver to the VFS.
  *
- * Wraps the existing FAT16 driver (root-directory-only flat namespace)
- * into the VFS filesystem operations interface.
- *
- * Limitations inherited from fat16.c:
- *  - Root directory only (no subdirectories)
- *  - 8.3 filenames
- *  - First partition only
-*/
+ * The wrapper translates paths and directory callbacks for the filesystem
+ * operations table.
+ */
 
 #include "fat16_vfs.h"
 #include "fat16.h"

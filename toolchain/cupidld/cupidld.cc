@@ -1,3 +1,11 @@
+/**
+ * @file cupidld.cc
+ * @brief Link i386 objects with CupidLD.
+ *
+ * The linker assigns section addresses, resolves symbols and applies
+ * relocations for the selected output format.
+ */
+
 #include "cupidld.h"
 
 #include "elf32.h"

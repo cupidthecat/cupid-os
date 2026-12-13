@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_publication.cc
+ * @brief Publish validated ISO fixtures.
+ *
+ * The publisher coordinates retained inputs and candidate validation inside
+ * a host transaction.
+ */
+
 #include "cupidbuild_iso_publication.h"
 #include "cupidbuild.h"
 #include "cupidbuild_iso_capture.h"

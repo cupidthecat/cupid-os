@@ -1,6 +1,9 @@
 /**
  * @file mixer.h
  * @brief Declare PCM mixer slots and playback controls.
+ *
+ * Playback slots accept sample buffers or streaming callbacks and have
+ * individual volume controls.
  */
 
 #ifndef KERNEL_AUDIO_MIXER_H

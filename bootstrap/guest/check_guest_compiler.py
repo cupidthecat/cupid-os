@@ -79,6 +79,34 @@ with tempfile.TemporaryDirectory(dir=build, prefix="guest-driver-") as temporary
     assert local.read_bytes() == reference and not pending.exists()
     print("Guest compiler matched the ISO and HomeFS objects and preserved eight rejected outputs.")
 
+    # Exercise reverse lookup after several buffer expansions, nested scope
+    # shadowing and completion of tentative definitions in existing slots.
+    names = "".join(f"int value_{i};\n" for i in range(256))
+    bindings = home / "bindings.cc"
+    bindings.write_text(names + """
+int value_0 = 17;
+int value_255 = 23;
+int read_value(int value_1);
+int read_value(int value_1) {
+    int result = value_0;
+    { int value_0 = value_1; result += value_0; }
+    return result + value_0 + value_255;
+}
+""", encoding="ascii")
+    subprocess.run([seed / "cupidbuild.elf", "run", "--root", root,
+                    "--seed-manifest", seed / "manifest.json", "--seed-release",
+                    root / "bootstrap/seeds/release.json", "--tool", "cupidc", "--",
+                    "--root", jail, "--gnu", "--freestanding", "-c", "/home/bindings.cc",
+                    "-o", "/home/checked.o"], check=True, timeout=180)
+    request = b"/home/bindings.cc\n/home/local.o\n"
+    check(request, b"wrote /home/local.o")
+    reference = (home / "checked.o").read_bytes()
+    assert local.read_bytes() == reference and not pending.exists()
+    bindings.write_text(names + "int value_0 = 1; int value_0 = 2;\n", encoding="ascii")
+    check(request, b"compilation failed")
+    assert local.read_bytes() == reference and not pending.exists()
+    print("Guest binding lookups matched the checked compiler and rejected a duplicate definition.")
+
     words = range(32768)
     (home / "ordered.cc").write_text(
         "const unsigned words[] = {\n" + ", ".join(map(str, words)) + "\n};\n", encoding="ascii"

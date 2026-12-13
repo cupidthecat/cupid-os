@@ -2,6 +2,14 @@
 // help: Usage: cupidc_test1
 // help: Verifies #include, #define object macros, serial_printf binding, and hex literals.
 
+/**
+ * @file cupidc_test1.cc
+ * @brief Check CupidC preprocessing and literals.
+ *
+ * The program uses included definitions and reports expression checks over
+ * serial.
+ */
+
 #ifndef CUPIDC_TEST1_DEFS
 #define CUPIDC_TEST1_DEFS
 #define T1_HEX_VALUE 0x2AU

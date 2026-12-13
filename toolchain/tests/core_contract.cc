@@ -1,3 +1,11 @@
+/**
+ * @file core_contract.cc
+ * @brief Test shared toolchain job lifetimes.
+ *
+ * Instrumented allocation and invocation callbacks exercise resource reuse
+ * and diagnostic handling.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 

@@ -1,4 +1,9 @@
-/* HTML lex / parse */
+/**
+ * @file parser.cc
+ * @brief Parse HTML into document nodes.
+ *
+ * The parser consumes tags and text while tracking the current parent.
+ */
 
 /* §1 tokenizer states */
 enum {

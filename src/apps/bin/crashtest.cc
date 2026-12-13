@@ -1,4 +1,9 @@
-// crashtest.cc - Test crash handling
+/**
+ * @file crashtest.cc
+ * @brief Trigger a selected kernel fault for testing.
+ *
+ * The command dispatches the requested crash case to the kernel test hooks.
+ */
 // Usage: crashtest <type>
 //   Types: panic, nullptr, divzero, overflow, stackoverflow
 

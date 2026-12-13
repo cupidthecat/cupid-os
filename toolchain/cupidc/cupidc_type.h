@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_type.h
+ * @brief Declare CupidC type layout requests and results.
+ *
+ * The layout pass resolves dependencies between types to determine sizes,
+ * alignments and member offsets.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDC_TYPE_H
 #define CUPID_TOOLCHAIN_CUPIDC_TYPE_H
 

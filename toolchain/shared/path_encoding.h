@@ -1,3 +1,11 @@
+/**
+ * @file path_encoding.h
+ * @brief Declare host path encoding helpers.
+ *
+ * The Windows path routines also prepare extended paths for wide system
+ * calls.
+ */
+
 #ifndef CUPIDBUILD_PATH_ENCODING_H
 #define CUPIDBUILD_PATH_ENCODING_H
 #include <stddef.h>

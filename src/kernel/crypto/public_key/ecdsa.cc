@@ -1,6 +1,12 @@
-/* ECDSA-P256 signature verification.
+/**
+ * @file ecdsa.cc
+ * @brief Sign and verify P-256 ECDSA digests.
  *
- * Algorithm (FIPS 186-4 §6.4.2):
+ * Signing derives a nonce from the private key and digest using
+ * rfc6979_nonce. Verification takes the public key and the digest
+ * that the caller has already computed.
+ *
+ * Verification (FIPS 186-4 §6.4.2):
  *   1. Reject if r or s is 0 or >= n.
  *   2. e  = leftmost L_n bits of HASH(m) interpreted as an integer mod n
  *          (we accept the hash bytes the caller already computed).
@@ -9,7 +15,7 @@
  *   5. (x1, y1) = u1*G + u2*Q ; reject if at infinity.
  *   6. Accept iff (x1 mod n) == r.
  *
- * All inputs are public, so this is variable-time.
+ * Verification uses variable-time arithmetic on public inputs.
  */
 
 #include "ecdsa.h"

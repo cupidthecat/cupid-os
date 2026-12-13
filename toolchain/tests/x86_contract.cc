@@ -1,3 +1,11 @@
+/**
+ * @file x86_contract.cc
+ * @brief Check shared x86 instruction handling.
+ *
+ * The tests exercise encoding and decoding and inspect errors for rejected
+ * operands.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "x86.h"

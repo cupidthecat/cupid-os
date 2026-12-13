@@ -1,7 +1,8 @@
-/*
- * cupidscript_lex.cc - Lexer/tokenizer for CupidScript
+/**
+ * @file cupidscript_lex.cc
+ * @brief Tokenize CupidScript input.
  *
- * Breaks script source text into a flat array of tokens.
+ * The scanner classifies words and keywords for the script parser.
  */
 #include "cupidscript.h"
 #include "serial.h"

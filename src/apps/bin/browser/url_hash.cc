@@ -1,12 +1,10 @@
-/* url_hash.cc - 32-bit FNV-1a + font cache path helpers.
+/**
+ * @file url_hash.cc
+ * @brief Derive font cache paths from URLs.
  *
- * Hash quality target: this is single-user, single-host OS with a
- * 64 MiB cache cap (~1000 entries max). 32-bit collision probability
- * at 1000 entries is ~1 in 4M, well below failure modes that matter.
- * Plan called for 64-bit but cupidc has no native u64; the simpler
- * single-word path is in keeping with the rest of bin/browser.
- *
- * Output paths: /cache/fonts/<hex8>.bin and <hex8>.meta.*/
+ * The browser appends eight hexadecimal digits from a 32-bit FNV-1a hash
+ * and a caller-supplied suffix to /cache/fonts/.
+ */
 
 unsigned int url_hash32(char *url) {
     unsigned int h = 2166136261u;

@@ -1,18 +1,10 @@
 /**
- * kernel.c - Core kernel functionality for cupid-os
+ * @file kernel.cc
+ * @brief Preserve the earlier kernel startup sequence.
  *
- * This file implements the main kernel functionality including:
- * - Core kernel initialization and entry point (_start and kmain)
- * - VGA text mode driver with 80x25 character display
- * - Screen output functions (print, putchar)
- * - Screen manipulation (clear_screen, cursor movement)
- * - Port I/O functions (inb/outb) for hardware interaction
- * - Interrupt handling setup (PIC, IDT initialization)
- * - PS/2 keyboard driver initialization and interrupt handling
- * - Timer calibration and frequency measurement
- * - System timing services via PIT channels
- * - Main kernel loop with interrupt handling and power management
-*/
+ * The archived entry point initializes subsystems, calibrates timing and
+ * installs shell programs.
+ */
 
 #include "idt.h"
 #include "pic.h"

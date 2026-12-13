@@ -2,6 +2,14 @@
 // help: Usage: feature9_abs_addr
 // help: Verifies pointer assignment from integer literal without casts.
 
+/**
+ * @file feature9_abs_addr.cc
+ * @brief Check absolute address syntax.
+ *
+ * The demo writes through a pointer initialized to VGA text memory at
+ * 0xB8000 and verifies the address.
+ */
+
 void main() {
     U32 *vga = 0xB8000;
 

@@ -1,3 +1,11 @@
+/**
+ * @file tcp.h
+ * @brief Declare TCP connection and packet operations.
+ *
+ * Outgoing connections and listening sockets share segment processing and
+ * periodic timer updates.
+ */
+
 #ifndef TCP_H
 #define TCP_H
 

@@ -1,3 +1,11 @@
+/**
+ * @file x86.h
+ * @brief Declare the shared x86 instruction model.
+ *
+ * Assemblers and disassemblers use the same form catalogue and indexed
+ * candidate lookup.
+ */
+
 #ifndef CUPID_TOOLCHAIN_X86_H
 #define CUPID_TOOLCHAIN_X86_H
 

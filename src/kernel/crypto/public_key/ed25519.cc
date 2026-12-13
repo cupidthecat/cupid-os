@@ -1,4 +1,9 @@
-/* Ed25519 verify (RFC 8032 PureEd25519).
+/**
+ * @file ed25519.cc
+ * @brief Verify Ed25519 signatures.
+ *
+ * The verifier checks a signature against the supplied message and public
+ * key.
  *
  * Verify-only, no signing. Ported from TweetNaCl (Bernstein et al.,
  * 2014, public domain). Field representation: int64_t[16] limbs, radix

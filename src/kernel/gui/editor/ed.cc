@@ -1,16 +1,9 @@
 /**
- *  outdated - ed was rewritten in cupid c
- * ed.cc - Ed line editor for Cupid OS
+ * @file ed.cc
+ * @brief Retain the original kernel line editor.
  *
- * A faithful implementation of the classic Unix ed(1) line editor.
- * Supports the standard POSIX ed command set including:
- *   a, i, c, d, p, n, l, w, q, Q, r, =, s, m, t, j, u, e, f, k, ', H, h
- *   Address forms: n, ., $, +, -, /RE/, ?RE?, 'x, addr,addr
- *
- * Limitations (bare-metal environment):
- *   - Maximum ED_MAX_LINES lines, each up to ED_MAX_LINE_LEN characters
- *   - Reads from in-memory fs and FAT16 disk; writes to FAT16 disk
- *   - Regex limited to basic literal and ^ $ . * support
+ * The editor loads text, interprets line commands and routes output through
+ * configurable callbacks.
  */
 
 #include "ed.h"

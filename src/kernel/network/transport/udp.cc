@@ -1,3 +1,11 @@
+/**
+ * @file udp.cc
+ * @brief Send and receive UDP datagrams.
+ *
+ * The transport layer builds outgoing headers and delivers incoming
+ * datagrams to sockets.
+ */
+
 #include "udp.h"
 #include "dhcp.h"
 #include "ip.h"

@@ -3,6 +3,14 @@
 // help: Verifies arr[pos++], 2D arrays, bitwise compound ops, typedef unsigned, struct forward
 // tags, and void* call-through.
 
+/**
+ * @file cupidc_test3.cc
+ * @brief Exercise compound expressions and aggregate values.
+ *
+ * The test combines indexed updates with structure output parameters and
+ * indirect calls.
+ */
+
 typedef unsigned int u32;
 
 struct node {

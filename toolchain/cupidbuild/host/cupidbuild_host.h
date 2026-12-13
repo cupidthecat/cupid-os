@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_host.h
- * @brief Declare hosted build observations and publication transactions.
+ * @brief Declare hosted build observations and transactions.
+ *
+ * Build operations use snapshots to check inputs and transactions to manage
+ * candidate files.
  */
 
 #ifndef CUPID_TOOLCHAIN_BUILD_HOST_H

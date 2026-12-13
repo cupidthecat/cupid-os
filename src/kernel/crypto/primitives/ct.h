@@ -1,3 +1,11 @@
+/**
+ * @file ct.h
+ * @brief Declare byte helpers for cryptographic code.
+ *
+ * The interface includes a buffer comparison, masked byte selection and an
+ * explicit memory wipe.
+ */
+
 #ifndef CUPID_TLS_CT_H
 #define CUPID_TLS_CT_H
 

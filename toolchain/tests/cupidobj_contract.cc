@@ -1,3 +1,11 @@
+/**
+ * @file cupidobj_contract.cc
+ * @brief Check CupidObj transformations.
+ *
+ * The tests build binary inputs and compare generated data and error
+ * reports.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidobj.h"

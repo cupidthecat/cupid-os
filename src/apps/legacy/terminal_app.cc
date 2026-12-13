@@ -1,10 +1,10 @@
 /**
- * terminal_app.c - GUI terminal application for cupid-os
+ * @file terminal_app.cc
+ * @brief Preserve the earlier graphical terminal.
  *
- * Provides a graphical terminal window that interfaces with
- * the existing shell.  The shell writes to a character buffer
- * and the terminal renders it inside a GUI window.
-*/
+ * The window callbacks handle input, scrolling and refreshes for a shell
+ * process.
+ */
 
 #include "terminal_app.h"
 #include "gui.h"

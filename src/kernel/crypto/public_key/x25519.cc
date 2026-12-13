@@ -1,16 +1,11 @@
-/* X25519 (RFC 7748 §5). 8 x uint32_t field-element representation in
- * radix 2^32 with reduction by 2^256 ≡ 38 (mod p), p = 2^255 - 19.
+/**
+ * @file x25519.cc
+ * @brief Compute X25519 scalar products.
  *
- * Constant-time goals:
- *   - All field ops have data-independent control flow.
- *   - cswap uses a mask, never a branch on the secret bit.
- *   - The Montgomery ladder runs the full 255 iterations regardless of
- *     where the scalar's highest bit sits.
- *
- * Limitations: this is a careful but unaudited port. Side-channel
- * resistance against power/EM attacks is out of scope for QEMU. For
- * hostile-physical-attacker threat models, replace with a verified
- * implementation (e.g. fiat-crypto).*/
+ * Key exchange combines a private scalar with a supplied public coordinate
+ * to produce a shared value. The Montgomery ladder runs for 255 steps using
+ * masked swaps. This implementation has not been audited.
+ */
 
 #include "x25519.h"
 

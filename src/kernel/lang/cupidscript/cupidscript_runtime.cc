@@ -1,7 +1,9 @@
-/*
- * cupidscript_runtime.cc - Runtime variable/function management for CupidScript
+/**
+ * @file cupidscript_runtime.cc
+ * @brief Manage CupidScript execution contexts.
  *
- * Manages variable storage, function registry, and variable expansion.
+ * Runtime helpers expand variables, evaluate arithmetic and register script
+ * functions.
  */
 #include "cupidscript.h"
 #include "kernel.h"

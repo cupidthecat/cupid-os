@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_host.cc
  * @brief Retain hosted build inputs and publish validated outputs.
+ *
+ * Build operations use snapshots to check inputs and transactions to manage
+ * candidate files.
  */
 
 #if !defined(_GNU_SOURCE)
@@ -352,6 +355,13 @@ static const cupidbuild_sha_word_t cupidbuild_sha_constants[64] = {
     0x748f82eeu, 0x78a5636fu, 0x84c87814u, 0x8cc70208u, 0x90befffau, 0xa4506cebu, 0xbef9a3f7u,
     0xc67178f2u};
 
+#ifdef CUPID_BOOTSTRAP_BLOCKS
+void cupid_bootstrap_sha_block(cupidbuild_sha_word_t state[8], const unsigned char block[64],
+                               const cupidbuild_sha_word_t constants[64]);
+static void cupidbuild_sha_block(cupidbuild_sha_word_t state[8], const unsigned char block[64]) {
+    cupid_bootstrap_sha_block(state, block, cupidbuild_sha_constants);
+}
+#else
 static cupidbuild_sha_word_t cupidbuild_sha_rotate(cupidbuild_sha_word_t value,
                                                    unsigned int count) {
     return (value >> count) | (value << (32u - count));
@@ -421,6 +431,7 @@ static void cupidbuild_sha_block(cupidbuild_sha_word_t state[8], const unsigned 
     state[6] += seventh;
     state[7] += eighth;
 }
+#endif
 
 typedef struct {
     cupidbuild_sha_word_t state[8];

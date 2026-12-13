@@ -7,6 +7,14 @@
 // help:   Arrow keys / mouse wheel: scroll.
 // help:   Click link to navigate.
 
+/**
+ * @file browser.cc
+ * @brief Launch the browser from the shell.
+ *
+ * This translation unit includes the browser modules and delegates startup
+ * to browser_main.
+ */
+
 // Keep implementation fragments in their dependency order.
 // clang-format off
 #include "browser/main.cc"

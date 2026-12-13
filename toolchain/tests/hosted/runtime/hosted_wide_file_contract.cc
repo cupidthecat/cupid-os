@@ -1,3 +1,11 @@
+/**
+ * @file hosted_wide_file_contract.cc
+ * @brief Exercise wide hosted file positions.
+ *
+ * The program uses 64-bit seek and tell operations to check offsets beyond
+ * the narrow range.
+ */
+
 #ifndef CUPID_TEST_WIDE_RUNTIME
 #define _POSIX_C_SOURCE 200809L
 #define _FILE_OFFSET_BITS 64

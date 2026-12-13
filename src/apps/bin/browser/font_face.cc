@@ -1,21 +1,12 @@
-/* @font-face web-font registry.
+/**
+ * @file font_face.cc
+ * @brief Match web fonts to text.
  *
- * Reference: blink/Source/core/css/CSSFontFace.{cpp,h},
- * RemoteFontFaceSource.{cpp,h}, FontResource.{cpp,h}, CSSFontSelector.{cpp,h}.
- *
- * Pipeline:
- *   1. css_at_font_face (css.cc) parses an `@font-face` block and calls
- *      font_face_add_rule_n (or font_face_add_rule for single-URL src).
- *   2. The render loop pumps one PENDING slot per tick through fetch_url,
- *      WOFF1/WOFF2 unwrap if needed, then fontsys_register_blob.
- *   3. cs_face_id_for_cp (layout.cc) consults font_face_match_cp before
- *      the kernel fontsys_match path, so an @font-face hit with a
- *      matching unicode-range wins over the preinstalled faces.
- *
- * Limits: 128 slots per page (covers Google Fonts subsetted families),
- * 3 fallback URLs per slot (covers `src: url(.woff2), url(.woff),
- * url(.ttf)` style declarations), 8 unicode-range tokens per slot, 1 MiB
- * per blob. Same-origin / CORS ignored (single-user OS).*/
+ * Each of the 128 face slots holds up to three source URLs. The loader
+ * tries alternatives when a face cannot be decoded and registers usable
+ * data with fontsys_register_blob. Layout checks character coverage when
+ * selecting a face.
+ */
 
 /* State enum. */
 enum { FF_S_PENDING = 0, FF_S_LOADED = 1, FF_S_FAILED = 2, FF_S_SKIPPED = 3 };

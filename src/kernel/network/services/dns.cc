@@ -1,3 +1,10 @@
+/**
+ * @file dns.cc
+ * @brief Resolve hostnames with DNS.
+ *
+ * The resolver encodes a query and parses the response received over UDP.
+ */
+
 #include "dns.h"
 #include "bkl.h"
 #include "net_if.h"

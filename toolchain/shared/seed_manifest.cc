@@ -1,3 +1,11 @@
+/**
+ * @file seed_manifest.cc
+ * @brief Validate bootstrap seed manifests.
+ *
+ * Validation compares manifest data with release requirements and checks
+ * paired seed metadata.
+ */
+
 #include "seed_manifest.h"
 #include "contract_parse_internal.h"
 #include "cupidbuild_host.h"

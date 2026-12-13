@@ -1,3 +1,11 @@
+/**
+ * @file string.h
+ * @brief Declare kernel memory and string utilities.
+ *
+ * Alongside byte copies and string comparisons, the library provides
+ * floating-point formatting helpers.
+ */
+
 #ifndef STRING_H
 #define STRING_H
 

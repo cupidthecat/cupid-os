@@ -1,8 +1,8 @@
 /**
- * gui_menus.cc - Menu System and Toolbars for Cupid OS
+ * @file gui_menus.cc
+ * @brief Draw menus and handle shortcuts.
  *
- * Menu bars, context menus, toolbars, status bars,
- * tooltips, and keyboard shortcuts.
+ * The controls include menu bars, context menus, status bars and tooltips.
  */
 
 #include "gui_menus.h"

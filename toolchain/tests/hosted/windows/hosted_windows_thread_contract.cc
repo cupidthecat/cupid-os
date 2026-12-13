@@ -1,3 +1,11 @@
+/**
+ * @file hosted_windows_thread_contract.cc
+ * @brief Test Windows observer thread completion.
+ *
+ * The harness waits for multiple callbacks and checks completion state and
+ * invalid arguments.
+ */
+
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>

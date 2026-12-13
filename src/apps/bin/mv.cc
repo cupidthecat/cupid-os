@@ -6,6 +6,14 @@
 // help:   mv old.txt new.txt
 // help:   mv report.txt /tmp/
 
+/**
+ * @file mv.cc
+ * @brief Move or rename a VFS entry.
+ *
+ * The command appends the original filename when the destination is a
+ * directory.
+ */
+
 #define MV_PATH_SIZE 512
 
 int mv_resolve_path(char *path, char *resolved) {

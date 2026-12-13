@@ -1,14 +1,10 @@
-/* Fixed-depth X.509 chain checking with byte-equal DN matching and
- * RFC 6125 single-label hostname wildcards.
+/**
+ * @file x509_chain.cc
+ * @brief Check certificate chains against trust anchors.
  *
- * Checks run from leaf up:
- *   - certs[0] is the peer (leaf).
- *   - certs[1..n-1] are intermediates as supplied by the server.
- *   - supported adjacent signatures are verified.
- *   - the top issuer is sought in the embedded bundle.
- *
- * The current policy remains lenient for unsupported algorithms and
- * missing roots. See x509_chain.h for the exact success contract.
+ * The verifier checks issuer relationships and signatures and looks for a
+ * matching trusted root. The policy permits missing roots and unsupported
+ * algorithms as described in x509_chain.h.
  */
 
 #include "x509_chain.h"

@@ -1,5 +1,9 @@
-/*
- * cupidscript_strings.cc - Advanced string operations for CupidScript
+/**
+ * @file cupidscript_strings.cc
+ * @brief Expand and transform CupidScript strings.
+ *
+ * Variable expansion uses pattern matching, substring extraction and case
+ * conversion.
  *
  * Implements bash-like string manipulation:
  *   ${#var}          - String length

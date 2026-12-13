@@ -828,8 +828,8 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 848,
-                    "features": 261,
+                    "active_sources": 849,
+                    "features": 266,
                     "transforms": 457,
                     "unreachable_sources": 112,
                 },
@@ -863,7 +863,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (38, 11),
-                "c.expression.sizeof": (6921, 232),
+                "c.expression.sizeof": (6923, 232),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }

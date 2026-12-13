@@ -1,3 +1,11 @@
+/**
+ * @file user_syscall_abi.cc
+ * @brief Validate the user syscall ABI.
+ *
+ * The checker examines source declarations and formats the resulting report
+ * as JSON.
+ */
+
 #include "user_syscall_abi.h"
 
 #include <stdint.h>

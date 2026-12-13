@@ -1,4 +1,10 @@
-/* Render */
+/**
+ * @file paint.cc
+ * @brief Paint the browser view.
+ *
+ * Drawing combines document content with browser controls and scroll
+ * indicators.
+ */
 
 int viewport_x() {
     return 0;

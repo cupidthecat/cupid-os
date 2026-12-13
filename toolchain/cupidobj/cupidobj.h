@@ -1,3 +1,11 @@
+/**
+ * @file cupidobj.h
+ * @brief Declare CupidObj transformation requests.
+ *
+ * Operations include extracting flat images, wrapping binary data in objects
+ * and streaming disk templates.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDOBJ_H
 #define CUPID_TOOLCHAIN_CUPIDOBJ_H
 

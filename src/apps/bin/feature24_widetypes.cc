@@ -1,8 +1,13 @@
 // help: Check integer widths, wide arithmetic, and C declarations
 // help: Usage: feature24_widetypes
 
-/* Exercise common type spellings, storage classes, and goto. Use values
- * above one word to check wide storage, arithmetic, and calls. */
+/**
+ * @file feature24_widetypes.cc
+ * @brief Check integer widths and wide arithmetic.
+ *
+ * The test passes wide values through calls and switch dispatch.
+ * Declarations include storage classes and the control flow tests use goto.
+ */
 
 extern int unused_extern_var;
 static float wide_float_initializer = 0x8000008000000001ULL;

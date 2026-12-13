@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_candidate_extent_contract.cc
+ * @brief Check candidate size limits in hosted transactions.
+ *
+ * The tests vary file extents and compare candidate handling with frozen
+ * inputs.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <stdlib.h>

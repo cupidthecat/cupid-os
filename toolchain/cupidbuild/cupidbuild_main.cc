@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_main.cc
  * @brief Parse CupidBuild command-line requests.
+ *
+ * The driver converts command arguments into requests for the corresponding
+ * build operations.
  */
 
 #include "cupidbuild.h"

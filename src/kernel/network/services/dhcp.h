@@ -1,3 +1,10 @@
+/**
+ * @file dhcp.h
+ * @brief Declare DHCP startup and receive interception.
+ *
+ * The client collects server replies during address negotiation.
+ */
+
 #ifndef DHCP_H
 #define DHCP_H
 

@@ -1,6 +1,8 @@
 /**
  * @file cupidbuild_disk_integer.cc
  * @brief Parse Unicode decimal arguments for disk geometry.
+ *
+ * The parser reports the sign and range of a value for option validation.
  */
 
 #include "cupidbuild_disk_integer.h"

@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_capture_contract.cc
+ * @brief Exercise ISO input capture.
+ *
+ * The harness records manifest information and checks whether captured files
+ * remain unchanged.
+ */
+
 #include "cupidbuild_iso_capture.h"
 #include "cupidbuild_iso_image.h"
 #include <stdio.h>

@@ -1,8 +1,9 @@
 /**
- * gui_events.cc - Event System and Dialogs for Cupid OS
+ * @file gui_events.cc
+ * @brief Dispatch GUI events and update progress dialogs.
  *
- * Event dispatching, message box, input dialog,
- * color picker, progress dialog.
+ * Registered callbacks receive UI events and dialog clients can update
+ * messages and check for cancellation.
  */
 
 #include "gui_events.h"

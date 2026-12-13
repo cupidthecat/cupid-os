@@ -328,6 +328,15 @@ static const char *product(size_t i) {
     return links[i-COUNT(peers)].name;
 }
 
+/* Each stage still consumes only the preceding stage. The request caps
+ * concurrent C compilations within its compiler and peer phases. */
+#ifdef _WIN32
+/* The checked Windows job digest includes the two-worker count. */
+static unsigned int generation_workers = 2u;
+#else
+static unsigned int generation_workers = CUPIDBUILD_HOST_BATCH_MAX_WORKERS;
+#endif
+
 static int generation(const char *previous, const char *stage, const char *request,
                       const unsigned char *hashes) {
     char path[PATH_BYTES], digest[65];
@@ -335,7 +344,7 @@ static int generation(const char *previous, const char *stage, const char *reque
     if (!fresh(stages, stage, path)) return 0;
     begin(MAGIC, 8);
     append(hashes, 4*32);
-    word(2);
+    word(generation_workers);
     compile_jobs(compiler, COUNT(compiler));
     compile_jobs(assembly, COUNT(assembly));
     if (!link_jobs(links, 1)) return 0;
@@ -428,14 +437,33 @@ static int bootstrap(const char *output, int sdk) {
 
 int main(int argc, char **argv) {
     int ok;
+    int build = argc == 5 && !strcmp(argv[1], "build-receipt");
     if (argc < 3 || argc > 5) return 2;
     root = argv[2];
     ok = cupidbuild_host_observer_open_source_quota(root, 4096, &checkout) && verify();
     if (ok) {
-        if (strcmp(argv[1], "plan")) puts("Verified both checked seed manifests and all 12 tools");
-        if (argc == 3 && !strcmp(argv[1], "plan")) ok = cupidbuild_object_receipt(root, checkout, NULL);
-        else if (argc == 4 && !strcmp(argv[1], "record")) ok = cupidbuild_object_receipt(root, checkout, argv[3]);
-        else if (argc == 4 && !strcmp(argv[1], "bootstrap")) ok = bootstrap(argv[3], 0);
+        if (!build && strcmp(argv[1], "plan")) puts("Verified both checked seed manifests and all 12 tools");
+        if (build) {
+            ok = (!strcmp(argv[4], "default") || !strcmp(argv[4], "custom")) &&
+                 cupidbuild_object_receipt(root, checkout, !strcmp(argv[3], "plan") ? NULL : argv[3],
+                                            !strcmp(argv[4], "default") ? CUPID_RECEIPT_IMAGE : CUPID_RECEIPT_KERNEL);
+        } else if (argc == 3 && !strcmp(argv[1], "plan")) ok = cupidbuild_object_receipt(root, checkout, NULL, CUPID_RECEIPT_OBJECTS);
+        else if (argc == 4 && !strcmp(argv[1], "record")) ok = cupidbuild_object_receipt(root, checkout, argv[3], CUPID_RECEIPT_OBJECTS);
+        else if ((argc == 4 || argc == 5) && !strcmp(argv[1], "bootstrap")) {
+            if (argc == 5) {
+                ok = argv[4][0] >= '1' && argv[4][0] <= '8' && argv[4][1] == 0;
+                if (!ok) fprintf(stderr, "Bootstrap jobs must be between 1 and 8\n");
+#ifdef _WIN32
+                else if (strcmp(argv[4], "2")) {
+                    fprintf(stderr, "The checked Windows build request requires two workers\n");
+                    ok = 0;
+                }
+#else
+                else generation_workers = (unsigned int)(argv[4][0] - '0');
+#endif
+            }
+            if (ok) ok = bootstrap(argv[3], 0);
+        }
         else if (argc == 4 && !strcmp(argv[1], "compare")) ok = compare(argv[3]);
 #ifndef _WIN32
         else if (argc == 4 && !strcmp(argv[1], "sdk")) ok = sdk(argv[3], NULL);

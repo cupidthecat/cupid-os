@@ -1,4 +1,9 @@
-/* gfxtest.cc - Simple gfx2d test to verify rendering works */
+/**
+ * @file gfxtest.cc
+ * @brief Display a fullscreen rendering check.
+ *
+ * The loop draws a rectangle and text and presents each frame.
+ */
 
 int main() {
     gfx2d_fullscreen_enter();

@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_static_long_double_integer_fixture.h
+ * @brief Check conversions between integers and long double.
+ *
+ * The fixture pairs static initializer expressions with expected
+ * representations.
+ */
+
 #ifndef CUPIDC_STATIC_LONG_DOUBLE_INTEGER_FIXTURE_H
 #define CUPIDC_STATIC_LONG_DOUBLE_INTEGER_FIXTURE_H
 

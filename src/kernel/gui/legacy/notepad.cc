@@ -1,19 +1,9 @@
 /**
- * notepad.cc is used instead of .c to allow for cupid c JIT compilation
- * notepad.c - Windows XP-style Notepad for cupid-os
+ * @file notepad.cc
+ * @brief Retain the original kernel Notepad editor.
  *
- * Full GUI text editor with menu bar, scrollbars, file operations,
- * clipboard support, and undo/redo.  Renders in VGA Mode 13h
- * (320x200, 256 colors) with double buffering.
- *
- * Phases implemented:
- *   1. Core editor (buffer, cursor, viewport scrolling)
- *   2. Selection and clipboard (mouse/keyboard selection, copy/cut/paste)
- *   3. Scrollbars (vertical & horizontal, draggable thumbs)
- *   4. Menu system (File, Edit dropdowns with keyboard shortcuts)
- *   5. File operations (open/save via FAT16 file browser dialog)
- *   6. Icon and polish (desktop icon, status bar)
-*/
+ * Window callbacks manage text storage, mouse interaction and scrolling.
+ */
 
 #include "notepad.h"
 #include "keyboard.h"

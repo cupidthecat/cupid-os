@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso_publication_contract.cc
+ * @brief Exercise ISO publication transactions.
+ *
+ * The harness decodes request arguments and invokes the publisher on the
+ * supplied fixture.
+ */
+
 #include "cupidbuild_iso_publication.h"
 #include <stdio.h>
 #include <stdlib.h>

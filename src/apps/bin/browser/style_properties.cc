@@ -1,6 +1,9 @@
 /**
  * @file style_properties.cc
- * @brief Apply CSS declarations to a computed style.
+ * @brief Apply CSS declarations to computed styles.
+ *
+ * Property handlers translate parsed values into the fields used by layout
+ * and painting.
  */
 
 void cs_apply_property(int cs, int prop, int val_off, int val_len) {

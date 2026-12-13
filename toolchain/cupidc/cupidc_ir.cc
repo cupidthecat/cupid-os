@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_ir.cc
+ * @brief Lower typed CupidC syntax to linear instructions.
+ *
+ * Lowering records operands and control flow and checks type compatibility
+ * at call boundaries.
+ */
+
 #define CUPID_TOOLCHAIN_CUPIDC_STATIC_LONG_DOUBLE_INTERNAL
 #include "cupidc_ir.h"
 #undef CUPID_TOOLCHAIN_CUPIDC_STATIC_LONG_DOUBLE_INTERNAL

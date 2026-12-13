@@ -1,3 +1,11 @@
+/**
+ * @file ctool_host.h
+ * @brief Declare the hosted toolchain adapter.
+ *
+ * The adapter supplies allocation and file callbacks through the shared job
+ * configuration.
+ */
+
 #ifndef CUPID_TOOLCHAIN_HOST_ADAPTER_H
 #define CUPID_TOOLCHAIN_HOST_ADAPTER_H
 

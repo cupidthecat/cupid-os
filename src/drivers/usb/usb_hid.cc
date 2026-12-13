@@ -1,3 +1,11 @@
+/**
+ * @file usb_hid.cc
+ * @brief Translate USB HID keyboard and mouse reports.
+ *
+ * Driver callbacks track held keys and forward changes to the kernel input
+ * drivers.
+ */
+
 #include "keyboard.h"
 #include "memory.h"
 #include "mouse.h"

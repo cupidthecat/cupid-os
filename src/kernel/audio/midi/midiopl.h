@@ -1,6 +1,9 @@
 /**
  * @file midiopl.h
  * @brief Declare MIDI-to-OPL3 controls and rendering.
+ *
+ * The synthesizer accepts MIDI events and renders samples with configurable
+ * volume.
  */
 
 #ifndef KERNEL_AUDIO_MIDIOPL_H

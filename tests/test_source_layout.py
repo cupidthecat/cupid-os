@@ -6,6 +6,7 @@ import unittest
 
 from tests.checkout import source_file
 from tools import source_layout as layout
+from tools.checkout_paths import path_map
 
 
 class SourceLayoutTests(unittest.TestCase):
@@ -37,20 +38,31 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertIn("Doxygen", layout.header_problem("a.cc", b"; @file a.cc\n; @brief Run.\n"))
         self.assertIn("paragraph", layout.header_problem("a.h", b"/**\n * @file a.h\n * @brief Declare A.\n */"))
 
-    def test_graphics_and_kernel_assembly_headers(self):
+    def test_header_cannot_follow_code_or_an_include_guard(self):
+        block = b"/**\n * @file a.h\n * @brief Declare A.\n *\n * Used by B.\n */\n"
+        self.assertIsNone(layout.header_problem("a.h", b"/* License */\n// help: A\n" + block))
+        for prefix in (b"int a;\n", b"#ifndef A_H\n", b"/* note */ int a;\n"):
+            with self.subTest(prefix=prefix):
+                self.assertIn("before", layout.header_problem("a.h", prefix + block))
+
+    def test_all_project_headers_in_the_checkout_and_seed_tree(self):
         root = Path(__file__).resolve().parents[1]
-        inventory = root / "bootstrap/guest/workdisk/source-files.lst"
-        sources = [
-            name for name in inventory.read_text(encoding="utf-8").splitlines()
-            if name.startswith(("src/kernel/gfx/drawing/", "src/kernel/gfx/assets/",
-                                "src/kernel/lang/assembly/", "src/kernel/lang/ctool_kernel."))
-            and name.endswith((".cc", ".h"))
-        ]
-        self.assertTrue(sources)
-        for name in sources:
-            with self.subTest(source=name):
-                data = source_file(root, name).read_bytes()
-                self.assertIsNone(layout.header_problem(name, data))
+        logical = {physical: name for name, physical in path_map(root).items()}
+        paths = set()
+        for manifest in ("bootstrap/guest/workdisk/source-files.lst", "bootstrap/host/extra-files.txt"):
+            paths.update((root / manifest).read_text(encoding="utf-8").splitlines())
+        checked = set()
+        for path in sorted(paths):
+            suffix = Path(path).suffix.lower()
+            if suffix not in layout.HEADER_TYPES:
+                continue
+            if layout.source_role(logical.get(path, path)) != "project":
+                continue
+            with self.subTest(path=path):
+                checked.add(suffix)
+                data = source_file(root, path).read_bytes()
+                self.assertIsNone(layout.header_problem(path, data))
+        self.assertTrue({".cc", ".h", ".asm", ".s"} <= checked)
 
     def test_move_plan_groups_related_files_and_rejects_collisions(self):
         for source, owner in (

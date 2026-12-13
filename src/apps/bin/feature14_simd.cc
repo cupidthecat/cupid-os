@@ -2,6 +2,14 @@
 // help: Usage: feature14_simd
 // help: Prints focused PASS markers followed by the overall result.
 
+/**
+ * @file feature14_simd.cc
+ * @brief Exercise packed CupidC arithmetic.
+ *
+ * Array operations and callback tests check vector values across function
+ * boundaries.
+ */
+
 float4 feature14_global_floats[3];
 double2 feature14_global_doubles[2];
 int feature14_global_sentinel;

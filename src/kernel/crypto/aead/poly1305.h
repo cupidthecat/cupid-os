@@ -1,3 +1,11 @@
+/**
+ * @file poly1305.h
+ * @brief Define Poly1305 state and tag operations.
+ *
+ * Incremental updates support fragmented input alongside the single-message
+ * helpers.
+ */
+
 #ifndef CUPID_TLS_POLY1305_H
 #define CUPID_TLS_POLY1305_H
 

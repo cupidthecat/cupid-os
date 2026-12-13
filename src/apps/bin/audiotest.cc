@@ -1,6 +1,14 @@
 // help: AC97 audio smoke tests
 // help: Usage: audiotest <sine|opl|pan|sweep|all>
 
+/**
+ * @file audiotest.cc
+ * @brief Exercise AC97 playback.
+ *
+ * Command arguments select individual audio checks or the combined smoke
+ * test.
+ */
+
 void main() {
     char *args;
     I32 present;

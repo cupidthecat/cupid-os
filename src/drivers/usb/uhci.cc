@@ -1,3 +1,11 @@
+/**
+ * @file uhci.cc
+ * @brief Drive UHCI USB host controllers.
+ *
+ * The driver submits synchronous transfers and polls interrupt queues and
+ * root ports.
+ */
+
 #include "irq.h"
 #include "isr.h"
 #include "memory.h"

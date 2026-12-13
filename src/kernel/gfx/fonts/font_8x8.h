@@ -1,3 +1,10 @@
+/**
+ * @file font_8x8.h
+ * @brief Declare the fixed-width bitmap font.
+ *
+ * Each glyph occupies eight bytes with one byte per row of eight pixels.
+ */
+
 #ifndef FONT_8X8_H
 #define FONT_8X8_H
 

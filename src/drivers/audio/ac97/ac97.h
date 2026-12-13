@@ -1,6 +1,9 @@
 /**
  * @file ac97.h
  * @brief Declare the kernel AC97 playback interface.
+ *
+ * The driver supplies audio buffers to the controller and exposes volume
+ * controls and playback tests.
  */
 
 #ifndef KERNEL_AUDIO_AC97_H

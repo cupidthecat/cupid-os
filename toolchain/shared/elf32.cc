@@ -1,3 +1,11 @@
+/**
+ * @file elf32.cc
+ * @brief Read and write ELF32 objects.
+ *
+ * The reader and writer translate section, symbol and relocation records
+ * between files and toolchain data structures.
+ */
+
 #include "elf32.h"
 
 #define ELF32_HEADER_SIZE 52u

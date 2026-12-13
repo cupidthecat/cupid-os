@@ -1,3 +1,11 @@
+/**
+ * @file cupidobj_main.cc
+ * @brief Run the hosted CupidObj command.
+ *
+ * The driver maps command arguments to transformation requests and handles
+ * output files.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidobj.h"

@@ -7,6 +7,14 @@
 // help:   -d DATA   send DATA as request body (sets method=POST)
 // help:   -H "Hdr: V"  add a header line. Quote with " for spaces.
 
+/**
+ * @file curl.cc
+ * @brief Request a URL from the command line.
+ *
+ * The client builds an HTTP request and sends response data to the terminal
+ * or a file.
+ */
+
 enum {
     VFS_WRONLY = 1,
     VFS_CREAT = 256,

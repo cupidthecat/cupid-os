@@ -2,6 +2,13 @@
 // help: Usage: head [-n N] <file>
 // help: Default N is 10. Output truncated at 64KB.
 
+/**
+ * @file head.cc
+ * @brief Print the beginning of a file.
+ *
+ * The reader counts line breaks while sending bytes to the terminal.
+ */
+
 int parse_token(char *str, int start, char *out, int maxlen) {
     int i = start;
     while (str[i] == ' ' || str[i] == '\t')

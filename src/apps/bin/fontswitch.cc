@@ -1,12 +1,10 @@
-/* fontswitch.cc - OS-wide TTF font picker.
+/**
+ * @file fontswitch.cc
+ * @brief Select the system TrueType font.
  *
- * Lists registered TTF faces plus a "8x8 bitmap" sentinel row, lets
- * the user pick one and a pixel size, previews the choice, and on
- * Apply commits via fontsys_set_os_default + writes /etc/font.conf
- * so the choice survives reboot. ESC key (or window close) exits.
- *
- * Models on bin/paint.cc for the gfx2d_app_toolbar / mouse-click loop
- * and bin/gfxgui_test.cc for fullscreen entry.*/
+ * The picker previews faces and sizes and builds the selected configuration.
+ * Applying a choice updates the default and writes /etc/font.conf.
+ */
 
 int g_face_count = 0;
 int g_sel_index = 0; /* index into the on-screen list */

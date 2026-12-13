@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_static_long_double_arithmetic_fixture.h
+ * @brief Provide static long double arithmetic cases.
+ *
+ * Source expressions are paired with expected significands and exponent
+ * fields for folded results.
+ */
+
 #ifndef CUPIDC_STATIC_LONG_DOUBLE_ARITHMETIC_FIXTURE_H
 #define CUPIDC_STATIC_LONG_DOUBLE_ARITHMETIC_FIXTURE_H
 

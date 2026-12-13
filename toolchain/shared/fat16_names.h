@@ -1,6 +1,9 @@
 /**
  * @file fat16_names.h
- * @brief Select Unicode tables and convert guest names for FAT16.
+ * @brief Declare FAT16 name conversion.
+ *
+ * The selected Unicode tables guide character conversion for directory
+ * entries.
  */
 
 #ifndef CUPID_TOOLCHAIN_FAT16_NAMES_H

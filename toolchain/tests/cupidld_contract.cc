@@ -1,6 +1,9 @@
 /**
  * @file cupidld_contract.cc
- * @brief Check the linker with fixed, merged and scripted input objects.
+ * @brief Check the linker with fixed, merged and scripted inputs.
+ *
+ * The tests inspect linked images and diagnostics produced from fixture
+ * objects.
  */
 
 #include "ctool.h"

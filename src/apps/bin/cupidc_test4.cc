@@ -2,6 +2,13 @@
 // help: Usage: cupidc_test4
 // help: Verifies sizeof(*ptr), const-in-params parsing, and char** support.
 
+/**
+ * @file cupidc_test4.cc
+ * @brief Test qualified parameters and pointer types.
+ *
+ * The program checks character pointers and sizes of dereferenced objects.
+ */
+
 struct t4_pair {
     char c;
     int v;

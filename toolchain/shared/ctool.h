@@ -1,3 +1,11 @@
+/**
+ * @file ctool.h
+ * @brief Define the shared toolchain job interface.
+ *
+ * Each invocation uses a configured job for memory, input and output, and
+ * diagnostic reporting.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CORE_H
 #define CUPID_TOOLCHAIN_CORE_H
 

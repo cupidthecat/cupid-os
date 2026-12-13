@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_main.cc
+ * @brief Drive the hosted CupidC compiler.
+ *
+ * The command prepares source or bundle inputs and runs the compilation
+ * stages to produce object code.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidc_emit.h"

@@ -1,3 +1,11 @@
+/**
+ * @file user_abi_allocation_probe.cc
+ * @brief Instrument allocations during user ABI validation.
+ *
+ * The probe counts requests and wraps allocation and release operations for
+ * the harness.
+ */
+
 #include <stddef.h>
 #include <stdlib.h>
 

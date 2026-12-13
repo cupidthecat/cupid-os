@@ -1,3 +1,11 @@
+/**
+ * @file cupiddis_main.cc
+ * @brief Run the hosted CupidDis command.
+ *
+ * The driver parses inspection options and raw ranges and presents the
+ * resulting report.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupiddis.h"

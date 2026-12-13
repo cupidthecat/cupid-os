@@ -1,10 +1,9 @@
 /**
  * @file homefs.cc
  * @brief Store the /home directory tree in a FAT16 container.
- * Provides a tree-based filesystem with nested directories and long names,
- * while persisting all contents into a single FAT16-hosted container file.
- * This keeps FAT16 as a compatibility/storage backend instead of exposing
- * its namespace limitations directly to the OS.
+ *
+ * HomeFS maintains directories and long filenames in memory and streams
+ * snapshots to the backing file.
  */
 
 #include "homefs.h"

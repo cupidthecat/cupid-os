@@ -1,3 +1,11 @@
+/**
+ * @file artifact_size_policy_contract.cc
+ * @brief Test artifact size policy enforcement.
+ *
+ * The harness loads file images and reports the result of running the
+ * checker on the supplied policy.
+ */
+
 #include "artifact_size_policy.h"
 #include <stdio.h>
 #include <stdlib.h>

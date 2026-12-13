@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_exact_floating_literal_fixture.h
+ * @brief Supply rounding cases for floating-point literals.
+ *
+ * Embedded CupidC declarations place decimal values near representable
+ * boundaries.
+ */
+
 #ifndef CUPID_TOOLCHAIN_TESTS_CUPIDC_EXACT_FLOATING_LITERAL_FIXTURE_H
 #define CUPID_TOOLCHAIN_TESTS_CUPIDC_EXACT_FLOATING_LITERAL_FIXTURE_H
 

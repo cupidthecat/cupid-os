@@ -1,3 +1,11 @@
+/**
+ * @file fat16_stage_contract.cc
+ * @brief Test FAT16 directory and file staging.
+ *
+ * The harness constructs staging requests and inspects the resulting sector
+ * data.
+ */
+
 #include "fat16_stage.h"
 #include <stdio.h>
 #include <stdlib.h>

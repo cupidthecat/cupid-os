@@ -1,3 +1,10 @@
+/**
+ * @file arp.h
+ * @brief Declare ARP resolution and cache access.
+ *
+ * Incoming messages update the address cache used for link-layer delivery.
+ */
+
 #ifndef ARP_H
 #define ARP_H
 

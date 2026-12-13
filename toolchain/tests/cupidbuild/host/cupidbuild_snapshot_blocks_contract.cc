@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_snapshot_blocks_contract.cc
+ * @brief Test block access to transaction snapshots.
+ *
+ * Patterned files make it possible to check byte ranges at different offsets
+ * and extents.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <stdlib.h>

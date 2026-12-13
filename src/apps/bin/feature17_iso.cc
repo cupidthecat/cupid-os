@@ -3,6 +3,9 @@
 /**
  * @file feature17_iso.cc
  * @brief Exercise ISO mounts and file access through the shell and VFS.
+ *
+ * The smoke test checks image contents and multiple mounts alongside
+ * graphics and filesystem bindings.
  */
 
 int str_eq_n(const char *a, const char *b, int n) {

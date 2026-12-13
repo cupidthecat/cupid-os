@@ -1,3 +1,11 @@
+/**
+ * @file shell.h
+ * @brief Declare shell services used by applications.
+ *
+ * Programs can access command arguments, select output modes and manage JIT
+ * programs.
+ */
+
 #ifndef SHELL_H
 #define SHELL_H
 

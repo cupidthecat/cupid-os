@@ -1,3 +1,11 @@
+/**
+ * @file sha256.h
+ * @brief Define SHA-256 state and digest operations.
+ *
+ * Callers can hash a complete buffer or supply successive fragments before
+ * finalization.
+ */
+
 #ifndef CUPID_TLS_SHA256_H
 #define CUPID_TLS_SHA256_H
 

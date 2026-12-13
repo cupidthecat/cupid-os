@@ -1,4 +1,10 @@
-// Feature 10 demo: TempleOS-style shell REPL
+/**
+ * @file feature10_repl.cc
+ * @brief Demonstrate the CupidC shell prompt.
+ *
+ * The examples show persistent expressions and the executable statement
+ * checks file mode.
+ */
 // Type CupidC directly at the normal shell prompt:
 //   U32 x = 7;
 //   x + 5;

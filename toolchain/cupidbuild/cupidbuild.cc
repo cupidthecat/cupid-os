@@ -1,6 +1,14 @@
 /**
  * @file cupidbuild.cc
  * @brief Run checked toolchain operations and publish their artifacts.
+ *
+ * CupidBuild coordinates tool selection, input capture and output validation
+ * for builds and SDK generation.
+ *
+ * Features:
+ * - Checked tool invocation
+ * - Kernel and user program builds
+ * - SDK generation
  */
 
 #include "cupidbuild.h"

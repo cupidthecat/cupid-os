@@ -1,3 +1,11 @@
+/**
+ * @file hosted_strtoull_contract.cc
+ * @brief Check hosted unsigned integer conversion.
+ *
+ * The driver decodes test inputs and reports strtoull results and error
+ * state.
+ */
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>

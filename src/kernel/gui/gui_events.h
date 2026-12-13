@@ -1,9 +1,10 @@
 /**
- * gui_events.h - Event System & Dialogs for cupid-os
+ * @file gui_events.h
+ * @brief Declare event handlers and progress dialogs.
  *
- * Event dispatching, message box, input dialog,
- * color picker, progress dialog.
-*/
+ * Registered callbacks receive UI events and dialog clients can update
+ * messages and check for cancellation.
+ */
 #ifndef GUI_EVENTS_H
 #define GUI_EVENTS_H
 

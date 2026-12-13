@@ -3,6 +3,14 @@
 // help: Sends the reset command (0xFE) to the keyboard
 // help: controller to perform a hardware reboot.
 
+/**
+ * @file reboot.cc
+ * @brief Request a machine reset.
+ *
+ * The command synchronizes the disk cache before sending the controller
+ * reset command.
+ */
+
 void main() {
     println("Syncing disk cache...");
     blockcache_sync();

@@ -3,6 +3,14 @@
 // help: Lists all paths under [path] (default: current directory).
 // help: If [name] is provided, only paths containing that text are shown.
 
+/**
+ * @file find.cc
+ * @brief Find matching paths.
+ *
+ * The command walks directories recursively and filters entries by
+ * substring.
+ */
+
 int str_contains(char *s, char *needle) {
     if (!needle || needle[0] == 0)
         return 1;

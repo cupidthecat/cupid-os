@@ -1,8 +1,8 @@
 /**
- * font_8x8.cc - 8x8 bitmap font for Cupid OS graphical mode
+ * @file font_8x8.cc
+ * @brief Store the kernel bitmap font.
  *
- * Each character is 8 bytes; each byte represents one row of 8 pixels.
- * The MSB is the leftmost pixel.  Covers ASCII 0-127.
+ * Each glyph occupies eight bytes with one byte per row of eight pixels.
  */
 
 #include "font_8x8.h"

@@ -1,3 +1,11 @@
+/**
+ * @file tls_record.h
+ * @brief Declare TLS record processing.
+ *
+ * Separate send and receive state tracks the keys used for each direction of
+ * a connection.
+ */
+
 #ifndef CUPID_TLS_RECORD_H
 #define CUPID_TLS_RECORD_H
 

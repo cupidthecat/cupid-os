@@ -1,3 +1,11 @@
+/**
+ * @file bigint.h
+ * @brief Define integer storage and arithmetic for RSA.
+ *
+ * Wide products and modular reduction support exponentiation with a public
+ * key.
+ */
+
 #ifndef CUPID_TLS_BIGINT_H
 #define CUPID_TLS_BIGINT_H
 

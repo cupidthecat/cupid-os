@@ -1,3 +1,11 @@
+/**
+ * @file socket.cc
+ * @brief Dispatch socket operations to the transport layer.
+ *
+ * The socket layer manages endpoint state and routes operations to TCP or
+ * UDP.
+ */
+
 #include "socket.h"
 #include "bkl.h"
 #include "memory.h"

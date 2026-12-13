@@ -6,6 +6,13 @@
 // help:   4=blue 5=magenta 6=cyan 7=white
 // help:   8-15=bright variants
 
+/**
+ * @file printc.cc
+ * @brief Print text in a chosen foreground color.
+ *
+ * The command surrounds its message with terminal color controls.
+ */
+
 void main() {
     char *args = (char *)get_args();
     if (strlen(args) == 0) {

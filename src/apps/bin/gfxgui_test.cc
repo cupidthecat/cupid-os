@@ -1,4 +1,10 @@
-/* gfxgui_test.cc - Comprehensive gfx2d/gui smoke test for CupidC bindings */
+/**
+ * @file gfxgui_test.cc
+ * @brief Exercise graphics and GUI drawing.
+ *
+ * The test builds a scene with temporary resources and cycles through visual
+ * effects.
+ */
 
 int make_test_bmp(const char *path) {
     int w = 64;

@@ -1,3 +1,11 @@
+/**
+ * @file contract_parse_internal.cc
+ * @brief Parse toolchain contract data.
+ *
+ * Text storage and bounded binary readers support manifest validation and
+ * error reporting.
+ */
+
 #include "contract_parse_internal.h"
 #include <stdio.h>
 #include <stdlib.h>

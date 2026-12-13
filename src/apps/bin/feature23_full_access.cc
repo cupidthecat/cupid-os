@@ -3,6 +3,14 @@
 // help: Checks native network argument widths and static integer array data.
 // help: Also checks signed pointer distances in elements and complete rows.
 
+/**
+ * @file feature23_full_access.cc
+ * @brief Check CupidC kernel bindings.
+ *
+ * Network and driver calls exercise argument widths and conversions
+ * alongside local initializer tests.
+ */
+
 I32 feature23_integer_update_probe() {
     int a[3];
     U16 h[3];

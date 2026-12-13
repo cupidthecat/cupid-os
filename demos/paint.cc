@@ -1,7 +1,9 @@
-/* paint.cc - CupidPaint
+/**
+ * @file paint.cc
+ * @brief Draw and edit pictures in CupidPaint.
  *
- * A Win95-style paint program for CupidOS.
- * REFACTOR: Removed preprocessor macros for CupidC compatibility.
+ * The fullscreen demo previews shapes over a separate canvas before
+ * committing them.
  */
 
 /* ── Constants ────────────────────────────────────────────────────── */

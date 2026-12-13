@@ -1,4 +1,10 @@
-// sysinfo.cc - Show system information
+/**
+ * @file sysinfo.cc
+ * @brief Report system and memory information.
+ *
+ * The command displays timer frequency and memory totals calculated from
+ * page counts alongside heap statistics.
+ */
 
 void main() {
     int ms = uptime_ms();

@@ -1,11 +1,9 @@
 /**
- * cupidc_lex.c - Lexer for the CupidC compiler
+ * @file cupidc_lex.cc
+ * @brief Tokenize input for the archived CupidC parser.
  *
- * Tokenizes CupidC source code into a stream of tokens.
- * Handles keywords, identifiers, integer literals (decimal & hex),
- * string literals, character literals, operators, and delimiters.
- * Skips whitespace and // line comments.
-*/
+ * The lexer scans literals and identifiers and supports one-token lookahead.
+ */
 
 #include "cupidc.h"
 #include "string.h"

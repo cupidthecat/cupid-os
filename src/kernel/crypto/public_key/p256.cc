@@ -1,4 +1,9 @@
-/* NIST P-256 (secp256r1) curve operations.
+/**
+ * @file p256.cc
+ * @brief Implement P-256 field and point arithmetic.
+ *
+ * Public key decoding and scalar multiplication support elliptic curve
+ * signature operations.
  *
  * Field arithmetic uses 8 32-bit little-endian limbs. Multiplication is
  * 8x8 schoolbook producing a 16-limb product, reduced mod p by an
@@ -14,10 +19,9 @@
  * code keeps the spec simple by working entirely in Jacobian; affine
  * operands are lifted to Z=1 as needed).
  *
- * Constant-time scalar mult uses a left-to-right Montgomery ladder; a
- * conditional limb-swap moves bits between R0 and R1 without branching.
- * Double-scalar (verify) uses a simple per-bit doubling with two
- * conditional adds - variable-time but acceptable for verify-only paths.
+ * Single-scalar multiplication uses a Montgomery ladder with masked
+ * swaps. Verification uses a separate double-scalar loop with
+ * conditional additions.
  */
 
 #include "p256.h"

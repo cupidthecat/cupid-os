@@ -1,6 +1,14 @@
 // help: P6 TCP server smoke - listen/accept/echo on port 80
 // help: Usage: feature22_net_server (then curl http://localhost:8080/ from host)
 
+/**
+ * @file feature22_net_server.cc
+ * @brief Serve a single HTTP response over TCP.
+ *
+ * The demo listens on port 80, accepts a connection and sends a fixed HTTP
+ * greeting after reading the request.
+ */
+
 U0 Main() {
     I32 fd = socket(2);
     if (bind(fd, 0, htons(80)) != 0) {

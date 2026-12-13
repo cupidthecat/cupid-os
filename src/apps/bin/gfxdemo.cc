@@ -5,14 +5,16 @@
 // icon_type: app
 // icon_color: 0x8000FF
 
-/* gfxdemo.cc - 2D graphics showcase for cupid-os gfx2d library
+/**
+ * @file gfxdemo.cc
+ * @brief Animate a fullscreen graphics demo.
  *
- * Demonstrates gfx2d capabilities:
- *   - Animated gradient background
- *   - Bezier curves with bounce tweening
- *   - Filled shapes (rectangles, circles, triangles)
- *   - Particle system
- *   - Text rendering with shadow
+ * Each frame updates particles and draws them with shapes and text.
+ *
+ * Features:
+ * - Animated background and Bezier curves
+ * - Filled shapes and particles
+ * - Text with shadows
  */
 
 int main() {

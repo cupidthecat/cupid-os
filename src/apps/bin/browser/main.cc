@@ -1,4 +1,9 @@
-/* Globals + entry point */
+/**
+ * @file main.cc
+ * @brief Run the browser window.
+ *
+ * The entry point coordinates page updates, user input and rendering.
+ */
 
 enum {
     SOCK_TCP = 2,

@@ -1,8 +1,10 @@
 /**
- * bmp.cc - BMP image encoding/decoding for Cupid OS
+ * @file bmp.cc
+ * @brief Encode and decode BMP images.
  *
- * Supports 24-bit uncompressed BMP (BITMAPINFOHEADER) files.
- * Uses VFS for file I/O and outputs 32bpp XRGB pixel data.
+ * The interface supports memory buffers, framebuffer output and scaling into
+ * a drawing surface. Conversion uses uncompressed 24-bit BMP and 32-bit XRGB
+ * pixels.
  */
 
 #include "bmp.h"

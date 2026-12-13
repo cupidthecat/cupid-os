@@ -6,6 +6,14 @@
 // help:   4=blue 5=magenta 6=cyan 7=white
 // help:   8-15=bright variants
 
+/**
+ * @file setcolor.cc
+ * @brief Set terminal colors.
+ *
+ * The command translates foreground and optional background numbers into
+ * escape sequences.
+ */
+
 void main() {
     char *args = (char *)get_args();
     if (strlen(args) == 0) {

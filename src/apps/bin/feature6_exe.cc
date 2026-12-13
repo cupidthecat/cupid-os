@@ -2,6 +2,13 @@
 // help: Usage: feature6_exe
 // help: Verifies #exe block support in JIT mode.
 
+/**
+ * @file feature6_exe.cc
+ * @brief Exercise an executable compilation block.
+ *
+ * A #exe block initializes a global that the program reads back.
+ */
+
 I32 g_value;
 
 #exe {

@@ -1,3 +1,11 @@
+/**
+ * @file tls_kdf.h
+ * @brief Declare the TLS key schedule helpers.
+ *
+ * TLS 1.3 uses labeled derivation for traffic and Finished keys alongside a
+ * separate TLS 1.2 PRF.
+ */
+
 #ifndef CUPID_TLS_KDF_H
 #define CUPID_TLS_KDF_H
 

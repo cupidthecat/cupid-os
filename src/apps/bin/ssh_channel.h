@@ -1,6 +1,9 @@
 /**
  * @file ssh_channel.h
  * @brief Run the SSH session channel and forward terminal input and output.
+ *
+ * The channel loop processes server replies and renders received bytes while
+ * polling for local input.
  */
 
 #ifndef CUPID_SSH_CHANNEL_H

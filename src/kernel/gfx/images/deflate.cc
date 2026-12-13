@@ -1,8 +1,9 @@
-/* deflate.cc - RFC 1951 raw DEFLATE decoder.
+/**
+ * @file deflate.cc
+ * @brief Inflate raw DEFLATE streams.
  *
- * This code came from kernel/gfx/png.cc. It uses a hand-rolled bit reader,
- * Huffman decoder, and inflater.
- * Static-block, fixed-block, and dynamic-block decoders all here.
+ * The decoder handles stored blocks and compressed blocks with fixed or
+ * dynamic Huffman codes.
  */
 
 #include "deflate.h"

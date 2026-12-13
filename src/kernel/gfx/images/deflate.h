@@ -1,10 +1,10 @@
-/* deflate.h - RFC 1951 raw DEFLATE decoder (kernel-side).
+/**
+ * @file deflate.h
+ * @brief Declare raw DEFLATE decompression.
  *
- * This decoder accepts raw DEFLATE bytes. Callers skip the zlib CMF/FLG
- * header and Adler-32 trailer when present. Current callers are:
- *   - kernel/gfx/png.cc for zlib-wrapped IDAT data
- *   - bin/browser/woff.cc for per-table zlib data
-*/
+ * The decoder handles stored blocks and compressed blocks with fixed or
+ * dynamic Huffman codes.
+ */
 
 #ifndef DEFLATE_H
 #define DEFLATE_H

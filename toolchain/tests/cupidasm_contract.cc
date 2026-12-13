@@ -1,3 +1,11 @@
+/**
+ * @file cupidasm_contract.cc
+ * @brief Check CupidASM output and diagnostics.
+ *
+ * Assembly cases exercise source parsing, includes and publication through
+ * the toolchain API.
+ */
+
 #include "ctool.h"
 #include "ctool_host.h"
 #include "cupidasm.h"

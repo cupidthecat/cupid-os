@@ -1,10 +1,10 @@
 /**
- * syscall.cc - Kernel syscall table implementation for Cupid OS
+ * @file syscall.cc
+ * @brief Populate the kernel syscall tables.
  *
- * Populates the global function-pointer table that is passed to ELF
- * programs at launch.  Each slot in the table points to the real
- * kernel function so user programs can call kernel services without
- * linking against the kernel binary.
+ * The kernel exposes function pointers to loaded programs and supplies a
+ * separate accessor for compiler bindings. The loader passes the function
+ * table to the ELF entry point.
  */
 
 #include "syscall.h"

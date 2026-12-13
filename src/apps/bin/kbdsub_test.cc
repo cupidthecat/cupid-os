@@ -1,6 +1,14 @@
 // help: Task2 keyboard subscriber smoke - subscribe/unsubscribe + make/break
 // help: Usage: kbdsub_test
 
+/**
+ * @file kbdsub_test.cc
+ * @brief Check keyboard event subscriptions.
+ *
+ * The test inspects callback counts and the last reported key state before
+ * unsubscribing.
+ */
+
 void main() {
     I32 rc;
     I32 calls;

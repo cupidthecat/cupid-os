@@ -1,9 +1,10 @@
 /**
- * ed.h - Ed line editor for cupid-os
+ * @file ed.h
+ * @brief Declare the kernel line editor interface.
  *
- * A faithful implementation of the classic Unix ed(1) line editor.
- * Operates on an in-memory text buffer with standard ed commands.
-*/
+ * The editor loads text, interprets line commands and routes output through
+ * configurable callbacks.
+ */
 
 #ifndef ED_H
 #define ED_H

@@ -1,3 +1,11 @@
+/**
+ * @file cupidld.h
+ * @brief Define CupidLD link requests and results.
+ *
+ * The linker assigns section addresses, resolves symbols and applies
+ * relocations for the selected output format.
+ */
+
 #ifndef CUPID_TOOLCHAIN_CUPIDLD_H
 #define CUPID_TOOLCHAIN_CUPIDLD_H
 

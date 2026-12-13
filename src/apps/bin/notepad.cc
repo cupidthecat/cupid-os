@@ -5,6 +5,14 @@
 // icon_type: app
 // icon_color: 0xFFFFAA
 
+/**
+ * @file notepad.cc
+ * @brief Edit text in a desktop window.
+ *
+ * Keyboard and mouse handlers update the document, menus and scrolling
+ * state.
+ */
+
 #include "/bin/textfile.h"
 #include "ctxt.cc"
 

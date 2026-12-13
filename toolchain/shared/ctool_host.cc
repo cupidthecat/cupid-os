@@ -1,3 +1,11 @@
+/**
+ * @file ctool_host.cc
+ * @brief Connect toolchain jobs to hosted services.
+ *
+ * The adapter supplies allocation and file callbacks through the shared job
+ * configuration.
+ */
+
 #include "ctool_host.h"
 
 #include <errno.h>

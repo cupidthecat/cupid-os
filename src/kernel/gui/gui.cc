@@ -1,9 +1,9 @@
 /**
- * gui.cc - Window manager and GUI API for Cupid OS
+ * @file gui.cc
+ * @brief Manage desktop windows.
  *
- * Provides window creation, rendering, dragging, focus management,
- * and input dispatch.  Windows are stored in a flat array ordered
- * by z-index (index 0 = back, highest = front / focused).
+ * The GUI tracks focus and damaged regions and coordinates input,
+ * minimization and repainting.
  */
 
 #include "gui.h"

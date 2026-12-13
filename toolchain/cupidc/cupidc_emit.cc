@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_emit.cc
+ * @brief Emit i386 objects from CupidC intermediate code.
+ *
+ * The emitter lays out code and data, patches branches and records
+ * relocations for ELF output.
+ */
+
 #define CUPID_TOOLCHAIN_CUPIDC_STATIC_LONG_DOUBLE_INTERNAL
 #include "cupidc_emit.h"
 #undef CUPID_TOOLCHAIN_CUPIDC_STATIC_LONG_DOUBLE_INTERNAL

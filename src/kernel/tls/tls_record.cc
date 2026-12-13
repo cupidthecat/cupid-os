@@ -1,11 +1,11 @@
-/* TLS 1.3 record layer.
+/**
+ * @file tls_record.cc
+ * @brief Frame and protect TLS records.
  *
- * Send: build TLSPlaintext (cleartext) or TLSCiphertext (encrypted),
- *       hand to xport_send.
- * Recv: pull header (5 bytes), then body length, then either return
- *       cleartext or AEAD-open. RFC 8446 §5.
+ * Separate send and receive state tracks the keys used for each direction of
+ * a connection.
  *
- * Wire format reminders:
+ * TLS 1.3 wire format
  *   Cleartext:  type|0x0303|len(BE)|fragment
  *   Encrypted:  0x17|0x0303|len(BE)|aead(plaintext, type, padding)
  *               where the AEAD nonce is static_iv XOR seq (last 8 bytes)

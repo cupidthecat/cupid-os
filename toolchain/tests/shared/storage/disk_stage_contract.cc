@@ -1,3 +1,11 @@
+/**
+ * @file disk_stage_contract.cc
+ * @brief Check staged disk image payloads.
+ *
+ * Test readers supply file data while allocation hooks track temporary
+ * storage.
+ */
+
 #include "disk_image.h"
 #include "fat16_names.h"
 #include <stdio.h>

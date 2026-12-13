@@ -2,6 +2,14 @@
 // help: Usage: auto <prefix>
 // help: Lists all dictionary words that start with <prefix>.
 
+/**
+ * @file auto.cc
+ * @brief Complete a word from the vocabulary file.
+ *
+ * The command compares prefixes without regard to case and prints matching
+ * entries.
+ */
+
 #define AU_VOCAB_PATH "/god/Vocab.DD"
 #define AU_BUF_MAX 65535
 #define AU_MAX_HITS 64

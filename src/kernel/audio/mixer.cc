@@ -1,6 +1,9 @@
 /**
  * @file mixer.cc
  * @brief Mix PCM playback slots into stereo output.
+ *
+ * Playback slots accept sample buffers or streaming callbacks and have
+ * individual volume controls.
  */
 
 #include "mixer.h"

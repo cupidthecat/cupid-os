@@ -1,3 +1,11 @@
+/**
+ * @file cupidc_rotate_leaf_runtime.cc
+ * @brief Exercise rotate expressions in small functions.
+ *
+ * The runtime compares left and right shifts combined into rotations and
+ * checks wider operands.
+ */
+
 typedef unsigned int u32;
 
 u32 rotate_right(u32 value, u32 count) {

@@ -1,11 +1,10 @@
 /**
- * exec.h - Program loader for CupidOS
+ * @file exec.h
+ * @brief Declare program loading and execution.
  *
- * Loads and runs CUPD flat binaries and ELF32 executables from the VFS.
- * Format detection is automatic based on magic bytes:
- *   - 0x7F 'E' 'L' 'F'  ->  ELF32 loader
- *   - 0x43555044 (CUPD)  ->  CUPD flat binary loader
-*/
+ * The dispatcher selects the loader for a fixed-address ELF executable or a
+ * flat CUPD image.
+ */
 
 #ifndef EXEC_H
 #define EXEC_H

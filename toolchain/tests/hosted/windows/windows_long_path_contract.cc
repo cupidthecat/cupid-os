@@ -1,4 +1,11 @@
-/* Checked adapter failures must preserve API errors and release each buffer. */
+/**
+ * @file windows_long_path_contract.cc
+ * @brief Check Windows long path adapter failures.
+ *
+ * Allocation hooks exercise cleanup and preservation of system errors.
+ *
+ * Checked adapter failures must preserve API errors and release each buffer.
+ */
 #include <stdlib.h>
 #include <string.h>
 static unsigned int last_error, fail_at, allocations, live, calls, query_mode, invalid;

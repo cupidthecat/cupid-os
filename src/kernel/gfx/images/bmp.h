@@ -1,10 +1,11 @@
 /**
- * bmp.h - BMP image encoding/decoding for cupid-os
+ * @file bmp.h
+ * @brief Declare bitmap conversion and display routines.
  *
- * Supports 24-bit uncompressed BMP (BITMAPINFOHEADER) files.
- * Decodes to 32bpp XRGB buffers, encodes from 32bpp XRGB buffers.
- * Exposed to CupidC programs via kernel symbol bindings.
-*/
+ * The interface supports memory buffers, framebuffer output and scaling into
+ * a drawing surface. Conversion uses uncompressed 24-bit BMP and 32-bit XRGB
+ * pixels.
+ */
 
 #ifndef BMP_H
 #define BMP_H

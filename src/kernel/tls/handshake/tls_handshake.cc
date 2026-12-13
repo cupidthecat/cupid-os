@@ -1,16 +1,11 @@
-/* TLS 1.3 client handshake driver.
+/**
+ * @file tls_handshake.cc
+ * @brief Drive client TLS negotiation and application traffic.
  *
- * Cipher suite: TLS_CHACHA20_POLY1305_SHA256 (only).
- * KEX:          X25519 (only).
- * Sig alg:      rsa_pss_rsae_sha256 (only).
- *
- * State machine: build & send ClientHello -> parse ServerHello -> install
- * handshake traffic keys -> loop reading encrypted records:
- *   EncryptedExtensions -> Certificate -> CertificateVerify -> Finished
- * -> send client Finished -> install application traffic keys.
- *
- * Conservative on error: any unexpected message, bad length,
- * unsupported extension value etc. aborts with an error.*/
+ * The client dispatches TLS 1.2 negotiation to a separate driver. For
+ * TLS 1.3 it selects AES-128-GCM or ChaCha20-Poly1305 and switches from
+ * handshake to application keys after Finished.
+ */
 
 #include "asn1.h"
 #include "csprng.h"

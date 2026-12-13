@@ -1,5 +1,10 @@
-/* TLS context lifecycle. The full handshake state machine lives in
- * tls_handshake.cc; this file is the public surface.*/
+/**
+ * @file tls_ctx.cc
+ * @brief Initialize and release TLS client state.
+ *
+ * Each context carries the configuration and record state used during a
+ * connection.
+ */
 
 #include "tls_ctx.h"
 #include "csprng.h"

@@ -1,3 +1,11 @@
+/**
+ * @file cupidasm.cc
+ * @brief Assemble source into raw bytes or an ELF object.
+ *
+ * The assembler validates the request, resolves labels and selects the entry
+ * point for the requested output.
+ */
+
 #include "cupidasm.h"
 
 #define ASM_U32_MAX 4294967295u

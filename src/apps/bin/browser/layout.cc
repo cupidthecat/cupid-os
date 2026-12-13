@@ -1,9 +1,10 @@
-/* Layout.
+/**
+ * @file layout.cc
+ * @brief Compute browser layout.
  *
- * Render-tree BFC + IFC layout. Walks the rt_* arrays and resolves
- * rt_x/y/w/h plus rt_content_x/y per node. Inline content goes
- * through line-box layout (atoms + flush_inline + LINE_BOX nodes). Paint
- * and hit-test consume rt_* directly (no intermediate flat box list).
+ * Block, inline and flex layout determine box geometry before positioned
+ * elements are placed. Painting and hit testing read the resulting rt_*
+ * arrays directly.
  */
 
 /* Linear scan: which inputs[] index, if any, was registered for this

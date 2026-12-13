@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_observer_kind_contract.cc
+ * @brief Exercise host path kind detection.
+ *
+ * The harness captures a directory tree and inspects observations for its
+ * entries.
+ */
+
 #include "cupidbuild_host.h"
 #include <stdio.h>
 #include <stdlib.h>

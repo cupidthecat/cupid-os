@@ -67,6 +67,7 @@ bootstrap/guest/workdisk/publish/cupidbuild.job
 bootstrap/guest/workdisk/publish/work.job
 bootstrap/guest/workdisk/source.job
 bootstrap/host/Makefile
+bootstrap/host/blocks.asm
 bootstrap/host/driver.cc
 bootstrap/host/entry.mk
 bootstrap/host/extra-files.txt

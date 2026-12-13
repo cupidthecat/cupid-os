@@ -1,9 +1,10 @@
-/*
- * cupidscript_streams.h - Stream and file descriptor system for CupidScript
+/**
+ * @file cupidscript_streams.h
+ * @brief Declare CupidScript stream descriptors.
  *
- * Provides a file descriptor table with support for terminal I/O,
- * in-memory buffers (pipes), and VFS file access.
-*/
+ * A descriptor table connects script reads and writes to buffers, pipes and
+ * files.
+ */
 #ifndef CUPIDSCRIPT_STREAMS_H
 #define CUPIDSCRIPT_STREAMS_H
 

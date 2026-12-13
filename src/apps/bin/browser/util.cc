@@ -1,4 +1,9 @@
-/* Utility */
+/**
+ * @file util.cc
+ * @brief Build strings for browser modules.
+ *
+ * Append helpers copy text spans and format integers into caller buffers.
+ */
 
 int b_strlen(char *s) {
     int n = 0;

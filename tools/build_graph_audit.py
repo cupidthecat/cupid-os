@@ -20,7 +20,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-if __name__ == "__main__" and not __package__:
+if __name__ in {"__main__", "__mp_main__"} and not __package__:
     import build_graph_features as source_features
     import build_graph_kernel_inputs as kernel_inputs
     import build_graph_pe32 as pe32
@@ -453,7 +453,7 @@ TOOLCHAIN_MANIFEST_CONTRACT_TRANSFORM_INPUTS = frozenset(
     }
 )
 HOST_BOOTSTRAP_INPUTS = (
-    "bootstrap/host/Makefile", "bootstrap/host/driver.cc", "bootstrap/host/layout.cc",
+    "bootstrap/host/Makefile", "bootstrap/host/blocks.asm", "bootstrap/host/driver.cc", "bootstrap/host/layout.cc",
     "bootstrap/host/entry.mk", "bootstrap/host/source-paths.txt", "bootstrap/host/extra-files.txt",
     "toolchain/cupidbuild/observed_file.cc", "toolchain/cupidbuild/observed_file.h",
     "toolchain/cupidbuild/object_receipt.cc", "toolchain/cupidbuild/object_receipt.h",
@@ -2363,6 +2363,9 @@ def _include_closure(
 ) -> dict[str, list[str]]:
     includes_by_source: dict[str, list[str]] = {}
     opaque_sources = opaque_sources or set()
+    # Headers in one directory share the same search order for this model.
+    # Keep the cache local so subsequent audits still see filesystem edits.
+    resolutions: dict[tuple[Path, str, str], str | None] = {}
     pending = sorted(direct_sources)
     seen: set[str] = set()
     while pending:
@@ -2384,13 +2387,10 @@ def _include_closure(
         for include, kind in _declared_includes(
             source_path, language, relative
         ):
-            included_relative = _resolve_include(
-                root,
-                source_path,
-                include,
-                kind,
-                include_paths,
-            )
+            key = (source_path.parent, include, kind)
+            if key not in resolutions:
+                resolutions[key] = _resolve_include(root, source_path, include, kind, include_paths)
+            included_relative = resolutions[key]
             if (
                 included_relative is None
                 or _language(included_relative) is None
@@ -4179,16 +4179,12 @@ def build_audit(
         includes_by_source,
     )
 
-    feature_collector = source_features.FeatureCollector()
+    scan_inputs = []
     for relative in sorted(all_sources):
         language = _language(relative)
         if language is not None and relative not in generated_sources:
-            source_features.scan_source_features(
-                relative,
-                root / relative,
-                language,
-                feature_collector,
-            )
+            scan_inputs.append((relative, root / relative, language))
+    feature_collector = source_features.scan_sources(scan_inputs)
     _scan_build_features(all_transforms, feature_collector)
 
     sources = []
@@ -5459,7 +5455,7 @@ def _cupid_toolchain_fixed_point_contract(
         )
 
     required_test_fragments = (
-        "with ThreadPoolExecutor(max_workers=2) as executor:",
+        "with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as executor:",
         'producers["cupidc"], arguments, timeout=900',
         "assembled = self.run_cupid_linux_tool(\n"
         '                    producers["cupidasm"],',
@@ -5551,24 +5547,27 @@ def _cupid_toolchain_fixed_point_contract(
             "_run_behavior_checks is not unique"
         )
     behavior_function = behavior_functions[0]
-    def live_linked_code_policy_call_count(
+    @functools.cache
+    def live_policy_calls(
         function: ast.FunctionDef | ast.AsyncFunctionDef,
-        helper_name: str,
-    ) -> int:
+    ) -> collections.Counter[str]:
         parents = {
             child: parent
             for parent in ast.walk(function)
             for child in ast.iter_child_nodes(parent)
         }
-        return sum(
-            1
-            for node in ast.walk(function)
+        return collections.Counter(
+            node.func.id
+            for node in parents
             if isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
-            and node.func.id == helper_name
             and not _ast_node_is_statically_dead(node, function, parents)
         )
 
+    def live_linked_code_policy_call_count(
+        function: ast.FunctionDef | ast.AsyncFunctionDef, helper_name: str,
+    ) -> int:
+        return live_policy_calls(function)[helper_name]
 
     compile_helpers = [
         node for node in bootstrap_tree.body
@@ -8026,6 +8025,9 @@ def _cupid_toolchain_fixed_point_contract(
         )
     )
 
+    parser_nodes = tuple(ast.walk(parser_functions[0])) if len(parser_functions) == 1 else ()
+
+    @functools.cache
     def immediate_raise_messages(node: ast.If) -> set[str]:
         return {
             child.value
@@ -8039,7 +8041,7 @@ def _cupid_toolchain_fixed_point_contract(
         if len(parser_functions) != 1:
             return None
         matches: list[frozenset[str]] = []
-        for node in ast.walk(parser_functions[0]):
+        for node in parser_nodes:
             if not isinstance(node, ast.If) or not any(
                 message in candidate
                 for candidate in immediate_raise_messages(node)
@@ -8212,7 +8214,7 @@ def _cupid_toolchain_fixed_point_contract(
             return []
         return [
             node_shape(node.value)
-            for node in ast.walk(parser_functions[0])
+            for node in parser_nodes
             if isinstance(node, ast.Assign)
             and len(node.targets) == 1
             and isinstance(node.targets[0], ast.Name)
@@ -8286,7 +8288,7 @@ def _cupid_toolchain_fixed_point_contract(
 
     expected_sections_values: list[object] = []
     if len(parser_functions) == 1:
-        for node in ast.walk(parser_functions[0]):
+        for node in parser_nodes:
             if (
                 isinstance(node, ast.Assign)
                 and len(node.targets) == 1
@@ -8359,7 +8361,7 @@ def _cupid_toolchain_fixed_point_contract(
     parser_unpack_shapes = (
         {
             node_shape(node)
-            for node in ast.walk(parser_functions[0])
+            for node in parser_nodes
             if isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
             and isinstance(node.func.value, ast.Name)
@@ -8998,6 +9000,7 @@ def _cupid_toolchain_fixed_point_contract(
             or ""
         )
 
+    @functools.cache
     def live_function_nodes(
         function: ast.FunctionDef | ast.AsyncFunctionDef | None,
     ) -> tuple[list[ast.AST], dict[ast.AST, ast.AST]]:

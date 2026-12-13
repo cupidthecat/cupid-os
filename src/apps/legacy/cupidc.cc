@@ -1,13 +1,10 @@
 /**
- * cupidc.c - CupidC compiler driver for CupidOS
+ * @file cupidc.cc
+ * @brief Preserve the earlier CupidC compiler driver.
  *
- * Provides the main entry points for JIT and AOT compilation:
- *   - cupidc_jit(): Compile and execute a .cc file immediately
- *   - cupidc_aot(): Compile a .cc file to an ELF32 binary on disk
- *
- * Initializes kernel function bindings so CupidC programs can call
- * print(), kmalloc(), outb(), inb(), and other kernel APIs directly.
-*/
+ * The archived driver initializes compiler state and bindings for JIT
+ * execution and ahead-of-time compilation.
+ */
 
 #include "cupidc.h"
 #include "../drivers/keyboard.h"

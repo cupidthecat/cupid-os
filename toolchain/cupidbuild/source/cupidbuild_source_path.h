@@ -1,6 +1,9 @@
 /**
  * @file cupidbuild_source_path.h
- * @brief Join lexical source paths to the working directory.
+ * @brief Declare lexical source path handling.
+ *
+ * The path helpers combine relative requests with a working directory before
+ * file selection.
  */
 
 #ifndef CUPID_TOOLCHAIN_BUILD_SOURCE_PATH_H

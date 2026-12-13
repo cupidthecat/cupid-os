@@ -1,6 +1,13 @@
 // help: P4 USB stack smoke: HC registered + at least one USB device + HID present
 // help: Usage: feature19_usb
 
+/**
+ * @file feature19_usb.cc
+ * @brief Check USB discovery.
+ *
+ * The command queries the registered controllers, devices and HID state.
+ */
+
 void main() {
     int n = usb_device_count();
     int i = 0;

@@ -2,6 +2,14 @@
 // help: Usage: feature1_types
 // help: Verifies U0/U8/U16/U32/I8/I16/I32/Bool parse and run, while int/char/void remain valid.
 
+/**
+ * @file feature1_types.cc
+ * @brief Demonstrate sized CupidC types.
+ *
+ * The sample prints values using signed and unsigned declarations and legacy
+ * aliases.
+ */
+
 U0 PrintPair(U32 a, I32 b) {
     print("a=");
     print_int(a);

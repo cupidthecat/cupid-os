@@ -2,6 +2,13 @@
 // help: Usage: godspeak
 // help: Prints "Cupid says: <random word>" using /god/Vocab.DD.
 
+/**
+ * @file godspeak.cc
+ * @brief Print a random line of text.
+ *
+ * The command reads the source file and chooses a nonempty line.
+ */
+
 #define GS_VOCAB_PATH "/god/Vocab.DD"
 #define GS_BUF_MAX 65535
 

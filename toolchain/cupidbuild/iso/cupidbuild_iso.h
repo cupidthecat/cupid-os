@@ -1,3 +1,11 @@
+/**
+ * @file cupidbuild_iso.h
+ * @brief Describe ISO inventory validation.
+ *
+ * The checker examines the requested paths and entries before the build
+ * captures file contents.
+ */
+
 #ifndef CUPIDBUILD_ISO_H
 #define CUPIDBUILD_ISO_H
 

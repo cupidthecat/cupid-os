@@ -1,14 +1,10 @@
 /**
- * png.cc - Minimal PNG decoder for Cupid OS
+ * @file png.cc
+ * @brief Decode PNG images in memory.
  *
- * Decodes a PNG image held in memory into a 32bpp XRGB buffer.
- * Supports 8-bit color types 0/2/3/6 (gray, RGB, palette, RGBA),
- * filters None/Sub/Up/Average/Paeth, non-interlaced only.
- *
- * The DEFLATE/inflate implementation is hand-rolled per RFC 1951;
- * the zlib wrapper (RFC 1950) header bytes are skipped and the
- * trailing Adler-32 is not verified.  CRC32 on PNG chunks is also
- * skipped - corrupt files surface as inflate errors instead.
+ * The decoder inflates scanlines, reverses row filters and converts the
+ * samples to XRGB pixels. Input must be non-interlaced with eight-bit
+ * grayscale, RGB, indexed or RGBA samples.
  */
 
 #include "png.h"
