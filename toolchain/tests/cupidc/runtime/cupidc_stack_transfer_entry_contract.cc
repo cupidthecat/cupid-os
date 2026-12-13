@@ -8,16 +8,15 @@
 #if defined(_WIN32) && !defined(_CRT_SECURE_NO_WARNINGS)
 #define _CRT_SECURE_NO_WARNINGS
 #endif
-#define ctool_c_lower_ir stack_test_lower_ir
-#include "cupidc_emit.cc"
-#undef ctool_c_lower_ir
+#include "cupidc_emit.h"
+#include "cupidc_ir.h"
 
 #include "ctool_host.h"
 #include <stdio.h>
 #include <string.h>
 
-ctool_status_t ctool_c_lower_ir(ctool_job_t *job, const ctool_c_translation_unit_t *unit,
-                                ctool_c_ir_unit_t *result_out);
+ctool_status_t stack_test_lower_ir(ctool_job_t *job, const ctool_c_translation_unit_t *unit,
+                                   ctool_c_ir_unit_t *result_out);
 
 static int result_entry;
 static int conversion_entry;

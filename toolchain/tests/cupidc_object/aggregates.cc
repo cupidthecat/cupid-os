@@ -687,7 +687,7 @@ int run_aggregate_initializer_object(const char *host_root) {
     (void)memset(&record_expression_unit, 0, sizeof(record_expression_unit));
     (void)memset(&snapshot, 0, sizeof(snapshot));
     if (!obj_test_open_job(host_root, &adapter, &config, &job) ||
-        !obj_test_active_source_contains(job, "/toolchain/cupidc_frontend.cc",
+        !obj_test_active_source_contains(job, "/toolchain/cupidc_frontend_types.cc",
                                          "load active CupidC frontend source",
                                          "the active zero-initialized type-node record changed",
                                          active_zero_record_initializer, NULL) ||

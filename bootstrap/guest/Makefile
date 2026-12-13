@@ -31,11 +31,13 @@ ENGINE := $(BUILD)/cupidc-engine.elf
 CORE := ctool elf32 x86 cupidc_pp cupidc_type cupidc_frontend cupidc_ir cupidc_emit
 PEERS := cupidasm cupiddis cupidobj
 CUPIDOBJ_FRAGMENTS := cupidobj_install_sources.inc cupidobj_iso.inc cupidobj_profile_manifest.inc
+COMPILER_MODULES := cupidc_emit_asm cupidc_emit_asm_registers cupidc_emit_asm_x87 cupidc_emit_calls cupidc_emit_data cupidc_emit_file_assembly cupidc_emit_float cupidc_emit_functions cupidc_emit_instructions cupidc_emit_types cupidc_emit_wide cupidc_emit_x86 cupidc_frontend_addresses cupidc_frontend_assembly_operands cupidc_frontend_assembly_validation cupidc_frontend_attributes cupidc_frontend_bindings cupidc_frontend_composite cupidc_frontend_constant_expression cupidc_frontend_conversions cupidc_frontend_declarations cupidc_frontend_declarators cupidc_frontend_definitions cupidc_frontend_floating_constants cupidc_frontend_initializers cupidc_frontend_layout_queries cupidc_frontend_literals cupidc_frontend_operators cupidc_frontend_postfix cupidc_frontend_publish cupidc_frontend_statements cupidc_frontend_static_values cupidc_frontend_syntax_nodes cupidc_frontend_types
 IR_MODULES := cupidc_ir_assembly cupidc_ir_types cupidc_ir_stack cupidc_ir_expressions cupidc_ir_arithmetic cupidc_ir_stores cupidc_ir_initializers cupidc_ir_control cupidc_ir_functions
 PP_MODULES := cupidc_pp_lex cupidc_pp_expand cupidc_pp_condition cupidc_pp_directives
 PP_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(PP_MODULES)))
+COMPILER_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(COMPILER_MODULES)))
 IR_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(IR_MODULES)))
-CORE_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(CORE))) $(PP_OBJECTS) $(IR_OBJECTS)
+CORE_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(CORE))) $(PP_OBJECTS) $(IR_OBJECTS) $(COMPILER_OBJECTS)
 PEER_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(PEERS)))
 OBJECTS := $(CORE_OBJECTS) $(BUILD)/cupidc_engine.o
 HOST_HEADERS := $(wildcard $(TOOLCHAIN)/hosted/i386-linux/include/*.h)
@@ -65,10 +67,12 @@ $(BUILD)/cupidobj.o: $(addprefix $(TOOLCHAIN)/,$(CUPIDOBJ_FRAGMENTS))
 
 $(BUILD)/cupidc_pp.o $(PP_OBJECTS): $(TOOLCHAIN)/cupidc_pp_internal.h
 $(BUILD)/cupidc_ir.o $(IR_OBJECTS): $(TOOLCHAIN)/cupidc_ir_internal.h
-$(PP_OBJECTS) $(IR_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidc_emit.o $(filter $(BUILD)/cupidc_emit_%,$(COMPILER_OBJECTS)): $(TOOLCHAIN)/cupidc_emit_internal.h
+$(BUILD)/cupidc_frontend.o $(filter $(BUILD)/cupidc_frontend_%,$(COMPILER_OBJECTS)): $(TOOLCHAIN)/cupidc_frontend_internal.h
+$(PP_OBJECTS) $(IR_OBJECTS) $(COMPILER_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
 
-$(filter-out $(PP_OBJECTS) $(IR_OBJECTS),$(CORE_OBJECTS)) $(PEER_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/%.h Makefile $(SEED_INPUTS) | $(BUILD)
+$(filter-out $(PP_OBJECTS) $(IR_OBJECTS) $(COMPILER_OBJECTS),$(CORE_OBJECTS)) $(PEER_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/%.h Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
 
 $(BUILD)/cupidc_engine.o: $(TOOLCHAIN)/cupidc/guest/cupidc_engine.cc $(HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)

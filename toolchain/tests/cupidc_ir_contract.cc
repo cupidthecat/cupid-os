@@ -26,19 +26,19 @@ static ctool_u32 find_plain_type_kind(const ctool_c_translation_unit_t *unit,
                                       ctool_c_type_kind_t kind);
 
 static const char active_helper[] =
-    "static ctool_bool cemit_add_overflows(ctool_u32 left, ctool_u32 right) {\n"
+    "ctool_bool cemit_add_overflows(ctool_u32 left, ctool_u32 right) {\n"
     "  return left > 0xffffffffu - right ? CTOOL_TRUE : CTOOL_FALSE;\n"
     "}\n";
 
 static const char active_multiply_overflows[] =
-    "static ctool_bool cemit_multiply_overflows(ctool_u32 left,\n"
+    "ctool_bool cemit_multiply_overflows(ctool_u32 left,\n"
     "                                            ctool_u32 right) {\n"
     "  return left != 0u && right > 0xffffffffu / left ? CTOOL_TRUE\n"
     "                                                  : CTOOL_FALSE;\n"
     "}\n";
 
 static const char active_power_of_two[] =
-    "static ctool_bool cemit_power_of_two(ctool_u32 value) {\n"
+    "ctool_bool cemit_power_of_two(ctool_u32 value) {\n"
     "  return value != 0u && (value & (value - 1u)) == 0u ? CTOOL_TRUE\n"
     "                                                     : CTOOL_FALSE;\n"
     "}\n";
@@ -124,13 +124,13 @@ static const char active_automatic_aggregate_initializer[] =
     "  ctool_string_t no_name = {(const char *)0, 0u};";
 
 static const char active_bool_valid[] =
-    "static ctool_bool cfront_bool_valid(ctool_bool value) {\n"
+    "ctool_bool cfront_bool_valid(ctool_bool value) {\n"
     "  return value == CTOOL_FALSE || value == CTOOL_TRUE ? CTOOL_TRUE\n"
     "                                                      : CTOOL_FALSE;\n"
     "}\n";
 
 static const char active_integer_mask[] =
-    "static ctool_u64 cfront_integer_mask(cfront_integer_kind_t kind) {\n"
+    "ctool_u64 cfront_integer_mask(cfront_integer_kind_t kind) {\n"
     "  return cfront_integer_width(kind) == 32u ? 0xffffffffull\n"
     "                                           : 0xffffffffffffffffull;\n"
     "}\n";
@@ -144,7 +144,7 @@ static const char active_cpu_frequency_crlf[] = "uint64_t get_cpu_freq(void) {\r
                                                 "}\r\n";
 
 static const char active_public_storage[] =
-    "static ctool_c_storage_class_t cfront_public_storage(\n"
+    "ctool_c_storage_class_t cfront_public_storage(\n"
     "    cfront_storage_t storage) {\n"
     "  switch (storage) {\n"
     "  case CFRONT_STORAGE_TYPEDEF:\n"
@@ -409,7 +409,7 @@ static const char switch_lowering_source[] =
     "  CFRONT_STORAGE_AUTO,\n"
     "  CFRONT_STORAGE_REGISTER\n"
     "} cfront_storage_t;\n"
-    "static ctool_c_storage_class_t cfront_public_storage(\n"
+    "ctool_c_storage_class_t cfront_public_storage(\n"
     "    cfront_storage_t storage) {\n"
     "  switch (storage) {\n"
     "  case CFRONT_STORAGE_TYPEDEF:\n"
@@ -2057,13 +2057,13 @@ static int wide_arithmetic_active_sources_are_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "an active assembler arithmetic helper changed\n");
         return 0;
     }
-    path.text = ctool_string("/toolchain/cupidc_frontend.cc");
+    path.text = ctool_string("/toolchain/cupidc_frontend_literals.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active frontend arithmetic source") ||
-        !source_function_fingerprint_matches(&source, "static void cfront_constant_apply_binary(",
-                                             "static ctool_bool cfront_is_null_pointer_constant(",
-                                             10670u, UINT64_C(0x52c73cfad873638b))) {
+        !source_function_fingerprint_matches(&source, "void cfront_constant_apply_binary(",
+                                            "ctool_bool cfront_is_null_pointer_constant(",
+                                             10663u, UINT64_C(0x9d0df987f0b92853))) {
         (void)fprintf(stderr, "the active frontend constant arithmetic helper changed\n");
         return 0;
     }
@@ -2205,9 +2205,17 @@ static int active_source_is_unchanged(ctool_job_t *job) {
     if (!check_status(status, CTOOL_OK, "load active frontend source") ||
         source.contents.data == NULL ||
         source_find_spelling((const char *)source.contents.data, active_bool_valid) == NULL ||
-        source_find_spelling((const char *)source.contents.data, active_integer_mask) == NULL ||
         source_find_spelling((const char *)source.contents.data, active_public_storage) == NULL) {
         (void)fprintf(stderr, "an active frontend helper changed\n");
+        return 0;
+    }
+    path.text = ctool_string("/toolchain/cupidc_frontend_constant_expression.cc");
+    (void)memset(&source, 0xa5, sizeof(source));
+    status = ctool_job_load_source(job, &path, &source);
+    if (!check_status(status, CTOOL_OK, "load active constant expression source") ||
+        source.contents.data == NULL ||
+        source_find_spelling((const char *)source.contents.data, active_integer_mask) == NULL) {
+        (void)fprintf(stderr, "the active integer mask helper changed\n");
         return 0;
     }
     path.text = ctool_string("/toolchain/ctool.cc");

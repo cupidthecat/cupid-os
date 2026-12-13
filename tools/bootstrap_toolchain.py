@@ -963,8 +963,9 @@ def _candidate_build_plan(
 
 
 PREPROCESSOR_SDK_PLAN_SHA256 = "f6bec23553f1e92a9774ecf217ab5761ee2b58b7807caffeef424d6cf2bf69f6"
-CHECKOUT_SDK_PLAN_SHA256 = "61bc6e8a1b01c44795dddf393e2e8d8d08ec3643360156a951da921f4fd1cb48"
-CHECKOUT_WINDOWS_PLAN_SHA256 = "214fec46362814317b7d0bf921918b6da5207de529c4db5deeddc4ab90bb0ed9"
+IR_SDK_PLAN_SHA256 = "61bc6e8a1b01c44795dddf393e2e8d8d08ec3643360156a951da921f4fd1cb48"
+CHECKOUT_SDK_PLAN_SHA256 = "32ac47206d2854b4371753c84db8dd32cc95352cd3955b69801f72e6e5ec3b56"
+CHECKOUT_WINDOWS_PLAN_SHA256 = "74806c9962acb947c0c71316c899aca5dee146963a9b16d65e09c1f3f84c8092"
 PREPROCESSOR_MODULES = (
     "cupidc_pp_lex",
     "cupidc_pp_expand",
@@ -986,8 +987,51 @@ IR_MODULES = (
 )
 
 
+FRONTEND_MODULES = (
+    "cupidc_frontend_addresses",
+    "cupidc_frontend_assembly_operands",
+    "cupidc_frontend_assembly_validation",
+    "cupidc_frontend_attributes",
+    "cupidc_frontend_bindings",
+    "cupidc_frontend_composite",
+    "cupidc_frontend_constant_expression",
+    "cupidc_frontend_conversions",
+    "cupidc_frontend_declarations",
+    "cupidc_frontend_declarators",
+    "cupidc_frontend_definitions",
+    "cupidc_frontend_floating_constants",
+    "cupidc_frontend_initializers",
+    "cupidc_frontend_layout_queries",
+    "cupidc_frontend_literals",
+    "cupidc_frontend_operators",
+    "cupidc_frontend_postfix",
+    "cupidc_frontend_publish",
+    "cupidc_frontend_statements",
+    "cupidc_frontend_static_values",
+    "cupidc_frontend_syntax_nodes",
+    "cupidc_frontend_types",
+)
+
+
+EMIT_MODULES = (
+    "cupidc_emit_asm",
+    "cupidc_emit_asm_registers",
+    "cupidc_emit_asm_x87",
+    "cupidc_emit_calls",
+    "cupidc_emit_data",
+    "cupidc_emit_file_assembly",
+    "cupidc_emit_float",
+    "cupidc_emit_functions",
+    "cupidc_emit_instructions",
+    "cupidc_emit_types",
+    "cupidc_emit_wide",
+    "cupidc_emit_x86",
+)
+
+
 def _checkout_build_plan(
     checked_plan: dict[str, object], *, include_sdk_verifier: bool = False, include_ir: bool = True,
+    include_compiler_modules: bool = True,
 ) -> dict[str, object]:
     """Expand the separately compiled CupidC modules in a private copy of the checked build plan."""
     plan = _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
@@ -997,6 +1041,8 @@ def _checkout_build_plan(
     modules_by_owner = [("cupidc_pp", PREPROCESSOR_MODULES)]
     if include_ir:
         modules_by_owner.append(("cupidc_ir", IR_MODULES))
+    if include_compiler_modules:
+        modules_by_owner.extend((("cupidc_emit", EMIT_MODULES), ("cupidc_frontend", FRONTEND_MODULES)))
     for owner, modules in modules_by_owner:
         names = [row["name"] for row in sources]
         if names.count(owner) != 1 or compiler.count(owner) != 1 or any(

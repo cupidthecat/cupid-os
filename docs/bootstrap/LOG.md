@@ -56143,3 +56143,22 @@ worker rebuilt the 42 objects and six executables from the installed
 source plan and preserved the preceding executables on malformed jobs.
 The preceding preprocessor-only Linux SDK published and verified all
 22 artifacts.
+
+## Split the CupidC frontend and emitter
+
+The frontend builds as 23 objects and the emitter builds as 13. Each
+keeps its public entry points in the original file. The modules under
+`toolchain/cupidc/frontend` own parsing, semantic checks, and publication.
+The modules under `toolchain/cupidc/emitter` own instruction selection,
+function frames, and ELF content. Host and guest builds link the same
+groups of modules.
+
+The Linux bootstrap matched 93 objects and six tools across stages
+three and four. The compiler emitted identical objects for cat, ls,
+and hello. The Linux guest worker rebuilt all 76 objects and six tools
+from the installed source plan and preserved them on two malformed jobs.
+The native stack-transfer fixture passed all three entry modes with
+the separate emitter objects.
+
+Native Windows matched 103 objects and six tools across its final two
+bootstrap stages.

@@ -422,7 +422,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -3889,7 +3891,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -4311,7 +4315,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -4733,7 +4739,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -5155,7 +5163,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -5577,7 +5587,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -5999,7 +6011,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -6421,7 +6435,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -6843,7 +6859,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -7265,7 +7283,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -7687,7 +7707,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -8109,7 +8131,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -8531,7 +8555,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -8953,7 +8979,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -9375,7 +9403,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -9797,7 +9827,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -10219,7 +10251,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -10641,7 +10675,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -11063,7 +11099,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -11485,7 +11523,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -11907,7 +11947,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -12329,7 +12371,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -12751,7 +12795,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -13173,7 +13219,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -13595,7 +13643,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -14017,7 +14067,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -14439,7 +14491,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -14861,7 +14915,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -15283,7 +15339,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -15705,7 +15763,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -16127,7 +16187,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -16549,7 +16611,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -16971,7 +17035,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -17393,7 +17459,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -17815,7 +17883,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -18237,7 +18307,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -18659,7 +18731,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -19081,7 +19155,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -19503,7 +19579,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -19925,7 +20003,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -20347,7 +20427,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -20769,7 +20851,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -21191,7 +21275,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -21613,7 +21699,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -22035,7 +22123,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -22457,7 +22547,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -22879,7 +22971,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -23301,7 +23395,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -23723,7 +23819,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -24145,7 +24243,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -24567,7 +24667,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -24989,7 +25091,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -25411,7 +25515,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -25833,7 +25939,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -26255,7 +26363,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -26677,7 +26787,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -27099,7 +27211,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -27521,7 +27635,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -27943,7 +28059,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -28365,7 +28483,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -28787,7 +28907,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -29209,7 +29331,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -29631,7 +29755,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -30053,7 +30179,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -30475,7 +30603,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -30897,7 +31027,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -31319,7 +31451,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -31741,7 +31875,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -32163,7 +32299,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -32585,7 +32723,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -33007,7 +33147,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -33429,7 +33571,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -33851,7 +33995,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -34273,7 +34419,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -34695,7 +34843,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -35117,7 +35267,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -35539,7 +35691,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -35961,7 +36115,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -36383,7 +36539,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -36805,7 +36963,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -37227,7 +37387,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -37649,7 +37811,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -38071,7 +38235,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -38493,7 +38659,9 @@
           "toolchain/cupidc/guest/cupidc_bundle.h",
           "toolchain/cupidc/guest/cupidc_engine.h",
           "toolchain/cupidc_emit.h",
+          "toolchain/cupidc_emit_internal.h",
           "toolchain/cupidc_frontend.h",
+          "toolchain/cupidc_frontend_internal.h",
           "toolchain/cupidc_ir.h",
           "toolchain/cupidc_ir_internal.h",
           "toolchain/cupidc_pp.h",
@@ -53163,12 +53331,12 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 369,
-      "direct_quoted_occurrences": 2662,
-      "include_occurrences": 3031,
+      "direct_quoted_occurrences": 2698,
+      "include_occurrences": 3067,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 3031,
+      "ordinary_marker_occurrences": 3067,
       "pp_token_operand_occurrences": 0,
-      "source_files": 892,
+      "source_files": 928,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -53181,7 +53349,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 892,
+      "source_files": 928,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -53796,7 +53964,7 @@
           ],
           "mode": "CTOOL_C_PP_MODE_C11",
           "name": "HOSTED_I386_LINUX",
-          "tracked_translation_units": 109
+          "tracked_translation_units": 143
         },
         {
           "compatibility_pointer_conversions": false,
@@ -54021,16 +54189,16 @@
         }
       ],
       "status": "pass",
-      "total_translation_units": 500,
-      "tracked_translation_units": 496
+      "total_translation_units": 534,
+      "tracked_translation_units": 530
     },
     "c_source_ownership": {
       "active": [],
       "active_tracked_c_sources": 0,
-      "active_tracked_cupid_c_sources": 508,
+      "active_tracked_cupid_c_sources": 542,
       "cupid_c_ownership_evidence": {
         "checked_cupidc_compile": 268,
-        "checked_cupidc_contract": 106,
+        "checked_cupidc_contract": 140,
         "explicit_runtime_delivery_policy": 134
       },
       "cupidc_owned_tracked_c_sources": 0,
@@ -54041,10 +54209,10 @@
         "sha256": "ecfa4eba9cbbeaa853713ea6c3ac26f2fa7ac602c25d1cc9095d0a82d24e1061",
         "unreachable_cupid_c_sources": 99
       },
-      "proven_cupidc_owned_tracked_cupid_c_sources": 508,
+      "proven_cupidc_owned_tracked_cupid_c_sources": 542,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 607,
+      "tracked_cupid_c_sources": 641,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -54550,11 +54718,11 @@
       "checked_seed_publication": "complete-bundle",
       "checked_seed_source_boundary_checks": 5,
       "checked_seed_source_root": "private-captured",
-      "compared_c_objects": 57,
+      "compared_c_objects": 91,
       "compared_startup_objects": 1,
       "compared_tool_images": 6,
-      "compiler_c_sources": 24,
-      "contract_manifest_inputs": 170,
+      "compiler_c_sources": 58,
+      "contract_manifest_inputs": 172,
       "executed_tools": [
         "cupidasm",
         "cupiddis",
@@ -54599,7 +54767,7 @@
           "tool": "cupidobj"
         },
         {
-          "objects": 25,
+          "objects": 59,
           "tool": "cupidc"
         },
         {
@@ -54647,9 +54815,9 @@
         "stage-four"
       ],
       "status": "pass",
-      "strict_c_sources": 56,
+      "strict_c_sources": 90,
       "success_behavior_cases": 73,
-      "tool_c_sources": 57,
+      "tool_c_sources": 91,
       "tool_images": 6,
       "user_abi_behavior_inputs": 6,
       "user_abi_behavior_sha256": "8856b9a93fd193f7a85d8326e2f831eb6e953554e72b8c8b11ad006e7e03f9e9",
@@ -59051,7 +59219,27 @@
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
-        "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_control.cc",
@@ -59200,8 +59388,14 @@
         "toolchain/ctool.cc",
         "toolchain/cupidasm.cc",
         "toolchain/cupidbuild_jpeg.h",
-        "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_functions.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir_initializers.cc",
         "toolchain/cupidc_ir_stores.cc",
         "toolchain/cupidc_type.cc",
@@ -59412,7 +59606,26 @@
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_functions.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_functions.cc",
@@ -59534,8 +59747,14 @@
         "toolchain/ctool.cc",
         "toolchain/cupidasm.cc",
         "toolchain/cupidbuild_jpeg.h",
-        "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_functions.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir_initializers.cc",
         "toolchain/cupidc_ir_stores.cc",
         "toolchain/cupidc_type.cc",
@@ -59619,8 +59838,9 @@
         "toolchain/cupidbuild_host_windows.inc",
         "toolchain/cupidbuild_iso_image.cc",
         "toolchain/cupidbuild_kernel_image.inc",
-        "toolchain/cupidc_emit.cc",
-        "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
         "toolchain/cupidc_pp_expand.cc",
         "toolchain/cupidc_pp_lex.cc",
         "toolchain/cupiddis.cc",
@@ -59980,7 +60200,40 @@
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_calls.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_float.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_types.cc",
+        "toolchain/cupidc_emit_wide.cc",
+        "toolchain/cupidc_emit_x86.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_arithmetic.cc",
         "toolchain/cupidc_ir_assembly.cc",
@@ -60369,7 +60622,36 @@
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_asm_x87.cc",
+        "toolchain/cupidc_emit_calls.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_float.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_types.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_control.cc",
@@ -61007,8 +61289,42 @@
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_asm_x87.cc",
+        "toolchain/cupidc_emit_calls.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_float.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_types.cc",
+        "toolchain/cupidc_emit_wide.cc",
+        "toolchain/cupidc_emit_x86.cc",
         "toolchain/cupidc_frontend.cc",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_arithmetic.cc",
         "toolchain/cupidc_ir_assembly.cc",
@@ -61110,7 +61426,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46207
+      "occurrences": 46209
     },
     {
       "category": "control",
@@ -61518,8 +61834,42 @@
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_asm_x87.cc",
+        "toolchain/cupidc_emit_calls.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_float.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_types.cc",
+        "toolchain/cupidc_emit_wide.cc",
+        "toolchain/cupidc_emit_x86.cc",
         "toolchain/cupidc_frontend.cc",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_arithmetic.cc",
         "toolchain/cupidc_ir_assembly.cc",
@@ -61620,7 +61970,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28894
+      "occurrences": 28896
     },
     {
       "category": "control",
@@ -61714,8 +62064,14 @@
         "toolchain/ctool.cc",
         "toolchain/cupidasm.cc",
         "toolchain/cupidbuild_jpeg.h",
-        "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_functions.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir_initializers.cc",
         "toolchain/cupidc_ir_stores.cc",
         "toolchain/cupidc_type.cc",
@@ -62059,9 +62415,32 @@
         "toolchain/cupidbuild_source_file.cc",
         "toolchain/cupidbuild_source_path.cc",
         "toolchain/cupidbuild_user_abi.cc",
-        "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_types.cc",
+        "toolchain/cupidc_emit_x86.cc",
         "toolchain/cupidc_frontend.cc",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_functions.cc",
@@ -62422,8 +62801,12 @@
         "toolchain/cupidbuild_kernel_image.inc",
         "toolchain/cupidbuild_sdk_generation_windows.inc",
         "toolchain/cupidbuild_validation.inc",
-        "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_functions.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_operators.cc",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_pp.cc",
         "toolchain/cupidc_pp_expand.cc",
@@ -62499,7 +62882,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.declarator.unsized_array",
-      "occurrences": 2842
+      "occurrences": 2843
     },
     {
       "category": "declarator",
@@ -62801,7 +63184,32 @@
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_x86.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_expressions.cc",
@@ -62892,7 +63300,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6927
+      "occurrences": 6928
     },
     {
       "category": "extension",
@@ -63944,10 +64352,17 @@
         "toolchain/cupidbuild_user_abi.h",
         "toolchain/cupidc/guest/cupidc_bundle.h",
         "toolchain/cupidc/guest/cupidc_engine.h",
-        "toolchain/cupidc_emit.cc",
         "toolchain/cupidc_emit.h",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_internal.h",
+        "toolchain/cupidc_emit_wide.cc",
         "toolchain/cupidc_frontend.cc",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_internal.h",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
         "toolchain/cupidc_ir.h",
         "toolchain/cupidc_ir_expressions.cc",
         "toolchain/cupidc_ir_initializers.cc",
@@ -64029,7 +64444,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3636
+      "occurrences": 3645
     },
     {
       "category": "preprocessor",
@@ -64517,7 +64932,9 @@
         "toolchain/cupidc/guest/cupidc_bundle.h",
         "toolchain/cupidc/guest/cupidc_engine.h",
         "toolchain/cupidc_emit.h",
+        "toolchain/cupidc_emit_internal.h",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_internal.h",
         "toolchain/cupidc_ir.h",
         "toolchain/cupidc_ir_internal.h",
         "toolchain/cupidc_main.cc",
@@ -64576,7 +64993,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 1046
+      "occurrences": 1048
     },
     {
       "category": "preprocessor",
@@ -65186,7 +65603,9 @@
         "toolchain/cupidc/guest/cupidc_bundle.h",
         "toolchain/cupidc/guest/cupidc_engine.h",
         "toolchain/cupidc_emit.h",
+        "toolchain/cupidc_emit_internal.h",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_internal.h",
         "toolchain/cupidc_ir.h",
         "toolchain/cupidc_ir_internal.h",
         "toolchain/cupidc_pp.h",
@@ -65237,7 +65656,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.ifndef",
-      "occurrences": 376
+      "occurrences": 378
     },
     {
       "category": "preprocessor",
@@ -65785,8 +66204,44 @@
         "toolchain/cupidc/guest/cupidc_engine.h",
         "toolchain/cupidc_emit.cc",
         "toolchain/cupidc_emit.h",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_asm_x87.cc",
+        "toolchain/cupidc_emit_calls.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_float.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_internal.h",
+        "toolchain/cupidc_emit_types.cc",
+        "toolchain/cupidc_emit_wide.cc",
+        "toolchain/cupidc_emit_x86.cc",
         "toolchain/cupidc_frontend.cc",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_internal.h",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir.h",
         "toolchain/cupidc_ir_arithmetic.cc",
@@ -65927,7 +66382,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 3031
+      "occurrences": 3067
     },
     {
       "category": "preprocessor",
@@ -66096,8 +66551,13 @@
         "kernel/lang/cupidscript_runtime.cc",
         "toolchain/cupidbuild_host.cc",
         "toolchain/cupidbuild_jpeg.h",
-        "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_wide.cc",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
         "toolchain/cupidc_ir_expressions.cc",
         "toolchain/cupidc_ir_initializers.cc",
         "toolchain/hosted/sdk_stage_link.cc",
@@ -66111,7 +66571,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.preprocessor.undef",
-      "occurrences": 93
+      "occurrences": 97
     },
     {
       "category": "preprocessor",
@@ -66542,8 +67002,43 @@
         "toolchain/cupidc/guest/cupidc_engine.h",
         "toolchain/cupidc_emit.cc",
         "toolchain/cupidc_emit.h",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_asm_x87.cc",
+        "toolchain/cupidc_emit_calls.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_float.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_internal.h",
+        "toolchain/cupidc_emit_types.cc",
+        "toolchain/cupidc_emit_x86.cc",
         "toolchain/cupidc_frontend.cc",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_internal.h",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir.h",
         "toolchain/cupidc_ir_arithmetic.cc",
@@ -66683,7 +67178,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19950
+      "occurrences": 20214
     },
     {
       "category": "qualifier",
@@ -67252,8 +67747,40 @@
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_asm_x87.cc",
+        "toolchain/cupidc_emit_calls.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_float.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_types.cc",
+        "toolchain/cupidc_emit_wide.cc",
+        "toolchain/cupidc_emit_x86.cc",
         "toolchain/cupidc_frontend.cc",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_arithmetic.cc",
         "toolchain/cupidc_ir_assembly.cc",
@@ -67357,7 +67884,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10277
+      "occurrences": 9742
     },
     {
       "category": "type",
@@ -67847,7 +68374,27 @@
         "toolchain/cupidbuild_user_abi.h",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_asm_x87.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_file_assembly.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_internal.h",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_internal.h",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_functions.cc",
@@ -67970,7 +68517,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13347
+      "occurrences": 13361
     },
     {
       "category": "type",
@@ -68140,10 +68687,12 @@
         "toolchain/cupidbuild_disk_options.h",
         "toolchain/cupidbuild_host.cc",
         "toolchain/cupidbuild_host.h",
-        "toolchain/cupidc_emit.cc",
         "toolchain/cupidc_emit.h",
-        "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_internal.h",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_internal.h",
         "toolchain/cupidc_ir.h",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_internal.h",
@@ -68932,7 +69481,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 27196
+      "occurrences": 27197
     },
     {
       "category": "type",
@@ -69466,9 +70015,9 @@
         "toolchain/cupidbuild_source_stage.cc",
         "toolchain/cupidbuild_source_stage.h",
         "toolchain/cupidc/guest/cupidc_engine.h",
-        "toolchain/cupidc_emit.cc",
-        "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_emit_internal.h",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_internal.h",
         "toolchain/cupidc_ir.h",
         "toolchain/cupidc_ir_internal.h",
         "toolchain/cupidc_main.cc",
@@ -69837,10 +70386,11 @@
         "toolchain/cupidbuild_source_file.h",
         "toolchain/cupidbuild_source_stage.h",
         "toolchain/cupidc/guest/cupidc_engine.h",
-        "toolchain/cupidc_emit.cc",
         "toolchain/cupidc_emit.h",
-        "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_internal.h",
         "toolchain/cupidc_frontend.h",
+        "toolchain/cupidc_frontend_internal.h",
         "toolchain/cupidc_ir.h",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_internal.h",
@@ -69959,7 +70509,7 @@
         "kernel/lang/cupidscript_streams.h",
         "toolchain/cupidasm.cc",
         "toolchain/cupidasm.h",
-        "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_internal.h",
         "toolchain/cupidld.h",
         "toolchain/cupidobj.h",
         "toolchain/hosted/i386-linux/include/stddef.h",
@@ -70874,7 +71424,36 @@
         "toolchain/cupidbuild_user_abi.cc",
         "toolchain/cupidbuild_validation.inc",
         "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_asm_registers.cc",
+        "toolchain/cupidc_emit_data.cc",
+        "toolchain/cupidc_emit_functions.cc",
+        "toolchain/cupidc_emit_instructions.cc",
+        "toolchain/cupidc_emit_internal.h",
         "toolchain/cupidc_frontend.cc",
+        "toolchain/cupidc_frontend_addresses.cc",
+        "toolchain/cupidc_frontend_assembly_operands.cc",
+        "toolchain/cupidc_frontend_assembly_validation.cc",
+        "toolchain/cupidc_frontend_attributes.cc",
+        "toolchain/cupidc_frontend_bindings.cc",
+        "toolchain/cupidc_frontend_composite.cc",
+        "toolchain/cupidc_frontend_constant_expression.cc",
+        "toolchain/cupidc_frontend_conversions.cc",
+        "toolchain/cupidc_frontend_declarations.cc",
+        "toolchain/cupidc_frontend_declarators.cc",
+        "toolchain/cupidc_frontend_definitions.cc",
+        "toolchain/cupidc_frontend_floating_constants.cc",
+        "toolchain/cupidc_frontend_initializers.cc",
+        "toolchain/cupidc_frontend_internal.h",
+        "toolchain/cupidc_frontend_layout_queries.cc",
+        "toolchain/cupidc_frontend_literals.cc",
+        "toolchain/cupidc_frontend_operators.cc",
+        "toolchain/cupidc_frontend_postfix.cc",
+        "toolchain/cupidc_frontend_publish.cc",
+        "toolchain/cupidc_frontend_statements.cc",
+        "toolchain/cupidc_frontend_static_values.cc",
+        "toolchain/cupidc_frontend_syntax_nodes.cc",
+        "toolchain/cupidc_frontend_types.cc",
         "toolchain/cupidc_ir.cc",
         "toolchain/cupidc_ir_assembly.cc",
         "toolchain/cupidc_ir_control.cc",
@@ -70992,7 +71571,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16149
+      "occurrences": 16176
     },
     {
       "category": "declaration",
@@ -71625,7 +72204,8 @@
         "kernel/smp/ioapic.cc",
         "src/apps/bin/feature8_reg_noreg.cc",
         "toolchain/cupidasm.cc",
-        "toolchain/cupidc_emit.cc",
+        "toolchain/cupidc_emit_asm.cc",
+        "toolchain/cupidc_emit_data.cc",
         "toolchain/cupiddis.cc",
         "toolchain/tests/cupidc_object/aggregates.cc",
         "toolchain/tests/cupidc_object/attributes.cc",
@@ -71999,7 +72579,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "c945096fdc9f2d3f53b133c8e32153ab00a2cd057a9531f09dfa6f4ece6ba619",
+    "active_source_digest": "a6e9e6c4fd64b416ecfd4785d6d2f61cb661eb1de33730e5b5b4bc2064852a13",
     "control_files": [
       {
         "path": "Makefile",
@@ -72007,11 +72587,11 @@
       },
       {
         "path": "user/Makefile",
-        "sha256": "cc411484ee1f885a4fad8a2194605ae01693a9185cf9194703f55fa0a1345548"
+        "sha256": "9b9857eea2e872dc6ec7e1ac9439aad87bf6bbae3b9196243c98c71aae96884f"
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "a74db211647e387b541c852e81426a90c0014a4abbcca771c0efaad46fb1cff8"
+        "sha256": "91e8e99e478612a29a6d000353cad2953917a3e9b994268aac626dd263c84232"
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
@@ -72035,7 +72615,7 @@
       },
       {
         "path": "tools/bootstrap_toolchain.py",
-        "sha256": "0a6d836d2eb0154178d10dd96022030d55bdae1d553bc22b8700332e63831f97"
+        "sha256": "f58ff1f98f03f6ff1882f24b2f0c933707445507a7179d1b07c2c3cb208d6698"
       },
       {
         "path": "bootstrap/seeds/i386-windows/manifest.json",
@@ -72087,7 +72667,7 @@
       },
       {
         "path": "tools/build_graph_fixed_point.py",
-        "sha256": "68a70c2cb474da29e48cbe9cb853da499cc5e3997eab269ce8da24cbf44f4806"
+        "sha256": "64ee3686bcc1da54c5d67966a984b69236eb52fa23d74db741b22d3151bca5fa"
       },
       {
         "path": "tools/build_graph_behavior.py",
@@ -72096,7 +72676,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "50fdd627fbc49b71eb4a8fbef4e232243eac21d083bb51d1401220be8eec948e"
+      "sha256": "287d8d7e0f87d78207164b780076addba096429af6e1b4f1fb40d1808e2b8561"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -72130,7 +72710,7 @@
           "kernel/lang/cupidc_bindings.h",
           "kernel/lang/cupidc_callbacks.cc"
         ],
-        "source_count": 267,
+        "source_count": 303,
         "title": "Establish a host-runnable shared Cupid Toolchain core"
       },
       {
@@ -72502,7 +73082,7 @@
           "drivers/pci.h",
           "drivers/pit.cc"
         ],
-        "source_count": 738,
+        "source_count": 774,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -72548,7 +73128,7 @@
           "drivers/pci.h",
           "drivers/pit.cc"
         ],
-        "source_count": 855,
+        "source_count": 890,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -72659,7 +73239,7 @@
           "drivers/timer.cc",
           "drivers/vga.cc"
         ],
-        "source_count": 430,
+        "source_count": 431,
         "title": "Scale Cupid mode across embedded programs and browser fragments"
       }
     ],
@@ -72691,7 +73271,7 @@
           "kernel/lang/cupidc_bindings.h",
           "kernel/lang/cupidc_callbacks.cc"
         ],
-        "source_count": 267
+        "source_count": 303
       },
       {
         "cohorts": [
@@ -100558,7 +101138,7 @@
       "path": "toolchain/cupidbuild_sdk_generation_windows.inc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9ddf679e38b37614f5ad2d7ac07d9e893c7c5a4a16264030a8d2aa4052f03a5d"
+      "sha256": "768c6f831160759d5d9ca5501ded41f4a5aaecbe70afc89492d5360b22a38f44"
     },
     {
       "build_owners": [
@@ -100944,43 +101524,28 @@
       "cohort": "toolchain_core",
       "features": [
         "c.control.break",
-        "c.control.case",
         "c.control.continue",
-        "c.control.default",
-        "c.control.do",
         "c.control.else",
         "c.control.for",
         "c.control.if",
         "c.control.return",
-        "c.control.switch",
-        "c.control.while",
-        "c.declarator.unsized_array",
         "c.expression.sizeof",
-        "c.preprocessor.define",
         "c.preprocessor.include",
-        "c.preprocessor.undef",
         "c.qualifier.const",
         "c.storage.static",
         "c.type.char",
-        "c.type.enum",
-        "c.type.struct",
-        "c.type.typedef",
-        "c.type.void",
-        "cupid_c.storage.reg"
+        "c.type.void"
       ],
       "includes": [
-        "toolchain/cupidc_emit.h",
-        "toolchain/cupidc_ir.h",
-        "toolchain/elf32.h",
-        "toolchain/x86.h"
+        "toolchain/cupidc_emit_internal.h"
       ],
       "language": "cupid_c",
-      "lines": 14783,
+      "lines": 762,
       "origin": "tracked",
       "path": "toolchain/cupidc_emit.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "5f454fa93fb0f6452023d8b68d507d9ed54fc1072e4749fd7b196f1a38653adb"
+      "sha256": "cbb0ee759a8611aba2767c393f0f01b84721776c3c1c906d36360dc1e8da995d"
     },
     {
       "build_owners": [
@@ -101023,10 +101588,422 @@
       "cohort": "toolchain_core",
       "features": [
         "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.enum",
+        "c.type.typedef",
+        "c.type.void",
+        "cupid_c.storage.reg"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1308,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_asm.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "91e4b621278643ce8876c2e93bdd3fe13e9f1452e5eaced6ff9b355af0ddb776"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1061,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_asm_registers.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "2c25f77f834682a002228a1fbeecd701d72e4576bc923bf8c9a8fc32be987df9"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 589,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_asm_x87.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "aea8640c2aa0517567e378d391a00dd74f5e32f0f60cce99713996b9db3b7cc3"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 794,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_calls.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "fcf2ad114df782459baa622df5678d05418d5ee09b2c95ff1d701789d671aa14"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.continue",
+        "c.control.do",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.preprocessor.include",
+        "c.preprocessor.undef",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void",
+        "cupid_c.storage.reg"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1141,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_data.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "8e59b09a1cc6e13fc2820063572f647dfd1173074f5540a550c1c0812f281fca"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1478,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_file_assembly.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "c448df2153e2852e59b6bfcf35f73f506f168a08e275e4c4dc5a24a93112ec11"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 780,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_float.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "4eb15007fedbd33385acea1a387f42d8f3875680a58208d7d087716931d88277"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
         "c.control.case",
         "c.control.continue",
         "c.control.default",
-        "c.control.do",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.switch",
+        "c.control.while",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.enum",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1858,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_functions.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "b39520ceea246e830268ef6a73025df21a4c1ac494d5a0cb48671e39ac673415"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.preprocessor.define",
+        "c.preprocessor.include",
+        "c.preprocessor.undef",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1870,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_instructions.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "4ed9ae8834a8b0fbe9a64874a69c9b2775752c8dbb1a87f5d6bfd5fc03de78c7"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_c_compiler",
+        "cupid_object"
+      ],
+      "builds": [
+        ".",
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.preprocessor.define",
+        "c.preprocessor.endif",
+        "c.preprocessor.ifndef",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.type.char",
+        "c.type.enum",
+        "c.type.struct",
+        "c.type.typedef",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit.h",
+        "toolchain/cupidc_ir.h",
+        "toolchain/elf32.h",
+        "toolchain/x86.h"
+      ],
+      "language": "c_header",
+      "lines": 813,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_internal.h",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "276ec833633c007c7ac0eab862da4b0958c1b5369ef0167bda6459aa51b20a77"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1136,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_types.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "07f5b9d66093716c42c7edda7c69eadec2380221702c6a2106a793fccae9cdf1"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.preprocessor.define",
+        "c.preprocessor.include",
+        "c.preprocessor.undef",
+        "c.storage.static"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 764,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_wide.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "2dbd83c02c7d9f40ed5150704a61227112a49d25d82a54a47c5aab59a6a5fe30"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static"
+      ],
+      "includes": [
+        "toolchain/cupidc_emit_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1117,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_emit_x86.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "3b1a9e29dbcf8634083fb4b240bfda348c8582bbda8d3ae3ec1f82fca0cc2db3"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.case",
+        "c.control.continue",
+        "c.control.default",
         "c.control.else",
         "c.control.for",
         "c.control.if",
@@ -101042,22 +102019,18 @@
         "c.qualifier.const",
         "c.storage.static",
         "c.type.char",
-        "c.type.enum",
-        "c.type.struct",
-        "c.type.typedef",
-        "c.type.union",
         "c.type.void"
       ],
       "includes": [
-        "toolchain/cupidc_frontend.h"
+        "toolchain/cupidc_frontend_internal.h"
       ],
       "language": "cupid_c",
-      "lines": 23811,
+      "lines": 746,
       "origin": "tracked",
       "path": "toolchain/cupidc_frontend.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "61dc7a1392b55f82cf156a9a4dc3d3c54a09cfa1a490160d72e848afd3ac11af"
+      "sha256": "6c46fb7c2134b07c5f7d8fdf9ee0df1532f0d6b6f80190f8aab885cf6d169e58"
     },
     {
       "build_owners": [
@@ -101095,6 +102068,787 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "5854ea2f00130b7703134ede3e8d6e90e8d37093c1d9a5f6ee1878243a210a1e"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 427,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_addresses.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "76fba8d82641f5d795d33e64baa14a7025adaea8b6b91a0cf4c81b49c7027ab6"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.do",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1407,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_assembly_operands.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "09f4ed34c3f82f090a5ef857dd4dd5c55b6b055803d17a37dd0b8fa532554ea6"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1502,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_assembly_validation.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "936a46cde74bbf1e751e3f6408da8f5c2821d3e357b298cffe51c5b13570ba14"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.do",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1293,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_attributes.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "1a71dfa8717691a91705f03551524f0673816a5533faf1d7b86208e87bdb3e51"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 644,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_bindings.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "b3f48dfcb4091d237d50eeab280a9f97f15cffe25faeeacc3e9326545a2c5171"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.case",
+        "c.control.continue",
+        "c.control.default",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.switch",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 450,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_composite.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "34f8e498d6ea0ac7f3dc68c54eaa7603cc62e8bef7d669ec0968680f3bb9ba58"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1375,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_constant_expression.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "863863957a0b787d9dbae9ea3872e0029e3ecbc65a8663ce411322c52d253efe"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1398,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_conversions.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "cceb9d96b9cfa280ac5522660209df95c6851bf215669d53265b997b26b124de"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 950,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_declarations.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "342ced5e16ec728cd4e42f38510b285ddfa67d60f32913b8c71f4415919ba8fa"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 761,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_declarators.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "e42eaad04a6541b061ecfca3df30832ce6ce91ac2dadb9f08fdae2bd37e62523"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 808,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_definitions.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "2ccb66d020d44c99a670160b8d4113777ffb87854059de55fcda72564bb6dff1"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.case",
+        "c.control.default",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.switch",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.preprocessor.include",
+        "c.preprocessor.undef",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1126,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_floating_constants.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "dc7fd31eccb13304e74c53789a1435c5094f6b263d9fc03e7ecde21786db37d5"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1068,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_initializers.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "79486796b7bec77cea2010a3671634db6acc9d9cd86f54b9a775a55f579d90ba"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_c_compiler",
+        "cupid_object"
+      ],
+      "builds": [
+        ".",
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.preprocessor.define",
+        "c.preprocessor.endif",
+        "c.preprocessor.ifndef",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.type.char",
+        "c.type.enum",
+        "c.type.struct",
+        "c.type.typedef",
+        "c.type.union",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend.h"
+      ],
+      "language": "c_header",
+      "lines": 755,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_internal.h",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "d5bbbdb1f047a254d3202a48323aa9fd6634a3b4cf8053da737fab36b07c8633"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 202,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_layout_queries.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "4c2df49e5420463adacfa9dab57126f82e86f67d5159b74951d324c46204de16"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.case",
+        "c.control.default",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.switch",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 840,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_literals.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "31d0cfcd1096e7402e2ce2bc833c046d4f0632a5985cc8a755e722a9b4b52d73"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1328,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_operators.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "a831e3245e6ce29fdd4212e9ad530b0fc56c2db42c03c7c1ed6ba2de3990cb20"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 991,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_postfix.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "2aa26555e0c46280300163df2c5dea6d4748a34532912382389882021009032b"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.case",
+        "c.control.continue",
+        "c.control.default",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.switch",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.preprocessor.include",
+        "c.preprocessor.undef",
+        "c.qualifier.const",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1964,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_publish.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "1765679530ecf446181d35c96f531bccc5c50dfbb9e98879abb31942697fef9f"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1199,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_statements.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "e1f19b6cd88ba4af4595497f20b35d511482ffb67a16ea45fe0f7fb99c988a56"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.continue",
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.preprocessor.include",
+        "c.preprocessor.undef",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 824,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_static_values.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "36dcc9ea598203b8c66f831820cb9f0248c1c31d434a4593dcabd30e07f7a4ca"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.case",
+        "c.control.default",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.switch",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 610,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_syntax_nodes.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "f15ba38f6b39284f16ee9fb2bf874e2816d2dc9818179df5ab927bd37ba5e105"
+    },
+    {
+      "build_owners": [
+        "cupid_c_contract"
+      ],
+      "builds": [
+        "toolchain"
+      ],
+      "cohort": "toolchain_core",
+      "features": [
+        "c.control.break",
+        "c.control.case",
+        "c.control.continue",
+        "c.control.default",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.switch",
+        "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.void"
+      ],
+      "includes": [
+        "toolchain/cupidc_frontend_internal.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1505,
+      "origin": "tracked",
+      "path": "toolchain/cupidc_frontend_types.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "4e0891c952b718ac6127d2ae61cc286ed1a3800ebd107f0ba195c033d620dc3a"
     },
     {
       "build_owners": [
@@ -103666,7 +105420,7 @@
       "path": "toolchain/hosted/sdk_stage_link.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "bfdb24cd412e1a16910d4811945af3414d41d0aa0ee9515fe0316db66834642a"
+      "sha256": "b66a942d3640ad2b9287ebdb0171949e035cc72ab4de586584d3c529f13fbfc8"
     },
     {
       "build_owners": [
@@ -104364,12 +106118,12 @@
         "toolchain/tests/cupidc_static_long_double_integer_fixture.h"
       ],
       "language": "cupid_c",
-      "lines": 33067,
+      "lines": 33135,
       "origin": "tracked",
       "path": "toolchain/tests/cupidc_frontend_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "2eaca531a838acec08e51aa860e01b4a9b0c4e39affdb2b3fef8c702e1db7dc4"
+      "sha256": "70d079d014f2c1b040b4666a63d95683fa4efb635502cb41d5930ad115b9c91b"
     },
     {
       "build_owners": [
@@ -104424,12 +106178,12 @@
         "toolchain/tests/cupidc_static_long_double_integer_fixture.h"
       ],
       "language": "cupid_c",
-      "lines": 37761,
+      "lines": 37769,
       "origin": "tracked",
       "path": "toolchain/tests/cupidc_ir_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "0ac2ddc517cbd6c3091118d2ef43e11b5ac666b10ad9d64a15a01aea61bd3c66"
+      "sha256": "0b275a0d3fbc8fc23287d628da6db69abc8c20d615b0181f208ee14354abf43a"
     },
     {
       "build_owners": [
@@ -104500,7 +106254,7 @@
       "path": "toolchain/tests/cupidc_object/aggregates.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "fc5ef8c01772156d0803e5fb244cce0a28879545718e29c79c2dea69836d3f5c"
+      "sha256": "1a920429749a224043cc69318b4b4a037b3e73d1e4b651727cee214042aa414d"
     },
     {
       "build_owners": [
@@ -105207,12 +106961,12 @@
         "toolchain/tests/cupidc_object/symbolic.h"
       ],
       "language": "cupid_c",
-      "lines": 1589,
+      "lines": 1623,
       "origin": "tracked",
       "path": "toolchain/tests/cupidc_object/hosted.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8faa7cd065d03ef63df5681522e6ca66d8fa48f156f6d062f0561f86bc37d260"
+      "sha256": "e600c4a03b0352008a905da5caf89303d7e0c3b10e134b8f0ad63ff377eaff05"
     },
     {
       "build_owners": [
@@ -105797,7 +107551,7 @@
       "path": "toolchain/tests/cupidc_object/support.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "e49fd80128d56f6974b31ff6e7f55839f6a5a3f4017ffae438ec3fd180739908"
+      "sha256": "e3eec03d443f26ddae79cbbac606fd6ca1f5f8eb693127343dce16796bb4ce81"
     },
     {
       "build_owners": [
@@ -106039,7 +107793,7 @@
       "path": "toolchain/tests/cupidc_object/wide_ops.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d8859a7ab1e4b0a088fea4a692f3b12957259985cac0c89a5dc328efe7864ba1"
+      "sha256": "401636504e87aa352ceb336b6bcd05126d6bb1c0d1c32f5f3a36cc47132fc429"
     },
     {
       "build_owners": [
@@ -106766,12 +108520,12 @@
         "toolchain/seed_release.h"
       ],
       "language": "cupid_c",
-      "lines": 4217,
+      "lines": 4306,
       "origin": "tracked",
       "path": "toolchain/tests/toolchain_manifest_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "cf645b431b9802736233c18eccac887a20cf14f5d6a453c8046d8a7679f9a66a"
+      "sha256": "3f5cbe636314293393255ffb100931147c6f73c82221b20a9c0ec784145e0b5d"
     },
     {
       "build_owners": [
@@ -107152,7 +108906,7 @@
     }
   ],
   "summary": {
-    "active_sources": 937,
+    "active_sources": 973,
     "features": 266,
     "transforms": 481,
     "unreachable_sources": 111
@@ -107639,6 +109393,29 @@
             "toolchain/cupidc_pp_directives.cc",
             "toolchain/cupidc_type.cc",
             "toolchain/cupidc_frontend.cc",
+            "toolchain/cupidc_frontend_internal.h",
+            "toolchain/cupidc_frontend_addresses.cc",
+            "toolchain/cupidc_frontend_assembly_operands.cc",
+            "toolchain/cupidc_frontend_assembly_validation.cc",
+            "toolchain/cupidc_frontend_attributes.cc",
+            "toolchain/cupidc_frontend_bindings.cc",
+            "toolchain/cupidc_frontend_composite.cc",
+            "toolchain/cupidc_frontend_constant_expression.cc",
+            "toolchain/cupidc_frontend_conversions.cc",
+            "toolchain/cupidc_frontend_declarations.cc",
+            "toolchain/cupidc_frontend_declarators.cc",
+            "toolchain/cupidc_frontend_definitions.cc",
+            "toolchain/cupidc_frontend_floating_constants.cc",
+            "toolchain/cupidc_frontend_initializers.cc",
+            "toolchain/cupidc_frontend_layout_queries.cc",
+            "toolchain/cupidc_frontend_literals.cc",
+            "toolchain/cupidc_frontend_operators.cc",
+            "toolchain/cupidc_frontend_postfix.cc",
+            "toolchain/cupidc_frontend_publish.cc",
+            "toolchain/cupidc_frontend_statements.cc",
+            "toolchain/cupidc_frontend_static_values.cc",
+            "toolchain/cupidc_frontend_syntax_nodes.cc",
+            "toolchain/cupidc_frontend_types.cc",
             "toolchain/cupidc_ir.cc",
             "toolchain/cupidc_ir_internal.h",
             "toolchain/cupidc_ir_arithmetic.cc",
@@ -107651,6 +109428,19 @@
             "toolchain/cupidc_ir_stores.cc",
             "toolchain/cupidc_ir_types.cc",
             "toolchain/cupidc_emit.cc",
+            "toolchain/cupidc_emit_internal.h",
+            "toolchain/cupidc_emit_asm.cc",
+            "toolchain/cupidc_emit_asm_registers.cc",
+            "toolchain/cupidc_emit_asm_x87.cc",
+            "toolchain/cupidc_emit_calls.cc",
+            "toolchain/cupidc_emit_data.cc",
+            "toolchain/cupidc_emit_file_assembly.cc",
+            "toolchain/cupidc_emit_float.cc",
+            "toolchain/cupidc_emit_functions.cc",
+            "toolchain/cupidc_emit_instructions.cc",
+            "toolchain/cupidc_emit_types.cc",
+            "toolchain/cupidc_emit_wide.cc",
+            "toolchain/cupidc_emit_x86.cc",
             "toolchain/cupidc_main.cc",
             "toolchain/cupidasm.cc",
             "toolchain/cupidasm_main.cc",
@@ -107915,6 +109705,29 @@
             "toolchain/cupidc_pp_directives.cc",
             "toolchain/cupidc_type.cc",
             "toolchain/cupidc_frontend.cc",
+            "toolchain/cupidc_frontend_internal.h",
+            "toolchain/cupidc_frontend_addresses.cc",
+            "toolchain/cupidc_frontend_assembly_operands.cc",
+            "toolchain/cupidc_frontend_assembly_validation.cc",
+            "toolchain/cupidc_frontend_attributes.cc",
+            "toolchain/cupidc_frontend_bindings.cc",
+            "toolchain/cupidc_frontend_composite.cc",
+            "toolchain/cupidc_frontend_constant_expression.cc",
+            "toolchain/cupidc_frontend_conversions.cc",
+            "toolchain/cupidc_frontend_declarations.cc",
+            "toolchain/cupidc_frontend_declarators.cc",
+            "toolchain/cupidc_frontend_definitions.cc",
+            "toolchain/cupidc_frontend_floating_constants.cc",
+            "toolchain/cupidc_frontend_initializers.cc",
+            "toolchain/cupidc_frontend_layout_queries.cc",
+            "toolchain/cupidc_frontend_literals.cc",
+            "toolchain/cupidc_frontend_operators.cc",
+            "toolchain/cupidc_frontend_postfix.cc",
+            "toolchain/cupidc_frontend_publish.cc",
+            "toolchain/cupidc_frontend_statements.cc",
+            "toolchain/cupidc_frontend_static_values.cc",
+            "toolchain/cupidc_frontend_syntax_nodes.cc",
+            "toolchain/cupidc_frontend_types.cc",
             "toolchain/cupidc_ir.cc",
             "toolchain/cupidc_ir_internal.h",
             "toolchain/cupidc_ir_arithmetic.cc",
@@ -107927,6 +109740,19 @@
             "toolchain/cupidc_ir_stores.cc",
             "toolchain/cupidc_ir_types.cc",
             "toolchain/cupidc_emit.cc",
+            "toolchain/cupidc_emit_internal.h",
+            "toolchain/cupidc_emit_asm.cc",
+            "toolchain/cupidc_emit_asm_registers.cc",
+            "toolchain/cupidc_emit_asm_x87.cc",
+            "toolchain/cupidc_emit_calls.cc",
+            "toolchain/cupidc_emit_data.cc",
+            "toolchain/cupidc_emit_file_assembly.cc",
+            "toolchain/cupidc_emit_float.cc",
+            "toolchain/cupidc_emit_functions.cc",
+            "toolchain/cupidc_emit_instructions.cc",
+            "toolchain/cupidc_emit_types.cc",
+            "toolchain/cupidc_emit_wide.cc",
+            "toolchain/cupidc_emit_x86.cc",
             "toolchain/cupidc_main.cc",
             "toolchain/cupidasm.cc",
             "toolchain/cupidasm_main.cc",
@@ -108881,11 +110707,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 141,
+      "lines": 140,
       "path": "toolchain/tests/cupidc/runtime/cupidc_stack_transfer_entry_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "3c67719821292a96e6de36af9389481fd663ba24d6ac1f94b642d3f37051e5ae"
+      "sha256": "9d2edd3b90eb469ea0523a42a2e273b2e9ef302aab826a6ceb4f330079f92851"
     },
     {
       "classification": "not_reached",

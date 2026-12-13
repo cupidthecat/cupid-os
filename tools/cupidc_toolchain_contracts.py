@@ -47,6 +47,9 @@ try:
         _checkout_build_plan,
         PREPROCESSOR_MODULES,
         IR_MODULES,
+        IR_SDK_PLAN_SHA256,
+        EMIT_MODULES,
+        FRONTEND_MODULES,
         PREPROCESSOR_SDK_PLAN_SHA256,
         _build_plan_sha256,
         _windows_profile_imports,
@@ -77,6 +80,9 @@ except ModuleNotFoundError:
         _checkout_build_plan,
         PREPROCESSOR_MODULES,
         IR_MODULES,
+        IR_SDK_PLAN_SHA256,
+        EMIT_MODULES,
+        FRONTEND_MODULES,
         PREPROCESSOR_SDK_PLAN_SHA256,
         _build_plan_sha256,
         _windows_profile_imports,
@@ -411,6 +417,28 @@ CONTRACT_PLANS = (
             "start",
             "contract",
             "cupidc_frontend",
+            "cupidc_frontend_addresses",
+            "cupidc_frontend_assembly_operands",
+            "cupidc_frontend_assembly_validation",
+            "cupidc_frontend_attributes",
+            "cupidc_frontend_bindings",
+            "cupidc_frontend_composite",
+            "cupidc_frontend_constant_expression",
+            "cupidc_frontend_conversions",
+            "cupidc_frontend_declarations",
+            "cupidc_frontend_declarators",
+            "cupidc_frontend_definitions",
+            "cupidc_frontend_floating_constants",
+            "cupidc_frontend_initializers",
+            "cupidc_frontend_layout_queries",
+            "cupidc_frontend_literals",
+            "cupidc_frontend_operators",
+            "cupidc_frontend_postfix",
+            "cupidc_frontend_publish",
+            "cupidc_frontend_statements",
+            "cupidc_frontend_static_values",
+            "cupidc_frontend_syntax_nodes",
+            "cupidc_frontend_types",
             "cupidc_type",
             "cupidc_pp",
             "cupidc_pp_lex",
@@ -439,6 +467,28 @@ CONTRACT_PLANS = (
             "cupidc_ir_control",
             "cupidc_ir_functions",
             "cupidc_frontend",
+            "cupidc_frontend_addresses",
+            "cupidc_frontend_assembly_operands",
+            "cupidc_frontend_assembly_validation",
+            "cupidc_frontend_attributes",
+            "cupidc_frontend_bindings",
+            "cupidc_frontend_composite",
+            "cupidc_frontend_constant_expression",
+            "cupidc_frontend_conversions",
+            "cupidc_frontend_declarations",
+            "cupidc_frontend_declarators",
+            "cupidc_frontend_definitions",
+            "cupidc_frontend_floating_constants",
+            "cupidc_frontend_initializers",
+            "cupidc_frontend_layout_queries",
+            "cupidc_frontend_literals",
+            "cupidc_frontend_operators",
+            "cupidc_frontend_postfix",
+            "cupidc_frontend_publish",
+            "cupidc_frontend_statements",
+            "cupidc_frontend_static_values",
+            "cupidc_frontend_syntax_nodes",
+            "cupidc_frontend_types",
             "cupidc_type",
             "cupidc_pp",
             "cupidc_pp_lex",
@@ -491,6 +541,18 @@ CONTRACT_PLANS = (
             "cupidc-object-wide-ops",
             "cupidc-object-wide-values",
             "cupidc_emit",
+            "cupidc_emit_asm",
+            "cupidc_emit_asm_registers",
+            "cupidc_emit_asm_x87",
+            "cupidc_emit_calls",
+            "cupidc_emit_data",
+            "cupidc_emit_file_assembly",
+            "cupidc_emit_float",
+            "cupidc_emit_functions",
+            "cupidc_emit_instructions",
+            "cupidc_emit_types",
+            "cupidc_emit_wide",
+            "cupidc_emit_x86",
             "cupidc_ir",
             "cupidc_ir_assembly",
             "cupidc_ir_types",
@@ -502,6 +564,28 @@ CONTRACT_PLANS = (
             "cupidc_ir_control",
             "cupidc_ir_functions",
             "cupidc_frontend",
+            "cupidc_frontend_addresses",
+            "cupidc_frontend_assembly_operands",
+            "cupidc_frontend_assembly_validation",
+            "cupidc_frontend_attributes",
+            "cupidc_frontend_bindings",
+            "cupidc_frontend_composite",
+            "cupidc_frontend_constant_expression",
+            "cupidc_frontend_conversions",
+            "cupidc_frontend_declarations",
+            "cupidc_frontend_declarators",
+            "cupidc_frontend_definitions",
+            "cupidc_frontend_floating_constants",
+            "cupidc_frontend_initializers",
+            "cupidc_frontend_layout_queries",
+            "cupidc_frontend_literals",
+            "cupidc_frontend_operators",
+            "cupidc_frontend_postfix",
+            "cupidc_frontend_publish",
+            "cupidc_frontend_statements",
+            "cupidc_frontend_static_values",
+            "cupidc_frontend_syntax_nodes",
+            "cupidc_frontend_types",
             "cupidc_type",
             "cupidc_pp",
             "cupidc_pp_lex",
@@ -1852,7 +1936,7 @@ def _stage_file_identity(value: os.stat_result) -> tuple[int, ...]:
     )
 
 
-SDK_PRODUCER_PLANS = (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, PREPROCESSOR_SDK_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256)
+SDK_PRODUCER_PLANS = (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, PREPROCESSOR_SDK_PLAN_SHA256, IR_SDK_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256)
 
 
 def _split_preprocessor(bootstrap: dict[str, object]) -> bool:
@@ -1865,24 +1949,32 @@ def _split_ir(bootstrap: dict[str, object]) -> bool:
 
 
 
+def _split_compiler(bootstrap: dict[str, object]) -> bool:
+    files = bootstrap["source_inputs"]["files"]
+    return all(f"toolchain/{name}.cc" in files for name in (*EMIT_MODULES, *FRONTEND_MODULES))
+
+
 def _publication_build_plan(
     checked_plan: dict[str, object], bootstrap: dict[str, object], *, include_sdk_verifier: bool,
 ) -> dict[str, object]:
     if _split_preprocessor(bootstrap):
         return _checkout_build_plan(
             checked_plan, include_sdk_verifier=include_sdk_verifier, include_ir=_split_ir(bootstrap),
+            include_compiler_modules=_split_compiler(bootstrap),
         )
     return _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
 
 
 def _bootstrap_stage_paths(
-    stage: Path, *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False,
+    stage: Path, *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False, split_compiler: bool = False,
 ) -> tuple[dict[str, Path], dict[str, Path]]:
     names = (*BOOTSTRAP_OBJECT_NAMES, CUPIDBUILD_SDK_SOURCE_NAME) if include_sdk_verifier else BOOTSTRAP_OBJECT_NAMES
     if split_preprocessor:
         names += PREPROCESSOR_MODULES
     if split_ir:
         names += IR_MODULES
+    if split_compiler:
+        names += (*EMIT_MODULES, *FRONTEND_MODULES)
     objects = {name: stage / f"{name}.o" for name in names}
     tools = {name: stage / f"{name}.elf" for name in TOOL_NAMES}
     return objects, tools
@@ -1982,11 +2074,13 @@ def _checked_manifest_author_bytes(
     include_sdk_verifier = bootstrap.get("build_plan_sha256") in SDK_PRODUCER_PLANS
     bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
         _bootstrap_stage_paths(bootstrap_stage_three, include_sdk_verifier=include_sdk_verifier,
-                               split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap))
+                               split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap),
+                               split_compiler=_split_compiler(bootstrap))
     )
     bootstrap_stage_four_objects, bootstrap_stage_four_tools = (
         _bootstrap_stage_paths(bootstrap_stage_four, include_sdk_verifier=include_sdk_verifier,
-                               split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap))
+                               split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap),
+                               split_compiler=_split_compiler(bootstrap))
     )
     lanes = (
         (stage_three_objects, stage_four_objects),
@@ -2146,13 +2240,14 @@ def _valid_logical_path(value: object) -> bool:
 
 
 def _tool_fixed_point_record(
-    *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False,
+    *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False, split_compiler: bool = False,
 ) -> dict[str, object]:
     return {
         "all_equal": True,
         "c_objects": len(BOOTSTRAP_OBJECT_NAMES) - 1 + int(include_sdk_verifier)
                      + (len(PREPROCESSOR_MODULES) if split_preprocessor else 0)
-                     + (len(IR_MODULES) if split_ir else 0),
+                     + (len(IR_MODULES) if split_ir else 0)
+                     + (len(EMIT_MODULES) + len(FRONTEND_MODULES) if split_compiler else 0),
         "compared_generations": list(CONVERGED_GENERATIONS),
         "startup_objects": 1,
         "tool_images": len(TOOL_NAMES),
@@ -2306,6 +2401,7 @@ def _parse_publication_manifest(manifest: bytes) -> dict[str, object]:
     fixed_point = report.get("tool_fixed_point")
     if fixed_point != _tool_fixed_point_record(
         include_sdk_verifier=include_sdk_verifier, split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap),
+        split_compiler=_split_compiler(bootstrap),
     ):
         raise ContractError("published Toolchain fixed-point record differs")
 
@@ -2811,13 +2907,14 @@ def _require_sdk_oracle_agreement(
                                       "contract executable")
     split_preprocessor = _split_preprocessor(report["bootstrap"])
     split_ir = _split_ir(report["bootstrap"])
+    split_compiler = _split_compiler(report["bootstrap"])
     bootstrap_three_objects, bootstrap_three_tools = _bootstrap_stage_paths(
         bootstrap_output / CONVERGED_GENERATIONS[0], include_sdk_verifier=include_sdk_verifier,
-        split_preprocessor=split_preprocessor, split_ir=split_ir,
+        split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler,
     )
     bootstrap_four_objects, bootstrap_four_tools = _bootstrap_stage_paths(
         bootstrap_output / CONVERGED_GENERATIONS[1], include_sdk_verifier=include_sdk_verifier,
-        split_preprocessor=split_preprocessor, split_ir=split_ir,
+        split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler,
     )
     _compare_stage_files(bootstrap_three_objects, bootstrap_four_objects, "bootstrap object")
     _compare_stage_files(bootstrap_three_tools, bootstrap_four_tools, "bootstrap tool")
@@ -2825,7 +2922,7 @@ def _require_sdk_oracle_agreement(
         raise ContractError("Toolchain manifest evidence differs from the independent Python comparison")
 
     report["tool_fixed_point"] = _tool_fixed_point_record(
-        include_sdk_verifier=include_sdk_verifier, split_preprocessor=split_preprocessor, split_ir=split_ir,
+        include_sdk_verifier=include_sdk_verifier, split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler,
     )
     oracle_report = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("ascii")
     if authored_report != oracle_report:

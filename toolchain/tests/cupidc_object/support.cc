@@ -43,7 +43,7 @@ static const char active_host_release[] =
     "}\n";
 
 static const char active_integer_mask[] =
-    "static ctool_u64 cfront_integer_mask(cfront_integer_kind_t kind) {\n"
+    "ctool_u64 cfront_integer_mask(cfront_integer_kind_t kind) {\n"
     "  return cfront_integer_width(kind) == 32u ? 0xffffffffull\n"
     "                                           : 0xffffffffffffffffull;\n"
     "}\n";
@@ -551,7 +551,7 @@ int obj_test_active_object_sources_are_unchanged(ctool_job_t *job) {
                job, "/toolchain/ctool_host.cc", "load active host source",
                "the active host release helper changed", active_host_release, NULL) &&
            obj_test_active_source_contains(
-               job, "/toolchain/cupidc_frontend.cc", "load active CupidC frontend source",
+               job, "/toolchain/cupidc_frontend_constant_expression.cc", "load active CupidC frontend source",
                "the active integer mask helper changed", active_integer_mask, NULL) &&
            obj_test_active_source_contains(
                job, "/kernel/audio/nuked_opl3.h", "load active Nuked OPL3 header",

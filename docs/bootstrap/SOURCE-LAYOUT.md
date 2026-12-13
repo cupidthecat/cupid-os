@@ -213,12 +213,11 @@ and PE images. All three include `contract.h` and link into the same
 
 ## Review queue on December 13, 2026
 
-Six active production files still have at least 2,000 lines. All six
+Four active production files still have at least 2,000 lines. All four
 are in the standalone toolchain. The audit also reports three test fixtures.
 
 | Area | Candidates, largest first within each group |
 | --- | --- |
-| Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 
 ### CupidC preprocessor
@@ -251,6 +250,22 @@ links the following modules from `toolchain/cupidc/ir`.
 | `cupidc_ir_initializers.cc` | Lower object declarations and initializers. |
 | `cupidc_ir_control.cc` | Lower loops, switches, labels, and jumps. |
 | `cupidc_ir_functions.cc` | Prepare function scope and check the finished body. |
+
+### CupidC frontend and emitter
+
+`cupidc_frontend.cc` owns the parser entry point. The sources under
+`toolchain/cupidc/frontend` build the type graph, declarations, expressions,
+statements and initializers. Separate files parse and check inline assembly.
+The publication module validates and copies the completed translation unit.
+
+`cupidc_emit.cc` owns object emission. The sources under `toolchain/cupidc/emitter`
+build sections and static data, encode i386 instructions, and lay out function
+frames and calls. The floating-point, wide-integer, and assembly paths have
+their own files.
+
+Both groups use private headers for shared state and compile each source
+as its own object. Their public headers and logical entry point paths stay
+in place.
 
 ### Other source splits
 

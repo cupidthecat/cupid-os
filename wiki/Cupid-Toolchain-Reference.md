@@ -13,10 +13,11 @@ Terminal, change to `/home/project` on a source work disk and run
 ## CupidC
 
 The preprocessor's lexer, macro expansion, conditional expressions, and
-directives live in `toolchain/cupidc/preprocessor`. `cupidc_pp.h` declares the compilerâ€™s preprocessing entry point.
+directives live in `toolchain/cupidc/preprocessor`. `cupidc_pp.h` declares the compilerÃ¢â‚¬â„¢s preprocessing entry point.
 
-Typed expressions and statements go through the IR modules in
-`toolchain/cupidc/ir` before the i386 emitter writes the object.
+The source lives under `toolchain/cupidc`. The frontend parses and checks
+the program. The IR modules lower the typed result, and the emitter writes
+an i386 object.
 
 The checked host compiler uses logical paths under `--root`. Use
 `--freestanding` for code that uses the Cupid OS headers and runtime.

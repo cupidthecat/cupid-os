@@ -257,10 +257,12 @@ CUPIDC_HOSTED_I386_CLOSURE := artifact_size_policy.cc artifact_size_policy.h con
                               cupidc_pp.cc cupidc_pp.h cupidc_pp_internal.h \
                               cupidc_pp_lex.cc cupidc_pp_expand.cc cupidc_pp_condition.cc cupidc_pp_directives.cc \
                               cupidc_type.cc cupidc_type.h \
-                              cupidc_frontend.cc cupidc_frontend.h \
+                              cupidc_frontend.cc cupidc_frontend.h cupidc_frontend_internal.h \
+                              cupidc_frontend_addresses.cc cupidc_frontend_assembly_operands.cc cupidc_frontend_assembly_validation.cc cupidc_frontend_attributes.cc cupidc_frontend_bindings.cc cupidc_frontend_composite.cc cupidc_frontend_constant_expression.cc cupidc_frontend_conversions.cc cupidc_frontend_declarations.cc cupidc_frontend_declarators.cc cupidc_frontend_definitions.cc cupidc_frontend_floating_constants.cc cupidc_frontend_initializers.cc cupidc_frontend_layout_queries.cc cupidc_frontend_literals.cc cupidc_frontend_operators.cc cupidc_frontend_postfix.cc cupidc_frontend_publish.cc cupidc_frontend_statements.cc cupidc_frontend_static_values.cc cupidc_frontend_syntax_nodes.cc cupidc_frontend_types.cc \
                               cupidc_ir.cc cupidc_ir.h cupidc_ir_internal.h \
                               cupidc_ir_arithmetic.cc cupidc_ir_assembly.cc cupidc_ir_control.cc cupidc_ir_expressions.cc cupidc_ir_functions.cc cupidc_ir_initializers.cc cupidc_ir_stack.cc cupidc_ir_stores.cc cupidc_ir_types.cc \
-                              cupidc_emit.cc cupidc_emit.h cupidc_main.cc \
+                              cupidc_emit.cc cupidc_emit.h cupidc_emit_internal.h \
+                              cupidc_emit_asm.cc cupidc_emit_asm_registers.cc cupidc_emit_asm_x87.cc cupidc_emit_calls.cc cupidc_emit_data.cc cupidc_emit_file_assembly.cc cupidc_emit_float.cc cupidc_emit_functions.cc cupidc_emit_instructions.cc cupidc_emit_types.cc cupidc_emit_wide.cc cupidc_emit_x86.cc cupidc_main.cc \
                               cupidasm.cc cupidasm.h cupidasm_main.cc \
                               cupiddis.cc cupiddis.h cupiddis_main.cc \
                               cupidld.cc cupidld.h cupidld_main.cc \
@@ -379,6 +381,10 @@ CUPIDLD := $(BUILD_DIR)/cupidld$(EXE)
 CUPIDBUILD := $(BUILD_DIR)/cupidbuild$(EXE)
 CORE_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                 $(BUILD_DIR)/core_contract.o
+CUPIDC_EMIT_MODULES := cupidc_emit cupidc_emit_asm cupidc_emit_asm_registers cupidc_emit_asm_x87 cupidc_emit_calls cupidc_emit_data cupidc_emit_file_assembly cupidc_emit_float cupidc_emit_functions cupidc_emit_instructions cupidc_emit_types cupidc_emit_wide cupidc_emit_x86
+CUPIDC_EMIT_OBJECTS := $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(CUPIDC_EMIT_MODULES)))
+CUPIDC_FRONTEND_MODULES := cupidc_frontend cupidc_frontend_addresses cupidc_frontend_assembly_operands cupidc_frontend_assembly_validation cupidc_frontend_attributes cupidc_frontend_bindings cupidc_frontend_composite cupidc_frontend_constant_expression cupidc_frontend_conversions cupidc_frontend_declarations cupidc_frontend_declarators cupidc_frontend_definitions cupidc_frontend_floating_constants cupidc_frontend_initializers cupidc_frontend_layout_queries cupidc_frontend_literals cupidc_frontend_operators cupidc_frontend_postfix cupidc_frontend_publish cupidc_frontend_statements cupidc_frontend_static_values cupidc_frontend_syntax_nodes cupidc_frontend_types
+CUPIDC_FRONTEND_OBJECTS := $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(CUPIDC_FRONTEND_MODULES)))
 CUPIDC_PP_MODULES := cupidc_pp cupidc_pp_lex cupidc_pp_expand cupidc_pp_condition cupidc_pp_directives
 CUPIDC_PP_OBJECTS := $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(CUPIDC_PP_MODULES)))
 CUPIDC_PP_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
@@ -393,7 +399,7 @@ CUPIDC_FRONTEND_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                     $(BUILD_DIR)/ctool_host.o \
                                     $(CUPIDC_PP_OBJECTS) \
                                     $(BUILD_DIR)/cupidc_type.o \
-                                    $(BUILD_DIR)/cupidc_frontend.o \
+                                    $(CUPIDC_FRONTEND_OBJECTS) \
                                     $(BUILD_DIR)/cupidc_frontend_contract.o
 CUPIDC_IR_MODULES := cupidc_ir cupidc_ir_assembly cupidc_ir_types cupidc_ir_stack cupidc_ir_expressions cupidc_ir_arithmetic cupidc_ir_stores cupidc_ir_initializers cupidc_ir_control cupidc_ir_functions
 CUPIDC_IR_OBJECTS := $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(CUPIDC_IR_MODULES)))
@@ -401,7 +407,7 @@ CUPIDC_IR_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                               $(BUILD_DIR)/ctool_host.o \
                               $(CUPIDC_PP_OBJECTS) \
                               $(BUILD_DIR)/cupidc_type.o \
-                              $(BUILD_DIR)/cupidc_frontend.o \
+                              $(CUPIDC_FRONTEND_OBJECTS) \
                               $(CUPIDC_IR_OBJECTS) \
                               $(BUILD_DIR)/cupidc_ir_contract.o
 CUPIDC_OBJECT_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
@@ -409,22 +415,23 @@ CUPIDC_OBJECT_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                   $(BUILD_DIR)/cupidasm.o \
                                   $(CUPIDC_PP_OBJECTS) \
                                   $(BUILD_DIR)/cupidc_type.o \
-                                  $(BUILD_DIR)/cupidc_frontend.o \
+                                  $(CUPIDC_FRONTEND_OBJECTS) \
                                   $(CUPIDC_IR_OBJECTS) \
                                   $(BUILD_DIR)/elf32.o \
                                   $(BUILD_DIR)/x86.o \
                                   $(BUILD_DIR)/cupidld.o \
-                                  $(BUILD_DIR)/cupidc_emit.o \
+                                  $(CUPIDC_EMIT_OBJECTS) \
                                   $(BUILD_DIR)/cupidc_object_contract.o \
                                   $(CUPIDC_OBJECT_TEST_OBJECTS)
 CUPIDC_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                   $(CUPIDC_PP_OBJECTS) $(BUILD_DIR)/cupidc_type.o \
-                  $(BUILD_DIR)/cupidc_frontend.o $(CUPIDC_IR_OBJECTS) \
-                  $(BUILD_DIR)/cupidc_emit.o $(BUILD_DIR)/elf32.o \
+                  $(CUPIDC_FRONTEND_OBJECTS) $(CUPIDC_IR_OBJECTS) \
+                  $(CUPIDC_EMIT_OBJECTS) $(BUILD_DIR)/elf32.o \
                   $(BUILD_DIR)/x86.o $(BUILD_DIR)/cupidc_main.o
 CUPIDC_STACK_ENTRY_CONTRACT_OBJECTS := \
-    $(filter-out $(BUILD_DIR)/cupidc_emit.o $(BUILD_DIR)/cupidc_main.o,$(CUPIDC_OBJECTS)) \
-    $(BUILD_DIR)/cupidc_stack_transfer_entry_contract.o
+    $(filter-out $(CUPIDC_EMIT_OBJECTS) $(BUILD_DIR)/cupidc_main.o,$(CUPIDC_OBJECTS)) \
+    $(filter-out $(BUILD_DIR)/cupidc_emit.o,$(CUPIDC_EMIT_OBJECTS)) \
+    $(BUILD_DIR)/cupidc_emit_stack_entry.o $(BUILD_DIR)/cupidc_stack_transfer_entry_contract.o
 ELF32_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                  $(BUILD_DIR)/elf32.o $(BUILD_DIR)/elf32_contract.o
 X86_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
@@ -633,7 +640,7 @@ $(CUPIDC_PP_OBJECTS): $(BUILD_DIR)/%.o: %.cc cupidc_pp_internal.h cupidc_pp.h ct
 $(BUILD_DIR)/cupidc_type.o: cupidc_type.cc cupidc_type.h cupidc_pp.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/cupidc_frontend.o: cupidc_frontend.cc cupidc_frontend.h \
+$(CUPIDC_FRONTEND_OBJECTS): $(BUILD_DIR)/%.o: %.cc cupidc_frontend_internal.h cupidc_frontend.h \
                                 cupidc_type.h cupidc_pp.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
@@ -641,7 +648,7 @@ $(CUPIDC_IR_OBJECTS): $(BUILD_DIR)/%.o: %.cc cupidc_ir_internal.h cupidc_ir.h cu
                           cupidc_type.h cupidc_pp.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/cupidc_emit.o: cupidc_emit.cc cupidc_emit.h cupidc_frontend.h \
+$(CUPIDC_EMIT_OBJECTS): $(BUILD_DIR)/%.o: %.cc cupidc_emit_internal.h cupidc_emit.h cupidc_frontend.h \
                             cupidc_ir.h cupidc_type.h cupidc_pp.h elf32.h \
                             x86.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
@@ -831,8 +838,12 @@ $(BUILD_DIR)/cupidc_object_extended.o $(BUILD_DIR)/cupidc_object_transport.o: \
 $(BUILD_DIR)/elf32_contract.o: tests/elf32_contract.cc elf32.h ctool.h ctool_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
+$(BUILD_DIR)/cupidc_emit_stack_entry.o: cupidc_emit.cc cupidc_emit_internal.h \
+    cupidc_emit.h cupidc_ir.h cupidc_frontend.h elf32.h x86.h ctool.h | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Dctool_c_lower_ir=stack_test_lower_ir -x c -c $< -o $@
+
 $(BUILD_DIR)/cupidc_stack_transfer_entry_contract.o: \
-    tests/cupidc/runtime/cupidc_stack_transfer_entry_contract.cc cupidc_emit.cc cupidc_emit.h \
+    tests/cupidc/runtime/cupidc_stack_transfer_entry_contract.cc cupidc_emit.h \
     cupidc_ir.h cupidc_frontend.h cupidc_type.h cupidc_pp.h \
     elf32.h x86.h ctool.h ctool_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@

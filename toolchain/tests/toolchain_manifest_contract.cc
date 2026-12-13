@@ -100,6 +100,7 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_OBJECT_SDK_INPUT_COUNT 169u
 #define MANIFEST_PREPROCESSOR_SDK_INPUT_COUNT 170u
 #define MANIFEST_IR_SDK_INPUT_COUNT 171u
+#define MANIFEST_COMPILER_SDK_INPUT_COUNT 173u
 #define MANIFEST_EXPECTED_BOOTSTRAP_FILE_COUNT 80u
 #define MANIFEST_LONG_PATH_BOOTSTRAP_FILE_COUNT 81u
 #define MANIFEST_ALIAS_LONG_PATH_BOOTSTRAP_FILE_COUNT 82u
@@ -117,7 +118,8 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_SDK_LEGACY_BOOTSTRAP_FILE_COUNT 142u
 #define MANIFEST_RELEASE_BOOTSTRAP_FILE_COUNT 144u
 #define MANIFEST_PREPROCESSOR_BOOTSTRAP_FILE_COUNT 149u
-#define MANIFEST_MAX_BOOTSTRAP_FILE_COUNT 159u
+#define MANIFEST_IR_BOOTSTRAP_FILE_COUNT 159u
+#define MANIFEST_MAX_BOOTSTRAP_FILE_COUNT 195u
 #define MANIFEST_COMPARISON_COUNT 16u
 #define MANIFEST_LEGACY_OBJECT_COUNT 17u
 #define MANIFEST_DIS_OBJECT_COUNT 19u
@@ -130,7 +132,8 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_SDK_BOOTSTRAP_C_OBJECT_COUNT 45u
 #define MANIFEST_PREPROCESSOR_BOOTSTRAP_C_OBJECT_COUNT 49u
 #define MANIFEST_IR_BOOTSTRAP_C_OBJECT_COUNT 58u
-#define MANIFEST_MAX_BOOTSTRAP_OBJECT_COUNT 59u
+#define MANIFEST_COMPILER_BOOTSTRAP_C_OBJECT_COUNT 92u
+#define MANIFEST_MAX_BOOTSTRAP_OBJECT_COUNT 93u
 #define MANIFEST_BOOTSTRAP_STARTUP_OBJECT_COUNT 1u
 #define MANIFEST_BOOTSTRAP_OBJECT_COUNT                                                            \
     (MANIFEST_BOOTSTRAP_C_OBJECT_COUNT + MANIFEST_BOOTSTRAP_STARTUP_OBJECT_COUNT)
@@ -151,13 +154,15 @@ static const char manifest_preprocessor_build_plan_sha256[] =
     "f6bec23553f1e92a9774ecf217ab5761ee2b58b7807caffeef424d6cf2bf69f6";
 static const char manifest_ir_build_plan_sha256[] =
     "61bc6e8a1b01c44795dddf393e2e8d8d08ec3643360156a951da921f4fd1cb48";
+static const char manifest_compiler_build_plan_sha256[] =
+    "32ac47206d2854b4371753c84db8dd32cc95352cd3955b69801f72e6e5ec3b56";
 static const char manifest_sdk_bootstrap_source[] = "toolchain/tests/toolchain_manifest_contract.cc";
 static const char manifest_expected_seed_build_plan_sha256[] =
     "9e16b501a87c06ba6ae45d50a349dc96a03294e2ddd6769c57ec42a79eac08e5";
 static const char manifest_expected_seed_manifest_sha256[] =
     "59c5c33672ee5839efd5a27cc1b90c090984fcf0be74d3fcb7418f68215aa2f7";
 
-static const char *const manifest_expected_input_paths[MANIFEST_IR_SDK_INPUT_COUNT] = {
+static const char *const manifest_expected_input_paths[MANIFEST_COMPILER_SDK_INPUT_COUNT] = {
     "kernel/core/syscall.cc",
     "kernel/core/syscall.h",
     "kernel/core/types.h",
@@ -329,6 +334,8 @@ static const char *const manifest_expected_input_paths[MANIFEST_IR_SDK_INPUT_COU
     "toolchain/tests/cupidc_object/wide_values.cc",
     "toolchain/cupidc_pp_internal.h",
     "toolchain/cupidc_ir_internal.h",
+    "toolchain/cupidc_emit_internal.h",
+    "toolchain/cupidc_frontend_internal.h",
 };
 
 static const char *const manifest_expected_bootstrap_paths[MANIFEST_MAX_BOOTSTRAP_FILE_COUNT] = {
@@ -491,6 +498,42 @@ static const char *const manifest_expected_bootstrap_paths[MANIFEST_MAX_BOOTSTRA
     "toolchain/cupidc_ir_stack.cc",
     "toolchain/cupidc_ir_stores.cc",
     "toolchain/cupidc_ir_types.cc",
+    "toolchain/cupidc_emit_asm.cc",
+    "toolchain/cupidc_emit_asm_registers.cc",
+    "toolchain/cupidc_emit_asm_x87.cc",
+    "toolchain/cupidc_emit_calls.cc",
+    "toolchain/cupidc_emit_data.cc",
+    "toolchain/cupidc_emit_file_assembly.cc",
+    "toolchain/cupidc_emit_float.cc",
+    "toolchain/cupidc_emit_functions.cc",
+    "toolchain/cupidc_emit_instructions.cc",
+    "toolchain/cupidc_emit_internal.h",
+    "toolchain/cupidc_emit_types.cc",
+    "toolchain/cupidc_emit_wide.cc",
+    "toolchain/cupidc_emit_x86.cc",
+    "toolchain/cupidc_frontend_addresses.cc",
+    "toolchain/cupidc_frontend_assembly_operands.cc",
+    "toolchain/cupidc_frontend_assembly_validation.cc",
+    "toolchain/cupidc_frontend_attributes.cc",
+    "toolchain/cupidc_frontend_bindings.cc",
+    "toolchain/cupidc_frontend_composite.cc",
+    "toolchain/cupidc_frontend_constant_expression.cc",
+    "toolchain/cupidc_frontend_conversions.cc",
+    "toolchain/cupidc_frontend_declarations.cc",
+    "toolchain/cupidc_frontend_declarators.cc",
+    "toolchain/cupidc_frontend_definitions.cc",
+    "toolchain/cupidc_frontend_floating_constants.cc",
+    "toolchain/cupidc_frontend_initializers.cc",
+    "toolchain/cupidc_frontend_internal.h",
+    "toolchain/cupidc_frontend_layout_queries.cc",
+    "toolchain/cupidc_frontend_literals.cc",
+    "toolchain/cupidc_frontend_operators.cc",
+    "toolchain/cupidc_frontend_postfix.cc",
+    "toolchain/cupidc_frontend_publish.cc",
+    "toolchain/cupidc_frontend_statements.cc",
+    "toolchain/cupidc_frontend_static_values.cc",
+    "toolchain/cupidc_frontend_syntax_nodes.cc",
+    "toolchain/cupidc_frontend_types.cc",
 };
 
 static int manifest_bootstrap_count_valid(size_t count) {
@@ -510,7 +553,8 @@ static int manifest_bootstrap_count_valid(size_t count) {
            (count >= MANIFEST_BUILD_SPLIT_BOOTSTRAP_FILE_COUNT &&
             count <= MANIFEST_SDK_LEGACY_BOOTSTRAP_FILE_COUNT) ||
            count == MANIFEST_RELEASE_BOOTSTRAP_FILE_COUNT ||
-           count == MANIFEST_PREPROCESSOR_BOOTSTRAP_FILE_COUNT || count == MANIFEST_MAX_BOOTSTRAP_FILE_COUNT;
+           count == MANIFEST_PREPROCESSOR_BOOTSTRAP_FILE_COUNT ||
+           count == MANIFEST_IR_BOOTSTRAP_FILE_COUNT || count == MANIFEST_MAX_BOOTSTRAP_FILE_COUNT;
 }
 
 static int manifest_parse_string_literal(error_context_t *context, json_reader_t *reader,
@@ -580,8 +624,10 @@ static int manifest_sdk_bootstrap(const manifest_state_t *state) {
 static size_t manifest_bootstrap_c_object_count(const manifest_state_t *state) {
     if (manifest_sdk_bootstrap(state)) {
         return state->bootstrap_file_count == MANIFEST_MAX_BOOTSTRAP_FILE_COUNT
-                   ? MANIFEST_IR_BOOTSTRAP_C_OBJECT_COUNT
-                   : state->bootstrap_file_count == MANIFEST_PREPROCESSOR_BOOTSTRAP_FILE_COUNT
+                   ? MANIFEST_COMPILER_BOOTSTRAP_C_OBJECT_COUNT
+                   : state->bootstrap_file_count == MANIFEST_IR_BOOTSTRAP_FILE_COUNT
+                         ? MANIFEST_IR_BOOTSTRAP_C_OBJECT_COUNT
+                         : state->bootstrap_file_count == MANIFEST_PREPROCESSOR_BOOTSTRAP_FILE_COUNT
                          ? MANIFEST_PREPROCESSOR_BOOTSTRAP_C_OBJECT_COUNT
                          : MANIFEST_SDK_BOOTSTRAP_C_OBJECT_COUNT;
     }
@@ -595,8 +641,10 @@ static size_t manifest_bootstrap_c_object_count(const manifest_state_t *state) {
 static const char *manifest_bootstrap_plan(const manifest_state_t *state) {
     if (manifest_sdk_bootstrap(state)) {
         return state->bootstrap_file_count == MANIFEST_MAX_BOOTSTRAP_FILE_COUNT
-                   ? manifest_ir_build_plan_sha256
-                   : state->bootstrap_file_count == MANIFEST_PREPROCESSOR_BOOTSTRAP_FILE_COUNT
+                   ? manifest_compiler_build_plan_sha256
+                   : state->bootstrap_file_count == MANIFEST_IR_BOOTSTRAP_FILE_COUNT
+                         ? manifest_ir_build_plan_sha256
+                         : state->bootstrap_file_count == MANIFEST_PREPROCESSOR_BOOTSTRAP_FILE_COUNT
                          ? manifest_preprocessor_build_plan_sha256 : manifest_sdk_build_plan_sha256;
     }
     return state->bootstrap_file_count >= MANIFEST_OWNER_BOOTSTRAP_FILE_COUNT
@@ -793,6 +841,40 @@ static const char *const manifest_bootstrap_object_names[MANIFEST_MAX_BOOTSTRAP_
     "cupidc_ir_initializers",
     "cupidc_ir_control",
     "cupidc_ir_functions",
+    "cupidc_emit_asm",
+    "cupidc_emit_asm_registers",
+    "cupidc_emit_asm_x87",
+    "cupidc_emit_calls",
+    "cupidc_emit_data",
+    "cupidc_emit_file_assembly",
+    "cupidc_emit_float",
+    "cupidc_emit_functions",
+    "cupidc_emit_instructions",
+    "cupidc_emit_types",
+    "cupidc_emit_wide",
+    "cupidc_emit_x86",
+    "cupidc_frontend_addresses",
+    "cupidc_frontend_assembly_operands",
+    "cupidc_frontend_assembly_validation",
+    "cupidc_frontend_attributes",
+    "cupidc_frontend_bindings",
+    "cupidc_frontend_composite",
+    "cupidc_frontend_constant_expression",
+    "cupidc_frontend_conversions",
+    "cupidc_frontend_declarations",
+    "cupidc_frontend_declarators",
+    "cupidc_frontend_definitions",
+    "cupidc_frontend_floating_constants",
+    "cupidc_frontend_initializers",
+    "cupidc_frontend_layout_queries",
+    "cupidc_frontend_literals",
+    "cupidc_frontend_operators",
+    "cupidc_frontend_postfix",
+    "cupidc_frontend_publish",
+    "cupidc_frontend_statements",
+    "cupidc_frontend_static_values",
+    "cupidc_frontend_syntax_nodes",
+    "cupidc_frontend_types",
 };
 
 static const char *const manifest_bootstrap_tool_names[MANIFEST_BOOTSTRAP_TOOL_COUNT] = {
@@ -868,7 +950,8 @@ static int manifest_input_count_valid(size_t count) {
            count == MANIFEST_SPLIT_CONTRACT_INPUT_COUNT || count == MANIFEST_SDK_LINK_INPUT_COUNT ||
            count == MANIFEST_DIS_SPLIT_INPUT_COUNT || count == MANIFEST_DIS_SDK_INPUT_COUNT ||
            count == MANIFEST_OBJECT_SPLIT_INPUT_COUNT || count == MANIFEST_OBJECT_SDK_INPUT_COUNT ||
-           count == MANIFEST_PREPROCESSOR_SDK_INPUT_COUNT || count == MANIFEST_IR_SDK_INPUT_COUNT;
+           count == MANIFEST_PREPROCESSOR_SDK_INPUT_COUNT || count == MANIFEST_IR_SDK_INPUT_COUNT ||
+           count == MANIFEST_COMPILER_SDK_INPUT_COUNT;
 }
 
 static size_t manifest_object_count(const manifest_state_t *state) {
@@ -886,10 +969,12 @@ static int manifest_expected_inventories_match(error_context_t *context,
     int complete = manifest_complete_bootstrap(state);
     int disk = manifest_disk_bootstrap(state);
     int sdk = manifest_sdk_bootstrap(state);
-    int split_ir = state->bootstrap_file_count == MANIFEST_MAX_BOOTSTRAP_FILE_COUNT;
+    int split_compiler = state->bootstrap_file_count == MANIFEST_MAX_BOOTSTRAP_FILE_COUNT;
+    int split_ir = split_compiler || state->bootstrap_file_count == MANIFEST_IR_BOOTSTRAP_FILE_COUNT;
     int split_preprocessor = split_ir ||
                              state->bootstrap_file_count == MANIFEST_PREPROCESSOR_BOOTSTRAP_FILE_COUNT;
-    int standalone = (split_ir && state->input_count == MANIFEST_PREPROCESSOR_SDK_INPUT_COUNT) ||
+    int standalone = (split_compiler && state->input_count == MANIFEST_COMPILER_SDK_INPUT_COUNT - 1u) ||
+                     (!split_compiler && split_ir && state->input_count == MANIFEST_PREPROCESSOR_SDK_INPUT_COUNT) ||
                      (split_preprocessor && !split_ir && state->input_count == MANIFEST_OBJECT_SDK_INPUT_COUNT) ||
                      state->input_count == MANIFEST_DIS_SPLIT_INPUT_COUNT ||
                      state->input_count == MANIFEST_OBJECT_SPLIT_INPUT_COUNT;
@@ -905,6 +990,10 @@ static int manifest_expected_inventories_match(error_context_t *context,
                          state->input_count == MANIFEST_DISK_RELEASE_INPUT_COUNT ||
                          state->input_count == MANIFEST_OWNER_RELEASE_INPUT_COUNT ||
                          source_spelling_inputs;
+    if ((split_compiler && (!sdk || state->input_count < MANIFEST_COMPILER_SDK_INPUT_COUNT - 1u)) ||
+        (!split_compiler && state->input_count >= MANIFEST_COMPILER_SDK_INPUT_COUNT - 1u)) {
+        return cupid_contract_set_error(context, "compiler module inventory differs from bootstrap");
+    }
     if ((split_ir && (!sdk || state->input_count < MANIFEST_PREPROCESSOR_SDK_INPUT_COUNT)) ||
         (!split_ir && state->input_count == MANIFEST_IR_SDK_INPUT_COUNT)) {
         return cupid_contract_set_error(context, "IR module inventory differs from bootstrap");
@@ -955,7 +1044,7 @@ static int manifest_expected_inventories_match(error_context_t *context,
         return cupid_contract_set_error(context,
                                         "manifest input count differs from its producer profile");
     }
-    for (expected_index = 0u; expected_index < MANIFEST_IR_SDK_INPUT_COUNT; expected_index++) {
+    for (expected_index = 0u; expected_index < MANIFEST_COMPILER_SDK_INPUT_COUNT; expected_index++) {
         /* The standalone publisher has the same modules without the SDK worker. */
         if (standalone && expected_index == MANIFEST_SDK_LINK_INPUT_COUNT - 1u) continue;
         int found = 0;
@@ -3684,7 +3773,7 @@ static void manifest_sort_inputs(manifest_state_t *state) {
 
 static int manifest_author_read_inputs(error_context_t *context, binary_reader_t *reader,
                                        manifest_state_t *state) {
-    int seen[MANIFEST_IR_SDK_INPUT_COUNT];
+    int seen[MANIFEST_COMPILER_SDK_INPUT_COUNT];
     uint32_t count;
     size_t index;
     (void)memset(seen, 0, sizeof(seen));
@@ -3703,7 +3792,7 @@ static int manifest_author_read_inputs(error_context_t *context, binary_reader_t
             return 0;
         }
         input_index = manifest_slice_literal_index(&path, manifest_expected_input_paths,
-                                                   MANIFEST_IR_SDK_INPUT_COUNT);
+                                                   MANIFEST_COMPILER_SDK_INPUT_COUNT);
         if (input_index < 0 || seen[(size_t)input_index] != 0) {
             return cupid_contract_set_error(context, "manifest author input inventory differs");
         }

@@ -4,7 +4,7 @@
 #define SDK_WINDOWS_IMPORT_BYTES 128u
 
 static const char sdk_windows_magic[] = "CUPWIN1\n";
-static const char sdk_windows_job_digest[] = "ec04d71cff79bcc93da16ef6b900440cf9337412436dbac1407758e338b01a3d";
+static const char sdk_windows_job_digest[] = "2aeca5fafaff89ff1521e5488cebf097195e3cffbf8ffd0c031481cd458cca5b";
 static const char *const sdk_windows_tools[] = {
     "cupidc.exe", "cupidasm.exe", "cupidld.exe", "cupiddis.exe",
 };
