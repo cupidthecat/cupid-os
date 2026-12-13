@@ -139,8 +139,8 @@ class Callbacks2Cases:
             ("ehci.cc", "ehci_poll_interrupts"),
         ):
             with self.subTest(source=relative_path):
-                source = (
-                    REPO_ROOT / "kernel" / "usb" / relative_path
+                source = source_file(
+                    REPO_ROOT, f"src/drivers/usb/{relative_path}"
                 ).read_text(encoding="utf-8")
                 self.assertIn(f"void {poll_name}(void) {{", source)
                 self.assertIn("usb_complete_cb_t cb;", source)

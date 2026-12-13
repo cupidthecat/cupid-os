@@ -936,12 +936,15 @@ tests/private_cupidc/callbacks_4.py
 tests/private_cupidc/calls_1.py
 tests/private_cupidc/floating_1.py
 tests/private_cupidc/harness.py
-tests/private_cupidc/integers_1.py
+tests/private_cupidc/integer_expressions.py
+tests/private_cupidc/integer_storage.py
 tests/private_cupidc/language_1.py
+tests/private_cupidc/pointer_updates.py
 tests/private_cupidc/repl_1.py
 tests/private_cupidc/simd_1.py
 tests/private_cupidc/simd_2.py
 tests/private_cupidc/storage_1.py
+tests/private_cupidc/wide_integers.py
 tests/raw_x86_oracle.py
 tests/support/windows_i386_oracle.cc
 tests/support/windows_i386_stack.S

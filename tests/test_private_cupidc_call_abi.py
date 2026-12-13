@@ -7,7 +7,10 @@ import tempfile
 from pathlib import Path
 
 from tests.private_cupidc.harness import PrivateCupidCHarness
-from tests.private_cupidc.integers_1 import Integers1Cases
+from tests.private_cupidc.integer_storage import IntegerStorageCases
+from tests.private_cupidc.pointer_updates import PointerUpdateCases
+from tests.private_cupidc.integer_expressions import IntegerExpressionCases
+from tests.private_cupidc.wide_integers import WideIntegerCases
 from tests.private_cupidc.storage_1 import Storage1Cases
 from tests.private_cupidc.simd_1 import Simd1Cases
 from tests.private_cupidc.simd_2 import Simd2Cases
@@ -22,7 +25,10 @@ from tests.private_cupidc.calls_1 import Calls1Cases
 from tests.private_cupidc.repl_1 import Repl1Cases
 
 class PrivateCupidCCallAbiTests(
-    Integers1Cases,
+    IntegerStorageCases,
+    PointerUpdateCases,
+    IntegerExpressionCases,
+    WideIntegerCases,
     Storage1Cases,
     Simd1Cases,
     Simd2Cases,

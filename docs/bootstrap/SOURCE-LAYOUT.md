@@ -433,17 +433,25 @@ The fixed-layout and import tests live in `cupidld_pe32_cases.inc`. Both
 files stay under 1,800 lines. On Windows and WSL all eight linker cases
 passed, and checked CupidC still emitted the same 125,088-byte object.
 
+## Private CupidC tests
+
+The 98 cases from `tests/private_cupidc/integers_1.py` now live in four
+files in the same directory. Run them with the rest of the compiler tests
+through `python -m unittest tests.test_private_cupidc_call_abi`.
+
+| File | Coverage |
+| --- | --- |
+| `integer_storage.py` | Integer updates, halfwords, array layout and parameter conversions |
+| `pointer_updates.py` | Const checks, pointer indexing and writes through call results |
+| `integer_expressions.py` | Short circuits, constant evaluation and unsigned arithmetic |
+| `wide_integers.py` | 64-bit arithmetic, switch labels, literals and i386 calls |
+
 ## Build graph tests
 
-The 13,912-line suite now separates Make rules, source inventories, compiler
-profiles, and fixed-point checks. Every file stays under 2,000 lines. All 143
-unittest names are unchanged. Windows and WSL passed the four reruns after
-the source counts and kernel-wrapper fixtures were refreshed.
-
-The November 21 Windows run caught three stale checks after the Browser
-split and guest kernel worker addition. The refreshed cases cover 766
-preprocessor source files, 2,659 include operands, and 454 transforms.
-All three passed on Windows and WSL.
+The 150 cases cover Make rules, source inventories, compiler profiles
+and fixed-point checks. Run `python -m unittest tests.test_build_graph_audit`
+in `build/seed` after `make seed-tree`. This suite checks the paths that
+the staged Makefile passes to the tools.
 
 ## Build graph source scanner
 

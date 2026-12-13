@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-13 - Group private CupidC integer tests by behavior (#37)
+
+Four [test modules](SOURCE-LAYOUT.md#private-cupidc-tests) replace the
+2,148-line integer suite. All 98 method bodies had matching Python
+syntax trees. The full suite kept all 452 test names in the same order.
+Its callback test still read EHCI and UHCI under kernel/usb. It now
+uses the same path lookup as the USB header.
+
+All 452 tests passed in both the checkout and the staged tree on
+Windows and Linux. The 13 guest inventory and corpus tests passed on
+Windows. The source disk list includes all four modules. The staged
+kernel layout still matches the production recipes.
+
 ## 2026-12-13 - Separate PE32 checks and require the Doom manifest (#37)
 
 The [PE32 audit](SOURCE-LAYOUT.md#build-graph-source-scanner) now reads
