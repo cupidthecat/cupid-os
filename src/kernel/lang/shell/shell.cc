@@ -821,9 +821,11 @@ static void history_record(const char *line) {
     }
 
     size_t len = strlen(line);
-    if (len > MAX_INPUT_LEN) {
-        len = MAX_INPUT_LEN;
-    }
+    // The REPL adds a newline. A recalled entry must still fit in the editor.
+    if (line[len - 1] == '\n')
+        len--;
+    if (!len || len > MAX_INPUT_LEN)
+        return;
 
     for (size_t i = 0; i < len; i++) {
         history[history_next][i] = line[i];
@@ -883,11 +885,22 @@ static void replace_input(const char *new_text, char *input, int *pos, int *curs
     *cursor = i;
 }
 // Main shell loop
+// A pasted command can overflow just before a redirect. Discard the
+// rest through Enter or Ctrl+C so the prefix can never run on its own.
+static bool discard_overlong_key(bool *overflow, int length, char c) {
+    if (c == '\n' || c == 3)
+        return false;
+    if (length >= MAX_INPUT_LEN && c && c != '\t' && c != '\b')
+        *overflow = true;
+    return *overflow;
+}
+
 void shell_run(void) {
     char input[MAX_INPUT_LEN + 1];
     char full_input[SHELL_REPL_PENDING_MAX];
     int pos = 0;    // length of input
     int cursor = 0; // cursor position within input
+    bool overflow = false;
 
     repl_init();
     shell_print("cupid-os shell\n");
@@ -903,6 +916,8 @@ void shell_run(void) {
             continue;
         }
         char c = event.character;
+        if (discard_overlong_key(&overflow, pos, c))
+            continue;
 
         // History navigation with up/down arrows
         if (event.character == 0 && event.scancode == SCANCODE_F7) {
@@ -966,9 +981,9 @@ void shell_run(void) {
             continue;
         }
 
-        // Ctrl+C: cancel current line
-        if (c == 3) {
-            shell_print("^C\n");
+        if (c == 3 || overflow) {
+            shell_print(c == 3 ? "^C\n" : "\nshell: line too long\n");
+            overflow = false;
             pos = 0;
             cursor = 0;
             memset(input, 0, sizeof(input));
@@ -1062,6 +1077,7 @@ static char gui_input[MAX_INPUT_LEN + 1];
 static int gui_input_pos = 0;    // length of input
 static int gui_input_cursor = 0; // cursor position within input
 static int gui_history_view = -1;
+static bool gui_input_overflow = false;
 static char gui_pending_command[SHELL_REPL_PENDING_MAX];
 static int gui_pending_command_state = 0; /* 0 idle, 1 queued, 2 running */
 
@@ -1093,6 +1109,7 @@ void shell_gui_insert_text(const char *text) {
 }
 
 void shell_gui_reset_input(void) {
+    gui_input_overflow = false;
     gui_input_pos = 0;
     gui_input_cursor = 0;
     gui_history_view = -1;
@@ -1723,6 +1740,9 @@ void shell_gui_handle_key(uint8_t scancode, char character) {
         return;
     }
 
+    if (discard_overlong_key(&gui_input_overflow, gui_input_pos, character))
+        return;
+
     /* History navigation */
     if (character == 0 && scancode == SCANCODE_F7) {
         shell_gui_putchar('\n');
@@ -1789,15 +1809,9 @@ void shell_gui_handle_key(uint8_t scancode, char character) {
     }
 
     /* Ctrl+C: cancel current line */
-    if (character == 3) {
-        shell_gui_print("^C\n");
-        gui_input_pos = 0;
-        gui_input_cursor = 0;
-        gui_history_view = -1;
-        memset(gui_input, 0, sizeof(gui_input));
-        gui_repl_pending_len = 0;
-        gui_repl_pending[0] = '\0';
-        gui_repl_brace_depth = 0;
+    if (character == 3 || gui_input_overflow) {
+        shell_gui_print(character == 3 ? "^C\n" : "\nshell: line too long\n");
+        shell_gui_reset_input();
         shell_gui_print_prompt();
         return;
     }

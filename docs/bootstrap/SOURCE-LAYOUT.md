@@ -342,6 +342,13 @@ JIT sessions. It uses `ansi_process_cell` to decode escape sequences and
 `terminal_app.h` to update the grid. The three objects share the private
 interface in `shell_internal.h`. Callers still use `shell.h`.
 
+The 80-byte editor used to drop the end of a command. A redirected
+CupidC declaration lost its closing brace and left the shell waiting
+for another line. The GUI and text shell now accept 255 bytes per line.
+Both cancel longer input before it reaches history or the REPL. QEMU
+kept the redirect at 255 bytes and left the file alone at 256. Native
+tests cover history recall and Tab completion at the limit.
+
 The release seeds predate the shell and compiler input lists. Make builds
 CupidBuild from the checkout with the checked tools, then uses it for
 21 `compile-kernel` jobs. The compiler still comes from the seed.

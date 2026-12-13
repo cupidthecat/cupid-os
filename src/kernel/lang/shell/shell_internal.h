@@ -11,7 +11,7 @@
 
 #include "shell.h"
 
-#define MAX_INPUT_LEN 80
+#define MAX_INPUT_LEN 255
 #define SHELL_REPL_PENDING_MAX (64 * 1024)
 
 void shell_print(const char *s);

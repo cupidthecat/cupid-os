@@ -112,6 +112,67 @@ int main(void) {
 
 
 class ShellRedirectionTests(unittest.TestCase):
+    def test_full_line_history_and_tab_completion(self):
+        compiler = _compiler_command()
+        if not compiler:
+            self.skipTest("native C compiler unavailable")
+        folder = "src/kernel/lang/shell/"
+        shell = source_file(ROOT, folder + "shell.cc").read_text(encoding="utf-8")
+        dispatch = source_file(ROOT, folder + "shell_dispatch.cc").read_text(encoding="utf-8")
+        header = source_file(ROOT, folder + "shell_internal.h").read_text(encoding="utf-8")
+        limit = next(line for line in header.splitlines() if line.startswith("#define MAX_INPUT_LEN "))
+        history = shell[shell.index("static char history["):shell.index("static void replace_input(")]
+        keys = shell[shell.index("static bool discard_overlong_key("):shell.index("void shell_run(")]
+        tabs = dispatch[dispatch.index("#define TAB_MAX_MATCHES"):dispatch.index("static int tab_file_allowed(")]
+        driver = r"""
+#include <assert.h>
+#include <stdbool.h>
+#include <string.h>
+#define VFS_MAX_NAME 64
+#define HISTORY_SIZE 16
+static int redraws;
+static void shell_putchar(char c) {}
+static void shell_print(const char *s) {}
+static void shell_redraw_prompt(char *input, int pos) { redraws++; }
+"""
+        checks = r"""
+int main(void) {
+    char input[MAX_INPUT_LEN + 3];
+    int pos = MAX_INPUT_LEN - 3, count = 0;
+    bool overflow = false;
+    assert(!discard_overlong_key(&overflow, MAX_INPUT_LEN, '\b'));
+    assert(!discard_overlong_key(&overflow, MAX_INPUT_LEN, '\t'));
+    assert(discard_overlong_key(&overflow, MAX_INPUT_LEN, 'x'));
+    assert(discard_overlong_key(&overflow, MAX_INPUT_LEN, '\b'));
+    assert(!discard_overlong_key(&overflow, MAX_INPUT_LEN, '\n') && overflow);
+
+    memset(input, 'x', pos);
+    input[pos] = 0;
+    tab_add_match("dir", '/', &count);
+    assert(tab_apply_matches(input, &pos, 0, count, 0));
+    assert(redraws == 1 && pos == MAX_INPUT_LEN - 3 && input[pos] == 0);
+    input[--pos] = 0;
+    assert(tab_apply_matches(input, &pos, 0, count, 0));
+    assert(pos == MAX_INPUT_LEN && !strcmp(input + pos - 4, "dir/"));
+
+    strcpy(input + pos, "\n");
+    history_record(input);
+    assert(shell_get_history_count() == 1);
+    assert(strlen(shell_get_history_entry(0)) == MAX_INPUT_LEN);
+    assert(!strncmp(input, shell_get_history_entry(0), MAX_INPUT_LEN));
+    strcpy(input + pos, "x\n");
+    history_record(input);
+    assert(shell_get_history_count() == 1);
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory(prefix="cupid-input-") as tmp:
+            source = Path(tmp) / "input.c"
+            exe = Path(tmp) / ("input.exe" if os.name == "nt" else "input")
+            source.write_text("\n".join((driver, limit, history, keys, tabs, checks)), encoding="utf-8")
+            subprocess.run([*compiler, "-std=c11", str(source), "-o", str(exe)], check=True)
+            subprocess.run([exe], check=True, timeout=10)
+
     def test_nested_capture_growth_and_failure_cleanup(self):
         compiler = _compiler_command()
         if not compiler:
@@ -140,6 +201,15 @@ class GuestShellRedirectionTests(unittest.TestCase):
             guest.pcap = Path(tmp) / "shell.pcap"
             try:
                 guest.boot(150)
+                # A full line must keep its redirect. An extra byte must
+                # cancel the command before it can overwrite an existing file.
+                target = " > /boundary"
+                length = 255 - len("echo " + target)
+                guest.shell("echo " + "a" * length + target)
+                self.assertIn("a" * length, guest.shell("cat /boundary"))
+                overflow = "echo " + "b" * length + target + "x"
+                self.assertIn("shell: line too long", guest.shell(overflow))
+                self.assertIn("a" * length, guest.shell("cat /boundary"))
                 guest.shell("echo nop > /nop.asm")
                 guest.shell("echo ret >> /nop.asm")
                 raw = guest.shell("as -f bin --map /nop.map -o /nop.bin /nop.asm")

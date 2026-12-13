@@ -136,10 +136,10 @@ void shell_cupid(const char *args) {
     }
 
     /* Split filename from arguments */
-    char filename[MAX_INPUT_LEN];
+    char filename[MAX_INPUT_LEN + 1];
     const char *script_args = NULL;
     int i = 0;
-    while (args[i] && args[i] != ' ' && i < MAX_INPUT_LEN - 1) {
+    while (args[i] && args[i] != ' ' && i < MAX_INPUT_LEN) {
         filename[i] = args[i];
         i++;
     }

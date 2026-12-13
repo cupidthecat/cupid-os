@@ -27,6 +27,8 @@ The shell implementation provides:
 - TempleOS-style CupidC REPL at the normal prompt
 - prompt prints elapsed time and ans after successful REPL expressions
 - command history size: 16 entries (HISTORY_SIZE in src/kernel/lang/shell/shell.cc)
+- up to 255 bytes per line. Longer lines cancel the whole command,
+  including any unfinished CupidC block. Use a file for longer input.
 - context-aware command/file tab completion
 - GUI output mode backed by the shell text/color buffers
 - direct shell built-ins plus TempleOS-style auto-discovery from /bin and /home/bin

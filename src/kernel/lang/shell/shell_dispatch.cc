@@ -22,7 +22,7 @@
 static char shell_cwd[VFS_MAX_PATH] = "/";
 
 /* Program argument passing (TempleOS-style) */
-#define SHELL_ARGS_MAX 256
+#define SHELL_ARGS_MAX (MAX_INPUT_LEN + 1)
 static char shell_program_args[SHELL_ARGS_MAX] = "";
 
 static shell_output_sink_t process_output_sinks[MAX_PROCESSES + 1];
@@ -392,30 +392,24 @@ static int tab_apply_matches(char *input, int *pos, int token_prefix_len, int ma
     if (match_count <= 0)
         return 0;
 
-    if (match_count == 1) {
-        int i = token_prefix_len;
-        while (tab_matches[0][i] && *pos < MAX_INPUT_LEN) {
-            input[*pos] = tab_matches[0][i];
-            shell_putchar(tab_matches[0][i]);
-            (*pos)++;
-            i++;
-        }
-        input[*pos] = '\0';
-        if (tab_suffix[0])
-            tab_append_char(input, pos, tab_suffix[0]);
-        else if (add_space_for_single)
-            tab_append_char(input, pos, ' ');
-        return 1;
-    }
-
     common_len = tab_common_prefix_len(match_count);
-    if (common_len > token_prefix_len) {
-        for (int i = token_prefix_len; i < common_len && *pos < MAX_INPUT_LEN; i++) {
-            input[*pos] = tab_matches[0][i];
-            shell_putchar(tab_matches[0][i]);
-            (*pos)++;
+    if (match_count == 1 || common_len > token_prefix_len) {
+        int needed = common_len - token_prefix_len;
+        if (match_count == 1 && tab_suffix[0])
+            needed++;
+        if (needed > MAX_INPUT_LEN - *pos) {
+            shell_print("\nshell: completion too long");
+            shell_redraw_prompt(input, *pos);
+            return 1;
         }
-        input[*pos] = '\0';
+        for (int i = token_prefix_len; i < common_len; i++)
+            tab_append_char(input, pos, tab_matches[0][i]);
+        if (match_count == 1) {
+            if (tab_suffix[0])
+                tab_append_char(input, pos, tab_suffix[0]);
+            else if (add_space_for_single)
+                tab_append_char(input, pos, ' ');
+        }
         return 1;
     }
 
@@ -685,11 +679,11 @@ static void shell_make_bin_candidate(char *out, const char *prefix, const char *
 }
 
 static int shell_should_try_repl(const char *input) {
-    char cmd[MAX_INPUT_LEN];
+    char cmd[MAX_INPUT_LEN + 1];
     char path[VFS_MAX_PATH];
     int i = 0;
 
-    while (input[i] && input[i] != ' ' && input[i] != '\t' && i < MAX_INPUT_LEN - 1) {
+    while (input[i] && input[i] != ' ' && input[i] != '\t' && i < MAX_INPUT_LEN) {
         cmd[i] = input[i];
         i++;
     }
@@ -830,13 +824,13 @@ static void execute_command_inner(const char *input, int try_repl) {
     if (try_repl && shell_should_try_repl(input) && repl_eval(input) == 0)
         goto redir_done;
 
-    char cmd[MAX_INPUT_LEN];
+    char cmd[MAX_INPUT_LEN + 1];
     const char *args = 0;
 
     // Split input into command and arguments
     int i = 0;
     while (input[i] && input[i] != ' ') {
-        if (i >= MAX_INPUT_LEN - 1) {
+        if (i >= MAX_INPUT_LEN) {
             shell_print("shell: command name too long\n");
             goto redir_done;
         }

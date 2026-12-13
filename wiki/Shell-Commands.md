@@ -2,6 +2,8 @@
 
 Cupid OS runs built-ins and programs from `/bin` and `/home/bin`.
 Press Tab to complete a command or path. Use the arrow keys to recall a command.
+Each line holds up to 255 bytes. A longer line cancels the command,
+including any pending CupidC block. Use a source file for longer input.
 
 In `src/kernel/lang/shell`, `shell.cc` handles terminal input and JIT sessions.
 `shell_dispatch.cc` searches for programs and redirects output.
