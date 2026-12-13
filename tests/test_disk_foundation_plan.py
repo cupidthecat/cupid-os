@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from tests.bootstrap_seed_fixture_profiles import historical_disk_manifest, historical_disk_snapshot
+from tests.checkout import guest_project_root
 from tools import artifact_size_policy as policy
 from tools import bootstrap_toolchain as bootstrap
 from tools import toolchain_manifest_contract as sdk
@@ -21,7 +22,7 @@ class DiskFoundationPlanTests(unittest.TestCase):
     def setUp(self):
         self.installed = json.loads((ROOT / 'bootstrap/seeds/i386-linux/manifest.json').read_bytes())
         self.parent = historical_disk_manifest(self.installed)
-        self.plan = bootstrap._candidate_build_plan(self.installed['build_plan'])
+        self.plan = bootstrap._candidate_build_plan(self.parent['build_plan'])
 
     def test_complete_plan_adds_exact_portable_cores_and_keeps_parent_immutable(self):
         parent = copy.deepcopy(self.parent['build_plan'])
@@ -56,6 +57,7 @@ class DiskFoundationPlanTests(unittest.TestCase):
             (True, False, True, 98, 42, 4, '6023235b95ec568a107b163b2e107dc5979d9dc0d8a811f2bf605baa26d79bf5'),
             (True, True, True, 99, 42, 5, '754895566b00e6e53b045a1414e7b734872f04d4f0c84d62e3dfcf8dd9bc57ab'),
         )
+        root = guest_project_root(ROOT)
         historical = self.parent['build_plan']
         self.assertEqual(bootstrap._build_plan_sha256(historical),
                          '808d9a566c3dd200252cb6ca974dfa19992a923867dc60f500797efd5169c73e')
@@ -65,16 +67,16 @@ class DiskFoundationPlanTests(unittest.TestCase):
                                                      user_link_aliases=aliases)
                 self.assertEqual((len(plan['sources']), len(plan['assembly_sources'])), (sources, assembly))
                 self.assertEqual(bootstrap._build_plan_sha256(plan), digest)
-                captured = bootstrap._source_input_paths(ROOT, historical, windows_utf8=utf8,
+                captured = bootstrap._source_input_paths(root, historical, windows_utf8=utf8,
                     windows_long_paths=long_paths, windows_user_link_aliases=aliases)
                 self.assertEqual(len(historical_disk_snapshot(captured)), count)
-                self.assertEqual(captured[TABLE], ROOT / TABLE)
+                self.assertEqual(captured[TABLE], root / TABLE)
                 for name in MODULES:
                     self.assertIn('toolchain/' + name + '.cc', captured)
                     self.assertIn('toolchain/' + name + '.h', captured)
 
     def test_sdk_bootstrap_capture_retains_the_same_explicit_unicode_table(self):
-        with policy._PinnedRepository(ROOT) as reader:
+        with policy._PinnedRepository(guest_project_root(ROOT)) as reader:
             contract_paths = sdk._contract_input_logical_paths(reader)
             self.assertEqual(len(contract_paths), 125)
             self.assertIn('toolchain/tests/cupidc_source_spelling_fixture.h', contract_paths)
@@ -133,7 +135,7 @@ class DiskFoundationPlanTests(unittest.TestCase):
                     bootstrap._candidate_build_plan(plan)
 
     def test_missing_and_nonfile_unicode_tables_fail_source_capture(self):
-        captured = bootstrap._source_input_paths(ROOT, self.plan, windows_utf8=True,
+        captured = bootstrap._source_input_paths(guest_project_root(ROOT), self.plan, windows_utf8=True,
             windows_long_paths=True, windows_user_link_aliases=True)
         with tempfile.TemporaryDirectory(prefix='cupid-disk-plan-') as temporary:
             root = Path(temporary)

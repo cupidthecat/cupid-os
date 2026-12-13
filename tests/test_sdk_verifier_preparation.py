@@ -8,6 +8,7 @@ from pathlib import Path
 import unittest
 
 from tests.bootstrap_seed_fixture_profiles import historical_disk_manifest
+from tests.checkout import guest_project_root
 from tools import bootstrap_stage_release
 from tools import bootstrap_toolchain as bootstrap
 
@@ -59,11 +60,12 @@ class SdkVerifierPreparationTests(unittest.TestCase):
 
         snapshot_options = dict(windows_utf8=True, windows_long_paths=True,
                                 windows_user_link_aliases=True, windows_observer_workers=True)
-        default_inputs = bootstrap._source_input_paths(ROOT, default, **snapshot_options)
-        selected_inputs = bootstrap._source_input_paths(ROOT, selected, **snapshot_options)
+        root = guest_project_root(ROOT)
+        default_inputs = bootstrap._source_input_paths(root, default, **snapshot_options)
+        selected_inputs = bootstrap._source_input_paths(root, selected, **snapshot_options)
         additions = (SDK_SOURCE, "toolchain/cupidbuild_sdk_generation_windows.inc",
                      "toolchain/hosted/i386-windows/generation_clock.asm")
-        self.assertEqual(selected_inputs, {**default_inputs, **{name: ROOT / name for name in additions}})
+        self.assertEqual(selected_inputs, {**default_inputs, **{name: root / name for name in additions}})
 
     def test_rebuilding_a_checked_sdk_plan_preserves_the_verifier(self):
         selected = bootstrap._candidate_build_plan(self.parent_plan, include_sdk_verifier=True)

@@ -1,5 +1,19 @@
 # Bootstrapping log
 
+## 2026-12-13 - Run bootstrap plan tests from either source layout (#37)
+
+The ISO and disk tests tried to change the installed SDK plan. Its hash
+check rejected each mutation before the tests could reach the codec and
+link checks. They now start with the historical disk manifest and check
+that adding the SDK verifier reproduces the installed plan exactly.
+The source checks for ISO, disk, SDK and the kernel compiler use the
+same staged paths as Make. A direct checkout run had looked for the old
+locations of `ctool.cc` and `ata.cc`.
+
+The Windows checkout ran 150 tests. All 148 applicable tests passed.
+The Linux startup and inherited descriptor checks passed in WSL, as
+did the 26 plan and input snapshot tests.
+
 ## 2026-12-13 - Share CupidC fixups across JIT and ELF output (#37)
 
 The shell compiler used seven copies of the forward-call code. Each
