@@ -1,8 +1,9 @@
 /**
  * @file cupidc_type_contract.cc
- * @brief Test i386 type layout in CupidC.
+ * @brief Test i386 type layouts and floating constant encodings in CupidC.
  *
- * The harness checks layout results and arena state after rejected requests.
+ * The harness checks target bits, layout results and arena state after
+ * rejected requests.
  */
 
 #include "ctool.h"
@@ -166,6 +167,42 @@ static int expect_member(const char *mode, const ctool_c_layout_result_t *result
                       index, actual->byte_offset, actual->bit_offset, actual->bit_width,
                       actual->size, actual->alignment);
         return 1;
+    }
+    return 0;
+}
+
+static int check_floating_bits(void) {
+    static const struct {
+        const char *text;
+        ctool_c_type_kind_t kind;
+        ctool_u64 bits;
+        ctool_u32 high;
+    } cases[] = {
+        {"1.000000059604644775390625f", CTOOL_C_TYPE_FLOAT, 0x3f800000ull, 0u},
+        {"0x1p-1074", CTOOL_C_TYPE_DOUBLE, 1ull, 0u},
+        /* The first trial bit of the scaled 9/10 quotient is zero. */
+        {"0.9L", CTOOL_C_TYPE_LONG_DOUBLE, 0xe666666666666666ull, 0x3ffeu},
+        {"0.1L", CTOOL_C_TYPE_LONG_DOUBLE, 0xcccccccccccccccdull, 0x3ffbu},
+        {"0x1.ffffffffffffffffp0L", CTOOL_C_TYPE_LONG_DOUBLE, 0x8000000000000000ull, 0x4000u},
+    };
+    ctool_u32 index;
+    ctool_u64 bits;
+    ctool_u32 high;
+    const char *error;
+    if (ctool_c_floating_bits(ctool_string("1e-20L"), CTOOL_C_TYPE_LONG_DOUBLE, &bits, &high,
+                              &error) != CTOOL_ERR_UNSUPPORTED ||
+        error == NULL ||
+        strcmp(error, "decimal floating constant exceeds the supported normal range") != 0) {
+        (void)fprintf(stderr, "scalars: missing x87 decimal range diagnostic\n");
+        return 1;
+    }
+    for (index = 0u; index < ARRAY_COUNT(cases); index++) {
+        if (ctool_c_floating_bits(ctool_string(cases[index].text), cases[index].kind, &bits, &high,
+                                  &error) != CTOOL_OK ||
+            error != NULL || bits != cases[index].bits || high != cases[index].high) {
+            (void)fprintf(stderr, "scalars: wrong encoding for %s\n", cases[index].text);
+            return 1;
+        }
     }
     return 0;
 }
@@ -390,6 +427,9 @@ static int run_scalars(void) {
         }
     }
     ctool_job_close(job);
+    if (check_floating_bits() != 0) {
+        return 1;
+    }
     (void)printf("scalars: ok\n");
     return 0;
 }

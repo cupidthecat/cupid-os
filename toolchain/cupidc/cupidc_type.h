@@ -1,9 +1,10 @@
 /**
  * @file cupidc_type.h
- * @brief Declare CupidC type layout requests and results.
+ * @brief Declare CupidC target layout and literal conversion operations.
  *
  * The layout pass resolves dependencies between types to determine sizes,
- * alignments and member offsets.
+ * alignments and member offsets. Floating constants use the same target
+ * representation on every host.
  */
 
 #ifndef CUPID_TOOLCHAIN_CUPIDC_TYPE_H
@@ -203,5 +204,18 @@ ctool_status_t ctool_c_layout_types(ctool_job_t *job,
  * non-atomic qualification preserves that result. Atomic scalar, pointer, and
  * enum layouts are represented; atomic aggregate layout remains an explicit
  * unsupported boundary. */
+
+/* Decode a decimal or hexadecimal digit for literals and escapes. */
+ctool_bool ctool_c_digit_value(char value, ctool_u32 *digit_out);
+
+/* Supply an unsigned token spelling and the type selected by its suffix.
+ * The low word holds binary32, binary64 or the explicit x87 significand.
+ * Only x87 uses high_bits_out for its biased exponent. Conversion errors
+ * supply a static message for the caller to attach to the source token. */
+ctool_status_t ctool_c_floating_bits(ctool_string_t spelling,
+                                     ctool_c_type_kind_t kind,
+                                     ctool_u64 *bits_out,
+                                     ctool_u32 *high_bits_out,
+                                     const char **error);
 
 #endif

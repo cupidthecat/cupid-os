@@ -57016,7 +57016,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1355
+      "occurrences": 1354
     },
     {
       "category": "control",
@@ -57551,7 +57551,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5891
+      "occurrences": 5887
     },
     {
       "category": "control",
@@ -57886,7 +57886,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5048
+      "occurrences": 5049
     },
     {
       "category": "control",
@@ -58428,7 +58428,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46219
+      "occurrences": 46200
     },
     {
       "category": "control",
@@ -58865,7 +58865,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28862
+      "occurrences": 28859
     },
     {
       "category": "control",
@@ -59312,7 +59312,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3089
+      "occurrences": 3085
     },
     {
       "category": "declaration",
@@ -59633,7 +59633,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.declarator.unsized_array",
-      "occurrences": 2840
+      "occurrences": 2841
     },
     {
       "category": "declarator",
@@ -63552,7 +63552,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19503
+      "occurrences": 19513
     },
     {
       "category": "qualifier",
@@ -64163,7 +64163,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10934
+      "occurrences": 10935
     },
     {
       "category": "type",
@@ -64631,6 +64631,7 @@
         "toolchain/cupidc_main.cc",
         "toolchain/cupidc_pp.cc",
         "toolchain/cupidc_type.cc",
+        "toolchain/cupidc_type.h",
         "toolchain/cupiddis.cc",
         "toolchain/cupiddis.h",
         "toolchain/cupiddis_main.cc",
@@ -64699,7 +64700,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13144
+      "occurrences": 13158
     },
     {
       "category": "type",
@@ -65577,7 +65578,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26817
+      "occurrences": 26818
     },
     {
       "category": "type",
@@ -66156,7 +66157,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1245
+      "occurrences": 1246
     },
     {
       "category": "type",
@@ -67449,7 +67450,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16018
+      "occurrences": 16021
     },
     {
       "category": "declaration",
@@ -68412,7 +68413,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "a51c664595914bf9d77acdbb0d1feab4e13e91e5da9fb4d29f6e317988a04bd6",
+    "active_source_digest": "1ca77305576e51853ec91b87ebc72e4160a38d39a26a1ccf9189b5179249f1cb",
     "control_files": [
       {
         "path": "Makefile",
@@ -96295,12 +96296,12 @@
         "toolchain/cupidc_frontend.h"
       ],
       "language": "cupid_c",
-      "lines": 24716,
+      "lines": 23811,
       "origin": "tracked",
       "path": "toolchain/cupidc_frontend.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "be3f8cfe4b23a3cbfc2d99e6ca35437c88f8818130e575c4b9b9c99e68dd003a"
+      "sha256": "61dc7a1392b55f82cf156a9a4dc3d3c54a09cfa1a490160d72e848afd3ac11af"
     },
     {
       "build_owners": [
@@ -96569,12 +96570,12 @@
         "toolchain/cupidc_type.h"
       ],
       "language": "cupid_c",
-      "lines": 1015,
+      "lines": 1748,
       "origin": "tracked",
       "path": "toolchain/cupidc_type.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "cece5ddf405cba32ee7c049d21e23bc1fc6961212fcb7c9569652f4e419d39ee"
+      "sha256": "869339cdf3f12122f93a7a5b84563ef16cc5f6e9d426205da5945d7591d026cc"
     },
     {
       "build_owners": [
@@ -96593,6 +96594,7 @@
         "c.preprocessor.ifndef",
         "c.preprocessor.include",
         "c.qualifier.const",
+        "c.type.char",
         "c.type.enum",
         "c.type.struct",
         "c.type.typedef"
@@ -96601,12 +96603,12 @@
         "toolchain/cupidc_pp.h"
       ],
       "language": "c_header",
-      "lines": 207,
+      "lines": 221,
       "origin": "tracked",
       "path": "toolchain/cupidc_type.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6e19597694eaa1c26020254963ea5714099dc31f02e44c31ae4d0e6b09fc0d6b"
+      "sha256": "0a0226f8dcbee1864c2bc4f232900c84c57fbe919a279284926dff3e8df2a98a"
     },
     {
       "build_owners": [
@@ -99120,12 +99122,12 @@
         "toolchain/tests/cupidc_static_long_double_integer_fixture.h"
       ],
       "language": "cupid_c",
-      "lines": 33038,
+      "lines": 33039,
       "origin": "tracked",
       "path": "toolchain/tests/cupidc_frontend_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f6218af456fe8653bb62acff16780ff2327bf403df0f959d7f1000c3bffdd8b0"
+      "sha256": "5d3182edb7a13ce09db55a22748df2769dfabd31b6656dd1b521b0d99cdb365b"
     },
     {
       "build_owners": [
@@ -99285,7 +99287,7 @@
       "path": "toolchain/tests/cupidc_object_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6da0b1f4e4a29b7d50c6ff9813582e8b1ec17b31f3467b71e2460b6962754c27"
+      "sha256": "1c934edd5c9d29c70fd638d43e7da880b043192acade6b6e1cb906ff2f9d6955"
     },
     {
       "build_owners": [
@@ -99516,12 +99518,12 @@
         "toolchain/cupidc_type.h"
       ],
       "language": "cupid_c",
-      "lines": 1449,
+      "lines": 1489,
       "origin": "tracked",
       "path": "toolchain/tests/cupidc_type_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "13ce4fd2eacb335802ba1181734eb346ad3a2949390475eeef40b9a4dd5934b6"
+      "sha256": "d2deed3af48db790c7431acbdb9a2006e22a6dd40439e82874f80f9f92278369"
     },
     {
       "build_owners": [

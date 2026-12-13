@@ -759,14 +759,14 @@ static int run_cupid_exe_active(const char *host_root) {
     if (marker_count != 1u || marker_index + 2u >= result.token_count ||
         !string_equal(result.tokens[marker_index].spelling, "exe") ||
         !string_equal(result.tokens[marker_index].location.path, "/src/apps/bin/feature6_exe.cc") ||
-        result.tokens[marker_index].location.line != 7u ||
+        result.tokens[marker_index].location.line != 14u ||
         result.tokens[marker_index].location.column != 1u ||
         result.tokens[marker_index].pack_alignment != 0u ||
         !string_equal(result.tokens[marker_index + 1u].spelling, "{") ||
-        result.tokens[marker_index + 1u].location.line != 7u ||
+        result.tokens[marker_index + 1u].location.line != 14u ||
         result.tokens[marker_index + 1u].location.column != 6u ||
         !string_equal(result.tokens[marker_index + 2u].spelling, "g_value") ||
-        result.tokens[marker_index + 2u].location.line != 8u) {
+        result.tokens[marker_index + 2u].location.line != 15u) {
         (void)fprintf(stderr, "cupid-exe-active: marker contract differs\n");
         ctool_job_close(job);
         return 1;

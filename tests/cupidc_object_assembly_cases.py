@@ -294,8 +294,8 @@ class ObjectAssemblyCases:
         self.assertEqual(
             (len(source_image), source_digest),
             (
-                5389,
-                'db2af634ee1490cc8d3ef46b1fe64d8d6468b7d401d97b0d46ff8be95d76a7b8',
+                5585,
+                'bb00115f2a75416958455ce4065974c06eeb5b168fe6dad2d3a7b899bb306263',
             ),
             (
                 "percpu source lock changed: "
@@ -589,11 +589,11 @@ class ObjectAssemblyCases:
     def test_unchanged_string_source_emits_a_deterministic_object(self):
         source = source_file(REPO_ROOT, "src/kernel/core/string.cc")
         source_bytes = source.read_bytes()
-        self.assertEqual(len(source_bytes), 9247)
-        self.assertEqual(source_bytes.count(b"\n"), 374)
+        self.assertEqual(len(source_bytes), 9442)
+        self.assertEqual(source_bytes.count(b"\n"), 382)
         self.assertEqual(
             hashlib.sha256(source_bytes).hexdigest(),
-            'd334e6ed1938ba89f3c9ecf861f6a82e044ca107c6305256cb527aa84c88a144',
+            '6154d1e77a8d8427a7008ec62320377c3a4a9843857bef2b1cab313f1ef04412',
         )
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
@@ -752,7 +752,7 @@ class ObjectAssemblyCases:
         source = source_file(REPO_ROOT, "src/kernel/cpu/floating_point/libm.cc")
         source_bytes = source.read_bytes()
         self.assertEqual(len(source_bytes), LIBM_SOURCE_SIZE)
-        self.assertEqual(source_bytes.count(b"\n"), 1376)
+        self.assertEqual(source_bytes.count(b"\n"), 1380)
         self.assertEqual(
             hashlib.sha256(source_bytes).hexdigest(),
             LIBM_SOURCE_SHA256,

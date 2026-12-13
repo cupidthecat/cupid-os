@@ -28359,20 +28359,20 @@ static int validate_active_self_host_frontier_objects(const char *host_root, cto
         "/toolchain/cupidc_ir.cc", "/toolchain/cupidc_emit.cc", "/toolchain/cupidc_frontend.cc",
         "/toolchain/cupidasm.cc",  "/toolchain/elf32.cc",       "/toolchain/x86.cc",
         "/kernel/lang/as_elf.cc"};
-    static const ctool_u32 expected_functions[] = {65u,  141u, 82u, 145u, 31u, 143u, 270u,
-                                                   378u, 463u, 91u, 37u,  65u, 46u};
+    static const ctool_u32 expected_functions[] = {65u,  141u, 82u, 145u, 53u, 143u, 270u,
+                                                   378u, 447u, 91u, 37u,  65u, 49u};
     static const ctool_u32 expected_text_sizes[] = {
-        37693u, 190979u, 103007u, 173481u, 38661u, 171505u,
-        445758u, 554110u, 830164u, 147393u, 63196u, 78161u,
-        67141u};
+        37693u, 190979u, 103007u, 173481u, 61440u, 171505u,
+        445758u, 554110u, 796636u, 147393u, 63196u, 78161u,
+        71513u};
     static const ctool_u32 expected_object_sizes[] = {
-        42296u, 221580u, 121976u, 211108u, 45932u, 207872u,
-        484824u, 625904u, 998636u, 168892u, 72176u, 134256u,
-        74452u};
+        42296u, 221580u, 121976u, 211108u, 72736u, 207872u,
+        484824u, 625904u, 960756u, 168892u, 72176u, 134256u,
+        79500u};
     static const ctool_u32 expected_text_fingerprints[] = {
-        0xf1f1b16fu, 0xdde7ca5eu, 0xff264bd8u, 0x511691a9u, 0xd1778d0fu, 0x5bafe2bbu,
-        0xa20e4fa1u, 0xce88e2e3u, 0x1c875794u, 0x92df03fau, 0xf99451a0u, 0x2075a741u,
-        0x05e246f1u};
+        0xf1f1b16fu, 0xdde7ca5eu, 0xff264bd8u, 0x511691a9u, 0x04d74716u, 0x5bafe2bbu,
+        0xa20e4fa1u, 0xce88e2e3u, 0x7189d836u, 0x92df03fau, 0xf99451a0u, 0x2075a741u,
+        0x6c661d95u};
     ctool_u32 index;
     int all_matched = 1;
     if (first_index > past_last_index ||
@@ -28853,7 +28853,7 @@ static int run_self_host_hosted_profile_errors(const char *host_root) {
     if (status != CTOOL_ERR_NOT_FOUND || tape.tokens != NULL || tape.token_count != 0u ||
         ctool_job_diagnostic_count(job) != 1u || diagnostic == NULL ||
         diagnostic->code != CTOOL_C_PP_DIAG_INCLUDE_NOT_FOUND ||
-        string_equal(diagnostic->path, "/toolchain/ctool_host.cc") == 0 || diagnostic->line != 3u ||
+        string_equal(diagnostic->path, "/toolchain/ctool_host.cc") == 0 || diagnostic->line != 11u ||
         diagnostic->column != 1u ||
         arena_marks_equal(mark, ctool_arena_mark(ctool_job_arena(job))) == 0) {
         (void)fprintf(stderr, "hosted profile missing-root failure differs\n");
@@ -28869,7 +28869,7 @@ static int run_self_host_hosted_profile_errors(const char *host_root) {
         diagnostic->code != CTOOL_C_PP_DIAG_ERROR_DIRECTIVE ||
         string_equal(diagnostic->path, "/toolchain/hosted/i386-linux/include/cupid_host_abi.h") ==
             0 ||
-        diagnostic->line != 5u || diagnostic->column != 1u ||
+        diagnostic->line != 13u || diagnostic->column != 1u ||
         arena_marks_equal(mark, ctool_arena_mark(ctool_job_arena(job))) == 0) {
         (void)fprintf(stderr, "hosted profile missing-pointer failure differs\n");
         goto cleanup;
@@ -28884,7 +28884,7 @@ static int run_self_host_hosted_profile_errors(const char *host_root) {
         diagnostic->code != CTOOL_C_PP_DIAG_ERROR_DIRECTIVE ||
         string_equal(diagnostic->path, "/toolchain/hosted/i386-linux/include/cupid_host_abi.h") ==
             0 ||
-        diagnostic->line != 5u || diagnostic->column != 1u ||
+        diagnostic->line != 13u || diagnostic->column != 1u ||
         arena_marks_equal(mark, ctool_arena_mark(ctool_job_arena(job))) == 0) {
         (void)fprintf(stderr, "hosted profile pointer failure differs\n");
         goto cleanup;

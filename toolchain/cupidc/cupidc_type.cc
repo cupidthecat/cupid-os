@@ -1,9 +1,10 @@
 /**
  * @file cupidc_type.cc
- * @brief Compute i386 layouts for CupidC types.
+ * @brief Compute i386 type layouts and floating constant encodings.
  *
  * The layout pass resolves dependencies between types to determine sizes,
- * alignments and member offsets.
+ * alignments and member offsets. Literal conversion rounds exact ratios
+ * directly to the target precision using integer arithmetic.
  */
 
 #include "cupidc_type.h"
@@ -1012,4 +1013,736 @@ ctool_status_t ctool_c_layout_types(ctool_job_t *job, const ctool_c_layout_reque
     result_out->members = context.members;
     result_out->member_count = request->member_count;
     return CTOOL_OK;
+}
+
+ctool_bool ctool_c_digit_value(char value, ctool_u32 *digit_out) {
+    if (value >= '0' && value <= '9') {
+        *digit_out = (ctool_u32)(value - '0');
+        return CTOOL_TRUE;
+    }
+    if (value >= 'a' && value <= 'f') {
+        *digit_out = 10u + (ctool_u32)(value - 'a');
+        return CTOOL_TRUE;
+    }
+    if (value >= 'A' && value <= 'F') {
+        *digit_out = 10u + (ctool_u32)(value - 'A');
+        return CTOOL_TRUE;
+    }
+    return CTOOL_FALSE;
+}
+
+static ctool_bool ctype_decimal_digit(char value) {
+    return value >= '0' && value <= '9' ? CTOOL_TRUE : CTOOL_FALSE;
+}
+
+/* A 1536-bit workspace carries every 95-character hosted decimal token
+ * through binary64 subnormal rounding. It also carries a complete bounded
+ * hexadecimal significand without host floating arithmetic. */
+#define CTYPE_DECIMAL_BIG_LIMBS 48u
+#define CTYPE_DECIMAL_TOKEN_LIMIT 95u
+
+typedef struct {
+    ctool_u32 limb[CTYPE_DECIMAL_BIG_LIMBS];
+    ctool_u32 used;
+} ctype_big_uint_t;
+
+static void ctype_big_zero(ctype_big_uint_t *value) {
+    ctool_u32 index;
+    value->used = 0u;
+    for (index = 0u; index < CTYPE_DECIMAL_BIG_LIMBS; index++) {
+        value->limb[index] = 0u;
+    }
+}
+
+static void ctype_big_set_u32(ctype_big_uint_t *value, ctool_u32 initial) {
+    ctype_big_zero(value);
+    if (initial != 0u) {
+        value->limb[0] = initial;
+        value->used = 1u;
+    }
+}
+
+static void ctype_big_normalize(ctype_big_uint_t *value) {
+    while (value->used != 0u && value->limb[value->used - 1u] == 0u) {
+        value->used--;
+    }
+}
+
+static ctool_bool ctype_big_is_zero(const ctype_big_uint_t *value) {
+    return value->used == 0u ? CTOOL_TRUE : CTOOL_FALSE;
+}
+
+static ctool_bool ctype_big_multiply_add(ctype_big_uint_t *value, ctool_u32 multiplier,
+                                         ctool_u32 addend) {
+    ctool_u64 carry = (ctool_u64)addend;
+    ctool_u32 index;
+    for (index = 0u; index < value->used; index++) {
+        ctool_u64 product = (ctool_u64)value->limb[index] * (ctool_u64)multiplier + carry;
+        value->limb[index] = (ctool_u32)product;
+        carry = product >> 32u;
+    }
+    if (carry != 0ull) {
+        if (value->used == CTYPE_DECIMAL_BIG_LIMBS) {
+            return CTOOL_FALSE;
+        }
+        value->limb[value->used++] = (ctool_u32)carry;
+    } else if (value->used == 0u && addend != 0u) {
+        value->limb[0] = addend;
+        value->used = 1u;
+    }
+    return CTOOL_TRUE;
+}
+
+static ctool_bool ctype_big_multiply_power_ten(ctype_big_uint_t *value, ctool_u32 power) {
+    while (power != 0u) {
+        if (ctype_big_multiply_add(value, 10u, 0u) == CTOOL_FALSE) {
+            return CTOOL_FALSE;
+        }
+        power--;
+    }
+    return CTOOL_TRUE;
+}
+
+static ctool_u32 ctype_u32_width(ctool_u32 value) {
+    ctool_u32 width = 0u;
+    while (value != 0u) {
+        value >>= 1u;
+        width++;
+    }
+    return width;
+}
+
+static ctool_u32 ctype_big_width(const ctype_big_uint_t *value) {
+    if (value->used == 0u) {
+        return 0u;
+    }
+    return (value->used - 1u) * 32u + ctype_u32_width(value->limb[value->used - 1u]);
+}
+
+static ctool_i32 ctype_big_compare(const ctype_big_uint_t *left, const ctype_big_uint_t *right) {
+    ctool_u32 index;
+    if (left->used != right->used) {
+        return left->used < right->used ? -1 : 1;
+    }
+    index = left->used;
+    while (index != 0u) {
+        index--;
+        if (left->limb[index] != right->limb[index]) {
+            return left->limb[index] < right->limb[index] ? -1 : 1;
+        }
+    }
+    return 0;
+}
+
+static void ctype_big_subtract(ctype_big_uint_t *left, const ctype_big_uint_t *right) {
+    ctool_u64 borrow = 0ull;
+    ctool_u32 index;
+    for (index = 0u; index < left->used; index++) {
+        ctool_u64 minuend = (ctool_u64)left->limb[index];
+        ctool_u64 subtrahend =
+            (index < right->used ? (ctool_u64)right->limb[index] : 0ull) + borrow;
+        if (minuend < subtrahend) {
+            left->limb[index] = (ctool_u32)((1ull << 32u) + minuend - subtrahend);
+            borrow = 1ull;
+        } else {
+            left->limb[index] = (ctool_u32)(minuend - subtrahend);
+            borrow = 0ull;
+        }
+    }
+    ctype_big_normalize(left);
+}
+
+static ctool_bool ctype_big_shift_left_copy(const ctype_big_uint_t *value, ctool_u32 shift,
+                                            ctype_big_uint_t *result) {
+    ctool_u32 word_shift = shift / 32u;
+    ctool_u32 bit_shift = shift % 32u;
+    ctool_u32 index;
+    ctype_big_zero(result);
+    if (value->used == 0u) {
+        return CTOOL_TRUE;
+    }
+    if (word_shift >= CTYPE_DECIMAL_BIG_LIMBS) {
+        return CTOOL_FALSE;
+    }
+    for (index = 0u; index < value->used; index++) {
+        ctool_u32 destination = index + word_shift;
+        ctool_u64 part;
+        if (destination >= CTYPE_DECIMAL_BIG_LIMBS) {
+            return CTOOL_FALSE;
+        }
+        part = (ctool_u64)value->limb[index] << bit_shift;
+        result->limb[destination] |= (ctool_u32)part;
+        if ((part >> 32u) != 0ull) {
+            if (destination + 1u >= CTYPE_DECIMAL_BIG_LIMBS) {
+                return CTOOL_FALSE;
+            }
+            result->limb[destination + 1u] |= (ctool_u32)(part >> 32u);
+        }
+    }
+    result->used = value->used + word_shift + (bit_shift != 0u ? 1u : 0u);
+    if (result->used > CTYPE_DECIMAL_BIG_LIMBS) {
+        result->used = CTYPE_DECIMAL_BIG_LIMBS;
+    }
+    ctype_big_normalize(result);
+    return CTOOL_TRUE;
+}
+
+static void ctype_big_shift_right_one(ctype_big_uint_t *value) {
+    ctool_u32 carry = 0u;
+    ctool_u32 index = value->used;
+    while (index != 0u) {
+        ctool_u32 next_carry;
+        index--;
+        next_carry = value->limb[index] & 1u;
+        value->limb[index] = (value->limb[index] >> 1u) | (carry << 31u);
+        carry = next_carry;
+    }
+    ctype_big_normalize(value);
+}
+
+static ctool_bool ctype_big_binary_exponent(const ctype_big_uint_t *numerator,
+                                            const ctype_big_uint_t *denominator,
+                                            ctool_i32 *exponent_out) {
+    ctool_i32 exponent =
+        (ctool_i32)ctype_big_width(numerator) - (ctool_i32)ctype_big_width(denominator);
+    ctype_big_uint_t scaled;
+    if (exponent >= 0) {
+        if (ctype_big_shift_left_copy(denominator, (ctool_u32)exponent, &scaled) == CTOOL_FALSE) {
+            return CTOOL_FALSE;
+        }
+        if (ctype_big_compare(numerator, &scaled) < 0) {
+            exponent--;
+        }
+    } else {
+        if (ctype_big_shift_left_copy(numerator, (ctool_u32)(0 - exponent), &scaled) ==
+            CTOOL_FALSE) {
+            return CTOOL_FALSE;
+        }
+        if (ctype_big_compare(&scaled, denominator) < 0) {
+            exponent--;
+        }
+    }
+    *exponent_out = exponent;
+    return CTOOL_TRUE;
+}
+
+static ctool_bool ctype_big_round_ratio(const ctype_big_uint_t *numerator_source,
+                                        const ctype_big_uint_t *denominator_source,
+                                        ctool_i32 binary_scale, ctool_u64 *rounded_out,
+                                        ctool_bool *carry_out) {
+    ctype_big_uint_t numerator = *numerator_source;
+    ctype_big_uint_t denominator = *denominator_source;
+    ctype_big_uint_t shifted;
+    ctype_big_uint_t divisor;
+    ctype_big_uint_t remainder;
+    ctype_big_uint_t doubled;
+    ctool_u64 quotient = 0ull;
+    ctool_u32 quotient_shift;
+
+    if (carry_out != (ctool_bool *)0) {
+        *carry_out = CTOOL_FALSE;
+    }
+
+    if (binary_scale >= 0) {
+        if (ctype_big_shift_left_copy(&numerator, (ctool_u32)binary_scale, &shifted) ==
+            CTOOL_FALSE) {
+            return CTOOL_FALSE;
+        }
+        numerator = shifted;
+    } else {
+        if (ctype_big_shift_left_copy(&denominator, (ctool_u32)(0 - binary_scale), &shifted) ==
+            CTOOL_FALSE) {
+            return CTOOL_FALSE;
+        }
+        denominator = shifted;
+    }
+
+    remainder = numerator;
+    if (ctype_big_compare(&remainder, &denominator) >= 0) {
+        quotient_shift = ctype_big_width(&remainder) - ctype_big_width(&denominator);
+        if (quotient_shift > 64u ||
+            ctype_big_shift_left_copy(&denominator, quotient_shift, &divisor) == CTOOL_FALSE) {
+            return CTOOL_FALSE;
+        }
+        /* The leading trial bit can be zero for a 64-bit x87 significand. */
+        if (quotient_shift == 64u) {
+            if (ctype_big_compare(&remainder, &divisor) >= 0) {
+                return CTOOL_FALSE;
+            }
+            quotient_shift--;
+            ctype_big_shift_right_one(&divisor);
+        }
+        for (;;) {
+            if (ctype_big_compare(&remainder, &divisor) >= 0) {
+                ctype_big_subtract(&remainder, &divisor);
+                quotient |= 1ull << quotient_shift;
+            }
+            if (quotient_shift == 0u) {
+                break;
+            }
+            quotient_shift--;
+            ctype_big_shift_right_one(&divisor);
+        }
+    }
+
+    if (ctype_big_shift_left_copy(&remainder, 1u, &doubled) == CTOOL_FALSE) {
+        return CTOOL_FALSE;
+    }
+    if (ctype_big_compare(&doubled, &denominator) > 0 ||
+        (ctype_big_compare(&doubled, &denominator) == 0 && (quotient & 1ull) != 0ull)) {
+        if (quotient == 0xffffffffffffffffull) {
+            quotient = 0x8000000000000000ull;
+            if (carry_out != (ctool_bool *)0) {
+                *carry_out = CTOOL_TRUE;
+            }
+        } else {
+            quotient++;
+        }
+    }
+    *rounded_out = quotient;
+    return CTOOL_TRUE;
+}
+
+#define CTYPE_HEXADECIMAL_TOKEN_LIMIT 95u
+
+typedef struct {
+    ctool_u32 precision;
+    ctool_i32 minimum_normal_exponent;
+    ctool_i32 minimum_subnormal_exponent;
+    ctool_i32 maximum_exponent;
+    ctool_u32 exponent_bias;
+    ctool_u32 mantissa_width;
+    ctool_u64 infinity_bits;
+    ctool_u32 infinity_high_bits;
+} ctype_float_format_t;
+
+static ctool_bool ctype_float_format(ctool_c_type_kind_t kind, ctype_float_format_t *format_out) {
+    if (format_out == (ctype_float_format_t *)0) {
+        return CTOOL_FALSE;
+    }
+    if (kind == CTOOL_C_TYPE_FLOAT) {
+        format_out->precision = 24u;
+        format_out->minimum_normal_exponent = -126;
+        format_out->minimum_subnormal_exponent = -149;
+        format_out->maximum_exponent = 127;
+        format_out->exponent_bias = 127u;
+        format_out->mantissa_width = 23u;
+        format_out->infinity_bits = 0x7f800000ull;
+        format_out->infinity_high_bits = 0u;
+        return CTOOL_TRUE;
+    }
+    if (kind == CTOOL_C_TYPE_DOUBLE) {
+        format_out->precision = 53u;
+        format_out->minimum_normal_exponent = -1022;
+        format_out->minimum_subnormal_exponent = -1074;
+        format_out->maximum_exponent = 1023;
+        format_out->exponent_bias = 1023u;
+        format_out->mantissa_width = 52u;
+        format_out->infinity_bits = 0x7ff0000000000000ull;
+        format_out->infinity_high_bits = 0u;
+        return CTOOL_TRUE;
+    }
+    if (kind == CTOOL_C_TYPE_LONG_DOUBLE) {
+        format_out->precision = 64u;
+        format_out->minimum_normal_exponent = -16382;
+        format_out->minimum_subnormal_exponent = -16445;
+        format_out->maximum_exponent = 16383;
+        format_out->exponent_bias = 16383u;
+        format_out->mantissa_width = 63u;
+        format_out->infinity_bits = 0x8000000000000000ull;
+        format_out->infinity_high_bits = 0x7fffu;
+        return CTOOL_TRUE;
+    }
+    return CTOOL_FALSE;
+}
+
+static ctool_status_t ctype_literal_error(const char **error, ctool_status_t status,
+                                          const char *message) {
+    *error = message;
+    return status;
+}
+
+static ctool_status_t ctype_pack_normal(const ctype_float_format_t *format, ctool_u64 rounded,
+                                        ctool_bool rounded_carry, ctool_i32 value_exponent,
+                                        ctool_u64 *bits_out, ctool_u32 *high_bits_out,
+                                        const char **error) {
+    ctool_u64 normal_significand = 1ull << (format->precision - 1u);
+    if (rounded_carry == CTOOL_TRUE ||
+        (format->precision != 64u && rounded == (1ull << format->precision))) {
+        if (rounded_carry == CTOOL_FALSE) {
+            rounded >>= 1u;
+        }
+        value_exponent++;
+    }
+    if (value_exponent > format->maximum_exponent) {
+        *bits_out = format->infinity_bits;
+        *high_bits_out = format->infinity_high_bits;
+        return CTOOL_OK;
+    }
+    if (rounded < normal_significand ||
+        (format->precision != 64u && rounded >= (1ull << format->precision))) {
+        return ctype_literal_error(error, CTOOL_ERR_INTERNAL,
+                                   "floating conversion produced an invalid encoding");
+    }
+    if (format->precision == 64u) {
+        *bits_out = rounded;
+        *high_bits_out = (ctool_u32)(value_exponent + (ctool_i32)format->exponent_bias);
+    } else {
+        *bits_out = ((ctool_u64)((ctool_u32)(value_exponent + (ctool_i32)format->exponent_bias))
+                     << format->mantissa_width) |
+                    (rounded - normal_significand);
+    }
+    return CTOOL_OK;
+}
+
+static ctool_status_t ctype_decimal_bits(ctool_string_t spelling, ctool_c_type_kind_t kind,
+                                         ctool_u64 *bits_out, ctool_u32 *high_bits_out,
+                                         const char **error) {
+    ctool_u32 end = spelling.size;
+    ctool_u32 index = 0u;
+    ctool_u32 digit_count = 0u;
+    ctool_u32 significant_digits = 0u;
+    ctool_u32 fractional_digits = 0u;
+    ctool_u32 exponent_magnitude = 0u;
+    ctool_bool after_point = CTOOL_FALSE;
+    ctool_bool exponent_negative = CTOOL_FALSE;
+    ctype_big_uint_t numerator;
+    ctype_big_uint_t denominator;
+    ctool_i32 decimal_exponent;
+    ctool_i32 adjusted_decimal_exponent;
+    ctool_i32 binary_exponent;
+    ctool_bool extended = kind == CTOOL_C_TYPE_LONG_DOUBLE;
+    ctool_i32 maximum_decimal_exponent = kind == CTOOL_C_TYPE_FLOAT ? 38 : 308;
+    ctool_i32 minimum_decimal_exponent = kind == CTOOL_C_TYPE_FLOAT ? -46 : -324;
+    ctype_float_format_t format;
+    ctool_u64 rounded;
+    ctool_bool carry;
+    ctool_u64 normal_significand;
+    if (ctype_float_format(kind, &format) == CTOOL_FALSE) {
+        return CTOOL_ERR_INTERNAL;
+    }
+    normal_significand = 1ull << (format.precision - 1u);
+    if (!extended && spelling.size > CTYPE_DECIMAL_TOKEN_LIMIT) {
+        return ctype_literal_error(error, CTOOL_ERR_UNSUPPORTED,
+                                   "decimal floating constant exceeds 95 characters");
+    }
+    if (end != 0u && (spelling.data[end - 1u] == 'f' || spelling.data[end - 1u] == 'F' ||
+                      spelling.data[end - 1u] == 'L' || spelling.data[end - 1u] == 'l')) {
+        end--;
+    }
+
+    ctype_big_zero(&numerator);
+    while (index < end && spelling.data[index] != 'e' && spelling.data[index] != 'E') {
+        char character = spelling.data[index++];
+        ctool_u32 digit;
+        if (character == '.') {
+            if (after_point == CTOOL_TRUE) {
+                return ctype_literal_error(
+                    error, CTOOL_ERR_INPUT,
+                    "decimal floating constant has more than one decimal point");
+            }
+            after_point = CTOOL_TRUE;
+            continue;
+        }
+        if (ctype_decimal_digit(character) == CTOOL_FALSE) {
+            return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                       "decimal floating constant contains an invalid digit");
+        }
+        digit_count++;
+        digit = (ctool_u32)(character - '0');
+        if (significant_digits != 0u || digit != 0u) {
+            significant_digits++;
+        }
+        if (after_point == CTOOL_TRUE) {
+            if (extended && fractional_digits == 4096u) {
+                return ctype_literal_error(error, CTOOL_ERR_UNSUPPORTED,
+                                           "decimal floating constant exceeds the supported scale");
+            }
+            fractional_digits++;
+        }
+        if (ctype_big_multiply_add(&numerator, 10u, digit) == CTOOL_FALSE) {
+            return ctype_literal_error(
+                error, CTOOL_ERR_UNSUPPORTED,
+                "decimal floating constant exceeds the exact conversion capacity");
+        }
+        if (extended && ctype_big_width(&numerator) > 64u) {
+            return ctype_literal_error(error, CTOOL_ERR_UNSUPPORTED,
+                                       "decimal floating constant exceeds the supported precision");
+        }
+    }
+    if (digit_count == 0u) {
+        return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                   "decimal floating constant requires a digit");
+    }
+
+    if (index < end) {
+        ctool_u32 exponent_digits = 0u;
+        index++;
+        if (index < end && (spelling.data[index] == '+' || spelling.data[index] == '-')) {
+            exponent_negative = spelling.data[index] == '-' ? CTOOL_TRUE : CTOOL_FALSE;
+            index++;
+        }
+        while (index < end && ctype_decimal_digit(spelling.data[index]) == CTOOL_TRUE) {
+            ctool_u32 digit = (ctool_u32)(spelling.data[index] - '0');
+            if (exponent_magnitude > 1000u || exponent_magnitude * 10u + digit > 10000u) {
+                exponent_magnitude = 10000u;
+            } else {
+                exponent_magnitude = exponent_magnitude * 10u + digit;
+            }
+            if (extended && exponent_magnitude > 4096u) {
+                return ctype_literal_error(error, CTOOL_ERR_UNSUPPORTED,
+                                           "decimal floating constant exceeds the supported scale");
+            }
+            exponent_digits++;
+            index++;
+        }
+        if (exponent_digits == 0u) {
+            return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                       "decimal floating constant exponent requires a digit");
+        }
+    }
+    if (index != end) {
+        return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                   "decimal floating constant has an invalid suffix");
+    }
+
+    decimal_exponent = (exponent_negative == CTOOL_TRUE ? 0 - (ctool_i32)exponent_magnitude
+                                                        : (ctool_i32)exponent_magnitude) -
+                       (ctool_i32)fractional_digits;
+    if (ctype_big_is_zero(&numerator) == CTOOL_TRUE) {
+        *bits_out = 0ull;
+        return CTOOL_OK;
+    }
+
+    /* Decimal x87 inputs require a ratio whose two terms fit in 64 bits.
+     * 10^20 already exceeds that range, even for a numerator of one. */
+    if (extended && (decimal_exponent > 19 || decimal_exponent < -19)) {
+        return ctype_literal_error(error, CTOOL_ERR_UNSUPPORTED,
+                                   "decimal floating constant exceeds the supported normal range");
+    }
+    adjusted_decimal_exponent = decimal_exponent + (ctool_i32)significant_digits - 1;
+    if (!extended && adjusted_decimal_exponent > maximum_decimal_exponent) {
+        *bits_out = format.infinity_bits;
+        return CTOOL_OK;
+    }
+    if (!extended && adjusted_decimal_exponent < minimum_decimal_exponent) {
+        *bits_out = 0ull;
+        return CTOOL_OK;
+    }
+
+    ctype_big_set_u32(&denominator, 1u);
+    if (decimal_exponent >= 0) {
+        if (ctype_big_multiply_power_ten(&numerator, (ctool_u32)decimal_exponent) == CTOOL_FALSE) {
+            return ctype_literal_error(
+                error, CTOOL_ERR_UNSUPPORTED,
+                "decimal floating constant exceeds the exact conversion capacity");
+        }
+    } else if (ctype_big_multiply_power_ten(&denominator, (ctool_u32)(0 - decimal_exponent)) ==
+               CTOOL_FALSE) {
+        return ctype_literal_error(
+            error, CTOOL_ERR_UNSUPPORTED,
+            "decimal floating constant exceeds the exact conversion capacity");
+    }
+
+    if (extended && ctype_big_width(&numerator) > 64u) {
+        return ctype_literal_error(error, CTOOL_ERR_UNSUPPORTED,
+                                   "decimal floating constant exceeds the supported normal range");
+    }
+    if (ctype_big_binary_exponent(&numerator, &denominator, &binary_exponent) == CTOOL_FALSE) {
+        return ctype_literal_error(
+            error, CTOOL_ERR_UNSUPPORTED,
+            "decimal floating constant exceeds the exact conversion capacity");
+    }
+
+    if (binary_exponent >= format.minimum_normal_exponent) {
+        if (ctype_big_round_ratio(&numerator, &denominator,
+                                  (ctool_i32)(format.precision - 1u) - binary_exponent, &rounded,
+                                  &carry) == CTOOL_FALSE) {
+            return ctype_literal_error(
+                error, CTOOL_ERR_UNSUPPORTED,
+                "decimal floating constant exceeds the exact conversion capacity");
+        }
+        return ctype_pack_normal(&format, rounded, carry, binary_exponent, bits_out, high_bits_out,
+                                 error);
+    }
+    if (ctype_big_round_ratio(&numerator, &denominator, 0 - format.minimum_subnormal_exponent,
+                              &rounded, (ctool_bool *)0) == CTOOL_FALSE) {
+        return ctype_literal_error(
+            error, CTOOL_ERR_UNSUPPORTED,
+            "decimal floating constant exceeds the exact conversion capacity");
+    }
+    if (rounded > normal_significand) {
+        return ctype_literal_error(error, CTOOL_ERR_INTERNAL,
+                                   "decimal floating conversion produced an invalid encoding");
+    }
+    *bits_out = rounded;
+    return CTOOL_OK;
+}
+
+/* A hexadecimal significand is an integer times a power of two. The shared
+ * big-integer divider removes only the low significand bits, so conversion
+ * rounds once at the requested target width without host floating arithmetic. */
+static ctool_status_t ctype_hexadecimal_floating_bits(ctool_string_t spelling,
+                                                      ctool_c_type_kind_t kind, ctool_u64 *bits_out,
+                                                      ctool_u32 *high_bits_out,
+                                                      const char **error) {
+    ctool_u32 end = spelling.size;
+    ctool_u32 index = 2u;
+    ctool_u32 digit_count = 0u;
+    ctool_u32 fractional_digits = 0u;
+    ctool_u32 exponent_digits = 0u;
+    ctool_u32 exponent_magnitude = 0u;
+    ctool_bool after_point = CTOOL_FALSE;
+    ctool_bool exponent_negative = CTOOL_FALSE;
+    ctype_big_uint_t significand;
+    ctype_big_uint_t one;
+    ctype_float_format_t format;
+    ctool_i32 source_exponent;
+    ctool_i32 value_exponent;
+    ctool_u64 rounded = 0ull;
+    ctool_u64 normal_significand;
+    ctool_bool rounded_carry = CTOOL_FALSE;
+
+    if (bits_out == (ctool_u64 *)0 || high_bits_out == (ctool_u32 *)0 ||
+        ctype_float_format(kind, &format) == CTOOL_FALSE) {
+        return CTOOL_ERR_INTERNAL;
+    }
+    *bits_out = 0ull;
+    *high_bits_out = 0u;
+    if (spelling.size > CTYPE_HEXADECIMAL_TOKEN_LIMIT) {
+        return ctype_literal_error(error, CTOOL_ERR_UNSUPPORTED,
+                                   "hexadecimal floating constant exceeds 95 characters");
+    }
+    if (end != 0u && (spelling.data[end - 1u] == 'f' || spelling.data[end - 1u] == 'F' ||
+                      spelling.data[end - 1u] == 'l' || spelling.data[end - 1u] == 'L')) {
+        end--;
+    }
+
+    ctype_big_zero(&significand);
+    while (index < end && spelling.data[index] != 'p' && spelling.data[index] != 'P') {
+        char character = spelling.data[index++];
+        ctool_u32 digit;
+        if (character == '.') {
+            if (after_point == CTOOL_TRUE) {
+                return ctype_literal_error(
+                    error, CTOOL_ERR_INPUT,
+                    "hexadecimal floating constant has more than one radix point");
+            }
+            after_point = CTOOL_TRUE;
+            continue;
+        }
+        if (ctool_c_digit_value(character, &digit) == CTOOL_FALSE || digit >= 16u) {
+            return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                       "hexadecimal floating constant contains an invalid digit");
+        }
+        if (ctype_big_multiply_add(&significand, 16u, digit) == CTOOL_FALSE) {
+            return ctype_literal_error(
+                error, CTOOL_ERR_UNSUPPORTED,
+                "hexadecimal floating constant exceeds the exact conversion capacity");
+        }
+        digit_count++;
+        if (after_point == CTOOL_TRUE) {
+            fractional_digits++;
+        }
+    }
+    if (digit_count == 0u) {
+        return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                   "hexadecimal floating constant requires a digit");
+    }
+    if (index >= end || (spelling.data[index] != 'p' && spelling.data[index] != 'P')) {
+        return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                   "hexadecimal floating constant requires a binary exponent");
+    }
+    index++;
+    if (index < end && (spelling.data[index] == '+' || spelling.data[index] == '-')) {
+        exponent_negative = spelling.data[index] == '-' ? CTOOL_TRUE : CTOOL_FALSE;
+        index++;
+    }
+    while (index < end && ctype_decimal_digit(spelling.data[index]) == CTOOL_TRUE) {
+        ctool_u32 digit = (ctool_u32)(spelling.data[index] - '0');
+        if (exponent_magnitude > 10000u || exponent_magnitude * 10u + digit > 100000u) {
+            exponent_magnitude = 100000u;
+        } else {
+            exponent_magnitude = exponent_magnitude * 10u + digit;
+        }
+        exponent_digits++;
+        index++;
+    }
+    if (exponent_digits == 0u) {
+        return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                   "hexadecimal floating constant exponent requires a digit");
+    }
+    if (index != end) {
+        return ctype_literal_error(error, CTOOL_ERR_INPUT,
+                                   "hexadecimal floating constant has an invalid suffix");
+    }
+    if (ctype_big_is_zero(&significand) == CTOOL_TRUE) {
+        return CTOOL_OK;
+    }
+
+    normal_significand = 1ull << (format.precision - 1u);
+    source_exponent = (exponent_negative == CTOOL_TRUE ? 0 - (ctool_i32)exponent_magnitude
+                                                       : (ctool_i32)exponent_magnitude) -
+                      (ctool_i32)(fractional_digits * 4u);
+    value_exponent = source_exponent + (ctool_i32)ctype_big_width(&significand) - 1;
+
+    if (value_exponent > format.maximum_exponent) {
+        *bits_out = format.infinity_bits;
+        *high_bits_out = format.infinity_high_bits;
+        return CTOOL_OK;
+    }
+
+    ctype_big_set_u32(&one, 1u);
+    if (value_exponent >= format.minimum_normal_exponent) {
+        if (ctype_big_round_ratio(&significand, &one,
+                                  (ctool_i32)format.precision -
+                                      (ctool_i32)ctype_big_width(&significand),
+                                  &rounded, &rounded_carry) == CTOOL_FALSE) {
+            return ctype_literal_error(
+                error, CTOOL_ERR_UNSUPPORTED,
+                "hexadecimal floating constant exceeds the exact conversion capacity");
+        }
+        return ctype_pack_normal(&format, rounded, rounded_carry, value_exponent, bits_out,
+                                 high_bits_out, error);
+    }
+    if (value_exponent < format.minimum_subnormal_exponent - 1) {
+        return CTOOL_OK;
+    }
+    if (ctype_big_round_ratio(&significand, &one,
+                              source_exponent - format.minimum_subnormal_exponent, &rounded,
+                              &rounded_carry) == CTOOL_FALSE ||
+        rounded_carry == CTOOL_TRUE) {
+        return ctype_literal_error(
+            error, CTOOL_ERR_UNSUPPORTED,
+            "hexadecimal floating constant exceeds the exact conversion capacity");
+    }
+    if (kind == CTOOL_C_TYPE_LONG_DOUBLE) {
+        *bits_out = rounded;
+        *high_bits_out = rounded == normal_significand ? 1u : 0u;
+    } else {
+        *bits_out = rounded;
+    }
+    return CTOOL_OK;
+}
+
+ctool_status_t ctool_c_floating_bits(ctool_string_t spelling, ctool_c_type_kind_t kind,
+                                     ctool_u64 *bits_out, ctool_u32 *high_bits_out,
+                                     const char **error) {
+    if (error == (const char **)0 || bits_out == (ctool_u64 *)0 ||
+        high_bits_out == (ctool_u32 *)0 || spelling.data == (const char *)0 ||
+        spelling.size == 0u) {
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    }
+    *bits_out = 0ull;
+    *high_bits_out = 0u;
+    *error = (const char *)0;
+    if (kind != CTOOL_C_TYPE_FLOAT && kind != CTOOL_C_TYPE_DOUBLE &&
+        kind != CTOOL_C_TYPE_LONG_DOUBLE) {
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    }
+    if (spelling.size >= 2u && spelling.data[0] == '0' &&
+        (spelling.data[1] == 'x' || spelling.data[1] == 'X')) {
+        return ctype_hexadecimal_floating_bits(spelling, kind, bits_out, high_bits_out, error);
+    }
+    return ctype_decimal_bits(spelling, kind, bits_out, high_bits_out, error);
 }

@@ -220,6 +220,14 @@ settings in `/home/.desktop_bg.conf`. The BMP reader in `gfx/images/bmp.cc`
 scales rows directly into the new wallpaper buffer. If loading fails,
 the desktop keeps the previous image.
 
+In `toolchain/cupidc`, the hosted parser recognizes floating tokens,
+selects their type from the suffix and reports errors at the source
+location. It calls `ctool_c_floating_bits` through `cupidc_type.h`.
+The separately compiled `cupidc_type.cc` owns target layouts and
+rounding for decimal and hexadecimal literals. That brought
+`cupidc_frontend.cc` from 24,716 to 23,811 lines and `cupidc_type.cc`
+from 1,015 to 1,748. Both keep their existing build paths.
+
 The shell driver in `lang/cupidc/cupidc.cc` reads source files and
 supplies memory for each compilation. Moving source expansion into
 `cupidc_lex.cc` brought the driver from 4,281 to 3,676 lines. The scanner

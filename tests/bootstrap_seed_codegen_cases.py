@@ -743,8 +743,8 @@ class BootstrapSeedCodegenCases:
             self.assertEqual(
                 (len(images[0]), hashlib.sha256(images[0]).hexdigest()),
                 (
-                    492,
-                    'cef60b368df3a1a9252118a0694a79ee94c7ef1c9ccc161d2a18e5657ded6c80',
+                    488,
+                    'd0aafdd026fcbd2bc04c415c7267c59eb99c7572ad48283401e3b780fa2645f6',
                 ),
             )
 
@@ -1082,9 +1082,9 @@ class BootstrapSeedCodegenCases:
     def test_checked_seed_emits_complete_active_libm_object(self):
         self._assert_checked_seed_emits_complete_unchanged_kernel_object(
             "kernel/cpu/libm.cc",
-            46508,
-            1376,
-            '2b10a62a7aefdafa09020e69205fafc278fd130477f95944e6c6ac3bda378169',
+            46436,
+            1380,
+            '47b2d0898256642dc429413484a00fbdde9cf175e68b367662192a4b65190869',
             16004,
             '91cb378447c48e9aac0d94ea858257b2d5c44540ea77a78ed8abfb1ae83bcf36',
         )
@@ -1092,11 +1092,11 @@ class BootstrapSeedCodegenCases:
     def test_checked_seed_emits_complete_unchanged_kernel_entry_object(self):
         self._assert_checked_seed_emits_complete_unchanged_kernel_object(
             "kernel/core/kernel.cc",
-            31654,
-            968,
-            '7dc9898969de8e484be92172bdfe0e5852c03caf8d90c12571f134dc0dcc39aa',
-            25968,
-            '745ea24c6b51659270b61476d817f7a6fd923b2355e966b872407cec47e7601e',
+            30826,
+            950,
+            'dbf3f8b6c1d0b6b3f8fa9715fcbefb00206d291e7c7fa31233ee785bb2ce9059',
+            26508,
+            'b6f300f9fbddf7fc13b29f635c358893d6b3e6cb7ee512ac07ae173f2bf34fc1',
         )
 
     def test_checked_seed_emits_page_aligned_kernel_stack_top(self):
@@ -1162,9 +1162,9 @@ class BootstrapSeedCodegenCases:
     def test_checked_seed_emits_complete_unchanged_simd_object(self):
         self._assert_checked_seed_emits_complete_unchanged_kernel_object(
             "kernel/cpu/simd.cc",
-            14189,
-            462,
-            '40a83184a29a5846cc058623d70b63ef61543d13eab132abc6616f2376329da2',
+            14429,
+            467,
+            '037832a0ac0cfee12a262129d723291776b40b24eb381bb263faf97094fafd5e',
             8008,
             '7f63adc1b925f8cf8e0f8c3e202a1a5be0bbd53fc378e086a849da3495870378',
         )
@@ -1248,22 +1248,22 @@ class BootstrapSeedCodegenCases:
                 32242,
                 1282,
                 '43bb474c45fd285381bb7da2bd61a89489ef5d086bd09dca3cd87952b1d58328',
-                88008,
-                '4dd0c5e7d4202f3cc5ea06cf047d92be3d85da3b17feccd2a295a769fa3c99fd',
+                85004,
+                '43fa737679cd07f84ef68098c71115cdd6e080232378239de4eea8246b712134',
             ),
             "/kernel/doom/doom_libc_stubs.cc": (
-                11385,
-                430,
-                '009872d1dd14aa96ca3e2f77761f6a8c97027aa5c5cf5230e9023c03f54dd809',
-                16136,
-                '8ac1971586b322ff112291c45251b74f34da8e5b9199ddeb8beb32b9b66e96d1',
+                11398,
+                431,
+                '6eb2d92c21d2ee4cdbdc54e02eb9cfcabf1d1555d58304c2688c9c4d56d6df1c',
+                16108,
+                '231e85949a5c5c9fa471fbfcd92668c61e262a25af9db2b8603e486e6bcbc17d',
             ),
             "/kernel/doom/doomgeneric_cupidos.cc": (
-                15212,
-                511,
-                'b594baa54742eb91e69c581a0ca6aa818af8d789c1088af790a95a4973392539',
-                10792,
-                '431fd57dac2a6062ddc50aa2a428c735492044d25ae02afc46641c5993fe51de',
+                14725,
+                514,
+                'c94ea6f8215fb29152e6d2afc1fa7c8fc27e61e4828d46c8f84f7391809882f8',
+                10156,
+                '8ebae6fce97de85dd753731eab798e3329d3cf787a6370d9405320816006a2f4',
             ),
         }
         from tools.cupidc_kernel_compile import APPROVED_DOOM_COMPAT_SOURCES
@@ -1283,7 +1283,7 @@ class BootstrapSeedCodegenCases:
         )
         self.assertEqual(tracked_sources, sorted(expected_objects))
         for name, digest in (
-            ("dglibc_compat.h", "bc3cedfb7a1f8156c040c9810e9c312edcc411fc2979795bbd5ea9a71d098e76"),
+            ("dglibc_compat.h", "febea37c4b3df1a63f7543d65442bb524929e4848b94b724d9dfa86b424bead8"),
             ("dglibc_selftest.inc", "b3e941a28b653a77753e8772c24f3aa1703e9224b579419cbfc110d546308e32"),
         ):
             with self.subTest(include=name):

@@ -558,11 +558,15 @@ the stored result back to the left operand's type. The left designator is
 evaluated once. A source `float` passed through an ellipsis or a function type
 without a prototype is promoted to `double`.
 
-The hosted path accepts decimal floating constants. Source-head CupidC forms
-each `float` or `double` ratio in a private 1536-bit integer workspace, then
-rounds once at the requested IEEE width with ties going to even. The path
-covers subnormals, finite limits, infinity, signed underflow zero, and extreme
-exponents. A complete token may contain 95 characters. Every represented signed
+Hosted CupidC accepts decimal and hexadecimal floating constants.
+For example, `1.5f` and `0x1.8p0f` both produce the binary32 value
+`0x3fc00000`. The suffix selects the precision before rounding.
+CupidC rounds once to nearest, with ties going to even. Decimal
+`float` and `double` tokens and all hexadecimal floating tokens can
+contain up to 95 characters, including the suffix. Decimal `long double`
+requires a numerator and denominator that each fit in 64 bits.
+
+Every represented signed
 or unsigned integer through 64 bits converts to `float` or `double` through a
 cast, initialization, plain assignment, return, or fixed argument. Runtime
 `+`, `-`, `*`, `/`, and all six comparisons apply the same usual arithmetic

@@ -1898,11 +1898,13 @@ runtime IR. Static `+`, `-`, `*`, and `/` use unsigned 128-bit target
 arithmetic with nearest-even rounding and gradual underflow. They also become
 final initializer records. This work introduces no host floating operation or
 math-library dependency.
-Source-head decimal `float` and `double` literals use a fixed 1536-bit integer
-workspace for exact target-width rounding. C99 hexadecimal literals use a
-separate bounded target-only parser for binary32, binary64, and x87 extended
-results, including normal, subnormal, overflow, underflow, and halfway cases.
-Neither path adds a host conversion routine or math library.
+
+Hosted CupidC converts decimal and hexadecimal literals in
+[`cupidc_type.cc`](../../toolchain/cupidc/cupidc_type.cc). It rounds
+the exact ratio once using a 1,536-bit integer workspace. Decimal
+`long double` still requires both terms of the ratio to fit in 64 bits.
+The compiler needs no host math library for these conversions.
+
 Long-double decimal ratios beyond the bounded parser, plain hosted floating-to-wide
 assignment, general floating-to-wide casts, atomic floating access and
 compound assignment, and long-double increment or decrement remain open.

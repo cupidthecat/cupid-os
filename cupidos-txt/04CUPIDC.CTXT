@@ -1205,15 +1205,14 @@ conditional directions, mixed compound assignment results, and one-time
 destination evaluation. The hosted and Cupid-built compilers emit matching
 objects for the earlier wide source forms.
 
-The public frontend publishes decimal float and double constants
-as exact IEEE binary32 or binary64 bits. A private 1536-bit integer workspace
-forms the decimal ratio and rounds it once, with ties going to even. The path
-covers subnormals, finite limits, infinity, signed underflow zero, extreme
-exponents, and complete tokens through 95 characters. Frontend, Linear IR, and
-ELF32 contracts pin the raw bits and deterministic object bytes. ADR 0312 first
-carried the decimal capability. ADR 0318 records a preceding linked-image seed.
-ADR 0349 records hexadecimal syntax, and ADR 0353 records carriage in the
-active paired v2 seeds.
+Hosted CupidC converts decimal and hexadecimal floating constants in
+toolchain/cupidc/cupidc_type.cc. For example, 1.5f and 0x1.8p0f both
+produce the binary32 bits 0x3fc00000. The suffix selects the precision.
+CupidC rounds once to nearest, with ties going to even. Decimal float
+and double tokens and all hexadecimal floating tokens can contain up
+to 95 characters, including the suffix. For decimal long double, the
+numerator and denominator must each fit in 64 bits.
+
 Static-duration scalar and aggregate leaves use a
 second integer-only IEEE evaluator for unary signs, addition, subtraction,
 multiplication, division, comparisons, casts, scalar truth, short-circuit

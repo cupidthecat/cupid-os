@@ -1,5 +1,41 @@
 # Bootstrapping log
 
+## 2026-12-13 - Round hosted CupidC literals in the type module (#37)
+
+The [parser](../../toolchain/cupidc/cupidc_frontend.cc) selects a type
+from the suffix and attaches diagnostics to the token. The
+[type module](../../toolchain/cupidc/cupidc_type.cc) converts decimal and
+hexadecimal spellings to i386 bits. Both paths share an integer divider
+and one rounding step. Decimal `long double` still needs a numerator
+and denominator that each fit in 64 bits.
+
+For `0.9L` the divider first tries bit 64. That bit is zero, so the
+quotient fits in 64 bits. The type tests cover that case, rounding
+across an exponent boundary, the smallest binary64 subnormal and
+recovery after an out-of-range decimal. A temporary comparison with
+the previous converter found the same bits, status and messages for
+79,352 inputs.
+
+Both hosts built the same source inventory. Stages three and four
+matched byte for byte on each host, including six tools, 46 Linux
+objects and 56 Windows objects. The stage-four compiler built the
+type contract and all six modes passed. The checked seeds stayed
+unchanged. Windows requires two workers for this bootstrap.
+
+The tests now check the current source hashes and diagnostic lines
+after the header changes. The checked Linux compiler and stage four
+produced identical objects for the kernel entry, string library,
+per-CPU code, SIMD, libm and three Doom adapters. The compiler suites
+passed 355 tests across preprocessing, types, parsing, IR and objects.
+All 12 checked seed code generation tests passed.
+
+The shorter CupidC manual reduced the flat kernel by 160 bytes to
+9,309,984. All 16 size checks passed. A second Windows build verified
+426 reusable objects and the disk image. A four-CPU QEMU boot listed
+the 189,763-byte manual in `/docs` and passed the browser self-test.
+The rebuilt ISO and the copy at `/hello.iso` matched the tracked
+61,440 bytes.
+
 ## 2026-12-13 - Separate Windows executable checks from the build audit (#37)
 
 Removing the entry address and imports from a Windows image check
