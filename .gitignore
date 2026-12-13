@@ -29,6 +29,7 @@ __pycache__/
 /kernel/kernel.elf.pass1
 /kernel/smp_trampoline.bin
 /cupidos.img
+/cupidos-saved-*.img
 /test_usb_partitioned.img
 
 # Generated build intermediates

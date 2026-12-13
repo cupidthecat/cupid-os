@@ -207,7 +207,7 @@ def compare_object_bundle(payload: bytes, scratch: Path, reference: Path,
     return paths
 
 
-def write_homefs(path: Path, files: tuple[tuple[bytes, bytes], ...]) -> None:
+def write_homefs(path: Path, files: tuple[tuple[bytes, bytes], ...], *, user_bin: bool = False) -> None:
     entries = [(0xffffffff, 1, b"", b"")]
     directories = {(): 0}
     seen = set()
@@ -227,6 +227,13 @@ def write_homefs(path: Path, files: tuple[tuple[bytes, bytes], ...]) -> None:
             parent = directories[directory]
         entries.append((parent, 0, parts[-1], contents))
         seen.add(parts)
+
+    # The kernel creates /home/bin on mount. On an installed project that
+    # single mkdir would otherwise rewrite the whole checkout on first boot.
+    if user_bin and (b"bin",) not in directories:
+        if (b"bin",) in seen:
+            raise ValueError("HomeFS bin is a file")
+        entries.append((0, 1, b"bin", b""))
 
     with path.open("wb") as output:
         output.write(struct.pack("<III", HOMEFS_MAGIC, 1, len(entries)))

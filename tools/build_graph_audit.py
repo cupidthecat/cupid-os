@@ -931,7 +931,6 @@ KNOWN_SOURCE_RELATIONS = {
     "src/apps/legacy/old_cc2.cc": ("superseded_by", "kernel/lang/cupidc.cc"),
     "src/apps/legacy/old_cc2_single.cc": ("superseded_by", "kernel/lang/cupidc.cc"),
     "src/apps/legacy/terminal_app.cc": ("historical_copy_of", "kernel/gui/terminal_app.cc"),
-    "demos/paint.cc": ("superseded_by", "src/apps/bin/paint.cc"),
     "src/kernel/scheduler/legacy/scheduler.cc": ("superseded_by", "kernel/core/process.cc"),
     "src/kernel/scheduler/legacy/scheduler.h": ("superseded_by", "kernel/core/process.h"),
     "src/kernel/gui/legacy/notepad.cc": ("superseded_by", "src/apps/bin/notepad.cc"),

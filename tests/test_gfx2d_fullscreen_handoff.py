@@ -34,7 +34,6 @@ KILL_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxhandoff_kill.cc"
 BMPTEST_SOURCE = REPO_ROOT / "src/apps/bin" / "bmptest.cc"
 DOOM_SOURCE = source_file(REPO_ROOT, "src/kernel/doom/doomgeneric_cupidos.cc")
 PAINT_SOURCE = REPO_ROOT / "src/apps/bin" / "paint.cc"
-PAINT_DEMO_SOURCE = REPO_ROOT / "demos" / "paint.cc"
 PARITY_GFX2D_SOURCE = REPO_ROOT / "demos" / "parity_gfx2d.asm"
 SMOKE_CONTRACT = REPO_ROOT / "tools" / "gui_terminal_contracts.py"
 
@@ -67,6 +66,12 @@ def _function_source(source: str, name: str) -> str:
 
 
 class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
+    def test_installed_paint_advertises_its_desktop_icon(self):
+        header = PAINT_SOURCE.read_bytes()[:511].splitlines()
+        self.assertIn(b'//icon: "Paint"', header)
+        self.assertIn(b"//icon_x: 10", header)
+        self.assertIn(b"//icon_y: 190", header)
+
     def test_ownership_primitive_serializes_desktop_and_fullscreen_writers(
         self,
     ):
@@ -552,7 +557,6 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
         gui = GUI_SOURCE.read_text(encoding="utf-8")
         process = PROCESS_SOURCE.read_text(encoding="utf-8")
         paint = PAINT_SOURCE.read_text(encoding="utf-8")
-        paint_demo = PAINT_DEMO_SOURCE.read_text(encoding="utf-8")
 
         begin = _function_source(gui, "gui_begin_window_paint")
         end = _function_source(gui, "gui_end_window_paint")
@@ -594,17 +598,15 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
         self.assertIn("gfx2d_shared_writer_end", cache)
         self.assertIn("gui_release_process_paint(dead_pid);", process)
 
-        for source in (paint, paint_demo):
-            with self.subTest(source="paint" if source is paint else "demo"):
-                main = _function_source(source, "main")
-                self.assertLess(
-                    main.index("gfx2d_fullscreen_enter();"),
-                    main.index("gfx2d_init();"),
-                )
-                self.assertLess(
-                    main.rindex("gfx2d_surface_free(canvas_surf);"),
-                    main.rindex("gfx2d_fullscreen_exit();"),
-                )
+        main = _function_source(paint, "main")
+        self.assertLess(
+            main.index("gfx2d_fullscreen_enter();"),
+            main.index("gfx2d_init();"),
+        )
+        self.assertLess(
+            main.rindex("gfx2d_surface_free(canvas_surf);"),
+            main.rindex("gfx2d_fullscreen_exit();"),
+        )
 
         cupidc = CUPIDC_SOURCE.read_text(encoding="utf-8")
         create = _function_source(cupidc, "cc_gui_win_create")

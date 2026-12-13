@@ -19,6 +19,7 @@ from tests.private_cupidc.harness import PrivateCupidCHarness
 
 GUEST_TOOLS = Path(__file__).resolve().parents[1] / "bootstrap" / "guest"
 with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
+    import boot_image
     import check_guest_checkout as checkout
     import check_guest_cupid_corpus as cupid_corpus
     import check_guest_disk_runtime as disk_runtime
@@ -233,6 +234,71 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
             with patch.object(guest_plan, "tracked_checkout_inventory", return_value=expected):
                 with self.assertRaisesRegex(ValueError, "differs from tracked sources"):
                     guest_plan.checkout_source_paths(root)
+
+
+class BootImageTests(unittest.TestCase):
+    def test_preinstalled_user_bin_is_a_directory_and_cannot_hide_a_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / "homefs.sys"
+            checkout.write_homefs(archive, (), user_bin=True)
+            with self.assertRaisesRegex(ValueError, "bin is a directory"):
+                checkout.homefs_files(archive.read_bytes(), {"bin"})
+            with self.assertRaisesRegex(ValueError, "bin is a file"):
+                checkout.write_homefs(archive, ((b"bin", b"user file"),), user_bin=True)
+
+    def test_default_disk_uses_runtime_paths_for_both_guest_builds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "homefs.sys"
+            stages = ["/hello.iso", "/wads/freedo~1.wad"]
+            guest_plan.write_installed_tree(archive, root, (), (), {Path("cupidbuild.job"): b"plan"},
+                                           [(path, path) for path in stages])
+            with (patch.object(checkout, "read_homefs", return_value=archive.read_bytes()),
+                  patch.object(checkout, "read_disk_file", return_value=b"asset") as read):
+                files, _ = checkout.prepared_inputs(root / "disk", root)
+            self.assertEqual([call.args[1] for call in read.call_args_list], stages)
+            self.assertEqual(dict(files)[b"project/disk-assets"],
+                             b"/disk/hello.iso\n/hello.iso\n/disk/wads/freedo~1.wad\n/wads/freedo~1.wad\n")
+
+    def test_reuse_guest_edits_and_back_up_dirty_disk_only_after_verified_refresh(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            worker = root / guest_plan.WORK_DISK_WORKER
+            for path in (worker, root / "boot/boot.bin", root / "kernel/kernel.bin"):
+                path.parent.mkdir(parents=True)
+                path.write_bytes(b"binary")
+            disk = root / "cupidos.img"
+            home = root / "homefs.sys"
+            home.write_bytes(b"source")
+            files = {"/homefs.sys": home, "/b": worker}
+
+            def create(image, *args, **options):
+                self.assertEqual(options["disk_mib"], 384)
+                image.write_bytes(home.read_bytes())
+
+            def verify(image, path):
+                return files[path].read_bytes()
+
+            with (patch.object(boot_image, "create_disk", side_effect=create) as build,
+                  patch.object(boot_image, "read_disk_file", side_effect=verify) as read,
+                  patch.object(boot_image, "reusable", return_value=True)):
+                boot_image.publish(root, disk, root, files)
+                disk.write_bytes(b"guest edit")
+                boot_image.publish(root, disk, root, files)
+                self.assertEqual(build.call_count, 1)
+                self.assertEqual(disk.read_bytes(), b"guest edit")
+                home.write_bytes(b"host edit")
+                read.side_effect = lambda *_: b"bad"
+                with self.assertRaisesRegex(ValueError, "homefs.sys"):
+                    boot_image.publish(root, disk, root, files)
+                self.assertEqual(disk.read_bytes(), b"guest edit")
+                self.assertFalse(list(root.glob("cupidos-saved-*.img")))
+                read.side_effect = verify
+                boot_image.publish(root, disk, root, files)
+                self.assertEqual(disk.read_bytes(), b"host edit")
+                worker.write_bytes(b"new tools")
+                boot_image.publish(root, disk, root, files)
+                self.assertEqual([p.read_bytes() for p in root.glob("cupidos-saved-*.img")], [b"guest edit"])
 
 
 class GuestToolchainReferenceTests(unittest.TestCase):
@@ -728,7 +794,7 @@ class GuestSourcePlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             scratch = Path(temporary)
             archive = scratch / "homefs.sys"
-            assets, inventory = guest_plan.work_disk_inventory([], 0)
+            assets, inventory = guest_plan.work_disk_inventory([], [])
             original = b"/home/project/bootstrap/guest/selfhost/build/cupidbuild.elf"
             checkout.write_homefs(archive, ((assets[0], assets[1].replace(original, b"/disk/b")), inventory))
             with patch.object(checkout, "read_homefs", return_value=archive.read_bytes()):

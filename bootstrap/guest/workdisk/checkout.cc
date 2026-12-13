@@ -170,6 +170,10 @@ static int read_project(archive_t *archive, char *list, uint32_t size) {
             row = list + i + 1u;
         }
     }
+    /* Match the host archive and avoid a full snapshot at the first mkdir. */
+    if (!record(archive, 0u, 1, "bin", 0u))
+        return 0;
+    archive->count++;
     return 1;
 }
 

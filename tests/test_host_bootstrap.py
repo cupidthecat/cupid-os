@@ -50,6 +50,12 @@ class CheckoutEntryTests(unittest.TestCase):
             (root / "bootstrap/host").mkdir(parents=True)
             (root / "boot").mkdir()
             (view / "boot").mkdir(parents=True)
+            (view / "bootstrap/guest").mkdir(parents=True)
+            (view / "bootstrap/guest/Makefile").write_text("guest-build:\n\t@echo worker\n")
+            (root / "bootstrap/guest").mkdir()
+            (root / "bootstrap/guest/boot_image.py").write_text(
+                "from pathlib import Path\n"
+                "Path('cupidos.img').write_bytes(b'editable')\n")
             (view / "boot/boot.bin").write_bytes(b"boot")
             (view / "cupidos.img").write_bytes(b"disk")
             shutil.copy2(HOST / "entry.mk", root / "bootstrap/host")
@@ -61,7 +67,7 @@ class CheckoutEntryTests(unittest.TestCase):
                 ".PHONY: all incremental run cupidos.img\n"
                 "all incremental:\n\t@echo build-$@ $(filter -j%,$(MAKEFLAGS))\n"
                 "cupidos.img:\n\t@echo unexpected-rebuild\n"
-                "run: cupidos.img\n\t@echo boot-verified-image\n")
+                "run run-headless: $(OS_IMAGE)\n\t@echo boot-verified-image $(OS_IMAGE)\n")
 
             def run(*args):
                 env = {k: v for k, v in os.environ.items()
@@ -73,12 +79,17 @@ class CheckoutEntryTests(unittest.TestCase):
             self.assertIn("build-incremental -j3", run("CUPID_JOBS=3"))
             self.assertIn("build-incremental -j1", run("-j1"))
             self.assertIn("build-all -j2", run("-j2", "all"))
+            for target in ("all", "cupidos.img", "headless-image", "incremental"):
+                self.assertIn("worker", run(target))
+                self.assertEqual((root / "cupidos.img").read_bytes(), b"editable")
             self.assertIn("build-all", run("PRODUCTION_SEED_MANIFEST=custom"))
+            self.assertEqual((root / "cupidos.img").read_bytes(), b"disk")
             boot = run("run")
             self.assertIn("build-incremental", boot)
-            self.assertIn("boot-verified-image", boot)
+            self.assertIn("boot-verified-image ../../cupidos.img", boot)
+            self.assertIn("boot-verified-image ../../cupidos.img", run("run-headless"))
             self.assertNotIn("unexpected-rebuild", boot)
-            self.assertEqual((root / "cupidos.img").read_bytes(), b"disk")
+            self.assertEqual((root / "cupidos.img").read_bytes(), b"editable")
             self.assertEqual((root / "boot/boot.bin").read_bytes(), b"boot")
 
 

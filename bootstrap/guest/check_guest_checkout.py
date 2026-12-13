@@ -42,7 +42,8 @@ def check_native(scratch: Path) -> None:
     listed = ("\n".join(names) + "\n").encode("ascii")
     inventory.write_bytes(listed)
     expected = scratch / "expected.sys"
-    write_homefs(expected, tuple((f"project/{name}".encode(), (project / name).read_bytes()) for name in names))
+    write_homefs(expected, tuple((f"project/{name}".encode(), (project / name).read_bytes()) for name in names),
+                 user_bin=True)
     result = subprocess.run([program, scratch], capture_output=True, check=True, timeout=60)
     if b"[checkout] wrote " not in result.stdout or output.read_bytes() != expected.read_bytes():
         raise ValueError(f"checkout differs from the HomeFS reference: {result.stdout!r}")
@@ -79,8 +80,10 @@ def prepared_inputs(image: Path, scratch: Path) -> tuple[list[tuple[bytes, bytes
     pairs = staging[4:]
     assets = []
     for index in range(0, len(pairs), 2):
-        path = f"/release/a{index // 2}"
-        if pairs[index:index + 2] != [f"/disk{path}", path]:
+        path = pairs[index].removeprefix("/disk")
+        known = path in (f"/release/a{index // 2}", "/hello.iso") or re.fullmatch(
+            r"/wads/[a-z0-9~]{1,8}[.]wad", path)
+        if not known or pairs[index:index + 2] != [f"/disk{path}", path]:
             raise ValueError("unexpected work disk release asset list")
         captured = scratch / f"asset-{index // 2}"
         captured.write_bytes(read_disk_file(image, path))
@@ -100,7 +103,7 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
         source_names = (*WORK_DISK_FILES, *map(Path, USER_PROJECT_FILES))
         files = [(f"project/{p.as_posix()}".encode(), (root / source).read_bytes())
                  for p, source in checkout_files(root, (*source_names, Path("bootstrap/host/source-paths.txt")))]
-        files.extend(work_disk_inventory(files, 1))
+        files.extend(work_disk_inventory(files, ["/release/a0"]))
         assets = [f"{asset}:/release/a0"]
     rebuilt = b"project/bootstrap/guest/selfhost/build/cupidbuild.elf"
     edit_target = b"project/src/user/examples/hello.cc"
@@ -128,7 +131,7 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
         "--command", "exec /disk/b", "--success-pattern", r"\[cupiddisk-guest\] wrote /home/project/build/work[.]img.*?" + built)
     expected_home = scratch / "expected.sys"
     files = [(name, edited if name == edit_target else data) for name, data in files]
-    write_homefs(expected_home, tuple(files))
+    write_homefs(expected_home, tuple(files), user_bin=True)
     expected = scratch / "expected.img"
     create_disk(expected, f"{expected_home}:/homefs.sys", f"{worker}:/b", *assets,
                 production_root=root, disk_mib=WORK_DISK_MIB)

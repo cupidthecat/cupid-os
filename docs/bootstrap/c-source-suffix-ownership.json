@@ -142,7 +142,6 @@
     "bootstrap/guest/engine_image.cc": "host_fixture",
     "bootstrap/guest/engine_linux_contract.cc": "host_fixture",
     "bootstrap/guest/workdisk/checkout.cc": "not_reached",
-    "demos/paint.cc": "superseded",
     "src/apps/legacy/cupidc.cc": "historical_copy",
     "src/apps/legacy/cupidc_lex.cc": "historical_copy",
     "src/apps/legacy/cupidc_parse.cc": "historical_copy",

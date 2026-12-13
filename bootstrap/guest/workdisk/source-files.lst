@@ -5,6 +5,7 @@ bootstrap/artifact-size-policy.json
 bootstrap/cupiddis-production-inputs.txt
 bootstrap/guest/Makefile
 bootstrap/guest/TOOLS.CTXT
+bootstrap/guest/boot_image.py
 bootstrap/guest/check_fixed_point.py
 bootstrap/guest/check_guest_assembly_runtime.py
 bootstrap/guest/check_guest_asset_bundle.py
@@ -111,7 +112,6 @@ demos/include_helper.asm
 demos/jcc_aliases.asm
 demos/loop.asm
 demos/math.asm
-demos/paint.cc
 demos/parity_core.asm
 demos/parity_diag.asm
 demos/parity_gfx2d.asm

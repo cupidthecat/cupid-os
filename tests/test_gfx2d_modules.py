@@ -179,7 +179,6 @@ class PickerBufferTests(unittest.TestCase):
         limit = int(re.search(r"#define VFS_MAX_PATH\s+(\d+)", vfs)[1])
         for app, result, saved in (
             ("src/apps/bin/paint.cc", "path", "current_file_path"),
-            ("demos/paint.cc", "path", "current_file_path"),
             ("src/apps/bin/notepad.cc", "out", "filename"),
             ("src/apps/bin/bgstudio.cc", "path", "tile_bmp_path"),
         ):

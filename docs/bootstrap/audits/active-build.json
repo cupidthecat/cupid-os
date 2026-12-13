@@ -53870,13 +53870,13 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 134,
-        "sha256": "d3bb97fa03d363144375e157edc3b8e7b8d1c681136dd302ba941d8b95896d39",
-        "unreachable_cupid_c_sources": 100
+        "sha256": "ecfa4eba9cbbeaa853713ea6c3ac26f2fa7ac602c25d1cc9095d0a82d24e1061",
+        "unreachable_cupid_c_sources": 99
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 495,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 595,
+      "tracked_cupid_c_sources": 594,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -53897,11 +53897,6 @@
         {
           "classification": "not_reached",
           "path": "bootstrap/guest/workdisk/checkout.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "superseded",
-          "path": "demos/paint.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -54381,7 +54376,7 @@
         }
       ],
       "unreachable_tracked_c_sources": 0,
-      "unreachable_tracked_cupid_c_sources": 100
+      "unreachable_tracked_cupid_c_sources": 99
     },
     "cupid_toolchain_fixed_point": {
       "checked_seed_publication": "complete-bundle",
@@ -71671,7 +71666,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "e749c4d91b5fb9ad9bdbb2ca304b0d4fbf5fd6f88735008de209f282af6475c3",
+    "active_source_digest": "f7f92fb0936d80f212d6c26731f9e58798bdf1a7c63ab2957b7e14a9b907eb3c",
     "control_files": [
       {
         "path": "Makefile",
@@ -71687,7 +71682,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "d3bb97fa03d363144375e157edc3b8e7b8d1c681136dd302ba941d8b95896d39"
+        "sha256": "ecfa4eba9cbbeaa853713ea6c3ac26f2fa7ac602c25d1cc9095d0a82d24e1061"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -71768,7 +71763,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "572631885746ceff2ef31da257ca3d33ca2cbed15b0cbc40120c02d66d2697d5"
+      "sha256": "0a179b89923df691de581e936d0d606f9b9b287ae8704720729aef4db1c52847"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -96670,7 +96665,7 @@
       "path": "src/apps/bin/paint.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b5018ae1b31a510e1c404b8bddbe60d9b66511f7024a117ddfd4b1baff543ade"
+      "sha256": "dab3417aa2a051a63a0320eeae311ef4278e8f98a6a2b494f7ea7ebb098c6613"
     },
     {
       "build_owners": [
@@ -106341,7 +106336,7 @@
     "active_sources": 922,
     "features": 266,
     "transforms": 481,
-    "unreachable_sources": 112
+    "unreachable_sources": 111
   },
   "supplemental_builds": [
     {
@@ -107199,27 +107194,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 235,
+      "lines": 239,
       "path": "bootstrap/guest/workdisk/checkout.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "051a8777d8f1fac6fb879cf3181a360a2d0e168181f1056624179429bfef4e1e"
-    },
-    {
-      "classification": "superseded",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 610,
-      "path": "demos/paint.cc",
-      "reason": "replaced by the recorded active implementation",
-      "relations": [
-        {
-          "evidence": "audited project source relationship",
-          "kind": "superseded_by",
-          "path": "src/apps/bin/paint.cc"
-        }
-      ],
-      "sha256": "96ee1bea1ecb2dad9867a336df54a59b652e5c0f5dbc98aa8f8df36a0a1358d0"
+      "sha256": "260443fc7afeb3295ad7b0d992a52cde0342585986b311eb81bdda7627d5e344"
     },
     {
       "classification": "not_reached",

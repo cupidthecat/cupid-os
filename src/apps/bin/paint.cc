@@ -1,9 +1,9 @@
-// icon: "Paint"
-// icon_desc: "CupidPaint - Drawing Program"
-// icon_x: 10
-// icon_y: 190
-// icon_type: app
-// icon_color: 0xFF6600
+//icon: "Paint"
+//icon_desc: "CupidPaint - Draw and edit bitmaps"
+//icon_x: 10
+//icon_y: 190
+//icon_type: app
+//icon_color: 0xFF6600
 
 /**
  * @file paint.cc

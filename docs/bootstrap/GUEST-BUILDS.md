@@ -1,6 +1,6 @@
 # Rebuild Cupid OS inside Cupid OS
 
-Boot the [editable work disk](FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk) and open Terminal with
+Boot the default disk with `make run` and open Terminal with
 `Ctrl+Alt+T`. Save your edits under `/home/project`. The installed
 CupidBuild at `/disk/b` reads `cupidbuild.job` in the current directory.
 
@@ -8,8 +8,15 @@ CupidBuild at `/disk/b` reads `cupidbuild.job` in the current directory.
 | --- | --- | --- |
 | One kernel or driver file | [Set up a small plan](#check-a-kernel-change) in `/home/parts` | Object files for inspection |
 | Kernel, drivers, boot code, Doom or embedded files | `/home/project` | `build/cupidos.img` |
-| A user program | `/home/project/user` | `build/cat.elf`, `build/hello.elf`, `build/ls.elf` |
+| A user program | `/home/project/src/user` | `build/cat.elf`, `build/hello.elf`, `build/ls.elf` |
 | A compiler or build tool | `/home/project/bootstrap/guest/selfhost` | Six executables under `build` |
+
+Edit boot code in `src/boot`, the kernel in `src/kernel`, drivers in
+`src/drivers` and desktop programs in `src/apps/bin` under the project.
+For example, edit `/home/project/src/apps/bin/paint.cc` to change Paint
+in the next OS build. A change to the running `/bin` copy lasts only
+until reboot. The source map in `bootstrap/host/source-paths.txt`
+connects the logical paths in compiler jobs to these editable files.
 
 ## Build a bootable release
 
@@ -19,7 +26,7 @@ during preparation. On an existing work disk with updated sources,
 to use the faster compiler. The timings are in
 [build performance](BUILD-PERFORMANCE.md).
 
-After editing a file such as `/home/project/kernel/fs/ramfs.cc`, save it
+After editing a file such as `/home/project/src/kernel/fs/ramfs/ramfs.cc`, save it
 and run these commands in Terminal.
 
 ```text
@@ -51,7 +58,7 @@ Boot the prepared work disk with one CPU and use the same `cd` and
 
 ```sh
 qemu-system-i386 -cpu max -smp 1 -m 512M -boot c \
-  -drive file=build/guest-engine/checkout.img,format=raw,if=ide \
+  -drive file=cupidos.img,format=raw,if=ide \
   -display none -serial stdio -monitor none \
   -fw_cfg name=opt/com.github.cupidthecat.cupidos/headless,string=1
 ```
@@ -191,7 +198,7 @@ exec bootstrap/guest/selfhost/build/cupidbuild.elf
 For a quicker check of the new worker, build and run a user program.
 
 ```text
-cd /home/project/user
+cd /home/project/src/user
 exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
 exec build/hello.elf
 ```
@@ -203,8 +210,8 @@ from the repository root. Use the path to the work disk you edited.
 Choose a fresh output name if you want to keep an earlier release.
 
 ```sh
-python3 bootstrap/guest/export_guest_file.py build/guest-engine/checkout.img /home/project/build/cupidos.img build/guest-engine/release.img
-qemu-system-i386 -m 512M -boot c -drive file=build/guest-engine/release.img,format=raw,if=ide -device piix3-usb-uhci -device usb-ehci -device usb-kbd -device usb-mouse -serial stdio
+python3 bootstrap/guest/export_guest_file.py cupidos.img /home/project/build/cupidos.img build/release.img
+qemu-system-i386 -m 512M -boot c -drive file=build/release.img,format=raw,if=ide -device piix3-usb-uhci -device usb-ehci -device usb-kbd -device usb-mouse -serial stdio
 ```
 
 On Windows, use `python` in place of `python3`. The export copies the

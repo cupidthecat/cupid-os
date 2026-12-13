@@ -251,8 +251,12 @@ def native_plan_files(root: Path, *, temporary_objects: bool, image_mib: int | N
 
 
 def tracked_checkout_inventory(root: Path) -> bytes:
-    tracked = subprocess.run(("git", "ls-files", "-z"), cwd=root, check=True,
-                             stdout=subprocess.PIPE).stdout
+    # A linked Windows worktree stores a drive path in .git even under WSL.
+    prefix = ["git"]
+    if (root / ".git").is_file():
+        from tools.build_graph_audit import _wsl_worktree_git_prefix
+        prefix = _wsl_worktree_git_prefix(root.resolve()) or prefix
+    tracked = subprocess.check_output([*prefix, "ls-files", "-z"], cwd=root)
     files = set()
     for name in tracked.decode("utf-8").split("\0")[:-1]:
         path = PurePosixPath(name)
@@ -282,13 +286,13 @@ def checkout_source_paths(root: Path) -> set[Path]:
     return {CHECKOUT_INVENTORY, *files}
 
 
-def work_disk_inventory(files: list[tuple[bytes, bytes]], asset_count: int) -> tuple[tuple[bytes, bytes], ...]:
+def work_disk_inventory(files: list[tuple[bytes, bytes]], asset_paths: Iterable[str]) -> tuple[tuple[bytes, bytes], ...]:
     project = INSTALLED_ROOT.removeprefix("/home/")
     directory = f"{project}/{WORK_DISK_PROJECT.as_posix()}"
     assets = [f"{INSTALLED_BUILD}/checkout.sys", "/homefs.sys",
               f"{INSTALLED_ROOT}/{PROJECT_DIRECTORY.as_posix()}/build/cupidbuild.elf", "/b"]
-    for index in range(asset_count):
-        assets.extend((f"/disk/release/a{index}", f"/release/a{index}"))
+    for path in asset_paths:
+        assets.extend((f"/disk{path}", path))
     staging = f"{directory}/publish/assets.lst".encode("ascii")
     inventory = f"{directory}/files.lst".encode("ascii")
     names = [name for name, _ in files] + [staging, inventory]
@@ -332,10 +336,9 @@ def checkout_files(root: Path, sources: Collection[Path], *,
             for path in ordered_sources(installed)]
 
 
-def stage_installed_tree(scratch: Path, root: Path, image: Path,
-                         steps: tuple[tuple[str, bytes, bytes], ...],
-                         sources: Collection[Path], *staged: str, image_assets: tuple[StageFile, ...] = (),
-                         native_plan: dict[Path, bytes] | None = None, disk_mib: int = 200) -> None:
+def write_installed_tree(homefs: Path, root: Path, steps: tuple[tuple[str, bytes, bytes], ...],
+                         sources: Collection[Path], native_plan: dict[Path, bytes] | None,
+                         assets: list[tuple[str, str]]) -> None:
     if native_plan is None:
         if len(steps) >= BUILD_STEP_LIMIT:
             raise ValueError(f"{len(steps) + 1} steps exceed the guest plan limit")
@@ -351,19 +354,23 @@ def stage_installed_tree(scratch: Path, root: Path, image: Path,
              [(path, path) for path in ordered_sources(sources)])
     files.extend((f"{project}/{target.as_posix()}".encode("ascii"), (root / source).read_bytes())
                  for target, source in pairs if target not in plan)
-    asset_media = []
-    if image_assets:
-        pairs = []
-        for index, asset in enumerate(image_assets):
-            # Leave read-only release inputs on FAT16 so HomeFS does not copy them on mount.
-            drive_path = f"/release/a{index}"
-            asset_media.append(f"{asset.source}:{drive_path}")
-            pairs.extend((f"/disk{drive_path}", asset.dest))
+    if assets:
+        pairs = [field for path, dest in assets for field in (f"/disk{path}", dest)]
         files.append((f"{project}/disk-assets".encode("ascii"), job_contents(*pairs)))
     if native_plan is not None:
-        files.extend(work_disk_inventory(files, len(image_assets)))
+        files.extend(work_disk_inventory(files, (path for path, _ in assets)))
+    write_homefs(homefs, tuple(files), user_bin=native_plan is not None)
+
+
+def stage_installed_tree(scratch: Path, root: Path, image: Path,
+                         steps: tuple[tuple[str, bytes, bytes], ...],
+                         sources: Collection[Path], *staged: str, image_assets: tuple[StageFile, ...] = (),
+                         native_plan: dict[Path, bytes] | None = None, disk_mib: int = 200) -> None:
+    # Replay media can carry files with names that do not fit FAT16.
+    assets = [(f"/release/a{index}", asset.dest) for index, asset in enumerate(image_assets)]
+    asset_media = [f"{asset.source}:{path}" for asset, (path, _) in zip(image_assets, assets)]
     homefs = scratch / "homefs.sys"
-    write_homefs(homefs, tuple(files))
+    write_installed_tree(homefs, root, steps, sources, native_plan, assets)
     worker = root / WORK_DISK_WORKER if native_plan is not None else BUILD / WORK_DISK_WORKER.name
     create_disk(image, f"{homefs}:/homefs.sys", f"{worker}:/b",
                 *staged, *asset_media, production_root=root, disk_mib=disk_mib)
@@ -399,15 +406,14 @@ def check(scratch: Path, root: Path, qemu: str, timeout: float, temporary_object
            asset_input=assets)
 
 
-def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_objects: bool,
-                           *, image_mib: int | None, image_assets: tuple[StageFile, ...],
-                           native_project: bool, disk_mib: int = 200) -> dict[str, Path]:
+def installed_tree_inputs(root: Path, temporary_objects: bool, image_mib: int | None,
+                          stage_assets: bool, native_project: bool):
     steps, inputs, references = source_plan(root, temporary_objects, installed_tree=True, image_mib=image_mib,
-                                            stage_assets=bool(image_assets))
+                                            stage_assets=stage_assets)
     sources = {(base / member).relative_to(root) for base, members in inputs for member in members
                if not (base / member).is_dir()}
     native_plan = native_plan_files(root, temporary_objects=temporary_objects, image_mib=image_mib,
-                                    stage_assets=bool(image_assets)) if native_project else None
+                                    stage_assets=stage_assets) if native_project else None
     if native_plan is not None:
         sources.update(checkout_source_paths(root))
         sources.update(map(Path, USER_PROJECT_FILES))
@@ -415,6 +421,14 @@ def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_obj
         sources.update(toolchain_project_files(root))
         sources.add(Path("bootstrap/guest/TOOLS.CTXT"))
         print(f"Staging the checked kernel layout from {PROJECT_LAYOUT}; CupidBuild will prepare the requests.")
+    return steps, sources, native_plan, references
+
+
+def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_objects: bool,
+                           *, image_mib: int | None, image_assets: tuple[StageFile, ...],
+                           native_project: bool, disk_mib: int = 200) -> dict[str, Path]:
+    steps, sources, native_plan, references = installed_tree_inputs(
+        root, temporary_objects, image_mib, bool(image_assets), native_project)
     stage_installed_tree(scratch, root, image, steps, sources, image_assets=image_assets,
                          native_plan=native_plan, disk_mib=disk_mib)
     return references

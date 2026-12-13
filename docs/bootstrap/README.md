@@ -15,7 +15,8 @@ host scripts from that directory after `make seed-tree`.
 
 For repeated OS builds, run [`make`](HOST-BUILDS.md#rebuild-the-os-after-an-edit)
 from the repository root. The first build records the objects, kernel
-and standard disk for later runs. Use `make all` for the release build.
+and standard disk for later runs. Use `make all` to force the release build
+and prepare the editable disk.
 
 GNU Make schedules the normal OS and user builds. It builds a local
 CupidBuild for the [shell and its compiler](SOURCE-LAYOUT.md#moves-and-splits).
@@ -55,18 +56,15 @@ Use a fresh output directory for each run.
 
 ## Build inside Cupid OS
 
-Already have a work disk? [Rebuild a kernel file, the OS or the tools](GUEST-BUILDS.md)
-from Terminal. The examples cover drivers, assembly, disassembly and Doom.
+Run `make run` in the checkout. The default 384 MiB `cupidos.img` contains
+the editable project in HomeFS and the combined guest toolchain at `/disk/b`.
+The checked tools build the worker. Python packages the checkout and verifies
+the staged files. The ISO and any WADs remain at their runtime paths on FAT16.
 
-Build the guest worker with `make -C bootstrap/guest guest-build`.
-The checked tools build the worker without Python. The work disk
-preparation script uses Python to install it alongside the source.
-
-Prepare the 384 MiB source work disk once. It holds the editable sources
-in HomeFS, the initial CupidBuild at `/disk/b` and the release assets on
-FAT16. Windows and WSL produced identical work disks from the same inputs.
-In Terminal, change to one of these directories and run
-`exec /disk/b`. [Prepare and boot the work disk](FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
+Open Terminal with `Ctrl+Alt+T`, change to a directory below and run
+`exec /disk/b`. See [guest builds](GUEST-BUILDS.md) for examples or
+[prepare a separate work disk](FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
+for a fixed-point check.
 
 | Guest directory | What it builds |
 | --- | --- |

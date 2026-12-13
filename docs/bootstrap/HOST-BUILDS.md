@@ -12,8 +12,8 @@ updating a staged file. To run a host script that needs the seed names,
 run `make seed-tree` and then `cd build/seed`. Keep the staged files
 together. A fresh workspace takes longer to prepare.
 
-Paths below refer to that workspace unless noted. The root Makefile also
-exports the OS image and bootloader to the checkout.
+Paths below refer to that workspace unless noted. The root Makefile publishes the editable disk
+and exports the bootloader to the checkout.
 
 ## Build one object or a native tool
 
@@ -41,10 +41,57 @@ between runs and use a separate checkout for each simultaneous build.
 
 | Command | Work performed |
 | --- | --- |
-| `make` or `make incremental` | Build the OS and reuse verified outputs. |
+| `make` or `make incremental` | Build the OS, guest worker and editable disk, reusing verified outputs. |
 | `make run` or `make run-headless` | Check or build the image, then start QEMU once. |
-| `make all` | Force a release build using the checked publisher. Use this for custom seeds or an unfamiliar output directory. |
+| `make all` | Force the release build and prepare the editable disk. |
 | `make -j4` or `make CUPID_JOBS=4` | Limit the build to four jobs. Use `-j1` to serialize it. |
+
+The default `cupidos.img` is a writable 384 MiB work disk. It needs Python
+3.10 or later for packaging. The checked release remains at
+`build/seed/cupidos.img`. To build just that release, run `make seed-tree`
+and `make -C build/seed all`. Custom seeds, disk geometry and explicit
+output paths select the release rules. Use a separate output name
+when experimenting with release options to protect your work disk.
+
+Stop QEMU before building in the same checkout. If host inputs match,
+Make keeps the existing work disk after checking its boot area, HomeFS
+structure and worker. If the host project changes, Make verifies the new
+disk before replacing the old one. A disk changed since publication or
+without a matching receipt is copied to `cupidos-saved-*.img` first.
+Guest edits stay on that disk. They do not merge into the host checkout.
+Explicit `clean-image` and `distclean` still delete the default disk.
+
+### How the default image is checked
+
+The checkout wrapper runs the guest worker build after the checked release.
+It checks the project layout against the Make recipes and verifies the
+guest tool plans before writing HomeFS. The release asset list uses
+`/disk/hello.iso` and the normal `/disk/wads` names so those files remain
+available to programs and to both guest disk jobs. The build graph audit
+still describes the staged release. It excludes checkout packaging.
+
+In the first four-CPU QEMU run, creating `/home/bin` at startup triggered a
+36 MB HomeFS rewrite before desktop initialization. The host and guest
+archive writers now include that empty directory. The Linux checkout test
+reproduced the host archive byte for byte and preserved the old archive
+on eight rejected requests.
+
+Paint was installed in `/bin`, but the scanner expects `//icon:` without
+a space after the slashes. Shortening the directives alone changed the
+flat kernel size and tripped the size check. The new tooltip describes
+bitmap editing and keeps the source at its original length. The exact
+artifact policy remains unchanged.
+
+The WSL build passed all 16 size checks and the release graph audit.
+A readback matched 1,568 inventory entries, including the inventory
+itself, and counted 1,587 project files with plans and assets. The
+worker and ISO matched the host copies. Four-CPU QEMU reached the
+desktop without rewriting HomeFS, registered Paint and ran it in
+fullscreen after a mouse click. A repeat Make run reused 449 objects and
+the editable disk. The checkout tests also cover a failed readback and
+a refresh with guest edits.
+
+### Build scheduling
 
 Single goals use up to eight jobs by default. An explicit job count or
 parent Make jobserver takes precedence. The same default applies to
@@ -63,7 +110,7 @@ their own contents. A change to the build rules or local publisher
 invalidates the object set.
 
 An unchanged kernel can skip both links, symbol generation and flattening
-when all its inputs and products match. The default 200 MiB disk with
+when all its inputs and products match. The 200 MiB release with
 FAT starting at sector 20480 and no WADs can also be reused after a
 complete hash check. Custom disks and WAD builds still run the image
 publisher. If QEMU wrote to the staged disk, the next build checks the

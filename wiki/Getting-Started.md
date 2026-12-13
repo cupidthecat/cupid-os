@@ -9,7 +9,7 @@ This guide covers building Cupid OS from source and running it in QEMU.
 | Tool | Purpose |
 |------|---------|
 | **Checked Cupid toolchain** | The repository carries a verified static i386 Linux seed and a checked native PE32 Windows execution seed. CupidC, CupidASM, CupidObj, CupidLD and CupidDis build and check the binaries. CupidBuild publishes the disk image |
-| **Python 3** (optional) | Prepare the first editable work disk and run independent tests |
+| **Python 3.10 or later** | Package the editable boot disk and run independent tests |
 | **GNU Make** | Build system |
 | **QEMU** (`qemu-system-i386`) | x86 emulator for testing |
 | **WSL** (Windows only) | Run the Linux bootstrap and SDK build. The Windows bootstrap runs directly in PowerShell |
@@ -23,7 +23,7 @@ This guide covers building Cupid OS from source and running it in QEMU.
 
 ### Ubuntu / Debian
 ```bash
-sudo apt-get install make qemu-system-x86
+sudo apt-get install make python3 qemu-system-x86
 ```
 
 Install native compiler and comparison tools only when you plan to run the
@@ -36,7 +36,7 @@ sudo apt-get install python3 gcc gcc-multilib clang binutils nasm
 
 ### Arch Linux
 ```bash
-sudo pacman -S make qemu-full
+sudo pacman -S make python qemu-full
 ```
 
 The optional native oracles also use GCC, binutils, or NASM:
@@ -46,10 +46,10 @@ sudo pacman -S python gcc clang binutils nasm
 ```
 
 ### Native Windows
-Install GNU Make and QEMU for the normal build.
+Install GNU Make, Python and QEMU for the normal build.
 
 ```powershell
-choco install make qemu
+choco install make python qemu
 make
 ```
 
@@ -117,8 +117,8 @@ make
 This produces:
 
 - `boot/boot.bin`: 2,560-byte image with a 512-byte stage 1 and 2 KiB stage 2
-- `kernel/kernel.bin`: flat binary kernel
-- `cupidos.img`: bootable IDE HDD image, 200 MB by default, with an embedded FAT16 partition
+- `build/seed/kernel/kernel.bin`: flat binary kernel
+- `cupidos.img`: 384 MiB editable disk with the sources in `/home/project` and the toolchain at `/disk/b`
 
 ### Rebuild after an edit
 
@@ -127,10 +127,10 @@ newer. The first run builds the OS and records the objects. On later runs
 CupidBuild checks the source and object bytes before reusing an object.
 Headers share one profile, so editing a header triggers a larger rebuild.
 
-The kernel still goes through linking, verification and disk publication.
-After a successful build, run `make -C build/seed -o cupidos.img run` to boot that
-image immediately. This skips every build check, so rebuild first if
-you edit anything. Use `make all` to rebuild every kernel object.
+Use `make run` to boot the editable disk. Open Terminal with `Ctrl+Alt+T`.
+Change to `/home/project/src/user` and enter `exec /disk/b` to rebuild
+the user examples. Run the same command in `/home/project` to build the OS
+or in `/home/project/bootstrap/guest/selfhost` to rebuild all six tools.
 
 ### Test the toolchain
 
@@ -219,7 +219,7 @@ The default login is `root` / `cupid`; change it in the guest with
 
 ## HDD Image Notes
 
-`make` creates one HDD image, `cupidos.img`, containing:
+The default `cupidos.img` contains the following components.
 
 - MBR boot sector + Stage 2 + kernel area
 - FAT16 partition mounted as `/disk`

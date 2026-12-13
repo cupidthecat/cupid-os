@@ -7,7 +7,7 @@ This file is generated deterministically by `tools/build_graph_audit.py` from th
 - Root Make target: `all`
 - Supplemental builds: `user:all`, `toolchain:all`
 - Active source inputs: 922
-- Unreachable source-like files: 112
+- Unreachable source-like files: 111
 - Reachable output transforms: 481
 - Distinct feature requirements: 266
 - Make conditionals use the canonical `OS=Windows_NT` graph and the C locale fixes wildcard order on every host. Direct Linux build tests cover the Linux execution branch.
@@ -173,7 +173,7 @@ It is also a declared Make prerequisite.
 | `host_fixture` | 14 |
 | `host_oracle` | 2 |
 | `not_reached` | 80 |
-| `superseded` | 7 |
+| `superseded` | 6 |
 
 An exact content match does not by itself prove semantic duplication; path-sensitive compatibility headers remain removal-blocked.
 
@@ -184,8 +184,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap/guest/engine_image.h` | `c_header` | `host_fixture` | 32 | image-plan interface used by the Linux fixed-point test |
 | `bootstrap/guest/engine_linux_contract.cc` | `cupid_c` | `host_fixture` | 197 | Linux harness for the opt-in freestanding compiler fixed-point test |
 | `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 235 | not reachable from the supported Make target or include closure |
-| `demos/paint.cc` | `cupid_c` | `superseded` | 610 | superseded_by: `src/apps/bin/paint.cc` |
+| `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 239 | not reachable from the supported Make target or include closure |
 | `src/apps/bin/browser/gen_css_keywords.h` | `c_header` | `not_reached` | 1326 | not reachable from the supported Make target or include closure |
 | `src/apps/bin/browser/gen_css_properties.h` | `c_header` | `not_reached` | 1302 | not reachable from the supported Make target or include closure |
 | `src/apps/bin/browser/gen_media_features.h` | `c_header` | `not_reached` | 50 | not reachable from the supported Make target or include closure |
@@ -304,7 +303,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 877 source files; max conditional depth 0 |
 | `c_preprocessor_pragmas` | `pass` | 6 pragmas (2 once, 2 pack pushes, 2 pack pops); pack balanced: yes; max pack depth 1 |
 | `c_preprocessor_translation_units` | `pass` | 483 tracked + 4 generated translation units (KERNEL_I386=174, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=108, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=96, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 26 include-only, 7 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |
-| `c_source_ownership` | `pass` | 0 tracked .c sources; 0 active; 0 owned by CupidC; 0 unreachable; 595 tracked .cc sources; 495 active with independent CupidC evidence; 100 unreachable |
+| `c_source_ownership` | `pass` | 0 tracked .c sources; 0 active; 0 owned by CupidC; 0 unreachable; 594 tracked .cc sources; 495 active with independent CupidC evidence; 99 unreachable |
 | `cupid_toolchain_fixed_point` | `pass` | 44 tool C sources (43 strict, 1 GNU); 6 tools (cupidasm=8, cupiddis=8, cupidld=7, cupidobj=8, cupidc=12, cupidbuild=30); 44 C objects and 1 startup object compared across stages; 6 tool images; 73 success and 66 failure cases; i386-linux |
 
 ## Interpretation limits

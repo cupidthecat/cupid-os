@@ -14,25 +14,32 @@ six tools under `/home/project`.
 
 ## Build and run
 
-Install GNU Make and QEMU (`qemu-system-i386`) to build and boot the disk image.
-[Rebuild the host tools](docs/bootstrap/HOST-BUILDS.md) with GNU Make and the
-checked Cupid tools. Python prepares the first editable work disk and runs
-optional host checks.
+Install GNU Make, Python 3.10 or later and QEMU (`qemu-system-i386`).
 See the [getting started guide](wiki/Getting-Started.md) for platform setup.
 
 ```sh
 make run
 ```
 
-Run `make` to build `cupidos.img` without starting QEMU. Both commands
-check previous outputs for reuse. Use `make all` for a forced rebuild
-with the release tools. See [host builds](docs/bootstrap/HOST-BUILDS.md#rebuild-the-os-after-an-edit)
-for parallelism and cache settings.
+Run `make` to build the same 384 MiB `cupidos.img` without starting QEMU.
+The default disk includes the editable project and the guest toolchain.
+Open Terminal with `Ctrl+Alt+T` and try a small rebuild.
 
-Press `Ctrl+Alt+T` in the desktop to open
-[Terminal](wiki/Desktop-Environment.md#gui-terminal). Try [writing and assembling a file](wiki/Shell-Commands.md#redirect-output)
-or [running a CupidC program](wiki/User-Programs.md). Edit the bundled
-programs in `src/apps/bin`. The kernel installs them in `/bin` at boot.
+```text
+cd /home/project/src/user
+exec /disk/b
+exec build/hello.elf
+```
+
+Edit programs such as Paint under `/home/project/src/apps/bin`.
+Run `exec /disk/b` from `/home/project` to rebuild the OS with those edits.
+The running desktop uses the programs installed at boot. See
+[guest builds](docs/bootstrap/GUEST-BUILDS.md) for the toolchain and boot steps.
+
+Repeated runs keep guest edits while the host inputs match. When host changes
+require a fresh image, the build saves a modified disk as `cupidos-saved-*.img`
+beside the new one. See [host builds](docs/bootstrap/HOST-BUILDS.md#rebuild-the-os-after-an-edit)
+for release images and cache settings.
 
 Edit the [source tree](docs/bootstrap/SOURCE-LAYOUT.md) under `src` and
 `toolchain`. The [shell](src/kernel/lang/shell) keeps terminal input, command

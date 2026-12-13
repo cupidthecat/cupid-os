@@ -10,7 +10,7 @@ Run these commands from the checkout.
 
 ```bash
 # Build (or reuse) cupidos.img
-make HDD_MB=200
+make
 
 # Copy host file into FAT root (visible as /disk in CupidOS)
 python3 tools/hostbuild.py stage --image cupidos.img --fat-start-lba 20480 src/assets/home/image.bmp:/image.bmp
@@ -25,12 +25,9 @@ The sections below explain the image layout and the manual alternatives.
 
 ## Requirements
 
-The normal Make target uses checked CupidBuild and CupidObj to compose the
-disk image on Linux and native Windows. When the FAT16 volume can be reused,
-its existing files are preserved. CupidBuild checks the inputs before it
-publishes the image.
-
-Use Python 3 for the optional host-copy commands below. On Linux, you can
+The normal Make target uses checked Cupid tools for the release and guest
+worker. Python 3.10 or later packages the editable checkout and verifies
+HomeFS, the worker and staged assets before publication. On Linux, you can
 also use `mtools` to inspect or copy files. See [CupidBuild](CupidBuild)
 for direct image commands.
 
@@ -64,14 +61,11 @@ This creates `cupidos.img` (or reuses the existing image) with:
 - FAT16 partition mounted at `/disk`
 - persistent `/home` data stored in `HOMEFS.SYS` on FAT16
 
-Choose image size with `HDD_MB`:
-
-```bash
-make HDD_MB=100
-make HDD_MB=200
-```
-
-Default is `HDD_MB=200`.
+The default disk is 384 MiB. Edit the checkout in `/home/project` and run
+`exec /disk/b` there to rebuild the 200 MiB release. The host release is
+`build/seed/cupidos.img`. To build a different release size without replacing
+your editable disk, use `make all HDD_MB=100 OS_IMAGE=small.img` and look
+for `build/seed/small.img`.
 
 ### 2. Copy Files from Host (Recommended: portable helper)
 
@@ -256,7 +250,7 @@ Always `sync` before shutting down QEMU to avoid data loss.
 
 ## Persistence and Cleaning
 
-- `make` and `make run` keep existing `cupidos.img`
+- `make` and `make run` reuse the editable disk when host inputs match. A refresh saves a modified disk as `cupidos-saved-*.img`
 - `make clean` keeps `cupidos.img`
 - `make clean-image` removes only `cupidos.img`
 - `make distclean` removes build artifacts and `cupidos.img`
