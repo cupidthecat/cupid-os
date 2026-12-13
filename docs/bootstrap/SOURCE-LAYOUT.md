@@ -135,7 +135,8 @@ that file after a change, then review the diff.
 | `toolchain/native_utf8.cc`, `native_utf8_entry.cc` | `toolchain/hosted/native-windows/` | Native Windows file and process calls, environment access and command-line conversion. All six tools share `toolchain/shared/native_utf8.h`, which the SDK lists at its original path. |
 | `tools/gui_terminal_smoke.py` | `tools/gui_terminal_capture.py` | Read QEMU screenshots, count changed pixels and check WAV recordings. The guest release test shares the PPM reader. |
 | `tools/build_graph_audit.py` | `tools/build_graph_pe32.py` | Check Windows runtime calls and the PE32 linker interface, publication order, section layout and imports. |
-| `tools/build_graph_audit.py` | `tools/build_graph_ast.py` | Find calls, writes and assignments in live Python code. |
+| `tools/build_graph_audit.py` | `tools/build_graph_ast.py` | Find live Python statements and compare syntax trees across Python versions. |
+| `tools/build_graph_audit.py` | `tools/build_graph_windows.py` | Check Windows stage commands, executable comparisons, native runs and the independent PE32 reader. |
 | `tools/build_graph_audit.py` | `tools/build_graph_make.py` | Read GNU Make rules and follow content and scheduling dependencies. |
 | `tools/build_graph_audit.py` | `tools/build_graph_profile.py` | Check the CupidObj profile manifest, its header inputs and writer order. |
 | `tools/build_graph_audit.py` | `tools/build_graph_publication.py` | Check SDK sources, compiler and linker tables, stage comparisons and publication. |
@@ -507,7 +508,10 @@ punctuators longest first, so `>>=` stays one token.
 
 `tools/build_graph_pe32.py` checks the Windows runtime and CupidLD
 sources for the fixed-point audit. Each C source keeps its masked text
-for all function lookups. The driver now has 11,545 lines.
+for all function lookups. The Python checks for those images live in
+`tools/build_graph_windows.py`. They cover the stage commands, the PE32
+reader, execution on Windows and failed links. Moving them out of
+`tools/build_graph_audit.py` reduced the driver from 11,545 lines to 9,668.
 
 The SDK audit compares each compile and link table in
 `toolchain/hosted/sdk_stage_link.cc` with the plans in

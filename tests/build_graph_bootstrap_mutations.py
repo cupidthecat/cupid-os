@@ -59,6 +59,16 @@ def bootstrap_mutations(native_build_loop_feature):
             "            or stage_two_profile_failure.read_bytes() != sentinel\n",
             r"fixed-point profile behavior differs",
         ),
+        "PE32 imported image check loses its address and imports": (
+            "bootstrap",
+            "    _validate_static_i386_pe32(\n"
+            "        stage_two_windows_image,\n"
+            "        0x00401000,\n"
+            '        (("KERNEL32.dll", ("ExitProcess", "GetStdHandle", "WriteFile")),),\n'
+            "    )\n",
+            "    _validate_static_i386_pe32(stage_two_windows_image)\n",
+            r"fixed-point PE32 behavior differs: the imported image check needs",
+        ),
         "PE32 positive stops comparing stages": (
             "bootstrap",
             "    pe32_result = _run_stage_pair(\n",

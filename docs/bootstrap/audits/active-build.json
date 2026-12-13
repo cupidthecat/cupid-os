@@ -68480,7 +68480,7 @@
       },
       {
         "path": "tools/build_graph_ast.py",
-        "sha256": "91be366a40327e6cb364df1e7e032c3f4394caeb4edc1a1ed1b71d755bfa4bdb"
+        "sha256": "282d8f613986f390cc834b81c8f90b2fc8278e9fb0da197e3eaf61a935ce941d"
       },
       {
         "path": "tools/build_graph_publication.py",
@@ -68493,11 +68493,15 @@
       {
         "path": "tools/build_graph_profile.py",
         "sha256": "71284192767c228b16a879c803e7f5d77c0268479c23967238bd6631b99278df"
+      },
+      {
+        "path": "tools/build_graph_windows.py",
+        "sha256": "3e7e5ddf50bca23445cd47e7a68039f50dc91e4e5808eb664677a52342fa52e0"
       }
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "34f893fc6f472b288a800cf3d3ef6997ee8251f1bd037873ce8b350670971a8a"
+      "sha256": "04f7faf8a69f2337b2df31e5dc3b905ed650b6e3257cdd919348fa6242c7a7a3"
     },
     "text_hash_policy": "canonical_lf"
   },

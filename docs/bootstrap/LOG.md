@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-13 - Separate Windows executable checks from the build audit (#37)
+
+Removing the entry address and imports from a Windows image check
+raised `IndexError` in the audit. The new
+[Windows checks](../../tools/build_graph_windows.py) validate the
+argument count first and report which values the call needs. The test
+suite makes that edit in a temporary checkout.
+
+The module checks stage commands, the independent PE32 reader, native
+runs and failed link outputs. Shared Python syntax tree comparisons
+live in [build_graph_ast.py](../../tools/build_graph_ast.py). The driver
+fell from 11,545 lines to 9,668. The guest checkout lists the new file.
+
+All 152 build graph tests passed on Linux. Windows passed the audit
+and 19 checkout and layout tests. The JSON, Markdown and preprocessor
+cases matched across hosts after line-ending normalization. Only the
+audit provenance changed. Windows verified 426 reusable objects and
+the same disk image in 8.5 seconds.
+
 ## 2026-12-13 - Expand shell CupidC source in the scanner (#37)
 
 The [driver](../../src/kernel/lang/cupidc/cupidc.cc) now reads files and

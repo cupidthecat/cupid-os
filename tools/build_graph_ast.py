@@ -5,8 +5,27 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 
 Function = ast.FunctionDef | ast.AsyncFunctionDef
+
+
+def stable_shape(value: object) -> str:
+    """Return an AST shape that is stable across supported Python versions."""
+    if isinstance(value, ast.AST):
+        fields = []
+        for name, child in ast.iter_fields(value):
+            if child is None or child == []:
+                continue
+            fields.append(f"{name}={stable_shape(child)}")
+        return f"{value.__class__.__name__}({', '.join(fields)})"
+    if isinstance(value, list):
+        return f"[{', '.join(stable_shape(item) for item in value)}]"
+    return repr(value)
+
+
+def fingerprint(node: ast.AST) -> str:
+    return hashlib.sha256(stable_shape(node).encode("utf-8")).hexdigest()
 
 
 def is_statically_dead(

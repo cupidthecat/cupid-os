@@ -1457,6 +1457,7 @@ tools/build_graph_profile.py
 tools/build_graph_publication.py
 tools/build_graph_report.py
 tools/build_graph_seed_runner.py
+tools/build_graph_windows.py
 tools/checkout_paths.py
 tools/cupidc_i386_object.py
 tools/cupidc_kernel_compile.py

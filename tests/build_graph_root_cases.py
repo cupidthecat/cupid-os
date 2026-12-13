@@ -476,7 +476,7 @@ class RootGraphCases:
     def test_ast_shape_omits_empty_interpreter_specific_fields(self):
         module = _load_audit_module()
         function = ast.parse("def probe():\n    return 1\n").body[0]
-        shape = module._stable_ast_shape(function)
+        shape = module.python_ast.stable_shape(function)
 
         self.assertNotIn("decorator_list", shape)
         self.assertNotIn("type_params", shape)
