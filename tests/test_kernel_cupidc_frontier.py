@@ -31,7 +31,7 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 FRONTIER_INPUT_FINGERPRINT = (
     535,
-    '030461d33aaf48ae82ca9943a3b8d94cf6f7edbcb94e1124bca8d97bd06515f9',
+    '867d2589581a4396dae2ec41a7402b4993523af53a16afb03dd1f8643b0ded7d',
 )
 
 
@@ -1606,7 +1606,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4171476,
+                4171828,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1696,7 +1696,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                   ),
                 "drivers/keyboard.cc": (
                     11544,
-                    'ba00fc561cfcff45dbcccdd7b6cf9d4080f4d262efd63f80ff5f46a1c98dad33',
+                    '762897d47e0bb8023c9ac5e82edaf90b564ea4864ed314bec39235703536562f',
                 ),
                 "drivers/mouse.cc": (
                                         14372,
@@ -1716,7 +1716,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                   ),
                 "drivers/rtl8139.cc": (
                                           7536,
-                                          '6217913903922c53d813ed341af547f09044435bea1e591f1207a7f163a14944',
+                                          'd4fc6cb88d4185ab3673aba8a58a8eb3b8dd752931216f12f9de6743ca8a8380',
                                       ),
                 "drivers/speaker.cc": (
                                           1460,
@@ -1735,8 +1735,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                               '98de7cbcb07a293caeb431624834e092280035d27380a1235576419906e7772a',
                                           ),
                 "kernel/lang/shell.cc": (
-                                            166236,
-                                            '11de3645be57276792e391fba060504a1747a3a5f41fa2d6f43c789e1794003b',
+                                            166588,
+                                            '97dd317538ed65def7ea6cd63d6ff938e677c829fc6944dcdfaaf3c85171d84e',
                                         ),
                 "kernel/usb/ehci.cc": (
                                           20896,

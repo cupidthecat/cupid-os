@@ -1,3 +1,12 @@
+/**
+ * @file shell.cc
+ * @brief Dispatch text and graphical terminal commands and run JIT programs.
+ *
+ * The shell edits input, resolves paths and runs built-ins, installed
+ * programs and compiler commands. Each process can redirect output.
+ * Nested JIT programs save and restore the caller's execution regions.
+ */
+
 #include "shell.h"
 #include "ansi.h"
 #include "app_launch.h"
@@ -78,12 +87,6 @@ static uint32_t gui_utf8_codepoint = 0;
 static char gui_last_print_char = ' ';
 static int gui_input_origin_x = 0;
 static int gui_input_origin_y = 0;
-
-/* I/O redirection capture buffer */
-#define REDIR_BUF_SIZE 4096
-static char *redir_buf = NULL; /* heap-allocated when active */
-static int redir_len = 0;
-static bool redir_active = false;
 
 /* Current working directory */
 static char shell_cwd[VFS_MAX_PATH] = "/";
@@ -203,6 +206,90 @@ int shell_output_write_current(const char *buf, uint32_t len) {
 
 int shell_output_putchar_current(char c) {
     return shell_output_write_current(&c, 1u);
+}
+
+/* Redirect the same output path used by kernel print and JIT programs.
+ * Keep the previous sink so nested commands can restore their caller. */
+typedef struct {
+    shell_output_sink_t previous;
+    void *previous_ctx;
+    char *data;
+    uint32_t length;
+    uint32_t capacity;
+    bool failed;
+} shell_redirect_t;
+
+static void shell_redirect_write(const char *buf, uint32_t len, void *ctx) {
+    shell_redirect_t *redirect = ctx;
+    if (!len || redirect->failed)
+        return;
+    if (len > 0x7fffffffu - redirect->length) {
+        redirect->failed = true;
+        return;
+    }
+    uint32_t needed = redirect->length + len;
+    if (needed > redirect->capacity) {
+        uint32_t capacity = redirect->capacity ? redirect->capacity * 2u : 4096u;
+        if (capacity < needed || capacity > 0x7fffffffu)
+            capacity = needed;
+        char *data = kmalloc(capacity);
+        if (!data) {
+            redirect->failed = true;
+            return;
+        }
+        if (redirect->data) {
+            memcpy(data, redirect->data, redirect->length);
+            kfree(redirect->data);
+        }
+        redirect->data = data;
+        redirect->capacity = capacity;
+    }
+    memcpy(redirect->data + redirect->length, buf, len);
+    redirect->length = needed;
+}
+
+static bool shell_redirect_begin(uint32_t pid) {
+    if (pid > MAX_PROCESSES)
+        return false;
+    shell_redirect_t *redirect = kmalloc(sizeof(*redirect));
+    if (!redirect)
+        return false;
+    memset(redirect, 0, sizeof(*redirect));
+    redirect->previous = process_output_sinks[pid];
+    redirect->previous_ctx = process_output_sink_ctx[pid];
+    shell_set_process_output_sink(pid, shell_redirect_write, redirect);
+    return true;
+}
+
+/* A terminated JIT owner drops pending captures without writing partial files. */
+static void shell_redirect_end(uint32_t pid, const char *file, bool append) {
+    shell_redirect_t *redirect = process_output_sink_ctx[pid];
+    shell_set_process_output_sink(pid, redirect->previous, redirect->previous_ctx);
+    if (file && redirect->failed) {
+        shell_print("shell: cannot buffer redirected output\n");
+    } else if (file) {
+        char path[VFS_MAX_PATH];
+        shell_resolve_path(file, path);
+        int fd = vfs_open(path, O_WRONLY | O_CREAT | (append ? O_APPEND : O_TRUNC));
+        if (fd < 0) {
+            shell_print("shell: cannot open ");
+            shell_print(path);
+            shell_print("\n");
+        } else {
+            uint32_t written = 0;
+            while (written < redirect->length) {
+                int count = vfs_write(fd, redirect->data + written, redirect->length - written);
+                if (count <= 0)
+                    break;
+                written += (uint32_t)count;
+            }
+            if (vfs_close(fd) < 0 || written != redirect->length)
+                shell_print("shell: redirected write failed\n");
+        }
+    }
+    if (redirect->data)
+        kfree(redirect->data);
+    kfree(redirect);
 }
 
 static void shell_debug_dump_bytes(const char *tag, const char *buf, int len) {
@@ -1248,12 +1335,6 @@ static void shell_route_print(const char *s, int mirror_gui_to_serial) {
         return;
     if (shell_output_write_current(s, (uint32_t)strlen(s)))
         return;
-    if (redir_active && redir_buf) {
-        while (*s && redir_len < REDIR_BUF_SIZE - 1) {
-            redir_buf[redir_len++] = *s++;
-        }
-        return;
-    }
     if (output_mode == SHELL_OUTPUT_GUI) {
         shell_gui_print(s);
         if (mirror_gui_to_serial)
@@ -1274,12 +1355,6 @@ static void shell_dis_print(const char *s) {
 static void shell_putchar(char c) {
     if (shell_output_putchar_current(c))
         return;
-    if (redir_active && redir_buf) {
-        if (redir_len < REDIR_BUF_SIZE - 1) {
-            redir_buf[redir_len++] = c;
-        }
-        return;
-    }
     if (output_mode == SHELL_OUTPUT_GUI) {
         shell_gui_putchar(c);
     } else {
@@ -1288,43 +1363,10 @@ static void shell_putchar(char c) {
 }
 
 static void shell_print_int(uint32_t num) {
-    uint32_t sink_pid = process_is_active() ? process_get_current_pid() : 0u;
-    if (sink_pid <= MAX_PROCESSES && process_output_sinks[sink_pid]) {
-        char tmp[16];
-        int i = 0;
-        if (num == 0) {
-            shell_output_putchar_current('0');
-            return;
-        }
-        while (num > 0 && i < (int)sizeof(tmp)) {
-            tmp[i++] = (char)('0' + (num % 10u));
-            num /= 10u;
-        }
-        while (i > 0)
-            shell_output_putchar_current(tmp[--i]);
-        return;
-    }
-    if (redir_active && redir_buf) {
-        char tmp[12];
-        int i = 0;
-        if (num == 0) {
-            tmp[i++] = '0';
-        } else {
-            while (num > 0) {
-                tmp[i++] = (char)('0' + (num % 10));
-                num /= 10;
-            }
-        }
-        while (i > 0 && redir_len < REDIR_BUF_SIZE - 1) {
-            redir_buf[redir_len++] = tmp[--i];
-        }
-        return;
-    }
-    if (output_mode == SHELL_OUTPUT_GUI) {
-        shell_gui_print_int(num);
-    } else {
+    if (output_mode == SHELL_OUTPUT_GUI)
+        shell_gui_print_int_ext(num);
+    else
         print_int(num);
-    }
 }
 
 /* External-linkage wrappers for kernel.c routing */
@@ -3425,7 +3467,6 @@ static void execute_command_inner(const char *input, int try_repl) {
     }
 
     /* Check for output redirection (> or >>) */
-    char clean_input[MAX_INPUT_LEN + 1];
     char redir_file[VFS_MAX_PATH];
     bool do_redir = false;
     bool do_append = false;
@@ -3469,28 +3510,26 @@ static void execute_command_inner(const char *input, int try_repl) {
             }
             redir_file[fi] = '\0';
 
-            /* Copy everything before > into clean_input, trim trailing space */
-            int ci = 0;
-            for (int k = 0; k < rpos && k < MAX_INPUT_LEN; k++) {
-                clean_input[ci++] = input[k];
+            if (input[fstart] && input[fstart] != ' ') {
+                shell_print("shell: redirect filename too long\n");
+                return;
             }
-            while (ci > 0 && clean_input[ci - 1] == ' ')
-                ci--;
-            clean_input[ci] = '\0';
-
-            input = clean_input;
+            while (rpos > 0 && (input[rpos - 1] == ' ' || input[rpos - 1] == '\t'))
+                rpos--;
+            normalized_input[rpos] = '\0';
         }
     }
 
-    /* If redirecting, set up the capture buffer */
-    if (do_redir && redir_file[0]) {
-        redir_buf = kmalloc(REDIR_BUF_SIZE);
-        if (redir_buf) {
-            redir_len = 0;
-            redir_active = true;
-        } else {
+    uint32_t redirect_pid = 0;
+    if (do_redir) {
+        if (!redir_file[0]) {
+            shell_print("shell: missing redirect filename\n");
+            return;
+        }
+        redirect_pid = process_is_active() ? process_get_current_pid() : 0u;
+        if (!shell_redirect_begin(redirect_pid)) {
             shell_print("shell: out of memory for redirect\n");
-            do_redir = false;
+            return;
         }
     }
 
@@ -3503,6 +3542,10 @@ static void execute_command_inner(const char *input, int try_repl) {
     // Split input into command and arguments
     int i = 0;
     while (input[i] && input[i] != ' ') {
+        if (i >= MAX_INPUT_LEN - 1) {
+            shell_print("shell: command name too long\n");
+            goto redir_done;
+        }
         cmd[i] = input[i];
         i++;
     }
@@ -3710,38 +3753,8 @@ static void execute_command_inner(const char *input, int try_repl) {
     shell_print("\n");
 
 redir_done:
-    /* Flush redirect buffer to file if active */
-    if (redir_active && redir_buf) {
-        redir_active = false;
-        redir_buf[redir_len] = '\0';
-
-        /* Resolve the redirect file path */
-        char rpath[VFS_MAX_PATH];
-        shell_resolve_path(redir_file, rpath);
-
-        uint32_t flags = O_WRONLY | O_CREAT;
-        flags |= do_append ? O_APPEND : O_TRUNC;
-        int fd = vfs_open(rpath, flags);
-        if (fd < 0) {
-            /* Restore normal output before printing error */
-            kfree(redir_buf);
-            redir_buf = NULL;
-            redir_len = 0;
-            shell_print("shell: cannot open ");
-            shell_print(rpath);
-            shell_print("\n");
-            return;
-        }
-
-        if (redir_len > 0) {
-            vfs_write(fd, redir_buf, (uint32_t)redir_len);
-        }
-        vfs_close(fd);
-
-        kfree(redir_buf);
-        redir_buf = NULL;
-        redir_len = 0;
-    }
+    if (do_redir)
+        shell_redirect_end(redirect_pid, redir_file, do_append);
 }
 
 // Main shell loop
@@ -4059,45 +4072,7 @@ static void gui_replace_input(const char *new_text) {
     shell_mark_terminal_dirty();
 }
 
-/* Temporarily redirect print/putchar to GUI buffer, execute command,
- * then restore.  We achieve this by using a wrapper approach:
- * shell commands call print()/putchar() which go to VGA text.
- * In GUI mode we need them to go to the GUI buffer.
- * The simplest approach: hook print/putchar via function pointers.*/
-
-/* Global function pointers for output redirection */
-static void (*shell_print_fn)(const char *) = NULL;
-static void (*shell_putchar_fn)(char) = NULL;
-static void (*shell_print_int_fn)(uint32_t) = NULL;
-
 static void gui_exec_command(const char *input) {
-    /* Temporarily redirect kernel print/putchar to GUI buffer.
-     * Since commands call print() and putchar() from kernel.c,
-     * we can't easily redirect those.  Instead, we use a simpler
-     * approach: the GUI buffer captures the output by hooking
-     * into the output path.
-     *
-     * For now, we just execute the command normally.  The output
-     * will go to both VGA text (invisible since we're in Mode 13h)
-     * and the serial port.  To capture it in the GUI buffer, we
-     * intercept at a higher level by buffering the output ourselves.
-     *
-     * Simple solution: copy what print/putchar write into our buffer
-     * by calling shell_gui_print/shell_gui_putchar for each character
-     * that would be printed.  We do this by overriding print temporarily.
-     */
-
-    /* Since commands use print() from kernel.c and we can't easily
-     * redirect that, we handle only built-in shell commands that we
-     * control.  For a complete solution, we'd need to make print()
-     * check the output mode, but that changes kernel.c's interface.
-     *
-     * Pragmatic approach: execute_command calls print()/putchar() which
-     * still write to 0xB8000 (harmless in Mode 13h - it's not visible).
-     * We also echo the output to the GUI buffer by temporarily swapping
-     * the VGA write functions.*/
-
-    /* Execute through the existing command processor */
     execute_command(input);
 }
 
@@ -4543,6 +4518,8 @@ void shell_jit_discard_by_owner(uint32_t pid) {
     if (pid == 0)
         return;
 
+    while (pid <= MAX_PROCESSES && process_output_sinks[pid] == shell_redirect_write)
+        shell_redirect_end(pid, NULL, false);
     if (pid == jit_requester_pid || pid == jit_parking_pid)
         shell_jit_cancel_park();
     for (int i = 0; i < jit_stack_depth;) {
@@ -4772,9 +4749,4 @@ void shell_gui_handle_key(uint8_t scancode, char character) {
         }
         gui_history_view = -1;
     }
-
-    (void)shell_print_fn;
-    (void)shell_putchar_fn;
-    (void)shell_print_int_fn;
-    (void)shell_gui_print_int;
 }

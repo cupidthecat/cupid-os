@@ -7,11 +7,12 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import source_file
 from tests.test_private_cupidc_float_truth_emitter import _compiler_command
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LANG = ROOT / "kernel/lang"
+LANG = source_file(ROOT, "src/kernel/lang/cupidc/cupidc.cc").parent
 
 # Use the kernel preprocessor with host file and heap operations.
 HOST = r"""

@@ -1,5 +1,34 @@
 # Bootstrapping log
 
+## 2026-12-13 - Write, compile and run a source from the shell (#37)
+
+`echo nop > /nop.asm` printed on the console and saved an empty file.
+The shell had its own 4,095-byte buffer, but JIT programs called the
+kernel output functions. Both now use the current process's output sink.
+Nested commands restore the caller's sink before opening the file.
+Capture grows as needed. Allocation failure leaves the file alone.
+A failed disk write can still leave a partial file. Programs launched by
+`exec` run in another process.
+
+The shell implementation and header have two reviewed file comments.
+No paths moved. The inventory still lists 20 large files and 532 header
+findings. The test suite now finds the serial driver and preprocessor
+in either layout. A native fixture covers nested writes, cancellation,
+short writes, a stalled device and failed allocation.
+
+Windows and Linux matched on the shell and keyboard objects and on the
+previously stale RTL8139 checksum. The Linux seed compiled 156 sources
+twice. All 41 compiler checks passed. The objects total 4,171,828 bytes.
+The image build reused 417 unchanged objects, rebuilt the shell header's
+dependents and passed 16 size checks. The raw kernel grew 680 bytes to
+9,344,856. Both hosts passed the source audit.
+
+On four QEMU CPUs, CupidDis listed `90 nop` and `C3 ret` from the saved
+assembly. CupidC compiled a new program and redirected its result, 42.
+The shell captured 6,403 bytes from `cat`, including its trailing newline.
+An empty destination triggered a diagnostic and the next command ran.
+The [repeatable test](README.md#build-and-verify) uses a disk snapshot.
+
 ## 2026-12-13 - Run guest project checks from a fresh checkout (#37)
 
 The guest jobs still name files like `user/cupid.h`. A dry run of Make

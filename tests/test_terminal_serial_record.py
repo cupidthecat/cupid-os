@@ -214,8 +214,11 @@ int main(int argc,char **argv) {
 
 """
 
+COMPILER = shutil.which("clang") or shutil.which("cc")
+
+
 @unittest.skipIf(os.name == "nt", "the deterministic thread fixture uses POSIX pthreads")
-@unittest.skipUnless(shutil.which("clang"), "native Clang is required for the serial fixture")
+@unittest.skipUnless(COMPILER, "a C compiler is required for the serial fixture")
 class TerminalSerialRecordTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -227,7 +230,7 @@ class TerminalSerialRecordTests(unittest.TestCase):
         for name, source in STUBS.items():
             (stubs / name).write_text(source, encoding="utf-8")
         for name in ("serial.cc", "serial.h"):
-            (folder / name).write_bytes((ROOT / "drivers" / name).read_bytes())
+            (folder / name).write_bytes(source_file(ROOT, f"src/drivers/serial/{name}").read_bytes())
         shell = source_file(ROOT, "src/kernel/lang/shell/shell.cc").read_text(encoding="utf-8")
         bodies = re.findall(
             r"^int shell_gui_run_pending_command\(void\) \{.*?^\}",
@@ -264,7 +267,7 @@ class TerminalSerialRecordTests(unittest.TestCase):
         (folder / "contract.cc").write_text(CONTRACT, encoding="utf-8")
         cls.binary = folder / "contract"
         result = subprocess.run(
-            [shutil.which("clang"), "-O0", "-std=c11", "-Wall", "-Wextra",
+            [COMPILER, "-O0", "-std=c11", "-Wall", "-Wextra",
              "-Werror", "-Wno-pointer-to-int-cast", "-pthread", "-x", "c",
              "-I", str(stubs), "-I", str(folder), str(folder / "serial.cc"),
              str(folder / "contract.cc"), "-o", str(cls.binary)],

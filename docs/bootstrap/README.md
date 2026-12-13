@@ -179,7 +179,15 @@ and platform setup. The normal image build is:
 make -j2 all
 ```
 
-Useful verification entry points:
+To check shell redirection on Linux, boot a snapshot of that image.
+The test writes a CupidC program and an assembly file in the guest,
+then checks the result and both instructions.
+
+```sh
+CUPID_SHELL_TEST_IMAGE=cupidos.img python3 -m unittest tests.test_shell_redirection
+```
+
+Other checks run from the repository root.
 
 ```sh
 make test

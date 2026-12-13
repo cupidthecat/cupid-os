@@ -1107,6 +1107,7 @@ tests/test_seed_release.py
 tests/test_seed_release_identity.py
 tests/test_seed_release_match.py
 tests/test_shell_preprocessor.py
+tests/test_shell_redirection.py
 tests/test_source_layout.py
 tests/test_source_owner_plan.py
 tests/test_sync_wiki.py

@@ -186,8 +186,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             body,
             re.compile(
                 r"if \(shell_output_write_current\(s, \(uint32_t\)strlen\(s\)\)\)"
-                r"\s+return;\s+if \(redir_active && redir_buf\) \{.*?"
-                r"\s+return;\s+\}\s+if \(output_mode == SHELL_OUTPUT_GUI\)"
+                r"\s+return;\s+if \(output_mode == SHELL_OUTPUT_GUI\)"
                 r" \{\s+shell_gui_print\(s\);\s+"
                 r"if \(mirror_gui_to_serial\)\s+serial_write_string\(s\);"
                 r"\s+\} else \{\s+print\(s\);\s+\}",

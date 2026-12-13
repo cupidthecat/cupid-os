@@ -170,16 +170,17 @@ Common navigation commands:
 
 >h2 Redirection, Pipes, and Background
 >tree open Redirection, Pipes, and Background
-Interactive shell and CupidScript both support:
-- > overwrite stdout
-- >> append stdout
-- < stdin redirect
-- 2> stderr redirect
-- 2>&1 stderr to stdout
-- | pipelines
-- & background execution
+Use > to replace a file or >> to append output. Built-ins and JIT
+programs write through the current process. A program started with exec
+runs in a separate process.
 
-CupidScript also tracks the last background PID as $!.
+  echo nop > /nop.asm
+  echo ret >> /nop.asm
+  as -f bin --map /nop.map -o /nop.bin /nop.asm
+  dis --raw --range-map /nop.map --require-known /nop.bin
+
+CupidScript also supports input and error redirection, pipelines and
+background jobs. It keeps the last background PID in $!.
 
 jobs is a CupidScript-only builtin: it inspects the script runtime's job
 table from inside a running .cup script, not from the interactive shell

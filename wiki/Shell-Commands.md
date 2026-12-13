@@ -1,6 +1,6 @@
 # Shell Commands
 
-cupid-os shell commands come from built-in functions and discovered CupidC programs in `/bin/` and `/home/bin/`. The shell supports command history, context-aware completion for commands and paths, current-directory tracking, pipes, redirects, and ANSI terminal colors.
+cupid-os shell commands come from built-in functions and discovered CupidC programs in `/bin/` and `/home/bin/`. The shell supports command history, context-aware completion for commands and paths, current-directory tracking, output redirection, and ANSI terminal colors.
 
 Commands marked with _(CupidC)_ are programs in `/bin/` that are JIT-compiled when invoked. See [User Programs](User-Programs) for authoring instructions.
 
@@ -183,16 +183,25 @@ echo -c 4 "Error: something went wrong"
 printc 14 "Warning: disk nearly full"
 ```
 
-### I/O Redirection & Pipes
+### Redirect output
 
-```bash
-# Pipe output between commands
+Use `>` to replace a file and `>>` to append. The shell captures output
+from built-ins and JIT programs in the current process. A program started
+by `exec` has its own process.
+
+```sh
+echo nop > /nop.asm
+echo ret >> /nop.asm
+as -f bin --map /nop.map -o /nop.bin /nop.asm
+dis --raw --range-map /nop.map --require-known /nop.bin
+```
+
+CupidDis should list `90  nop` followed by `C3  ret`.
+
+### CupidScript pipes and redirection
+
+```sh
 cat file.txt | grep error
-
-# Redirect output to file
-ls > filelist.txt
-echo "append this" >> filelist.txt
-
 # Redirect input from file
 sort < unsorted.txt
 

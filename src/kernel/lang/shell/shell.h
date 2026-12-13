@@ -1,3 +1,12 @@
+/**
+ * @file shell.h
+ * @brief Declare the shell, terminal and JIT execution interfaces.
+ *
+ * Terminal callers supply keystrokes and read the display buffer. Programs
+ * can query the working directory and arguments. Output sinks route text
+ * by process, including remote sessions and redirected commands.
+ */
+
 #ifndef SHELL_H
 #define SHELL_H
 
@@ -73,12 +82,6 @@ int shell_gui_run_pending_command(void);
 void shell_set_visible_cols(int cols);
 void shell_set_visible_rows(int rows);
 
-
-/**
- * Check if a JIT program is currently running and consuming input.
- * Returns 1 if a program is running, 0 if shell is active.
-*/
-int shell_jit_program_is_running(void);
 
 /**
  * Deliver a character to the running JIT program's input buffer.
