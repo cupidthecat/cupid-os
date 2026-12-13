@@ -262,7 +262,7 @@ int main() {
     int drag_hue = 0;
     int tile_pattern = desktop_bg_get_tiled_pattern();
     int tile_use_bmp = desktop_bg_get_tiled_use_bmp();
-    char tile_bmp_path[256];
+    char tile_bmp_path[512];
     tile_bmp_path[0] = 0;
 
     if (mode != 0 && mode != 1 && mode != 3 && mode != 4)
@@ -446,7 +446,7 @@ int main() {
                 tile_use_bmp = 0;
             }
             if (ui_button(cx + 132, ty, 86, 18, "Tile BMP", mx, my, left_click, tile_use_bmp)) {
-                char path[256];
+                char path[512];
                 if (file_dialog_open("/home", path, ".bmp") == 1) {
                     strcpy(tile_bmp_path, path);
                     tile_use_bmp = 1;

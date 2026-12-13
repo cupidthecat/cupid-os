@@ -1,5 +1,53 @@
 # Bootstrapping log
 
+## 2026-12-13 - Split the file picker across the graphics and UI modules (#37)
+
+[File selection](../../src/kernel/gfx/assets/gfx2d_assets.cc) now owns
+directory reads, filtering, navigation and path limits. The
+[UI module](../../src/kernel/gui/ui.cc) lays out and draws the controls.
+The two modal loops still check the active screen or window in
+[gfx2d.cc](../../src/kernel/gfx/drawing/gfx2d.cc). That file fell from
+4,086 to 3,378 lines. No new seed paths or guest bindings were needed.
+
+The old input field held 63 bytes. A directory entry can hold 127.
+Paint, Notepad and Background Studio also reserved less than the 512
+bytes the picker can return. The picker now rejects paths over 511
+bytes before writing the result. The [tests](../../tests/test_gfx2d_modules.py)
+cover the boundary, both allocation failures, navigation, filtering,
+equal names with different case and the 2,048-entry limit.
+
+The old insertion sort moved a whole filename on each shift. Heapsort
+now moves a row descriptor and uses the name buffer position to break
+ties. A temporary GCC host comparison sorted 2,048 names twelve times
+per order. Both versions returned the same order. Mean CPU time fell
+from 13.04 to 0.85 ms for shuffled names and from 22.27 to 0.61 ms for
+reverse order. Already sorted names took 0.55 ms, up from 0.05 ms.
+These numbers cover sorting alone.
+
+The header scan passes for 739 project files. The build audit passed
+and Windows and WSL emitted identical objects for the three graphics
+modules. All 42 kernel compiler checks passed, including two builds
+of all 156 sources. The exact-size check caught the changed binaries
+and then the extra 340 bytes from the embedded GUI manual. The final
+raw kernel is 9,319,544 bytes, 4,460 smaller than the starting build.
+
+The Linux graphics, checkout, ISO and artifact suites passed 167 tests.
+The incremental build reused 318 objects. With no edits, a second run
+took 10.6 seconds and verified 426 objects and the unchanged image.
+The ISO rebuilt on Windows and WSL matched the 61,440 tracked bytes,
+as did the FAT copy at `/hello.iso`.
+
+In four-CPU QEMU, a temporary CupidC program confirmed an 82-byte
+save name, opened `/docs/image.bmp` and cancelled the next dialog
+without changing the result. The first key sequence entered the
+`demos` directory. Selecting the last filtered row worked in a
+window and in fullscreen. The SMP and `feature17_iso` checks passed.
+The guest compiled and launched Paint, Background Studio and Notepad.
+The project layout matched the production recipes and all 101 CupidC
+frontend tests passed with the updated binding lookup. The release
+and incremental builds matched byte for byte across the 156 kernel
+objects, both links, the raw kernel and the 200 MiB disk.
+
 ## 2026-12-13 - Split wallpaper code out of the desktop (#37)
 
 The [desktop](../../src/kernel/gui/desktop/desktop.cc) now has 1,994

@@ -267,6 +267,35 @@ void gfx2d_draw_cursor(void); /* draw cursor at current mouse position */
 void gfx2d_cursor_hide(
     void); /* restore pixels under cursor (call before canvas ops) */
 
+/* The picker owns its rows and strings until the modal loop returns.
+ * Navigation replaces the rows. The UI only borrows them for one frame. */
+typedef struct {
+    char *name;
+    uint32_t size;
+    bool is_directory;
+} gfx2d_file_row_t;
+
+typedef struct gfx2d_file_dialog {
+    gfx2d_file_row_t *files;
+    int file_cap;
+    int file_count;
+    int selected_index;
+    int scroll_offset;
+    char *current_path;
+    char *input;
+    int input_len;
+    bool save_mode;
+    const char *filter_ext;
+    uint16_t viewport_w;
+    uint16_t viewport_h;
+    bool user_confirmed;
+    bool done;
+} gfx2d_file_dialog_t;
+
+void gfx2d_picker_select(gfx2d_file_dialog_t *dlg, int index);
+void gfx2d_picker_confirm(gfx2d_file_dialog_t *dlg);
+int gfx2d_picker_run(gfx2d_file_dialog_t *dlg);
+
 /**
  * Shows a modal file open dialog with directory navigation.
  *

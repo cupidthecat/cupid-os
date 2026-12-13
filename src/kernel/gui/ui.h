@@ -97,4 +97,34 @@ void ui_draw_vscrollbar(ui_rect_t r, int total, int visible, int offset);
  * scroll) rather than an arrow button.*/
 int ui_vscrollbar_hit(ui_rect_t r, int16_t mx, int16_t my, bool *page);
 
+/* Drawing and hit testing share the same rows, controls and viewport. */
+#define FDLG_W 400
+#define FDLG_H 300
+#define FDLG_LIST_H 190
+#define FDLG_ITEM_H 14
+#define FDLG_SCROLLBAR_W 12
+#define FDLG_BTN_W 60
+#define FDLG_BTN_H 24
+
+typedef struct {
+    ui_rect_t dialog;
+    ui_rect_t titlebar;
+    ui_rect_t path_row;
+    ui_rect_t list_area;
+    ui_rect_t list;
+    ui_rect_t scrollbar;
+    ui_rect_t input_label;
+    ui_rect_t input_field;
+    ui_rect_t ok_btn;
+    ui_rect_t cancel_btn;
+    ui_rect_t status;
+    int items_y;
+    int items_h;
+    int items_visible;
+} fdlg_layout_t;
+
+struct gfx2d_file_dialog;
+fdlg_layout_t ui_file_dialog_layout(const struct gfx2d_file_dialog *dlg);
+void ui_draw_file_dialog(const struct gfx2d_file_dialog *dlg);
+
 #endif

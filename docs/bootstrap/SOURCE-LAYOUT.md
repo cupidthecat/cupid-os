@@ -215,7 +215,7 @@ The kernel compiler keeps token scanning, lexer checkpoints and numeric
 literal conversion in `lang/cupidc/cupidc_lex.cc`. Use `cc_lex_advance`
 to consume a token and inspect `cc->cur`. Use `cc_lex_next` when the
 caller needs a copy that survives the next read. The parser still
-combines declarations, expressions and x86 emission in 13,932 lines.
+combines declarations, expressions and x86 emission in 13,926 lines.
 
 The kernel builds three objects for the assembler commands. In
 `lang/assembly`, `as.cc` loads the program, registers kernel bindings and
@@ -231,11 +231,12 @@ through `ansi.h` and updates the grid through `terminal_app.h`.
 The existing read-only buffer functions remain in `shell.h`.
 At 4,436 lines, `shell.cc` still includes JIT process control and built-ins.
 
-The graphics build compiles `gfx2d.cc`, `gfx2d_assets.cc` and
-`gfx2d_effects.cc` separately. Callers still use `gfx2d.h`.
-At 4,086 lines, `gfx2d.cc` still owns drawing, surface management,
-fullscreen handoffs and dialogs. The file picker has its own state
-and is a candidate for the next split.
+The graphics build compiles the file picker in three existing objects.
+In `gfx/assets/gfx2d_assets.cc`, the picker reads directories, sorts
+entries and checks the final path. The controls and their hit boxes
+share a layout in `gui/ui.cc`. The modal loops in `gfx/drawing/gfx2d.cc`
+still handle input and check window ownership. That file dropped from
+4,086 to 3,378 lines. Callers still use `gfx2d.h`.
 
 The FAT16 driver now has 1,825 lines. Root and subdirectory listings
 share one sector reader and one formatter for 8.3 names. The driver
@@ -252,11 +253,11 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-All 43 assembly files now have reviewed headers. The format scan flags
-508 of 738 project files, all in C sources or headers. The earlier
-count only checked tags. Read the code before editing a header, including
-files that pass the scan. The inventory skips 186 imported files and four
-generated files. Local Doom header stubs remain in scope.
+The header scan passes for all 739 project files. The review used
+#44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
+The scan checks structure. Read the code to check what a header says.
+The inventory skips 186 imported files and four generated files.
+Local Doom header stubs remain in scope.
 
 The [suffix migration](../adr/0513-use-cc-for-retained-c-sources.md) left no
 tracked Cupid OS `.c` files. Host comparison fixtures still use C mode.

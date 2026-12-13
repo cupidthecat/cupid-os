@@ -56707,7 +56707,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2254
+      "occurrences": 2250
     },
     {
       "category": "control",
@@ -56896,6 +56896,7 @@
         "kernel/gui/gui_menus.cc",
         "kernel/gui/gui_themes.cc",
         "kernel/gui/terminal_app.cc",
+        "kernel/gui/ui.cc",
         "kernel/lang/as.cc",
         "kernel/lang/as_elf.cc",
         "kernel/lang/cupidc.cc",
@@ -57015,7 +57016,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1358
+      "occurrences": 1359
     },
     {
       "category": "control",
@@ -57548,7 +57549,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5895
+      "occurrences": 5893
     },
     {
       "category": "control",
@@ -58424,7 +58425,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46335
+      "occurrences": 46308
     },
     {
       "category": "control",
@@ -58861,7 +58862,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28866
+      "occurrences": 28864
     },
     {
       "category": "control",
@@ -59081,6 +59082,7 @@
         "kernel/gfx/deflate.cc",
         "kernel/gfx/fontsys.cc",
         "kernel/gfx/gfx2d.cc",
+        "kernel/gfx/gfx2d_assets.cc",
         "kernel/gfx/gfx2d_effects.cc",
         "kernel/gfx/gfx2d_icons.cc",
         "kernel/gfx/glyph_raster.cc",
@@ -59307,7 +59309,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3116
+      "occurrences": 3102
     },
     {
       "category": "declaration",
@@ -59963,7 +59965,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6926
+      "occurrences": 6921
     },
     {
       "category": "extension",
@@ -61088,7 +61090,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3609
+      "occurrences": 3608
     },
     {
       "category": "preprocessor",
@@ -63546,7 +63548,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19488
+      "occurrences": 19493
     },
     {
       "category": "qualifier",
@@ -64157,7 +64159,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10958
+      "occurrences": 10954
     },
     {
       "category": "type",
@@ -64693,7 +64695,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13140
+      "occurrences": 13144
     },
     {
       "category": "type",
@@ -65571,7 +65573,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26868
+      "occurrences": 26856
     },
     {
       "category": "type",
@@ -65950,6 +65952,7 @@
         "kernel/gfx/bmp.h",
         "kernel/gfx/deflate.cc",
         "kernel/gfx/gfx2d.cc",
+        "kernel/gfx/gfx2d.h",
         "kernel/gfx/gfx2d_assets.cc",
         "kernel/gfx/gfx2d_assets.h",
         "kernel/gfx/gfx2d_effects.cc",
@@ -65971,6 +65974,7 @@
         "kernel/gui/gui_themes.h",
         "kernel/gui/gui_widgets.h",
         "kernel/gui/terminal_ansi.h",
+        "kernel/gui/ui.cc",
         "kernel/gui/ui.h",
         "kernel/lang/as.cc",
         "kernel/lang/as_elf.cc",
@@ -66149,7 +66153,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1238
+      "occurrences": 1243
     },
     {
       "category": "type",
@@ -66299,6 +66303,7 @@
         "kernel/gfx/bmp.h",
         "kernel/gfx/deflate.cc",
         "kernel/gfx/gfx2d.cc",
+        "kernel/gfx/gfx2d.h",
         "kernel/gfx/gfx2d_assets.cc",
         "kernel/gfx/gfx2d_assets.h",
         "kernel/gfx/gfx2d_effects.cc",
@@ -66763,7 +66768,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4987
+      "occurrences": 4985
     },
     {
       "category": "type",
@@ -67441,7 +67446,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16008
+      "occurrences": 16010
     },
     {
       "category": "declaration",
@@ -68404,7 +68409,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "8f57544949f8e9281891bd22a211c3938a4996f2e754994bbe15584de893d5a3",
+    "active_source_digest": "7cdbe4b0b4bdb89dd4422479f504af6c2352c038896ba6a8f62fdf7764d6349d",
     "control_files": [
       {
         "path": "Makefile",
@@ -83111,12 +83116,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 4086,
+      "lines": 3378,
       "origin": "tracked",
       "path": "kernel/gfx/gfx2d.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8c12385292748bcd768250e782db83fac879923b9d9b2b96e1a751f2d50f3bcc"
+      "sha256": "449a8e39e9dbb79607a364604fd2e01b695d41659288dfefd2562e746aa567ba"
     },
     {
       "build_owners": [
@@ -83136,18 +83141,20 @@
         "c.qualifier.const",
         "c.type.char",
         "c.type.int",
+        "c.type.struct",
+        "c.type.typedef",
         "c.type.void"
       ],
       "includes": [
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 335,
+      "lines": 364,
       "origin": "tracked",
       "path": "kernel/gfx/gfx2d.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d73b8a476c4fa748b0199e48aa02d0577fcaf53688f278cb086ef1271e6409cd"
+      "sha256": "44eb437f6ef56ba9b3c88b9bb20592fae1bb721b53200fd310845e257e30f313"
     },
     {
       "build_owners": [
@@ -83165,6 +83172,7 @@
         "c.control.for",
         "c.control.if",
         "c.control.return",
+        "c.control.while",
         "c.expression.sizeof",
         "c.preprocessor.define",
         "c.preprocessor.include",
@@ -83192,12 +83200,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 856,
+      "lines": 1087,
       "origin": "tracked",
       "path": "kernel/gfx/gfx2d_assets.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "af44ec227353283767acfbd88b0f67ceac279012e2d2c178479a93c694cbb17c"
+      "sha256": "7080093a5fe412ba67f88526424ee0813c22f0e901cf9faa26afe2760499bb57"
     },
     {
       "build_owners": [
@@ -84899,6 +84907,7 @@
       "features": [
         "c.control.break",
         "c.control.case",
+        "c.control.continue",
         "c.control.default",
         "c.control.else",
         "c.control.for",
@@ -84911,6 +84920,7 @@
         "c.storage.static",
         "c.type.char",
         "c.type.int",
+        "c.type.struct",
         "c.type.void",
         "cupid_c.output.elf32_relocatable"
       ],
@@ -84924,12 +84934,12 @@
         "kernel/gui/ui.h"
       ],
       "language": "cupid_c",
-      "lines": 362,
+      "lines": 583,
       "origin": "tracked",
       "path": "kernel/gui/ui.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "bc361261c34a6e60485ce660defcea2328dafa63ae3305c593b85d25a3da1a7e"
+      "sha256": "34b3b927f4418f3d519839edb1b981b9831ed2fd4b92ec9eba6daaeeb51276aa"
     },
     {
       "build_owners": [
@@ -84958,12 +84968,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 100,
+      "lines": 130,
       "origin": "tracked",
       "path": "kernel/gui/ui.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7af23eae2a1c4b2ca3496ddafced6ef487ab2f1c3f563b64b251ca59a38c3626"
+      "sha256": "d1fa3accf05c85a03d4d560d8888814628f84bf25935a3f54c50aebc3e5c8eee"
     },
     {
       "build_owners": [
@@ -89190,7 +89200,7 @@
       "path": "src/apps/bin/bgstudio.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "82f428ebb42420e58a33014c3eb3bcecccc53d086b5fb20dfcdbdba0f30a5b5f"
+      "sha256": "8e83bbdb7c033f30a62004808dc81638a500666be4649a7ff0a087a653556943"
     },
     {
       "build_owners": [
@@ -92147,7 +92157,7 @@
       "path": "src/apps/bin/notepad.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b77040159f5be3c5627e90a92467069af60b1a41ab939fbbf46d24c572c7da6d"
+      "sha256": "8d939e357b32d40b0c845e58d26b2860184e302f20d28a85ea631f2470ea49ec"
     },
     {
       "build_owners": [
@@ -92200,12 +92210,12 @@
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 1912,
+      "lines": 1891,
       "origin": "tracked",
       "path": "src/apps/bin/paint.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "a8ece26e499fd23ba9224df446b992770208672f8dd2c51bfa6a3357a19d2ea6"
+      "sha256": "b5018ae1b31a510e1c404b8bddbe60d9b66511f7024a117ddfd4b1baff543ade"
     },
     {
       "build_owners": [
@@ -100971,7 +100981,7 @@
       "classification": "superseded",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 631,
+      "lines": 610,
       "path": "demos/paint.cc",
       "reason": "replaced by the recorded active implementation",
       "relations": [
@@ -100981,7 +100991,7 @@
           "path": "src/apps/bin/paint.cc"
         }
       ],
-      "sha256": "c2517faf73dc8006107a5dd1a43cabb8b4ce69fc319a1af39c80bd350712e6cc"
+      "sha256": "96ee1bea1ecb2dad9867a336df54a59b652e5c0f5dbc98aa8f8df36a0a1358d0"
     },
     {
       "classification": "not_reached",

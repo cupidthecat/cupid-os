@@ -31,7 +31,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `boot_assembly` | 1 | 303 |
 | `cupid_asm_demo` | 22 | 1559 |
 | `cupid_c_browser_fragment` | 24 | 19567 |
-| `cupid_c_program` | 108 | 23221 |
+| `cupid_c_program` | 108 | 23200 |
 | `cupid_c_runtime_header` | 4 | 758 |
 | `cupidasm` | 7 | 10075 |
 | `cupidc` | 7 | 20637 |
@@ -46,8 +46,8 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_cpu` | 18 | 3236 |
 | `kernel_crypto` | 40 | 5641 |
 | `kernel_fs` | 27 | 7898 |
-| `kernel_gfx` | 29 | 14299 |
-| `kernel_gui` | 28 | 12136 |
+| `kernel_gfx` | 29 | 13851 |
+| `kernel_gui` | 28 | 12387 |
 | `kernel_lang` | 20 | 10880 |
 | `kernel_mm` | 7 | 1383 |
 | `kernel_network` | 20 | 4201 |
@@ -99,16 +99,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1849 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98912 |
+| `c.control` | 12 | 98864 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3943 |
-| `c.expression` | 2 | 6965 |
+| `c.expression` | 2 | 6960 |
 | `c.extension` | 20 | 433 |
 | `c.initializer` | 1 | 668 |
-| `c.preprocessor` | 18 | 9191 |
-| `c.qualifier` | 2 | 19779 |
-| `c.storage` | 4 | 11798 |
-| `c.type` | 15 | 66399 |
+| `c.preprocessor` | 18 | 9190 |
+| `c.qualifier` | 2 | 19784 |
+| `c.storage` | 4 | 11794 |
+| `c.type` | 15 | 66396 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -184,7 +184,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap/guest/engine_linux_contract.cc` | `cupid_c` | `host_fixture` | 197 | Linux harness for the opt-in freestanding compiler fixed-point test |
 | `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
 | `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 235 | not reachable from the supported Make target or include closure |
-| `demos/paint.cc` | `cupid_c` | `superseded` | 631 | superseded_by: `src/apps/bin/paint.cc` |
+| `demos/paint.cc` | `cupid_c` | `superseded` | 610 | superseded_by: `src/apps/bin/paint.cc` |
 | `src/apps/bin/browser/gen_css_keywords.h` | `c_header` | `not_reached` | 1326 | not reachable from the supported Make target or include closure |
 | `src/apps/bin/browser/gen_css_properties.h` | `c_header` | `not_reached` | 1302 | not reachable from the supported Make target or include closure |
 | `src/apps/bin/browser/gen_media_features.h` | `c_header` | `not_reached` | 50 | not reachable from the supported Make target or include closure |

@@ -1143,8 +1143,8 @@ PNG decoder handles 8-bit color types 0/2/3/6 (gray, RGB, palette, RGBA), filter
 
 | Function | Signature | Description |
 |----------|-----------|-------------|
-| `file_dialog_open` | `int file_dialog_open(char* start, char* result, char* ext)` | Show modal file open dialog; returns 1 if selected, 0 if cancelled |
-| `file_dialog_save` | `int file_dialog_save(char* start, char* name, char* result, char* ext)` | Show modal file save dialog; returns 1 if confirmed, 0 if cancelled |
+| `file_dialog_open` | `int file_dialog_open(char* start, char* result, char* ext)` | Open a file. Pass a 512-byte result buffer. Returns 1 on selection, 0 on cancel or a negative error. |
+| `file_dialog_save` | `int file_dialog_save(char* start, char* name, char* result, char* ext)` | Choose a save path. Pass a 512-byte result buffer. Returns 1 on confirmation, 0 on cancel or a negative error. |
 
 The `result` buffer must be 128 bytes. Pass `0` for `ext` to show all files.
 

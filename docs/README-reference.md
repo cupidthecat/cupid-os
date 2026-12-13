@@ -4389,10 +4389,11 @@ Filesystem layout at runtime:
 | File | What it does |
 |------|-------------|
 | `graphics.cc/.h` | Pixel, line, rect primitives with clipping |
-| `gfx2d.cc/.h` | Gradients (H/V/radial), shadows, dither, alpha blending, file dialogs |
+| `gfx2d.cc/.h` | Drawing, surfaces, fullscreen ownership and modal input |
+| `ui.cc` | Shared controls and file dialog layout |
 | `gfx2d_effects.cc/.h` | Blur, sharpen, sepia, noise, color manipulation |
 | `gfx2d_icons.cc/.h` | Desktop icon registration, hit-testing, drag and drop |
-| `gfx2d_assets.cc/.h` | Texture loading and caching |
+| `gfx2d_assets.cc/.h` | Images, sprites and file selection |
 | `gfx2d_transform.cc/.h` | 2D affine translate, rotate, scale, matrix stack, and inverse sampling |
 | `font_8x8.cc/.h` | 8x8 bitmap font data and renderer |
 | `bmp.cc/.h` | BMP codec: 24-bit uncompressed read/write, 32bpp output |

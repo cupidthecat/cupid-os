@@ -113,6 +113,18 @@ helper kills it, and the next AOT graphics run must reuse that PID and draw.
 Raw gfx2d calls must stay inside fullscreen or a window paint scope.
 >endtree
 
+>h2 Open and save files
+>tree open Open and save files
+In Paint or Notepad, select a folder and press Enter to open it.
+Choose .. to go up one level. Press Esc to cancel.
+
+CupidC programs need a 512-byte buffer for the full path.
+  char path[512];
+  if (file_dialog_open("/home", path, ".bmp") == 1) {
+      println(path);
+  }
+>endtree
+
 >h2 GodSpeak Hotkey
 >tree open GodSpeak Hotkey
 F7 in the shell or GUI Terminal runs:

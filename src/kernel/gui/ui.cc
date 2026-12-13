@@ -3,7 +3,8 @@
  * @brief Draw common user interface elements.
  *
  * Window and control rendering share frames, text fields, title bars and
- * scrollbar geometry.
+ * scrollbar geometry. The file picker uses the same layout for drawing
+ * and hit testing.
  */
 
 #include "ui.h"
@@ -359,4 +360,224 @@ int ui_vscrollbar_hit(ui_rect_t r, int16_t mx, int16_t my, bool *page) {
         *page = true;
     int mid = ry + rh / 2;
     return (my < (int16_t)mid) ? -1 : 1;
+}
+
+fdlg_layout_t ui_file_dialog_layout(const struct gfx2d_file_dialog *dlg) {
+    fdlg_layout_t L;
+    int16_t dx = (int16_t)(((int)dlg->viewport_w - FDLG_W) / 2);
+    int16_t dy = (int16_t)(((int)dlg->viewport_h - FDLG_H) / 2);
+
+    L.dialog = ui_rect(dx, dy, FDLG_W, FDLG_H);
+
+    /* Title bar */
+    L.titlebar = ui_rect((int16_t)(dx + 3), (int16_t)(dy + 3), (uint16_t)(FDLG_W - 6), 20);
+
+    /* Current path row */
+    L.path_row = ui_rect((int16_t)(dx + 10), (int16_t)(dy + 28), (uint16_t)(FDLG_W - 20), 10);
+
+    /* File list + scrollbar sunken area */
+    int16_t list_x = (int16_t)(dx + 10);
+    int16_t list_y = (int16_t)(dy + 40);
+    uint16_t list_inner_w = (uint16_t)(FDLG_W - 20 - FDLG_SCROLLBAR_W);
+
+    L.list_area = ui_rect(list_x, list_y, (uint16_t)(FDLG_W - 20), FDLG_LIST_H);
+    L.list = ui_rect(list_x, list_y, list_inner_w, FDLG_LIST_H);
+    L.scrollbar = ui_rect((int16_t)(list_x + (int16_t)list_inner_w), (int16_t)(list_y + 1),
+                          FDLG_SCROLLBAR_W, (uint16_t)(FDLG_LIST_H - 2));
+
+    /* Items area (below column header row) */
+    L.items_y = (int)list_y + FDLG_ITEM_H + 1;
+    L.items_h = FDLG_LIST_H - FDLG_ITEM_H - 2;
+    L.items_visible = L.items_h / FDLG_ITEM_H;
+    if (L.items_visible < 1)
+        L.items_visible = 1;
+
+    /* Input row */
+    int16_t row_y = (int16_t)(dy + 40 + FDLG_LIST_H + 14);
+    L.input_label = ui_rect((int16_t)(dx + 10), row_y, 40, 20);
+    L.input_field = ui_rect((int16_t)(dx + 50), row_y, (uint16_t)(FDLG_W - 60 - 140), 20);
+
+    /* Buttons (right side) */
+    int16_t btn_y = row_y;
+    L.ok_btn = ui_rect((int16_t)(dx + FDLG_W - 140), btn_y, FDLG_BTN_W, FDLG_BTN_H);
+    L.cancel_btn = ui_rect((int16_t)(dx + FDLG_W - 70), btn_y, FDLG_BTN_W, FDLG_BTN_H);
+
+    /* Status text (own bottom line) */
+    int16_t status_x = (int16_t)(dx + 10);
+    int16_t status_y = (int16_t)(dy + FDLG_H - 14);
+    L.status = ui_rect(status_x, status_y, (uint16_t)(FDLG_W - 20), 10);
+
+    return L;
+}
+
+static int fdlg_itoa(char *buf, uint32_t val) {
+    if (val == 0) {
+        buf[0] = '0';
+        buf[1] = '\0';
+        return 1;
+    }
+    char tmp[12];
+    int ti = 0;
+    while (val > 0) {
+        tmp[ti++] = (char)('0' + (val % 10));
+        val /= 10;
+    }
+    int sp = 0;
+    for (int j = ti - 1; j >= 0; j--)
+        buf[sp++] = tmp[j];
+    buf[sp] = '\0';
+    return sp;
+}
+
+void ui_draw_file_dialog(const struct gfx2d_file_dialog *dlg) {
+    fdlg_layout_t L = ui_file_dialog_layout(dlg);
+
+    /* Drop shadow + dialog panel */
+    ui_draw_shadow(L.dialog, COLOR_TEXT, 3);
+    ui_draw_panel(L.dialog, COLOR_BORDER, true, true);
+
+    /* Title bar */
+    {
+        char title[48];
+        int ti = 0;
+        const char *base = dlg->save_mode ? "Save File" : "Open File";
+        while (base[ti]) {
+            title[ti] = base[ti];
+            ti++;
+        }
+
+        /* Show filter in title if present */
+        if (dlg->filter_ext && dlg->filter_ext[0]) {
+            title[ti++] = ' ';
+            title[ti++] = '(';
+            title[ti++] = '*';
+            const char *ext = dlg->filter_ext;
+            while (*ext && ti < 44)
+                title[ti++] = *ext++;
+            title[ti++] = ')';
+        }
+        title[ti] = '\0';
+        gfx_fill_rect(L.titlebar.x, L.titlebar.y, L.titlebar.w, L.titlebar.h, 0x000080);
+        gfx_draw_rect(L.titlebar.x, L.titlebar.y, L.titlebar.w, L.titlebar.h, COLOR_TEXT_LIGHT);
+        gfx_draw_text((int16_t)(L.titlebar.x + 6), (int16_t)(L.titlebar.y + 6), title, 0xFFFFFF);
+    }
+
+    /* Current path row */
+    {
+        char path_disp[64];
+        int pi = 0;
+        while (dlg->current_path[pi] && pi < 63) {
+            path_disp[pi] = dlg->current_path[pi];
+            pi++;
+        }
+        path_disp[pi] = '\0';
+        gfx_draw_text(L.path_row.x, L.path_row.y, path_disp, COLOR_BLACK);
+    }
+
+    /* File list area (sunken) */
+    ui_draw_panel(L.list_area, COLOR_TEXT_LIGHT, true, false);
+
+    /* Column header */
+    gfx_fill_rect((int16_t)(L.list.x + 1), (int16_t)(L.list.y + 1), (uint16_t)(L.list.w - 1),
+                  FDLG_ITEM_H, COLOR_BORDER);
+    gfx_draw_text((int16_t)(L.list.x + 4), (int16_t)(L.list.y + 2), "Name", COLOR_BLACK);
+    int size_col_x = (int)L.list.x + (int)L.list.w - 50;
+    gfx_draw_text((int16_t)size_col_x, (int16_t)(L.list.y + 2), "Size", COLOR_BLACK);
+    gfx_draw_vline((int16_t)(size_col_x - 3), (int16_t)(L.list.y + 1), FDLG_ITEM_H, COLOR_TEXT);
+
+    /* File entries */
+    for (int i = 0; i < L.items_visible; i++) {
+        int fi = i + dlg->scroll_offset;
+        if (fi >= dlg->file_count)
+            break;
+        int16_t fy = (int16_t)(L.items_y + i * FDLG_ITEM_H);
+        int16_t list_bottom = (int16_t)(L.list.y + (int16_t)L.list.h - 1);
+        if (fy < L.list.y || fy + FONT_H >= list_bottom)
+            continue;
+
+        /* Highlight selected row */
+        if (fi == dlg->selected_index) {
+            gfx_fill_rect((int16_t)(L.list.x + 1), fy, (uint16_t)(L.list.w - 1), FDLG_ITEM_H,
+                          0x000080);
+        }
+
+        uint32_t tc = (fi == dlg->selected_index) ? COLOR_TEXT_LIGHT : COLOR_BLACK;
+
+        char name_buf[40];
+        {
+            int name_start_x =
+                (dlg->files[fi].is_directory) ? ((int)L.list.x + 28) : ((int)L.list.x + 18);
+            int max_name_px = size_col_x - name_start_x - 4;
+            int max_name_chars = max_name_px / FONT_W;
+            if (max_name_chars < 1)
+                max_name_chars = 1;
+            if (max_name_chars > 35)
+                max_name_chars = 35;
+
+            int ni = 0;
+            const char *src_name = dlg->files[fi].name;
+            while (src_name[ni] && ni < max_name_chars) {
+                name_buf[ni] = src_name[ni];
+                ni++;
+            }
+            if (src_name[ni] && max_name_chars >= 3) {
+                name_buf[max_name_chars - 3] = '.';
+                name_buf[max_name_chars - 2] = '.';
+                name_buf[max_name_chars - 1] = '.';
+                ni = max_name_chars;
+            }
+            name_buf[ni] = '\0';
+        }
+
+        if (dlg->files[fi].is_directory) {
+            uint32_t dir_col = (fi == dlg->selected_index) ? COLOR_TEXT_LIGHT : 0x0000AA;
+            gfx_draw_text((int16_t)(L.list.x + 3), (int16_t)(fy + 1), "[D]", dir_col);
+            gfx_draw_text((int16_t)(L.list.x + 28), (int16_t)(fy + 1), name_buf, tc);
+            /* Show <DIR> in size column */
+            gfx_draw_text((int16_t)size_col_x, (int16_t)(fy + 1), "<DIR>", tc);
+        } else {
+            gfx_draw_char((int16_t)(L.list.x + 3), (int16_t)(fy + 1), '|', COLOR_TEXT);
+            gfx_draw_char((int16_t)(L.list.x + 8), (int16_t)(fy + 1), '=', COLOR_TEXT);
+            gfx_draw_text((int16_t)(L.list.x + 18), (int16_t)(fy + 1), name_buf, tc);
+
+            /* File size */
+            char size_buf[16];
+            uint32_t sz = dlg->files[fi].size;
+            int sp;
+            if (sz < 1024) {
+                sp = fdlg_itoa(size_buf, sz);
+                size_buf[sp++] = 'B';
+                size_buf[sp] = '\0';
+            } else {
+                uint32_t kb = sz / 1024;
+                sp = fdlg_itoa(size_buf, kb);
+                size_buf[sp++] = 'K';
+                size_buf[sp] = '\0';
+            }
+            gfx_draw_text((int16_t)size_col_x, (int16_t)(fy + 1), size_buf, tc);
+        }
+    }
+
+    if (dlg->file_count == 0) {
+        gfx_draw_text((int16_t)(L.list.x + 8), (int16_t)(L.items_y + 4), "(empty)", COLOR_TEXT);
+    }
+
+    /* Vertical scrollbar */
+    ui_draw_vscrollbar(L.scrollbar, dlg->file_count, L.items_visible, dlg->scroll_offset);
+
+    /* "File:" label + input field */
+    ui_draw_label(L.input_label, "File:", COLOR_BLACK, UI_ALIGN_LEFT);
+    ui_draw_textfield(L.input_field, dlg->input, dlg->input_len);
+
+    /* OK / Cancel buttons */
+    ui_draw_button(L.ok_btn, "OK", true);
+    ui_draw_button(L.cancel_btn, "Cancel", true);
+
+    /* File count status */
+    {
+        char count_buf[24];
+        int cp = fdlg_itoa(count_buf, (uint32_t)dlg->file_count);
+        strcpy(count_buf + cp, dlg->file_count == 1 ? " file" : " files");
+        ui_draw_label(L.status, count_buf, COLOR_TEXT, UI_ALIGN_LEFT);
+    }
 }

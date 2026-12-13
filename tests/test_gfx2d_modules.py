@@ -3,6 +3,7 @@
 import hashlib
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -112,3 +113,148 @@ class GraphicsModules(unittest.TestCase):
             frame = subprocess.check_output([program], timeout=10)
             self.assertEqual(len(frame), 640 * 480 * 4)
             self.assertEqual(hashlib.sha256(frame).hexdigest(), "8158620b92369810d4795ce543977deef890a27ab4de3aa03fe1b678ca05b3b2")
+
+
+class PickerBufferTests(unittest.TestCase):
+    def test_guest_callers_reserve_space_for_the_whole_path(self):
+        vfs = source_file(ROOT, "src/kernel/fs/vfs/vfs.h").read_text(encoding="utf-8")
+        limit = int(re.search(r"#define VFS_MAX_PATH\s+(\d+)", vfs)[1])
+        for app, result, saved in (
+            ("src/apps/bin/paint.cc", "path", "current_file_path"),
+            ("demos/paint.cc", "path", "current_file_path"),
+            ("src/apps/bin/notepad.cc", "out", "filename"),
+            ("src/apps/bin/bgstudio.cc", "path", "tile_bmp_path"),
+        ):
+            with self.subTest(app=app):
+                code = source_file(ROOT, app).read_text(encoding="utf-8")
+                calls = re.findall(r"file_dialog_(?:open|save)\(", code)
+                self.assertTrue(calls)
+                self.assertEqual(code.count(f"char {result}[{limit}];"), len(calls))
+                self.assertIn(f"char {saved}[{limit}];", code)
+
+
+PICKER = r"""
+#include "gfx2d.h"
+#include "string.h"
+#include "vfs.h"
+
+extern void *malloc(size_t size);
+extern void free(void *ptr);
+extern int sprintf(char *, const char *, ...);
+
+static int blocks, handles, cursor, fail_at, mode;
+static char longest[VFS_MAX_NAME];
+
+void *kmalloc_debug(size_t size, const char *file, uint32_t line) {
+    if (fail_at && --fail_at == 0) return NULL;
+    blocks++;
+    return malloc(size);
+}
+void kfree(void *p) { blocks--; free(p); }
+int vfs_open(const char *path, uint32_t flags) {
+    if (!strcmp(path, "/missing")) return -1;
+    handles++;
+    cursor = 0;
+    return !strcmp(path, "/") ? 1 : 2;
+}
+int vfs_close(int fd) { handles--; return 0; }
+int vfs_readdir(int fd, vfs_dirent_t *e) {
+    int i = cursor++;
+    e->size = i;
+    e->type = VFS_TYPE_FILE;
+    if (fd == 2) {
+        if (i) return 0;
+        strcpy(e->name, longest);
+    } else if (i < 4) {
+        const char *dirs[] = {"zoo", ".", "..", "Art"};
+        e->type = VFS_TYPE_DIR;
+        strcpy(e->name, dirs[i]);
+    } else if (i == 4) strcpy(e->name, "bad.bmp.txt");
+    else if (i == 5) strcpy(e->name, "a.BMP");
+    else if (i == 6) strcpy(e->name, "A.bmp");
+    else if (i < 2100) sprintf(e->name, "b%04d.bmp", 2100-i);
+    else return 0;
+    return 1;
+}
+
+#define CHECK(x) do { if (!(x)) return -__LINE__; } while (0)
+int gfx2d_picker_run(gfx2d_file_dialog_t *d) {
+    CHECK(!handles && d->selected_index == -1 && !d->scroll_offset);
+    if (d->save_mode) {
+        gfx2d_picker_confirm(d);
+        CHECK(d->user_confirmed && d->done);
+        return 1;
+    }
+    if (mode) {
+        CHECK(d->file_count == (mode == 1 ? 0 : 64));
+        return 0;
+    }
+    CHECK(!strcmp(d->current_path, "/") && d->file_count == 2048);
+    CHECK(!strcmp(d->files[0].name, "Art") && !strcmp(d->files[1].name, "zoo"));
+    CHECK(d->files[2].size == 5 && d->files[3].size == 6);
+    for (int i = 4; i < d->file_count; i++) {
+        /* Three filtered records precede the first numbered bitmap.
+         * The last entry accepted before the cap has directory index 2050. */
+        CHECK(d->files[i].size == 2050 - (i - 4));
+        if (i > 4) CHECK(strcmp(d->files[i-1].name, d->files[i].name) < 0);
+    }
+    gfx2d_picker_select(d, 0);
+    gfx2d_picker_confirm(d);
+    CHECK(!strcmp(d->current_path, "/Art") && !d->input_len && d->file_count == 2);
+    CHECK(!strcmp(d->files[0].name, ".."));
+    gfx2d_picker_select(d, 0);
+    gfx2d_picker_confirm(d);
+    CHECK(!strcmp(d->current_path, "/") && d->files[2].size == 5);
+    gfx2d_picker_select(d, 0);
+    gfx2d_picker_confirm(d);
+    gfx2d_picker_select(d, 1);
+    CHECK(d->input_len == VFS_MAX_NAME - 1 && !strcmp(d->input, longest));
+    gfx2d_picker_confirm(d);
+    CHECK(d->done && d->user_confirmed);
+    return 1;
+}
+
+int main(void) {
+    char out[VFS_MAX_PATH], dir[VFS_MAX_PATH + 1];
+    memset(longest, 'x', sizeof(longest));
+    strcpy(longest + sizeof(longest) - 5, ".bmp");
+    int rc = gfx2d_file_dialog_open("/missing", out, ".bmp");
+    if (rc != 1) return rc;
+    CHECK(!strncmp(out, "/Art/", 5) && !strcmp(out + 5, longest));
+    memset(dir, 'z', sizeof(dir));
+    dir[0] = '/';
+    dir[VFS_MAX_PATH - VFS_MAX_NAME - 1] = 0;
+    CHECK(gfx2d_file_dialog_save(dir, longest, out, NULL) == 1);
+    CHECK(strlen(out) == VFS_MAX_PATH - 1);
+    dir[VFS_MAX_PATH - VFS_MAX_NAME - 1] = 'z';
+    dir[VFS_MAX_PATH - VFS_MAX_NAME] = 0;
+    strcpy(out, "unchanged");
+    CHECK(gfx2d_file_dialog_save(dir, longest, out, NULL) == VFS_EINVAL);
+    CHECK(gfx2d_file_dialog_save("/", dir, out, NULL) == VFS_EINVAL);
+    dir[VFS_MAX_PATH - VFS_MAX_NAME] = 'z';
+    dir[VFS_MAX_PATH] = 0;
+    CHECK(gfx2d_file_dialog_open(dir, out, "") == VFS_EINVAL);
+    for (mode = 1; mode <= 2; mode++) {
+        fail_at = mode;
+        CHECK(!gfx2d_file_dialog_open(NULL, out, NULL));
+        CHECK(!blocks && !handles && !strcmp(out, "unchanged"));
+    }
+    return 0;
+}
+"""
+
+
+@unittest.skipUnless(platform.system() == "Linux" and shutil.which("gcc"), "needs Linux and GCC")
+class FilePickerTests(unittest.TestCase):
+    def test_directory_navigation_sorting_and_path_limits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "picker"
+            flags = ["gcc", "-std=gnu11", "-fno-builtin", "-ffunction-sections",
+                     "-fdata-sections", "-Wl,--gc-sections", "-O2", "-x", "c"]
+            for directory in ("drivers", "kernel/core", "kernel/cpu", "kernel/fs", "kernel/gfx",
+                              "kernel/gui", "kernel/lang", "kernel/mm", "kernel/smp", "kernel/util"):
+                flags.extend(include_flags(ROOT, directory))
+            assets = source_file(ROOT, "src/kernel/gfx/assets/gfx2d_assets.cc")
+            subprocess.run([*flags, assets, "-", "-o", program], input=PICKER.encode(),
+                           check=True, timeout=60)
+            subprocess.run([program], check=True, timeout=10)

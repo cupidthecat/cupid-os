@@ -51,7 +51,7 @@ int cursor_on;
 int blink_ms;
 int modified;
 
-char filename[256];
+char filename[512];
 
 int is_ctxt;
 int render_mode;
@@ -400,10 +400,10 @@ void current_dialog_name(char *out, int max) {
 }
 
 int np_try_open_candidate(char *candidate) {
-    char alt[256];
-    char alt2[256];
-    char low[256];
-    char low2[256];
+    char alt[512];
+    char alt2[512];
+    char low[512];
+    char low2[512];
     alt[0] = 0;
     alt2[0] = 0;
     low[0] = 0;
@@ -413,7 +413,7 @@ int np_try_open_candidate(char *candidate) {
         serial_printf("[notepad.cc] link open: %s\n", candidate);
         return load_file(candidate);
     }
-    np_ext_to_lower(candidate, alt2, 256);
+    np_ext_to_lower(candidate, alt2, 512);
     if (alt2[0] && np_strcmp(alt2, candidate) != 0) {
         serial_printf("[notepad.cc] link try ext lowercase: %s\n", alt2);
         if (np_readable_file(alt2)) {
@@ -421,7 +421,7 @@ int np_try_open_candidate(char *candidate) {
             return load_file(alt2);
         }
     }
-    np_to_lower_str(candidate, low, 256);
+    np_to_lower_str(candidate, low, 512);
     if (low[0]) {
         serial_printf("[notepad.cc] link try lowercase: %s\n", low);
         if (np_readable_file(low)) {
@@ -429,13 +429,13 @@ int np_try_open_candidate(char *candidate) {
             return load_file(low);
         }
     }
-    if (np_swap_txt_to_ctxt(candidate, alt, 256)) {
+    if (np_swap_txt_to_ctxt(candidate, alt, 512)) {
         serial_printf("[notepad.cc] link try fallback: %s\n", alt);
         if (np_readable_file(alt)) {
             serial_printf("[notepad.cc] link open fallback: %s\n", alt);
             return load_file(alt);
         }
-        np_to_lower_str(alt, low2, 256);
+        np_to_lower_str(alt, low2, 512);
         if (low2[0]) {
             serial_printf("[notepad.cc] link try fallback: %s\n", low2);
             if (np_readable_file(low2)) {
@@ -443,7 +443,7 @@ int np_try_open_candidate(char *candidate) {
                 return load_file(low2);
             }
         }
-        np_ext_to_lower(alt, alt2, 256);
+        np_ext_to_lower(alt, alt2, 512);
         if (alt2[0]) {
             serial_printf("[notepad.cc] link try fallback: %s\n", alt2);
             if (np_readable_file(alt2)) {
@@ -456,7 +456,7 @@ int np_try_open_candidate(char *candidate) {
 }
 
 int np_open_link_target(char *target) {
-    char path[256];
+    char path[512];
     int i = 0;
     int slash = -1;
     if (target[0] == 0)
@@ -473,19 +473,19 @@ int np_open_link_target(char *target) {
         if (np_try_open_candidate(target))
             return 1;
     } else {
-        resolve_link_path(target, path, 256);
+        resolve_link_path(target, path, 512);
         if (path[0] && np_try_open_candidate(path))
             return 1;
 
-        np_path_join("/docs", target, path, 256);
+        np_path_join("/docs", target, path, 512);
         if (np_try_open_candidate(path))
             return 1;
 
-        np_path_join("/", target, path, 256);
+        np_path_join("/", target, path, 512);
         if (np_try_open_candidate(path))
             return 1;
 
-        np_path_join("/home", target, path, 256);
+        np_path_join("/home", target, path, 512);
         if (np_try_open_candidate(path))
             return 1;
     }
@@ -498,12 +498,12 @@ int np_open_link_target(char *target) {
     if (slash >= 0 && target[0] != 47) {
         path[0] = 0;
         i = 0;
-        while (i <= slash && i < 255) {
+        while (i <= slash && i < 511) {
             path[i] = filename[i];
             i = i + 1;
         }
         path[i] = 0;
-        np_strcpy(path + i, target, 256 - i);
+        np_strcpy(path + i, target, 512 - i);
         if (np_try_open_candidate(path))
             return 1;
     }
@@ -1485,7 +1485,7 @@ int load_file(char *path) {
     scroll_x = 0;
     modified = 0;
     clear_sel();
-    np_strcpy(filename, path, 256);
+    np_strcpy(filename, path, 512);
     is_ctxt = ends_with_ctxt(path);
     render_mode = is_ctxt;
     console_focus = 0;
@@ -1505,16 +1505,16 @@ void save_file(char *path) {
         message_dialog("Save failed. The document is still open.");
         return;
     }
-    np_strcpy(filename, path, 256);
+    np_strcpy(filename, path, 512);
     modified = 0;
     parse_ctxt_if_needed();
     serial_printf("[notepad.cc] saved %d bytes\n", file_size);
 }
 
 void do_open() {
-    char start[256];
-    char out[256];
-    current_dialog_dir(start, 256);
+    char start[512];
+    char out[512];
+    current_dialog_dir(start, 512);
     out[0] = 0;
     int ok = file_dialog_open(start, out, "");
     if (ok && out[0]) {
@@ -1524,11 +1524,11 @@ void do_open() {
 
 void do_save() {
     if (filename[0] == 0) {
-        char start[256];
-        char suggest[256];
-        char out[256];
-        current_dialog_dir(start, 256);
-        current_dialog_name(suggest, 256);
+        char start[512];
+        char suggest[512];
+        char out[512];
+        current_dialog_dir(start, 512);
+        current_dialog_name(suggest, 512);
         out[0] = 0;
         int ok = file_dialog_save(start, suggest, out, "");
         if (!ok || !out[0])
@@ -1540,11 +1540,11 @@ void do_save() {
 }
 
 void do_save_as() {
-    char start[256];
-    char suggest[256];
-    char out[256];
-    current_dialog_dir(start, 256);
-    current_dialog_name(suggest, 256);
+    char start[512];
+    char suggest[512];
+    char out[512];
+    current_dialog_dir(start, 512);
+    current_dialog_name(suggest, 512);
     out[0] = 0;
     int ok = file_dialog_save(start, suggest, out, "");
     if (!ok || !out[0])
@@ -2552,8 +2552,8 @@ void main() {
     should_close = 0;
 
     {
-        char open_path[256];
-        char save_path[256];
+        char open_path[512];
+        char save_path[512];
         open_path[0] = 0;
         save_path[0] = 0;
         notepad_get_open_path(open_path, save_path);
@@ -2566,7 +2566,7 @@ void main() {
         }
 
         if (loaded && save_path[0]) {
-            np_strcpy(filename, save_path, 256);
+            np_strcpy(filename, save_path, 512);
             is_ctxt = ends_with_ctxt(filename);
             if (render_mode && is_ctxt)
                 parse_ctxt_if_needed();

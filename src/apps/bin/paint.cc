@@ -112,7 +112,7 @@ int canvas_dirty = 1;
 int row_buffer[600];
 
 /* Current file tracking for Save/Save As pattern */
-char current_file_path[128];
+char current_file_path[512];
 int has_current_file = 0;
 
 void reset_runtime_state() {
@@ -417,19 +417,13 @@ int load_from_bmp(char *path) {
 }
 
 void save_drawing() {
-    char path[128];
+    char path[512];
 
     settle_selection_before_file_op();
 
     /* If we have a current file, save directly without dialog */
     if (has_current_file) {
-        int i = 0;
-        while (i < 128) {
-            path[i] = current_file_path[i];
-            if (path[i] == 0)
-                break;
-            i++;
-        }
+        strcpy(path, current_file_path);
     } else {
         /* No current file - show save dialog */
         int result = file_dialog_save("/home", "untitled.bmp", path, ".bmp");
@@ -441,12 +435,7 @@ void save_drawing() {
     /* Perform the save */
     if (save_to_bmp(path) == 0) {
         /* Success - update current file */
-        int i = 0;
-        while (i < 128 && path[i] != 0) {
-            current_file_path[i] = path[i];
-            i++;
-        }
-        current_file_path[i] = '\0';
+        strcpy(current_file_path, path);
         has_current_file = 1;
 
         show_message("Saved!", 0x00FF00);
@@ -456,7 +445,7 @@ void save_drawing() {
 }
 
 void save_drawing_as() {
-    char path[128];
+    char path[512];
 
     settle_selection_before_file_op();
 
@@ -469,12 +458,7 @@ void save_drawing_as() {
     /* Perform the save */
     if (save_to_bmp(path) == 0) {
         /* Success - update current file */
-        int i = 0;
-        while (i < 128 && path[i] != 0) {
-            current_file_path[i] = path[i];
-            i++;
-        }
-        current_file_path[i] = '\0';
+        strcpy(current_file_path, path);
         has_current_file = 1;
 
         show_message("Saved!", 0x00FF00);
@@ -484,7 +468,7 @@ void save_drawing_as() {
 }
 
 void load_drawing() {
-    char path[128];
+    char path[512];
 
     settle_selection_before_file_op();
 
@@ -498,12 +482,7 @@ void load_drawing() {
     int load_rc = load_from_bmp(path);
     if (load_rc == 0) {
         /* Success - update current file */
-        int i = 0;
-        while (i < 128 && path[i] != 0) {
-            current_file_path[i] = path[i];
-            i++;
-        }
-        current_file_path[i] = '\0';
+        strcpy(current_file_path, path);
         has_current_file = 1;
 
         show_message("Loaded!", 0x00FF00);

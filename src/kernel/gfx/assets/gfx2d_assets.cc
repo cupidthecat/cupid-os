@@ -4,7 +4,8 @@
  *
  * Images, fonts and sprites have separate handle pools. A sprite file
  * starts with its width and height followed by 32-bit pixels. Drawing
- * uses the current target and clip rectangle from gfx2d.h.
+ * uses the current target and clip rectangle from gfx2d.h. The file
+ * picker reads and sorts directory entries and returns the chosen path.
  */
 
 #include "gfx2d_assets.h"
@@ -853,4 +854,234 @@ uint32_t gfx2d_sprite_get_pixel(int handle, int x, int y) {
     if (x < 0 || x >= w || y < 0 || y >= h)
         return 0u;
     return g2d_sprite_data[handle][(uint32_t)y * (uint32_t)w + (uint32_t)x];
+}
+
+/* File picker. Store short row descriptors before the name buffers in
+ * one allocation. Sorting then moves only a pointer, size and type. */
+#define FDLG_FILES_INIT_CAP 64
+#define FDLG_FILES_MAX_CAP 2048
+
+static bool fdlg_grow(gfx2d_file_dialog_t *dlg) {
+    if (dlg->file_cap >= FDLG_FILES_MAX_CAP)
+        return false;
+    int count = dlg->file_cap ? dlg->file_cap * 2 : FDLG_FILES_INIT_CAP;
+    gfx2d_file_row_t *rows = (gfx2d_file_row_t *)kmalloc(
+        (uint32_t)count * (sizeof(gfx2d_file_row_t) + VFS_MAX_NAME));
+    if (!rows)
+        return false;
+
+    char *names = (char *)(rows + count);
+    for (int i = 0; i < dlg->file_count; i++) {
+        rows[i].name = names + i * VFS_MAX_NAME;
+        strcpy(rows[i].name, dlg->files[i].name);
+        rows[i].size = dlg->files[i].size;
+        rows[i].is_directory = dlg->files[i].is_directory;
+    }
+    if (dlg->files)
+        kfree(dlg->files);
+    dlg->files = rows;
+    dlg->file_cap = count;
+    return true;
+}
+
+static int fdlg_strcasecmp(const char *a, const char *b) {
+    while (*a && *b) {
+        char ca = *a, cb = *b;
+        if (ca >= 'A' && ca <= 'Z')
+            ca = (char)(ca + 32);
+        if (cb >= 'A' && cb <= 'Z')
+            cb = (char)(cb + 32);
+        if (ca != cb)
+            return (int)(unsigned char)ca - (int)(unsigned char)cb;
+        a++;
+        b++;
+    }
+    char ca = *a, cb = *b;
+    if (ca >= 'A' && ca <= 'Z')
+        ca = (char)(ca + 32);
+    if (cb >= 'A' && cb <= 'Z')
+        cb = (char)(cb + 32);
+    return (int)(unsigned char)ca - (int)(unsigned char)cb;
+}
+
+static bool fdlg_matches_filter(const char *name, const char *ext) {
+    if (!ext || !ext[0])
+        return true;
+    const char *dot = strrchr(name, '.');
+    return dot && fdlg_strcasecmp(dot, ext) == 0;
+}
+
+/* The name buffers are assigned in directory order before each read.
+ * Their offsets break ties between names that differ only in case. */
+static bool fdlg_later(const gfx2d_file_row_t *a, const gfx2d_file_row_t *b) {
+    if (a->is_directory != b->is_directory)
+        return b->is_directory;
+    int order = fdlg_strcasecmp(a->name, b->name);
+    return order ? order > 0 : a->name > b->name;
+}
+
+static void fdlg_swap(gfx2d_file_row_t *a, gfx2d_file_row_t *b) {
+    gfx2d_file_row_t tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+static void fdlg_sift(gfx2d_file_row_t *rows, int root, int count) {
+    while (root * 2 + 1 < count) {
+        int child = root * 2 + 1;
+        if (child + 1 < count && fdlg_later(&rows[child + 1], &rows[child]))
+            child++;
+        if (!fdlg_later(&rows[child], &rows[root]))
+            return;
+        fdlg_swap(&rows[root], &rows[child]);
+        root = child;
+    }
+}
+
+static void fdlg_sort_files(gfx2d_file_row_t *rows, int count) {
+    for (int i = count / 2 - 1; i >= 0; i--)
+        fdlg_sift(rows, i, count);
+    for (int last = count - 1; last > 0; last--) {
+        fdlg_swap(rows, &rows[last]);
+        fdlg_sift(rows, 0, last);
+    }
+}
+
+static bool fdlg_append(gfx2d_file_dialog_t *dlg, const char *name, uint32_t size, bool directory) {
+    if (dlg->file_count == dlg->file_cap && !fdlg_grow(dlg))
+        return false;
+    int i = dlg->file_count++;
+    gfx2d_file_row_t *row = &dlg->files[i];
+    row->name = (char *)(dlg->files + dlg->file_cap) + i * VFS_MAX_NAME;
+    strcpy(row->name, name);
+    row->size = size;
+    row->is_directory = directory;
+    return true;
+}
+
+static void fdlg_populate(gfx2d_file_dialog_t *dlg) {
+    dlg->file_count = 0;
+    dlg->selected_index = -1;
+    dlg->scroll_offset = 0;
+    int fd = vfs_open(dlg->current_path, O_RDONLY);
+    if (fd < 0) {
+        fd = vfs_open("/", O_RDONLY);
+        if (fd < 0)
+            return;
+        strcpy(dlg->current_path, "/");
+    }
+
+    if (strcmp(dlg->current_path, "/") && !fdlg_append(dlg, "..", 0, true)) {
+        vfs_close(fd);
+        return;
+    }
+    int first = dlg->file_count;
+    vfs_dirent_t entry;
+    while (vfs_readdir(fd, &entry) > 0) {
+        entry.name[VFS_MAX_NAME - 1] = '\0';
+        bool directory = entry.type == VFS_TYPE_DIR;
+        if (!strcmp(entry.name, ".") || !strcmp(entry.name, ".."))
+            continue;
+        if (!directory && !fdlg_matches_filter(entry.name, dlg->filter_ext))
+            continue;
+        if (!fdlg_append(dlg, entry.name, entry.size, directory))
+            break;
+    }
+    vfs_close(fd);
+    if (dlg->file_count - first > 1)
+        fdlg_sort_files(dlg->files + first, dlg->file_count - first);
+}
+
+/* Check the full length before writing. Navigation can append in place. */
+static bool fdlg_join(const char *dir, const char *name, char *out) {
+    size_t n = strlen(dir);
+    bool separator = n && dir[n - 1] != '/';
+    size_t len = strlen(name);
+    if (n + (separator ? 1 : 0) + len >= VFS_MAX_PATH)
+        return false;
+    if (out != dir)
+        memcpy(out, dir, n);
+    if (separator)
+        out[n++] = '/';
+    memcpy(out + n, name, len + 1);
+    return true;
+}
+
+void gfx2d_picker_select(gfx2d_file_dialog_t *dlg, int index) {
+    if (index < 0 || index >= dlg->file_count)
+        return;
+    dlg->selected_index = index;
+    strcpy(dlg->input, dlg->files[index].name);
+    dlg->input_len = (int)strlen(dlg->input);
+}
+
+void gfx2d_picker_confirm(gfx2d_file_dialog_t *dlg) {
+    int index = dlg->selected_index;
+    if (!dlg->input_len)
+        gfx2d_picker_select(dlg, index);
+    if (!dlg->input_len)
+        return;
+
+    if (index >= 0 && index < dlg->file_count && dlg->files[index].is_directory &&
+        !strcmp(dlg->files[index].name, dlg->input)) {
+        char *path = dlg->current_path;
+        if (!strcmp(dlg->input, "..")) {
+            char *slash = strrchr(path, '/');
+            if (slash && slash != path)
+                *slash = '\0';
+            else
+                strcpy(path, "/");
+        } else if (!fdlg_join(path, dlg->input, path)) {
+            return;
+        }
+        dlg->input[0] = '\0';
+        dlg->input_len = 0;
+        fdlg_populate(dlg);
+        return;
+    }
+    dlg->user_confirmed = true;
+    dlg->done = true;
+}
+
+static int fdlg_choose(const char *start, const char *suggested, char *out,
+                       const char *filter, bool save) {
+    if (!out)
+        return VFS_EINVAL;
+    if (!start || !start[0])
+        start = "/";
+    if (!suggested)
+        suggested = "";
+    if (strlen(start) >= VFS_MAX_PATH || strlen(suggested) >= VFS_MAX_NAME)
+        return VFS_EINVAL;
+
+    char path[VFS_MAX_PATH];
+    char name[VFS_MAX_NAME];
+    strcpy(path, start);
+    size_t length = strlen(path);
+    while (length > 1 && path[length - 1] == '/')
+        path[--length] = '\0';
+    strcpy(name, suggested);
+    gfx2d_file_dialog_t dlg;
+    memset(&dlg, 0, sizeof(dlg));
+    dlg.current_path = path;
+    dlg.input = name;
+    dlg.input_len = (int)strlen(name);
+    dlg.save_mode = save;
+    dlg.filter_ext = filter;
+    fdlg_populate(&dlg);
+    int rc = gfx2d_picker_run(&dlg);
+    if (rc == 1 && !fdlg_join(path, name, out))
+        rc = VFS_EINVAL;
+    if (dlg.files)
+        kfree(dlg.files);
+    return rc;
+}
+
+int gfx2d_file_dialog_open(const char *start_path, char *result_path, const char *filter_ext) {
+    return fdlg_choose(start_path, NULL, result_path, filter_ext, false);
+}
+
+int gfx2d_file_dialog_save(const char *start_path, const char *default_name, char *result_path,
+                           const char *filter_ext) {
+    return fdlg_choose(start_path, default_name, result_path, filter_ext, true);
 }
