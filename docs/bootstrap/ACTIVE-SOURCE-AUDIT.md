@@ -178,12 +178,12 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 
 | Path | Language | Classification | Lines | Evidence |
 | --- | --- | --- | ---: | --- |
-| `bootstrap/guest/cupidc_guest_linux_contract.cc` | `cupid_c` | `host_fixture` | 280 | Linux syscall fixture for the opt-in toolchain workers |
-| `bootstrap/guest/engine_image.cc` | `cupid_c` | `host_fixture` | 77 | external compiler image loader used by the Linux fixed-point test |
-| `bootstrap/guest/engine_image.h` | `c_header` | `host_fixture` | 28 | image-plan interface used by the Linux fixed-point test |
-| `bootstrap/guest/engine_linux_contract.cc` | `cupid_c` | `host_fixture` | 193 | Linux harness for the opt-in freestanding compiler fixed-point test |
+| `bootstrap/guest/cupidc_guest_linux_contract.cc` | `cupid_c` | `host_fixture` | 284 | Linux syscall fixture for the opt-in toolchain workers |
+| `bootstrap/guest/engine_image.cc` | `cupid_c` | `host_fixture` | 81 | external compiler image loader used by the Linux fixed-point test |
+| `bootstrap/guest/engine_image.h` | `c_header` | `host_fixture` | 32 | image-plan interface used by the Linux fixed-point test |
+| `bootstrap/guest/engine_linux_contract.cc` | `cupid_c` | `host_fixture` | 197 | Linux harness for the opt-in freestanding compiler fixed-point test |
 | `bootstrap/guest/selfhost/bad-code.asm` | `assembly` | `not_reached` | 9 | not reachable from the supported Make target or include closure |
-| `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 230 | not reachable from the supported Make target or include closure |
+| `bootstrap/guest/workdisk/checkout.cc` | `cupid_c` | `not_reached` | 235 | not reachable from the supported Make target or include closure |
 | `demos/paint.cc` | `cupid_c` | `superseded` | 629 | superseded_by: `src/apps/bin/paint.cc` |
 | `src/apps/bin/browser/gen_css_keywords.h` | `c_header` | `not_reached` | 1326 | not reachable from the supported Make target or include closure |
 | `src/apps/bin/browser/gen_css_properties.h` | `c_header` | `not_reached` | 1302 | not reachable from the supported Make target or include closure |

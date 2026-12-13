@@ -1,6 +1,10 @@
 /**
  * @file engine_image.h
  * @brief Declare the ELF image loader for the Linux compiler fixture.
+ *
+ * The plan describes the address range, entry point and ELF segments.
+ * The caller owns the mapped memory and keeps the input alive until
+ * the installer finishes copying it.
  */
 
 #ifndef CUPID_C_ENGINE_IMAGE_H

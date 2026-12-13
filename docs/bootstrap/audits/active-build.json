@@ -100688,41 +100688,41 @@
       "classification": "host_fixture",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 280,
+      "lines": 284,
       "path": "bootstrap/guest/cupidc_guest_linux_contract.cc",
       "reason": "Linux syscall fixture for the opt-in toolchain workers",
       "relations": [],
-      "sha256": "5f19953a72e81ab00cf6910e9c2d9704f1c6b8ec846ba830b0c822d284abb4f4"
+      "sha256": "22004e82b409f471d8c9eecf7f600780973d56772841cc74a0b0108c7e54045e"
     },
     {
       "classification": "host_fixture",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 77,
+      "lines": 81,
       "path": "bootstrap/guest/engine_image.cc",
       "reason": "external compiler image loader used by the Linux fixed-point test",
       "relations": [],
-      "sha256": "1da4355f222cfcb4051e3ef4aa181d422651cca27b610e3cc4474914625b31ad"
+      "sha256": "9f75f861612394f70b0f433799d1d3d0d58e39480c0a8285ecca18e3a5624dcf"
     },
     {
       "classification": "host_fixture",
       "duplicate_of": [],
       "language": "c_header",
-      "lines": 28,
+      "lines": 32,
       "path": "bootstrap/guest/engine_image.h",
       "reason": "image-plan interface used by the Linux fixed-point test",
       "relations": [],
-      "sha256": "e2723116c4cb1c9fceed802ae76815a49648c9639f861b4bc98a6eaa94c625a7"
+      "sha256": "1ae84fab52bc7fccce1c6923b688076bffcf348d3c0b922e86a00d11787bc093"
     },
     {
       "classification": "host_fixture",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 193,
+      "lines": 197,
       "path": "bootstrap/guest/engine_linux_contract.cc",
       "reason": "Linux harness for the opt-in freestanding compiler fixed-point test",
       "relations": [],
-      "sha256": "f76f97f606de549e016d89bda89e1b992e2a34c2563db74aa9724a6f41653f1e"
+      "sha256": "108ba9bc726c052d0d7ea36e8a43d69da93bbc23bf8969041b2aa21357c03345"
     },
     {
       "classification": "not_reached",
@@ -100738,11 +100738,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 230,
+      "lines": 235,
       "path": "bootstrap/guest/workdisk/checkout.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "4547bb03e1a7da143e1ebfdeb292375ea7abb8fbb8ebea6082906627e4d0f0f2"
+      "sha256": "051a8777d8f1fac6fb879cf3181a360a2d0e168181f1056624179429bfef4e1e"
     },
     {
       "classification": "superseded",

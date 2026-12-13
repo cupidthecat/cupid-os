@@ -193,7 +193,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-532 of 738 project files, all in C sources or headers. The earlier
+527 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

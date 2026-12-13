@@ -1,5 +1,10 @@
-/** @file checkout.cc
- *  @brief Save the listed project files as the next work disk's HomeFS.
+/**
+ * @file checkout.cc
+ * @brief Save the listed project files as the next work disk's HomeFS.
+ *
+ * Read the project inventory in files.lst and pack its directories and
+ * files into a HomeFS archive. Write the pending archive before renaming
+ * it to build/checkout.sys.
  */
 #include "user/cupid.h"
 

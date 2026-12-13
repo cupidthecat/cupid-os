@@ -1,6 +1,10 @@
 /**
  * @file engine_linux_contract.cc
  * @brief Load and exercise the freestanding compiler engine on Linux.
+ *
+ * Map the compiler at its link address, check the installed bytes and
+ * exercise the request ABI. The harness tracks allocations through
+ * both rejected requests and a successful compile.
  */
 
 #include "ctool_host.h"

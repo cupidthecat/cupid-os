@@ -1,6 +1,10 @@
 /**
  * @file cupidc_guest_linux_contract.cc
  * @brief Supply Linux syscall fixtures for the guest toolchain workers.
+ *
+ * Run a guest worker against a Linux directory through the Cupid OS
+ * syscall table. Tests can make writes or seeks fail and check what
+ * the worker leaves on disk.
  */
 
 #include "ctool_host.h"

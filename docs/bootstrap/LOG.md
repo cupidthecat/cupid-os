@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-13 - Review the remaining guest bootstrap headers (#37)
+
+Five comment-only edits cover the engine loader and its interface,
+the two Linux test harnesses and the work disk writer. No source moved.
+All five rebuilt object files matched their previous SHA-256 hashes.
+The scan now flags 527 of 738 project files. It excludes 186 imported
+files and four generated files.
+
+The Linux engine rebuilt its nine objects and the 2,425,112-byte ELF
+byte for byte. The loader accepted the zero-fill fixture and rejected
+nine invalid images. The work disk writer reproduced the source archive
+and kept the previous copy through eight rejected requests. The guest
+compiler, raw assembler, disassembler, linker and object checks passed.
+A scratch tree still had the old user and toolchain Makefiles. Restaging
+them brought its build audit back in sync with Windows.
+
 ## 2026-12-13 - Write, compile and run a source from the shell (#37)
 
 `echo nop > /nop.asm` printed on the console and saved an empty file.

@@ -1,6 +1,10 @@
 /**
  * @file engine_image.cc
  * @brief Plan and copy ELF segments for the Linux compiler fixture.
+ *
+ * Check the load ranges and executable entry before touching memory.
+ * Installation clears the image span and copies each segment's file
+ * contents into the caller's buffer.
  */
 
 #include "engine_image.h"
