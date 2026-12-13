@@ -18,7 +18,7 @@ from the repository root. The first build records the objects, kernel
 and standard disk for later runs. Use `make all` for the release build.
 
 GNU Make schedules the normal OS and user builds. CupidBuild participates
-in all 457 supported build steps. On both hosts, the checked seed schedules
+in all 462 supported build steps. On both hosts, the checked seed schedules
 SDK stage two and each later generation uses its predecessor's CupidBuild.
 The [host build guide](HOST-BUILDS.md) covers the native toolchains and
 the Linux SDK. CupidBuild checks both seeds, captures the sources, builds

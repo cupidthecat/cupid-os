@@ -510,6 +510,44 @@ int cc_fp_literal_integer_value(double number, int negate, int is_unsigned,
 void cc_parse_program(cc_state_t *cc);
 void cc_error(cc_state_t *cc, const char *msg);
 
+/* Shell i386 output. Word operators take EBX and EAX. Wide operators
+ * take XMM1 and XMM0 and return the result type to the parser. */
+void cc_emit_word_operation(cc_state_t *cc, cc_token_type_t op, cc_type_t operation_type);
+cc_type_t cc_emit_wide_operation(cc_state_t *cc, cc_token_type_t op,
+                                 cc_type_t left, cc_type_t right);
+
+void cc_emit8(cc_state_t *cc, uint8_t b);
+void cc_emit32(cc_state_t *cc, uint32_t v);
+uint32_t cc_emit_jmp_placeholder(cc_state_t *cc);
+uint32_t cc_emit_jcc_placeholder(cc_state_t *cc, uint8_t cond);
+void cc_patch_jump(cc_state_t *cc, uint32_t patch_pos);
+void cc_emit_add_esp(cc_state_t *cc, int32_t val);
+void cc_emit_movzx_eax_al(cc_state_t *cc);
+void cc_emit_integer_xmm_op(cc_state_t *cc, uint8_t opcode, int dest, int src);
+void cc_emit_movd_from_xmm(cc_state_t *cc, int dest, int src);
+void cc_emit_widen_word(cc_state_t *cc, cc_type_t type, int xmm);
+void cc_emit_shift_right_wide_immediate(cc_state_t *cc, int xmm, int bits);
+void cc_emit_accept_wide_result(cc_state_t *cc);
+void cc_emit_wide_return(cc_state_t *cc);
+void cc_emit_push_xmm_double(cc_state_t *cc, int xmm);
+void cc_emit_movaps_xmm_xmm(cc_state_t *cc, int dst, int src);
+void cc_emit_compare_xmm1_xmm0(cc_state_t *cc, int is_double, cc_token_type_t op);
+void cc_emit_scalar_truth_xmm0(cc_state_t *cc, int is_double);
+
+void cc_emit_fp_to_integer(cc_state_t *cc, cc_type_t target_type, cc_type_t source_type);
+void cc_emit_mov_eax_imm(cc_state_t *cc, uint32_t val);
+void cc_emit_push_imm(cc_state_t *cc, uint32_t val);
+void cc_emit_sub_esp(cc_state_t *cc, uint32_t val);
+void cc_emit_normalize_halfword(cc_state_t *cc, cc_type_t type);
+void cc_emit_movss_xmm_esp(cc_state_t *cc, int xmm);
+void cc_emit_movsd_xmm_esp(cc_state_t *cc, int xmm);
+void cc_emit_sse_scalar_op(cc_state_t *cc, int is_double, uint8_t op_byte, int xmm_dst,
+                               int xmm_src);
+void cc_emit_convert_scalar_to_fp(cc_state_t *cc, cc_type_t source, cc_type_t target,
+                                      int xmm);
+void cc_emit_update_xmm0_scalar(cc_state_t *cc, int is_double, int decrement);
+void cc_emit_update_xmm0_vector(cc_state_t *cc, cc_type_t vector_type, int decrement);
+
 /* Code and data offsets are relative to the start of their own buffers. */
 int cc_data_reserve(cc_state_t *cc, uint32_t bytes);
 uint32_t cc_emit_data_bytes(cc_state_t *cc, const uint8_t *bytes, uint32_t n);

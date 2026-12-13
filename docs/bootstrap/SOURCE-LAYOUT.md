@@ -242,11 +242,15 @@ supplies memory for each compilation. Moving source expansion into
 now handles directives, token scanning, lexer checkpoints and numeric
 literal conversion in 1,975 lines. Both objects use `cupidc.h`.
 Use `cc_lex_advance` to read a token into `cc->cur`. Use `cc_lex_next` for a
-copy that survives the next read. The parser in
-`cupidc_parse.cc` still handles declarations, expressions and x86 emission
-in 13,617 lines. Data layout, forward references and local jump labels
-moved to the separately compiled `cupidc_elf.cc`. JIT and AOT code use
-the same fixups through `cupidc.h`. Only AOT writes an ELF file.
+copy that survives the next read.
+
+The shell parser in `cupidc_parse.cc` handles declarations, chooses
+operand types and emits control flow. Moving arithmetic and conversions
+to `cupidc_elf.cc` cut the parser from 13,617 lines to 12,543. The normal
+build compiles both files separately. Ordinary expressions and compound
+assignments call the same integer encoders through `cupidc.h`. The output
+module also owns data layout, forward references and jump fixups. JIT and
+AOT use the same instructions. Only AOT writes an ELF file.
 
 The kernel builds three objects for the assembler commands. In
 `lang/assembly`, `as.cc` loads the program, registers kernel bindings and

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from tests.checkout import include_flags, source_file
-from tests.test_private_cupidc_float_truth_emitter import _compiler_command
+from tests.private_cupidc.emitter import compiler_command as _compiler_command
 
 
 ROOT = Path(__file__).resolve().parents[1]

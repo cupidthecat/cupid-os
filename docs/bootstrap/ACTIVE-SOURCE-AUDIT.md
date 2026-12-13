@@ -34,7 +34,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupid_c_program` | 108 | 21678 |
 | `cupid_c_runtime_header` | 7 | 2304 |
 | `cupidasm` | 7 | 10075 |
-| `cupidc` | 7 | 20532 |
+| `cupidc` | 7 | 20400 |
 | `cupiddis` | 5 | 5984 |
 | `doom_port` | 8 | 3609 |
 | `driver` | 22 | 4258 |
@@ -99,7 +99,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1849 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98714 |
+| `c.control` | 12 | 98653 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3947 |
 | `c.expression` | 2 | 6963 |
@@ -107,8 +107,8 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `c.initializer` | 1 | 668 |
 | `c.preprocessor` | 18 | 9193 |
 | `c.qualifier` | 2 | 19804 |
-| `c.storage` | 4 | 11775 |
-| `c.type` | 15 | 66388 |
+| `c.storage` | 4 | 11748 |
+| `c.type` | 15 | 66437 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 141 |
 | `cupid_c.directive` | 1 | 1 |

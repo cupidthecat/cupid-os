@@ -1,21 +1,7 @@
-import os
-import shutil
 import struct
-import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 
-from tests.checkout import source_file
-from tests.test_private_cupidc_float_truth_emitter import (
-    _compiler_command,
-    _extract_function,
-)
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-PARSER_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_parse.cc")
-OUTPUT_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_elf.cc")
+from tests.private_cupidc.emitter import active_function, run_probe
 
 
 def _expect_bytes(code, cursor, expected, message):
@@ -126,29 +112,17 @@ def _double_payload(value):
 
 
 class PrivateCupidCFloatToUnsignedEmitterTests(unittest.TestCase):
-    def _compiler(self):
-        command = _compiler_command()
-        if not command:
-            self.skipTest("a host C compiler is required for the oracle")
-        compiler = shutil.which(command[0])
-        if compiler is None and not Path(command[0]).is_file():
-            self.fail(f"configured C compiler was not found: {command[0]}")
-        command[0] = compiler or command[0]
-        return command
-
     def _compile_active_emitter(self):
-        parser_source = PARSER_SOURCE.read_text(encoding="utf-8")
-        output_source = OUTPUT_SOURCE.read_text(encoding="utf-8")
         functions = "\n\n".join(
-            _extract_function(parser_source, name)
+            active_function(name)
             for name in (
-                "emit8",
-                "emit32",
-                "emit_mov_eax_imm",
-                "emit_jmp_placeholder",
-                "emit_jcc_placeholder",
-                "patch_jump",
-                "emit_sse_scalar_op",
+                "cc_emit8",
+                "cc_emit32",
+                "cc_emit_mov_eax_imm",
+                "cc_emit_jmp_placeholder",
+                "cc_emit_jcc_placeholder",
+                "cc_patch_jump",
+                "cc_emit_sse_scalar_op",
                 "emit_cvtsi2ss",
                 "emit_cvtsi2sd",
                 "emit_cvttss2si",
@@ -173,7 +147,7 @@ static void cc_error(cc_state_t *cc, const char *message) {{
   cc->error = 1;
 }}
 
-{_extract_function(output_source, "cc_patch_code32")}
+{active_function("cc_patch_code32")}
 {functions}
 
 static void print_code(int is_double) {{
@@ -195,58 +169,13 @@ int main(void) {{
   return 0;
 }}
 """
-        with tempfile.TemporaryDirectory(
-            prefix="cupidc-float-to-unsigned-emitter-"
-        ) as temporary:
-            root = Path(temporary)
-            source = root / "oracle.cc"
-            executable = root / (
-                "oracle.exe" if os.name == "nt" else "oracle"
-            )
-            source.write_text(harness, encoding="utf-8")
-            compile_result = subprocess.run(
-                [
-                    *self._compiler(),
-                    "-x",
-                    "c",
-                    "-std=c11",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(executable),
-                ],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                compile_result.returncode,
-                0,
-                compile_result.stdout + compile_result.stderr,
-            )
-            run_result = subprocess.run(
-                [str(executable)],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                run_result.returncode,
-                0,
-                run_result.stdout + run_result.stderr,
-            )
+        output = run_probe(harness)
 
         return {
             name: bytes.fromhex(encoded)
             for name, encoded in (
                 line.split(" ", 1)
-                for line in run_result.stdout.strip().splitlines()
+                for line in output.strip().splitlines()
             )
         }
 

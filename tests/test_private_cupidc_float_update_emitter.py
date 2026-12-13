@@ -1,15 +1,8 @@
-import os
-import shutil
-import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
 from tests.checkout import source_file
-from tests.test_private_cupidc_float_truth_emitter import (
-    _compiler_command,
-    _extract_function,
-)
+from tests.private_cupidc.emitter import EMITTER_ERROR, active_function, run_probe
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -17,76 +10,18 @@ PARSER_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_parse.cc")
 
 
 class PrivateCupidCFloatUpdateEmitterTests(unittest.TestCase):
-    def _compiler(self):
-        command = _compiler_command()
-        if not command:
-            self.skipTest("a host C compiler is required for the oracle")
-        compiler = shutil.which(command[0])
-        if compiler is None and not Path(command[0]).is_file():
-            self.fail(f"configured C compiler was not found: {command[0]}")
-        command[0] = compiler or command[0]
-        return command
-
-    def _compile_and_run(self, harness, prefix):
-        with tempfile.TemporaryDirectory(prefix=prefix) as temporary:
-            root = Path(temporary)
-            source = root / "oracle.cc"
-            executable = root / (
-                "oracle.exe" if os.name == "nt" else "oracle"
-            )
-            source.write_text(harness, encoding="utf-8")
-            compile_result = subprocess.run(
-                [
-                    *self._compiler(),
-                    "-x",
-                    "c",
-                    "-std=c11",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(executable),
-                ],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                compile_result.returncode,
-                0,
-                compile_result.stdout + compile_result.stderr,
-            )
-            run_result = subprocess.run(
-                [str(executable)],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                run_result.returncode,
-                0,
-                run_result.stdout + run_result.stderr,
-            )
-            return run_result.stdout
-
     def _compile_active_update_emitter(self):
-        parser_source = PARSER_SOURCE.read_text(encoding="utf-8")
         functions = "\n\n".join(
-            _extract_function(parser_source, name)
+            active_function(name)
             for name in (
-                "emit8",
-                "emit32",
-                "emit_mov_eax_imm",
+                "cc_emit8",
+                "cc_emit32",
+                "cc_emit_mov_eax_imm",
                 "emit_cvtsi2ss",
                 "emit_cvtsi2sd",
-                "emit_sse_scalar_op",
-                "emit_update_xmm0_scalar",
-                "emit_update_xmm0_vector",
+                "cc_emit_sse_scalar_op",
+                "cc_emit_update_xmm0_scalar",
+                "cc_emit_update_xmm0_vector",
             )
         )
         harness = f"""
@@ -106,11 +41,12 @@ typedef enum {{
   TYPE_DOUBLE2
 }} cc_type_t;
 
+{EMITTER_ERROR}
 {functions}
 
 static void print_case(int is_double, int decrement) {{
   cc_state_t cc = {{0}};
-  emit_update_xmm0_scalar(&cc, is_double, decrement);
+  cc_emit_update_xmm0_scalar(&cc, is_double, decrement);
   printf("%u:", cc.code_pos);
   for (uint32_t i = 0; i < cc.code_pos; i++)
     printf("%02x", cc.code[i]);
@@ -119,7 +55,7 @@ static void print_case(int is_double, int decrement) {{
 
 static void print_vector_case(cc_type_t type, int decrement) {{
   cc_state_t cc = {{0}};
-  emit_update_xmm0_vector(&cc, type, decrement);
+  cc_emit_update_xmm0_vector(&cc, type, decrement);
   printf("%u:", cc.code_pos);
   for (uint32_t i = 0; i < cc.code_pos; i++)
     printf("%02x", cc.code[i]);
@@ -138,9 +74,7 @@ int main(void) {{
   return 0;
 }}
 """
-        output = self._compile_and_run(
-            harness, "cupidc-float-update-emitter-"
-        )
+        output = run_probe(harness)
         encodings = []
         for line in output.strip().splitlines():
             count_text, bytes_text = line.split(":", 1)
@@ -150,9 +84,8 @@ int main(void) {{
         return tuple(encodings)
 
     def _compile_update_validation_contract(self):
-        parser_source = PARSER_SOURCE.read_text(encoding="utf-8")
         functions = "\n\n".join(
-            _extract_function(parser_source, name)
+            active_function(name)
             for name in (
                 "cc_is_halfword_type",
                 "cc_is_integer_scalar_type",
@@ -267,9 +200,7 @@ int main(void) {{
 }}
 """
         return tuple(
-            self._compile_and_run(
-                harness, "cupidc-float-update-validation-"
-            ).strip().splitlines()
+            run_probe(harness).strip().splitlines()
         )
 
     def test_emits_exact_float_and_double_update_sequences(self):
@@ -341,8 +272,8 @@ int main(void) {{
         source = PARSER_SOURCE.read_text(encoding="utf-8")
         self.assertEqual(source.count("cc_emit_variable_update("), 9)
         for old_opcode in (
-            "emit8(cc, 0x40); /* inc eax */",
-            "emit8(cc, 0x48); /* dec eax */",
+            "cc_emit8(cc, 0x40); /* inc eax */",
+            "cc_emit8(cc, 0x48); /* dec eax */",
         ):
             self.assertNotIn(old_opcode, source)
 

@@ -940,6 +940,7 @@ tests/private_cupidc/callbacks_2.py
 tests/private_cupidc/callbacks_3.py
 tests/private_cupidc/callbacks_4.py
 tests/private_cupidc/calls_1.py
+tests/private_cupidc/emitter.py
 tests/private_cupidc/floating_1.py
 tests/private_cupidc/harness.py
 tests/private_cupidc/integer_expressions.py

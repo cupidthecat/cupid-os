@@ -3,6 +3,7 @@
 
 """Private compiler execution contracts, grouped by language feature."""
 
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -43,6 +44,13 @@ class PrivateCupidCCallAbiTests(
     Repl1Cases,
     PrivateCupidCHarness,
 ):
+    def test_code_overflow_rejects_partial_words_and_retains_the_first_error(self):
+        result = subprocess.run(
+            [self.driver, "--check-code-boundary"], capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.count("code section overflow"), 2)
+
     def test_aot_writer_retries_short_writes_and_preserves_the_elf_bytes(self):
         source = "int main() { return 42; }"
         with tempfile.TemporaryDirectory() as temporary:

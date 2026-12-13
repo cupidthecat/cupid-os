@@ -1,64 +1,13 @@
-import os
-import shlex
-import shutil
 import struct
-import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
 from tests.checkout import source_file
+from tests.private_cupidc.emitter import EMITTER_ERROR, active_function, run_probe
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PARSER_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_parse.cc")
 BINDING_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.cc")
-
-
-def _extract_function(source, name):
-    marker = f"{name}("
-    name_start = source.index(marker)
-    start = source.rfind("\n", 0, name_start) + 1
-    opening_brace = source.index("{", name_start)
-    depth = 0
-    for index in range(opening_brace, len(source)):
-        if source[index] == "{":
-            depth += 1
-        elif source[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return source[start:index + 1]
-    raise AssertionError(f"could not find the end of {name}")
-
-
-def _compiler_command():
-    configured = os.environ.get("CC")
-    if configured:
-        command = shlex.split(configured, posix=os.name != "nt")
-        if os.name == "nt":
-            command = [
-                token[1:-1]
-                if len(token) >= 2
-                and token[0] == token[-1]
-                and token[0] in "\"'"
-                else token
-                for token in command
-            ]
-    else:
-        candidates = (
-            ("clang", "gcc", "cc")
-            if os.name == "nt"
-            else ("cc", "clang", "gcc")
-        )
-        command = next(
-            (
-                [resolved]
-                for name in candidates
-                if (resolved := shutil.which(name)) is not None
-            ),
-            [],
-        )
-    return command
 
 
 def _is_nan(payload, width):
@@ -116,24 +65,13 @@ def _emulate_truth(code, payload, width):
 
 
 class PrivateCupidCFloatTruthEmitterTests(unittest.TestCase):
-    def _compiler(self):
-        command = _compiler_command()
-        if not command:
-            self.skipTest("a host C compiler is required for the oracle")
-        compiler = shutil.which(command[0])
-        if compiler is None and not Path(command[0]).is_file():
-            self.fail(f"configured C compiler was not found: {command[0]}")
-        command[0] = compiler or command[0]
-        return command
-
     def _compile_active_emitter(self):
-        parser_source = PARSER_SOURCE.read_text(encoding="utf-8")
         functions = "\n\n".join(
-            _extract_function(parser_source, name)
+            active_function(name)
             for name in (
-                "emit8",
-                "emit_movzx_eax_al",
-                "emit_scalar_truth_xmm0",
+                "cc_emit8",
+                "cc_emit_movzx_eax_al",
+                "cc_emit_scalar_truth_xmm0",
             )
         )
         harness = f"""
@@ -148,18 +86,19 @@ typedef struct {{
   int error;
 }} cc_state_t;
 
+{EMITTER_ERROR}
 {functions}
 
 int main(void) {{
   cc_state_t cc = {{0}};
-  emit_scalar_truth_xmm0(&cc, 0);
+  cc_emit_scalar_truth_xmm0(&cc, 0);
   printf("%u:", cc.code_pos);
   for (uint32_t i = 0; i < cc.code_pos; i++)
     printf("%02x", cc.code[i]);
   putchar('\\n');
 
   cc.code_pos = 0;
-  emit_scalar_truth_xmm0(&cc, 1);
+  cc_emit_scalar_truth_xmm0(&cc, 1);
   printf("%u:", cc.code_pos);
   for (uint32_t i = 0; i < cc.code_pos; i++)
     printf("%02x", cc.code[i]);
@@ -167,55 +106,10 @@ int main(void) {{
   return 0;
 }}
 """
-        with tempfile.TemporaryDirectory(
-            prefix="cupidc-float-truth-emitter-"
-        ) as temporary:
-            root = Path(temporary)
-            source = root / "oracle.cc"
-            executable = root / (
-                "oracle.exe" if os.name == "nt" else "oracle"
-            )
-            source.write_text(harness, encoding="utf-8")
-            compile_result = subprocess.run(
-                [
-                    *self._compiler(),
-                    "-x",
-                    "c",
-                    "-std=c11",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(executable),
-                ],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                compile_result.returncode,
-                0,
-                compile_result.stdout + compile_result.stderr,
-            )
-            run_result = subprocess.run(
-                [str(executable)],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                run_result.returncode,
-                0,
-                run_result.stdout + run_result.stderr,
-            )
+        output = run_probe(harness)
 
         encodings = []
-        for line in run_result.stdout.strip().splitlines():
+        for line in output.strip().splitlines():
             count_text, bytes_text = line.split(":", 1)
             code = bytes.fromhex(bytes_text)
             self.assertEqual(int(count_text), len(code))
@@ -223,9 +117,8 @@ int main(void) {{
         return tuple(encodings)
 
     def _compile_truth_type_classifier(self):
-        parser_source = PARSER_SOURCE.read_text(encoding="utf-8")
         classifier = "\n\n".join(
-            _extract_function(parser_source, name)
+            active_function(name)
             for name in (
                 "cc_is_halfword_type",
                 "cc_is_integer_scalar_type",
@@ -274,71 +167,23 @@ int main(void) {{
   return 0;
 }}
 """
-        with tempfile.TemporaryDirectory(
-            prefix="cupidc-float-truth-type-"
-        ) as temporary:
-            root = Path(temporary)
-            source = root / "oracle.cc"
-            executable = root / (
-                "oracle.exe" if os.name == "nt" else "oracle"
-            )
-            source.write_text(harness, encoding="utf-8")
-            compile_result = subprocess.run(
-                [
-                    *self._compiler(),
-                    "-x",
-                    "c",
-                    "-std=c11",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(executable),
-                ],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                compile_result.returncode,
-                0,
-                compile_result.stdout + compile_result.stderr,
-            )
-            run_result = subprocess.run(
-                [str(executable)],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                run_result.returncode,
-                0,
-                run_result.stdout + run_result.stderr,
-            )
-        return tuple(
-            int(line) for line in run_result.stdout.strip().splitlines()
-        )
+        output = run_probe(harness)
+        return tuple(int(line) for line in output.splitlines())
 
     def _compile_truth_materializer_contract(self):
-        parser_source = PARSER_SOURCE.read_text(encoding="utf-8")
         functions = "\n\n".join(
-            _extract_function(parser_source, name)
+            active_function(name)
             for name in (
                 "cc_is_halfword_type",
                 "cc_is_integer_scalar_type",
                 "cc_is_wide_integer_type",
                 "cc_is_wide_pointer_type",
                 "cc_is_scalar_truth_type",
-                "emit8",
-                "emit_integer_xmm_op",
-                "emit_movd_from_xmm",
-                "emit_shift_right_wide_immediate",
-                "emit_movaps_xmm_xmm",
+                "cc_emit8",
+                "cc_emit_integer_xmm_op",
+                "cc_emit_movd_from_xmm",
+                "cc_emit_shift_right_wide_immediate",
+                "cc_emit_movaps_xmm_xmm",
                 "cc_materialize_scalar_truth",
             )
         )
@@ -390,7 +235,7 @@ static void cc_error(cc_state_t *cc, const char *message) {{
   cc->message = message;
 }}
 
-static void emit_scalar_truth_xmm0(cc_state_t *cc, int is_double) {{
+static void cc_emit_scalar_truth_xmm0(cc_state_t *cc, int is_double) {{
   cc->floating_emissions++;
   cc->last_is_double = is_double;
 }}
@@ -411,53 +256,8 @@ int main(void) {{
   return 0;
 }}
 """
-        with tempfile.TemporaryDirectory(
-            prefix="cupidc-float-truth-materializer-"
-        ) as temporary:
-            root = Path(temporary)
-            source = root / "oracle.cc"
-            executable = root / (
-                "oracle.exe" if os.name == "nt" else "oracle"
-            )
-            source.write_text(harness, encoding="utf-8")
-            compile_result = subprocess.run(
-                [
-                    *self._compiler(),
-                    "-x",
-                    "c",
-                    "-std=c11",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(executable),
-                ],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                compile_result.returncode,
-                0,
-                compile_result.stdout + compile_result.stderr,
-            )
-            run_result = subprocess.run(
-                [str(executable)],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                run_result.returncode,
-                0,
-                run_result.stdout + run_result.stderr,
-            )
-        return tuple(run_result.stdout.strip().splitlines())
+        output = run_probe(harness)
+        return tuple(output.strip().splitlines())
 
     def test_emits_exact_scalar_truth_sequences(self):
         float_code, double_code = self._compile_active_emitter()

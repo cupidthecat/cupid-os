@@ -1,31 +1,6 @@
-import os
-import shlex
-import shutil
-import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 
-from tests.checkout import source_file
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-PARSER_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_parse.cc")
-
-
-def _extract_function(source, name):
-    signature = f"static void {name}("
-    start = source.index(signature)
-    opening_brace = source.index("{", start)
-    depth = 0
-    for index in range(opening_brace, len(source)):
-        if source[index] == "{":
-            depth += 1
-        elif source[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return source[start:index + 1]
-    raise AssertionError(f"could not find the end of {name}")
+from tests.private_cupidc.emitter import EMITTER_ERROR, active_function, run_probe
 
 
 def _emulate_scalar_negation(code, payload, width):
@@ -92,59 +67,17 @@ def _emulate_scalar_negation(code, payload, width):
 
 class PrivateCupidCUnaryEmitterTests(unittest.TestCase):
     def _compile_active_emitter(self):
-        configured = os.environ.get("CC")
-        if configured:
-            compiler_command = shlex.split(
-                configured,
-                posix=os.name != "nt",
-            )
-            if os.name == "nt":
-                compiler_command = [
-                    token[1:-1]
-                    if len(token) >= 2
-                    and token[0] == token[-1]
-                    and token[0] in "\"'"
-                    else token
-                    for token in compiler_command
-                ]
-        else:
-            candidates = (
-                ("clang", "gcc", "cc")
-                if os.name == "nt"
-                else ("cc", "clang", "gcc")
-            )
-            compiler_command = next(
-                (
-                    [resolved]
-                    for name in candidates
-                    if (resolved := shutil.which(name)) is not None
-                ),
-                [],
-            )
-        if not compiler_command:
-            self.skipTest(
-                "a host C compiler is required for the emitter oracle"
-            )
-        compiler = shutil.which(compiler_command[0])
-        if compiler is None and not Path(compiler_command[0]).is_file():
-            self.fail(
-                f"configured C compiler was not found: "
-                f"{compiler_command[0]}"
-            )
-        compiler_command[0] = compiler or compiler_command[0]
-
-        parser_source = PARSER_SOURCE.read_text(encoding="utf-8")
         function_names = (
-            "emit8",
-            "emit32",
+            "cc_emit8",
+            "cc_emit32",
             "emit_movss_esp_xmm",
             "emit_movsd_esp_xmm",
-            "emit_movss_xmm_esp",
-            "emit_movsd_xmm_esp",
+            "cc_emit_movss_xmm_esp",
+            "cc_emit_movsd_xmm_esp",
             "emit_negate_xmm0_scalar",
         )
         active_functions = "\n\n".join(
-            _extract_function(parser_source, name)
+            active_function(name)
             for name in function_names
         )
         harness = f"""
@@ -159,6 +92,7 @@ typedef struct {{
   int error;
 }} cc_state_t;
 
+{EMITTER_ERROR}
 {active_functions}
 
 static void print_code(const char *name, const cc_state_t *cc) {{
@@ -184,55 +118,10 @@ int main(void) {{
 }}
 """
 
-        with tempfile.TemporaryDirectory(
-            prefix="cupidc-unary-emitter-"
-        ) as temporary:
-            root = Path(temporary)
-            source = root / "oracle.cc"
-            executable = root / (
-                "oracle.exe" if os.name == "nt" else "oracle"
-            )
-            source.write_text(harness, encoding="utf-8")
-            compile_result = subprocess.run(
-                [
-                    *compiler_command,
-                    "-x",
-                    "c",
-                    "-std=c11",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(executable),
-                ],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                compile_result.returncode,
-                0,
-                compile_result.stdout + compile_result.stderr,
-            )
-            run_result = subprocess.run(
-                [str(executable)],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
-            self.assertEqual(
-                run_result.returncode,
-                0,
-                run_result.stdout + run_result.stderr,
-            )
+        output = run_probe(harness)
 
-        lines = run_result.stdout.strip().splitlines()
-        self.assertEqual(len(lines), 2, run_result.stdout)
+        lines = output.strip().splitlines()
+        self.assertEqual(len(lines), 2, output)
         return {
             name: bytes.fromhex(encoded)
             for name, encoded in (line.split(" ", 1) for line in lines)

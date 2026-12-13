@@ -1,5 +1,36 @@
 # Bootstrapping log
 
+## 2026-12-13 - Share the shell compiler's i386 encoders (#37)
+
+`cupidc_parse.cc` selects operand types. The separately compiled
+`cupidc_elf.cc` now emits integer arithmetic, comparisons, shifts and
+floating-point conversions for JIT and AOT. Ordinary expressions and
+compound assignments use one set of integer encoders. The parser lost
+1,074 lines and still needs work on declarations and control flow.
+
+A four-byte write used to run four single-byte writes. A full buffer
+could hold part of the value. The encoder now checks the entire field
+first. Tests cover an exact fit, a failed write with three bytes left
+and a subsequent write after the error.
+
+All 490 private compiler tests passed on each host. The old and new
+compilers produced identical bytes in 264 JIT and AOT cases. The first
+kernel comparison caught a test setup copying a source file during the
+run. All 42 checks passed in a separate tree. Another 293 tests covered
+the build graph, frontend and preprocessor.
+
+The first build stopped at the exact size check. The flat kernel shrank
+by 4,612 bytes to 9,307,680. After updating the three kernel sizes,
+Windows checked all 16 artifacts and reused 431 objects on a warm build.
+Both compiler objects, kernel links, flat kernels and bootloaders matched
+between Windows and Linux.
+The guest shell built and ran redirected source. A fresh ISO build and
+the image at `/hello.iso` matched the 61,440 tracked bytes.
+
+In a four-CPU QEMU guest, CupidC compiled all 107 programs, the Notepad
+fragment and 26 browser fragments. All 11 JIT demos and 10 saved ELF
+demos passed. Both versions of `mv` preserved the file contents.
+
 ## 2026-12-13 - Split the browser interpreter and Notepad (#37)
 
 The browser now keeps JavaScript conversions and comparisons in

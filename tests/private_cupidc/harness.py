@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 from tests.checkout import include_flags, source_file
-from tests.test_private_cupidc_float_truth_emitter import _compiler_command
+from tests.private_cupidc.emitter import compiler_command as _compiler_command
 from tests.windows_i386_oracle import WindowsI386Oracle
 
 
@@ -817,7 +817,32 @@ class PrivateCupidCHarness(unittest.TestCase):
                   return 0;
                 }
 
+                static int check_code_boundary(void) {
+                  cc_state_t *cc = new_compiler_state(1);
+                  if (!cc)
+                    return 1;
+                  cc->code_pos = CC_MAX_CODE - 4;
+                  cc_emit32(cc, 0x78563412u);
+                  uint8_t *tail = cc->code + CC_MAX_CODE - 4;
+                  if (cc->error || cc->code_pos != CC_MAX_CODE || tail[0] != 0x12 ||
+                      tail[1] != 0x34 || tail[2] != 0x56 || tail[3] != 0x78)
+                    return 2;
+                  cc->code_pos = CC_MAX_CODE - 3;
+                  cc_emit32(cc, 0xffffffffu);
+                  cc_emit8(cc, 0xff);
+                  if (!cc->error || cc->code_pos != CC_MAX_CODE - 3 ||
+                      tail[1] != 0x34 || tail[2] != 0x56 || tail[3] != 0x78)
+                    return 3;
+                  cc->error = 0;
+                  cc->error_msg[0] = 0;
+                  cc->code_pos = CC_MAX_CODE;
+                  cc_emit8(cc, 1);
+                  return !cc->error || cc->code_pos != CC_MAX_CODE;
+                }
+
                 int main(int argc, char **argv) {
+                  if (argc == 2 && strcmp(argv[1], "--check-code-boundary") == 0)
+                    return check_code_boundary();
                   cc_state_t *cc;
                   char *source;
                   int repl_mode =

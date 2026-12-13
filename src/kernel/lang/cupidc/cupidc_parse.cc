@@ -16,131 +16,52 @@ __attribute__((unused)) static int cc_last_xmm = 0;
 
 /* x86 Machine Code Emission Helpers */
 
-/* Emit a single byte */
-static void emit8(cc_state_t *cc, uint8_t b) {
-    if (cc->code_pos < CC_MAX_CODE) {
-        cc->code[cc->code_pos++] = b;
-    } else {
-        cc->error = 1;
-    }
-}
-
-/* Emit a 32-bit little-endian value */
-static void emit32(cc_state_t *cc, uint32_t v) {
-    emit8(cc, (uint8_t)(v & 0xFF));
-    emit8(cc, (uint8_t)((v >> 8) & 0xFF));
-    emit8(cc, (uint8_t)((v >> 16) & 0xFF));
-    emit8(cc, (uint8_t)((v >> 24) & 0xFF));
-}
-
 /* Current code address (base + position) */
 static uint32_t cc_code_addr(cc_state_t *cc) {
     return cc->code_base + cc->code_pos;
 }
 
-/* mov eax, imm32 */
-static void emit_mov_eax_imm(cc_state_t *cc, uint32_t val) {
-    emit8(cc, 0xB8);
-    emit32(cc, val);
-}
-
 /* mov eax, [ebp + offset] (load local/param) */
 static void emit_load_local(cc_state_t *cc, int32_t offset) {
-    emit8(cc, 0x8B); /* mov eax, [ebp+disp32] */
-    emit8(cc, 0x85);
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0x8B); /* mov eax, [ebp+disp32] */
+    cc_emit8(cc, 0x85);
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 /* mov [ebp + offset], eax (store local/param) */
 static void emit_store_local(cc_state_t *cc, int32_t offset) {
-    emit8(cc, 0x89); /* mov [ebp+disp32], eax */
-    emit8(cc, 0x85);
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0x89); /* mov [ebp+disp32], eax */
+    cc_emit8(cc, 0x85);
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 /* push eax */
 static void emit_push_eax(cc_state_t *cc) {
-    emit8(cc, 0x50);
+    cc_emit8(cc, 0x50);
 }
 
 /* pop eax */
 static void emit_pop_eax(cc_state_t *cc) {
-    emit8(cc, 0x58);
+    cc_emit8(cc, 0x58);
 }
 
 /* pop ebx */
 static void emit_pop_ebx(cc_state_t *cc) {
-    emit8(cc, 0x5B);
-}
-
-/* push imm32 */
-static void emit_push_imm(cc_state_t *cc, uint32_t val) {
-    emit8(cc, 0x68);
-    emit32(cc, val);
+    cc_emit8(cc, 0x5B);
 }
 
 /* call absolute address */
 static void emit_call_abs(cc_state_t *cc, uint32_t addr) {
     uint32_t from = cc_code_addr(cc) + 5;
     int32_t rel = (int32_t)(addr - from);
-    emit8(cc, 0xE8);
-    emit32(cc, (uint32_t)rel);
+    cc_emit8(cc, 0xE8);
+    cc_emit32(cc, (uint32_t)rel);
 }
 
 static void cc_emit_forward_call(cc_state_t *cc, const char *name) {
-    emit8(cc, 0xE8);
+    cc_emit8(cc, 0xE8);
     cc_record_function_patch(cc, name, cc->code_pos, CC_PATCH_CODE_RELATIVE);
-    emit32(cc, 0);
-}
-
-/* jmp rel32 (unconditional) - returns offset for patching */
-static uint32_t emit_jmp_placeholder(cc_state_t *cc) {
-    emit8(cc, 0xE9);
-    uint32_t patch_pos = cc->code_pos;
-    emit32(cc, 0);
-    return patch_pos;
-}
-
-/* jcc rel32 (conditional jump) - returns offset for patching */
-static uint32_t emit_jcc_placeholder(cc_state_t *cc, uint8_t cond) {
-    emit8(cc, 0x0F);
-    emit8(cc, cond);
-    uint32_t patch_pos = cc->code_pos;
-    emit32(cc, 0);
-    return patch_pos;
-}
-
-/* Patch a relative jump/call target to the current code position */
-static void patch_jump(cc_state_t *cc, uint32_t patch_pos) {
-    uint32_t target = cc->code_pos;
-    uint32_t from = patch_pos + 4; /* instruction after the rel32 */
-    int32_t rel = (int32_t)(target - from);
-    cc_patch_code32(cc, patch_pos, (uint32_t)rel);
-}
-
-/* add esp, imm (clean up stack args).  Uses imm8 form when possible, else
- * imm32.  Callers may pass >127 when args include doubles.*/
-static void emit_add_esp(cc_state_t *cc, int32_t val) {
-    if (val == 0)
-        return;
-    if (val >= -128 && val <= 127) {
-        emit8(cc, 0x83);
-        emit8(cc, 0xC4);
-        emit8(cc, (uint8_t)(val & 0xFF));
-    } else {
-        emit8(cc, 0x81);
-        emit8(cc, 0xC4);
-        emit32(cc, (uint32_t)val);
-    }
-}
-
-/* sub esp, imm32 (allocate locals) */
-static void emit_sub_esp(cc_state_t *cc, uint32_t val) {
-    if (val == 0)
-        return;
-    emit8(cc, 0x81);
-    emit8(cc, 0xEC);
-    emit32(cc, val);
+    cc_emit32(cc, 0);
 }
 
 /* Function prologue: push ebp; mov ebp, esp; and esp, -16.
@@ -149,47 +70,40 @@ static void emit_sub_esp(cc_state_t *cc, uint32_t val) {
  * (used for SIMD, and potentially also for libm) is safe.  Cost is 3
  * extra bytes per function; in exchange we don't need to track whether
  * a given function touches SSE.  Local-frame size is rounded up to a
- * multiple of 16 (see emit_sub_esp patching) so ESP stays 16-aligned
+ * multiple of 16 (see cc_emit_sub_esp patching) so ESP stays 16-aligned
  * after the SUB ESP, <local_frame>.*/
 static void emit_prologue(cc_state_t *cc) {
-    emit8(cc, 0x55); /* push ebp */
-    emit8(cc, 0x89); /* mov ebp, esp */
-    emit8(cc, 0xE5);
-    emit8(cc, 0x83); /* and esp, 0xFFFFFFF0 */
-    emit8(cc, 0xE4);
-    emit8(cc, 0xF0);
+    cc_emit8(cc, 0x55); /* push ebp */
+    cc_emit8(cc, 0x89); /* mov ebp, esp */
+    cc_emit8(cc, 0xE5);
+    cc_emit8(cc, 0x83); /* and esp, 0xFFFFFFF0 */
+    cc_emit8(cc, 0xE4);
+    cc_emit8(cc, 0xF0);
 }
 
 /* Function epilogue: mov esp, ebp; pop ebp; ret */
 static void emit_epilogue(cc_state_t *cc) {
-    emit8(cc, 0x89); /* mov esp, ebp */
-    emit8(cc, 0xEC);
-    emit8(cc, 0x5D); /* pop ebp */
-    emit8(cc, 0xC3); /* ret */
+    cc_emit8(cc, 0x89); /* mov esp, ebp */
+    cc_emit8(cc, 0xEC);
+    cc_emit8(cc, 0x5D); /* pop ebp */
+    cc_emit8(cc, 0xC3); /* ret */
 }
 
 /* cmp eax, 0 */
 static void emit_cmp_eax_zero(cc_state_t *cc) {
-    emit8(cc, 0x83);
-    emit8(cc, 0xF8);
-    emit8(cc, 0x00);
+    cc_emit8(cc, 0x83);
+    cc_emit8(cc, 0xF8);
+    cc_emit8(cc, 0x00);
 }
 
 /* ret */
 static void emit_ret(cc_state_t *cc) {
-    emit8(cc, 0xC3);
+    cc_emit8(cc, 0xC3);
 }
 
 /* nop */
 static void emit_nop(cc_state_t *cc) {
-    emit8(cc, 0x90);
-}
-
-/* movzx eax, al (zero-extend byte to dword) */
-static void emit_movzx_eax_al(cc_state_t *cc) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0xB6);
-    emit8(cc, 0xC0);
+    cc_emit8(cc, 0x90);
 }
 
 static int cc_is_halfword_type(cc_type_t type) {
@@ -214,129 +128,84 @@ static int cc_is_wide_pointer_type(cc_type_t type) {
     return type == TYPE_I64_PTR || type == TYPE_U64_PTR;
 }
 
-static void emit_integer_xmm_op(cc_state_t *cc, uint8_t opcode, int dest, int src) {
-    emit8(cc, 0x66);
-    emit8(cc, 0x0F);
-    emit8(cc, opcode);
-    emit8(cc, (uint8_t)(0xC0 | (dest << 3) | src));
-}
-
-static void emit_movd_from_xmm(cc_state_t *cc, int dest, int src) {
-    emit_integer_xmm_op(cc, 0x7E, src, dest);
-}
-
-static void emit_widen_word(cc_state_t *cc, cc_type_t type, int xmm) {
-    emit_integer_xmm_op(cc, 0x6E, xmm, 0); /* movd xmm, eax */
-    if (type == TYPE_UINT || type == TYPE_CHAR || type == TYPE_USHORT)
-        return;
-    emit8(cc, 0x99); /* cdq */
-    emit_integer_xmm_op(cc, 0x6E, 2, 2); /* movd xmm2, edx */
-    emit_integer_xmm_op(cc, 0x62, xmm, 2); /* punpckldq xmm, xmm2 */
-}
-
-static void emit_shift_right_wide_immediate(cc_state_t *cc, int xmm, int bits) {
-    emit_integer_xmm_op(cc, 0x73, 2, xmm); /* psrlq xmm, imm8 */
-    emit8(cc, (uint8_t)bits);
-}
-
-/* i386 cdecl returns an eight-byte integer in EDX:EAX. */
-static void emit_accept_wide_result(cc_state_t *cc) {
-    emit_integer_xmm_op(cc, 0x6E, 0, 0); /* movd xmm0, eax */
-    emit_integer_xmm_op(cc, 0x6E, 2, 2); /* movd xmm2, edx */
-    emit_integer_xmm_op(cc, 0x62, 0, 2); /* punpckldq xmm0, xmm2 */
-}
-
-static void emit_wide_return(cc_state_t *cc) {
-    emit_movd_from_xmm(cc, 0, 0);
-    emit_shift_right_wide_immediate(cc, 0, 32);
-    emit_movd_from_xmm(cc, 2, 0);
-}
-
-/* Both halfword types use a normalized EAX value and a full cdecl slot. */
-static void emit_normalize_halfword(cc_state_t *cc, cc_type_t type) {
-    emit8(cc, 0x0F);
-    emit8(cc, type == TYPE_SHORT ? 0xBF : 0xB7);
-    emit8(cc, 0xC0); /* movsx/movzx eax, ax */
-}
-
 static void emit_deref_halfword(cc_state_t *cc, cc_type_t type) {
-    emit8(cc, 0x0F);
-    emit8(cc, type == TYPE_SHORT ? 0xBF : 0xB7);
-    emit8(cc, 0x00); /* movsx/movzx eax, word [eax] */
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, type == TYPE_SHORT ? 0xBF : 0xB7);
+    cc_emit8(cc, 0x00); /* movsx/movzx eax, word [eax] */
 }
 
 static void emit_store_halfword_ptr(cc_state_t *cc) {
-    emit8(cc, 0x66);
-    emit8(cc, 0x89);
-    emit8(cc, 0x18); /* mov word [eax], bx */
+    cc_emit8(cc, 0x66);
+    cc_emit8(cc, 0x89);
+    cc_emit8(cc, 0x18); /* mov word [eax], bx */
 }
 
 static void emit_load_local_halfword(cc_state_t *cc, int32_t offset, cc_type_t type) {
-    emit8(cc, 0x0F);
-    emit8(cc, type == TYPE_SHORT ? 0xBF : 0xB7);
-    emit8(cc, 0x85);
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, type == TYPE_SHORT ? 0xBF : 0xB7);
+    cc_emit8(cc, 0x85);
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 static void emit_store_local_halfword(cc_state_t *cc, int32_t offset) {
-    emit8(cc, 0x66);
-    emit8(cc, 0x89);
-    emit8(cc, 0x85);
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0x66);
+    cc_emit8(cc, 0x89);
+    cc_emit8(cc, 0x85);
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 static void emit_load_halfword_symbol(cc_state_t *cc, cc_symbol_t *sym) {
     if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
         emit_load_local_halfword(cc, sym->offset, sym->type);
     } else {
-        emit8(cc, 0x0F);
-        emit8(cc, sym->type == TYPE_SHORT ? 0xBF : 0xB7);
-        emit8(cc, 0x05);
-        emit32(cc, sym->address);
+        cc_emit8(cc, 0x0F);
+        cc_emit8(cc, sym->type == TYPE_SHORT ? 0xBF : 0xB7);
+        cc_emit8(cc, 0x05);
+        cc_emit32(cc, sym->address);
     }
 }
 
 static void emit_store_halfword_symbol(cc_state_t *cc, cc_symbol_t *sym) {
-    emit_normalize_halfword(cc, sym->type);
+    cc_emit_normalize_halfword(cc, sym->type);
     if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
         emit_store_local_halfword(cc, sym->offset);
     } else {
-        emit8(cc, 0x66);
-        emit8(cc, 0xA3);
-        emit32(cc, sym->address);
+        cc_emit8(cc, 0x66);
+        cc_emit8(cc, 0xA3);
+        cc_emit32(cc, sym->address);
     }
 }
 
 /* mov [eax], bl (store byte through pointer) */
 static void emit_store_byte_ptr(cc_state_t *cc) {
-    emit8(cc, 0x88); /* mov [eax], bl */
-    emit8(cc, 0x18);
+    cc_emit8(cc, 0x88); /* mov [eax], bl */
+    cc_emit8(cc, 0x18);
 }
 
 /* mov [eax], ebx (store dword through pointer) */
 static void emit_store_dword_ptr(cc_state_t *cc) {
-    emit8(cc, 0x89); /* mov [eax], ebx */
-    emit8(cc, 0x18);
+    cc_emit8(cc, 0x89); /* mov [eax], ebx */
+    cc_emit8(cc, 0x18);
 }
 
 /* mov eax, [eax] (dereference dword pointer) */
 static void emit_deref_dword(cc_state_t *cc) {
-    emit8(cc, 0x8B);
-    emit8(cc, 0x00);
+    cc_emit8(cc, 0x8B);
+    cc_emit8(cc, 0x00);
 }
 
 /* movzx eax, byte [eax] (dereference byte pointer) */
 static void emit_deref_byte(cc_state_t *cc) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0xB6);
-    emit8(cc, 0x00);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0xB6);
+    cc_emit8(cc, 0x00);
 }
 
 /* lea eax, [ebp + offset] (address of local) */
 static void emit_lea_local(cc_state_t *cc, int32_t offset) {
-    emit8(cc, 0x8D); /* lea eax, [ebp+disp32] */
-    emit8(cc, 0x85);
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0x8D); /* lea eax, [ebp+disp32] */
+    cc_emit8(cc, 0x85);
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 /* SSE Scalar FP Codegen Helpers
@@ -373,245 +242,206 @@ static uint8_t cc_xmm_modrm_disp32(int xmm) {
 
 /* MOVSS/MOVSD xmm, [disp32] - load from absolute data-segment address. */
 static void emit_movss_xmm_disp32(cc_state_t *cc, int xmm, uint32_t addr) {
-    emit8(cc, 0xF3); /* SS prefix */
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10); /* MOVSS xmm, m32 */
-    emit8(cc, cc_xmm_modrm_disp32(xmm));
-    emit32(cc, addr);
+    cc_emit8(cc, 0xF3); /* SS prefix */
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10); /* MOVSS xmm, m32 */
+    cc_emit8(cc, cc_xmm_modrm_disp32(xmm));
+    cc_emit32(cc, addr);
 }
 
 static void emit_movsd_xmm_disp32(cc_state_t *cc, int xmm, uint32_t addr) {
-    emit8(cc, 0xF2); /* SD prefix */
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10); /* MOVSD xmm, m64 */
-    emit8(cc, cc_xmm_modrm_disp32(xmm));
-    emit32(cc, addr);
+    cc_emit8(cc, 0xF2); /* SD prefix */
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10); /* MOVSD xmm, m64 */
+    cc_emit8(cc, cc_xmm_modrm_disp32(xmm));
+    cc_emit32(cc, addr);
 }
 
 /* MOVUPS xmm, [disp32] and MOVUPS [disp32], xmm. Direct global, block-static,
  * and persistent REPL vectors use unaligned moves just like automatic SIMD
  * objects and indexed leaves. */
 static void emit_movups_xmm_disp32(cc_state_t *cc, int xmm, uint32_t addr) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, cc_xmm_modrm_disp32(xmm));
-    emit32(cc, addr);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, cc_xmm_modrm_disp32(xmm));
+    cc_emit32(cc, addr);
 }
 
 static void emit_movups_disp32_xmm(cc_state_t *cc, int xmm, uint32_t addr) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, cc_xmm_modrm_disp32(xmm));
-    emit32(cc, addr);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, cc_xmm_modrm_disp32(xmm));
+    cc_emit32(cc, addr);
 }
 
 /* MOVSS/MOVSD [disp32], xmm - store to an absolute data address. */
 static void emit_movss_disp32_xmm(cc_state_t *cc, int xmm, uint32_t addr) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, cc_xmm_modrm_disp32(xmm));
-    emit32(cc, addr);
+    cc_emit8(cc, 0xF3);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, cc_xmm_modrm_disp32(xmm));
+    cc_emit32(cc, addr);
 }
 
 static void emit_movsd_disp32_xmm(cc_state_t *cc, int xmm, uint32_t addr) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, cc_xmm_modrm_disp32(xmm));
-    emit32(cc, addr);
+    cc_emit8(cc, 0xF2);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, cc_xmm_modrm_disp32(xmm));
+    cc_emit32(cc, addr);
 }
 
 /* MOVSS/MOVSD xmm, [ebp + disp32] - load FP local/param into XMM reg. */
 static void emit_movss_xmm_local(cc_state_t *cc, int xmm, int32_t offset) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, cc_xmm_modrm_ebp(xmm));
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0xF3);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, cc_xmm_modrm_ebp(xmm));
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 static void emit_movsd_xmm_local(cc_state_t *cc, int xmm, int32_t offset) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, cc_xmm_modrm_ebp(xmm));
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0xF2);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, cc_xmm_modrm_ebp(xmm));
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 /* MOVSS/MOVSD [ebp + disp32], xmm - store XMM reg into FP local/param. */
 static void emit_movss_local_xmm(cc_state_t *cc, int xmm, int32_t offset) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11); /* MOVSS m32, xmm */
-    emit8(cc, cc_xmm_modrm_ebp(xmm));
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0xF3);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11); /* MOVSS m32, xmm */
+    cc_emit8(cc, cc_xmm_modrm_ebp(xmm));
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 static void emit_movsd_local_xmm(cc_state_t *cc, int xmm, int32_t offset) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11); /* MOVSD m64, xmm */
-    emit8(cc, cc_xmm_modrm_ebp(xmm));
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0xF2);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11); /* MOVSD m64, xmm */
+    cc_emit8(cc, cc_xmm_modrm_ebp(xmm));
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 /* MOVSS/MOVSD xmm, [eax] and MOVSS/MOVSD [eax], xmm. Fixed floating
  * arrays keep their computed element address in EAX, so these forms let
  * subscripting preserve the scalar SSE value lane used everywhere else. */
 static void emit_movss_xmm_eax(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, (uint8_t)((xmm & 7) << 3));
+    cc_emit8(cc, 0xF3);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, (uint8_t)((xmm & 7) << 3));
 }
 
 static void emit_movsd_xmm_eax(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, (uint8_t)((xmm & 7) << 3));
+    cc_emit8(cc, 0xF2);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, (uint8_t)((xmm & 7) << 3));
 }
 
 static void emit_movss_eax_xmm(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, (uint8_t)((xmm & 7) << 3));
+    cc_emit8(cc, 0xF3);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, (uint8_t)((xmm & 7) << 3));
 }
 
 static void emit_movsd_eax_xmm(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, (uint8_t)((xmm & 7) << 3));
+    cc_emit8(cc, 0xF2);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, (uint8_t)((xmm & 7) << 3));
 }
 
 /* MOVUPS xmm, [eax] and MOVUPS [eax], xmm keep vector array access safe
  * for storage that does not promise sixteen-byte alignment. */
 static void emit_movups_xmm_eax(cc_state_t *cc, int xmm) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, (uint8_t)((xmm & 7) << 3));
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, (uint8_t)((xmm & 7) << 3));
 }
 
 static void emit_movups_eax_xmm(cc_state_t *cc, int xmm) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, (uint8_t)((xmm & 7) << 3));
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, (uint8_t)((xmm & 7) << 3));
 }
 
 /* MOVSS/MOVSD [esp], xmm  and  MOVSS/MOVSD xmm, [esp].
  * ModR/M: mod=00, reg=xmm, r/m=100 (SIB) + SIB byte 0x24 ([esp]).
  */
 static void emit_movss_esp_xmm(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
-    emit8(cc, 0x24);
+    cc_emit8(cc, 0xF3);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
+    cc_emit8(cc, 0x24);
 }
 
 static void emit_movsd_esp_xmm(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
-    emit8(cc, 0x24);
-}
-
-static void emit_movss_xmm_esp(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
-    emit8(cc, 0x24);
-}
-
-static void emit_movsd_xmm_esp(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
-    emit8(cc, 0x24);
+    cc_emit8(cc, 0xF2);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
+    cc_emit8(cc, 0x24);
 }
 
 /* Negate a scalar in XMM0 by flipping its IEEE-754 sign bit. This preserves
  * signed zero, NaN payloads, and every other payload bit. */
 static void emit_negate_xmm0_scalar(cc_state_t *cc, int is_double) {
-    emit8(cc, 0x83); /* sub esp, 8 */
-    emit8(cc, 0xEC);
-    emit8(cc, 0x08);
+    cc_emit8(cc, 0x83); /* sub esp, 8 */
+    cc_emit8(cc, 0xEC);
+    cc_emit8(cc, 0x08);
     if (is_double)
         emit_movsd_esp_xmm(cc, 0);
     else
         emit_movss_esp_xmm(cc, 0);
 
-    emit8(cc, 0x81); /* xor dword ptr [esp + sign_word], 0x80000000 */
+    cc_emit8(cc, 0x81); /* xor dword ptr [esp + sign_word], 0x80000000 */
     if (is_double) {
-        emit8(cc, 0x74);
-        emit8(cc, 0x24);
-        emit8(cc, 0x04);
+        cc_emit8(cc, 0x74);
+        cc_emit8(cc, 0x24);
+        cc_emit8(cc, 0x04);
     } else {
-        emit8(cc, 0x34);
-        emit8(cc, 0x24);
+        cc_emit8(cc, 0x34);
+        cc_emit8(cc, 0x24);
     }
-    emit32(cc, 0x80000000u);
+    cc_emit32(cc, 0x80000000u);
 
     if (is_double)
-        emit_movsd_xmm_esp(cc, 0);
+        cc_emit_movsd_xmm_esp(cc, 0);
     else
-        emit_movss_xmm_esp(cc, 0);
-    emit8(cc, 0x83); /* add esp, 8 */
-    emit8(cc, 0xC4);
-    emit8(cc, 0x08);
+        cc_emit_movss_xmm_esp(cc, 0);
+    cc_emit8(cc, 0x83); /* add esp, 8 */
+    cc_emit8(cc, 0xC4);
+    cc_emit8(cc, 0x08);
 }
 
 /* Push an XMM float onto the stack: SUB ESP,4 + MOVSS [ESP], xmm.
  * Used by function-call arg-push loop when arg is TYPE_FLOAT.*/
 static void emit_push_xmm_float(cc_state_t *cc, int xmm) {
-    emit8(cc, 0x83); /* sub esp, 4 */
-    emit8(cc, 0xEC);
-    emit8(cc, 0x04);
-    emit8(cc, 0xF3); /* movss [esp], xmm */
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
-    emit8(cc, 0x24);
-}
-
-/* Push an XMM double onto the stack: SUB ESP,8 + MOVSD [ESP], xmm.
- * Used by function-call arg-push loop when arg is TYPE_DOUBLE.*/
-static void emit_push_xmm_double(cc_state_t *cc, int xmm) {
-    emit8(cc, 0x83); /* sub esp, 8 */
-    emit8(cc, 0xEC);
-    emit8(cc, 0x08);
-    emit8(cc, 0xF2); /* movsd [esp], xmm */
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
-    emit8(cc, 0x24);
+    cc_emit8(cc, 0x83); /* sub esp, 4 */
+    cc_emit8(cc, 0xEC);
+    cc_emit8(cc, 0x04);
+    cc_emit8(cc, 0xF3); /* movss [esp], xmm */
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
+    cc_emit8(cc, 0x24);
 }
 
 /* Place one complete packed value in an unaligned-safe cdecl stack slot. */
 static void emit_push_xmm_vector(cc_state_t *cc, int xmm) {
-    emit8(cc, 0x83); /* sub esp, 16 */
-    emit8(cc, 0xEC);
-    emit8(cc, 0x10);
-    emit8(cc, 0x0F); /* movups [esp], xmm */
-    emit8(cc, 0x11);
-    emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
-    emit8(cc, 0x24);
-}
-
-/* MOVAPS xmm_dst, xmm_src: 0F 28 /r (mod=11).  Used to move an
- * FP return value into XMM0 before emitting the epilogue.*/
-static void emit_movaps_xmm_xmm(cc_state_t *cc, int dst, int src) {
-    if (dst == src)
-        return;
-    emit8(cc, 0x0F);
-    emit8(cc, 0x28);
-    emit8(cc, (uint8_t)(0xC0 | ((dst & 7) << 3) | (src & 7)));
+    cc_emit8(cc, 0x83); /* sub esp, 16 */
+    cc_emit8(cc, 0xEC);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, 0x0F); /* movups [esp], xmm */
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, (uint8_t)(0x04 | ((xmm & 7) << 3)));
+    cc_emit8(cc, 0x24);
 }
 
 /* MOVUPS xmm, [ebp + disp32] - unaligned 16-byte load of SIMD local/param.
@@ -624,10 +454,10 @@ static void emit_movaps_xmm_xmm(cc_state_t *cc, int dst, int src) {
  * boundary because of the PUSH EBP). MOVUPS tolerates unaligned
  * addresses and is cheap on modern x86, so it's the safer choice.*/
 static void emit_movups_xmm_local(cc_state_t *cc, int xmm, int32_t offset) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, cc_xmm_modrm_ebp(xmm));
-    emit32(cc, (uint32_t)offset);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, cc_xmm_modrm_ebp(xmm));
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 /* MOVUPS [ebp + disp32], xmm - unaligned 16-byte store of SIMD XMM reg.
@@ -636,22 +466,10 @@ static void emit_movups_xmm_local(cc_state_t *cc, int xmm, int32_t offset) {
  * stores element-by-element via MOVSS/MOVSD.
  * See emit_movups_xmm_local for why we use MOVUPS, not MOVAPS.*/
 __attribute__((unused)) static void emit_movups_local_xmm(cc_state_t *cc, int xmm, int32_t offset) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, cc_xmm_modrm_ebp(xmm));
-    emit32(cc, (uint32_t)offset);
-}
-
-/* ADDSS/SUBSS/MULSS/DIVSS  and  SD variants: xmm_dst OP= xmm_src.
- * Prefix 0xF3 (SS) or 0xF2 (SD), then 0x0F + op_byte + ModR/M.
- * ModR/M: mod=11, reg=dst, r/m=src -> 0xC0 | (dst<<3) | src.
- */
-static void emit_sse_scalar_op(cc_state_t *cc, int is_double, uint8_t op_byte, int xmm_dst,
-                               int xmm_src) {
-    emit8(cc, is_double ? 0xF2 : 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, op_byte);
-    emit8(cc, (uint8_t)(0xC0 | ((xmm_dst & 7) << 3) | (xmm_src & 7)));
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, cc_xmm_modrm_ebp(xmm));
+    cc_emit32(cc, (uint32_t)offset);
 }
 
 static uint8_t cc_fp_arithmetic_opcode(cc_token_type_t op) {
@@ -662,361 +480,6 @@ static uint8_t cc_fp_arithmetic_opcode(cc_token_type_t op) {
         case CC_TOK_SLASH: return 0x5E; /* div */
         default: return 0;
     }
-}
-
-/* Compare the scalar left operand in XMM1 with the right operand in XMM0.
- * UCOMISS and UCOMISD report an unordered comparison by setting PF, ZF, and
- * CF. The parity checks below keep NaN unequal to every value, including
- * itself, while making every ordered relation false. */
-static void emit_compare_xmm1_xmm0(cc_state_t *cc, int is_double, cc_token_type_t op) {
-    if (is_double)
-        emit8(cc, 0x66);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x2E); /* UCOMISS/UCOMISD xmm1, xmm0 */
-    emit8(cc, 0xC8);
-
-    switch (op) {
-        case CC_TOK_EQEQ:
-            emit8(cc, 0x0F);
-            emit8(cc, 0x94);
-            emit8(cc, 0xC0); /* sete al */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x9B);
-            emit8(cc, 0xC2); /* setnp dl */
-            emit8(cc, 0x20);
-            emit8(cc, 0xD0); /* and al, dl */
-            break;
-        case CC_TOK_NE:
-            emit8(cc, 0x0F);
-            emit8(cc, 0x95);
-            emit8(cc, 0xC0); /* setne al */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x9A);
-            emit8(cc, 0xC2); /* setp dl */
-            emit8(cc, 0x08);
-            emit8(cc, 0xD0); /* or al, dl */
-            break;
-        case CC_TOK_LT:
-            emit8(cc, 0x0F);
-            emit8(cc, 0x92);
-            emit8(cc, 0xC0); /* setb al */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x9B);
-            emit8(cc, 0xC2); /* setnp dl */
-            emit8(cc, 0x20);
-            emit8(cc, 0xD0); /* and al, dl */
-            break;
-        case CC_TOK_GT:
-            emit8(cc, 0x0F);
-            emit8(cc, 0x97);
-            emit8(cc, 0xC0); /* seta al */
-            break;
-        case CC_TOK_LE:
-            emit8(cc, 0x0F);
-            emit8(cc, 0x96);
-            emit8(cc, 0xC0); /* setbe al */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x9B);
-            emit8(cc, 0xC2); /* setnp dl */
-            emit8(cc, 0x20);
-            emit8(cc, 0xD0); /* and al, dl */
-            break;
-        case CC_TOK_GE:
-            emit8(cc, 0x0F);
-            emit8(cc, 0x93);
-            emit8(cc, 0xC0); /* setae al */
-            break;
-        default:
-            return;
-    }
-    emit_movzx_eax_al(cc);
-}
-
-/* Convert the scalar floating value in XMM0 to C truth in EAX.
- * UCOMISS/UCOMISD sets ZF for either signed zero and PF for unordered
- * operands. Combining SETNE with SETP therefore makes both zero encodings
- * false while keeping every nonzero value, including NaN, true. */
-static void emit_scalar_truth_xmm0(cc_state_t *cc, int is_double) {
-    emit8(cc, 0x0F);
-    emit8(cc, 0x57);
-    emit8(cc, 0xC9); /* xorps xmm1, xmm1 */
-
-    if (is_double)
-        emit8(cc, 0x66);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x2E);
-    emit8(cc, 0xC1); /* ucomiss/ucomisd xmm0, xmm1 */
-
-    emit8(cc, 0x0F);
-    emit8(cc, 0x95);
-    emit8(cc, 0xC0); /* setne al */
-    emit8(cc, 0x0F);
-    emit8(cc, 0x9A);
-    emit8(cc, 0xC2); /* setp dl */
-    emit8(cc, 0x08);
-    emit8(cc, 0xD0); /* or al, dl */
-    emit_movzx_eax_al(cc);
-}
-
-/* int <-> float <-> double conversion helpers.
- *
- * All six conversion opcodes share a common layout:
- *   <prefix> 0F <op> <ModR/M>
- * where prefix selects SS (0xF3) or SD (0xF2) variants.  ModR/M uses
- * mod=11 (register-direct) throughout.
- *
- *   CVTSI2SS xmm, eax     F3 0F 2A /r   int (EAX)       -> float (xmm)
- *   CVTSI2SD xmm, eax     F2 0F 2A /r   int (EAX)       -> double (xmm)
- *   CVTTSS2SI eax, xmm    F3 0F 2C /r   float (xmm)     -> int (EAX), trunc
- *   CVTTSD2SI eax, xmm    F2 0F 2C /r   double (xmm)    -> int (EAX), trunc
- *   CVTSS2SD xmm_d, xmm_s F3 0F 5A /r   float (xmm_s)   -> double (xmm_d)
- *   CVTSD2SS xmm_d, xmm_s F2 0F 5A /r   double (xmm_s)  -> float (xmm_d)
- *
- * The truncating SI variants (CVTTSS2SI / CVTTSD2SI) are used rather
- * than the rounding ones (CVTSS2SI / CVTSD2SI) to match C semantics:
- * `(int)3.7` must yield 3, not the current-rounding-mode result.
- */
-
-/* CVTSI2SS xmm, EAX - int in EAX to float in xmm. */
-static void emit_cvtsi2ss(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x2A);
-    /* ModR/M: mod=11, reg=xmm, r/m=000 (EAX). */
-    emit8(cc, (uint8_t)(0xC0 | ((xmm & 7) << 3) | 0));
-}
-
-/* CVTSI2SD xmm, EAX - int in EAX to double in xmm. */
-static void emit_cvtsi2sd(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x2A);
-    emit8(cc, (uint8_t)(0xC0 | ((xmm & 7) << 3) | 0));
-}
-
-/* CVTTSS2SI EAX, xmm - truncating float to int (EAX). */
-static void emit_cvttss2si(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x2C);
-    /* ModR/M: mod=11, reg=000 (EAX), r/m=xmm. */
-    emit8(cc, (uint8_t)(0xC0 | (0 << 3) | (xmm & 7)));
-}
-
-/* CVTTSD2SI EAX, xmm - truncating double to int (EAX). */
-static void emit_cvttsd2si(cc_state_t *cc, int xmm) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x2C);
-    emit8(cc, (uint8_t)(0xC0 | (0 << 3) | (xmm & 7)));
-}
-
-/* Convert a scalar floating value in XMM0 to one unsigned i386 word.
- * Values below 2^31 fit the signed truncation instruction directly. For the
- * upper half, subtract the exact scalar value 2^31, truncate the remainder,
- * and restore bit 31. C defines this conversion for values in (-1, 2^32). */
-static void emit_cvtfp_to_ui32(cc_state_t *cc, int is_double) {
-    uint32_t lower_half_patch;
-    uint32_t done_patch;
-
-    emit_mov_eax_imm(cc, 0x40000000u);
-    if (is_double)
-        emit_cvtsi2sd(cc, 1);
-    else
-        emit_cvtsi2ss(cc, 1);
-    emit_sse_scalar_op(cc, is_double, 0x58, 1, 1); /* xmm1 = 2^31 */
-
-    if (is_double)
-        emit8(cc, 0x66);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x2E);
-    emit8(cc, 0xC1);                                   /* ucomiss/ucomisd xmm0, xmm1 */
-    lower_half_patch = emit_jcc_placeholder(cc, 0x82); /* jb */
-
-    emit_sse_scalar_op(cc, is_double, 0x5C, 0, 1);
-    if (is_double)
-        emit_cvttsd2si(cc, 0);
-    else
-        emit_cvttss2si(cc, 0);
-    emit8(cc, 0x35); /* xor eax, 0x80000000 */
-    emit32(cc, 0x80000000u);
-    done_patch = emit_jmp_placeholder(cc);
-
-    patch_jump(cc, lower_half_patch);
-    if (is_double)
-        emit_cvttsd2si(cc, 0);
-    else
-        emit_cvttss2si(cc, 0);
-    patch_jump(cc, done_patch);
-}
-
-/* CVTSS2SD xmm_dst, xmm_src - float to double (scalar, in XMM). */
-static void emit_cvtss2sd(cc_state_t *cc, int xmm_dst, int xmm_src) {
-    emit8(cc, 0xF3);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x5A);
-    emit8(cc, (uint8_t)(0xC0 | ((xmm_dst & 7) << 3) | (xmm_src & 7)));
-}
-
-/* CVTSD2SS xmm_dst, xmm_src - double to float (scalar, in XMM). */
-static void emit_cvtsd2ss(cc_state_t *cc, int xmm_dst, int xmm_src) {
-    emit8(cc, 0xF2);
-    emit8(cc, 0x0F);
-    emit8(cc, 0x5A);
-    emit8(cc, (uint8_t)(0xC0 | ((xmm_dst & 7) << 3) | (xmm_src & 7)));
-}
-
-/* Convert the full uint32_t range without treating bit 31 as a sign bit.
- * Halving first leaves a signed-positive value that CVTSI2SD can represent
- * exactly. Reattaching the low bit in double precision reconstructs the
- * original integer exactly. XMM7 is private scratch for this short sequence. */
-static void emit_cvtui32_to_sd(cc_state_t *cc, int xmm_dst) {
-    emit8(cc, 0x89);
-    emit8(cc, 0xC2); /* mov edx, eax */
-    emit8(cc, 0xD1);
-    emit8(cc, 0xE8); /* shr eax, 1 */
-    emit8(cc, 0x83);
-    emit8(cc, 0xE2);
-    emit8(cc, 0x01); /* and edx, 1 */
-    emit_cvtsi2sd(cc, xmm_dst);
-    emit_sse_scalar_op(cc, 1, 0x58, xmm_dst, xmm_dst);
-    emit8(cc, 0x89);
-    emit8(cc, 0xD0); /* mov eax, edx */
-    emit_cvtsi2sd(cc, 7);
-    emit_sse_scalar_op(cc, 1, 0x58, xmm_dst, 7);
-}
-
-static void emit_cvtui32_to_ss(cc_state_t *cc, int xmm_dst) {
-    emit_cvtui32_to_sd(cc, xmm_dst);
-    emit_cvtsd2ss(cc, xmm_dst, xmm_dst);
-}
-
-static void emit_x87_stack_operand(cc_state_t *cc, uint8_t opcode, int operation,
-                                    uint8_t offset) {
-    emit8(cc, opcode);
-    emit8(cc, (uint8_t)((offset ? 0x44 : 0x04) | (operation << 3)));
-    emit8(cc, 0x24);
-    if (offset)
-        emit8(cc, offset);
-}
-
-/* The low half of the scratch word retains the caller's control word. */
-static void emit_set_x87_control_bits(cc_state_t *cc, uint16_t bits) {
-    emit_sub_esp(cc, 4);
-    emit_x87_stack_operand(cc, 0xD9, 7, 0); /* fnstcw [esp] */
-    emit8(cc, 0x66); /* mov ax, [esp] */
-    emit8(cc, 0x8B);
-    emit8(cc, 0x04);
-    emit8(cc, 0x24);
-    emit8(cc, 0x66); /* or ax, bits */
-    emit8(cc, 0x0D);
-    emit8(cc, (uint8_t)bits);
-    emit8(cc, (uint8_t)(bits >> 8));
-    emit8(cc, 0x66); /* mov [esp+2], ax */
-    emit8(cc, 0x89);
-    emit8(cc, 0x44);
-    emit8(cc, 0x24);
-    emit8(cc, 2);
-    emit_x87_stack_operand(cc, 0xD9, 5, 2); /* fldcw [esp+2] */
-}
-
-static void emit_restore_x87_control(cc_state_t *cc) {
-    emit_x87_stack_operand(cc, 0xD9, 5, 0); /* fldcw [esp] */
-    emit_add_esp(cc, 4);
-}
-
-/* FILD loads all 64 bits exactly. Correct an unsigned input in extended
- * precision, then round once at the destination width. */
-static void emit_wide_to_fp(cc_state_t *cc, int is_unsigned, int is_double, int xmm) {
-    emit_push_xmm_double(cc, xmm);
-    emit_x87_stack_operand(cc, 0xDF, 5, 0); /* fild qword [esp] */
-    if (is_unsigned) {
-        emit8(cc, 0x83); /* cmp dword [esp+4], 0 */
-        emit8(cc, 0x7C);
-        emit8(cc, 0x24);
-        emit8(cc, 4);
-        emit8(cc, 0);
-        uint32_t corrected = emit_jcc_placeholder(cc, 0x89); /* jns */
-        emit_set_x87_control_bits(cc, 0x0300); /* 64-bit significand */
-        emit_push_imm(cc, 0x43f00000u); /* high word of binary64 2^64 */
-        emit_push_imm(cc, 0);
-        emit_x87_stack_operand(cc, 0xDC, 0, 0); /* fadd qword [esp] */
-        emit_add_esp(cc, 8);
-        emit_restore_x87_control(cc);
-        patch_jump(cc, corrected);
-    }
-    emit_x87_stack_operand(cc, is_double ? 0xDD : 0xD9, 3, 0); /* fstp [esp] */
-    if (is_double)
-        emit_movsd_xmm_esp(cc, xmm);
-    else
-        emit_movss_xmm_esp(cc, xmm);
-    emit_add_esp(cc, 8);
-}
-
-/* Split unsigned results at 2^63 so signed FISTP can truncate either half. */
-static void emit_fp_to_wide(cc_state_t *cc, int is_unsigned, int is_double) {
-    if (is_unsigned) {
-        emit_mov_eax_imm(cc, is_double ? 0x43e00000u : 0x5f000000u); /* 2^63 */
-        emit_integer_xmm_op(cc, 0x6E, 1, 0); /* movd xmm1, eax */
-        if (is_double) {
-            emit_integer_xmm_op(cc, 0x73, 6, 1); /* psllq xmm1, 32 */
-            emit8(cc, 32);
-        }
-        emit8(cc, 0x31); /* xor edx, edx */
-        emit8(cc, 0xD2);
-        if (is_double)
-            emit8(cc, 0x66);
-        emit8(cc, 0x0F); /* ucomiss/ucomisd xmm0, xmm1 */
-        emit8(cc, 0x2E);
-        emit8(cc, 0xC1);
-        uint32_t lower_half = emit_jcc_placeholder(cc, 0x82); /* jb */
-        emit_sse_scalar_op(cc, is_double, 0x5C, 0, 1); /* subtract 2^63 exactly */
-        emit8(cc, 0xBA); /* mov edx, 0x80000000 */
-        emit32(cc, 0x80000000u);
-        patch_jump(cc, lower_half);
-    }
-
-    emit_push_xmm_double(cc, 0); /* eight bytes for either input and the result */
-    emit_x87_stack_operand(cc, is_double ? 0xDD : 0xD9, 0, 0); /* fld [esp] */
-    emit_set_x87_control_bits(cc, 0x0c00); /* truncate toward zero */
-    emit_x87_stack_operand(cc, 0xDF, 7, 4); /* fistp qword [esp+4] */
-    emit_restore_x87_control(cc);
-    if (is_unsigned) {
-        emit8(cc, 0x09); /* or [esp+4], edx */
-        emit8(cc, 0x54);
-        emit8(cc, 0x24);
-        emit8(cc, 4);
-    }
-    emit_movsd_xmm_esp(cc, 0);
-    emit_add_esp(cc, 8);
-}
-
-static void cc_emit_integer_to_fp(cc_state_t *cc, cc_type_t source_type, cc_type_t target_type,
-                                  int xmm_dst) {
-    if (cc_is_wide_integer_type(source_type)) {
-        emit_wide_to_fp(cc, source_type == TYPE_U64, target_type == TYPE_DOUBLE, xmm_dst);
-    } else if (source_type == TYPE_UINT) {
-        if (target_type == TYPE_DOUBLE)
-            emit_cvtui32_to_sd(cc, xmm_dst);
-        else
-            emit_cvtui32_to_ss(cc, xmm_dst);
-    } else if (target_type == TYPE_DOUBLE) {
-        emit_cvtsi2sd(cc, xmm_dst);
-    } else {
-        emit_cvtsi2ss(cc, xmm_dst);
-    }
-}
-
-static void emit_convert_scalar_to_fp(cc_state_t *cc, cc_type_t source, cc_type_t target,
-                                      int xmm) {
-    if (source == target)
-        return;
-    if (source == TYPE_FLOAT)
-        emit_cvtss2sd(cc, xmm, xmm);
-    else if (source == TYPE_DOUBLE)
-        emit_cvtsd2ss(cc, xmm, xmm);
-    else
-        cc_emit_integer_to_fp(cc, source, target, xmm);
 }
 
 /* Error Handling */
@@ -1088,22 +551,22 @@ static int cc_coerce_cdecl_argument(cc_state_t *cc, cc_type_t target_type);
 static int cc_coerce_wide_integer(cc_state_t *cc, cc_type_t target, cc_type_t source) {
     if (cc_is_wide_integer_type(target)) {
         if (cc_is_integer_scalar_type(source))
-            emit_widen_word(cc, source, 0);
+            cc_emit_widen_word(cc, source, 0);
         else if (source == TYPE_FLOAT || source == TYPE_DOUBLE)
-            emit_fp_to_wide(cc, target == TYPE_U64, source == TYPE_DOUBLE);
+            cc_emit_fp_to_integer(cc, target, source);
         else if (!cc_is_wide_integer_type(source)) {
             cc_error(cc, "wide integer conversion requires an arithmetic scalar operand");
             return 0;
         }
     } else if (target == TYPE_FLOAT || target == TYPE_DOUBLE) {
-        cc_emit_integer_to_fp(cc, source, target, 0);
+        cc_emit_convert_scalar_to_fp(cc, source, target, 0);
         cc_last_xmm = 0;
     } else if (cc_is_integer_scalar_type(target)) {
-        emit_movd_from_xmm(cc, 0, 0);
+        cc_emit_movd_from_xmm(cc, 0, 0);
         if (cc_is_halfword_type(target))
-            emit_normalize_halfword(cc, target);
+            cc_emit_normalize_halfword(cc, target);
         else if (target == TYPE_CHAR)
-            emit_movzx_eax_al(cc);
+            cc_emit_movzx_eax_al(cc);
     } else {
         cc_error(cc, "wide integer conversion requires an arithmetic scalar destination");
         return 0;
@@ -1112,20 +575,8 @@ static int cc_coerce_wide_integer(cc_state_t *cc, cc_type_t target, cc_type_t so
     return 1;
 }
 
-/* The floating value is in XMM0. Leave a normalized narrow integer in EAX. */
-static void cc_emit_fp_to_integer(cc_state_t *cc, cc_type_t target_type, cc_type_t source_type) {
-    if (target_type == TYPE_UINT) {
-        emit_cvtfp_to_ui32(cc, source_type == TYPE_DOUBLE);
-    } else {
-        if (source_type == TYPE_DOUBLE)
-            emit_cvttsd2si(cc, 0);
-        else
-            emit_cvttss2si(cc, 0);
-        if (cc_is_halfword_type(target_type))
-            emit_normalize_halfword(cc, target_type);
-        else if (target_type == TYPE_CHAR)
-            emit_movzx_eax_al(cc);
-    }
+static void cc_coerce_fp_to_integer(cc_state_t *cc, cc_type_t target_type, cc_type_t source_type) {
+    cc_emit_fp_to_integer(cc, target_type, source_type);
     cc_last_expr_type = target_type;
 }
 
@@ -1134,7 +585,7 @@ static int cc_coerce_integer_conversion(cc_state_t *cc, cc_type_t target_type,
     if (cc_is_wide_integer_type(target_type) || cc_is_wide_integer_type(source_type))
         return cc_coerce_wide_integer(cc, target_type, source_type);
     if (cc_is_integer_scalar_type(target_type) && cc_is_floating_scalar_type(source_type))
-        cc_emit_fp_to_integer(cc, target_type, source_type);
+        cc_coerce_fp_to_integer(cc, target_type, source_type);
     else if (cc_is_halfword_type(target_type))
         return cc_coerce_cdecl_argument(cc, target_type);
     return 1;
@@ -1210,22 +661,22 @@ static int cc_emit_cdecl_argument_layout(cc_state_t *cc, const int *argument_siz
             int source_offset = source * 4;
             int saved_word = current_words[destination];
 
-            emit8(cc, 0x8B);
-            emit8(cc, 0x8C);
-            emit8(cc, 0x24);
-            emit32(cc, (uint32_t)destination_offset);
-            emit8(cc, 0x8B);
-            emit8(cc, 0x94);
-            emit8(cc, 0x24);
-            emit32(cc, (uint32_t)source_offset);
-            emit8(cc, 0x89);
-            emit8(cc, 0x94);
-            emit8(cc, 0x24);
-            emit32(cc, (uint32_t)destination_offset);
-            emit8(cc, 0x89);
-            emit8(cc, 0x8C);
-            emit8(cc, 0x24);
-            emit32(cc, (uint32_t)source_offset);
+            cc_emit8(cc, 0x8B);
+            cc_emit8(cc, 0x8C);
+            cc_emit8(cc, 0x24);
+            cc_emit32(cc, (uint32_t)destination_offset);
+            cc_emit8(cc, 0x8B);
+            cc_emit8(cc, 0x94);
+            cc_emit8(cc, 0x24);
+            cc_emit32(cc, (uint32_t)source_offset);
+            cc_emit8(cc, 0x89);
+            cc_emit8(cc, 0x94);
+            cc_emit8(cc, 0x24);
+            cc_emit32(cc, (uint32_t)destination_offset);
+            cc_emit8(cc, 0x89);
+            cc_emit8(cc, 0x8C);
+            cc_emit8(cc, 0x24);
+            cc_emit32(cc, (uint32_t)source_offset);
 
             current_words[destination] = current_words[source];
             current_words[source] = saved_word;
@@ -3101,7 +2552,7 @@ static int cc_emit_cdecl_argument_push(cc_state_t *cc, cc_type_t type, int *slot
     if (type == TYPE_FLOAT) {
         emit_push_xmm_float(cc, 0);
     } else if (type == TYPE_DOUBLE || cc_is_wide_integer_type(type)) {
-        emit_push_xmm_double(cc, 0);
+        cc_emit_push_xmm_double(cc, 0);
     } else if (type == TYPE_FLOAT4 || type == TYPE_DOUBLE2) {
         emit_push_xmm_vector(cc, 0);
     } else {
@@ -3126,17 +2577,12 @@ static int cc_coerce_cdecl_argument(cc_state_t *cc, cc_type_t target_type) {
     if (cc_is_wide_integer_type(target_type) || cc_is_wide_integer_type(source_type))
         return cc_coerce_wide_integer(cc, target_type, source_type);
     if (cc_is_integer_scalar_type(target_type) && cc_is_floating_scalar_type(source_type)) {
-        cc_emit_fp_to_integer(cc, target_type, source_type);
+        cc_coerce_fp_to_integer(cc, target_type, source_type);
         return 1;
     }
-    if ((cc_is_integer_scalar_type(source_type)) && target_type == TYPE_FLOAT) {
-        cc_emit_integer_to_fp(cc, source_type, target_type, 0);
-    } else if ((cc_is_integer_scalar_type(source_type)) && target_type == TYPE_DOUBLE) {
-        cc_emit_integer_to_fp(cc, source_type, target_type, 0);
-    } else if (source_type == TYPE_FLOAT && target_type == TYPE_DOUBLE) {
-        emit_cvtss2sd(cc, 0, 0);
-    } else if (source_type == TYPE_DOUBLE && target_type == TYPE_FLOAT) {
-        emit_cvtsd2ss(cc, 0, 0);
+    if ((cc_is_integer_scalar_type(source_type) || cc_is_floating_scalar_type(source_type)) &&
+        cc_is_floating_scalar_type(target_type)) {
+        cc_emit_convert_scalar_to_fp(cc, source_type, target_type, 0);
     } else if ((cc_is_integer_scalar_type(source_type)) &&
                (cc_is_integer_scalar_type(target_type))) {
         /* Both private integer spellings use one four-byte cdecl slot. */
@@ -3153,7 +2599,7 @@ static int cc_coerce_cdecl_argument(cc_state_t *cc, cc_type_t target_type) {
     }
 
     if (cc_is_halfword_type(target_type))
-        emit_normalize_halfword(cc, target_type);
+        cc_emit_normalize_halfword(cc, target_type);
     cc_last_expr_type = target_type;
     if (target_type == TYPE_FLOAT || target_type == TYPE_DOUBLE)
         cc_last_xmm = 0;
@@ -3206,7 +2652,7 @@ static int cc_emit_call_argument_push(cc_state_t *cc, cc_symbol_t *callee, int a
                argument_index >= callee->param_count) {
         /* C's default argument promotions apply beyond the fixed prefix. */
         if (slot_type == TYPE_FLOAT) {
-            emit_cvtss2sd(cc, 0, 0);
+            cc_emit_convert_scalar_to_fp(cc, TYPE_FLOAT, TYPE_DOUBLE, 0);
             slot_type = TYPE_DOUBLE;
             cc_last_expr_type = TYPE_DOUBLE;
             cc_last_xmm = 0;
@@ -3268,14 +2714,14 @@ static int cc_materialize_scalar_truth(cc_state_t *cc, cc_type_t type) {
         return 0;
     }
     if (type == TYPE_FLOAT || type == TYPE_DOUBLE)
-        emit_scalar_truth_xmm0(cc, type == TYPE_DOUBLE);
+        cc_emit_scalar_truth_xmm0(cc, type == TYPE_DOUBLE);
     else if (cc_is_wide_integer_type(type)) {
-        emit_movaps_xmm_xmm(cc, 1, 0);
-        emit_movd_from_xmm(cc, 0, 0);
-        emit_shift_right_wide_immediate(cc, 1, 32);
-        emit_movd_from_xmm(cc, 2, 1);
-        emit8(cc, 0x09);
-        emit8(cc, 0xD0); /* or eax, edx */
+        cc_emit_movaps_xmm_xmm(cc, 1, 0);
+        cc_emit_movd_from_xmm(cc, 0, 0);
+        cc_emit_shift_right_wide_immediate(cc, 1, 32);
+        cc_emit_movd_from_xmm(cc, 2, 1);
+        cc_emit8(cc, 0x09);
+        cc_emit8(cc, 0xD0); /* or eax, edx */
     }
     return 1;
 }
@@ -3342,42 +2788,6 @@ static int32_t cc_variable_update_step(cc_state_t *cc, cc_symbol_t *sym) {
     return 1;
 }
 
-/* Add or subtract one from the scalar floating value in XMM0. Converting the
- * integer constant in EAX avoids a data-segment literal and gives XMM1 the
- * exact 1.0 value for either width. */
-static void emit_update_xmm0_scalar(cc_state_t *cc, int is_double, int decrement) {
-    emit_mov_eax_imm(cc, 1);
-    if (is_double)
-        emit_cvtsi2sd(cc, 1);
-    else
-        emit_cvtsi2ss(cc, 1);
-    emit_sse_scalar_op(cc, is_double, decrement ? 0x5C : 0x58, 0, 1);
-}
-
-/* Add or subtract a packed 1.0 from every lane in XMM0. The conversion and
- * shuffle avoid a data literal while producing the exact scalar one for both
- * vector widths. */
-static void emit_update_xmm0_vector(cc_state_t *cc, cc_type_t vector_type, int decrement) {
-    int is_double = vector_type == TYPE_DOUBLE2;
-
-    emit_mov_eax_imm(cc, 1);
-    if (is_double)
-        emit_cvtsi2sd(cc, 1);
-    else
-        emit_cvtsi2ss(cc, 1);
-    if (is_double)
-        emit8(cc, 0x66);
-    emit8(cc, 0x0F);
-    emit8(cc, 0xC6); /* shufps/shufpd xmm1, xmm1, 0 */
-    emit8(cc, 0xC9);
-    emit8(cc, 0x00);
-    if (is_double)
-        emit8(cc, 0x66);
-    emit8(cc, 0x0F);
-    emit8(cc, decrement ? 0x5C : 0x58); /* subps/subpd or addps/addpd */
-    emit8(cc, 0xC1);
-}
-
 static int cc_emit_indirect_scalar_store(cc_state_t *cc, cc_type_t object_type);
 static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int decrement,
                                    int preserve_old);
@@ -3392,7 +2802,7 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
 
     if (cc_is_wide_integer_type(sym->type)) {
         if (sym->kind == SYM_GLOBAL)
-            emit_mov_eax_imm(cc, sym->address);
+            cc_emit_mov_eax_imm(cc, sym->address);
         else
             emit_lea_local(cc, sym->offset);
         emit_movsd_xmm_eax(cc, 0);
@@ -3407,15 +2817,15 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
             emit_movups_xmm_disp32(cc, 0, sym->address);
 
         if (preserve_old)
-            emit_movaps_xmm_xmm(cc, 2, 0);
-        emit_update_xmm0_vector(cc, sym->type, decrement);
+            cc_emit_movaps_xmm_xmm(cc, 2, 0);
+        cc_emit_update_xmm0_vector(cc, sym->type, decrement);
 
         if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM)
             emit_movups_local_xmm(cc, 0, sym->offset);
         else
             emit_movups_disp32_xmm(cc, 0, sym->address);
         if (preserve_old)
-            emit_movaps_xmm_xmm(cc, 0, 2);
+            cc_emit_movaps_xmm_xmm(cc, 0, 2);
         cc_last_xmm = 0;
     } else if (sym->type == TYPE_FLOAT || sym->type == TYPE_DOUBLE) {
         int is_double = sym->type == TYPE_DOUBLE;
@@ -3432,8 +2842,8 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
         }
 
         if (preserve_old)
-            emit_movaps_xmm_xmm(cc, 2, 0);
-        emit_update_xmm0_scalar(cc, is_double, decrement);
+            cc_emit_movaps_xmm_xmm(cc, 2, 0);
+        cc_emit_update_xmm0_scalar(cc, is_double, decrement);
 
         if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
             if (is_double)
@@ -3441,15 +2851,15 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
             else
                 emit_movss_local_xmm(cc, 0, sym->offset);
         } else {
-            emit8(cc, is_double ? 0xF2 : 0xF3);
-            emit8(cc, 0x0F);
-            emit8(cc, 0x11);
-            emit8(cc, 0x05); /* movss/movsd [disp32], xmm0 */
-            emit32(cc, sym->address);
+            cc_emit8(cc, is_double ? 0xF2 : 0xF3);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x11);
+            cc_emit8(cc, 0x05); /* movss/movsd [disp32], xmm0 */
+            cc_emit32(cc, sym->address);
         }
 
         if (preserve_old)
-            emit_movaps_xmm_xmm(cc, 0, 2);
+            cc_emit_movaps_xmm_xmm(cc, 0, 2);
         cc_last_xmm = 0;
     } else {
         int32_t update_step = cc_variable_update_step(cc, sym);
@@ -3460,17 +2870,17 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
         } else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
             emit_load_local(cc, sym->offset);
         } else {
-            emit8(cc, 0xA1);
-            emit32(cc, sym->address);
+            cc_emit8(cc, 0xA1);
+            cc_emit32(cc, sym->address);
         }
 
         if (preserve_old)
             emit_push_eax(cc);
         if (update_step == 1) {
-            emit8(cc, decrement ? 0x48 : 0x40); /* dec/inc eax */
+            cc_emit8(cc, decrement ? 0x48 : 0x40); /* dec/inc eax */
         } else {
-            emit8(cc, decrement ? 0x2D : 0x05); /* sub/add eax, imm32 */
-            emit32(cc, (uint32_t)update_step);
+            cc_emit8(cc, decrement ? 0x2D : 0x05); /* sub/add eax, imm32 */
+            cc_emit32(cc, (uint32_t)update_step);
         }
 
         if (cc_is_halfword_type(sym->type)) {
@@ -3478,8 +2888,8 @@ static int cc_emit_variable_update(cc_state_t *cc, cc_symbol_t *sym, int decreme
         } else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
             emit_store_local(cc, sym->offset);
         } else {
-            emit8(cc, 0xA3);
-            emit32(cc, sym->address);
+            cc_emit8(cc, 0xA3);
+            cc_emit32(cc, sym->address);
         }
         if (preserve_old)
             emit_pop_eax(cc);
@@ -3509,20 +2919,20 @@ static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int de
          * already loaded integer, so postfix saves its exact normalized value. */
         if (preserve_old)
             emit_push_eax(cc);
-        emit8(cc, 0x89);
-        emit8(cc, 0xC3);                    /* mov ebx, eax */
-        emit8(cc, decrement ? 0x4B : 0x43); /* dec/inc ebx */
-        emit8(cc, 0x89);
-        emit8(cc, 0xD0); /* mov eax, edx */
+        cc_emit8(cc, 0x89);
+        cc_emit8(cc, 0xC3);                    /* mov ebx, eax */
+        cc_emit8(cc, decrement ? 0x4B : 0x43); /* dec/inc ebx */
+        cc_emit8(cc, 0x89);
+        cc_emit8(cc, 0xD0); /* mov eax, edx */
         if (!cc_emit_indirect_scalar_store(cc, object_type))
             return 0;
-        emit8(cc, 0x89);
-        emit8(cc, 0xD8); /* mov eax, ebx */
+        cc_emit8(cc, 0x89);
+        cc_emit8(cc, 0xD8); /* mov eax, ebx */
         if (cc_is_halfword_type(object_type))
-            emit_normalize_halfword(cc, object_type);
+            cc_emit_normalize_halfword(cc, object_type);
         else if (object_type == TYPE_CHAR) {
-            emit8(cc, 0x25);
-            emit32(cc, 0xffu); /* and eax, 255 */
+            cc_emit8(cc, 0x25);
+            cc_emit32(cc, 0xffu); /* and eax, 255 */
         }
         if (preserve_old)
             emit_pop_eax(cc);
@@ -3541,15 +2951,15 @@ static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int de
 
     emit_push_eax(cc);
     if (preserve_old)
-        emit_movaps_xmm_xmm(cc, 2, 0);
+        cc_emit_movaps_xmm_xmm(cc, 2, 0);
     if (cc_is_simd_value_type(object_type)) {
-        emit_update_xmm0_vector(cc, object_type, decrement);
+        cc_emit_update_xmm0_vector(cc, object_type, decrement);
     } else if (cc_is_wide_integer_type(object_type)) {
-        emit_mov_eax_imm(cc, 1);
-        emit_integer_xmm_op(cc, 0x6E, 1, 0); /* movd xmm1, eax */
-        emit_integer_xmm_op(cc, decrement ? 0xFB : 0xD4, 0, 1); /* psubq/paddq */
+        cc_emit_mov_eax_imm(cc, 1);
+        cc_emit_integer_xmm_op(cc, 0x6E, 1, 0); /* movd xmm1, eax */
+        cc_emit_integer_xmm_op(cc, decrement ? 0xFB : 0xD4, 0, 1); /* psubq/paddq */
     } else {
-        emit_update_xmm0_scalar(cc, object_type == TYPE_DOUBLE, decrement);
+        cc_emit_update_xmm0_scalar(cc, object_type == TYPE_DOUBLE, decrement);
     }
     emit_pop_eax(cc);
     if (cc_is_simd_value_type(object_type))
@@ -3557,7 +2967,7 @@ static int cc_emit_indirect_update(cc_state_t *cc, cc_type_t object_type, int de
     else if (!cc_emit_indirect_scalar_store(cc, object_type))
         return 0;
     if (preserve_old)
-        emit_movaps_xmm_xmm(cc, 0, 2);
+        cc_emit_movaps_xmm_xmm(cc, 0, 2);
 
     cc_last_expr_type = object_type;
     cc_last_expr_indirect_lvalue = 0;
@@ -4004,202 +3414,12 @@ static int cc_parse_runtime_subscript_index(cc_state_t *cc) {
     if (cc->error)
         return 0;
     if (cc_is_wide_integer_type(cc_last_expr_type))
-        emit_movd_from_xmm(cc, 0, 0);
+        cc_emit_movd_from_xmm(cc, 0, 0);
     else if (!cc_is_integer_scalar_type(cc_last_expr_type)) {
         cc_error(cc, "subscript requires an integer index");
         return 0;
     }
     return 1;
-}
-
-static void emit_wide_setcc(cc_state_t *cc, uint8_t condition) {
-    emit8(cc, 0x0F);
-    emit8(cc, condition);
-    emit8(cc, 0xC0); /* setcc al */
-}
-
-static void emit_wide_comparison(cc_state_t *cc, uint8_t condition, int is_unsigned) {
-    /* Compare high words first. Tied high words make the low-word comparison
-     * unsigned regardless of the operands' signedness. */
-    emit_movd_from_xmm(cc, 3, 1); /* left low in EBX */
-    emit_movd_from_xmm(cc, 1, 0); /* right low in ECX */
-    emit_shift_right_wide_immediate(cc, 1, 32);
-    emit_shift_right_wide_immediate(cc, 0, 32);
-    emit_movd_from_xmm(cc, 0, 1); /* left high in EAX */
-    emit_movd_from_xmm(cc, 2, 0); /* right high in EDX */
-    emit8(cc, 0x39);
-    emit8(cc, 0xD0); /* cmp eax, edx */
-    uint32_t different_high_words = emit_jcc_placeholder(cc, 0x85);
-    emit8(cc, 0x39);
-    emit8(cc, 0xCB); /* cmp ebx, ecx */
-    emit_wide_setcc(cc, condition);
-    uint32_t done = emit_jmp_placeholder(cc);
-    patch_jump(cc, different_high_words);
-    if (!is_unsigned) {
-        switch (condition) {
-            case 0x92: condition = 0x9C; break; /* below -> less */
-            case 0x93: condition = 0x9D; break; /* above or equal -> greater or equal */
-            case 0x96: condition = 0x9E; break; /* below or equal -> less or equal */
-            case 0x97: condition = 0x9F; break; /* above -> greater */
-            default: break; /* equality has no signedness */
-        }
-    }
-    emit_wide_setcc(cc, condition);
-    patch_jump(cc, done);
-    emit_movzx_eax_al(cc);
-}
-
-static void emit_wide_multiply(cc_state_t *cc) {
-    /* Keep the low product and the low words of both cross products. */
-    emit_movaps_xmm_xmm(cc, 2, 1);
-    emit_movaps_xmm_xmm(cc, 3, 0);
-    emit_shift_right_wide_immediate(cc, 2, 32);
-    emit_shift_right_wide_immediate(cc, 3, 32);
-    emit_integer_xmm_op(cc, 0xF4, 2, 0); /* pmuludq */
-    emit_integer_xmm_op(cc, 0xF4, 3, 1);
-    emit_integer_xmm_op(cc, 0xD4, 2, 3); /* paddq */
-    emit_integer_xmm_op(cc, 0x73, 6, 2); /* psllq xmm2, 32 */
-    emit8(cc, 32);
-    emit_integer_xmm_op(cc, 0xF4, 1, 0);
-    emit_integer_xmm_op(cc, 0xD4, 1, 2);
-}
-
-static void emit_wide_sign_mask(cc_state_t *cc, int dest, int src) {
-    emit_movaps_xmm_xmm(cc, dest, src);
-    emit_integer_xmm_op(cc, 0x72, 4, dest); /* psrad dest, 31 */
-    emit8(cc, 31);
-    emit_integer_xmm_op(cc, 0x70, dest, dest); /* pshufd dest, dest, 0x55 */
-    emit8(cc, 0x55);
-}
-
-/* With an all-zero or all-one mask, (value XOR mask) - mask changes the
- * sign exactly when needed. INT64_MIN has a valid unsigned magnitude. */
-static void emit_wide_apply_sign(cc_state_t *cc, int value, int mask) {
-    emit_integer_xmm_op(cc, 0xEF, value, mask); /* pxor */
-    emit_integer_xmm_op(cc, 0xFB, value, mask); /* psubq */
-}
-
-static void emit_wide_shift(cc_state_t *cc, cc_token_type_t op, int is_unsigned) {
-    if (op == CC_TOK_SHL) {
-        emit_integer_xmm_op(cc, 0xF3, 1, 0); /* psllq xmm1, xmm0 */
-    } else if (is_unsigned) {
-        emit_integer_xmm_op(cc, 0xD3, 1, 0); /* psrlq xmm1, xmm0 */
-    } else {
-        /* Complement a negative value around the logical shift. XMM2
-         * repeats the sign bit of the high word across both words. */
-        emit_wide_sign_mask(cc, 2, 1);
-        emit_integer_xmm_op(cc, 0xEF, 1, 2);
-        emit_integer_xmm_op(cc, 0xD3, 1, 0);
-        emit_integer_xmm_op(cc, 0xEF, 1, 2);
-    }
-}
-
-/* XMM1 holds the dividend and XMM0 the divisor. Compute unsigned magnitudes
- * in registers, then restore the quotient or remainder sign on the result. */
-static void emit_wide_division(cc_state_t *cc, int remainder, int is_unsigned) {
-    if (!is_unsigned) {
-        emit_wide_sign_mask(cc, 4, 1);
-        emit_wide_sign_mask(cc, 3, 0);
-        emit_wide_apply_sign(cc, 1, 4);
-        emit_wide_apply_sign(cc, 0, 3);
-        if (!remainder)
-            emit_integer_xmm_op(cc, 0xEF, 4, 3); /* quotient sign is the XOR */
-    }
-
-    emit8(cc, 0x53); /* push ebx */
-    emit8(cc, 0x56); /* push esi */
-    emit_push_xmm_double(cc, 0); /* divisor at [esp] and [esp+4] */
-    emit_movd_from_xmm(cc, 3, 1); /* dividend low word in EBX */
-    emit_shift_right_wide_immediate(cc, 1, 32);
-    emit_movd_from_xmm(cc, 0, 1); /* dividend high word in EAX */
-
-    emit8(cc, 0x83); /* cmp dword [esp+4], 0 */
-    emit8(cc, 0x7C);
-    emit8(cc, 0x24);
-    emit8(cc, 0x04);
-    emit8(cc, 0);
-    uint32_t wide_divisor = emit_jcc_placeholder(cc, 0x85);
-    emit8(cc, 0x31); /* xor edx, edx */
-    emit8(cc, 0xD2);
-    emit8(cc, 0xF7); /* div dword [esp]: quotient high and partial remainder */
-    emit8(cc, 0x34);
-    emit8(cc, 0x24);
-    if (!remainder) {
-        emit8(cc, 0x89); /* mov ecx, eax */
-        emit8(cc, 0xC1);
-    }
-    emit8(cc, 0x89); /* mov eax, ebx */
-    emit8(cc, 0xD8);
-    emit8(cc, 0xF7); /* div dword [esp]: quotient low and remainder */
-    emit8(cc, 0x34);
-    emit8(cc, 0x24);
-    if (remainder) {
-        emit8(cc, 0x89); /* mov eax, edx */
-        emit8(cc, 0xD0);
-        emit8(cc, 0x31); /* xor edx, edx */
-        emit8(cc, 0xD2);
-    } else {
-        emit8(cc, 0x89); /* mov edx, ecx */
-        emit8(cc, 0xCA);
-    }
-    uint32_t done = emit_jmp_placeholder(cc);
-
-    /* A divisor with a high word exceeds the dividend's first 32 bits.
-     * Start the restoring loop with those bits as its initial remainder;
-     * the remaining 32 rounds then build the entire one-word quotient. */
-    patch_jump(cc, wide_divisor);
-    emit8(cc, 0x31); /* xor edx, edx */
-    emit8(cc, 0xD2);
-    emit8(cc, 0xBE); /* mov esi, 32 */
-    emit32(cc, 32);
-    uint32_t next_bit = cc->code_pos;
-    emit8(cc, 0x01); /* add ebx, ebx */
-    emit8(cc, 0xDB);
-    emit8(cc, 0x11); /* adc eax, eax */
-    emit8(cc, 0xC0);
-    emit8(cc, 0x11); /* adc edx, edx */
-    emit8(cc, 0xD2);
-
-    emit8(cc, 0x3B); /* cmp edx, [esp+4] */
-    emit8(cc, 0x54);
-    emit8(cc, 0x24);
-    emit8(cc, 0x04);
-    uint32_t high_above = emit_jcc_placeholder(cc, 0x87);
-    uint32_t high_below = emit_jcc_placeholder(cc, 0x82);
-    emit8(cc, 0x3B); /* cmp eax, [esp] */
-    emit8(cc, 0x04);
-    emit8(cc, 0x24);
-    uint32_t low_below = emit_jcc_placeholder(cc, 0x82);
-    patch_jump(cc, high_above);
-    emit8(cc, 0x2B); /* sub eax, [esp] */
-    emit8(cc, 0x04);
-    emit8(cc, 0x24);
-    emit8(cc, 0x1B); /* sbb edx, [esp+4] */
-    emit8(cc, 0x54);
-    emit8(cc, 0x24);
-    emit8(cc, 0x04);
-    emit8(cc, 0x43); /* inc ebx */
-    patch_jump(cc, high_below);
-    patch_jump(cc, low_below);
-    emit8(cc, 0x4E); /* dec esi */
-    emit8(cc, 0x0F); /* jnz next_bit */
-    emit8(cc, 0x85);
-    emit32(cc, next_bit - (cc->code_pos + 4u));
-
-    if (!remainder) {
-        emit8(cc, 0x89); /* mov eax, ebx */
-        emit8(cc, 0xD8);
-        emit8(cc, 0x31); /* xor edx, edx */
-        emit8(cc, 0xD2);
-    }
-    patch_jump(cc, done);
-    emit_add_esp(cc, 8);
-    emit8(cc, 0x5E); /* pop esi */
-    emit8(cc, 0x5B); /* pop ebx */
-    emit_accept_wide_result(cc);
-    if (!is_unsigned)
-        emit_wide_apply_sign(cc, 0, 4);
-    emit_movaps_xmm_xmm(cc, 1, 0);
 }
 
 static int cc_prepare_wide_rhs(cc_state_t *cc, cc_type_t left, cc_type_t right) {
@@ -4209,58 +3429,19 @@ static int cc_prepare_wide_rhs(cc_state_t *cc, cc_type_t left, cc_type_t right) 
         return 0;
     }
     if (!cc_is_wide_integer_type(right))
-        emit_widen_word(cc, right, 0);
+        cc_emit_widen_word(cc, right, 0);
     return 1;
 }
 
-/* Both operands are ready in XMM1 (left) and XMM0 (right). The original
- * types determine signedness after promotion. */
+/* The output module returns the register class through the result type. */
 static void cc_emit_wide_xmm_binary(cc_state_t *cc, cc_token_type_t op,
                                     cc_type_t left, cc_type_t right) {
-    uint8_t arithmetic = 0;
-    uint8_t comparison = 0;
-    switch (op) {
-        case CC_TOK_PLUS: arithmetic = 0xD4; break; /* paddq */
-        case CC_TOK_MINUS: arithmetic = 0xFB; break; /* psubq */
-        case CC_TOK_AMP: arithmetic = 0xDB; break; /* pand */
-        case CC_TOK_BOR: arithmetic = 0xEB; break; /* por */
-        case CC_TOK_BXOR: arithmetic = 0xEF; break; /* pxor */
-        case CC_TOK_STAR:
-        case CC_TOK_SLASH:
-        case CC_TOK_PERCENT:
-        case CC_TOK_SHL:
-        case CC_TOK_SHR:
-            break;
-        case CC_TOK_EQEQ: comparison = 0x94; break;
-        case CC_TOK_NE: comparison = 0x95; break;
-        case CC_TOK_LT: comparison = 0x92; break;
-        case CC_TOK_LE: comparison = 0x96; break;
-        case CC_TOK_GT: comparison = 0x97; break;
-        case CC_TOK_GE: comparison = 0x93; break;
-        default:
-            cc_error(cc, "operator is not supported for wide integers");
-            return;
-    }
-
-    int shift = op == CC_TOK_SHL || op == CC_TOK_SHR;
-    int is_unsigned = shift ? left == TYPE_U64 || left == TYPE_UINT
-                            : left == TYPE_U64 || right == TYPE_U64;
-    if (comparison) {
-        emit_wide_comparison(cc, comparison, is_unsigned);
-        cc_last_expr_type = TYPE_INT;
-    } else {
-        if (op == CC_TOK_STAR)
-            emit_wide_multiply(cc);
-        else if (op == CC_TOK_SLASH || op == CC_TOK_PERCENT)
-            emit_wide_division(cc, op == CC_TOK_PERCENT, is_unsigned);
-        else if (shift)
-            emit_wide_shift(cc, op, is_unsigned);
-        else
-            emit_integer_xmm_op(cc, arithmetic, 1, 0);
-        emit_movaps_xmm_xmm(cc, 0, 1);
-        cc_last_expr_type = is_unsigned ? TYPE_U64 : TYPE_I64;
+    cc_type_t result = cc_emit_wide_operation(cc, op, left, right);
+    if (cc->error)
+        return;
+    cc_last_expr_type = result;
+    if (cc_is_wide_integer_type(result))
         cc_last_xmm = 0;
-    }
     cc_reset_expr_subscript_metadata();
 }
 
@@ -4269,11 +3450,11 @@ static void cc_emit_wide_binary(cc_state_t *cc, cc_token_type_t op,
     if (!cc_prepare_wide_rhs(cc, left, right))
         return;
     if (cc_is_wide_integer_type(left)) {
-        emit_movsd_xmm_esp(cc, 1);
-        emit_add_esp(cc, 8);
+        cc_emit_movsd_xmm_esp(cc, 1);
+        cc_emit_add_esp(cc, 8);
     } else {
         emit_pop_eax(cc);
-        emit_widen_word(cc, left, 1);
+        cc_emit_widen_word(cc, left, 1);
     }
     cc_emit_wide_xmm_binary(cc, op, left, right);
 }
@@ -4433,150 +3614,11 @@ static int cc_is_binary_op(cc_token_type_t t) {
 
 /* Expression Parsing */
 
-/* Emit binary operation: EBX = left, EAX = right -> result in EAX */
+/* Ordinary expressions save the left operand on the stack. Compound
+ * assignments load it from the destination directly into EBX. */
 static void cc_emit_binop(cc_state_t *cc, cc_token_type_t op, cc_type_t operation_type) {
-    /* Pop left operand into EBX */
     emit_pop_ebx(cc);
-    int is_unsigned = operation_type == TYPE_UINT;
-
-    switch (op) {
-        case CC_TOK_PLUS:
-            emit8(cc, 0x01);
-            emit8(cc, 0xD8); /* add eax, ebx */
-            break;
-        case CC_TOK_MINUS:
-            /* ebx - eax: sub ebx, eax then mov eax, ebx */
-            emit8(cc, 0x29);
-            emit8(cc, 0xC3); /* sub ebx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            break;
-        case CC_TOK_STAR:
-            emit8(cc, 0x0F);
-            emit8(cc, 0xAF); /* imul eax, ebx */
-            emit8(cc, 0xC3);
-            break;
-        case CC_TOK_SLASH:
-            /* ebx / eax: swap, extend the dividend, then divide */
-            emit8(cc, 0x89);
-            emit8(cc, 0xC1); /* mov ecx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            if (is_unsigned) {
-                emit8(cc, 0x31);
-                emit8(cc, 0xD2); /* xor edx, edx */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF1); /* div ecx */
-            } else {
-                emit8(cc, 0x99); /* cdq (sign-extend eax->edx:eax) */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF9); /* idiv ecx */
-            }
-            break;
-        case CC_TOK_PERCENT:
-            emit8(cc, 0x89);
-            emit8(cc, 0xC1); /* mov ecx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            if (is_unsigned) {
-                emit8(cc, 0x31);
-                emit8(cc, 0xD2); /* xor edx, edx */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF1); /* div ecx */
-            } else {
-                emit8(cc, 0x99); /* cdq */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF9); /* idiv ecx */
-            }
-            emit8(cc, 0x89);
-            emit8(cc, 0xD0); /* mov eax, edx (remainder) */
-            break;
-
-        /* Comparison operators: cmp ebx, eax; setcc al; movzx eax, al */
-        case CC_TOK_EQEQ:
-            emit8(cc, 0x39);
-            emit8(cc, 0xC3); /* cmp ebx, eax */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x94);
-            emit8(cc, 0xC0); /* sete al */
-            emit_movzx_eax_al(cc);
-            break;
-        case CC_TOK_NE:
-            emit8(cc, 0x39);
-            emit8(cc, 0xC3);
-            emit8(cc, 0x0F);
-            emit8(cc, 0x95);
-            emit8(cc, 0xC0); /* setne al */
-            emit_movzx_eax_al(cc);
-            break;
-        case CC_TOK_LT:
-            emit8(cc, 0x39);
-            emit8(cc, 0xC3);
-            emit8(cc, 0x0F);
-            emit8(cc, is_unsigned ? 0x92 : 0x9C);
-            emit8(cc, 0xC0); /* setb/setl al */
-            emit_movzx_eax_al(cc);
-            break;
-        case CC_TOK_GT:
-            emit8(cc, 0x39);
-            emit8(cc, 0xC3);
-            emit8(cc, 0x0F);
-            emit8(cc, is_unsigned ? 0x97 : 0x9F);
-            emit8(cc, 0xC0); /* seta/setg al */
-            emit_movzx_eax_al(cc);
-            break;
-        case CC_TOK_LE:
-            emit8(cc, 0x39);
-            emit8(cc, 0xC3);
-            emit8(cc, 0x0F);
-            emit8(cc, is_unsigned ? 0x96 : 0x9E);
-            emit8(cc, 0xC0); /* setbe/setle al */
-            emit_movzx_eax_al(cc);
-            break;
-        case CC_TOK_GE:
-            emit8(cc, 0x39);
-            emit8(cc, 0xC3);
-            emit8(cc, 0x0F);
-            emit8(cc, is_unsigned ? 0x93 : 0x9D);
-            emit8(cc, 0xC0); /* setae/setge al */
-            emit_movzx_eax_al(cc);
-            break;
-
-        /* Bitwise */
-        case CC_TOK_AMP:
-            emit8(cc, 0x21);
-            emit8(cc, 0xD8); /* and eax, ebx */
-            break;
-        case CC_TOK_BOR:
-            emit8(cc, 0x09);
-            emit8(cc, 0xD8); /* or eax, ebx */
-            break;
-        case CC_TOK_BXOR:
-            emit8(cc, 0x31);
-            emit8(cc, 0xD8); /* xor eax, ebx */
-            break;
-        case CC_TOK_SHL:
-            /* ebx << eax: mov ecx, eax; mov eax, ebx; shl eax, cl */
-            emit8(cc, 0x89);
-            emit8(cc, 0xC1); /* mov ecx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            emit8(cc, 0xD3);
-            emit8(cc, 0xE0); /* shl eax, cl */
-            break;
-        case CC_TOK_SHR:
-            emit8(cc, 0x89);
-            emit8(cc, 0xC1); /* mov ecx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            emit8(cc, 0xD3);
-            emit8(cc, is_unsigned ? 0xE8 : 0xF8); /* shr/sar eax, cl */
-            break;
-
-        default:
-            cc_error(cc, "unsupported operator");
-            break;
-    }
+    cc_emit_word_operation(cc, op, operation_type);
 }
 
 /*  *  SSE packed intrinsics (_mm_*_ps)
@@ -4671,39 +3713,39 @@ static const cc_intrin_t *cc_intrin_lookup(const char *name) {
 /* Spill XMM0 into 16 bytes at [ESP].  Caller must pair with xmm_restore. */
 static void cc_intr_spill_xmm0(cc_state_t *cc) {
     /* sub esp, 16 */
-    emit8(cc, 0x83);
-    emit8(cc, 0xEC);
-    emit8(cc, 16);
+    cc_emit8(cc, 0x83);
+    cc_emit8(cc, 0xEC);
+    cc_emit8(cc, 16);
     /* movups [esp], xmm0 : 0F 11 04 24 */
-    emit8(cc, 0x0F);
-    emit8(cc, 0x11);
-    emit8(cc, 0x04);
-    emit8(cc, 0x24);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x11);
+    cc_emit8(cc, 0x04);
+    cc_emit8(cc, 0x24);
 }
 
 /* Restore spilled 16 bytes from [ESP] into XMM1 and release the slot. */
 static void cc_intr_restore_xmm1(cc_state_t *cc) {
     /* movups xmm1, [esp] : 0F 10 0C 24 */
-    emit8(cc, 0x0F);
-    emit8(cc, 0x10);
-    emit8(cc, 0x0C);
-    emit8(cc, 0x24);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, 0x10);
+    cc_emit8(cc, 0x0C);
+    cc_emit8(cc, 0x24);
     /* add esp, 16 */
-    emit8(cc, 0x83);
-    emit8(cc, 0xC4);
-    emit8(cc, 16);
+    cc_emit8(cc, 0x83);
+    cc_emit8(cc, 0xC4);
+    cc_emit8(cc, 16);
 }
 
 /* Emit a two-register SSE op with ModR/M mod=11, reg=dst, r/m=src. */
 static void cc_intr_emit_op_rr(cc_state_t *cc, uint8_t prefix, uint8_t opcode, int dst, int src,
                                int imm8) {
     if (prefix)
-        emit8(cc, prefix);
-    emit8(cc, 0x0F);
-    emit8(cc, opcode);
-    emit8(cc, (uint8_t)(0xC0 | ((dst & 7) << 3) | (src & 7)));
+        cc_emit8(cc, prefix);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, opcode);
+    cc_emit8(cc, (uint8_t)(0xC0 | ((dst & 7) << 3) | (src & 7)));
     if (imm8 >= 0)
-        emit8(cc, (uint8_t)imm8);
+        cc_emit8(cc, (uint8_t)imm8);
 }
 
 /* Parse + emit a recognised intrinsic call.  The caller has already
@@ -4736,13 +3778,13 @@ static void cc_emit_intrinsic(cc_state_t *cc, const cc_intrin_t *intr) {
                                : "_mm_set1_ps requires a float/integer scalar argument");
             return;
         }
-        emit_convert_scalar_to_fp(cc, cc_last_expr_type, is_pd ? TYPE_DOUBLE : TYPE_FLOAT, 0);
+        cc_emit_convert_scalar_to_fp(cc, cc_last_expr_type, is_pd ? TYPE_DOUBLE : TYPE_FLOAT, 0);
         if (is_pd)
-            emit8(cc, 0x66);
-        emit8(cc, 0x0F);
-        emit8(cc, 0xC6); /* shufps/shufpd xmm0, xmm0, 0 */
-        emit8(cc, 0xC0);
-        emit8(cc, 0x00);
+            cc_emit8(cc, 0x66);
+        cc_emit8(cc, 0x0F);
+        cc_emit8(cc, 0xC6); /* shufps/shufpd xmm0, xmm0, 0 */
+        cc_emit8(cc, 0xC0);
+        cc_emit8(cc, 0x00);
         cc_expect(cc, CC_TOK_RPAREN);
         cc_last_expr_type = vec_type;
         cc_last_xmm = 0;
@@ -4762,9 +3804,9 @@ static void cc_emit_intrinsic(cc_state_t *cc, const cc_intrin_t *intr) {
         if (intr->flags & CC_INTR_MOVEMASK) {
             /* MOVMSKPS eax, xmm0 : 0F 50 /r, reg=EAX=0, r/m=xmm0=0 -> 0xC0.
              * Result is a 4-bit sign mask in EAX - type becomes int.*/
-            emit8(cc, 0x0F);
-            emit8(cc, 0x50);
-            emit8(cc, 0xC0);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x50);
+            cc_emit8(cc, 0xC0);
             cc_expect(cc, CC_TOK_RPAREN);
             cc_last_expr_type = TYPE_INT;
             return;
@@ -4817,9 +3859,9 @@ static void cc_emit_intrinsic(cc_state_t *cc, const cc_intrin_t *intr) {
 
     if (dst == 1) {
         /* MOVAPS xmm0, xmm1 : 0F 28 C1 (ModR/M mod=11, reg=xmm0=0, r/m=xmm1=1). */
-        emit8(cc, 0x0F);
-        emit8(cc, 0x28);
-        emit8(cc, 0xC1);
+        cc_emit8(cc, 0x0F);
+        cc_emit8(cc, 0x28);
+        cc_emit8(cc, 0xC1);
     }
 
     cc_expect(cc, CC_TOK_RPAREN);
@@ -4858,20 +3900,20 @@ static int cc_extract_simd_lane(cc_state_t *cc, cc_type_t vector_type) {
         }
         if (lane != 0) {
             uint8_t immediate = (uint8_t)(lane | (lane << 2) | (lane << 4) | (lane << 6));
-            emit8(cc, 0x0F);
-            emit8(cc, 0xC6); /* SHUFPS */
-            emit8(cc, 0xC0);
-            emit8(cc, immediate);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0xC6); /* SHUFPS */
+            cc_emit8(cc, 0xC0);
+            cc_emit8(cc, immediate);
         }
         cc_last_expr_type = TYPE_FLOAT;
         cc_last_expr_elem_size = 4;
     } else {
         if (field == 'y') {
-            emit8(cc, 0x66);
-            emit8(cc, 0x0F);
-            emit8(cc, 0xC6); /* SHUFPD */
-            emit8(cc, 0xC0);
-            emit8(cc, 0x01);
+            cc_emit8(cc, 0x66);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0xC6); /* SHUFPD */
+            cc_emit8(cc, 0xC0);
+            cc_emit8(cc, 0x01);
         } else if (field != 'x') {
             cc_error(cc, "double2 lane must be .x or .y");
             return 0;
@@ -4896,14 +3938,14 @@ static int cc_emit_function_address_value(cc_state_t *cc, cc_symbol_t *symbol) {
     }
 
     if (symbol->kind == SYM_KERNEL) {
-        emit_mov_eax_imm(cc, symbol->address);
+        cc_emit_mov_eax_imm(cc, symbol->address);
     } else if (symbol->is_defined) {
-        emit_mov_eax_imm(cc, cc->code_base + (uint32_t)symbol->offset);
+        cc_emit_mov_eax_imm(cc, cc->code_base + (uint32_t)symbol->offset);
     } else {
-        emit8(cc, 0xB8); /* mov eax, imm32 */
+        cc_emit8(cc, 0xB8); /* mov eax, imm32 */
         if (!cc_record_function_patch(cc, symbol->name, cc->code_pos, CC_PATCH_CODE_ABSOLUTE))
             return 0;
-        emit32(cc, 0);
+        cc_emit32(cc, 0);
     }
 
     cc_last_expr_type = TYPE_FUNC_PTR;
@@ -4956,19 +3998,19 @@ static int cc_emit_retained_postfix_call(cc_state_t *cc, int signature_handle) {
         return 0;
 
     /* mov eax, [esp + total_arg_bytes]; call eax */
-    emit8(cc, 0x8B);
-    emit8(cc, 0x84);
-    emit8(cc, 0x24);
-    emit32(cc, (uint32_t)total_arg_bytes);
-    emit8(cc, 0xFF);
-    emit8(cc, 0xD0);
-    emit_add_esp(cc, (int32_t)total_arg_bytes + 4);
+    cc_emit8(cc, 0x8B);
+    cc_emit8(cc, 0x84);
+    cc_emit8(cc, 0x24);
+    cc_emit32(cc, (uint32_t)total_arg_bytes);
+    cc_emit8(cc, 0xFF);
+    cc_emit8(cc, 0xD0);
+    cc_emit_add_esp(cc, (int32_t)total_arg_bytes + 4);
 
     cc_last_expr_type = return_type;
     if (cc_is_halfword_type(return_type))
-        emit_normalize_halfword(cc, return_type);
+        cc_emit_normalize_halfword(cc, return_type);
     else if (cc_is_wide_integer_type(return_type))
-        emit_accept_wide_result(cc);
+        cc_emit_accept_wide_result(cc);
     if (return_type == TYPE_FLOAT || return_type == TYPE_DOUBLE || return_type == TYPE_FLOAT4 ||
         return_type == TYPE_DOUBLE2)
         cc_last_xmm = 0;
@@ -5065,7 +4107,7 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
             }
 
             emit_call_abs(cc, printf_sym->address);
-            emit_add_esp(cc, (int32_t)total_arg_bytes);
+            cc_emit_add_esp(cc, (int32_t)total_arg_bytes);
 
             cc_last_expr_type = TYPE_VOID;
             cc_reset_expr_subscript_metadata();
@@ -5113,11 +4155,11 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
                 if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
                     emit_load_local(cc, sym->offset);
                 } else {
-                    emit8(cc, 0xA1); /* mov eax, [addr] */
-                    emit32(cc, sym->address);
+                    cc_emit8(cc, 0xA1); /* mov eax, [addr] */
+                    cc_emit32(cc, sym->address);
                 }
-                emit8(cc, 0xFF);
-                emit8(cc, 0xD0); /* call eax */
+                cc_emit8(cc, 0xFF);
+                cc_emit8(cc, 0xD0); /* call eax */
             } else {
                 cc_error(cc, "not a function");
             }
@@ -5137,7 +4179,7 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
         /* Clean up the complete outgoing area. Four, eight, and sixteen-byte
          * slots all contribute their actual width to total_arg_bytes. */
         if (total_arg_bytes > 0) {
-            emit_add_esp(cc, (int32_t)total_arg_bytes);
+            cc_emit_add_esp(cc, (int32_t)total_arg_bytes);
         }
 
         if (strcmp(name, "print") == 0 || strcmp(name, "println") == 0) {
@@ -5147,9 +4189,9 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
              * result arrives in EDX:EAX and moves to the expression lane. */
             cc_last_expr_type = call_ret_type;
             if (cc_is_halfword_type(call_ret_type))
-                emit_normalize_halfword(cc, call_ret_type);
+                cc_emit_normalize_halfword(cc, call_ret_type);
             else if (cc_is_wide_integer_type(call_ret_type))
-                emit_accept_wide_result(cc);
+                cc_emit_accept_wide_result(cc);
             if (call_ret_type == TYPE_FLOAT || call_ret_type == TYPE_DOUBLE ||
                 call_ret_type == TYPE_FLOAT4 || call_ret_type == TYPE_DOUBLE2) {
                 cc_last_xmm = 0;
@@ -5243,7 +4285,7 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
     } else if (sym->kind == SYM_GLOBAL) {
         if (sym->is_array || sym->type == TYPE_STRUCT) {
             /* Arrays/structs: load the base address as immediate */
-            emit_mov_eax_imm(cc, sym->address);
+            cc_emit_mov_eax_imm(cc, sym->address);
         } else if (sym->type == TYPE_FLOAT) {
             emit_movss_xmm_disp32(cc, 0, sym->address);
             cc_last_xmm = 0;
@@ -5254,14 +4296,14 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
             emit_movups_xmm_disp32(cc, 0, sym->address);
             cc_last_xmm = 0;
         } else if (cc_is_halfword_type(sym->type)) {
-            emit8(cc, 0x0F);
-            emit8(cc, sym->type == TYPE_SHORT ? 0xBF : 0xB7);
-            emit8(cc, 0x05);
-            emit32(cc, sym->address);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, sym->type == TYPE_SHORT ? 0xBF : 0xB7);
+            cc_emit8(cc, 0x05);
+            cc_emit32(cc, sym->address);
         } else {
             /* Scalar: load value from memory */
-            emit8(cc, 0xA1); /* mov eax, [addr] */
-            emit32(cc, sym->address);
+            cc_emit8(cc, 0xA1); /* mov eax, [addr] */
+            cc_emit32(cc, sym->address);
         }
         cc_last_expr_type = sym->type;
         cc_last_expr_struct_index = sym->struct_index;
@@ -5325,7 +4367,7 @@ static void cc_parse_primary(cc_state_t *cc) {
         }
 
         case CC_TOK_NUMBER:
-            emit_mov_eax_imm(cc, (uint32_t)tok.int_value);
+            cc_emit_mov_eax_imm(cc, (uint32_t)tok.int_value);
             cc_last_expr_type = tok.int_is_unsigned ? TYPE_UINT : TYPE_INT;
             cc_publish_integer_constant_expression((uint32_t)tok.int_value, tok.int_is_unsigned);
             break;
@@ -5354,7 +4396,7 @@ static void cc_parse_primary(cc_state_t *cc) {
         }
 
         case CC_TOK_CHAR_LIT:
-            emit_mov_eax_imm(cc, (uint32_t)tok.int_value);
+            cc_emit_mov_eax_imm(cc, (uint32_t)tok.int_value);
             cc_last_expr_type = TYPE_CHAR;
             cc_publish_integer_constant_expression((uint32_t)tok.int_value, 0);
             break;
@@ -5366,7 +4408,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             if (str_addr == 0) {
                 return;
             }
-            emit_mov_eax_imm(cc, str_addr);
+            cc_emit_mov_eax_imm(cc, str_addr);
             cc_last_expr_type = TYPE_CHAR_PTR;
             break;
         }
@@ -5492,7 +4534,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                 break;
             if (size < 0)
                 size = 0;
-            emit_mov_eax_imm(cc, (uint32_t)size);
+            cc_emit_mov_eax_imm(cc, (uint32_t)size);
             cc_last_expr_type = TYPE_UINT;
             cc_last_expr_struct_index = -1;
             cc_last_expr_indirect_lvalue = 0;
@@ -5537,7 +4579,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                         break;
                 } else if (src_type != cast_type) {
                     if (cc_is_integer_scalar_type(cast_type) && cc_is_floating_scalar_type(src_type)) {
-                        cc_emit_fp_to_integer(cc, cast_type, src_type);
+                        cc_coerce_fp_to_integer(cc, cast_type, src_type);
                     } else if (cast_type == TYPE_UINT && !cc_is_integer_scalar_type(src_type) &&
                                !cc_is_object_pointer_type(src_type) && src_type != TYPE_FUNC_PTR) {
                         cc_error(cc,
@@ -5548,17 +4590,9 @@ static void cc_parse_primary(cc_state_t *cc) {
                                 cast_type == TYPE_FUNC_PTR)) {
                         cc_error(cc, "floating to pointer conversion is not supported");
                         break;
-                    } else if ((cc_is_integer_scalar_type(src_type)) && cast_type == TYPE_FLOAT) {
-                        cc_emit_integer_to_fp(cc, src_type, cast_type, 0);
-                        cc_last_xmm = 0;
-                    } else if ((cc_is_integer_scalar_type(src_type)) && cast_type == TYPE_DOUBLE) {
-                        cc_emit_integer_to_fp(cc, src_type, cast_type, 0);
-                        cc_last_xmm = 0;
-                    } else if (src_type == TYPE_FLOAT && cast_type == TYPE_DOUBLE) {
-                        emit_cvtss2sd(cc, 0, 0);
-                        cc_last_xmm = 0;
-                    } else if (src_type == TYPE_DOUBLE && cast_type == TYPE_FLOAT) {
-                        emit_cvtsd2ss(cc, 0, 0);
+                    } else if (cc_is_arithmetic_scalar_type(src_type) &&
+                               cc_is_floating_scalar_type(cast_type)) {
+                        cc_emit_convert_scalar_to_fp(cc, src_type, cast_type, 0);
                         cc_last_xmm = 0;
                     }
                     /* Any other type transition (int<->ptr, float<->ptr, etc.) is
@@ -5571,7 +4605,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                     break;
                 }
                 if (cc_is_halfword_type(cast_type) && !cc_is_floating_scalar_type(src_type))
-                    emit_normalize_halfword(cc, cast_type);
+                    cc_emit_normalize_halfword(cc, cast_type);
                 cc_seed_pointer_subscript_metadata(cc, cast_type, cast_si);
                 cc_last_expr_const_qualifiers = cast_const_qualifiers;
                 cc_last_expr_type = cast_type;
@@ -5674,8 +4708,8 @@ static void cc_parse_primary(cc_state_t *cc) {
                 if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
                     emit_load_local(cc, sym->offset);
                 } else if (sym->kind == SYM_GLOBAL) {
-                    emit8(cc, 0xA1);
-                    emit32(cc, sym->address);
+                    cc_emit8(cc, 0xA1);
+                    cc_emit32(cc, sym->address);
                 } else {
                     cc_error(cc, "cannot take address of function member");
                     return;
@@ -5683,7 +4717,7 @@ static void cc_parse_primary(cc_state_t *cc) {
             } else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
                 emit_lea_local(cc, sym->offset);
             } else if (sym->kind == SYM_GLOBAL) {
-                emit_mov_eax_imm(cc, sym->address);
+                cc_emit_mov_eax_imm(cc, sym->address);
             } else {
                 cc_error(cc, "cannot take address of function");
                 return;
@@ -5741,10 +4775,10 @@ static void cc_parse_primary(cc_state_t *cc) {
             if (cc->error || !cc_materialize_scalar_truth(cc, cc_last_expr_type))
                 return;
             emit_cmp_eax_zero(cc);
-            emit8(cc, 0x0F);
-            emit8(cc, 0x94);
-            emit8(cc, 0xC0); /* sete al */
-            emit_movzx_eax_al(cc);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x94);
+            cc_emit8(cc, 0xC0); /* sete al */
+            cc_emit_movzx_eax_al(cc);
             cc_last_expr_type = TYPE_INT;
             cc_reset_expr_subscript_metadata();
             cc_last_expr_direct_lvalue_sym = NULL;
@@ -5764,11 +4798,11 @@ static void cc_parse_primary(cc_state_t *cc) {
                 break;
             cc_type_t operand_type = cc_last_expr_type;
             if (cc_is_wide_integer_type(operand_type)) {
-                emit_integer_xmm_op(cc, 0x76, 1, 1); /* pcmpeqd xmm1, xmm1 */
-                emit_integer_xmm_op(cc, 0xEF, 0, 1); /* pxor xmm0, xmm1 */
+                cc_emit_integer_xmm_op(cc, 0x76, 1, 1); /* pcmpeqd xmm1, xmm1 */
+                cc_emit_integer_xmm_op(cc, 0xEF, 0, 1); /* pxor xmm0, xmm1 */
             } else if (cc_is_integer_scalar_type(operand_type)) {
-                emit8(cc, 0xF7);
-                emit8(cc, 0xD0); /* not eax */
+                cc_emit8(cc, 0xF7);
+                cc_emit8(cc, 0xD0); /* not eax */
                 cc_last_expr_type = operand_type == TYPE_UINT ? TYPE_UINT : TYPE_INT;
             } else {
                 cc_error(cc, "bitwise not requires an integer operand");
@@ -5808,15 +4842,15 @@ static void cc_parse_primary(cc_state_t *cc) {
                 cc_last_xmm = 0;
             } else if (cc_is_wide_integer_type(cc_last_expr_type)) {
                 if (negate) {
-                    emit_integer_xmm_op(cc, 0xEF, 1, 1); /* pxor xmm1, xmm1 */
-                    emit_integer_xmm_op(cc, 0xFB, 1, 0); /* psubq xmm1, xmm0 */
-                    emit_movaps_xmm_xmm(cc, 0, 1);
+                    cc_emit_integer_xmm_op(cc, 0xEF, 1, 1); /* pxor xmm1, xmm1 */
+                    cc_emit_integer_xmm_op(cc, 0xFB, 1, 0); /* psubq xmm1, xmm0 */
+                    cc_emit_movaps_xmm_xmm(cc, 0, 1);
                 }
             } else if (cc_is_integer_scalar_type(cc_last_expr_type)) {
                 cc_type_t result_type = cc_last_expr_type == TYPE_UINT ? TYPE_UINT : TYPE_INT;
                 if (negate) {
-                    emit8(cc, 0xF7);
-                    emit8(cc, 0xD8); /* neg eax */
+                    cc_emit8(cc, 0xF7);
+                    cc_emit8(cc, 0xD8); /* neg eax */
                 }
                 cc_last_expr_type = result_type;
             } else {
@@ -5869,20 +4903,20 @@ static void cc_parse_primary(cc_state_t *cc) {
                 if (elem_size == 1) {
                     /* no scale */
                 } else if (elem_size == 2) {
-                    emit8(cc, 0xC1);
-                    emit8(cc, 0xE0);
-                    emit8(cc, 0x01); /* shl eax,1 */
+                    cc_emit8(cc, 0xC1);
+                    cc_emit8(cc, 0xE0);
+                    cc_emit8(cc, 0x01); /* shl eax,1 */
                 } else if (elem_size == 4) {
-                    emit8(cc, 0xC1);
-                    emit8(cc, 0xE0);
-                    emit8(cc, 0x02); /* shl eax,2 */
+                    cc_emit8(cc, 0xC1);
+                    cc_emit8(cc, 0xE0);
+                    cc_emit8(cc, 0x02); /* shl eax,2 */
                 } else {
-                    emit8(cc, 0x69);
-                    emit8(cc, 0xC0); /* imul eax,eax,imm32 */
-                    emit32(cc, (uint32_t)elem_size);
+                    cc_emit8(cc, 0x69);
+                    cc_emit8(cc, 0xC0); /* imul eax,eax,imm32 */
+                    cc_emit32(cc, (uint32_t)elem_size);
                 }
             } else {
-                emit_mov_eax_imm(cc, (uint32_t)elem_size);
+                cc_emit_mov_eax_imm(cc, (uint32_t)elem_size);
             }
 
             /* size in eax */
@@ -5897,14 +4931,14 @@ static void cc_parse_primary(cc_state_t *cc) {
                 }
                 emit_call_abs(cc, kmalloc_sym->address);
             }
-            emit_add_esp(cc, 4);
+            cc_emit_add_esp(cc, 4);
 
             emit_pop_ebx(cc);  /* ebx=size */
             emit_push_eax(cc); /* preserve ptr as expression result */
 
             /* memset(ptr, 0, size) */
-            emit8(cc, 0x53);      /* push ebx (size) */
-            emit_push_imm(cc, 0); /* c = 0 */
+            cc_emit8(cc, 0x53);      /* push ebx (size) */
+            cc_emit_push_imm(cc, 0); /* c = 0 */
             emit_push_eax(cc);    /* ptr */
             {
                 cc_symbol_t *memset_sym = cc_sym_find(cc, "memset");
@@ -5914,7 +4948,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                 }
                 emit_call_abs(cc, memset_sym->address);
             }
-            emit_add_esp(cc, 12);
+            cc_emit_add_esp(cc, 12);
 
             emit_pop_eax(cc); /* ptr result */
 
@@ -6088,7 +5122,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                 }
 
                 if (total_arg_bytes > 0) {
-                    emit_add_esp(cc, (int32_t)total_arg_bytes);
+                    cc_emit_add_esp(cc, (int32_t)total_arg_bytes);
                 }
 
                 /* Propagate floating and packed return types through XMM0. */
@@ -6102,9 +5136,9 @@ static void cc_parse_primary(cc_state_t *cc) {
                     }
                     cc_last_expr_type = mret;
                     if (cc_is_halfword_type(mret))
-                        emit_normalize_halfword(cc, mret);
+                        cc_emit_normalize_halfword(cc, mret);
                     else if (cc_is_wide_integer_type(mret))
-                        emit_accept_wide_result(cc);
+                        cc_emit_accept_wide_result(cc);
                     if (mret == TYPE_FLOAT || mret == TYPE_DOUBLE || mret == TYPE_FLOAT4 ||
                         mret == TYPE_DOUBLE2) {
                         cc_last_xmm = 0;
@@ -6130,8 +5164,8 @@ static void cc_parse_primary(cc_state_t *cc) {
 
             /* eax = base address of struct; add field offset */
             if (field->offset > 0) {
-                emit8(cc, 0x05); /* add eax, imm32 */
-                emit32(cc, (uint32_t)field->offset);
+                cc_emit8(cc, 0x05); /* add eax, imm32 */
+                cc_emit32(cc, (uint32_t)field->offset);
             }
             cc_token_type_t after_field = cc_lex_peek_type(cc);
             if (address_of_member && after_field != CC_TOK_DOT && after_field != CC_TOK_ARROW &&
@@ -6223,23 +5257,23 @@ static void cc_parse_primary(cc_state_t *cc) {
             if (base_elem_size <= 1) {
                 /* no scaling for byte elements */
             } else if (base_elem_size == 2) {
-                emit8(cc, 0xC1);
-                emit8(cc, 0xE0);
-                emit8(cc, 0x01); /* shl eax, 1 */
+                cc_emit8(cc, 0xC1);
+                cc_emit8(cc, 0xE0);
+                cc_emit8(cc, 0x01); /* shl eax, 1 */
             } else if (base_elem_size == 4) {
-                emit8(cc, 0xC1);
-                emit8(cc, 0xE0);
-                emit8(cc, 0x02); /* shl eax, 2 */
+                cc_emit8(cc, 0xC1);
+                cc_emit8(cc, 0xE0);
+                cc_emit8(cc, 0x02); /* shl eax, 2 */
             } else {
                 /* imul eax, eax, imm32 */
-                emit8(cc, 0x69);
-                emit8(cc, 0xC0);
-                emit32(cc, (uint32_t)base_elem_size);
+                cc_emit8(cc, 0x69);
+                cc_emit8(cc, 0xC0);
+                cc_emit32(cc, (uint32_t)base_elem_size);
             }
 
             emit_pop_ebx(cc); /* pop base into ebx */
-            emit8(cc, 0x01);
-            emit8(cc, 0xD8); /* add eax, ebx */
+            cc_emit8(cc, 0x01);
+            cc_emit8(cc, 0xD8); /* add eax, ebx */
             cc_last_expr_direct_lvalue_sym = NULL;
             cc_last_expr_indirect_lvalue = 0;
 
@@ -6491,7 +5525,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
             if (!cc_materialize_scalar_truth(cc, left_type))
                 return;
             emit_cmp_eax_zero(cc);
-            uint32_t skip = emit_jcc_placeholder(cc, op.type == CC_TOK_AND ? 0x84 : 0x85);
+            uint32_t skip = cc_emit_jcc_placeholder(cc, op.type == CC_TOK_AND ? 0x84 : 0x85);
             cc_parse_expression(cc, prec + 1);
             if (cc->error || cc_reject_incomplete_simd_row(cc) ||
                 !cc_materialize_scalar_truth(cc, cc_last_expr_type))
@@ -6500,11 +5534,11 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
             int right_truth = cc_last_expr_integer_constant_value != 0;
             emit_cmp_eax_zero(cc);
             /* The taken branch keeps the left comparison's flags. */
-            patch_jump(cc, skip);
-            emit8(cc, 0x0F);
-            emit8(cc, 0x95);
-            emit8(cc, 0xC0); /* setne al */
-            emit_movzx_eax_al(cc);
+            cc_patch_jump(cc, skip);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x95);
+            cc_emit8(cc, 0xC0); /* setne al */
+            cc_emit_movzx_eax_al(cc);
             cc_last_expr_type = TYPE_INT;
             cc_last_expr_struct_index = -1;
             cc_last_expr_const_qualifiers = 0;
@@ -6521,13 +5555,13 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         if (left_is_simd) {
             cc_intr_spill_xmm0(cc);
         } else if (cc_is_wide_integer_type(left_type)) {
-            emit_push_xmm_double(cc, 0);
+            cc_emit_push_xmm_double(cc, 0);
         } else if (left_is_fp) {
             /* Spill XMM0 (the FP accumulator) onto the stack.  Reserve 8 bytes
              * regardless of type so ESP stays 4-byte aligned in both cases.*/
-            emit8(cc, 0x83);
-            emit8(cc, 0xEC);
-            emit8(cc, 0x08); /* sub esp, 8 */
+            cc_emit8(cc, 0x83);
+            cc_emit8(cc, 0xEC);
+            cc_emit8(cc, 0x08); /* sub esp, 8 */
             if (left_type == TYPE_DOUBLE) {
                 emit_movsd_esp_xmm(cc, 0);
             } else {
@@ -6592,7 +5626,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
              * every direct packed operator. This makes the emitted order stable even
              * for ADD and MUL. */
             cc_intr_emit_op_rr(cc, prefix, op_byte, 1, 0, -1);
-            emit_movaps_xmm_xmm(cc, 0, 1);
+            cc_emit_movaps_xmm_xmm(cc, 0, 1);
             cc_last_expr_type = left_type;
             cc_last_xmm = 0;
             continue;
@@ -6600,7 +5634,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
 
         if ((op.type == CC_TOK_SHL || op.type == CC_TOK_SHR) &&
             cc_is_integer_scalar_type(left_type) && cc_is_wide_integer_type(right_type)) {
-            emit_movd_from_xmm(cc, 0, 0);
+            cc_emit_movd_from_xmm(cc, 0, 0);
             cc_type_t type = left_type == TYPE_UINT ? TYPE_UINT : TYPE_INT;
             cc_emit_binop(cc, op.type, type);
             cc_last_expr_type = type;
@@ -6668,25 +5702,25 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
                 if (!left_is_fp) {
                     /* Load the left integer without disturbing the right XMM0 value. */
                     if (cc_is_wide_integer_type(left_type)) {
-                        emit_movsd_xmm_esp(cc, 1);
-                        emit_add_esp(cc, 8);
+                        cc_emit_movsd_xmm_esp(cc, 1);
+                        cc_emit_add_esp(cc, 8);
                     } else {
                         emit_pop_eax(cc);
                     }
-                    cc_emit_integer_to_fp(cc, left_type, fp_result_type, 1);
+                    cc_emit_convert_scalar_to_fp(cc, left_type, fp_result_type, 1);
                     need_default_reload = 0;
                 } else if (!right_is_fp) {
                     /* Convert the right integer to the left operand's floating
                      * type before restoring the left operand to XMM1. */
-                    cc_emit_integer_to_fp(cc, right_type, fp_result_type, 0);
+                    cc_emit_convert_scalar_to_fp(cc, right_type, fp_result_type, 0);
                     if (is_double) {
-                        emit_movsd_xmm_esp(cc, 1);
+                        cc_emit_movsd_xmm_esp(cc, 1);
                     } else {
-                        emit_movss_xmm_esp(cc, 1);
+                        cc_emit_movss_xmm_esp(cc, 1);
                     }
-                    emit8(cc, 0x83);
-                    emit8(cc, 0xC4);
-                    emit8(cc, 0x08); /* add esp, 8 */
+                    cc_emit8(cc, 0x83);
+                    cc_emit8(cc, 0xC4);
+                    cc_emit8(cc, 0x08); /* add esp, 8 */
                     need_default_reload = 0;
                 } else {
                     /* Case E/F: both FP but different precision.
@@ -6697,15 +5731,15 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
                      *      Stack has 8 bytes of double. Load as double into XMM1.
                      *      Widen RHS (XMM0) from float to double.*/
                     if (left_type == TYPE_FLOAT && right_type == TYPE_DOUBLE) {
-                        emit_movss_xmm_esp(cc, 1);
-                        emit_cvtss2sd(cc, 1, 1);
+                        cc_emit_movss_xmm_esp(cc, 1);
+                        cc_emit_convert_scalar_to_fp(cc, TYPE_FLOAT, TYPE_DOUBLE, 1);
                     } else { /* left double, right float */
-                        emit_movsd_xmm_esp(cc, 1);
-                        emit_cvtss2sd(cc, 0, 0); /* widen RHS */
+                        cc_emit_movsd_xmm_esp(cc, 1);
+                        cc_emit_convert_scalar_to_fp(cc, TYPE_FLOAT, TYPE_DOUBLE, 0); /* widen RHS */
                     }
-                    emit8(cc, 0x83);
-                    emit8(cc, 0xC4);
-                    emit8(cc, 0x08); /* add esp, 8 */
+                    cc_emit8(cc, 0x83);
+                    cc_emit8(cc, 0xC4);
+                    cc_emit8(cc, 0x08); /* add esp, 8 */
                     need_default_reload = 0;
                 }
             }
@@ -6714,18 +5748,18 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
                 /* Same-type fast path: XMM0 holds RHS; [esp] holds LHS.
                  * Reload LHS into XMM1 and discard spill slot.*/
                 if (is_double) {
-                    emit_movsd_xmm_esp(cc, 1);
+                    cc_emit_movsd_xmm_esp(cc, 1);
                 } else {
-                    emit_movss_xmm_esp(cc, 1);
+                    cc_emit_movss_xmm_esp(cc, 1);
                 }
-                emit8(cc, 0x83);
-                emit8(cc, 0xC4);
-                emit8(cc, 0x08); /* add esp, 8  discard spill slot */
+                cc_emit8(cc, 0x83);
+                cc_emit8(cc, 0xC4);
+                cc_emit8(cc, 0x08); /* add esp, 8  discard spill slot */
             }
 
             if (ok) {
                 if (is_comparison) {
-                    emit_compare_xmm1_xmm0(cc, is_double, op.type);
+                    cc_emit_compare_xmm1_xmm0(cc, is_double, op.type);
                     cc_last_expr_type = TYPE_INT;
                     continue;
                 }
@@ -6735,13 +5769,13 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
                  *   For - and /: non-commutative, compute XMM1 OP= XMM0 then
                  *                MOVAPS XMM0, XMM1.*/
                 if (op.type == CC_TOK_PLUS || op.type == CC_TOK_STAR) {
-                    emit_sse_scalar_op(cc, is_double, op_byte, 0, 1);
+                    cc_emit_sse_scalar_op(cc, is_double, op_byte, 0, 1);
                 } else {
-                    emit_sse_scalar_op(cc, is_double, op_byte, 1, 0);
+                    cc_emit_sse_scalar_op(cc, is_double, op_byte, 1, 0);
                     /* MOVAPS xmm0, xmm1: 0F 28 C1 (mod=11,reg=0,r/m=1). */
-                    emit8(cc, 0x0F);
-                    emit8(cc, 0x28);
-                    emit8(cc, 0xC1);
+                    cc_emit8(cc, 0x0F);
+                    cc_emit8(cc, 0x28);
+                    cc_emit8(cc, 0xC1);
                 }
                 cc_last_xmm = 0;
             }
@@ -6774,11 +5808,11 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
              * divide the signed byte distance by the complete element size. */
             cc_emit_binop(cc, CC_TOK_MINUS, TYPE_INT);
             if (stride != 1) {
-                emit8(cc, 0xB9); /* mov ecx, stride */
-                emit32(cc, (uint32_t)stride);
-                emit8(cc, 0x99); /* cdq */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF9); /* idiv ecx */
+                cc_emit8(cc, 0xB9); /* mov ecx, stride */
+                cc_emit32(cc, (uint32_t)stride);
+                cc_emit8(cc, 0x99); /* cdq */
+                cc_emit8(cc, 0xF7);
+                cc_emit8(cc, 0xF9); /* idiv ecx */
             }
             cc_last_expr_type = TYPE_INT;
             cc_last_expr_struct_index = -1;
@@ -6818,10 +5852,10 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
                 return;
             }
             emit_pop_ebx(cc);
-            emit8(cc, 0x93); /* xchg eax, ebx: preserve pointer while scaling index */
+            cc_emit8(cc, 0x93); /* xchg eax, ebx: preserve pointer while scaling index */
             cc_emit_scale_eax_by_stride(cc, stride);
-            emit8(cc, 0x01);
-            emit8(cc, 0xD8); /* add eax, ebx */
+            cc_emit8(cc, 0x01);
+            cc_emit8(cc, 0xD8); /* add eax, ebx */
             cc_last_expr_type = right_type;
             cc_seed_pointer_subscript_metadata(cc, right_type, right_struct_index);
             cc_last_expr_const_qualifiers = right_const_qualifiers & ~CC_CONST_OBJECT;
@@ -6875,12 +5909,12 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
             return;
 
         /* EAX now holds the condition's normalized scalar truth value. */
-        emit8(cc, 0x85);
-        emit8(cc, 0xC0); /* test eax, eax */
+        cc_emit8(cc, 0x85);
+        cc_emit8(cc, 0xC0); /* test eax, eax */
         uint32_t jz_off = cc->code_pos;
-        emit8(cc, 0x0F);
-        emit8(cc, 0x84);
-        emit32(cc, 0); /* jz <false> placeholder */
+        cc_emit8(cc, 0x0F);
+        cc_emit8(cc, 0x84);
+        cc_emit32(cc, 0); /* jz <false> placeholder */
 
         /* Parse true arm. */
         cc_parse_expression(cc, 1);
@@ -6899,8 +5933,8 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
 
         /* Jump over false arm. */
         uint32_t jmp_off = cc->code_pos;
-        emit8(cc, 0xE9);
-        emit32(cc, 0); /* jmp <end> placeholder */
+        cc_emit8(cc, 0xE9);
+        cc_emit32(cc, 0); /* jmp <end> placeholder */
 
         /* False arm starts here. */
         cc_patch_code32(cc, jz_off + 2, (uint32_t)(cc->code_pos - (jz_off + 6)));
@@ -6931,14 +5965,14 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         if (cc_is_arithmetic_scalar_type(true_type) && cc_is_arithmetic_scalar_type(false_type) &&
             (cc_is_floating_scalar_type(true_type) || cc_is_floating_scalar_type(false_type))) {
             cc_type_t result = cc_promote(cc, true_type, false_type);
-            emit_convert_scalar_to_fp(cc, false_type, result, 0);
+            cc_emit_convert_scalar_to_fp(cc, false_type, result, 0);
             if (true_type != result) {
-                uint32_t false_done = emit_jmp_placeholder(cc);
-                patch_jump(cc, jmp_off + 1);
-                emit_convert_scalar_to_fp(cc, true_type, result, 0);
-                patch_jump(cc, false_done);
+                uint32_t false_done = cc_emit_jmp_placeholder(cc);
+                cc_patch_jump(cc, jmp_off + 1);
+                cc_emit_convert_scalar_to_fp(cc, true_type, result, 0);
+                cc_patch_jump(cc, false_done);
             } else {
-                patch_jump(cc, jmp_off + 1);
+                cc_patch_jump(cc, jmp_off + 1);
             }
             cc_last_expr_type = result;
             cc_last_xmm = 0;
@@ -6949,18 +5983,18 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
                 return;
             }
             if (!cc_is_wide_integer_type(true_type)) {
-                uint32_t false_done = emit_jmp_placeholder(cc);
-                patch_jump(cc, jmp_off + 1);
-                emit_widen_word(cc, true_type, 0);
-                patch_jump(cc, false_done);
+                uint32_t false_done = cc_emit_jmp_placeholder(cc);
+                cc_patch_jump(cc, jmp_off + 1);
+                cc_emit_widen_word(cc, true_type, 0);
+                cc_patch_jump(cc, false_done);
             } else {
                 if (!cc_is_wide_integer_type(false_type))
-                    emit_widen_word(cc, false_type, 0);
-                patch_jump(cc, jmp_off + 1);
+                    cc_emit_widen_word(cc, false_type, 0);
+                cc_patch_jump(cc, jmp_off + 1);
             }
             cc_last_expr_type = true_type == TYPE_U64 || false_type == TYPE_U64 ? TYPE_U64 : TYPE_I64;
         } else {
-            patch_jump(cc, jmp_off + 1);
+            cc_patch_jump(cc, jmp_off + 1);
         }
         if ((cc_is_integer_scalar_type(true_type)) && (cc_is_integer_scalar_type(false_type))) {
             cc_last_expr_type = cc_promote(cc, true_type, false_type);
@@ -7061,103 +6095,24 @@ static void cc_parse_expression(cc_state_t *cc, int min_prec) {
 
 /* Assignment Parsing */
 
-static int cc_is_assignment_op(cc_token_type_t t) {
-    return t == CC_TOK_EQ || t == CC_TOK_PLUSEQ || t == CC_TOK_MINUSEQ || t == CC_TOK_STAREQ ||
-           t == CC_TOK_SLASHEQ || t == CC_TOK_PERCENTEQ || t == CC_TOK_ANDEQ || t == CC_TOK_OREQ ||
-           t == CC_TOK_XOREQ || t == CC_TOK_SHLEQ || t == CC_TOK_SHREQ;
+static cc_token_type_t cc_compound_binary_operator(cc_token_type_t op) {
+    switch (op) {
+        case CC_TOK_PLUSEQ: return CC_TOK_PLUS;
+        case CC_TOK_MINUSEQ: return CC_TOK_MINUS;
+        case CC_TOK_STAREQ: return CC_TOK_STAR;
+        case CC_TOK_SLASHEQ: return CC_TOK_SLASH;
+        case CC_TOK_PERCENTEQ: return CC_TOK_PERCENT;
+        case CC_TOK_ANDEQ: return CC_TOK_AMP;
+        case CC_TOK_OREQ: return CC_TOK_BOR;
+        case CC_TOK_XOREQ: return CC_TOK_BXOR;
+        case CC_TOK_SHLEQ: return CC_TOK_SHL;
+        case CC_TOK_SHREQ: return CC_TOK_SHR;
+        default: return CC_TOK_ERROR;
+    }
 }
 
-static void cc_emit_compound_from_rhs_old(cc_state_t *cc, cc_token_type_t op,
-                                          cc_type_t operation_type) {
-    /* Input convention:
-     *   eax = RHS value
-     *   ebx = current LHS value
-     * Output:
-     *   eax = combined result
-     */
-    int is_unsigned = operation_type == TYPE_UINT;
-
-    switch (op) {
-        case CC_TOK_PLUSEQ:
-            emit8(cc, 0x01);
-            emit8(cc, 0xD8); /* add eax, ebx */
-            break;
-        case CC_TOK_MINUSEQ:
-            emit8(cc, 0x29);
-            emit8(cc, 0xC3); /* sub ebx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            break;
-        case CC_TOK_STAREQ:
-            emit8(cc, 0x0F);
-            emit8(cc, 0xAF);
-            emit8(cc, 0xC3); /* imul eax, ebx */
-            break;
-        case CC_TOK_SLASHEQ:
-            emit8(cc, 0x89);
-            emit8(cc, 0xC1); /* mov ecx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            if (is_unsigned) {
-                emit8(cc, 0x31);
-                emit8(cc, 0xD2); /* xor edx, edx */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF1); /* div ecx */
-            } else {
-                emit8(cc, 0x99); /* cdq */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF9); /* idiv ecx */
-            }
-            break;
-        case CC_TOK_PERCENTEQ:
-            emit8(cc, 0x89);
-            emit8(cc, 0xC1); /* mov ecx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            if (is_unsigned) {
-                emit8(cc, 0x31);
-                emit8(cc, 0xD2); /* xor edx, edx */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF1); /* div ecx */
-            } else {
-                emit8(cc, 0x99); /* cdq */
-                emit8(cc, 0xF7);
-                emit8(cc, 0xF9); /* idiv ecx */
-            }
-            emit8(cc, 0x89);
-            emit8(cc, 0xD0); /* mov eax, edx */
-            break;
-        case CC_TOK_ANDEQ:
-            emit8(cc, 0x21);
-            emit8(cc, 0xD8); /* and eax, ebx */
-            break;
-        case CC_TOK_OREQ:
-            emit8(cc, 0x09);
-            emit8(cc, 0xD8); /* or eax, ebx */
-            break;
-        case CC_TOK_XOREQ:
-            emit8(cc, 0x31);
-            emit8(cc, 0xD8); /* xor eax, ebx */
-            break;
-        case CC_TOK_SHLEQ:
-            emit8(cc, 0x89);
-            emit8(cc, 0xC1); /* mov ecx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            emit8(cc, 0xD3);
-            emit8(cc, 0xE0); /* shl eax, cl */
-            break;
-        case CC_TOK_SHREQ:
-            emit8(cc, 0x89);
-            emit8(cc, 0xC1); /* mov ecx, eax */
-            emit8(cc, 0x89);
-            emit8(cc, 0xD8); /* mov eax, ebx */
-            emit8(cc, 0xD3);
-            emit8(cc, is_unsigned ? 0xE8 : 0xF8); /* shr/sar eax, cl */
-            break;
-        default:
-            break;
-    }
+static int cc_is_assignment_op(cc_token_type_t t) {
+    return t == CC_TOK_EQ || cc_compound_binary_operator(t) != CC_TOK_ERROR;
 }
 
 static int cc_coerce_fp_assignment(cc_state_t *cc, cc_type_t target_type) {
@@ -7166,7 +6121,7 @@ static int cc_coerce_fp_assignment(cc_state_t *cc, cc_type_t target_type) {
                      " (no implicit conversion from this source type)");
         return 0;
     }
-    emit_convert_scalar_to_fp(cc, cc_last_expr_type, target_type, 0);
+    cc_emit_convert_scalar_to_fp(cc, cc_last_expr_type, target_type, 0);
     cc_last_xmm = 0;
     cc_last_expr_type = target_type;
     return 1;
@@ -7175,28 +6130,15 @@ static int cc_coerce_fp_assignment(cc_state_t *cc, cc_type_t target_type) {
 /* Combine integer EAX with floating RHS XMM0 before converting for storage. */
 static int cc_emit_integer_fp_compound(cc_state_t *cc, cc_type_t target_type,
                                        cc_type_t source_type, cc_token_type_t operation) {
-    uint8_t opcode;
-    switch (operation) {
-        case CC_TOK_PLUSEQ:
-            opcode = 0x58;
-            break;
-        case CC_TOK_MINUSEQ:
-            opcode = 0x5C;
-            break;
-        case CC_TOK_STAREQ:
-            opcode = 0x59;
-            break;
-        case CC_TOK_SLASHEQ:
-            opcode = 0x5E;
-            break;
-        default:
-            cc_error(cc, "integer floating compound requires +=, -=, *=, or /=");
-            return 0;
+    uint8_t opcode = cc_fp_arithmetic_opcode(cc_compound_binary_operator(operation));
+    if (!opcode) {
+        cc_error(cc, "integer floating compound requires +=, -=, *=, or /=");
+        return 0;
     }
-    cc_emit_integer_to_fp(cc, target_type, source_type, 1);
-    emit_sse_scalar_op(cc, source_type == TYPE_DOUBLE, opcode, 1, 0);
-    emit_movaps_xmm_xmm(cc, 0, 1);
-    cc_emit_fp_to_integer(cc, target_type, source_type);
+    cc_emit_convert_scalar_to_fp(cc, target_type, source_type, 1);
+    cc_emit_sse_scalar_op(cc, source_type == TYPE_DOUBLE, opcode, 1, 0);
+    cc_emit_movaps_xmm_xmm(cc, 0, 1);
+    cc_coerce_fp_to_integer(cc, target_type, source_type);
     return 1;
 }
 
@@ -7206,8 +6148,8 @@ static int cc_emit_indirect_scalar_load(cc_state_t *cc, cc_type_t object_type) {
     int struct_index = cc_last_expr_struct_index;
 
     if (cc_is_integer_scalar_type(object_type)) {
-        emit8(cc, 0x89);
-        emit8(cc, 0xC2); /* mov edx, eax: retained lvalue address */
+        cc_emit8(cc, 0x89);
+        cc_emit8(cc, 0xC2); /* mov edx, eax: retained lvalue address */
     }
     if (cc_is_halfword_type(object_type)) {
         emit_deref_halfword(cc, object_type);
@@ -7256,22 +6198,6 @@ static int cc_emit_indirect_scalar_store(cc_state_t *cc, cc_type_t object_type) 
     return 1;
 }
 
-static cc_token_type_t cc_compound_binary_operator(cc_token_type_t op) {
-    switch (op) {
-        case CC_TOK_PLUSEQ: return CC_TOK_PLUS;
-        case CC_TOK_MINUSEQ: return CC_TOK_MINUS;
-        case CC_TOK_STAREQ: return CC_TOK_STAR;
-        case CC_TOK_SLASHEQ: return CC_TOK_SLASH;
-        case CC_TOK_PERCENTEQ: return CC_TOK_PERCENT;
-        case CC_TOK_ANDEQ: return CC_TOK_AMP;
-        case CC_TOK_OREQ: return CC_TOK_BOR;
-        case CC_TOK_XOREQ: return CC_TOK_BXOR;
-        case CC_TOK_SHLEQ: return CC_TOK_SHL;
-        case CC_TOK_SHREQ: return CC_TOK_SHR;
-        default: return CC_TOK_ERROR;
-    }
-}
-
 static int cc_finish_wide_compound(cc_state_t *cc, cc_token_type_t op,
                                    cc_type_t object_type, cc_type_t rhs) {
     cc_token_type_t operator_type = cc_compound_binary_operator(op);
@@ -7281,9 +6207,9 @@ static int cc_finish_wide_compound(cc_state_t *cc, cc_token_type_t op,
             cc_error(cc, "wide integer compound with a floating operand requires +=, -=, *=, or /=");
             return 0;
         }
-        cc_emit_integer_to_fp(cc, object_type, rhs, 1);
-        emit_sse_scalar_op(cc, rhs == TYPE_DOUBLE, opcode, 1, 0);
-        emit_movaps_xmm_xmm(cc, 0, 1);
+        cc_emit_convert_scalar_to_fp(cc, object_type, rhs, 1);
+        cc_emit_sse_scalar_op(cc, rhs == TYPE_DOUBLE, opcode, 1, 0);
+        cc_emit_movaps_xmm_xmm(cc, 0, 1);
         cc_last_expr_type = rhs;
     } else {
         cc_emit_wide_xmm_binary(cc, operator_type, object_type, rhs);
@@ -7293,9 +6219,9 @@ static int cc_finish_wide_compound(cc_state_t *cc, cc_token_type_t op,
 
 /* Load the destination address without releasing its slot. */
 static void emit_peek_saved_address(cc_state_t *cc) {
-    emit8(cc, 0x8B);
-    emit8(cc, 0x04);
-    emit8(cc, 0x24); /* mov eax, [esp] */
+    cc_emit8(cc, 0x8B);
+    cc_emit8(cc, 0x04);
+    cc_emit8(cc, 0x24); /* mov eax, [esp] */
 }
 
 static int cc_validate_const_assignment(cc_state_t *cc, cc_type_t type, uint32_t qualifiers) {
@@ -7361,27 +6287,27 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
             return 0;
 
         if (is_compound) {
-            emit8(cc, 0x83);
-            emit8(cc, 0xEC);
-            emit8(cc, 0x08); /* sub esp, 8 */
+            cc_emit8(cc, 0x83);
+            cc_emit8(cc, 0xEC);
+            cc_emit8(cc, 0x08); /* sub esp, 8 */
             if (is_double)
                 emit_movsd_esp_xmm(cc, 0);
             else
                 emit_movss_esp_xmm(cc, 0);
 
-            emit8(cc, 0x8B);
-            emit8(cc, 0x44);
-            emit8(cc, 0x24);
-            emit8(cc, 0x08); /* mov eax, [esp + 8] */
+            cc_emit8(cc, 0x8B);
+            cc_emit8(cc, 0x44);
+            cc_emit8(cc, 0x24);
+            cc_emit8(cc, 0x08); /* mov eax, [esp + 8] */
             if (!cc_emit_indirect_scalar_load(cc, object_type))
                 return 0;
             if (is_double)
-                emit_movsd_xmm_esp(cc, 1);
+                cc_emit_movsd_xmm_esp(cc, 1);
             else
-                emit_movss_xmm_esp(cc, 1);
-            emit8(cc, 0x83);
-            emit8(cc, 0xC4);
-            emit8(cc, 0x08); /* add esp, 8 */
+                cc_emit_movss_xmm_esp(cc, 1);
+            cc_emit8(cc, 0x83);
+            cc_emit8(cc, 0xC4);
+            cc_emit8(cc, 0x08); /* add esp, 8 */
 
             switch (op) {
                 case CC_TOK_PLUSEQ:
@@ -7399,7 +6325,7 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
                 default:
                     break;
             }
-            emit_sse_scalar_op(cc, is_double, op_byte, 0, 1);
+            cc_emit_sse_scalar_op(cc, is_double, op_byte, 0, 1);
         }
 
         emit_pop_eax(cc);
@@ -7421,7 +6347,7 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
                         cc_is_wide_integer_type(rhs);
     if (wide_compound) {
         emit_pop_eax(cc);
-        emit_widen_word(cc, object_type, 1);
+        cc_emit_widen_word(cc, object_type, 1);
         if (!cc_finish_wide_compound(cc, op, object_type, rhs))
             return 0;
     } else if (!cc_coerce_integer_assignment(cc, object_type, rhs, op)) {
@@ -7445,12 +6371,12 @@ static int cc_finish_indirect_assignment(cc_state_t *cc, cc_type_t object_type, 
             cc_type_t operation_type =
                 cc_integer_operation_type(cc, op, object_type, cc_last_expr_type);
             emit_pop_ebx(cc);
-            cc_emit_compound_from_rhs_old(cc, op, operation_type);
+            cc_emit_word_operation(cc, cc_compound_binary_operator(op), operation_type);
         }
     }
 
-    emit8(cc, 0x89);
-    emit8(cc, 0xC3); /* mov ebx, eax */
+    cc_emit8(cc, 0x89);
+    cc_emit8(cc, 0xC3); /* mov ebx, eax */
     emit_pop_eax(cc);
     return cc_emit_indirect_scalar_store(cc, object_type);
 }
@@ -7468,8 +6394,8 @@ static void cc_store_integer_symbol(cc_state_t *cc, cc_symbol_t *sym) {
     } else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
         emit_store_local(cc, sym->offset);
     } else if (sym->kind == SYM_GLOBAL) {
-        emit8(cc, 0xA3); /* mov [addr], eax */
-        emit32(cc, sym->address);
+        cc_emit8(cc, 0xA3); /* mov [addr], eax */
+        cc_emit32(cc, sym->address);
     }
 }
 
@@ -7493,10 +6419,10 @@ static void cc_emit_wide_symbol_compound(cc_state_t *cc, cc_symbol_t *sym,
         else if (frame_object)
             emit_load_local(cc, sym->offset);
         else {
-            emit8(cc, 0xA1); /* mov eax, [addr] */
-            emit32(cc, sym->address);
+            cc_emit8(cc, 0xA1); /* mov eax, [addr] */
+            cc_emit32(cc, sym->address);
         }
-        emit_widen_word(cc, sym->type, 1);
+        cc_emit_widen_word(cc, sym->type, 1);
     }
     if (cc_finish_wide_compound(cc, op, sym->type, rhs))
         cc_store_integer_symbol(cc, sym);
@@ -7582,24 +6508,24 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
         /* Compound: combine current value with RHS using packed op. */
         if (simd_compound) {
             /* Spill RHS (XMM0) into a 16-byte stack slot. */
-            emit8(cc, 0x83);
-            emit8(cc, 0xEC);
-            emit8(cc, 0x10); /* sub esp, 16 */
+            cc_emit8(cc, 0x83);
+            cc_emit8(cc, 0xEC);
+            cc_emit8(cc, 0x10); /* sub esp, 16 */
             /* MOVUPS [esp], xmm0 : 0F 11 04 24 */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x11);
-            emit8(cc, 0x04);
-            emit8(cc, 0x24);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x11);
+            cc_emit8(cc, 0x04);
+            cc_emit8(cc, 0x24);
 
             /* Load current LHS into XMM0. */
             if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
                 emit_movups_xmm_local(cc, 0, sym->offset);
             } else if (sym->kind == SYM_GLOBAL) {
                 /* MOVUPS xmm0, [disp32] : 0F 10 05 dd dd dd dd */
-                emit8(cc, 0x0F);
-                emit8(cc, 0x10);
-                emit8(cc, 0x05);
-                emit32(cc, sym->address);
+                cc_emit8(cc, 0x0F);
+                cc_emit8(cc, 0x10);
+                cc_emit8(cc, 0x05);
+                cc_emit32(cc, sym->address);
             } else {
                 cc_error(cc, "SIMD compound on unsupported symbol kind");
                 return;
@@ -7607,13 +6533,13 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
 
             /* Reload spilled RHS into XMM1 and free slot. */
             /* MOVUPS xmm1, [esp] : 0F 10 0C 24 */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x10);
-            emit8(cc, 0x0C);
-            emit8(cc, 0x24);
-            emit8(cc, 0x83);
-            emit8(cc, 0xC4);
-            emit8(cc, 0x10); /* add esp, 16 */
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x10);
+            cc_emit8(cc, 0x0C);
+            cc_emit8(cc, 0x24);
+            cc_emit8(cc, 0x83);
+            cc_emit8(cc, 0xC4);
+            cc_emit8(cc, 0x10); /* add esp, 16 */
 
             /* Packed op: XMM0 = XMM0 OP XMM1.
              * ADDPS/SUBPS/MULPS/DIVPS: 0F (58|5C|59|5E) /r
@@ -7636,10 +6562,10 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
                     break;
             }
             if (is_pd)
-                emit8(cc, 0x66);
-            emit8(cc, 0x0F);
-            emit8(cc, op_byte);
-            emit8(cc, 0xC1); /* mod=11, reg=0(xmm0), r/m=1(xmm1) */
+                cc_emit8(cc, 0x66);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, op_byte);
+            cc_emit8(cc, 0xC1); /* mod=11, reg=0(xmm0), r/m=1(xmm1) */
             cc_last_xmm = 0;
         }
 
@@ -7647,10 +6573,10 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
             emit_movups_local_xmm(cc, 0, sym->offset);
         } else if (sym->kind == SYM_GLOBAL) {
             /* MOVUPS [disp32], xmm0 : 0F 11 05 dd dd dd dd */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x11);
-            emit8(cc, 0x05);
-            emit32(cc, sym->address);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x11);
+            cc_emit8(cc, 0x05);
+            cc_emit32(cc, sym->address);
         } else {
             cc_error(cc, "SIMD assignment to unsupported symbol kind");
         }
@@ -7683,9 +6609,9 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
          * for both commutative (+,*) and non-commutative (-,/) cases.*/
         if (is_compound_fp) {
             /* Spill RHS (currently in XMM0). 8-byte slot keeps ESP aligned. */
-            emit8(cc, 0x83);
-            emit8(cc, 0xEC);
-            emit8(cc, 0x08); /* sub esp, 8 */
+            cc_emit8(cc, 0x83);
+            cc_emit8(cc, 0xEC);
+            cc_emit8(cc, 0x08); /* sub esp, 8 */
             if (is_double)
                 emit_movsd_esp_xmm(cc, 0);
             else
@@ -7709,12 +6635,12 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
 
             /* Reload spilled RHS into XMM1, drop spill slot. */
             if (is_double)
-                emit_movsd_xmm_esp(cc, 1);
+                cc_emit_movsd_xmm_esp(cc, 1);
             else
-                emit_movss_xmm_esp(cc, 1);
-            emit8(cc, 0x83);
-            emit8(cc, 0xC4);
-            emit8(cc, 0x08); /* add esp, 8 */
+                cc_emit_movss_xmm_esp(cc, 1);
+            cc_emit8(cc, 0x83);
+            cc_emit8(cc, 0xC4);
+            cc_emit8(cc, 0x08); /* add esp, 8 */
 
             uint8_t op_byte = 0;
             switch (op.type) {
@@ -7733,7 +6659,7 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
                 default:
                     break; /* unreachable */
             }
-            emit_sse_scalar_op(cc, is_double, op_byte, 0, 1);
+            cc_emit_sse_scalar_op(cc, is_double, op_byte, 0, 1);
             cc_last_xmm = 0;
         }
 
@@ -7744,11 +6670,11 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
                 emit_movss_local_xmm(cc, 0, sym->offset);
         } else if (sym->kind == SYM_GLOBAL) {
             /* MOVSS/MOVSD [disp32], xmm0: prefix + 0F 11 /0 + mod=00,r/m=101 */
-            emit8(cc, is_double ? 0xF2 : 0xF3);
-            emit8(cc, 0x0F);
-            emit8(cc, 0x11);
-            emit8(cc, 0x05); /* mod=00, reg=0, r/m=101 (disp32) */
-            emit32(cc, sym->address);
+            cc_emit8(cc, is_double ? 0xF2 : 0xF3);
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x11);
+            cc_emit8(cc, 0x05); /* mod=00, reg=0, r/m=101 (disp32) */
+            cc_emit32(cc, sym->address);
         }
         return;
     }
@@ -7777,8 +6703,8 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
         } else if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
             emit_load_local(cc, sym->offset);
         } else if (sym->kind == SYM_GLOBAL) {
-            emit8(cc, 0xA1);
-            emit32(cc, sym->address);
+            cc_emit8(cc, 0xA1);
+            cc_emit32(cc, sym->address);
         }
         if (floating_rhs) {
             if (!cc_emit_integer_fp_compound(cc, sym->type, source_type, op.type))
@@ -7786,10 +6712,10 @@ static void cc_parse_assignment(cc_state_t *cc, const char *name) {
         } else {
             cc_type_t operation_type =
                 cc_integer_operation_type(cc, op.type, sym->type, source_type);
-            emit8(cc, 0x89);
-            emit8(cc, 0xC3);  /* mov ebx, eax (current val) */
+            cc_emit8(cc, 0x89);
+            cc_emit8(cc, 0xC3);  /* mov ebx, eax (current val) */
             emit_pop_eax(cc);
-            cc_emit_compound_from_rhs_old(cc, op.type, operation_type);
+            cc_emit_word_operation(cc, cc_compound_binary_operator(op.type), operation_type);
         }
     }
 
@@ -7832,20 +6758,20 @@ static void cc_emit_scale_eax_by_stride(cc_state_t *cc, int32_t stride) {
         return;
     }
     if (stride == 2) {
-        emit8(cc, 0xC1);
-        emit8(cc, 0xE0);
-        emit8(cc, 0x01); /* shl eax, 1 */
+        cc_emit8(cc, 0xC1);
+        cc_emit8(cc, 0xE0);
+        cc_emit8(cc, 0x01); /* shl eax, 1 */
         return;
     }
     if (stride == 4) {
-        emit8(cc, 0xC1);
-        emit8(cc, 0xE0);
-        emit8(cc, 0x02); /* shl eax, 2 */
+        cc_emit8(cc, 0xC1);
+        cc_emit8(cc, 0xE0);
+        cc_emit8(cc, 0x02); /* shl eax, 2 */
         return;
     }
-    emit8(cc, 0x69);
-    emit8(cc, 0xC0);
-    emit32(cc, (uint32_t)stride); /* imul eax, eax, stride */
+    cc_emit8(cc, 0x69);
+    cc_emit8(cc, 0xC0);
+    cc_emit32(cc, (uint32_t)stride); /* imul eax, eax, stride */
 }
 
 static void cc_parse_call_result_subscript_mutation(cc_state_t *cc) {
@@ -7874,8 +6800,8 @@ static void cc_parse_call_result_subscript_mutation(cc_state_t *cc) {
 
     cc_emit_scale_eax_by_stride(cc, cc_type_size(cc, object_type, -1));
     emit_pop_ebx(cc);
-    emit8(cc, 0x01);
-    emit8(cc, 0xD8); /* add eax, ebx */
+    cc_emit8(cc, 0x01);
+    cc_emit8(cc, 0xD8); /* add eax, ebx */
     cc_last_expr_const_qualifiers = qualifiers;
     if (op == CC_TOK_PLUSPLUS || op == CC_TOK_MINUSMINUS) {
         if (cc_emit_indirect_scalar_load(cc, object_type))
@@ -7915,8 +6841,8 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
             return 0;
         }
         if (field->offset > 0) {
-            emit8(cc, 0x05);
-            emit32(cc, (uint32_t)field->offset);
+            cc_emit8(cc, 0x05);
+            cc_emit32(cc, (uint32_t)field->offset);
         }
 
         current_type = field->type;
@@ -7945,8 +6871,8 @@ static int cc_parse_member_lvalue_chain(cc_state_t *cc, int struct_index, cc_typ
                 return 0;
             cc_emit_scale_eax_by_stride(cc, stride);
             emit_pop_ebx(cc);
-            emit8(cc, 0x01);
-            emit8(cc, 0xD8); /* add eax, ebx */
+            cc_emit8(cc, 0x01);
+            cc_emit8(cc, 0xD8); /* add eax, ebx */
             cc_expect(cc, CC_TOK_RBRACK);
             if (cc->error)
                 return 0;
@@ -8032,16 +6958,16 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         }
     } else if (sym->kind == SYM_GLOBAL) {
         if (sym->is_array) {
-            emit_mov_eax_imm(cc, sym->address);
+            cc_emit_mov_eax_imm(cc, sym->address);
         } else {
-            emit8(cc, 0xA1);
-            emit32(cc, sym->address);
+            cc_emit8(cc, 0xA1);
+            cc_emit32(cc, sym->address);
         }
     }
 
     emit_pop_ebx(cc);
-    emit8(cc, 0x01);
-    emit8(cc, 0xD8); /* add eax, ebx */
+    cc_emit8(cc, 0x01);
+    cc_emit8(cc, 0xD8); /* add eax, ebx */
 
     cc_expect(cc, CC_TOK_RBRACK);
 
@@ -8075,22 +7001,22 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
             if (j_stride == 1) {
                 /* no scaling */
             } else if (j_stride == 2) {
-                emit8(cc, 0xC1);
-                emit8(cc, 0xE0);
-                emit8(cc, 0x01);
+                cc_emit8(cc, 0xC1);
+                cc_emit8(cc, 0xE0);
+                cc_emit8(cc, 0x01);
             } else if (j_stride == 4) {
-                emit8(cc, 0xC1);
-                emit8(cc, 0xE0);
-                emit8(cc, 0x02);
+                cc_emit8(cc, 0xC1);
+                cc_emit8(cc, 0xE0);
+                cc_emit8(cc, 0x02);
             } else {
-                emit8(cc, 0x69);
-                emit8(cc, 0xC0);
-                emit32(cc, (uint32_t)j_stride);
+                cc_emit8(cc, 0x69);
+                cc_emit8(cc, 0xC0);
+                cc_emit32(cc, (uint32_t)j_stride);
             }
         }
         emit_pop_ebx(cc);
-        emit8(cc, 0x01);
-        emit8(cc, 0xD8); /* add eax, ebx */
+        cc_emit8(cc, 0x01);
+        cc_emit8(cc, 0xD8); /* add eax, ebx */
         cc_expect(cc, CC_TOK_RBRACK);
         array_rank_remaining--;
         is_char = 1;
@@ -8102,8 +7028,8 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
                 return;
             /* Innermost is char (1 byte) - no scaling. */
             emit_pop_ebx(cc);
-            emit8(cc, 0x01);
-            emit8(cc, 0xD8);
+            cc_emit8(cc, 0x01);
+            cc_emit8(cc, 0xD8);
             cc_expect(cc, CC_TOK_RBRACK);
             array_rank_remaining--;
         }
@@ -8119,21 +7045,21 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         if (!cc_parse_runtime_subscript_index(cc))
             return;
         if (j_stride == 2) {
-            emit8(cc, 0xC1);
-            emit8(cc, 0xE0);
-            emit8(cc, 0x01);
+            cc_emit8(cc, 0xC1);
+            cc_emit8(cc, 0xE0);
+            cc_emit8(cc, 0x01);
         } else if (j_stride == 4) {
-            emit8(cc, 0xC1);
-            emit8(cc, 0xE0);
-            emit8(cc, 0x02);
+            cc_emit8(cc, 0xC1);
+            cc_emit8(cc, 0xE0);
+            cc_emit8(cc, 0x02);
         } else if (j_stride > 1) {
-            emit8(cc, 0x69);
-            emit8(cc, 0xC0);
-            emit32(cc, (uint32_t)j_stride);
+            cc_emit8(cc, 0x69);
+            cc_emit8(cc, 0xC0);
+            cc_emit32(cc, (uint32_t)j_stride);
         }
         emit_pop_ebx(cc);
-        emit8(cc, 0x01);
-        emit8(cc, 0xD8);
+        cc_emit8(cc, 0x01);
+        cc_emit8(cc, 0xD8);
         cc_expect(cc, CC_TOK_RBRACK);
         array_rank_remaining--;
 
@@ -8143,21 +7069,21 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
             if (!cc_parse_runtime_subscript_index(cc))
                 return;
             if (scalar_size == 2) {
-                emit8(cc, 0xC1);
-                emit8(cc, 0xE0);
-                emit8(cc, 0x01);
+                cc_emit8(cc, 0xC1);
+                cc_emit8(cc, 0xE0);
+                cc_emit8(cc, 0x01);
             } else if (scalar_size == 4) {
-                emit8(cc, 0xC1);
-                emit8(cc, 0xE0);
-                emit8(cc, 0x02);
+                cc_emit8(cc, 0xC1);
+                cc_emit8(cc, 0xE0);
+                cc_emit8(cc, 0x02);
             } else if (scalar_size > 1) {
-                emit8(cc, 0x69);
-                emit8(cc, 0xC0);
-                emit32(cc, (uint32_t)scalar_size);
+                cc_emit8(cc, 0x69);
+                cc_emit8(cc, 0xC0);
+                cc_emit32(cc, (uint32_t)scalar_size);
             }
             emit_pop_ebx(cc);
-            emit8(cc, 0x01);
-            emit8(cc, 0xD8);
+            cc_emit8(cc, 0x01);
+            cc_emit8(cc, 0xD8);
             cc_expect(cc, CC_TOK_RBRACK);
             array_rank_remaining--;
         }
@@ -8173,23 +7099,23 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
          * by 4 (a row of 32-bit ints).*/
         int j_stride = (sym->array_dim2 > 0) ? sym->array_dim2 : 4;
         if (j_stride == 4) {
-            emit8(cc, 0xC1);
-            emit8(cc, 0xE0);
-            emit8(cc, 0x02); /* shl eax, 2 */
+            cc_emit8(cc, 0xC1);
+            cc_emit8(cc, 0xE0);
+            cc_emit8(cc, 0x02); /* shl eax, 2 */
         } else if (j_stride == 1) {
             /* no scaling */
         } else if (j_stride == 2) {
-            emit8(cc, 0xC1);
-            emit8(cc, 0xE0);
-            emit8(cc, 0x01);
+            cc_emit8(cc, 0xC1);
+            cc_emit8(cc, 0xE0);
+            cc_emit8(cc, 0x01);
         } else {
-            emit8(cc, 0x69);
-            emit8(cc, 0xC0);
-            emit32(cc, (uint32_t)j_stride);
+            cc_emit8(cc, 0x69);
+            cc_emit8(cc, 0xC0);
+            cc_emit32(cc, (uint32_t)j_stride);
         }
         emit_pop_ebx(cc);
-        emit8(cc, 0x01);
-        emit8(cc, 0xD8); /* add eax, ebx */
+        cc_emit8(cc, 0x01);
+        cc_emit8(cc, 0xD8); /* add eax, ebx */
         cc_expect(cc, CC_TOK_RBRACK);
         array_rank_remaining--;
         is_char = 0;
@@ -8199,12 +7125,12 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
             emit_push_eax(cc);
             if (!cc_parse_runtime_subscript_index(cc))
                 return;
-            emit8(cc, 0xC1);
-            emit8(cc, 0xE0);
-            emit8(cc, 0x02); /* shl eax, 2 */
+            cc_emit8(cc, 0xC1);
+            cc_emit8(cc, 0xE0);
+            cc_emit8(cc, 0x02); /* shl eax, 2 */
             emit_pop_ebx(cc);
-            emit8(cc, 0x01);
-            emit8(cc, 0xD8);
+            cc_emit8(cc, 0x01);
+            cc_emit8(cc, 0xD8);
             cc_expect(cc, CC_TOK_RBRACK);
             array_rank_remaining--;
         }
@@ -8293,10 +7219,10 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
         if (is_compound_simd) {
             uint8_t op_byte = 0;
             cc_intr_spill_xmm0(cc);
-            emit8(cc, 0x8B);
-            emit8(cc, 0x44);
-            emit8(cc, 0x24);
-            emit8(cc, 0x10); /* mov eax, [esp + 16] */
+            cc_emit8(cc, 0x8B);
+            cc_emit8(cc, 0x44);
+            cc_emit8(cc, 0x24);
+            cc_emit8(cc, 0x10); /* mov eax, [esp + 16] */
             emit_movups_xmm_eax(cc, 0);
             cc_intr_restore_xmm1(cc);
 
@@ -8348,9 +7274,9 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
     if (assign_op.type != CC_TOK_EQ) {
         /* Compound assignment: load current value from [address] first */
         /* address is on the stack - peek at it */
-        emit8(cc, 0x8B);
-        emit8(cc, 0x04);
-        emit8(cc, 0x24); /* mov eax, [esp] */
+        cc_emit8(cc, 0x8B);
+        cc_emit8(cc, 0x04);
+        cc_emit8(cc, 0x24); /* mov eax, [esp] */
         if (is_char) {
             emit_deref_byte(cc);
         } else {
@@ -8369,12 +7295,12 @@ static void cc_parse_subscript_assignment(cc_state_t *cc, const char *name) {
             cc_integer_operation_type(cc, assign_op.type, elem_type, cc_last_expr_type);
         /* Pop old value into ebx, apply operation */
         emit_pop_ebx(cc);
-        cc_emit_compound_from_rhs_old(cc, assign_op.type, operation_type);
+        cc_emit_word_operation(cc, cc_compound_binary_operator(assign_op.type), operation_type);
     }
 
     /* EAX = value, stack = address */
-    emit8(cc, 0x89);
-    emit8(cc, 0xC3);  /* mov ebx, eax */
+    cc_emit8(cc, 0x89);
+    cc_emit8(cc, 0xC3);  /* mov ebx, eax */
     emit_pop_eax(cc); /* eax = address */
 
     if (is_char) {
@@ -8488,12 +7414,12 @@ static cc_asm_mem_t cc_parse_asm_mem(cc_state_t *cc) {
 static void cc_asm_emit_mem_modrm(cc_state_t *cc, int reg_field, const cc_asm_mem_t *mem) {
     if (mem->is_local) {
         /* mod=10, reg=reg_field, r/m=101 (EBP) + disp32 */
-        emit8(cc, (uint8_t)(0x85 | ((reg_field & 7) << 3)));
-        emit32(cc, (uint32_t)mem->offset);
+        cc_emit8(cc, (uint8_t)(0x85 | ((reg_field & 7) << 3)));
+        cc_emit32(cc, (uint32_t)mem->offset);
     } else {
         /* mod=00, reg=reg_field, r/m=101 (disp32) */
-        emit8(cc, (uint8_t)(0x05 | ((reg_field & 7) << 3)));
-        emit32(cc, mem->address);
+        cc_emit8(cc, (uint8_t)(0x05 | ((reg_field & 7) << 3)));
+        cc_emit32(cc, mem->address);
     }
 }
 
@@ -8502,10 +7428,10 @@ static void cc_asm_emit_mem_modrm(cc_state_t *cc, int reg_field, const cc_asm_me
 static void cc_asm_emit_sse_rr(cc_state_t *cc, uint8_t prefix, uint8_t opcode, int xmm_dst,
                                int xmm_src) {
     if (prefix)
-        emit8(cc, prefix);
-    emit8(cc, 0x0F);
-    emit8(cc, opcode);
-    emit8(cc, (uint8_t)(0xC0 | ((xmm_dst & 7) << 3) | (xmm_src & 7)));
+        cc_emit8(cc, prefix);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, opcode);
+    cc_emit8(cc, (uint8_t)(0xC0 | ((xmm_dst & 7) << 3) | (xmm_src & 7)));
 }
 
 /* Emit an SSE "xmm, [mem]" or "[mem], xmm" form.
@@ -8514,9 +7440,9 @@ static void cc_asm_emit_sse_rr(cc_state_t *cc, uint8_t prefix, uint8_t opcode, i
 static void cc_asm_emit_sse_mem(cc_state_t *cc, uint8_t prefix, uint8_t opcode, int xmm,
                                 const cc_asm_mem_t *mem) {
     if (prefix)
-        emit8(cc, prefix);
-    emit8(cc, 0x0F);
-    emit8(cc, opcode);
+        cc_emit8(cc, prefix);
+    cc_emit8(cc, 0x0F);
+    cc_emit8(cc, opcode);
     cc_asm_emit_mem_modrm(cc, xmm, mem);
 }
 
@@ -8526,40 +7452,40 @@ static void cc_asm_emit_sse_mem(cc_state_t *cc, uint8_t prefix, uint8_t opcode, 
 static int cc_parse_asm_fpu_opcode(cc_state_t *cc, const char *mn) {
     /* No-operand x87 / FPU state-control */
     if (strcmp(mn, "fsin") == 0) {
-        emit8(cc, 0xD9);
-        emit8(cc, 0xFE);
+        cc_emit8(cc, 0xD9);
+        cc_emit8(cc, 0xFE);
         return 1;
     }
     if (strcmp(mn, "fcos") == 0) {
-        emit8(cc, 0xD9);
-        emit8(cc, 0xFF);
+        cc_emit8(cc, 0xD9);
+        cc_emit8(cc, 0xFF);
         return 1;
     }
     if (strcmp(mn, "fsqrt") == 0) {
-        emit8(cc, 0xD9);
-        emit8(cc, 0xFA);
+        cc_emit8(cc, 0xD9);
+        cc_emit8(cc, 0xFA);
         return 1;
     }
     if (strcmp(mn, "fabs") == 0) {
-        emit8(cc, 0xD9);
-        emit8(cc, 0xE1);
+        cc_emit8(cc, 0xD9);
+        cc_emit8(cc, 0xE1);
         return 1;
     }
     if (strcmp(mn, "fchs") == 0) {
-        emit8(cc, 0xD9);
-        emit8(cc, 0xE0);
+        cc_emit8(cc, 0xD9);
+        cc_emit8(cc, 0xE0);
         return 1;
     }
     /* FINIT = FWAIT + FNINIT: 9B DB E3 (3 bytes) */
     if (strcmp(mn, "finit") == 0) {
-        emit8(cc, 0x9B);
-        emit8(cc, 0xDB);
-        emit8(cc, 0xE3);
+        cc_emit8(cc, 0x9B);
+        cc_emit8(cc, 0xDB);
+        cc_emit8(cc, 0xE3);
         return 1;
     }
     if (strcmp(mn, "fninit") == 0) {
-        emit8(cc, 0xDB);
-        emit8(cc, 0xE3);
+        cc_emit8(cc, 0xDB);
+        cc_emit8(cc, 0xE3);
         return 1;
     }
 
@@ -8571,7 +7497,7 @@ static int cc_parse_asm_fpu_opcode(cc_state_t *cc, const char *mn) {
         cc_asm_mem_t mem = cc_parse_asm_mem(cc);
         if (!mem.ok)
             return 1;
-        emit8(cc, 0xD9);
+        cc_emit8(cc, 0xD9);
         int digit = (strcmp(mn, "fld") == 0) ? 0 : (strcmp(mn, "fst") == 0 ? 2 : 3);
         cc_asm_emit_mem_modrm(cc, digit, &mem);
         return 1;
@@ -8586,8 +7512,8 @@ static int cc_parse_asm_fpu_opcode(cc_state_t *cc, const char *mn) {
         cc_asm_mem_t mem = cc_parse_asm_mem(cc);
         if (!mem.ok)
             return 1;
-        emit8(cc, 0x0F);
-        emit8(cc, 0xAE);
+        cc_emit8(cc, 0x0F);
+        cc_emit8(cc, 0xAE);
         int digit = (strcmp(mn, "stmxcsr") == 0) ? 3 : 2;
         cc_asm_emit_mem_modrm(cc, digit, &mem);
         return 1;
@@ -8709,32 +7635,32 @@ static void cc_parse_asm_block(cc_state_t *cc) {
 
         /* No-operand instructions */
         if (strcmp(instr.text, "cli") == 0) {
-            emit8(cc, 0xFA);
+            cc_emit8(cc, 0xFA);
         } else if (strcmp(instr.text, "sti") == 0) {
-            emit8(cc, 0xFB);
+            cc_emit8(cc, 0xFB);
         } else if (strcmp(instr.text, "hlt") == 0) {
-            emit8(cc, 0xF4);
+            cc_emit8(cc, 0xF4);
         } else if (strcmp(instr.text, "nop") == 0) {
             emit_nop(cc);
         } else if (strcmp(instr.text, "ret") == 0) {
             emit_ret(cc);
         } else if (strcmp(instr.text, "iret") == 0) {
-            emit8(cc, 0xCF);
+            cc_emit8(cc, 0xCF);
         } else if (strcmp(instr.text, "pushad") == 0) {
-            emit8(cc, 0x60);
+            cc_emit8(cc, 0x60);
         } else if (strcmp(instr.text, "popad") == 0) {
-            emit8(cc, 0x61);
+            cc_emit8(cc, 0x61);
         } else if (strcmp(instr.text, "cdq") == 0) {
-            emit8(cc, 0x99);
+            cc_emit8(cc, 0x99);
 
             /* push reg / push imm */
         } else if (strcmp(instr.text, "push") == 0) {
             cc_token_t operand = cc_next(cc);
             int reg = cc_parse_reg(operand.text);
             if (reg >= 0) {
-                emit8(cc, (uint8_t)(0x50 + reg));
+                cc_emit8(cc, (uint8_t)(0x50 + reg));
             } else if (operand.type == CC_TOK_NUMBER) {
-                emit_push_imm(cc, (uint32_t)operand.int_value);
+                cc_emit_push_imm(cc, (uint32_t)operand.int_value);
             }
 
             /* pop reg */
@@ -8742,7 +7668,7 @@ static void cc_parse_asm_block(cc_state_t *cc) {
             cc_token_t operand = cc_next(cc);
             int reg = cc_parse_reg(operand.text);
             if (reg >= 0) {
-                emit8(cc, (uint8_t)(0x58 + reg));
+                cc_emit8(cc, (uint8_t)(0x58 + reg));
             }
 
             /* mov reg, imm / mov reg, reg */
@@ -8755,11 +7681,11 @@ static void cc_parse_asm_block(cc_state_t *cc) {
             int sreg = cc_parse_reg(src.text);
 
             if (dreg >= 0 && src.type == CC_TOK_NUMBER) {
-                emit8(cc, (uint8_t)(0xB8 + dreg));
-                emit32(cc, (uint32_t)src.int_value);
+                cc_emit8(cc, (uint8_t)(0xB8 + dreg));
+                cc_emit32(cc, (uint32_t)src.int_value);
             } else if (dreg >= 0 && sreg >= 0) {
-                emit8(cc, 0x89);
-                emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
+                cc_emit8(cc, 0x89);
+                cc_emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
             }
 
             /* add reg, reg / add reg, imm */
@@ -8770,15 +7696,15 @@ static void cc_parse_asm_block(cc_state_t *cc) {
             int dreg = cc_parse_reg(dst.text);
             int sreg = cc_parse_reg(src.text);
             if (dreg >= 0 && sreg >= 0) {
-                emit8(cc, 0x01);
-                emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
+                cc_emit8(cc, 0x01);
+                cc_emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
             } else if (dreg == 0 && src.type == CC_TOK_NUMBER) {
-                emit8(cc, 0x05);
-                emit32(cc, (uint32_t)src.int_value);
+                cc_emit8(cc, 0x05);
+                cc_emit32(cc, (uint32_t)src.int_value);
             } else if (dreg >= 0 && src.type == CC_TOK_NUMBER) {
-                emit8(cc, 0x81);
-                emit8(cc, (uint8_t)(0xC0 + dreg));
-                emit32(cc, (uint32_t)src.int_value);
+                cc_emit8(cc, 0x81);
+                cc_emit8(cc, (uint8_t)(0xC0 + dreg));
+                cc_emit32(cc, (uint32_t)src.int_value);
             }
 
             /* sub reg, reg / sub reg, imm */
@@ -8789,36 +7715,36 @@ static void cc_parse_asm_block(cc_state_t *cc) {
             int dreg = cc_parse_reg(dst.text);
             int sreg = cc_parse_reg(src.text);
             if (dreg >= 0 && sreg >= 0) {
-                emit8(cc, 0x29);
-                emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
+                cc_emit8(cc, 0x29);
+                cc_emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
             } else if (dreg == 0 && src.type == CC_TOK_NUMBER) {
-                emit8(cc, 0x2D);
-                emit32(cc, (uint32_t)src.int_value);
+                cc_emit8(cc, 0x2D);
+                cc_emit32(cc, (uint32_t)src.int_value);
             } else if (dreg >= 0 && src.type == CC_TOK_NUMBER) {
-                emit8(cc, 0x81);
-                emit8(cc, (uint8_t)(0xE8 + dreg));
-                emit32(cc, (uint32_t)src.int_value);
+                cc_emit8(cc, 0x81);
+                cc_emit8(cc, (uint8_t)(0xE8 + dreg));
+                cc_emit32(cc, (uint32_t)src.int_value);
             }
 
             /* int imm8 (software interrupt) */
         } else if (strcmp(instr.text, "int") == 0) {
             cc_token_t operand = cc_next(cc);
-            emit8(cc, 0xCD);
-            emit8(cc, (uint8_t)operand.int_value);
+            cc_emit8(cc, 0xCD);
+            cc_emit8(cc, (uint8_t)operand.int_value);
 
             /* inc reg */
         } else if (strcmp(instr.text, "inc") == 0) {
             cc_token_t operand = cc_next(cc);
             int reg = cc_parse_reg(operand.text);
             if (reg >= 0)
-                emit8(cc, (uint8_t)(0x40 + reg));
+                cc_emit8(cc, (uint8_t)(0x40 + reg));
 
             /* dec reg */
         } else if (strcmp(instr.text, "dec") == 0) {
             cc_token_t operand = cc_next(cc);
             int reg = cc_parse_reg(operand.text);
             if (reg >= 0)
-                emit8(cc, (uint8_t)(0x48 + reg));
+                cc_emit8(cc, (uint8_t)(0x48 + reg));
 
             /* xor reg, reg */
         } else if (strcmp(instr.text, "xor") == 0) {
@@ -8828,8 +7754,8 @@ static void cc_parse_asm_block(cc_state_t *cc) {
             int dreg = cc_parse_reg(dst.text);
             int sreg = cc_parse_reg(src.text);
             if (dreg >= 0 && sreg >= 0) {
-                emit8(cc, 0x31);
-                emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
+                cc_emit8(cc, 0x31);
+                cc_emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
             }
 
             /* call reg / call imm */
@@ -8837,8 +7763,8 @@ static void cc_parse_asm_block(cc_state_t *cc) {
             cc_token_t operand = cc_next(cc);
             int reg = cc_parse_reg(operand.text);
             if (reg >= 0) {
-                emit8(cc, 0xFF);
-                emit8(cc, (uint8_t)(0xD0 + reg));
+                cc_emit8(cc, 0xFF);
+                cc_emit8(cc, (uint8_t)(0xD0 + reg));
             } else if (operand.type == CC_TOK_NUMBER) {
                 emit_call_abs(cc, (uint32_t)operand.int_value);
             }
@@ -8851,11 +7777,11 @@ static void cc_parse_asm_block(cc_state_t *cc) {
             int dreg = cc_parse_reg(dst.text);
             int sreg = cc_parse_reg(src.text);
             if (dreg >= 0 && sreg >= 0) {
-                emit8(cc, 0x39);
-                emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
+                cc_emit8(cc, 0x39);
+                cc_emit8(cc, (uint8_t)(0xC0 + sreg * 8 + dreg));
             } else if (dreg == 0 && src.type == CC_TOK_NUMBER) {
-                emit8(cc, 0x3D);
-                emit32(cc, (uint32_t)src.int_value);
+                cc_emit8(cc, 0x3D);
+                cc_emit32(cc, (uint32_t)src.int_value);
             }
 
             /* out dx, al */
@@ -8863,14 +7789,14 @@ static void cc_parse_asm_block(cc_state_t *cc) {
             cc_advance(cc); /* dx */
             cc_expect(cc, CC_TOK_COMMA);
             cc_advance(cc); /* al */
-            emit8(cc, 0xEE);
+            cc_emit8(cc, 0xEE);
 
             /* in al, dx */
         } else if (strcmp(instr.text, "in") == 0) {
             cc_advance(cc); /* al */
             cc_expect(cc, CC_TOK_COMMA);
             cc_advance(cc); /* dx */
-            emit8(cc, 0xEC);
+            cc_emit8(cc, 0xEC);
 
         } else if (cc_parse_asm_fpu_opcode(cc, instr.text)) {
             /* FPU/SSE opcode handled (x87 + SSE scalar + SSE packed). */
@@ -8920,7 +7846,7 @@ static int cc_convert_local_initializer(cc_state_t *cc, cc_type_t type) {
                                " (non-scalar initializer not supported)");
             return 0;
         }
-        emit_convert_scalar_to_fp(cc, cc_last_expr_type, type, 0);
+        cc_emit_convert_scalar_to_fp(cc, cc_last_expr_type, type, 0);
         cc_last_xmm = 0;
         return !cc->error;
     }
@@ -8936,9 +7862,9 @@ static void cc_store_local_initializer(cc_state_t *cc, cc_type_t type, int32_t s
     else if (cc_is_halfword_type(type))
         emit_store_local_halfword(cc, slot);
     else if (type == TYPE_CHAR && packed) {
-        emit8(cc, 0x88);
-        emit8(cc, 0x85);
-        emit32(cc, (uint32_t)slot); /* mov byte [ebp + slot], al */
+        cc_emit8(cc, 0x88);
+        cc_emit8(cc, 0x85);
+        cc_emit32(cc, (uint32_t)slot); /* mov byte [ebp + slot], al */
     } else
         emit_store_local(cc, slot);
 }
@@ -8949,11 +7875,11 @@ static int cc_initialize_local_scalar(cc_state_t *cc, cc_type_t type, int32_t sl
         if (!cc_convert_local_initializer(cc, type))
             return 0;
     } else if (cc_is_floating_scalar_type(type) || cc_is_wide_integer_type(type)) {
-        emit8(cc, 0x0F);
-        emit8(cc, 0x57);
-        emit8(cc, 0xC0); /* xorps xmm0, xmm0 */
+        cc_emit8(cc, 0x0F);
+        cc_emit8(cc, 0x57);
+        cc_emit8(cc, 0xC0); /* xorps xmm0, xmm0 */
     } else {
-        emit_mov_eax_imm(cc, 0);
+        cc_emit_mov_eax_imm(cc, 0);
     }
     cc_store_local_initializer(cc, type, slot, 0);
     return !cc->error;
@@ -8962,18 +7888,18 @@ static int cc_initialize_local_scalar(cc_state_t *cc, cc_type_t type, int32_t sl
 static void cc_zero_local_array_tail(cc_state_t *cc, int32_t slot, int32_t bytes) {
     if (bytes == 0)
         return;
-    emit8(cc, 0x57); /* push edi */
-    emit8(cc, 0x8D);
-    emit8(cc, 0xBD);
-    emit32(cc, (uint32_t)slot); /* lea edi, [ebp + slot] */
-    emit8(cc, 0xB9);
-    emit32(cc, (uint32_t)bytes); /* mov ecx, bytes */
-    emit8(cc, 0x31);
-    emit8(cc, 0xC0); /* xor eax, eax */
-    emit8(cc, 0xFC); /* cld */
-    emit8(cc, 0xF3);
-    emit8(cc, 0xAA); /* rep stosb */
-    emit8(cc, 0x5F); /* pop edi */
+    cc_emit8(cc, 0x57); /* push edi */
+    cc_emit8(cc, 0x8D);
+    cc_emit8(cc, 0xBD);
+    cc_emit32(cc, (uint32_t)slot); /* lea edi, [ebp + slot] */
+    cc_emit8(cc, 0xB9);
+    cc_emit32(cc, (uint32_t)bytes); /* mov ecx, bytes */
+    cc_emit8(cc, 0x31);
+    cc_emit8(cc, 0xC0); /* xor eax, eax */
+    cc_emit8(cc, 0xFC); /* cld */
+    cc_emit8(cc, 0xF3);
+    cc_emit8(cc, 0xAA); /* rep stosb */
+    cc_emit8(cc, 0x5F); /* pop edi */
 }
 
 /* Each stride is the size of one child at that depth. The last stride
@@ -9081,20 +8007,20 @@ static int32_t cc_array_string(cc_state_t *cc, cc_array_layout_t *layout,
         return length < capacity ? length + 1 : length;
     if (layout->local) {
         if (length) {
-            emit8(cc, 0x56); /* push esi */
-            emit8(cc, 0x57); /* push edi */
-            emit8(cc, 0xBE);
-            emit32(cc, cc->data_base + start); /* mov esi, literal */
-            emit8(cc, 0x8D);
-            emit8(cc, 0xBD);
-            emit32(cc, (uint32_t)offset); /* lea edi, [ebp + offset] */
-            emit8(cc, 0xB9);
-            emit32(cc, (uint32_t)length); /* mov ecx, length */
-            emit8(cc, 0xFC); /* cld */
-            emit8(cc, 0xF3);
-            emit8(cc, 0xA4); /* rep movsb */
-            emit8(cc, 0x5F); /* pop edi */
-            emit8(cc, 0x5E); /* pop esi */
+            cc_emit8(cc, 0x56); /* push esi */
+            cc_emit8(cc, 0x57); /* push edi */
+            cc_emit8(cc, 0xBE);
+            cc_emit32(cc, cc->data_base + start); /* mov esi, literal */
+            cc_emit8(cc, 0x8D);
+            cc_emit8(cc, 0xBD);
+            cc_emit32(cc, (uint32_t)offset); /* lea edi, [ebp + offset] */
+            cc_emit8(cc, 0xB9);
+            cc_emit32(cc, (uint32_t)length); /* mov ecx, length */
+            cc_emit8(cc, 0xFC); /* cld */
+            cc_emit8(cc, 0xF3);
+            cc_emit8(cc, 0xA4); /* rep movsb */
+            cc_emit8(cc, 0x5F); /* pop edi */
+            cc_emit8(cc, 0x5E); /* pop esi */
         }
         cc_zero_local_array_tail(cc, offset + length, capacity - length);
     }
@@ -9373,8 +8299,8 @@ static void cc_parse_static_local_declaration(cc_state_t *cc, cc_type_t type) {
                     else
                         emit_movss_disp32_xmm(cc, 0, sym->address);
                 } else {
-                    emit8(cc, 0xA3); /* mov [addr], eax */
-                    emit32(cc, sym->address);
+                    cc_emit8(cc, 0xA3); /* mov [addr], eax */
+                    cc_emit32(cc, sym->address);
                 }
             }
         }
@@ -9448,15 +8374,15 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
         /* Zero-initialize the struct */
         emit_lea_local(cc, local_slot);
         emit_push_eax(cc);
-        emit_push_imm(cc, 0);
-        emit_push_imm(cc, (uint32_t)alloc_size);
+        cc_emit_push_imm(cc, 0);
+        cc_emit_push_imm(cc, (uint32_t)alloc_size);
         /* Call memset(addr, 0, size) - push in reverse for cdecl */
         /* Actually we need: memset(ptr, val, size) with ptr first */
         /* Re-order: push size, push 0, push addr */
-        emit_add_esp(cc, 12); /* undo the pushes */
+        cc_emit_add_esp(cc, 12); /* undo the pushes */
         emit_lea_local(cc, local_slot);
-        emit_push_imm(cc, (uint32_t)alloc_size);
-        emit_push_imm(cc, 0);
+        cc_emit_push_imm(cc, (uint32_t)alloc_size);
+        cc_emit_push_imm(cc, 0);
         emit_push_eax(cc);
         {
             cc_symbol_t *ms = cc_sym_find(cc, "memset");
@@ -9464,7 +8390,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
                 emit_call_abs(cc, ms->address);
             }
         }
-        emit_add_esp(cc, 12);
+        cc_emit_add_esp(cc, 12);
         if (cc_match(cc, CC_TOK_EQ)) {
             /* Compatibility: parse list form, keep memset zero-init semantics. */
             if (!cc_skip_brace_initializer(cc))
@@ -9504,7 +8430,7 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
                                      : "double2 initializer element must be an arithmetic scalar");
                     return;
                 }
-                emit_convert_scalar_to_fp(cc, cc_last_expr_type, elem_type, 0);
+                cc_emit_convert_scalar_to_fp(cc, cc_last_expr_type, elem_type, 0);
                 cc_last_xmm = 0;
                 if (elem_type == TYPE_FLOAT)
                     emit_movss_local_xmm(cc, 0, local_slot + i * elem_size);
@@ -9516,9 +8442,9 @@ static void cc_parse_declaration(cc_state_t *cc, cc_type_t type) {
             cc_expect(cc, CC_TOK_RBRACE);
         } else {
             /* Zero-initialize: XORPS xmm0,xmm0 then MOVSS/MOVSD to each lane. */
-            emit8(cc, 0x0F);
-            emit8(cc, 0x57);
-            emit8(cc, 0xC0); /* XORPS xmm0, xmm0 */
+            cc_emit8(cc, 0x0F);
+            cc_emit8(cc, 0x57);
+            cc_emit8(cc, 0xC0); /* XORPS xmm0, xmm0 */
             for (int i = 0; i < expected_count; i++) {
                 if (elem_type == TYPE_FLOAT)
                     emit_movss_local_xmm(cc, 0, local_slot + i * elem_size);
@@ -9621,18 +8547,18 @@ static void cc_parse_if(cc_state_t *cc) {
 
     /* test eax, eax; je else_label */
     emit_cmp_eax_zero(cc);
-    uint32_t else_patch = emit_jcc_placeholder(cc, 0x84); /* je */
+    uint32_t else_patch = cc_emit_jcc_placeholder(cc, 0x84); /* je */
 
     cc_parse_statement(cc);
 
     if (cc_statement_token_type(cc) == CC_TOK_ELSE) {
         cc_advance(cc);
-        uint32_t end_patch = emit_jmp_placeholder(cc);
-        patch_jump(cc, else_patch);
+        uint32_t end_patch = cc_emit_jmp_placeholder(cc);
+        cc_patch_jump(cc, else_patch);
         cc_parse_statement(cc);
-        patch_jump(cc, end_patch);
+        cc_patch_jump(cc, end_patch);
     } else {
-        patch_jump(cc, else_patch);
+        cc_patch_jump(cc, else_patch);
     }
 }
 
@@ -9654,7 +8580,7 @@ static int cc_begin_control(cc_state_t *cc, cc_control_kind_t kind, uint32_t con
 static void cc_finish_control(cc_state_t *cc, int depth) {
     if (depth < CC_MAX_CONTROL_DEPTH && cc->control_depth > depth) {
         for (int i = 0; i < cc->break_counts[depth]; i++) {
-            patch_jump(cc, cc->break_patches[depth][i]);
+            cc_patch_jump(cc, cc->break_patches[depth][i]);
         }
         cc->break_counts[depth] = 0;
     }
@@ -9676,16 +8602,16 @@ static void cc_parse_while(cc_state_t *cc) {
     cc_expect(cc, CC_TOK_RPAREN);
 
     emit_cmp_eax_zero(cc);
-    uint32_t exit_patch = emit_jcc_placeholder(cc, 0x84); /* je */
+    uint32_t exit_patch = cc_emit_jcc_placeholder(cc, 0x84); /* je */
 
     cc_parse_statement(cc);
 
     /* jmp loop_start */
-    emit8(cc, 0xE9);
+    cc_emit8(cc, 0xE9);
     int32_t rel = (int32_t)(loop_start - (cc->code_pos + 4));
-    emit32(cc, (uint32_t)rel);
+    cc_emit32(cc, (uint32_t)rel);
 
-    patch_jump(cc, exit_patch);
+    cc_patch_jump(cc, exit_patch);
 
     /* Patch all break targets */
     cc_finish_control(cc, old_depth);
@@ -9757,12 +8683,12 @@ static void cc_parse_for(cc_state_t *cc) {
         if (cc->error || !cc_materialize_scalar_truth(cc, cc_last_expr_type))
             return;
         emit_cmp_eax_zero(cc);
-        exit_patch = emit_jcc_placeholder(cc, 0x84); /* je */
+        exit_patch = cc_emit_jcc_placeholder(cc, 0x84); /* je */
     }
     cc_expect(cc, CC_TOK_SEMICOLON);
 
     /* Save increment expression position - we'll emit a jmp over it */
-    uint32_t inc_jump = emit_jmp_placeholder(cc);
+    uint32_t inc_jump = cc_emit_jmp_placeholder(cc);
     uint32_t inc_start = cc->code_pos;
 
     /* Set continue target to increment */
@@ -9773,28 +8699,28 @@ static void cc_parse_for(cc_state_t *cc) {
     cc_expect(cc, CC_TOK_RPAREN);
 
     /* Jump back to condition */
-    emit8(cc, 0xE9);
+    cc_emit8(cc, 0xE9);
     {
         int32_t rel = (int32_t)(cond_start - (cc->code_pos + 4));
-        emit32(cc, (uint32_t)rel);
+        cc_emit32(cc, (uint32_t)rel);
     }
 
     /* Patch the jump over increment to body start */
-    patch_jump(cc, inc_jump);
+    cc_patch_jump(cc, inc_jump);
 
     /* Body */
     cc_parse_statement(cc);
 
     /* After body, jump to increment */
-    emit8(cc, 0xE9);
+    cc_emit8(cc, 0xE9);
     {
         int32_t rel = (int32_t)(inc_start - (cc->code_pos + 4));
-        emit32(cc, (uint32_t)rel);
+        cc_emit32(cc, (uint32_t)rel);
     }
 
     /* Patch exit */
     if (exit_patch) {
-        patch_jump(cc, exit_patch);
+        cc_patch_jump(cc, exit_patch);
     }
 
     /* Patch all break targets */
@@ -9827,13 +8753,13 @@ static void cc_parse_return(cc_state_t *cc) {
             !cc_coerce_cdecl_argument(cc, cc->current_return_type))
             return;
         if (cc_is_wide_integer_type(cc->current_return_type))
-            emit_wide_return(cc);
+            cc_emit_wide_return(cc);
         /* Floating and packed return values live in XMM0. If a later pass routes
          * one through another XMM register, restore the ABI register here. */
         if ((cc_last_expr_type == TYPE_FLOAT || cc_last_expr_type == TYPE_DOUBLE ||
              cc_last_expr_type == TYPE_FLOAT4 || cc_last_expr_type == TYPE_DOUBLE2) &&
             cc_last_xmm != 0) {
-            emit_movaps_xmm_xmm(cc, 0, cc_last_xmm);
+            cc_emit_movaps_xmm_xmm(cc, 0, cc_last_xmm);
             cc_last_xmm = 0;
         }
     }
@@ -9845,13 +8771,13 @@ static void cc_parse_return(cc_state_t *cc) {
 
 static void cc_parse_do(cc_state_t *cc) {
     /* The condition follows the body, so continue uses a patched trampoline. */
-    uint32_t body_entry_patch = emit_jmp_placeholder(cc);
+    uint32_t body_entry_patch = cc_emit_jmp_placeholder(cc);
     uint32_t continue_target = cc->code_pos;
-    uint32_t condition_patch = emit_jmp_placeholder(cc);
+    uint32_t condition_patch = cc_emit_jmp_placeholder(cc);
     uint32_t loop_start = cc->code_pos;
     int old_depth = cc->control_depth;
 
-    patch_jump(cc, body_entry_patch);
+    cc_patch_jump(cc, body_entry_patch);
     if (!cc_begin_control(cc, CC_CONTROL_LOOP, continue_target))
         return;
 
@@ -9859,18 +8785,18 @@ static void cc_parse_do(cc_state_t *cc) {
     if (!cc->error) {
         cc_expect(cc, CC_TOK_WHILE);
         cc_expect(cc, CC_TOK_LPAREN);
-        patch_jump(cc, condition_patch);
+        cc_patch_jump(cc, condition_patch);
         cc_parse_expression(cc, 1);
         if (cc->error || !cc_materialize_scalar_truth(cc, cc_last_expr_type))
             return;
         cc_expect(cc, CC_TOK_RPAREN);
         cc_expect(cc, CC_TOK_SEMICOLON);
         emit_cmp_eax_zero(cc);
-        emit8(cc, 0x0F);
-        emit8(cc, 0x85); /* jne rel32 */
+        cc_emit8(cc, 0x0F);
+        cc_emit8(cc, 0x85); /* jne rel32 */
         {
             int32_t rel = (int32_t)(loop_start - (cc->code_pos + 4));
-            emit32(cc, (uint32_t)rel);
+            cc_emit32(cc, (uint32_t)rel);
         }
     }
 
@@ -9949,22 +8875,22 @@ static void cc_emit_switch_dispatch(cc_state_t *cc, const cc_switch_scope_t *sco
     int wide = cc_is_wide_integer_type(scope->type);
     for (uint32_t i = 0; i < scope->count; i++) {
         const cc_switch_case_t *entry = &scope->cases[i];
-        emit8(cc, 0x3D); /* cmp eax, low */
-        emit32(cc, (uint32_t)entry->bits);
+        cc_emit8(cc, 0x3D); /* cmp eax, low */
+        cc_emit32(cc, (uint32_t)entry->bits);
         uint32_t next_case = 0;
         if (wide) {
-            next_case = emit_jcc_placeholder(cc, 0x85); /* jne */
-            emit8(cc, 0x81); /* cmp edx, high */
-            emit8(cc, 0xFA);
-            emit32(cc, (uint32_t)(entry->bits >> 32));
+            next_case = cc_emit_jcc_placeholder(cc, 0x85); /* jne */
+            cc_emit8(cc, 0x81); /* cmp edx, high */
+            cc_emit8(cc, 0xFA);
+            cc_emit32(cc, (uint32_t)(entry->bits >> 32));
         }
-        uint32_t match = emit_jcc_placeholder(cc, 0x84); /* je */
+        uint32_t match = cc_emit_jcc_placeholder(cc, 0x84); /* je */
         cc_patch_code32(cc, match, entry->target - (match + 4u));
         if (next_case)
-            patch_jump(cc, next_case);
+            cc_patch_jump(cc, next_case);
     }
     if (scope->default_target != 0) {
-        uint32_t fallback = emit_jmp_placeholder(cc);
+        uint32_t fallback = cc_emit_jmp_placeholder(cc);
         cc_patch_code32(cc, fallback, scope->default_target - (fallback + 4u));
     }
 }
@@ -9981,7 +8907,7 @@ static void cc_parse_switch(cc_state_t *cc) {
         return;
     }
     if (cc_is_wide_integer_type(type))
-        emit_wide_return(cc); /* place the selector in EDX:EAX */
+        cc_emit_wide_return(cc); /* place the selector in EDX:EAX */
     else if (type != TYPE_UINT)
         type = TYPE_INT;
 
@@ -9991,15 +8917,15 @@ static void cc_parse_switch(cc_state_t *cc) {
     cc_switch_scope_t scope = {cc->switch_scope, NULL, 0, 0, 0, type};
     /* The entry jump carries the selector to dispatch. The body uses no
      * selector slot, and fallthrough can go directly to the next label. */
-    uint32_t dispatch = emit_jmp_placeholder(cc);
+    uint32_t dispatch = cc_emit_jmp_placeholder(cc);
     cc->switch_scope = &scope;
     cc_parse_statement(cc);
     cc->switch_scope = scope.parent;
     if (!cc->error) {
-        uint32_t leave = emit_jmp_placeholder(cc);
-        patch_jump(cc, dispatch);
+        uint32_t leave = cc_emit_jmp_placeholder(cc);
+        cc_patch_jump(cc, dispatch);
         cc_emit_switch_dispatch(cc, &scope);
-        patch_jump(cc, leave);
+        cc_patch_jump(cc, leave);
     }
     if (scope.cases)
         cc->release_scratch(scope.cases);
@@ -11349,7 +10275,7 @@ static int cc_parse_function_pointer_local_initializer(cc_state_t *cc, cc_symbol
     if (!pointer || cc->error)
         return 0;
     if (!cc_match(cc, CC_TOK_EQ)) {
-        emit_mov_eax_imm(cc, 0);
+        cc_emit_mov_eax_imm(cc, 0);
         emit_store_local(cc, local_slot);
         return !cc->error;
     }
@@ -11397,7 +10323,7 @@ static int cc_parse_automatic_raw_function_pointer_array_declaration(
     cc_apply_named_function_pointer_declarator(&pointer_signature, declarator);
 
     for (element_index = 0; element_index < declarator->array_count; element_index++) {
-        emit_mov_eax_imm(cc, 0);
+        cc_emit_mov_eax_imm(cc, 0);
         emit_store_local(cc, local_slot + element_index * 4);
     }
 
@@ -11518,7 +10444,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 cc_error(cc, "break outside loop or switch");
             } else {
                 int idx = cc->control_depth - 1;
-                uint32_t patch = emit_jmp_placeholder(cc);
+                uint32_t patch = cc_emit_jmp_placeholder(cc);
                 if (cc->break_counts[idx] < CC_MAX_BREAKS_PER_CONTROL) {
                     cc->break_patches[idx][cc->break_counts[idx]] = patch;
                     cc->break_counts[idx]++;
@@ -11539,9 +10465,9 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                     cc_error(cc, "continue outside loop");
                 } else {
                     uint32_t target = cc->continue_targets[idx];
-                    emit8(cc, 0xE9);
+                    cc_emit8(cc, 0xE9);
                     int32_t rel = (int32_t)(target - (cc->code_pos + 4));
-                    emit32(cc, (uint32_t)rel);
+                    cc_emit32(cc, (uint32_t)rel);
                 }
             }
             cc_expect(cc, CC_TOK_SEMICOLON);
@@ -11554,7 +10480,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 cc_error(cc, "expected label after goto");
                 break;
             }
-            cc_record_goto(cc, label_tok.text, emit_jmp_placeholder(cc));
+            cc_record_goto(cc, label_tok.text, cc_emit_jmp_placeholder(cc));
             cc_expect(cc, CC_TOK_SEMICOLON);
             break;
         }
@@ -11576,8 +10502,8 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
             if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
                 emit_load_local(cc, sym->offset);
             } else if (sym->kind == SYM_GLOBAL) {
-                emit8(cc, 0xA1);
-                emit32(cc, sym->address);
+                cc_emit8(cc, 0xA1);
+                cc_emit32(cc, sym->address);
             } else {
                 cc_error(cc, "del expects a variable");
                 break;
@@ -11592,14 +10518,14 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 }
                 emit_call_abs(cc, kfree_sym->address);
             }
-            emit_add_esp(cc, 4);
+            cc_emit_add_esp(cc, 4);
 
-            emit_mov_eax_imm(cc, 0);
+            cc_emit_mov_eax_imm(cc, 0);
             if (sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM) {
                 emit_store_local(cc, sym->offset);
             } else if (sym->kind == SYM_GLOBAL) {
-                emit8(cc, 0xA3);
-                emit32(cc, sym->address);
+                cc_emit8(cc, 0xA3);
+                cc_emit32(cc, sym->address);
             }
 
             cc_expect(cc, CC_TOK_SEMICOLON);
@@ -11684,10 +10610,10 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                         /* Load object/self pointer into eax. */
                         if (sym->kind == SYM_GLOBAL) {
                             if (sym->type == TYPE_STRUCT)
-                                emit_mov_eax_imm(cc, sym->address);
+                                cc_emit_mov_eax_imm(cc, sym->address);
                             else {
-                                emit8(cc, 0xA1);
-                                emit32(cc, sym->address);
+                                cc_emit8(cc, 0xA1);
+                                cc_emit32(cc, sym->address);
                             }
                         } else if (sym->type == TYPE_STRUCT) {
                             emit_lea_local(cc, sym->offset);
@@ -11763,7 +10689,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                             }
 
                             if (total_arg_bytes > 0)
-                                emit_add_esp(cc, (int32_t)total_arg_bytes);
+                                cc_emit_add_esp(cc, (int32_t)total_arg_bytes);
                         }
 
                         if (!cc->error && cc_match(cc, CC_TOK_LBRACK)) {
@@ -11780,11 +10706,11 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 /* Load base address: LEA for local struct, load imm for global */
                 if (sym->kind == SYM_GLOBAL) {
                     if (sym->type == TYPE_STRUCT) {
-                        emit_mov_eax_imm(cc, sym->address);
+                        cc_emit_mov_eax_imm(cc, sym->address);
                     } else {
                         /* Pointer: load value */
-                        emit8(cc, 0xA1);
-                        emit32(cc, sym->address);
+                        cc_emit8(cc, 0xA1);
+                        cc_emit32(cc, sym->address);
                     }
                 } else if (sym->type == TYPE_STRUCT) {
                     emit_lea_local(cc, sym->offset);
@@ -12172,7 +11098,7 @@ static void cc_parse_function(cc_state_t *cc) {
 
     /* Reserve space for locals (we'll patch this after parsing the body) */
     uint32_t sub_esp_pos = cc->code_pos;
-    emit_sub_esp(cc, 256); /* placeholder - generous allocation */
+    cc_emit_sub_esp(cc, 256); /* placeholder - generous allocation */
 
     /* Parse body */
     cc_expect(cc, CC_TOK_LBRACE);
@@ -12201,7 +11127,7 @@ static void cc_parse_function(cc_state_t *cc) {
     cc_patch_code32(cc, sub_esp_pos + 2, (uint32_t)locals_size);
 
     /* Emit default epilogue (in case no return statement) */
-    emit_mov_eax_imm(cc, 0);
+    cc_emit_mov_eax_imm(cc, 0);
     emit_epilogue(cc);
 
     /* The registered function is already part of the saved scope. */
@@ -12420,7 +11346,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
     emit_prologue(cc);
     {
         uint32_t sub_esp_pos = cc->code_pos;
-        emit_sub_esp(cc, 256);
+        cc_emit_sub_esp(cc, 256);
 
         cc_expect(cc, CC_TOK_LBRACE);
         if (cc->error)
@@ -12443,7 +11369,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
         }
     }
 
-    emit_mov_eax_imm(cc, 0);
+    cc_emit_mov_eax_imm(cc, 0);
     emit_epilogue(cc);
 
     cc->sym_count = saved_scope;
@@ -12954,14 +11880,14 @@ void cc_parse_program(cc_state_t *cc) {
                 uint32_t skip_func_jmp = 0;
                 int has_skip_jmp = 0;
                 if (top_level_started) {
-                    skip_func_jmp = emit_jmp_placeholder(cc);
+                    skip_func_jmp = cc_emit_jmp_placeholder(cc);
                     has_skip_jmp = 1;
                 }
 
                 cc_parse_function(cc);
 
                 if (has_skip_jmp) {
-                    patch_jump(cc, skip_func_jmp);
+                    cc_patch_jump(cc, skip_func_jmp);
                 }
             } else {
                 /* Global variable declaration */
@@ -13106,7 +12032,7 @@ void cc_parse_program(cc_state_t *cc) {
 
                 emit_prologue(cc);
                 top_level_sub_esp_pos = cc->code_pos;
-                emit_sub_esp(cc, 256); /* placeholder, patched at end */
+                cc_emit_sub_esp(cc, 256); /* placeholder, patched at end */
 
                 top_level_started = 1;
             }
@@ -13139,7 +12065,7 @@ void cc_parse_program(cc_state_t *cc) {
         }
 
         /* Default return from implicit __start. */
-        emit_mov_eax_imm(cc, 0);
+        cc_emit_mov_eax_imm(cc, 0);
         emit_epilogue(cc);
 
         /* Patch stack allocation for locals used by top-level statements. */
@@ -13562,7 +12488,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
 
         emit_prologue(cc);
         uint32_t sub_esp_pos = cc->code_pos;
-        emit_sub_esp(cc, 256);
+        cc_emit_sub_esp(cc, 256);
 
         int saved_scope = cc->sym_count;
         cc->local_offset = 0;

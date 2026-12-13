@@ -1548,7 +1548,10 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 [Tokenize]                              cupidc_lex.cc
      |
      v
-[Parse and emit i386 machine code]      cupidc_parse.cc
+[Parse and select operand types]        cupidc_parse.cc
+     |
+     v
+[Emit arithmetic and conversions]       cupidc_elf.cc
      |
      v
 [Resolve calls, pointers and labels]    cupidc_elf.cc
@@ -1565,8 +1568,8 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 | `cupidc.h` | Tokens, types, limits, compiler state, and public API |
 | `cupidc.cc` | JIT/AOT driver, source loading, kernel bindings and state setup |
 | `cupidc_lex.cc` | Source expansion, token scanning, lookahead and numeric literals |
-| `cupidc_parse.cc` | Recursive-descent parser and direct x86/SSE code generator |
-| `cupidc_elf.cc` | Data layout, call and label fixups for JIT and AOT, and ELF32 output |
+| `cupidc_parse.cc` | Declarations, expressions, operand types and control flow |
+| `cupidc_elf.cc` | i386 arithmetic, conversions, data layout, fixups and ELF32 output |
 
 ### Lexer
 
@@ -1581,7 +1584,11 @@ Whitespace, `//` comments, and `/* ... */` comments are skipped.
 
 ### Parser & Code Generator
 
-The parser (`cupidc_parse.cc`) is recursive descent and writes x86 machine-code bytes directly into the code buffer. There is no AST or intermediate representation in this private compiler.
+The recursive-descent parser emits code as it reads each expression.
+For example, `x / y` and `x /= y` call the same integer encoder once the
+parser has chosen signed or unsigned division. The assignment also stores
+the result in `x`. The encoder checks that a four-byte field fits before
+writing any of it. A full buffer stops compilation with `code section overflow`.
 
 **Key parsing functions:**
 
