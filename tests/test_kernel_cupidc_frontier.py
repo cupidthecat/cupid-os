@@ -14,6 +14,7 @@ from unittest import mock
 
 from tools import kernel_cupidc_frontier as frontier
 
+from tests.checkout import guest_project_root
 from tests.kernel_cupidc_frontier_fixtures import (
     BOUNDARY_DIAGNOSTICS,
     FRONTIER_TIMEOUT_SECONDS,
@@ -31,7 +32,7 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 FRONTIER_INPUT_FINGERPRINT = (
     535,
-    'ce69183b94d1aa09333fcf19a03bb9f1bc4bbd5c36528a3253b12721e515bcb1',
+    '4b771f2ec215c8ee1896da120277feeb19a5a5b46f86695e49e369b389f3669c',
 )
 
 
@@ -67,7 +68,7 @@ class WslPrivateDirectoryTests(unittest.TestCase):
 
 class FrontierInputSnapshotTests(unittest.TestCase):
     def test_checked_source_inventory_matches_its_fingerprint(self):
-        snapshot = frontier._capture_input_snapshot(REPO_ROOT)
+        snapshot = frontier._capture_input_snapshot(guest_project_root(REPO_ROOT))
         self.assertEqual(
             (len(snapshot), frontier._snapshot_sha256(snapshot)),
             FRONTIER_INPUT_FINGERPRINT,
@@ -1582,9 +1583,10 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
         if os.name != "nt" and not os.access(seed, os.X_OK):
             self.skipTest("checked seed is not executable")
 
+        root = guest_project_root(REPO_ROOT)
         with tempfile.TemporaryDirectory(
             prefix=".kernel-cupidc-frontier-test-",
-            dir=REPO_ROOT,
+            dir=root,
         ) as temporary:
             output = Path(temporary) / "result"
             result = subprocess.run(
@@ -1592,7 +1594,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                     sys.executable,
                     str(FRONTIER_TOOL),
                     "--root",
-                    str(REPO_ROOT),
+                    str(root),
                     "--output-dir",
                     str(output),
                 ],
@@ -1618,7 +1620,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4125360,
+                4122724,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1773,6 +1775,13 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                     '82d62a85521e32cac6cc8fd450c71f9fb51479e9196132151db72241f9121d7c',
                 ),
             )
+            self.assertEqual(
+                object_records["kernel/lang/cupidc_elf.cc"],
+                (
+                    11628,
+                    'ebfb8d890c2e38bc1ead040099961fe05a9f0142a235053f360936fe2d78bcab',
+                ),
+            )
             source_driven_object_records = {
                 "drivers/serial.cc": (
                                          20064,
@@ -1886,8 +1895,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                                  '59c2996e7a5d1b9018b8edbe069bc441dd0afbf554046cecdcb640876de94a1f',
                                              ),
                 "kernel/lang/cupidc_parse.cc": (
-                                                   472716,
-                                                   'a9a9f1dd01457928cb6bfee770c2584017b512a850e8a668a851e8034b33ad76',
+                                                   462480,
+                                                   '3ec5980ce487f20e44dda0c35fbfc68a4fe3f3bb44e1a6baf47ef2899ef5d6cc',
                                                ),
                 "kernel/lang/cupidc_string.cc": (
                                                     6736,

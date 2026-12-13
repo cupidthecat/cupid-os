@@ -4,8 +4,6 @@
 """Private compiler language execution cases."""
 
 from .harness import (
-    KERNEL_LANG,
-    PARSER_SOURCE,
     Path,
     REPO_ROOT,
     struct,
@@ -38,15 +36,48 @@ class Language1Cases:
             }
         """)
 
-    def test_parser_error_helper_stays_private(self):
-        header = (KERNEL_LANG / "cupidc.h").read_text(encoding="utf-8")
-        parser = PARSER_SOURCE.read_text(encoding="utf-8")
+    def test_forward_and_backward_gotos_use_function_local_labels(self):
+        source = """
+            int count() {
+                int n = 0;
+                goto advance;
+                again: n += 2;
+                advance: n++;
+                if (n < 4) goto again;
+                return n;
+            }
+            int main() {
+                goto advance;
+                return 1;
+                advance: return count() != 4;
+            }
+        """
+        for aot in (False, True):
+            with self.subTest(aot=aot):
+                result = self._compile_and_run(source, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-        self.assertNotIn("void cc_error(cc_state_t *cc, const char *msg);", header)
-        self.assertIn(
-            "static void cc_error(cc_state_t *cc, const char *msg)",
-            parser,
-        )
+    def test_missing_label_fails_before_execution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result, _, _ = self._compile(Path(folder), "int main() { goto missing; }")
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("unresolved goto label", result.stderr)
+
+    def test_label_error_keeps_its_line_through_parser_recovery(self):
+        source = """
+            int main() {
+                start: return 1;
+                start: return 2;
+            }
+            int broken() { return 1 + ; }
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            result, _, _ = self._compile(Path(folder), source)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertTrue(
+                result.stderr.endswith("CupidC Error (line 4): duplicate label\n"),
+                result.stderr,
+            )
 
     def test_aot_zero_data_program_keeps_advertised_code_offset(self):
         with tempfile.TemporaryDirectory(

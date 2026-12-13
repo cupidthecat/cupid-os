@@ -121,7 +121,7 @@ separate from the checked seed and private JIT/AOT parser.
 | Source extension | `.cc` |
 | Code/data limit | 1 MB code buffer, 8 MB data/string buffer |
 | Max source file | 256 KB |
-| Max functions | 1024 |
+| Forward calls and function addresses awaiting resolution | 4096 shared slots |
 | Max symbols | 4096 |
 | Max structs | 64 (up to 32 fields each) |
 
@@ -1549,6 +1549,9 @@ The shell compiler emits i386 machine code as it parses a translation unit.
      v
 [Parse and emit i386 machine code]      cupidc_parse.cc
      |
+     v
+[Resolve calls, pointers and labels]    cupidc_elf.cc
+     |
      +--> [JIT runs from memory]        cupidc.cc
      |
      +--> [AOT saves an ELF32 file]     cupidc_elf.cc
@@ -1562,7 +1565,7 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 | `cupidc.cc` | JIT/AOT driver, preprocessor, kernel bindings, and state setup |
 | `cupidc_lex.cc` | Token scanning, lookahead, numeric literals and saved lexer positions |
 | `cupidc_parse.cc` | Recursive-descent parser and direct x86/SSE code generator |
-| `cupidc_elf.cc` | Fixed-address ELF32 executable writer for AOT mode |
+| `cupidc_elf.cc` | Data layout, call and label fixups for JIT and AOT, and ELF32 output |
 
 ### Lexer
 

@@ -33,16 +33,6 @@ static void emit32(cc_state_t *cc, uint32_t v) {
     emit8(cc, (uint8_t)((v >> 24) & 0xFF));
 }
 
-/* Patch a 32-bit value at a specific offset */
-static void patch32(cc_state_t *cc, uint32_t offset, uint32_t value) {
-    if (offset + 4 <= CC_MAX_CODE) {
-        cc->code[offset] = (uint8_t)(value & 0xFF);
-        cc->code[offset + 1] = (uint8_t)((value >> 8) & 0xFF);
-        cc->code[offset + 2] = (uint8_t)((value >> 16) & 0xFF);
-        cc->code[offset + 3] = (uint8_t)((value >> 24) & 0xFF);
-    }
-}
-
 /* Current code address (base + position) */
 static uint32_t cc_code_addr(cc_state_t *cc) {
     return cc->code_base + cc->code_pos;
@@ -97,12 +87,10 @@ static void emit_call_abs(cc_state_t *cc, uint32_t addr) {
     emit32(cc, (uint32_t)rel);
 }
 
-/* call relative (placeholder - returns offset of the rel32 for patching) */
-static uint32_t emit_call_rel_placeholder(cc_state_t *cc) {
+static void cc_emit_forward_call(cc_state_t *cc, const char *name) {
     emit8(cc, 0xE8);
-    uint32_t patch_pos = cc->code_pos;
-    emit32(cc, 0); /* placeholder */
-    return patch_pos;
+    cc_record_function_patch(cc, name, cc->code_pos, CC_PATCH_CODE_RELATIVE);
+    emit32(cc, 0);
 }
 
 /* jmp rel32 (unconditional) - returns offset for patching */
@@ -127,7 +115,7 @@ static void patch_jump(cc_state_t *cc, uint32_t patch_pos) {
     uint32_t target = cc->code_pos;
     uint32_t from = patch_pos + 4; /* instruction after the rel32 */
     int32_t rel = (int32_t)(target - from);
-    patch32(cc, patch_pos, (uint32_t)rel);
+    cc_patch_code32(cc, patch_pos, (uint32_t)rel);
 }
 
 /* add esp, imm (clean up stack args).  Uses imm8 form when possible, else
@@ -770,24 +758,6 @@ static void emit_scalar_truth_xmm0(cc_state_t *cc, int is_double) {
     emit_movzx_eax_al(cc);
 }
 
-/* Forward decl: defined just below the error-handling block. */
-static int cc_data_reserve(cc_state_t *cc, uint32_t bytes);
-
-/* Emit raw bytes into the data segment and return the absolute address.
- * Returns 0 and sets error on overflow.*/
-static uint32_t cc_emit_data_bytes(cc_state_t *cc, const uint8_t *bytes, uint32_t n) {
-    /* 4-byte align the data position so float/double live on natural
-     * alignment where possible.*/
-    cc->data_pos = (cc->data_pos + 3u) & ~3u;
-    if (!cc_data_reserve(cc, n))
-        return 0;
-    uint32_t addr = cc->data_base + cc->data_pos;
-    for (uint32_t i = 0; i < n; i++) {
-        cc->data[cc->data_pos++] = bytes[i];
-    }
-    return addr;
-}
-
 /* int <-> float <-> double conversion helpers.
  *
  * All six conversion opcodes share a common layout:
@@ -1051,7 +1021,7 @@ static void emit_convert_scalar_to_fp(cc_state_t *cc, cc_type_t source, cc_type_
 
 /* Error Handling */
 
-static void cc_error(cc_state_t *cc, const char *msg) {
+void cc_error(cc_state_t *cc, const char *msg) {
     /* Log each failure to serial, but keep the first public diagnostic. Top-level
      * recovery clears cc->error temporarily and leaves error_msg as the record. */
     int line = cc->cur.line;
@@ -1107,18 +1077,6 @@ static void cc_error(cc_state_t *cc, const char *msg) {
     }
     cc->error_msg[i++] = '\n';
     cc->error_msg[i] = '\0';
-}
-
-static int cc_patch_data32(cc_state_t *cc, uint32_t offset, uint32_t value) {
-    if (offset > cc->data_pos || cc->data_pos - offset < 4u) {
-        cc_error(cc, "data patch is outside initialized storage");
-        return 0;
-    }
-    cc->data[offset] = (uint8_t)(value & 0xFF);
-    cc->data[offset + 1] = (uint8_t)((value >> 8) & 0xFF);
-    cc->data[offset + 2] = (uint8_t)((value >> 16) & 0xFF);
-    cc->data[offset + 3] = (uint8_t)((value >> 24) & 0xFF);
-    return 1;
 }
 
 static uint64_t cc_wide_literal_value(const cc_token_t *token) {
@@ -1272,14 +1230,6 @@ static int cc_emit_cdecl_argument_layout(cc_state_t *cc, const int *argument_siz
             current_words[destination] = current_words[source];
             current_words[source] = saved_word;
         }
-    }
-    return 1;
-}
-
-static int cc_data_reserve(cc_state_t *cc, uint32_t bytes) {
-    if (bytes > (CC_MAX_DATA - cc->data_pos)) {
-        cc_error(cc, "data section overflow");
-        return 0;
     }
     return 1;
 }
@@ -2422,17 +2372,6 @@ static uint32_t cc_integer_storage_width(cc_type_t type) {
     if (cc_is_halfword_type(type))
         return 2;
     return type == TYPE_CHAR ? 1u : 4u;
-}
-
-static int cc_write_constant_bytes(cc_state_t *cc, uint32_t offset, uint32_t width,
-                                    uint64_t bits) {
-    if (offset > cc->data_pos || width > cc->data_pos - offset) {
-        cc_error(cc, "initializer is outside its data storage");
-        return 0;
-    }
-    for (uint32_t i = 0; i < width; i++)
-        cc->data[offset + i] = (uint8_t)(bits >> (8u * i));
-    return 1;
 }
 
 static int cc_parse_static_integer_initializer(cc_state_t *cc, cc_type_t type, uint64_t *bits) {
@@ -4051,80 +3990,6 @@ static void cc_finish_program_symbol_transaction(cc_state_t *cc, int rollback) {
     cc_program_symbol_snapshot_owner = NULL;
 }
 
-static void cc_labels_reset(cc_state_t *cc) {
-    cc->label_count = 0;
-}
-
-static cc_label_t *cc_label_find(cc_state_t *cc, const char *name) {
-    for (int i = 0; i < cc->label_count; i++) {
-        if (strcmp(cc->labels[i].name, name) == 0)
-            return &cc->labels[i];
-    }
-    return NULL;
-}
-
-static cc_label_t *cc_label_get(cc_state_t *cc, const char *name) {
-    cc_label_t *lbl = cc_label_find(cc, name);
-    if (lbl)
-        return lbl;
-    if (cc->label_count >= CC_MAX_LABELS) {
-        cc_error(cc, "too many labels");
-        return NULL;
-    }
-    lbl = &cc->labels[cc->label_count++];
-    memset(lbl, 0, sizeof(*lbl));
-    int i = 0;
-    while (name[i] && i < CC_MAX_IDENT - 1) {
-        lbl->name[i] = name[i];
-        i++;
-    }
-    lbl->name[i] = '\0';
-    return lbl;
-}
-
-static void cc_patch_goto_to(cc_state_t *cc, uint32_t patch_pos, uint32_t target_pos) {
-    int32_t rel = (int32_t)(target_pos - (patch_pos + 4));
-    patch32(cc, patch_pos, (uint32_t)rel);
-}
-
-static void cc_define_label(cc_state_t *cc, const char *name) {
-    cc_label_t *lbl = cc_label_get(cc, name);
-    if (!lbl)
-        return;
-    if (lbl->is_defined) {
-        cc_error(cc, "duplicate label");
-        return;
-    }
-    lbl->is_defined = 1;
-    lbl->code_offset = cc->code_pos;
-    for (int i = 0; i < lbl->patch_count; i++) {
-        cc_patch_goto_to(cc, lbl->patches[i], lbl->code_offset);
-    }
-}
-
-static void cc_emit_goto(cc_state_t *cc, const char *name) {
-    cc_label_t *lbl = cc_label_get(cc, name);
-    uint32_t patch_pos = emit_jmp_placeholder(cc);
-    if (!lbl)
-        return;
-    if (lbl->is_defined) {
-        cc_patch_goto_to(cc, patch_pos, lbl->code_offset);
-    } else if (lbl->patch_count < CC_MAX_LABEL_PATCHES) {
-        lbl->patches[lbl->patch_count++] = patch_pos;
-    } else {
-        cc_error(cc, "too many gotos to label");
-    }
-}
-
-static void cc_resolve_labels(cc_state_t *cc) {
-    for (int i = 0; i < cc->label_count; i++) {
-        if (!cc->labels[i].is_defined) {
-            cc_error(cc, "unresolved goto label");
-            return;
-        }
-    }
-}
-
 /* Forward Declarations for Parser */
 
 static void cc_parse_statement(cc_state_t *cc);
@@ -5035,25 +4900,10 @@ static int cc_emit_function_address_value(cc_state_t *cc, cc_symbol_t *symbol) {
     } else if (symbol->is_defined) {
         emit_mov_eax_imm(cc, cc->code_base + (uint32_t)symbol->offset);
     } else {
-        uint32_t patch_pos;
-        int name_index = 0;
-        cc_patch_t *patch;
-
         emit8(cc, 0xB8); /* mov eax, imm32 */
-        patch_pos = cc->code_pos;
-        emit32(cc, 0);
-        if (cc->patch_count >= CC_MAX_PATCHES) {
-            cc_error(cc, "too many forward function references");
+        if (!cc_record_function_patch(cc, symbol->name, cc->code_pos, CC_PATCH_CODE_ABSOLUTE))
             return 0;
-        }
-        patch = &cc->patches[cc->patch_count++];
-        patch->buffer_offset = patch_pos;
-        patch->kind = CC_PATCH_CODE_ABSOLUTE;
-        while (symbol->name[name_index] && name_index < CC_MAX_IDENT - 1) {
-            patch->name[name_index] = symbol->name[name_index];
-            name_index++;
-        }
-        patch->name[name_index] = '\0';
+        emit32(cc, 0);
     }
 
     cc_last_expr_type = TYPE_FUNC_PTR;
@@ -5254,18 +5104,7 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
                     emit_call_abs(cc, target);
                 } else {
                     /* Forward reference - add patch */
-                    uint32_t patch_pos = emit_call_rel_placeholder(cc);
-                    if (cc->patch_count < CC_MAX_PATCHES) {
-                        cc_patch_t *p = &cc->patches[cc->patch_count++];
-                        p->buffer_offset = patch_pos;
-                        p->kind = CC_PATCH_CODE_RELATIVE;
-                        int pi = 0;
-                        while (name[pi] && pi < CC_MAX_IDENT - 1) {
-                            p->name[pi] = name[pi];
-                            pi++;
-                        }
-                        p->name[pi] = '\0';
-                    }
+                    cc_emit_forward_call(cc, name);
                 }
             } else if ((sym->kind == SYM_LOCAL || sym->kind == SYM_PARAM ||
                         sym->kind == SYM_GLOBAL) &&
@@ -5292,18 +5131,7 @@ static void cc_parse_ident_expr(cc_state_t *cc) {
                 fsym->param_count = argc;
                 fsym->is_defined = 0;
             }
-            uint32_t patch_pos = emit_call_rel_placeholder(cc);
-            if (cc->patch_count < CC_MAX_PATCHES) {
-                cc_patch_t *p = &cc->patches[cc->patch_count++];
-                p->buffer_offset = patch_pos;
-                p->kind = CC_PATCH_CODE_RELATIVE;
-                int pi = 0;
-                while (name[pi] && pi < CC_MAX_IDENT - 1) {
-                    p->name[pi] = name[pi];
-                    pi++;
-                }
-                p->name[pi] = '\0';
-            }
+            cc_emit_forward_call(cc, name);
         }
 
         /* Clean up the complete outgoing area. Four, eight, and sixteen-byte
@@ -6244,18 +6072,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                         } else if (msym->kind == SYM_KERNEL) {
                             emit_call_abs(cc, msym->address);
                         } else if (msym->kind == SYM_FUNC) {
-                            uint32_t patch_pos = emit_call_rel_placeholder(cc);
-                            if (cc->patch_count < CC_MAX_PATCHES) {
-                                cc_patch_t *p = &cc->patches[cc->patch_count++];
-                                p->buffer_offset = patch_pos;
-                                p->kind = CC_PATCH_CODE_RELATIVE;
-                                int mi = 0;
-                                while (method_sym_name[mi] && mi < CC_MAX_IDENT - 1) {
-                                    p->name[mi] = method_sym_name[mi];
-                                    mi++;
-                                }
-                                p->name[mi] = '\0';
-                            }
+                            cc_emit_forward_call(cc, method_sym_name);
                         } else {
                             cc_error(cc, "not a method");
                             return;
@@ -6266,20 +6083,7 @@ static void cc_parse_primary(cc_state_t *cc) {
                             fsym->param_count = argc;
                             fsym->is_defined = 0;
                         }
-                        {
-                            uint32_t patch_pos = emit_call_rel_placeholder(cc);
-                            if (cc->patch_count < CC_MAX_PATCHES) {
-                                cc_patch_t *p = &cc->patches[cc->patch_count++];
-                                p->buffer_offset = patch_pos;
-                                p->kind = CC_PATCH_CODE_RELATIVE;
-                                int mi = 0;
-                                while (method_sym_name[mi] && mi < CC_MAX_IDENT - 1) {
-                                    p->name[mi] = method_sym_name[mi];
-                                    mi++;
-                                }
-                                p->name[mi] = '\0';
-                            }
-                        }
+                        cc_emit_forward_call(cc, method_sym_name);
                     }
                 }
 
@@ -7099,7 +6903,7 @@ static void cc_parse_expression_impl(cc_state_t *cc, int min_prec) {
         emit32(cc, 0); /* jmp <end> placeholder */
 
         /* False arm starts here. */
-        patch32(cc, jz_off + 2, (uint32_t)(cc->code_pos - (jz_off + 6)));
+        cc_patch_code32(cc, jz_off + 2, (uint32_t)(cc->code_pos - (jz_off + 6)));
 
         cc_token_t colon = cc_next(cc);
         if (colon.type != CC_TOK_COLON) {
@@ -10155,13 +9959,13 @@ static void cc_emit_switch_dispatch(cc_state_t *cc, const cc_switch_scope_t *sco
             emit32(cc, (uint32_t)(entry->bits >> 32));
         }
         uint32_t match = emit_jcc_placeholder(cc, 0x84); /* je */
-        patch32(cc, match, entry->target - (match + 4u));
+        cc_patch_code32(cc, match, entry->target - (match + 4u));
         if (next_case)
             patch_jump(cc, next_case);
     }
     if (scope->default_target != 0) {
         uint32_t fallback = emit_jmp_placeholder(cc);
-        patch32(cc, fallback, scope->default_target - (fallback + 4u));
+        cc_patch_code32(cc, fallback, scope->default_target - (fallback + 4u));
     }
 }
 
@@ -11345,22 +11149,7 @@ static int cc_parse_global_function_pointer_initializer(cc_state_t *cc, cc_symbo
             return cc_patch_data32(cc, data_offset, target_address);
         }
 
-        if (cc->patch_count >= CC_MAX_PATCHES) {
-            cc_error(cc, "too many function address fixups");
-            return 0;
-        }
-        {
-            cc_patch_t *patch = &cc->patches[cc->patch_count++];
-            int name_index = 0;
-            patch->buffer_offset = data_offset;
-            patch->kind = CC_PATCH_DATA_ABSOLUTE;
-            while (target->name[name_index] && name_index < CC_MAX_IDENT - 1) {
-                patch->name[name_index] = target->name[name_index];
-                name_index++;
-            }
-            patch->name[name_index] = '\0';
-        }
-        return 1;
+        return cc_record_function_patch(cc, target->name, data_offset, CC_PATCH_DATA_ABSOLUTE);
     }
 
     if (cc_parse_global_function_pointer_null_inner(cc, 0))
@@ -11765,7 +11554,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                 cc_error(cc, "expected label after goto");
                 break;
             }
-            cc_emit_goto(cc, label_tok.text);
+            cc_record_goto(cc, label_tok.text, emit_jmp_placeholder(cc));
             cc_expect(cc, CC_TOK_SEMICOLON);
             break;
         }
@@ -11957,18 +11746,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                                     } else if (msym->kind == SYM_KERNEL) {
                                         emit_call_abs(cc, msym->address);
                                     } else if (msym->kind == SYM_FUNC) {
-                                        uint32_t patch_pos = emit_call_rel_placeholder(cc);
-                                        if (cc->patch_count < CC_MAX_PATCHES) {
-                                            cc_patch_t *p = &cc->patches[cc->patch_count++];
-                                            p->buffer_offset = patch_pos;
-                                            p->kind = CC_PATCH_CODE_RELATIVE;
-                                            int mi = 0;
-                                            while (method_sym_name[mi] && mi < CC_MAX_IDENT - 1) {
-                                                p->name[mi] = method_sym_name[mi];
-                                                mi++;
-                                            }
-                                            p->name[mi] = '\0';
-                                        }
+                                        cc_emit_forward_call(cc, method_sym_name);
                                     } else {
                                         cc_error(cc, "not a method");
                                         break;
@@ -11980,20 +11758,7 @@ static void cc_parse_simple_statement(cc_state_t *cc) {
                                         fsym->param_count = argc;
                                         fsym->is_defined = 0;
                                     }
-                                    {
-                                        uint32_t patch_pos = emit_call_rel_placeholder(cc);
-                                        if (cc->patch_count < CC_MAX_PATCHES) {
-                                            cc_patch_t *p = &cc->patches[cc->patch_count++];
-                                            p->buffer_offset = patch_pos;
-                                            p->kind = CC_PATCH_CODE_RELATIVE;
-                                            int mi = 0;
-                                            while (method_sym_name[mi] && mi < CC_MAX_IDENT - 1) {
-                                                p->name[mi] = method_sym_name[mi];
-                                                mi++;
-                                            }
-                                            p->name[mi] = '\0';
-                                        }
-                                    }
+                                    cc_emit_forward_call(cc, method_sym_name);
                                 }
                             }
 
@@ -12433,7 +12198,7 @@ static void cc_parse_function(cc_state_t *cc) {
     if (locals_size == 0)
         locals_size = 16; /* minimum */
     /* Patch: sub esp, imm32 at sub_esp_pos+2 */
-    patch32(cc, sub_esp_pos + 2, (uint32_t)locals_size);
+    cc_patch_code32(cc, sub_esp_pos + 2, (uint32_t)locals_size);
 
     /* Emit default epilogue (in case no return statement) */
     emit_mov_eax_imm(cc, 0);
@@ -12674,7 +12439,7 @@ static void cc_parse_class_method(cc_state_t *cc, int class_index, cc_type_t ret
             locals_size = (locals_size + 15) & ~15;
             if (locals_size == 0)
                 locals_size = 16;
-            patch32(cc, sub_esp_pos + 2, (uint32_t)locals_size);
+            cc_patch_code32(cc, sub_esp_pos + 2, (uint32_t)locals_size);
         }
     }
 
@@ -12705,22 +12470,6 @@ method_failure:
     cc->statement_depth = saved_statement_depth;
     cc->current_return_type = saved_return_type;
     cc->current_return_const_qualifiers = saved_return_const_qualifiers;
-}
-
-static void cc_apply_function_patch(cc_state_t *cc, const cc_patch_t *patch, uint32_t target) {
-    if (patch->kind == CC_PATCH_DATA_ABSOLUTE) {
-        (void)cc_patch_data32(cc, patch->buffer_offset, target);
-        return;
-    }
-    if (patch->kind == CC_PATCH_CODE_ABSOLUTE) {
-        patch32(cc, patch->buffer_offset, target);
-    } else if (patch->kind == CC_PATCH_CODE_RELATIVE) {
-        uint32_t from = cc->code_base + patch->buffer_offset + 4;
-        int32_t relative = (int32_t)(target - from);
-        patch32(cc, patch->buffer_offset, (uint32_t)relative);
-    } else {
-        cc_error(cc, "function patch has an invalid kind");
-    }
 }
 
 /* Top-Level Program Parsing */
@@ -13400,7 +13149,7 @@ void cc_parse_program(cc_state_t *cc) {
         locals_size = (locals_size + 15) & ~15;
         if (locals_size == 0)
             locals_size = 16;
-        patch32(cc, top_level_sub_esp_pos + 2, (uint32_t)locals_size);
+        cc_patch_code32(cc, top_level_sub_esp_pos + 2, (uint32_t)locals_size);
 
         /* Drop top-level locals/params while preserving globals/functions. */
         {
@@ -13426,34 +13175,7 @@ void cc_parse_program(cc_state_t *cc) {
     }
 
     /* A failed source must not revisit or rewrite committed patch sites. */
-    for (int i = program_patch_checkpoint; !cc->error && i < cc->patch_count; i++) {
-        cc_patch_t *p = &cc->patches[i];
-        cc_symbol_t *sym = cc_sym_find(cc, p->name);
-        if (sym && sym->kind == SYM_FUNC && sym->is_defined) {
-            uint32_t target = cc->code_base + (uint32_t)sym->offset;
-            cc_apply_function_patch(cc, p, target);
-        } else if (sym && sym->kind == SYM_KERNEL) {
-            uint32_t target = sym->address;
-            cc_apply_function_patch(cc, p, target);
-        } else {
-            serial_printf("[cupidc] Unresolved symbol: %s\n", p->name);
-            /* Build descriptive error with symbol name */
-            if (!cc->error) {
-                cc->error = 1;
-                int ei = 0;
-                const char *pre = "CupidC Error: unresolved function '";
-                int j = 0;
-                while (pre[j] && ei < 100)
-                    cc->error_msg[ei++] = pre[j++];
-                j = 0;
-                while (p->name[j] && ei < 120)
-                    cc->error_msg[ei++] = p->name[j++];
-                cc->error_msg[ei++] = '\'';
-                cc->error_msg[ei++] = '\n';
-                cc->error_msg[ei] = '\0';
-            }
-        }
-    }
+    cc_resolve_function_patches(cc, program_patch_checkpoint, 1);
     if (cc->error) {
         cc_finish_program_symbol_transaction(cc, 1);
         cc->code_pos = program_code_checkpoint;
@@ -13519,18 +13241,7 @@ static int cc_repl_try_zero_arg_call(cc_state_t *cc, int *is_expr) {
             uint32_t target = cc->code_base + (uint32_t)sym->offset;
             emit_call_abs(cc, target);
         } else {
-            uint32_t patch_pos = emit_call_rel_placeholder(cc);
-            if (cc->patch_count < CC_MAX_PATCHES) {
-                cc_patch_t *p = &cc->patches[cc->patch_count++];
-                p->buffer_offset = patch_pos;
-                p->kind = CC_PATCH_CODE_RELATIVE;
-                int pi = 0;
-                while (ident_tok.text[pi] && pi < CC_MAX_IDENT - 1) {
-                    p->name[pi] = ident_tok.text[pi];
-                    pi++;
-                }
-                p->name[pi] = '\0';
-            }
+            cc_emit_forward_call(cc, ident_tok.text);
         }
         cc_last_expr_type = sym->type;
         *is_expr = sym->type != TYPE_VOID;
@@ -13731,17 +13442,7 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
         if (after.type == CC_TOK_LPAREN) {
             cc_parse_function(cc);
 
-            for (int i = 0; i < cc->patch_count; i++) {
-                cc_patch_t *p = &cc->patches[i];
-                cc_symbol_t *sym = cc_sym_find(cc, p->name);
-                if (sym && sym->kind == SYM_FUNC && sym->is_defined) {
-                    uint32_t target = cc->code_base + (uint32_t)sym->offset;
-                    cc_apply_function_patch(cc, p, target);
-                } else if (sym && sym->kind == SYM_KERNEL) {
-                    uint32_t target = sym->address;
-                    cc_apply_function_patch(cc, p, target);
-                }
-            }
+            cc_resolve_function_patches(cc, 0, 0);
             return;
         }
 
@@ -13905,22 +13606,12 @@ void cc_parse_repl_line(cc_state_t *cc, int *is_expr) {
         locals_size = (locals_size + 15) & ~15;
         if (locals_size == 0)
             locals_size = 16;
-        patch32(cc, sub_esp_pos + 2, (uint32_t)locals_size);
+        cc_patch_code32(cc, sub_esp_pos + 2, (uint32_t)locals_size);
 
         emit_epilogue(cc);
 
         cc->sym_count = saved_scope;
 
-        for (int i = 0; i < cc->patch_count; i++) {
-            cc_patch_t *p = &cc->patches[i];
-            cc_symbol_t *sym = cc_sym_find(cc, p->name);
-            if (sym && sym->kind == SYM_FUNC && sym->is_defined) {
-                uint32_t target = cc->code_base + (uint32_t)sym->offset;
-                cc_apply_function_patch(cc, p, target);
-            } else if (sym && sym->kind == SYM_KERNEL) {
-                uint32_t target = sym->address;
-                cc_apply_function_patch(cc, p, target);
-            }
-        }
+        cc_resolve_function_patches(cc, 0, 0);
     }
 }

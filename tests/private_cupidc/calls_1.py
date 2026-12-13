@@ -6,6 +6,46 @@
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Calls1Cases:
+    def test_forward_call_limit_and_recovery(self):
+        def program(count):
+            return (
+                "int main() { " + "later();" * (count - 1) +
+                "return later() - 37; } int later() { return 37; }"
+            )
+
+        full = program(4096)
+        overflow = program(4097)
+        for aot in (False, True):
+            with self.subTest(aot=aot), tempfile.TemporaryDirectory() as temporary:
+                result = self._compile_and_run(full, aot=aot)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                result, _, _ = self._compile(Path(temporary), overflow, aot=aot)
+                self.assertNotEqual(result.returncode, 0, result.stderr)
+                self.assertIn("too many forward function references", result.stderr)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            result, _, _ = self._compile_after_failure(root, overflow, full, same_state=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            run = self._run_i386(root, int(result.stdout.strip()))
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_calls_and_function_addresses_share_the_forward_reference_limit(self):
+        def program(count):
+            return (
+                "int main() { int (*local)(int) = later; " + "later(0);" * count +
+                "return local(42) != 42; } "
+                "int (*saved)(int) = later; "
+                "int later(int n) { return n; }"
+            )
+
+        with tempfile.TemporaryDirectory() as temporary:
+            result = self._compile_and_run(program(4094))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            result, _, _ = self._compile(Path(temporary), program(4095))
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("too many function address fixups", result.stderr)
+
     def test_large_function_tables_preserve_direct_calls_and_class_methods(self):
         count = 2200
         definitions = "\n".join(f"int f{index}() {{ return {index}; }}" for index in range(count))

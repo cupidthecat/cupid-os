@@ -518,7 +518,9 @@ Supported core features include:
 - switch / case / default
 - break / continue / return
 - labels and goto
-- function definitions and calls (including forward calls via two-pass)
+- function definitions and calls, including calls to functions defined later
+  Forward calls and function addresses share 4,096 slots. If they fill up,
+  move a frequently called definition above its callers and compile again.
 - new / del (kmalloc+zero-init / kfree+null)
 - reg / noreg / extern / inline / register / restrict hints
 - typedef and enum support

@@ -15,6 +15,7 @@ from tests.test_private_cupidc_float_truth_emitter import (
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PARSER_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_parse.cc")
+OUTPUT_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_elf.cc")
 
 
 def _expect_bytes(code, cursor, expected, message):
@@ -137,12 +138,12 @@ class PrivateCupidCFloatToUnsignedEmitterTests(unittest.TestCase):
 
     def _compile_active_emitter(self):
         parser_source = PARSER_SOURCE.read_text(encoding="utf-8")
+        output_source = OUTPUT_SOURCE.read_text(encoding="utf-8")
         functions = "\n\n".join(
             _extract_function(parser_source, name)
             for name in (
                 "emit8",
                 "emit32",
-                "patch32",
                 "emit_mov_eax_imm",
                 "emit_jmp_placeholder",
                 "emit_jcc_placeholder",
@@ -167,6 +168,12 @@ typedef struct {{
   int error;
 }} cc_state_t;
 
+static void cc_error(cc_state_t *cc, const char *message) {{
+  (void)message;
+  cc->error = 1;
+}}
+
+{_extract_function(output_source, "cc_patch_code32")}
 {functions}
 
 static void print_code(int is_double) {{

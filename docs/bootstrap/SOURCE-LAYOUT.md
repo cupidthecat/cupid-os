@@ -222,8 +222,11 @@ the desktop keeps the previous image.
 The kernel compiler keeps token scanning, lexer checkpoints and numeric
 literal conversion in `lang/cupidc/cupidc_lex.cc`. Use `cc_lex_advance`
 to consume a token and inspect `cc->cur`. Use `cc_lex_next` when the
-caller needs a copy that survives the next read. The parser still
-combines declarations, expressions and x86 emission in 13,926 lines.
+caller needs a copy that survives the next read. The parser in
+`cupidc_parse.cc` still handles declarations, expressions and x86 emission
+in 13,617 lines. Data layout, forward references and local jump labels
+moved to the separately compiled `cupidc_elf.cc`. JIT and AOT code use
+the same fixups through `cupidc.h`. Only AOT writes an ELF file.
 
 The kernel builds three objects for the assembler commands. In
 `lang/assembly`, `as.cc` loads the program, registers kernel bindings and

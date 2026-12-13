@@ -18,7 +18,7 @@ BINDING_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.cc")
 def _extract_function(source, name):
     marker = f"{name}("
     name_start = source.index(marker)
-    start = source.rfind("static ", 0, name_start)
+    start = source.rfind("\n", 0, name_start) + 1
     opening_brace = source.index("{", name_start)
     depth = 0
     for index in range(opening_brace, len(source)):

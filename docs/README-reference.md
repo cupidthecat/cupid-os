@@ -4437,7 +4437,7 @@ CupidC (`kernel/lang/cupidc*`) is a compiler for a HolyC-inspired C dialect:
 - JIT mode: compile and run .cc files in memory immediately
 - AOT mode: compile to ELF32 binaries on disk
 - Inline assembly, structs/classes, floats/SIMD, constant expressions, labels/goto, and full ring-0 kernel bindings
-- Limits: 1MB code, 8MB data/string storage, 1024 functions, 4096 symbols per unit
+- Each compiler state holds 1 MiB of code, 8 MiB of data and strings, 4,096 symbols and 4,096 forward references. Functions share the symbol table.
 
 CupidASM (`as*.cc`) is an Intel-syntax x86-32 assembler:
 

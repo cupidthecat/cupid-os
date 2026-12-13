@@ -1,8 +1,9 @@
 /**
  * @file cupidc_elf.cc
- * @brief Write CupidC programs as ELF executables.
+ * @brief Lay out CupidC data, resolve references and write ELF executables.
  *
- * The writer lays out compiled program bytes and emits the image to a file.
+ * The JIT and ELF writer share code and data fixups for calls, function
+ * pointers and local jumps. Only saved programs need the ELF wrapper.
  * The loader maps code at CC_AOT_CODE_BASE and nonempty data at
  * CC_AOT_DATA_BASE.
  */
@@ -13,6 +14,202 @@
 #include "serial.h"
 #include "string.h"
 #include "vfs.h"
+
+int cc_data_reserve(cc_state_t *cc, uint32_t bytes) {
+    if (cc->data_pos > CC_MAX_DATA || bytes > CC_MAX_DATA - cc->data_pos) {
+        cc_error(cc, "data section overflow");
+        return 0;
+    }
+    return 1;
+}
+
+/* Emit raw bytes into the data segment and return the absolute address.
+ * Returns 0 and sets error on overflow.*/
+uint32_t cc_emit_data_bytes(cc_state_t *cc, const uint8_t *bytes, uint32_t n) {
+    /* 4-byte align the data position so float/double live on natural
+     * alignment where possible.*/
+    cc->data_pos = (cc->data_pos + 3u) & ~3u;
+    if (!cc_data_reserve(cc, n))
+        return 0;
+    uint32_t addr = cc->data_base + cc->data_pos;
+    for (uint32_t i = 0; i < n; i++) {
+        cc->data[cc->data_pos++] = bytes[i];
+    }
+    return addr;
+}
+
+int cc_write_constant_bytes(cc_state_t *cc, uint32_t offset, uint32_t width,
+                            uint64_t bits) {
+    if (offset > cc->data_pos || width > cc->data_pos - offset) {
+        cc_error(cc, "initializer is outside its data storage");
+        return 0;
+    }
+    for (uint32_t i = 0; i < width; i++)
+        cc->data[offset + i] = (uint8_t)(bits >> (8u * i));
+    return 1;
+}
+
+int cc_patch_data32(cc_state_t *cc, uint32_t offset, uint32_t value) {
+    if (offset > cc->data_pos || cc->data_pos - offset < 4u) {
+        cc_error(cc, "data patch is outside initialized storage");
+        return 0;
+    }
+    cc->data[offset] = (uint8_t)(value & 0xFF);
+    cc->data[offset + 1] = (uint8_t)((value >> 8) & 0xFF);
+    cc->data[offset + 2] = (uint8_t)((value >> 16) & 0xFF);
+    cc->data[offset + 3] = (uint8_t)((value >> 24) & 0xFF);
+    return 1;
+}
+
+void cc_patch_code32(cc_state_t *cc, uint32_t offset, uint32_t value) {
+    if (offset > cc->code_pos || cc->code_pos - offset < 4u) {
+        cc_error(cc, "code patch is outside emitted instructions");
+        return;
+    }
+    cc->code[offset] = (uint8_t)(value & 0xFF);
+    cc->code[offset + 1] = (uint8_t)((value >> 8) & 0xFF);
+    cc->code[offset + 2] = (uint8_t)((value >> 16) & 0xFF);
+    cc->code[offset + 3] = (uint8_t)((value >> 24) & 0xFF);
+}
+
+int cc_record_function_patch(cc_state_t *cc, const char *name, uint32_t offset,
+                             cc_patch_kind_t kind) {
+    if (cc->patch_count >= CC_MAX_PATCHES) {
+        cc_error(cc, kind == CC_PATCH_DATA_ABSOLUTE ? "too many function address fixups"
+                                                    : "too many forward function references");
+        return 0;
+    }
+    cc_patch_t *patch = &cc->patches[cc->patch_count++];
+    patch->buffer_offset = offset;
+    patch->kind = kind;
+    int i = 0;
+    while (i < CC_MAX_IDENT - 1 && name[i]) {
+        patch->name[i] = name[i];
+        i++;
+    }
+    patch->name[i] = '\0';
+    return 1;
+}
+
+static void cc_apply_function_patch(cc_state_t *cc, const cc_patch_t *patch, uint32_t target) {
+    if (patch->kind == CC_PATCH_DATA_ABSOLUTE) {
+        (void)cc_patch_data32(cc, patch->buffer_offset, target);
+        return;
+    }
+    if (patch->kind == CC_PATCH_CODE_ABSOLUTE) {
+        cc_patch_code32(cc, patch->buffer_offset, target);
+    } else if (patch->kind == CC_PATCH_CODE_RELATIVE) {
+        uint32_t from = cc->code_base + patch->buffer_offset + 4;
+        int32_t relative = (int32_t)(target - from);
+        cc_patch_code32(cc, patch->buffer_offset, (uint32_t)relative);
+    } else {
+        cc_error(cc, "function patch has an invalid kind");
+    }
+}
+
+void cc_resolve_function_patches(cc_state_t *cc, int first, int require_all) {
+    for (int i = first; !cc->error && i < cc->patch_count; i++) {
+        cc_patch_t *p = &cc->patches[i];
+        cc_symbol_t *sym = cc_sym_find(cc, p->name);
+        if (sym && sym->kind == SYM_FUNC && sym->is_defined) {
+            uint32_t target = cc->code_base + (uint32_t)sym->offset;
+            cc_apply_function_patch(cc, p, target);
+        } else if (sym && sym->kind == SYM_KERNEL) {
+            uint32_t target = sym->address;
+            cc_apply_function_patch(cc, p, target);
+        } else if (require_all) {
+            serial_printf("[cupidc] Unresolved symbol: %s\n", p->name);
+            /* Build descriptive error with symbol name */
+            if (!cc->error) {
+                cc->error = 1;
+                int ei = 0;
+                const char *pre = "CupidC Error: unresolved function '";
+                int j = 0;
+                while (pre[j] && ei < 100)
+                    cc->error_msg[ei++] = pre[j++];
+                j = 0;
+                while (p->name[j] && ei < 120)
+                    cc->error_msg[ei++] = p->name[j++];
+                cc->error_msg[ei++] = '\'';
+                cc->error_msg[ei++] = '\n';
+                cc->error_msg[ei] = '\0';
+            }
+        }
+    }
+}
+
+void cc_labels_reset(cc_state_t *cc) {
+    cc->label_count = 0;
+}
+
+static cc_label_t *cc_label_find(cc_state_t *cc, const char *name) {
+    for (int i = 0; i < cc->label_count; i++) {
+        if (strcmp(cc->labels[i].name, name) == 0)
+            return &cc->labels[i];
+    }
+    return NULL;
+}
+
+static cc_label_t *cc_label_get(cc_state_t *cc, const char *name) {
+    cc_label_t *lbl = cc_label_find(cc, name);
+    if (lbl)
+        return lbl;
+    if (cc->label_count >= CC_MAX_LABELS) {
+        cc_error(cc, "too many labels");
+        return NULL;
+    }
+    lbl = &cc->labels[cc->label_count++];
+    memset(lbl, 0, sizeof(*lbl));
+    int i = 0;
+    while (name[i] && i < CC_MAX_IDENT - 1) {
+        lbl->name[i] = name[i];
+        i++;
+    }
+    lbl->name[i] = '\0';
+    return lbl;
+}
+
+static void cc_patch_goto_to(cc_state_t *cc, uint32_t patch_pos, uint32_t target_pos) {
+    int32_t rel = (int32_t)(target_pos - (patch_pos + 4));
+    cc_patch_code32(cc, patch_pos, (uint32_t)rel);
+}
+
+void cc_define_label(cc_state_t *cc, const char *name) {
+    cc_label_t *lbl = cc_label_get(cc, name);
+    if (!lbl)
+        return;
+    if (lbl->is_defined) {
+        cc_error(cc, "duplicate label");
+        return;
+    }
+    lbl->is_defined = 1;
+    lbl->code_offset = cc->code_pos;
+    for (int i = 0; i < lbl->patch_count; i++) {
+        cc_patch_goto_to(cc, lbl->patches[i], lbl->code_offset);
+    }
+}
+
+void cc_record_goto(cc_state_t *cc, const char *name, uint32_t patch_pos) {
+    cc_label_t *lbl = cc_label_get(cc, name);
+    if (!lbl)
+        return;
+    if (lbl->is_defined) {
+        cc_patch_goto_to(cc, patch_pos, lbl->code_offset);
+    } else if (lbl->patch_count < CC_MAX_LABEL_PATCHES) {
+        lbl->patches[lbl->patch_count++] = patch_pos;
+    } else {
+        cc_error(cc, "too many gotos to label");
+    }
+}
+
+void cc_resolve_labels(cc_state_t *cc) {
+    for (int i = 0; i < cc->label_count; i++) {
+        if (!cc->labels[i].is_defined) {
+            cc_error(cc, "unresolved goto label");
+            return;
+        }
+    }
+}
 
 /* Fixed CupidC AOT arena accepted by kernel/lang/exec.cc. */
 #define ELF_LOAD_ADDR CC_AOT_CODE_BASE

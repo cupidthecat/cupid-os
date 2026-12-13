@@ -1,5 +1,40 @@
 # Bootstrapping log
 
+## 2026-12-13 - Share CupidC fixups across JIT and ELF output (#37)
+
+The shell compiler used seven copies of the forward-call code. Each
+could leave a call without a target when the patch table filled up.
+Both JIT and AOT accepted a test with 4,097 calls to a later function.
+
+The [parser](../../src/kernel/lang/cupidc/cupidc_parse.cc) now emits
+the instruction and passes the target name and offset to the
+[output module](../../src/kernel/lang/cupidc/cupidc_elf.cc). That module
+also owns data layout and local labels. The parser fell from 13,926
+to 13,617 lines. Declarations and expression parsing still share state
+with the instruction emitter.
+
+The two objects share the first-error diagnostic through `cupidc.h`.
+A test that required a file-local helper now checks the line and message
+a programmer sees after a duplicate label. Calls and function pointers
+share 4,096 slots. A full table works, the next entry fails, and a retry
+in the same compiler state can use every slot again. The unused
+1,024-function constant contradicted the existing 2,200-function test.
+Functions use the shared symbol table.
+
+All 488 private compiler tests and 152 build graph tests passed on Linux.
+Windows and Linux produced identical parser and output objects. Together
+they shrank by 2,636 bytes. The size check caught both ELF files growing
+by 88 bytes and the raw kernel shrinking by 2,980 bytes to 9,310,676.
+The rebuilt ISO matched all 61,440 bytes in the checkout.
+
+All 42 kernel checks passed after updating the total object size for
+156 sources. Windows verified all 16 artifacts. With no changes, the
+next build checked 426 reusable objects in 9.6 seconds and left the
+200 MiB image unchanged. Its FAT copy of `/hello.iso` matched the
+checkout. Four-CPU QEMU ran `feature14_simd` and `feature17_iso`.
+The guest also compiled `feature13_derived_aot.cc` to an ELF file
+and ran it with the expected score of 41.
+
 ## 2026-12-13 - Prepare the editable work disk from a checkout (#37)
 
 The [guest planner](../../bootstrap/guest/check_guest_source_plan.py)

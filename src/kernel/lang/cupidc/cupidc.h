@@ -33,7 +33,6 @@
 #define CC_MAX_IDENT 96              /* max identifier length */
 #define CC_MAX_STRING 1024           /* max string literal length */
 #define CC_MAX_ERRORS 1              /* fail-fast: stop at first */
-#define CC_MAX_FUNCS 1024            /* max functions */
 #define CC_MAX_STRUCTS 64            /* max struct definitions */
 #define CC_MAX_FIELDS 32             /* max fields per struct */
 #define CC_MAX_LABELS 128            /* local labels per function/top */
@@ -494,6 +493,23 @@ int cc_fp_literal_integer_value(double number, int negate, int is_unsigned,
                                uint32_t width, uint64_t *value);
 
 void cc_parse_program(cc_state_t *cc);
+void cc_error(cc_state_t *cc, const char *msg);
+
+/* Code and data offsets are relative to the start of their own buffers. */
+int cc_data_reserve(cc_state_t *cc, uint32_t bytes);
+uint32_t cc_emit_data_bytes(cc_state_t *cc, const uint8_t *bytes, uint32_t n);
+int cc_write_constant_bytes(cc_state_t *cc, uint32_t offset, uint32_t width,
+                            uint64_t bits);
+int cc_patch_data32(cc_state_t *cc, uint32_t offset, uint32_t value);
+void cc_patch_code32(cc_state_t *cc, uint32_t offset, uint32_t value);
+int cc_record_function_patch(cc_state_t *cc, const char *name, uint32_t offset,
+                             cc_patch_kind_t kind);
+/* A complete program must resolve every new patch. REPL lines can defer targets. */
+void cc_resolve_function_patches(cc_state_t *cc, int first, int require_all);
+void cc_labels_reset(cc_state_t *cc);
+void cc_define_label(cc_state_t *cc, const char *name);
+void cc_record_goto(cc_state_t *cc, const char *name, uint32_t patch_pos);
+void cc_resolve_labels(cc_state_t *cc);
 
 int cc_write_elf(cc_state_t *cc, const char *path);
 
