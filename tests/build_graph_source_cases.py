@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from tools.build_graph_features import AuditError, normalize_c_preprocessing_tokens
 from tests.build_graph_audit_fixtures import (
     ACTIVE_BUILD_MANIFEST,
     AUDIT_TOOL,
@@ -16,6 +17,20 @@ from tests.build_graph_audit_fixtures import (
 
 
 class SourceInventoryCases:
+    def test_punctuators_use_the_longest_spelling_at_the_cursor(self):
+        tokens = normalize_c_preprocessing_tokens(
+            'x>>=1... .5 <<=... # ## %:%:%: <: :> <% %> a+++b -> "*"',
+            "operators.cc", 4,
+        )
+        self.assertEqual(tokens, (
+            "x", ">>=", "1...", ".5", "<<=", "...", "#", "##", "%:%:",
+            "%:", "<:", ":>", "<%", "%>", "a", "++", "+", "b", "->", '"*"',
+        ))
+
+    def test_punctuators_do_not_skip_unknown_input(self):
+        with self.assertRaisesRegex(AuditError, "operators.cc:8: unrecognized.*@"):
+            normalize_c_preprocessing_tokens("x + @ -> y", "operators.cc", 8)
+
     def test_inventory_accounts_for_unreachable_and_duplicate_sources(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -1272,10 +1287,10 @@ class SourceInventoryCases:
                 checked["contracts"]["c_preprocessor_include_operands"],
                 contract,
             )
-            self.assertEqual(contract["source_files"], 798)
-            self.assertEqual(contract["include_occurrences"], 2737)
-            self.assertEqual(contract["direct_quoted_occurrences"], 2382)
-            self.assertEqual(contract["direct_angle_occurrences"], 355)
+            self.assertEqual(contract["source_files"], 804)
+            self.assertEqual(contract["include_occurrences"], 2755)
+            self.assertEqual(contract["direct_quoted_occurrences"], 2393)
+            self.assertEqual(contract["direct_angle_occurrences"], 362)
             self.assertEqual(contract["pp_token_operand_occurrences"], 0)
 
     def test_inventory_detects_link_inputs_missing_from_artifact_manifest(

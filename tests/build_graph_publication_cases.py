@@ -1063,10 +1063,12 @@ class BuildPublicationCases:
             "--seed-manifest $(PRODUCTION_SEED_MANIFEST)",
             makefile,
         )
+        for group in ("BIN_CC", "BIN_HDR", "BROWSER_SUB"):
+            self.assertIn(f"{group}_SRCS := $({group}_INPUTS:src/apps/%=%)", makefile)
         for variable in (
-            "BIN_CC_SRCS",
-            "BIN_HDR_SRCS",
-            "BROWSER_SUB_SRCS",
+            "BIN_CC_INPUTS",
+            "BIN_HDR_INPUTS",
+            "BROWSER_SUB_INPUTS",
             "DOC_CTXT_SRCS",
             "HOME_BMP_SRCS",
             "HOME_PNG_SRCS",

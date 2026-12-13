@@ -564,10 +564,7 @@ class SeedDeliveryCases:
             )
             _write(root / "toolchain" / "cupidobj.cc", "// fixture\n")
             _write(root / "CONTEXT.md", "# Cupid OS\n")
-            _write(
-                root / "docs" / "bootstrap" / "README.md",
-                "# Bootstrap\n",
-            )
+            # The staged production tree does not include the bootstrap README.
             (root / "kernel" / "doom" / "src").mkdir(
                 parents=True,
                 exist_ok=True,

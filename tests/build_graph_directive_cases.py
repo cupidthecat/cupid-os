@@ -1066,7 +1066,7 @@ class DirectiveInventoryCases:
                 ACTIVE_BUILD_MANIFEST.read_text(encoding="utf-8")
             )
             contract = generated["contracts"]["c_preprocessor_line_directives"]
-            self.assertEqual(contract["source_files"], 798)
+            self.assertEqual(contract["source_files"], 804)
             self.assertEqual(contract["named_line_occurrences"], 0)
             self.assertEqual(contract["direct_line_occurrences"], 0)
             self.assertEqual(contract["pp_token_line_occurrences"], 0)
@@ -1632,11 +1632,11 @@ class DirectiveInventoryCases:
         self.assertIsNotNone(object_rule)
         self.assertIn("$(X86_CONTRACT_SUPPORT)", object_rule.group(1))
 
-        test_rule = re.search(
-            r"^test:(.*?)\n\t", makefile, flags=re.DOTALL | re.MULTILINE
-        )
-        self.assertIsNotNone(test_rule)
-        self.assertIn("$(X86_CONTRACT_SUPPORT)", test_rule.group(1))
+        rules = makefile.replace("\\\n", " ")
+        self.assertRegex(rules, r"(?m)^test:\s+\$\(CONTRACT_TESTS\)$")
+        self.assertRegex(rules, r"(?m)^override CONTRACT_TESTS := .*\btest-machine\b")
+        self.assertRegex(rules, r"(?m)^test-machine: check-test-sdk$")
+        self.assertRegex(rules, r"(?m)^check-test-sdk: .*\$\(X86_CONTRACT_SUPPORT\)")
         contract = (
             REPO_ROOT / "toolchain" / "tests" / "x86_contract.cc"
         ).read_text(encoding="utf-8")

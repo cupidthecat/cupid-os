@@ -1444,6 +1444,7 @@ tools/bootstrap_user_abi.py
 tools/build_graph_audit.py
 tools/build_graph_features.py
 tools/build_graph_kernel_inputs.py
+tools/build_graph_pe32.py
 tools/build_graph_preprocessor.py
 tools/build_graph_report.py
 tools/build_graph_seed_runner.py

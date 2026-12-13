@@ -218,7 +218,7 @@ class RootGraphCases:
         )
         writers = [
             item for item in transforms
-            if item["output"].startswith(("kernel/", "drivers/", "toolchain/"))
+            if item["output"].startswith(("src/kernel/", "kernel/", "drivers/", "toolchain/"))
         ]
         self.assertEqual(len(writers), 255)
         module._validate_cupidobj_profile_manifest_delivery(REPO_ROOT, transforms)

@@ -68307,7 +68307,11 @@
       },
       {
         "path": "tools/build_graph_features.py",
-        "sha256": "93164a7b5b2f8f6ed3a38093154d6ab00eab732b15c19a7b6b543b4b3c06e79d"
+        "sha256": "90173909e42e1845cf9bb5ea960c9ca7e3685d3ae61e9bd7ee0bceb45894a011"
+      },
+      {
+        "path": "tools/build_graph_pe32.py",
+        "sha256": "3997b451c25a011638335b70e4841fd0a3d02a516a62db55b871449cf89316de"
       },
       {
         "path": "tools/build_graph_preprocessor.py",
@@ -68328,7 +68332,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "1c8c3d6ef5e074853528ce3988eba58781a6297b3251b0f9ff4ff06fc209965b"
+      "sha256": "966d1d20c61ae4dc09227aa20f2b6ce8b14542f7db270a4f2f2ea24ba40a6854"
     },
     "text_hash_policy": "canonical_lf"
   },

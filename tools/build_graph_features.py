@@ -429,6 +429,8 @@ _C_PP_PUNCTUATORS = tuple(
         key=lambda spelling: (-len(spelling), spelling),
     )
 )
+# Alternation tries spellings in order. Keep longer punctuators first.
+_C_PP_PUNCTUATOR = re.compile("|".join(map(re.escape, _C_PP_PUNCTUATORS)))
 
 
 def _c_ucn_width(text: str, index: int) -> int:
@@ -530,17 +532,10 @@ def normalize_c_preprocessing_tokens(
             tokens.append(expression[index:end])
             index = end
             continue
-        punctuator = next(
-            (
-                spelling
-                for spelling in _C_PP_PUNCTUATORS
-                if expression.startswith(spelling, index)
-            ),
-            None,
-        )
+        punctuator = _C_PP_PUNCTUATOR.match(expression, index)
         if punctuator is not None:
-            tokens.append(punctuator)
-            index += len(punctuator)
+            tokens.append(punctuator.group())
+            index = punctuator.end()
             continue
         excerpt = expression[index : index + 12]
         raise AuditError(

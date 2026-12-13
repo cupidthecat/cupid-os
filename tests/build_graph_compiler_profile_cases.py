@@ -710,6 +710,7 @@ class CompilerProfileCases:
             }
             self.assertTrue(
                 {
+                    "tools/build_graph_pe32.py",
                     "tools/cupidc_kernel_compile.py",
                     "tools/kernel_cupidc_frontier.py",
                     "tools/bootstrap_toolchain.py",

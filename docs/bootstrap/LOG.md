@@ -1,5 +1,27 @@
 # Bootstrapping log
 
+## 2026-12-13 - Separate PE32 checks and require the Doom manifest (#37)
+
+The [PE32 audit](SOURCE-LAYOUT.md#build-graph-source-scanner) now reads
+each function once to check its calls and digest. The fixed-point report,
+Markdown and generated preprocessor cases matched the previous bytes.
+Only audit tool hashes changed in the JSON inventory. The tools and
+their fixed-point builds stayed unchanged.
+
+Scanning CupidLD's 23,337 tokens took 24.6 ms instead of 38.4 ms on
+WSL, using the median of seven runs. A single ordered match replaced
+a loop over 54 punctuators. The two scanners agreed on all 3,249 pairs
+of punctuators, sample numbers and invalid input.
+
+The staged tree omits the bootstrap README. Looking for that file let
+the production audit accept a missing Doom profile manifest. The audit
+now recognizes the tree without it. The tests cover all 255 source
+writers, including the four assembly outputs under src/kernel. They
+also check sorted app inputs and the SDK dependency of test-machine.
+The current 804 sources have 2,755 includes. Both build audits passed.
+All 150 graph tests passed on WSL. Windows passed the five compiler
+and tokenizer tests and seven checks of the corrected rules.
+
 ## 2026-12-13 - Restore the kernel loader and scheduler tests (#37)
 
 The test runner still looked for exec.cc and process.cc under kernel/.

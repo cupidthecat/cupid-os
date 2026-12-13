@@ -115,6 +115,7 @@ Regenerate the kernel plan from the staged Make recipes if its inputs change.
 | `bin/old_cc2.cc`, `bin/old_cc2_single.cc` | `src/apps/legacy/old_cc2.cc`, `src/apps/legacy/old_cc2_single.cc` | The archived compiler and its fixture no longer need special exclusions from the app list. |
 | `toolchain/native_utf8.cc`, `native_utf8_entry.cc` | `toolchain/hosted/native-windows/` | Native Windows file and process calls, environment access and command-line conversion. All six tools share `toolchain/shared/native_utf8.h`, which the SDK lists at its original path. |
 | `tools/gui_terminal_smoke.py` | `tools/gui_terminal_capture.py` | Read QEMU screenshots, count changed pixels and check WAV recordings. The guest release test shares the PPM reader. |
+| `tools/build_graph_audit.py` | `tools/build_graph_pe32.py` | Check Windows runtime calls and the PE32 linker interface, publication order, section layout and imports. |
 | `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/observed_file.cc` | Read observed files, hash their contents and format digests. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/object_receipt.cc` | Pair kernel objects with their inputs, check bytes before reuse and publish the new receipt. |
@@ -448,8 +449,14 @@ All three passed on Windows and WSL.
 
 `tools/build_graph_features.py` scans C and assembly, records feature counts,
 and keeps examples with their original line numbers. The audit driver records
-the scanner's hash with the other build controls. The 1,227-line module
-leaves the generated source and ownership inventories unchanged.
+the scanner's hash with the other build controls. The scanner matches C
+punctuators longest first, so `>>=` stays one token.
+
+`tools/build_graph_pe32.py` checks the Windows runtime and CupidLD
+sources for the fixed-point audit. Each C source keeps its masked text
+for all function lookups. The driver dropped from 15,091 to 13,317
+lines. Its remaining checks include bootstrap inputs, stage comparisons
+and contract publication.
 
 `tools/build_graph_preprocessor.py` checks include operands, line directives,
 conditionals, pragmas, and `#exe` blocks. The audit uses the same include
