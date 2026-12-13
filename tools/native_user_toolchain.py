@@ -93,7 +93,10 @@ NATIVE_USER_TOOL_SOURCES = (
     "toolchain/elf32.cc",
     "toolchain/elf32.h",
     "toolchain/x86.cc",
+    "toolchain/x86_decode.cc",
+    "toolchain/x86_encode.cc",
     "toolchain/x86.h",
+    "toolchain/x86_internal.h",
 )
 
 PE_MACHINE_AMD64 = 0x8664

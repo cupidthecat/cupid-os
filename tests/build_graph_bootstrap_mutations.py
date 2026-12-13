@@ -5,10 +5,10 @@ import textwrap
 
 def bootstrap_mutations(native_build_loop_feature):
     linux_candidate_plan = (
-        "    plan = _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)\n"
+        "    plan = _checkout_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)\n"
     )
     windows_candidate_plan = (
-        "    linux_plan = _candidate_build_plan(\n"
+        "    linux_plan = _checkout_build_plan(\n"
         "        checked_linux_plan, include_sdk_verifier=include_sdk_verifier\n"
         "    )\n"
     )
@@ -835,7 +835,7 @@ def bootstrap_mutations(native_build_loop_feature):
             "bootstrap",
             linux_candidate_plan,
             "    plan = (\n"
-            "        _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)\n"
+            "        _checkout_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)\n"
             "        if False\n"
             "        else checked_plan\n"
             "    )\n",
@@ -856,7 +856,7 @@ def bootstrap_mutations(native_build_loop_feature):
         "Linux driver drops the SDK verifier selection": (
             "bootstrap",
             linux_candidate_plan,
-            "    plan = _candidate_build_plan(checked_plan)\n",
+            "    plan = _checkout_build_plan(checked_plan)\n",
             r"fixed-point source freeze differs",
         ),
         "Linux generation worker stops reaching stage three": (
@@ -1671,7 +1671,7 @@ def bootstrap_mutations(native_build_loop_feature):
         ),
         "native Windows stage skips the checked scheduler": (
             "bootstrap",
-            "    if profile.generation_scheduler:\n",
+            "    if profile.generation_scheduler and not first_checkout_stage:\n",
             "    if False:\n",
             r"native Windows fixed-point behavior differs",
         ),

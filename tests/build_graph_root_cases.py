@@ -238,7 +238,7 @@ class RootGraphCases:
             item for item in transforms
             if item["output"].startswith(("src/kernel/", "kernel/", "drivers/", "toolchain/"))
         ]
-        self.assertEqual(len(writers), 273)
+        self.assertEqual(len(writers), 286)
         module.profile_manifest.validate_delivery(REPO_ROOT, transforms)
         for writer in writers:
             changed = {

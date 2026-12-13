@@ -747,9 +747,9 @@ class CompilerProfileCases:
                 },
                 {
                     "status": "pass",
-                    "tracked_translation_units": 483,
+                    "tracked_translation_units": 556,
                     "generated_translation_units": 4,
-                    "total_translation_units": 487,
+                    "total_translation_units": 560,
                     "include_only_fragments": 26,
                     "delivered_non_root_headers": 7,
                     "deferred_hosted_translation_units": 0,
@@ -767,7 +767,7 @@ class CompilerProfileCases:
                     for profile in contract["profiles"]
                 ],
                 [
-                    ("KERNEL_I386", 174, 4),
+                    ("KERNEL_I386", 187, 4),
                     ("DOOM_COMPAT_I386", 3, 0),
                     ("DOOM_TREE_I386", 80, 0),
                     ("USER_I386", 3, 0),
@@ -775,7 +775,7 @@ class CompilerProfileCases:
                     ("CUPID_RUNTIME", 108, 0),
                     ("HOSTED_TOOLCHAIN_64", 0, 0),
                     ("HOSTED_KERNEL_BRIDGE_64", 0, 0),
-                    ("HOSTED_I386_LINUX", 143, 0),
+                    ("HOSTED_I386_LINUX", 156, 0),
                     ("HOSTED_I386_WINDOWS", 9, 0),
                     ("HOSTED_I386_KERNEL_BRIDGE", 2, 0),
                     ("HOSTED_I386_LINUX_GNU", 3, 0),
@@ -838,9 +838,9 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 922,
+                    "active_sources": 989,
                     "features": 266,
-                    "transforms": 481,
+                    "transforms": 494,
                     "unreachable_sources": 111,
                 },
             )
@@ -1732,7 +1732,7 @@ class CompilerProfileCases:
             )
             self.assertIn(
                 "`c_preprocessor_translation_units` | `pass` | "
-                "483 tracked + 4 generated",
+                "556 tracked + 4 generated",
                 summary.read_text(encoding="utf-8"),
             )
             for owner, fragment in (

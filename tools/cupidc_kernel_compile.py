@@ -182,10 +182,23 @@ APPROVED_COMPILER_READY_SOURCES = (
 APPROVED_TOOLCHAIN_KERNEL_SOURCES = (
     "toolchain/ctool.cc",
     "toolchain/cupidasm.cc",
+    "toolchain/cupidasm_elf.cc",
+    "toolchain/cupidasm_expr.cc",
+    "toolchain/cupidasm_layout.cc",
+    "toolchain/cupidasm_lex.cc",
+    "toolchain/cupidasm_parse.cc",
+    "toolchain/cupidasm_raw.cc",
     "toolchain/cupiddis.cc",
+    "toolchain/cupiddis_order.cc",
+    "toolchain/cupiddis_policy.cc",
+    "toolchain/cupiddis_raw.cc",
+    "toolchain/cupiddis_render_code.cc",
+    "toolchain/cupiddis_render_metadata.cc",
     "toolchain/cupidld.cc",
     "toolchain/elf32.cc",
     "toolchain/x86.cc",
+    "toolchain/x86_decode.cc",
+    "toolchain/x86_encode.cc",
 )
 APPROVED_SOURCE_DRIVEN_SOURCES = (
     "drivers/serial.cc",

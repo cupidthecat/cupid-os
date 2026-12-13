@@ -7115,8 +7115,18 @@ static int validate_toolchain_frontier(const char *host_root) {
 
     static const toolchain_frontier_case_t cases[] = {
         {"/toolchain/ctool.cc", CTOOL_OK, 0u, 0u, 0u, "", 65u, 1008u, 5968u, 132u, 33u, 0u, 0u},
-        {"/toolchain/cupiddis.cc", CTOOL_OK, 0u, 0u, 0u, "", 141u, 3861u, 26472u, 461u, 413u, 1u,
-         1u},
+        {"/toolchain/cupiddis.cc", CTOOL_OK, 0u, 0u, 0u, "", 27u, 983u, 9236u, 116u, 179u,
+         1u, 0u},
+        {"/toolchain/cupiddis_order.cc", CTOOL_OK, 0u, 0u, 0u, "", 19u, 315u, 2069u, 45u, 38u,
+         0u, 0u},
+        {"/toolchain/cupiddis_policy.cc", CTOOL_OK, 0u, 0u, 0u, "", 27u, 585u, 3520u, 105u, 58u,
+         0u, 0u},
+        {"/toolchain/cupiddis_raw.cc", CTOOL_OK, 0u, 0u, 0u, "", 25u, 862u, 4990u, 97u, 63u,
+         0u, 1u},
+        {"/toolchain/cupiddis_render_code.cc", CTOOL_OK, 0u, 0u, 0u, "", 14u, 432u, 2859u, 48u, 39u,
+         0u, 0u},
+        {"/toolchain/cupiddis_render_metadata.cc", CTOOL_OK, 0u, 0u, 0u, "", 29u, 684u, 3798u, 50u, 36u,
+         0u, 0u},
         {"/toolchain/cupidld.cc", CTOOL_OK, 0u, 0u, 0u, "", 82u, 2875u, 18200u, 369u, 337u, 0u, 2u},
         {"/toolchain/cupidobj.cc", CTOOL_OK, 0u, 0u, 0u, "", 145u, 3538u, 24470u, 551u, 468u, 0u,
          0u},
@@ -7223,10 +7233,27 @@ static int validate_toolchain_frontier(const char *host_root) {
          0u, 0u},
         {"/toolchain/cupidc_frontend_types.cc", CTOOL_OK, 0u, 0u, 0u, "", 34u, 1199u, 6054u, 163u, 54u,
          0u, 0u},
-        {"/toolchain/cupidasm.cc", CTOOL_OK, 0u, 0u, 0u, "", 91u, 3383u, 22340u, 376u, 209u, 0u,
-         0u},
+        {"/toolchain/cupidasm.cc", CTOOL_OK, 0u, 0u, 0u, "", 15u, 355u, 2296u, 26u, 8u,
+         0u, 0u},
+        {"/toolchain/cupidasm_elf.cc", CTOOL_OK, 0u, 0u, 0u, "", 7u, 293u, 1963u, 41u, 24u,
+         0u, 0u},
+        {"/toolchain/cupidasm_expr.cc", CTOOL_OK, 0u, 0u, 0u, "", 9u, 259u, 1673u, 22u, 8u,
+         0u, 0u},
+        {"/toolchain/cupidasm_layout.cc", CTOOL_OK, 0u, 0u, 0u, "", 15u, 817u, 5477u, 84u, 58u,
+         0u, 0u},
+        {"/toolchain/cupidasm_lex.cc", CTOOL_OK, 0u, 0u, 0u, "", 9u, 276u, 1509u, 16u, 9u,
+         0u, 0u},
+        {"/toolchain/cupidasm_parse.cc", CTOOL_OK, 0u, 0u, 0u, "", 23u, 940u, 6711u, 123u, 70u,
+         0u, 0u},
+        {"/toolchain/cupidasm_raw.cc", CTOOL_OK, 0u, 0u, 0u, "", 13u, 443u, 2711u, 64u, 32u,
+         0u, 0u},
         {"/toolchain/elf32.cc", CTOOL_OK, 0u, 0u, 0u, "", 37u, 1219u, 9457u, 143u, 70u, 0u, 1u},
-        {"/toolchain/x86.cc", CTOOL_OK, 0u, 0u, 0u, "", 65u, 1866u, 12549u, 200u, 17124u, 3u, 0u}};
+        {"/toolchain/x86.cc", CTOOL_OK, 0u, 0u, 0u, "", 21u, 368u, 2738u, 46u, 16996u,
+         3u, 0u},
+        {"/toolchain/x86_decode.cc", CTOOL_OK, 0u, 0u, 0u, "", 20u, 787u, 4812u, 86u, 80u,
+         0u, 0u},
+        {"/toolchain/x86_encode.cc", CTOOL_OK, 0u, 0u, 0u, "", 24u, 711u, 4999u, 68u, 48u,
+         0u, 0u}};
     ctool_u32 index;
     int any_failed = 0;
     for (index = 0u; index < ARRAY_COUNT(cases); index++) {
@@ -7292,9 +7319,9 @@ static int validate_toolchain_frontier(const char *host_root) {
                 if (strcmp(test_case->path, "/toolchain/ctool.cc") == 0) {
                     static_string_valid = validate_toolchain_static_string(
                                               &unit, "digits", "/toolchain/ctool.cc", 1091u) == 0;
-                } else if (strcmp(test_case->path, "/toolchain/cupiddis.cc") == 0) {
+                } else if (strcmp(test_case->path, "/toolchain/cupiddis_render_metadata.cc") == 0) {
                     static_string_valid = validate_toolchain_static_string(
-                                              &unit, "hex", "/toolchain/cupiddis.cc", 2214u) == 0;
+                                              &unit, "hex", "/toolchain/cupiddis_render_metadata.cc", 49u) == 0;
                 }
                 if (status == CTOOL_OK && ctool_job_diagnostic_count(job) == 0u &&
                     unit.function_definition_count == test_case->function_definitions &&

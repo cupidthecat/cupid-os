@@ -106,12 +106,20 @@ HOSTED_TOOL_CORE_SOURCES := toolchain/ctool.cc toolchain/ctool.h \
 	toolchain/elf32.cc toolchain/elf32.h
 CUPIDDIS_SOURCES := $(HOSTED_TOOL_CORE_SOURCES) \
 	toolchain/pe32.h toolchain/pe32_impl.h \
-	toolchain/x86.cc toolchain/x86.h \
-	toolchain/cupiddis.cc toolchain/cupiddis.h toolchain/cupiddis_main.cc \
+	toolchain/x86.cc toolchain/x86.h toolchain/x86_internal.h \
+	toolchain/x86_decode.cc toolchain/x86_encode.cc \
+	toolchain/cupiddis.cc toolchain/cupiddis.h toolchain/cupiddis_internal.h \
+	toolchain/cupiddis_order.cc toolchain/cupiddis_policy.cc toolchain/cupiddis_raw.cc \
+	toolchain/cupiddis_render_code.cc toolchain/cupiddis_render_metadata.cc \
+	toolchain/cupiddis_main.cc \
 	toolchain/Makefile
 CUPIDASM_SOURCES := $(HOSTED_TOOL_CORE_SOURCES) \
-	toolchain/x86.cc toolchain/x86.h \
-	toolchain/cupidasm.cc toolchain/cupidasm.h toolchain/cupidasm_main.cc \
+	toolchain/x86.cc toolchain/x86.h toolchain/x86_internal.h \
+	toolchain/x86_decode.cc toolchain/x86_encode.cc \
+	toolchain/cupidasm.cc toolchain/cupidasm.h toolchain/cupidasm_internal.h \
+	toolchain/cupidasm_elf.cc toolchain/cupidasm_expr.cc toolchain/cupidasm_layout.cc \
+	toolchain/cupidasm_lex.cc toolchain/cupidasm_parse.cc toolchain/cupidasm_raw.cc \
+	toolchain/cupidasm_main.cc \
 	toolchain/Makefile
 CUPIDOBJ_SOURCES := $(HOSTED_TOOL_CORE_SOURCES) \
 	toolchain/cupidobj.cc toolchain/cupidobj.h toolchain/cupidobj_main.cc \
@@ -303,7 +311,13 @@ KERNEL_OBJS=kernel/core/kernel.o kernel/cpu/idt.o src/kernel/cpu/isr.o kernel/cp
             kernel/tls/tls_ctx.o kernel/tls/tls_handshake.o \
             kernel/tls/tls12_handshake.o \
             kernel/tls/tls_selftest.o \
-			toolchain/ctool.o toolchain/elf32.o toolchain/x86.o toolchain/cupiddis.o toolchain/cupidasm.o toolchain/cupidld.o kernel/lang/ctool_kernel.o \
+			toolchain/ctool.o toolchain/elf32.o toolchain/x86.o \
+			toolchain/x86_decode.o toolchain/x86_encode.o \
+			toolchain/cupiddis.o toolchain/cupiddis_order.o toolchain/cupiddis_policy.o \
+			toolchain/cupiddis_raw.o toolchain/cupiddis_render_code.o toolchain/cupiddis_render_metadata.o \
+			toolchain/cupidasm.o toolchain/cupidasm_elf.o toolchain/cupidasm_expr.o \
+			toolchain/cupidasm_layout.o toolchain/cupidasm_lex.o toolchain/cupidasm_parse.o \
+			toolchain/cupidasm_raw.o toolchain/cupidld.o kernel/lang/ctool_kernel.o \
 			kernel/lang/cupidc.o kernel/lang/cupidc_bindings.o kernel/lang/cupidc_desktop.o \
 			kernel/lang/cupidc_lex.o \
 			kernel/lang/cupidc_assignment.o kernel/lang/cupidc_callbacks.o \
@@ -1684,23 +1698,101 @@ toolchain/elf32.o: toolchain/elf32.cc toolchain/ctool.h toolchain/elf32.h Makefi
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source toolchain/elf32.cc --output toolchain/elf32.o
 
-toolchain/x86.o: toolchain/x86.cc toolchain/ctool.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS)
-	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \
+toolchain/x86.o: toolchain/x86.cc toolchain/ctool.h toolchain/x86.h toolchain/x86_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source toolchain/x86.cc --output toolchain/x86.o
 
-toolchain/cupiddis.o: toolchain/cupiddis.cc toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/pe32_impl.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS)
-	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \
+toolchain/x86_decode.o: toolchain/x86_decode.cc toolchain/ctool.h toolchain/x86.h toolchain/x86_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/x86_decode.cc --output toolchain/x86_decode.o
+
+toolchain/x86_encode.o: toolchain/x86_encode.cc toolchain/ctool.h toolchain/x86.h toolchain/x86_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/x86_encode.cc --output toolchain/x86_encode.o
+
+toolchain/cupiddis.o: toolchain/cupiddis.cc toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/pe32_impl.h toolchain/x86.h toolchain/cupiddis_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source toolchain/cupiddis.cc --output toolchain/cupiddis.o
 
-toolchain/cupidasm.o: toolchain/cupidasm.cc toolchain/ctool.h toolchain/cupidasm.h toolchain/elf32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS)
-	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \
+toolchain/cupiddis_order.o: toolchain/cupiddis_order.cc toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h toolchain/cupiddis_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupiddis_order.cc --output toolchain/cupiddis_order.o
+
+toolchain/cupiddis_policy.o: toolchain/cupiddis_policy.cc toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h toolchain/cupiddis_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupiddis_policy.cc --output toolchain/cupiddis_policy.o
+
+toolchain/cupiddis_raw.o: toolchain/cupiddis_raw.cc toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h toolchain/cupiddis_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupiddis_raw.cc --output toolchain/cupiddis_raw.o
+
+toolchain/cupiddis_render_code.o: toolchain/cupiddis_render_code.cc toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h toolchain/cupiddis_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupiddis_render_code.cc --output toolchain/cupiddis_render_code.o
+
+toolchain/cupiddis_render_metadata.o: toolchain/cupiddis_render_metadata.cc toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h toolchain/cupiddis_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupiddis_render_metadata.cc --output toolchain/cupiddis_render_metadata.o
+
+toolchain/cupidasm.o: toolchain/cupidasm.cc toolchain/ctool.h toolchain/cupidasm.h toolchain/elf32.h toolchain/x86.h toolchain/cupidasm_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source toolchain/cupidasm.cc --output toolchain/cupidasm.o
+
+toolchain/cupidasm_elf.o: toolchain/cupidasm_elf.cc toolchain/ctool.h toolchain/cupidasm.h toolchain/elf32.h toolchain/x86.h toolchain/cupidasm_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupidasm_elf.cc --output toolchain/cupidasm_elf.o
+
+toolchain/cupidasm_expr.o: toolchain/cupidasm_expr.cc toolchain/ctool.h toolchain/cupidasm.h toolchain/elf32.h toolchain/x86.h toolchain/cupidasm_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupidasm_expr.cc --output toolchain/cupidasm_expr.o
+
+toolchain/cupidasm_layout.o: toolchain/cupidasm_layout.cc toolchain/ctool.h toolchain/cupidasm.h toolchain/elf32.h toolchain/x86.h toolchain/cupidasm_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupidasm_layout.cc --output toolchain/cupidasm_layout.o
+
+toolchain/cupidasm_lex.o: toolchain/cupidasm_lex.cc toolchain/ctool.h toolchain/cupidasm.h toolchain/elf32.h toolchain/x86.h toolchain/cupidasm_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupidasm_lex.cc --output toolchain/cupidasm_lex.o
+
+toolchain/cupidasm_parse.o: toolchain/cupidasm_parse.cc toolchain/ctool.h toolchain/cupidasm.h toolchain/elf32.h toolchain/x86.h toolchain/cupidasm_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupidasm_parse.cc --output toolchain/cupidasm_parse.o
+
+toolchain/cupidasm_raw.o: toolchain/cupidasm_raw.cc toolchain/ctool.h toolchain/cupidasm.h toolchain/elf32.h toolchain/x86.h toolchain/cupidasm_internal.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source toolchain/cupidasm_raw.cc --output toolchain/cupidasm_raw.o
 
 toolchain/cupidld.o: toolchain/cupidld.cc toolchain/ctool.h toolchain/cupidld.h toolchain/elf32.h Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \

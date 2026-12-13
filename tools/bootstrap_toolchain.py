@@ -964,8 +964,9 @@ def _candidate_build_plan(
 
 PREPROCESSOR_SDK_PLAN_SHA256 = "f6bec23553f1e92a9774ecf217ab5761ee2b58b7807caffeef424d6cf2bf69f6"
 IR_SDK_PLAN_SHA256 = "61bc6e8a1b01c44795dddf393e2e8d8d08ec3643360156a951da921f4fd1cb48"
-CHECKOUT_SDK_PLAN_SHA256 = "32ac47206d2854b4371753c84db8dd32cc95352cd3955b69801f72e6e5ec3b56"
-CHECKOUT_WINDOWS_PLAN_SHA256 = "74806c9962acb947c0c71316c899aca5dee146963a9b16d65e09c1f3f84c8092"
+COMPILER_SDK_PLAN_SHA256 = "32ac47206d2854b4371753c84db8dd32cc95352cd3955b69801f72e6e5ec3b56"
+CHECKOUT_SDK_PLAN_SHA256 = "35d398b35b5811cb13b16fcda01adc854ce0ea16e43b93b9fc3d018266dcc8e0"
+CHECKOUT_WINDOWS_PLAN_SHA256 = "299ce440af490f74c49f19c2ed2327bb211d7919bd69c9f097692144713c1645"
 PREPROCESSOR_MODULES = (
     "cupidc_pp_lex",
     "cupidc_pp_expand",
@@ -1029,33 +1030,43 @@ EMIT_MODULES = (
 )
 
 
+MACHINE_MODULES = {
+    "x86": ("x86_decode", "x86_encode"),
+    "cupidasm": ("cupidasm_elf", "cupidasm_expr", "cupidasm_layout", "cupidasm_lex", "cupidasm_parse", "cupidasm_raw"),
+    "cupiddis": ("cupiddis_order", "cupiddis_policy", "cupiddis_raw", "cupiddis_render_code", "cupiddis_render_metadata"),
+}
+
+
 def _checkout_build_plan(
     checked_plan: dict[str, object], *, include_sdk_verifier: bool = False, include_ir: bool = True,
-    include_compiler_modules: bool = True,
+    include_compiler_modules: bool = True, include_machine_modules: bool = True,
 ) -> dict[str, object]:
     """Expand the separately compiled CupidC modules in a private copy of the checked build plan."""
     plan = _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
     sources = _require_list(plan["sources"], "checkout sources")
     links = _require_object(plan["links"], "checkout links")
-    compiler = _require_list(links["cupidc"], "checkout compiler link")
     modules_by_owner = [("cupidc_pp", PREPROCESSOR_MODULES)]
     if include_ir:
         modules_by_owner.append(("cupidc_ir", IR_MODULES))
     if include_compiler_modules:
         modules_by_owner.extend((("cupidc_emit", EMIT_MODULES), ("cupidc_frontend", FRONTEND_MODULES)))
+    if include_machine_modules:
+        modules_by_owner.extend(MACHINE_MODULES.items())
     for owner, modules in modules_by_owner:
         names = [row["name"] for row in sources]
-        if names.count(owner) != 1 or compiler.count(owner) != 1 or any(
-            name in names or name in compiler for name in modules
-        ):
+        selected_links = [objects for objects in links.values() if owner in objects]
+        if names.count(owner) != 1 or not selected_links or any(
+            objects.count(owner) != 1 for objects in selected_links
+        ) or any(name in names or any(name in objects for objects in links.values()) for name in modules):
             raise BootstrapError(f"checkout module input roles differ: {owner}")
         source_start = names.index(owner) + 1
         sources[source_start:source_start] = [
             {"name": name, "path": f"/toolchain/{name}.cc", "gnu_extensions": False}
             for name in modules
         ]
-        link_start = compiler.index(owner) + 1
-        compiler[link_start:link_start] = modules
+        for objects in selected_links:
+            link_start = objects.index(owner) + 1
+            objects[link_start:link_start] = modules
     return plan
 
 

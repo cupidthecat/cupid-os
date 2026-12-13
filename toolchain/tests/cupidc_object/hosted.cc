@@ -18,17 +18,26 @@ static int validate_active_self_host_frontier_objects(const char *host_root, cto
         "/toolchain/cupidc_ir.cc", "/toolchain/cupidc_emit.cc", "/toolchain/cupidc_frontend.cc",
         "/toolchain/cupidasm.cc",  "/toolchain/elf32.cc",       "/toolchain/x86.cc",
         "/kernel/lang/as_elf.cc"};
-    static const ctool_u32 expected_functions[] = {65u,  141u, 82u, 145u, 53u, 143u, 270u,
-                                                   378u, 447u, 91u, 37u,  65u, 49u};
-    static const ctool_u32 expected_text_sizes[] = {37693u,  190979u, 103007u, 173481u, 61440u,
-                                                    171505u, 445758u, 554110u, 796636u, 147393u,
-                                                    63196u,  78161u,  71513u};
-    static const ctool_u32 expected_object_sizes[] = {42296u,  221580u, 121976u, 211108u, 72736u,
-                                                      207872u, 484824u, 625904u, 960756u, 168892u,
-                                                      72176u,  134256u, 79500u};
+    static const ctool_u32 expected_functions[] = {
+        65u, 27u, 82u, 145u, 53u, 35u,
+        20u, 17u, 43u, 15u, 37u, 21u,
+        49u
+    };
+    static const ctool_u32 expected_text_sizes[] = {
+        37693u, 65479u, 103007u, 173481u, 61440u, 29745u,
+        22072u, 29865u, 23696u, 13760u, 63196u, 17488u,
+        71513u
+    };
+    static const ctool_u32 expected_object_sizes[] = {
+        42296u, 75020u, 121976u, 211108u, 72736u, 36300u,
+        25048u, 33944u, 32572u, 16864u, 72176u, 70332u,
+        79500u
+    };
     static const ctool_u32 expected_text_fingerprints[] = {
-        0xf1f1b16fu, 0xdde7ca5eu, 0xff264bd8u, 0x511691a9u, 0x04d74716u, 0x5bafe2bbu, 0xa20e4fa1u,
-        0xce88e2e3u, 0x7189d836u, 0x92df03fau, 0xf99451a0u, 0x2075a741u, 0x6c661d95u};
+        0xf1f1b16fu, 0x0527b2bfu, 0xff264bd8u, 0x511691a9u, 0x04d74716u, 0x8e5020d6u,
+        0xa262a9a5u, 0x90787215u, 0x1e2f3ddfu, 0xf3928866u, 0xf99451a0u, 0x7cd02ddeu,
+        0x6c661d95u
+    };
     ctool_u32 index;
     int all_matched = 1;
     if (first_index > past_last_index ||
@@ -716,11 +725,11 @@ static int linked_host_tool_is_complete(ctool_job_t *job, const char *name, cons
 }
 
 static int link_host_tool(ctool_job_t *job, ctool_u32 output_limit,
-                          const host_tool_source_case_t *source_cases,
-                          ctool_buffer_t *const *compiled_objects, const ctool_u32 *object_indices,
+                          const host_tool_source_case_t *source_cases, ctool_u32 source_count,
+                          ctool_buffer_t *const *compiled_objects, const char *const *object_names,
                           ctool_u32 object_count, const char *image_name, const char *tool_symbol,
                           const char *output_path) {
-    ctool_source_t objects[32];
+    ctool_source_t objects[128];
     ctool_buffer_t *first_image = NULL;
     ctool_buffer_t *repeat_image = NULL;
     ctool_buffer_t *recovery_image = NULL;
@@ -737,7 +746,7 @@ static int link_host_tool(ctool_job_t *job, ctool_u32 output_limit,
     ctool_u32 index;
     ctool_status_t status;
     int passed = 0;
-    if (job == NULL || source_cases == NULL || compiled_objects == NULL || object_indices == NULL ||
+    if (job == NULL || source_cases == NULL || compiled_objects == NULL || object_names == NULL ||
         object_count < 2u || object_count > (ctool_u32)(sizeof(objects) / sizeof(objects[0])) ||
         image_name == NULL || tool_symbol == NULL || output_path == NULL) {
         return 0;
@@ -756,7 +765,17 @@ static int link_host_tool(ctool_job_t *job, ctool_u32 output_limit,
     }
     (void)memset(objects, 0, sizeof(objects));
     for (index = 0u; index < object_count; index++) {
-        ctool_u32 source_index = object_indices[index];
+        ctool_u32 source_index;
+        for (source_index = 0u; source_index < source_count; source_index++) {
+            const char *basename = strrchr(source_cases[source_index].object_path, '/');
+            if (basename != NULL && strcmp(basename + 1, object_names[index]) == 0) {
+                break;
+            }
+        }
+        if (source_index == source_count) {
+            (void)fprintf(stderr, "%s: missing link input %s\n", image_name, object_names[index]);
+            goto cleanup;
+        }
         objects[index].path.text = ctool_string(source_cases[source_index].object_path);
         objects[index].contents = ctool_buffer_view(compiled_objects[source_index]);
     }
@@ -846,10 +865,23 @@ int run_self_host_link_tools(const char *host_root, const char *cupidasm_output,
         {"/toolchain/ctool_host.cc", "/toolchain/ctool_host.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
         {"/toolchain/elf32.cc", "/toolchain/elf32.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
         {"/toolchain/x86.cc", "/toolchain/x86.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/x86_decode.cc", "/toolchain/x86_decode.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/x86_encode.cc", "/toolchain/x86_encode.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
         {"/toolchain/cupidasm.cc", "/toolchain/cupidasm.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupidasm_elf.cc", "/toolchain/cupidasm_elf.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupidasm_expr.cc", "/toolchain/cupidasm_expr.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupidasm_layout.cc", "/toolchain/cupidasm_layout.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupidasm_lex.cc", "/toolchain/cupidasm_lex.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupidasm_parse.cc", "/toolchain/cupidasm_parse.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupidasm_raw.cc", "/toolchain/cupidasm_raw.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
         {"/toolchain/cupidasm_main.cc", "/toolchain/cupidasm_main.o", HOST_TOOL_SOURCE_C,
          CTOOL_FALSE},
         {"/toolchain/cupiddis.cc", "/toolchain/cupiddis.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupiddis_order.cc", "/toolchain/cupiddis_order.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupiddis_policy.cc", "/toolchain/cupiddis_policy.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupiddis_raw.cc", "/toolchain/cupiddis_raw.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupiddis_render_code.cc", "/toolchain/cupiddis_render_code.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
+        {"/toolchain/cupiddis_render_metadata.cc", "/toolchain/cupiddis_render_metadata.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
         {"/toolchain/cupiddis_main.cc", "/toolchain/cupiddis_main.o", HOST_TOOL_SOURCE_C,
          CTOOL_FALSE},
         {"/toolchain/cupidobj.cc", "/toolchain/cupidobj.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE},
@@ -965,16 +997,61 @@ int run_self_host_link_tools(const char *host_root, const char *cupidasm_output,
          HOST_TOOL_SOURCE_C, CTOOL_FALSE},
         {"/toolchain/cupidbuild_disk_input_discovery.cc",
          "/toolchain/cupidbuild_disk_input_discovery.o", HOST_TOOL_SOURCE_C, CTOOL_FALSE}};
-    static const ctool_u32 cupidasm_objects[] = {0u, 7u, 6u, 3u, 2u, 4u, 5u, 1u};
-    static const ctool_u32 cupiddis_objects[] = {0u, 9u, 8u, 3u, 2u, 4u, 5u, 1u};
-    static const ctool_u32 cupidld_objects[] = {0u, 13u, 12u, 3u, 2u, 4u, 1u};
-    static const ctool_u32 cupidobj_objects[] = {0u, 11u, 10u, 34u, 3u, 2u, 4u, 1u};
-    static const ctool_u32 cupidc_objects[] = {0u,  20u, 19u, 18u, 17u, 16u,
-                                               15u, 3u,  2u,  4u,  5u,  1u};
-    static const ctool_u32 cupidbuild_objects[] = {0u,  23u, 21u, 22u, 3u,  2u,  4u,  26u, 27u, 28u,
-                                                   30u, 31u, 32u, 33u, 34u, 35u, 36u, 37u, 38u, 39u,
-                                                   40u, 41u, 42u, 43u, 44u, 45u, 46u, 47u, 29u, 1u};
-    static const ctool_u32 runtime_objects[] = {0u, 14u, 1u};
+    static const char *const cupidc_objects[] = {
+        "start.o", "cupidc_main.o", "cupidc_emit.o", "cupidc_emit_asm.o",
+        "cupidc_emit_asm_registers.o", "cupidc_emit_asm_x87.o", "cupidc_emit_calls.o",
+        "cupidc_emit_data.o", "cupidc_emit_file_assembly.o", "cupidc_emit_float.o",
+        "cupidc_emit_functions.o", "cupidc_emit_instructions.o", "cupidc_emit_types.o",
+        "cupidc_emit_wide.o", "cupidc_emit_x86.o", "cupidc_ir.o", "cupidc_ir_assembly.o",
+        "cupidc_ir_types.o", "cupidc_ir_stack.o", "cupidc_ir_expressions.o",
+        "cupidc_ir_arithmetic.o", "cupidc_ir_stores.o", "cupidc_ir_initializers.o",
+        "cupidc_ir_control.o", "cupidc_ir_functions.o", "cupidc_frontend.o",
+        "cupidc_frontend_addresses.o", "cupidc_frontend_assembly_operands.o",
+        "cupidc_frontend_assembly_validation.o", "cupidc_frontend_attributes.o",
+        "cupidc_frontend_bindings.o", "cupidc_frontend_composite.o",
+        "cupidc_frontend_constant_expression.o", "cupidc_frontend_conversions.o",
+        "cupidc_frontend_declarations.o", "cupidc_frontend_declarators.o",
+        "cupidc_frontend_definitions.o", "cupidc_frontend_floating_constants.o",
+        "cupidc_frontend_initializers.o", "cupidc_frontend_layout_queries.o",
+        "cupidc_frontend_literals.o", "cupidc_frontend_operators.o", "cupidc_frontend_postfix.o",
+        "cupidc_frontend_publish.o", "cupidc_frontend_statements.o",
+        "cupidc_frontend_static_values.o", "cupidc_frontend_syntax_nodes.o",
+        "cupidc_frontend_types.o", "cupidc_type.o", "cupidc_pp.o", "cupidc_pp_lex.o",
+        "cupidc_pp_expand.o", "cupidc_pp_condition.o", "cupidc_pp_directives.o", "ctool_host.o",
+        "ctool.o", "elf32.o", "x86.o", "x86_decode.o", "x86_encode.o", "runtime.o"
+    };
+    static const char *const cupidasm_objects[] = {
+        "start.o", "cupidasm_main.o", "cupidasm.o", "cupidasm_elf.o", "cupidasm_expr.o",
+        "cupidasm_layout.o", "cupidasm_lex.o", "cupidasm_parse.o", "cupidasm_raw.o", "ctool_host.o",
+        "ctool.o", "elf32.o", "x86.o", "x86_decode.o", "x86_encode.o", "runtime.o"
+    };
+    static const char *const cupiddis_objects[] = {
+        "start.o", "cupiddis_main.o", "cupiddis.o", "cupiddis_order.o", "cupiddis_policy.o",
+        "cupiddis_raw.o", "cupiddis_render_code.o", "cupiddis_render_metadata.o", "ctool_host.o",
+        "ctool.o", "elf32.o", "x86.o", "x86_decode.o", "x86_encode.o", "runtime.o"
+    };
+    static const char *const cupidld_objects[] = {
+        "start.o", "cupidld_main.o", "cupidld.o", "ctool_host.o", "ctool.o", "elf32.o", "runtime.o"
+    };
+    static const char *const cupidobj_objects[] = {
+        "start.o", "cupidobj_main.o", "cupidobj.o", "iso_fixture_bundle.o", "ctool_host.o",
+        "ctool.o", "elf32.o", "runtime.o"
+    };
+    static const char *const cupidbuild_objects[] = {
+        "start.o", "cupidbuild_main.o", "cupidbuild.o", "cupidbuild_host.o", "ctool_host.o",
+        "ctool.o", "elf32.o", "seed_manifest.o", "seed_release.o", "contract_parse_internal.o",
+        "cupidbuild_artifacts.o", "artifact_size_policy.o", "user_syscall_abi.o",
+        "cupidbuild_user_abi.o", "iso_fixture_bundle.o", "cupidbuild_iso.o",
+        "cupidbuild_iso_capture.o", "cupidbuild_iso_image.o", "cupidbuild_iso_publication.o",
+        "fat16_stage.o", "fat16_names.o", "disk_image.o", "cupidbuild_source_path.o",
+        "cupidbuild_source_file.o", "cupidbuild_source_stage.o", "cupidbuild_disk_integer.o",
+        "cupidbuild_disk_options.o", "cupidbuild_disk_input_discovery.o", "path_encoding.o",
+        "runtime.o"
+    };
+    static const char *const runtime_objects[] = {
+        "start.o", "hosted_i386_runtime_contract.o", "runtime.o"
+    };
+    const ctool_u32 source_count = (ctool_u32)(sizeof(source_cases) / sizeof(source_cases[0]));
     ctool_host_adapter_t adapter;
     ctool_limits_t limits = ctool_default_limits();
     ctool_job_config_t config;
@@ -1006,7 +1083,7 @@ int run_self_host_link_tools(const char *host_root, const char *cupidasm_output,
     (void)memset(&asm_request, 0, sizeof(asm_request));
     asm_request.artifact = CTOOL_ASM_ARTIFACT_ELF32_REL;
     asm_request.initial_mode = CTOOL_X86_MODE_32;
-    for (index = 0u; index < (ctool_u32)(sizeof(source_cases) / sizeof(source_cases[0])); index++) {
+    for (index = 0u; index < source_count; index++) {
         ctool_path_t path;
         ctool_source_t source;
         ctool_source_t object_source;
@@ -1075,28 +1152,28 @@ int run_self_host_link_tools(const char *host_root, const char *cupidasm_output,
             goto cleanup;
         }
     }
-    if (link_host_tool(job, limits.output_bytes, source_cases, compiled_objects, cupidasm_objects,
+    if (link_host_tool(job, limits.output_bytes, source_cases, source_count, compiled_objects, cupidasm_objects,
                        (ctool_u32)(sizeof(cupidasm_objects) / sizeof(cupidasm_objects[0])),
                        "/hosted/cupid-built-cupidasm", "ctool_asm_assemble",
                        cupidasm_output) == 0 ||
-        link_host_tool(job, limits.output_bytes, source_cases, compiled_objects, cupiddis_objects,
+        link_host_tool(job, limits.output_bytes, source_cases, source_count, compiled_objects, cupiddis_objects,
                        (ctool_u32)(sizeof(cupiddis_objects) / sizeof(cupiddis_objects[0])),
                        "/hosted/cupid-built-cupiddis", "ctool_dis_inspect", cupiddis_output) == 0 ||
-        link_host_tool(job, limits.output_bytes, source_cases, compiled_objects, cupidld_objects,
+        link_host_tool(job, limits.output_bytes, source_cases, source_count, compiled_objects, cupidld_objects,
                        (ctool_u32)(sizeof(cupidld_objects) / sizeof(cupidld_objects[0])),
                        "/hosted/cupid-built-cupidld", "ctool_ld_link", cupidld_output) == 0 ||
-        link_host_tool(job, limits.output_bytes, source_cases, compiled_objects, cupidobj_objects,
+        link_host_tool(job, limits.output_bytes, source_cases, source_count, compiled_objects, cupidobj_objects,
                        (ctool_u32)(sizeof(cupidobj_objects) / sizeof(cupidobj_objects[0])),
                        "/hosted/cupid-built-cupidobj", "ctool_obj_transform",
                        cupidobj_output) == 0 ||
-        link_host_tool(job, limits.output_bytes, source_cases, compiled_objects, cupidc_objects,
+        link_host_tool(job, limits.output_bytes, source_cases, source_count, compiled_objects, cupidc_objects,
                        (ctool_u32)(sizeof(cupidc_objects) / sizeof(cupidc_objects[0])),
                        "/hosted/cupid-built-cupidc", "ctool_c_emit_object", cupidc_output) == 0 ||
-        link_host_tool(job, limits.output_bytes, source_cases, compiled_objects, cupidbuild_objects,
+        link_host_tool(job, limits.output_bytes, source_cases, source_count, compiled_objects, cupidbuild_objects,
                        (ctool_u32)(sizeof(cupidbuild_objects) / sizeof(cupidbuild_objects[0])),
                        "/hosted/cupid-built-cupidbuild", "cupidbuild_assemble_object",
                        cupidbuild_output) == 0 ||
-        link_host_tool(job, limits.output_bytes, source_cases, compiled_objects, runtime_objects,
+        link_host_tool(job, limits.output_bytes, source_cases, source_count, compiled_objects, runtime_objects,
                        (ctool_u32)(sizeof(runtime_objects) / sizeof(runtime_objects[0])),
                        "/hosted/cupid-built-runtime-contract", "runtime_contract_run",
                        runtime_output) == 0) {
@@ -1108,7 +1185,7 @@ cleanup:
     if (failed != 0) {
         (void)ctool_job_render_diagnostics(job);
     }
-    for (index = 0u; index < (ctool_u32)(sizeof(source_cases) / sizeof(source_cases[0])); index++) {
+    for (index = 0u; index < source_count; index++) {
         if (compiled_objects[index] != NULL) {
             ctool_buffer_close(compiled_objects[index]);
         }

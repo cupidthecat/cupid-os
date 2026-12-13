@@ -266,12 +266,11 @@ user programs, then run hello.
   exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
   exec /home/project/src/user/build/hello.elf
 
-The installed plan reads its sources from /home/project. Its output
-directory also contains the 29 objects used by the six links.
-
-Use the same compiler job format with /toolchain/cupidasm.cc,
-/toolchain/cupiddis.cc or /toolchain/cupidobj.cc. The ISO includes their
-headers. Keep the resulting objects under /home.
+The installed plan reads its sources from /home/project. Its build directory
+keeps the separate objects for the six tools. In the editable tree, CupidC
+has preprocessor, frontend, IR and emitter modules. CupidASM owns its parser
+and output modules, and CupidDis owns its inspection and report modules.
+Both use the shared x86 instruction code.
 
 >h2 Make another editable work disk
 

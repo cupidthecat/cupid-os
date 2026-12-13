@@ -1,51 +1,6 @@
 #undef ctool_x86_decode
 
-#define ctool_x86_decoder_prepare catalogue_copy_decoder_prepare
-#define ctool_x86_mnemonic_from_name catalogue_copy_mnemonic_from_name
-#define ctool_x86_mnemonic_name catalogue_copy_mnemonic_name
-#define ctool_x86_register_from_name catalogue_copy_register_from_name
-#define ctool_x86_register_name catalogue_copy_register_name
-#define ctool_x86_model_info catalogue_copy_model_info
-#define ctool_x86_validate_model catalogue_copy_validate_model
-#define ctool_x86_encode catalogue_copy_encode
-#define ctool_x86_decode catalogue_copy_decode
-#define ctool_x86_decode_indexed catalogue_copy_decode_indexed
-
-ctool_status_t catalogue_copy_decoder_prepare(
-    ctool_job_t *job, const ctool_x86_decoder_t **decoder_out);
-ctool_status_t catalogue_copy_mnemonic_from_name(
-    ctool_string_t name, ctool_x86_mnemonic_t *out);
-ctool_string_t catalogue_copy_mnemonic_name(
-    ctool_x86_mnemonic_t mnemonic);
-ctool_status_t catalogue_copy_register_from_name(
-    ctool_string_t name, ctool_x86_reg_t *out);
-ctool_string_t catalogue_copy_register_name(ctool_x86_reg_t reg_value);
-ctool_x86_model_info_t catalogue_copy_model_info(void);
-ctool_status_t catalogue_copy_validate_model(ctool_job_t *job);
-ctool_status_t catalogue_copy_encode(
-    ctool_job_t *job, ctool_x86_mode_t mode,
-    const ctool_x86_instruction_t *instruction,
-    ctool_x86_form_t requested_form, ctool_x86_encoding_t *encoding_out);
-ctool_status_t catalogue_copy_decode(
-    ctool_job_t *job, ctool_x86_mode_t mode, ctool_bytes_t bytes,
-    ctool_u32 address, ctool_x86_decoded_t *decoded_out);
-ctool_status_t catalogue_copy_decode_indexed(
-    ctool_job_t *job, const ctool_x86_decoder_t *decoder,
-    ctool_x86_mode_t mode, ctool_bytes_t bytes, ctool_u32 address,
-    ctool_x86_decoded_t *decoded_out);
-
-#include "x86.cc"
-
-#undef ctool_x86_decoder_prepare
-#undef ctool_x86_mnemonic_from_name
-#undef ctool_x86_mnemonic_name
-#undef ctool_x86_register_from_name
-#undef ctool_x86_register_name
-#undef ctool_x86_model_info
-#undef ctool_x86_validate_model
-#undef ctool_x86_encode
-#undef ctool_x86_decode
-#undef ctool_x86_decode_indexed
+#include "x86_internal.h"
 
 #define ctool_x86_decode decode_with_index_equivalence
 
@@ -611,7 +566,7 @@ static int run_catalogue(void) {
   catalogue_stats_t stats;
   ctool_u32 form_index;
   ctool_u32 private_form_count =
-      (ctool_u32)(sizeof(x86_forms) / sizeof(x86_forms[0]));
+      x86_array_count_forms();
   (void)memset(&stats, 0, sizeof(stats));
   stats.witness_hash = 2166136261u;
   if (!check_true(info.form_count == CATALOGUE_FORM_COUNT &&

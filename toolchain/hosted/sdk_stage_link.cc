@@ -16,7 +16,7 @@
 #define SDK_PATH_BYTES 8192u
 #define SDK_IMAGE_BYTES 67108864u
 #define SDK_LINK_TIMEOUT 360000u
-#define SDK_LINK_DEPENDENCIES 92u
+#define SDK_LINK_DEPENDENCIES 105u
 #define SDK_AUTHOR_PAIRS 192u
 #define SDK_AUTHOR_NAME_BYTES 64u
 #define SDK_AUTHOR_PATH_BYTES 128u
@@ -96,17 +96,17 @@ static const sdk_contract_link_t sdk_contract_links[] = {
       "cupidc-object-wide-ops-contract.o",
       "cupidc-object-wide-values-contract.o",
       "cupidc_emit.o", "cupidc_emit_asm.o", "cupidc_emit_asm_registers.o", "cupidc_emit_asm_x87.o", "cupidc_emit_calls.o", "cupidc_emit_data.o", "cupidc_emit_file_assembly.o", "cupidc_emit_float.o", "cupidc_emit_functions.o", "cupidc_emit_instructions.o", "cupidc_emit_types.o", "cupidc_emit_wide.o", "cupidc_emit_x86.o", "cupidc_ir.o", "cupidc_ir_assembly.o", "cupidc_ir_types.o", "cupidc_ir_stack.o", "cupidc_ir_expressions.o", "cupidc_ir_arithmetic.o", "cupidc_ir_stores.o", "cupidc_ir_initializers.o", "cupidc_ir_control.o", "cupidc_ir_functions.o", "cupidc_frontend.o", "cupidc_frontend_addresses.o", "cupidc_frontend_assembly_operands.o", "cupidc_frontend_assembly_validation.o", "cupidc_frontend_attributes.o", "cupidc_frontend_bindings.o", "cupidc_frontend_composite.o", "cupidc_frontend_constant_expression.o", "cupidc_frontend_conversions.o", "cupidc_frontend_declarations.o", "cupidc_frontend_declarators.o", "cupidc_frontend_definitions.o", "cupidc_frontend_floating_constants.o", "cupidc_frontend_initializers.o", "cupidc_frontend_layout_queries.o", "cupidc_frontend_literals.o", "cupidc_frontend_operators.o", "cupidc_frontend_postfix.o", "cupidc_frontend_publish.o", "cupidc_frontend_statements.o", "cupidc_frontend_static_values.o", "cupidc_frontend_syntax_nodes.o", "cupidc_frontend_types.o", "cupidc_type.o", "cupidc_pp.o", "cupidc_pp_lex.o", "cupidc_pp_expand.o", "cupidc_pp_condition.o", "cupidc_pp_directives.o",
-      "cupidasm.o", "cupidld.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
+      "cupidasm.o", "cupidasm_elf.o", "cupidasm_expr.o", "cupidasm_layout.o", "cupidasm_lex.o", "cupidasm_parse.o", "cupidasm_raw.o", "cupidld.o", "x86.o", "x86_decode.o", "x86_encode.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"elf32", "elf32-contract.elf", {"elf32.o", "ctool_host.o", "ctool.o"}},
-    {"x86", "x86-contract.elf", {"x86.o", "ctool_host.o", "ctool.o"}},
+    {"x86", "x86-contract.elf", {"x86.o", "x86_decode.o", "x86_encode.o", "ctool_host.o", "ctool.o"}},
     {"cupiddis", "cupiddis-contract.elf",
      {"cupiddis-images-contract.o", "cupiddis-raw-contract.o",
-      "cupiddis.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
-    {"cupidasm", "cupidasm-contract.elf", {"cupidasm.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
+      "cupiddis.o", "cupiddis_order.o", "cupiddis_policy.o", "cupiddis_raw.o", "cupiddis_render_code.o", "cupiddis_render_metadata.o", "x86.o", "x86_decode.o", "x86_encode.o", "elf32.o", "ctool_host.o", "ctool.o"}},
+    {"cupidasm", "cupidasm-contract.elf", {"cupidasm.o", "cupidasm_elf.o", "cupidasm_expr.o", "cupidasm_layout.o", "cupidasm_lex.o", "cupidasm_parse.o", "cupidasm_raw.o", "x86.o", "x86_decode.o", "x86_encode.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"cupidasm-demos", "cupidasm-demos-contract.elf",
-     {"cupidasm.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
+     {"cupidasm.o", "cupidasm_elf.o", "cupidasm_expr.o", "cupidasm_layout.o", "cupidasm_lex.o", "cupidasm_parse.o", "cupidasm_raw.o", "x86.o", "x86_decode.o", "x86_encode.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"cupidasm-kernel-elf", "cupidasm-kernel-elf-contract.elf",
-     {"as_elf.o", "cupidld.o", "cupidasm.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
+     {"as_elf.o", "cupidld.o", "cupidasm.o", "cupidasm_elf.o", "cupidasm_expr.o", "cupidasm_layout.o", "cupidasm_lex.o", "cupidasm_parse.o", "cupidasm_raw.o", "x86.o", "x86_decode.o", "x86_encode.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"cupidobj", "cupidobj-contract.elf", {"cupidobj.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"cupidld", "cupidld-contract.elf", {"cupidld.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"runtime", "cupidc-runtime-contract.elf", {NULL}},

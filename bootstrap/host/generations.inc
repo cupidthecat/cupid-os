@@ -6,6 +6,8 @@ static const source_t compiler[] = {
     {"ctool_host.o", "/toolchain/ctool_host.cc", 2u},
     {"elf32.o", "/toolchain/elf32.cc", 0u},
     {"x86.o", "/toolchain/x86.cc", 0u},
+    {"x86_decode.o", "/toolchain/x86_decode.cc", 0u},
+    {"x86_encode.o", "/toolchain/x86_encode.cc", 0u},
     {"cupidc_pp.o", "/toolchain/cupidc_pp.cc", 0u},
     {"cupidc_pp_lex.o", "/toolchain/cupidc_pp_lex.cc", 0u},
     {"cupidc_pp_expand.o", "/toolchain/cupidc_pp_expand.cc", 0u},
@@ -73,8 +75,19 @@ static const source_t assembly[] = {
 };
 static const source_t peers[] = {
     {"cupidasm.o", "/toolchain/cupidasm.cc", 0u},
+    {"cupidasm_elf.o", "/toolchain/cupidasm_elf.cc", 0u},
+    {"cupidasm_expr.o", "/toolchain/cupidasm_expr.cc", 0u},
+    {"cupidasm_layout.o", "/toolchain/cupidasm_layout.cc", 0u},
+    {"cupidasm_lex.o", "/toolchain/cupidasm_lex.cc", 0u},
+    {"cupidasm_parse.o", "/toolchain/cupidasm_parse.cc", 0u},
+    {"cupidasm_raw.o", "/toolchain/cupidasm_raw.cc", 0u},
     {"cupidasm_main.o", "/toolchain/cupidasm_main.cc", 2u},
     {"cupiddis.o", "/toolchain/cupiddis.cc", 0u},
+    {"cupiddis_order.o", "/toolchain/cupiddis_order.cc", 0u},
+    {"cupiddis_policy.o", "/toolchain/cupiddis_policy.cc", 0u},
+    {"cupiddis_raw.o", "/toolchain/cupiddis_raw.cc", 0u},
+    {"cupiddis_render_code.o", "/toolchain/cupiddis_render_code.cc", 0u},
+    {"cupiddis_render_metadata.o", "/toolchain/cupiddis_render_metadata.cc", 0u},
     {"cupiddis_main.o", "/toolchain/cupiddis_main.cc", 2u},
     {"cupidobj.o", "/toolchain/cupidobj.cc", 0u},
     {"cupidobj_main.o", "/toolchain/cupidobj_main.cc", 2u},
@@ -141,14 +154,19 @@ static const link_t links[] = {
     "cupidc_frontend_addresses.o cupidc_frontend_assembly_operands.o cupidc_frontend_assembly_validation.o cupidc_frontend_attributes.o cupidc_frontend_bindings.o cupidc_frontend_composite.o cupidc_frontend_constant_expression.o cupidc_frontend_conversions.o cupidc_frontend_declarations.o cupidc_frontend_declarators.o cupidc_frontend_definitions.o cupidc_frontend_floating_constants.o cupidc_frontend_initializers.o cupidc_frontend_layout_queries.o cupidc_frontend_literals.o cupidc_frontend_operators.o cupidc_frontend_postfix.o cupidc_frontend_publish.o cupidc_frontend_statements.o cupidc_frontend_static_values.o cupidc_frontend_syntax_nodes.o cupidc_frontend_types.o cupidc_type.o cupidc_pp.o "
     "cupidc_pp_lex.o cupidc_pp_expand.o cupidc_pp_condition.o cupidc_pp_directives.o "
     "ctool_host.o ctool.o elf32.o x86.o "
+    "x86_decode.o x86_encode.o "
     "runtime.o path_encoding.o windows_utf8.o"},
     {"cupidasm.exe", imports_cupidasm,
     "start.o publication_start.o cupidasm_main.o cupidasm.o "
+    "cupidasm_elf.o cupidasm_expr.o cupidasm_layout.o cupidasm_lex.o cupidasm_parse.o cupidasm_raw.o "
     "ctool_host.o ctool.o elf32.o x86.o "
+    "x86_decode.o x86_encode.o "
     "publication_runtime.o runtime.o path_encoding.o windows_utf8_publication.o"},
     {"cupiddis.exe", imports_cupidc,
     "start.o long_path_start.o cupiddis_main.o cupiddis.o "
+    "cupiddis_order.o cupiddis_policy.o cupiddis_raw.o cupiddis_render_code.o cupiddis_render_metadata.o "
     "ctool_host.o ctool.o elf32.o x86.o "
+    "x86_decode.o x86_encode.o "
     "runtime.o path_encoding.o windows_utf8.o"},
     {"cupidld.exe", imports_cupidasm,
     "start.o publication_start.o cupidld_main.o cupidld.o "
@@ -177,6 +195,8 @@ static const source_t compiler[] = {
     {"ctool_host.o", "/toolchain/ctool_host.cc", 0u},
     {"elf32.o", "/toolchain/elf32.cc", 0u},
     {"x86.o", "/toolchain/x86.cc", 0u},
+    {"x86_decode.o", "/toolchain/x86_decode.cc", 0u},
+    {"x86_encode.o", "/toolchain/x86_encode.cc", 0u},
     {"cupidc_pp.o", "/toolchain/cupidc_pp.cc", 0u},
     {"cupidc_pp_lex.o", "/toolchain/cupidc_pp_lex.cc", 0u},
     {"cupidc_pp_expand.o", "/toolchain/cupidc_pp_expand.cc", 0u},
@@ -236,8 +256,19 @@ static const source_t assembly[] = {
 };
 static const source_t peers[] = {
     {"cupidasm.o", "/toolchain/cupidasm.cc", 0u},
+    {"cupidasm_elf.o", "/toolchain/cupidasm_elf.cc", 0u},
+    {"cupidasm_expr.o", "/toolchain/cupidasm_expr.cc", 0u},
+    {"cupidasm_layout.o", "/toolchain/cupidasm_layout.cc", 0u},
+    {"cupidasm_lex.o", "/toolchain/cupidasm_lex.cc", 0u},
+    {"cupidasm_parse.o", "/toolchain/cupidasm_parse.cc", 0u},
+    {"cupidasm_raw.o", "/toolchain/cupidasm_raw.cc", 0u},
     {"cupidasm_main.o", "/toolchain/cupidasm_main.cc", 0u},
     {"cupiddis.o", "/toolchain/cupiddis.cc", 0u},
+    {"cupiddis_order.o", "/toolchain/cupiddis_order.cc", 0u},
+    {"cupiddis_policy.o", "/toolchain/cupiddis_policy.cc", 0u},
+    {"cupiddis_raw.o", "/toolchain/cupiddis_raw.cc", 0u},
+    {"cupiddis_render_code.o", "/toolchain/cupiddis_render_code.cc", 0u},
+    {"cupiddis_render_metadata.o", "/toolchain/cupiddis_render_metadata.cc", 0u},
     {"cupiddis_main.o", "/toolchain/cupiddis_main.cc", 0u},
     {"cupidobj.o", "/toolchain/cupidobj.cc", 0u},
     {"cupidobj_main.o", "/toolchain/cupidobj_main.cc", 0u},
@@ -273,18 +304,24 @@ static const source_t peers[] = {
 static const link_t links[] = {
     {"cupidc.elf", NULL,
     "start.o cupidc_main.o cupidc_emit.o "
-    "cupidc_emit_asm.o cupidc_emit_asm_registers.o cupidc_emit_asm_x87.o cupidc_emit_calls.o cupidc_emit_data.o cupidc_emit_file_assembly.o cupidc_emit_float.o cupidc_emit_functions.o cupidc_emit_instructions.o cupidc_emit_types.o cupidc_emit_wide.o cupidc_emit_x86.o cupidc_ir.o "
+    "cupidc_emit_asm.o cupidc_emit_asm_registers.o cupidc_emit_asm_x87.o cupidc_emit_calls.o cupidc_emit_data.o cupidc_emit_file_assembly.o cupidc_emit_float.o cupidc_emit_functions.o cupidc_emit_instructions.o cupidc_emit_types.o cupidc_emit_wide.o cupidc_emit_x86.o "
+    "cupidc_ir.o "
     "cupidc_ir_assembly.o cupidc_ir_types.o cupidc_ir_stack.o cupidc_ir_expressions.o cupidc_ir_arithmetic.o cupidc_ir_stores.o cupidc_ir_initializers.o cupidc_ir_control.o cupidc_ir_functions.o "
     "cupidc_frontend.o "
     "cupidc_frontend_addresses.o cupidc_frontend_assembly_operands.o cupidc_frontend_assembly_validation.o cupidc_frontend_attributes.o cupidc_frontend_bindings.o cupidc_frontend_composite.o cupidc_frontend_constant_expression.o cupidc_frontend_conversions.o cupidc_frontend_declarations.o cupidc_frontend_declarators.o cupidc_frontend_definitions.o cupidc_frontend_floating_constants.o cupidc_frontend_initializers.o cupidc_frontend_layout_queries.o cupidc_frontend_literals.o cupidc_frontend_operators.o cupidc_frontend_postfix.o cupidc_frontend_publish.o cupidc_frontend_statements.o cupidc_frontend_static_values.o cupidc_frontend_syntax_nodes.o cupidc_frontend_types.o cupidc_type.o cupidc_pp.o "
     "cupidc_pp_lex.o cupidc_pp_expand.o cupidc_pp_condition.o cupidc_pp_directives.o ctool_host.o "
-    "ctool.o elf32.o x86.o runtime.o"},
+    "ctool.o elf32.o x86.o "
+    "x86_decode.o x86_encode.o runtime.o"},
     {"cupidasm.elf", NULL,
-    "start.o cupidasm_main.o cupidasm.o ctool_host.o "
-    "ctool.o elf32.o x86.o runtime.o"},
+    "start.o cupidasm_main.o cupidasm.o "
+    "cupidasm_elf.o cupidasm_expr.o cupidasm_layout.o cupidasm_lex.o cupidasm_parse.o cupidasm_raw.o ctool_host.o "
+    "ctool.o elf32.o x86.o "
+    "x86_decode.o x86_encode.o runtime.o"},
     {"cupiddis.elf", NULL,
-    "start.o cupiddis_main.o cupiddis.o ctool_host.o "
-    "ctool.o elf32.o x86.o runtime.o"},
+    "start.o cupiddis_main.o cupiddis.o "
+    "cupiddis_order.o cupiddis_policy.o cupiddis_raw.o cupiddis_render_code.o cupiddis_render_metadata.o ctool_host.o "
+    "ctool.o elf32.o x86.o "
+    "x86_decode.o x86_encode.o runtime.o"},
     {"cupidld.elf", NULL,
     "start.o cupidld_main.o cupidld.o ctool_host.o "
     "ctool.o elf32.o runtime.o"},

@@ -62,6 +62,7 @@ COMPILER_SOURCES = (
         "cupidc_frontend_syntax_nodes",
         "cupidc_frontend_types",
     )),
+    "toolchain/x86_decode.cc", "toolchain/x86_encode.cc",
     "toolchain/cupidc/guest/cupidc_engine.cc", "toolchain/shared/guest/guest_job.cc",
     "toolchain/cupidc/guest/cupidc_guest.cc", "toolchain/cupidc/guest/cupidc_bundle.cc",
     "toolchain/cupidobj.cc",
@@ -71,13 +72,13 @@ COMPILER_SOURCES = (
 PEERS = {
     "cupidc": COMPILER_SOURCES,
     "cupidasm": (
-        "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/x86.cc",
-        "toolchain/cupidasm.cc", "toolchain/cupiddis.cc", "toolchain/shared/guest/guest_job.cc",
+        "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/x86.cc", "toolchain/x86_decode.cc", "toolchain/x86_encode.cc",
+        "toolchain/cupidasm.cc", "toolchain/cupidasm_elf.cc", "toolchain/cupidasm_expr.cc", "toolchain/cupidasm_layout.cc", "toolchain/cupidasm_lex.cc", "toolchain/cupidasm_parse.cc", "toolchain/cupidasm_raw.cc", "toolchain/cupiddis.cc", "toolchain/cupiddis_order.cc", "toolchain/cupiddis_policy.cc", "toolchain/cupiddis_raw.cc", "toolchain/cupiddis_render_code.cc", "toolchain/cupiddis_render_metadata.cc", "toolchain/shared/guest/guest_job.cc",
         "toolchain/cupidasm/guest/cupidasm_guest.cc",
     ),
     "cupiddis": (
-        "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/x86.cc",
-        "toolchain/cupiddis.cc", "toolchain/shared/guest/guest_job.cc", "toolchain/cupiddis/guest/cupiddis_guest.cc",
+        "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/x86.cc", "toolchain/x86_decode.cc", "toolchain/x86_encode.cc",
+        "toolchain/cupiddis.cc", "toolchain/cupiddis_order.cc", "toolchain/cupiddis_policy.cc", "toolchain/cupiddis_raw.cc", "toolchain/cupiddis_render_code.cc", "toolchain/cupiddis_render_metadata.cc", "toolchain/shared/guest/guest_job.cc", "toolchain/cupiddis/guest/cupiddis_guest.cc",
     ),
     "cupidld": (
         "toolchain/ctool.cc", "toolchain/elf32.cc", "toolchain/cupidld.cc",
@@ -91,7 +92,7 @@ PEERS = {
         *COMPILER_SOURCES,
         "toolchain/cupidld.cc", "toolchain/cupidld/guest/cupidld_guest.cc", "toolchain/cupidbuild/guest/cupidbuild_guest.cc",
         "toolchain/cupidbuild/guest/cupidbuild_kernel.cc", "toolchain/cupidbuild/guest/cupidbuild_project.cc",
-        "toolchain/cupidasm.cc", "toolchain/cupiddis.cc", "toolchain/cupidasm/guest/cupidasm_guest.cc",
+        "toolchain/cupidasm.cc", "toolchain/cupidasm_elf.cc", "toolchain/cupidasm_expr.cc", "toolchain/cupidasm_layout.cc", "toolchain/cupidasm_lex.cc", "toolchain/cupidasm_parse.cc", "toolchain/cupidasm_raw.cc", "toolchain/cupiddis.cc", "toolchain/cupiddis_order.cc", "toolchain/cupiddis_policy.cc", "toolchain/cupiddis_raw.cc", "toolchain/cupiddis_render_code.cc", "toolchain/cupiddis_render_metadata.cc", "toolchain/cupidasm/guest/cupidasm_guest.cc",
         "toolchain/cupidasm/guest/guest_raw_assembly.cc", "toolchain/cupidobj/guest/cupidinstall_guest.cc",
         "toolchain/cupiddis/guest/cupidksyms_guest.cc", "toolchain/cupidobj/guest/cupidobj_guest.cc",
         "toolchain/cupidbuild/guest/cupiddisk_guest.cc", "toolchain/fat16_stage.cc", "toolchain/fat16_names.cc",

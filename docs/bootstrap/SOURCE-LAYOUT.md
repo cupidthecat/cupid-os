@@ -213,12 +213,8 @@ and PE images. All three include `contract.h` and link into the same
 
 ## Review queue on December 13, 2026
 
-Four active production files still have at least 2,000 lines. All four
-are in the standalone toolchain. The audit also reports three test fixtures.
-
-| Area | Candidates, largest first within each group |
-| --- | --- |
-| Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
+The remaining production file with at least 2,000 lines is
+`toolchain/cupidld/cupidld.cc`. The audit also reports three test fixtures.
 
 ### CupidC preprocessor
 
@@ -266,6 +262,17 @@ their own files.
 Both groups use private headers for shared state and compile each source
 as its own object. Their public headers and logical entry point paths stay
 in place.
+
+### CupidASM, CupidDis and x86
+
+| Code moved from | Current owners |
+| --- | --- |
+| `toolchain/cupidasm/cupidasm.cc` | The entry point starts the assembly job. Separate files in `toolchain/cupidasm` scan source text, parse statements, evaluate expressions, lay out sections, and write raw or ELF32 output. |
+| `toolchain/cupiddis/cupiddis.cc` | The entry point opens the input and dispatches the report. Separate files in `toolchain/cupiddis` handle raw ranges, validation, report ordering, code rendering and metadata. |
+| `toolchain/shared/x86.cc` | The instruction catalogue stays in `toolchain/shared/x86.cc`. `toolchain/shared/x86/x86_encode.cc` writes instructions and `x86_decode.cc` reads them. |
+
+The hosted and guest builds link each file as an object. The kernel links
+the CupidASM, CupidDis and x86 objects alongside their existing adapters.
 
 ### Other source splits
 
@@ -452,9 +459,9 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The header scan passes for all 811 project files. The review used
-#44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
-The scan checks structure. Read the code to check what a header says.
+The header scan passes for all 878 project files. The review used #44
+as its baseline. The scan checks structure. Read the code to check what
+a header says.
 The inventory skips 186 imported files and four generated files.
 Local Doom header stubs remain in scope.
 
@@ -737,7 +744,7 @@ and the X-macro cases that the CupidC preprocessor contract compiles.
 Markdown. Its 425 lines cover report formatting. Both formats reproduce
 the prior audit byte for byte when given the same data.
 
-`tools/build_graph_kernel_inputs.py` lists the 175 expected kernel source
+`tools/build_graph_kernel_inputs.py` lists the 188 expected kernel source
 closures. The audit checks the build against this list, independently of
 the compiler wrapper's capture table. A source-built CupidBuild publishes
 the shell and compiler modules added since the last seed release.

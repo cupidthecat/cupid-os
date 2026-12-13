@@ -38,10 +38,13 @@ PP_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(PP_MODULES)))
 COMPILER_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(COMPILER_MODULES)))
 IR_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(IR_MODULES)))
 CORE_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(CORE))) $(PP_OBJECTS) $(IR_OBJECTS) $(COMPILER_OBJECTS)
+X86_SPLIT_OBJECTS := $(addprefix $(BUILD)/,x86_decode.o x86_encode.o)
+CUPIDASM_SPLIT_OBJECTS := $(addprefix $(BUILD)/,cupidasm_elf.o cupidasm_expr.o cupidasm_layout.o cupidasm_lex.o cupidasm_parse.o cupidasm_raw.o)
+CUPIDDIS_SPLIT_OBJECTS := $(addprefix $(BUILD)/,cupiddis_order.o cupiddis_policy.o cupiddis_raw.o cupiddis_render_code.o cupiddis_render_metadata.o)
 PEER_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(PEERS)))
-OBJECTS := $(CORE_OBJECTS) $(BUILD)/cupidc_engine.o
+OBJECTS := $(CORE_OBJECTS) $(X86_SPLIT_OBJECTS) $(BUILD)/cupidc_engine.o
 HOST_HEADERS := $(wildcard $(TOOLCHAIN)/hosted/i386-linux/include/*.h)
-HEADERS := $(addprefix $(TOOLCHAIN)/,$(addsuffix .h,$(CORE))) $(TOOLCHAIN)/cupidc/guest/cupidc_engine.h $(HOST_HEADERS)
+HEADERS := $(addprefix $(TOOLCHAIN)/,$(addsuffix .h,$(CORE))) $(TOOLCHAIN)/x86_internal.h $(TOOLCHAIN)/cupidc/guest/cupidc_engine.h $(HOST_HEADERS)
 GUEST_JOB_HEADERS := $(TOOLCHAIN)/shared/guest/guest_job.h ../../user/cupid.h
 GUEST_BUILD_HEADERS := $(TOOLCHAIN)/shared/guest/guest_build.h $(GUEST_JOB_HEADERS)
 PUBLISH := /build/guest-engine
@@ -60,9 +63,11 @@ else
 endif
 
 $(CORE_OBJECTS): $(HEADERS)
-$(PEER_OBJECTS): $(TOOLCHAIN)/ctool.h $(TOOLCHAIN)/elf32.h
-$(BUILD)/cupidasm.o $(BUILD)/cupiddis.o: $(TOOLCHAIN)/x86.h
-$(BUILD)/cupiddis.o: $(TOOLCHAIN)/pe32.h $(TOOLCHAIN)/pe32_impl.h
+$(PEER_OBJECTS) $(CUPIDASM_SPLIT_OBJECTS) $(CUPIDDIS_SPLIT_OBJECTS): $(TOOLCHAIN)/ctool.h $(TOOLCHAIN)/elf32.h
+$(BUILD)/cupidasm.o: $(TOOLCHAIN)/cupidasm_internal.h
+$(BUILD)/cupiddis.o: $(TOOLCHAIN)/cupiddis_internal.h
+$(BUILD)/cupidasm.o $(CUPIDASM_SPLIT_OBJECTS) $(BUILD)/cupiddis.o $(CUPIDDIS_SPLIT_OBJECTS): $(TOOLCHAIN)/x86.h
+$(BUILD)/cupiddis.o $(CUPIDDIS_SPLIT_OBJECTS): $(TOOLCHAIN)/pe32.h $(TOOLCHAIN)/pe32_impl.h
 $(BUILD)/cupidobj.o: $(addprefix $(TOOLCHAIN)/,$(CUPIDOBJ_FRAGMENTS))
 
 $(BUILD)/cupidc_pp.o $(PP_OBJECTS): $(TOOLCHAIN)/cupidc_pp_internal.h
@@ -73,6 +78,15 @@ $(PP_OBJECTS) $(IR_OBJECTS) $(COMPILER_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
 
 $(filter-out $(PP_OBJECTS) $(IR_OBJECTS) $(COMPILER_OBJECTS),$(CORE_OBJECTS)) $(PEER_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/%.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
+
+$(X86_SPLIT_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/x86_internal.h $(TOOLCHAIN)/x86.h $(TOOLCHAIN)/ctool.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
+
+$(CUPIDASM_SPLIT_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/cupidasm_internal.h $(TOOLCHAIN)/cupidasm.h Makefile $(SEED_INPUTS) | $(BUILD)
+	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
+
+$(CUPIDDIS_SPLIT_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/cupiddis_internal.h $(TOOLCHAIN)/cupiddis.h Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
 
 $(BUILD)/cupidc_engine.o: $(TOOLCHAIN)/cupidc/guest/cupidc_engine.cc $(HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)
@@ -86,18 +100,19 @@ GUEST_ENTRY := cupidc_guest_run
 GUEST_SUPPORT := $(BUILD)/guest_job.o
 GUEST_COMPILER_OBJECTS := $(OBJECTS) $(GUEST_SUPPORT) $(addprefix $(BUILD)/,cupidc_guest.o cupidc_bundle.o cupidobj.o)
 GUEST_ASSEMBLER := $(BUILD)/cupidasm-guest.elf
-GUEST_ASSEMBLER_CORE := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/x86.o \
-    $(BUILD)/cupidasm.o $(BUILD)/cupiddis.o $(GUEST_SUPPORT)
+GUEST_ASSEMBLER_CORE := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/x86.o $(X86_SPLIT_OBJECTS) \
+    $(BUILD)/cupidasm.o $(CUPIDASM_SPLIT_OBJECTS) $(BUILD)/cupiddis.o $(CUPIDDIS_SPLIT_OBJECTS) $(GUEST_SUPPORT)
 GUEST_ASSEMBLER_OBJECTS := $(GUEST_ASSEMBLER_CORE) $(BUILD)/cupidasm_guest.o
 GUEST_DISASSEMBLER := $(BUILD)/cupiddis-guest.elf
-GUEST_DISASSEMBLER_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/x86.o \
-    $(BUILD)/cupiddis.o $(GUEST_SUPPORT) $(BUILD)/cupiddis_guest.o
+GUEST_DISASSEMBLER_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/x86.o $(X86_SPLIT_OBJECTS) \
+    $(BUILD)/cupiddis.o $(CUPIDDIS_SPLIT_OBJECTS) $(GUEST_SUPPORT) $(BUILD)/cupiddis_guest.o
 GUEST_RAW := $(BUILD)/cupidraw-guest.elf
 GUEST_RAW_OBJECTS := $(GUEST_ASSEMBLER_CORE) $(BUILD)/guest_raw_assembly.o
 GUEST_BUILD := $(BUILD)/cupidbuild-guest.elf
 GUEST_MEDIA_BUILD := $(BUILD)/cupidbuild-media.elf
 GUEST_BUILD_OBJECTS := $(GUEST_COMPILER_OBJECTS) $(addprefix $(BUILD)/,cupidld.o cupidld_guest.o cupidbuild_guest.o \
-    cupidbuild_kernel.o cupidbuild_project.o cupidasm.o cupiddis.o cupidasm_guest.o guest_raw_assembly.o cupidinstall_guest.o \
+    cupidbuild_kernel.o cupidbuild_project.o cupidasm.o) $(CUPIDASM_SPLIT_OBJECTS) \
+    $(BUILD)/cupiddis.o $(CUPIDDIS_SPLIT_OBJECTS) $(addprefix $(BUILD)/,cupidasm_guest.o guest_raw_assembly.o cupidinstall_guest.o \
     cupidksyms_guest.o cupidobj_guest.o cupiddisk_guest.o fat16_stage.o fat16_names.o cupiddis_guest.o)
 GUEST_LINKER := $(BUILD)/cupidld-guest.elf
 GUEST_LINKER_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/cupidld.o \
@@ -110,8 +125,8 @@ GUEST_INSTALL_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/cupidobj.o \
     $(GUEST_SUPPORT) $(BUILD)/cupidinstall_guest.o
 
 GUEST_KSYMS := $(BUILD)/cupidksyms-guest.elf
-GUEST_KSYMS_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/x86.o \
-    $(BUILD)/cupiddis.o $(BUILD)/cupidobj.o $(GUEST_SUPPORT) $(BUILD)/cupidksyms_guest.o
+GUEST_KSYMS_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/x86.o $(X86_SPLIT_OBJECTS) \
+    $(BUILD)/cupiddis.o $(CUPIDDIS_SPLIT_OBJECTS) $(BUILD)/cupidobj.o $(GUEST_SUPPORT) $(BUILD)/cupidksyms_guest.o
 GUEST_DISK := $(BUILD)/cupiddisk-guest.elf
 GUEST_DISK_OBJECTS := $(BUILD)/ctool.o $(BUILD)/elf32.o $(BUILD)/cupidobj.o \
     $(GUEST_SUPPORT) $(addprefix $(BUILD)/,cupiddisk_guest.o fat16_stage.o fat16_names.o)

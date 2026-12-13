@@ -56166,3 +56166,43 @@ bootstrap stages.
 The SDK reads the whole hosted source table in byte order. The split
 rows are sorted, and the build audit rejects out-of-order or duplicate
 paths before the SDK build starts.
+
+## Split CupidASM, CupidDis and the x86 codec
+
+CupidASM now links seven objects for the assembly job, token and expression
+reading, statement parsing, section layout, and both output formats.
+CupidDis links six objects for inspection and report rendering. The shared
+x86 catalogue, encoder, and decoder link as three objects. The kernel
+uses a checkout-built publisher for the module paths added after the
+checked seed was released.
+
+The first hosted link repeated the new x86 objects. The retry removed
+the duplicate inputs and matched 106 objects and six Linux tools across
+stages three and four. The guest worker rebuilt 89 objects and six tools
+and preserved the tools on two malformed requests. All 36 native machine
+modes and the kernel disassembly adapter passed.
+
+The assembled boot chain, standalone raw disassembly and full ELF report
+matched the earlier tools byte for byte. The normal Linux kernel linked
+and flattened with the new objects. The raw image remains 9,273,044 bytes.
+The final ELF is 9,507,220 bytes and the first pass is 9,372,052 bytes.
+
+Native Windows matched 116 objects and six tools across the last two
+stages. Linux published the checked 200 MiB disk from the verified kernel
+and passed all 16 exact artifact size checks.
+
+The installed source map now keeps logical paths in byte order. The
+384 MiB checkout disk preserved all 1,011 inspected source and header
+files, and its /disk/b bytes matched the host-built guest worker.
+Both checked and editable disks passed the four-CPU QEMU terminal smoke.
+
+The compiler fixtures now read each moved helper in its owning module.
+The native frontend, IR and object contracts passed 181 modes. The
+self-host link contract rebuilt all six tools and its runtime fixture
+using object names to select the inputs.
+
+Native Make dry runs scheduled one compile and one relink after a
+source-only edit in each sampled CupidC stage and in CupidASM.
+
+The Linux SDK published and verified 22 artifacts from 211 bootstrap
+inputs and 176 SDK inputs. Its machine and assembler contracts passed.

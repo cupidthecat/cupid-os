@@ -50,6 +50,8 @@ try:
         IR_SDK_PLAN_SHA256,
         EMIT_MODULES,
         FRONTEND_MODULES,
+        MACHINE_MODULES,
+        COMPILER_SDK_PLAN_SHA256,
         PREPROCESSOR_SDK_PLAN_SHA256,
         _build_plan_sha256,
         _windows_profile_imports,
@@ -83,6 +85,8 @@ except ModuleNotFoundError:
         IR_SDK_PLAN_SHA256,
         EMIT_MODULES,
         FRONTEND_MODULES,
+        MACHINE_MODULES,
+        COMPILER_SDK_PLAN_SHA256,
         PREPROCESSOR_SDK_PLAN_SHA256,
         _build_plan_sha256,
         _windows_profile_imports,
@@ -592,9 +596,9 @@ CONTRACT_PLANS = (
             "cupidc_pp_expand",
             "cupidc_pp_condition",
             "cupidc_pp_directives",
-            "cupidasm",
+            "cupidasm", "cupidasm_elf", "cupidasm_expr", "cupidasm_layout", "cupidasm_lex", "cupidasm_parse", "cupidasm_raw",
             "cupidld",
-            "x86",
+            "x86", "x86_decode", "x86_encode",
             "elf32",
             "ctool_host",
             "ctool",
@@ -611,7 +615,7 @@ CONTRACT_PLANS = (
     ContractPlan(
         "x86",
         "toolchain/tests/x86_contract.cc",
-        ("start", "contract", "x86", "ctool_host", "ctool", "runtime"),
+        ("start", "contract", "x86", "x86_decode", "x86_encode", "ctool_host", "ctool", "runtime"),
     ),
     ContractPlan(
         "cupiddis",
@@ -621,8 +625,8 @@ CONTRACT_PLANS = (
             "contract",
             "cupiddis-images",
             "cupiddis-raw",
-            "cupiddis",
-            "x86",
+            "cupiddis", "cupiddis_order", "cupiddis_policy", "cupiddis_raw", "cupiddis_render_code", "cupiddis_render_metadata",
+            "x86", "x86_decode", "x86_encode",
             "elf32",
             "ctool_host",
             "ctool",
@@ -635,8 +639,8 @@ CONTRACT_PLANS = (
         (
             "start",
             "contract",
-            "cupidasm",
-            "x86",
+            "cupidasm", "cupidasm_elf", "cupidasm_expr", "cupidasm_layout", "cupidasm_lex", "cupidasm_parse", "cupidasm_raw",
+            "x86", "x86_decode", "x86_encode",
             "elf32",
             "ctool_host",
             "ctool",
@@ -649,8 +653,8 @@ CONTRACT_PLANS = (
         (
             "start",
             "contract",
-            "cupidasm",
-            "x86",
+            "cupidasm", "cupidasm_elf", "cupidasm_expr", "cupidasm_layout", "cupidasm_lex", "cupidasm_parse", "cupidasm_raw",
+            "x86", "x86_decode", "x86_encode",
             "elf32",
             "ctool_host",
             "ctool",
@@ -665,8 +669,8 @@ CONTRACT_PLANS = (
             "contract",
             "as_elf",
             "cupidld",
-            "cupidasm",
-            "x86",
+            "cupidasm", "cupidasm_elf", "cupidasm_expr", "cupidasm_layout", "cupidasm_lex", "cupidasm_parse", "cupidasm_raw",
+            "x86", "x86_decode", "x86_encode",
             "elf32",
             "ctool_host",
             "ctool",
@@ -1936,7 +1940,7 @@ def _stage_file_identity(value: os.stat_result) -> tuple[int, ...]:
     )
 
 
-SDK_PRODUCER_PLANS = (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, PREPROCESSOR_SDK_PLAN_SHA256, IR_SDK_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256)
+SDK_PRODUCER_PLANS = (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, PREPROCESSOR_SDK_PLAN_SHA256, IR_SDK_PLAN_SHA256, COMPILER_SDK_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256)
 
 
 def _split_preprocessor(bootstrap: dict[str, object]) -> bool:
@@ -1954,6 +1958,11 @@ def _split_compiler(bootstrap: dict[str, object]) -> bool:
     return all(f"toolchain/{name}.cc" in files for name in (*EMIT_MODULES, *FRONTEND_MODULES))
 
 
+def _split_machine(bootstrap: dict[str, object]) -> bool:
+    files = bootstrap["source_inputs"]["files"]
+    return all(f"toolchain/{name}.cc" in files for group in MACHINE_MODULES.values() for name in group)
+
+
 def _publication_build_plan(
     checked_plan: dict[str, object], bootstrap: dict[str, object], *, include_sdk_verifier: bool,
 ) -> dict[str, object]:
@@ -1961,12 +1970,13 @@ def _publication_build_plan(
         return _checkout_build_plan(
             checked_plan, include_sdk_verifier=include_sdk_verifier, include_ir=_split_ir(bootstrap),
             include_compiler_modules=_split_compiler(bootstrap),
+            include_machine_modules=_split_machine(bootstrap),
         )
     return _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
 
 
 def _bootstrap_stage_paths(
-    stage: Path, *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False, split_compiler: bool = False,
+    stage: Path, *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False, split_compiler: bool = False, split_machine: bool = False,
 ) -> tuple[dict[str, Path], dict[str, Path]]:
     names = (*BOOTSTRAP_OBJECT_NAMES, CUPIDBUILD_SDK_SOURCE_NAME) if include_sdk_verifier else BOOTSTRAP_OBJECT_NAMES
     if split_preprocessor:
@@ -1975,6 +1985,8 @@ def _bootstrap_stage_paths(
         names += IR_MODULES
     if split_compiler:
         names += (*EMIT_MODULES, *FRONTEND_MODULES)
+    if split_machine:
+        names += tuple(name for group in MACHINE_MODULES.values() for name in group)
     objects = {name: stage / f"{name}.o" for name in names}
     tools = {name: stage / f"{name}.elf" for name in TOOL_NAMES}
     return objects, tools
@@ -2075,12 +2087,12 @@ def _checked_manifest_author_bytes(
     bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
         _bootstrap_stage_paths(bootstrap_stage_three, include_sdk_verifier=include_sdk_verifier,
                                split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap),
-                               split_compiler=_split_compiler(bootstrap))
+                               split_compiler=_split_compiler(bootstrap), split_machine=_split_machine(bootstrap))
     )
     bootstrap_stage_four_objects, bootstrap_stage_four_tools = (
         _bootstrap_stage_paths(bootstrap_stage_four, include_sdk_verifier=include_sdk_verifier,
                                split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap),
-                               split_compiler=_split_compiler(bootstrap))
+                               split_compiler=_split_compiler(bootstrap), split_machine=_split_machine(bootstrap))
     )
     lanes = (
         (stage_three_objects, stage_four_objects),
@@ -2240,14 +2252,15 @@ def _valid_logical_path(value: object) -> bool:
 
 
 def _tool_fixed_point_record(
-    *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False, split_compiler: bool = False,
+    *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False, split_compiler: bool = False, split_machine: bool = False,
 ) -> dict[str, object]:
     return {
         "all_equal": True,
         "c_objects": len(BOOTSTRAP_OBJECT_NAMES) - 1 + int(include_sdk_verifier)
                      + (len(PREPROCESSOR_MODULES) if split_preprocessor else 0)
                      + (len(IR_MODULES) if split_ir else 0)
-                     + (len(EMIT_MODULES) + len(FRONTEND_MODULES) if split_compiler else 0),
+                     + (len(EMIT_MODULES) + len(FRONTEND_MODULES) if split_compiler else 0)
+                     + (sum(map(len, MACHINE_MODULES.values())) if split_machine else 0),
         "compared_generations": list(CONVERGED_GENERATIONS),
         "startup_objects": 1,
         "tool_images": len(TOOL_NAMES),
@@ -2401,7 +2414,7 @@ def _parse_publication_manifest(manifest: bytes) -> dict[str, object]:
     fixed_point = report.get("tool_fixed_point")
     if fixed_point != _tool_fixed_point_record(
         include_sdk_verifier=include_sdk_verifier, split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap),
-        split_compiler=_split_compiler(bootstrap),
+        split_compiler=_split_compiler(bootstrap), split_machine=_split_machine(bootstrap),
     ):
         raise ContractError("published Toolchain fixed-point record differs")
 
@@ -2908,13 +2921,14 @@ def _require_sdk_oracle_agreement(
     split_preprocessor = _split_preprocessor(report["bootstrap"])
     split_ir = _split_ir(report["bootstrap"])
     split_compiler = _split_compiler(report["bootstrap"])
+    split_machine = _split_machine(report["bootstrap"])
     bootstrap_three_objects, bootstrap_three_tools = _bootstrap_stage_paths(
         bootstrap_output / CONVERGED_GENERATIONS[0], include_sdk_verifier=include_sdk_verifier,
-        split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler,
+        split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler, split_machine=split_machine,
     )
     bootstrap_four_objects, bootstrap_four_tools = _bootstrap_stage_paths(
         bootstrap_output / CONVERGED_GENERATIONS[1], include_sdk_verifier=include_sdk_verifier,
-        split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler,
+        split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler, split_machine=split_machine,
     )
     _compare_stage_files(bootstrap_three_objects, bootstrap_four_objects, "bootstrap object")
     _compare_stage_files(bootstrap_three_tools, bootstrap_four_tools, "bootstrap tool")
@@ -2922,7 +2936,7 @@ def _require_sdk_oracle_agreement(
         raise ContractError("Toolchain manifest evidence differs from the independent Python comparison")
 
     report["tool_fixed_point"] = _tool_fixed_point_record(
-        include_sdk_verifier=include_sdk_verifier, split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler,
+        include_sdk_verifier=include_sdk_verifier, split_preprocessor=split_preprocessor, split_ir=split_ir, split_compiler=split_compiler, split_machine=split_machine,
     )
     oracle_report = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("ascii")
     if authored_report != oracle_report:

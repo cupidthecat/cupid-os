@@ -3,6 +3,6 @@ build/cupidld.elf
 cupidld_guest_run
 build/i000.o
 build/i001.o
-build/i060.o
-build/i056.o
-build/i061.o
+build/i062.o
+build/i058.o
+build/i063.o

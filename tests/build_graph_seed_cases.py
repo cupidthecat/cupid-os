@@ -221,7 +221,7 @@ class SeedDeliveryCases:
                 for name, _, _, _, _, _ in profiles
             },
             {
-                "KERNEL_I386": 174,
+                "KERNEL_I386": 187,
                 "DOOM_COMPAT_I386": 3,
                 "DOOM_TREE_I386": 80,
                 "USER_I386": 3,
@@ -229,7 +229,7 @@ class SeedDeliveryCases:
                 "CUPID_RUNTIME": 108,
                 "HOSTED_TOOLCHAIN_64": 0,
                 "HOSTED_KERNEL_BRIDGE_64": 0,
-                "HOSTED_I386_LINUX": 143,
+                "HOSTED_I386_LINUX": 156,
                 "HOSTED_I386_WINDOWS": 9,
                 "HOSTED_I386_KERNEL_BRIDGE": 2,
                 "HOSTED_I386_LINUX_GNU": 3,
@@ -239,7 +239,7 @@ class SeedDeliveryCases:
                 "HOSTED_I386_WINDOWS_UTF8_GNU": 1,
             },
         )
-        self.assertEqual(len(active), 483)
+        self.assertEqual(len(active), 556)
         for expected in (
             ("KERNEL_I386", "/kernel/core/kernel.cc"),
             ("KERNEL_I386", "/kernel/audio/memio.cc"),
@@ -1876,8 +1876,8 @@ class SeedDeliveryCases:
                 "source-profile rows differ.*" + module_name,
             )
         self.assertRegex(
-            contract, fragment_pattern("34u, 35u, 36u, 37u, 38u, 39u, 40u, 41u,\n"
-            "      42u, 43u, 44u, 45u, 46u, 47u, 29u, 1u};"),
+            contract, fragment_pattern('"fat16_stage.o", "fat16_names.o", "disk_image.o", '
+                                       '"cupidbuild_source_path.o"'),
         )
         for name, (old, new, message) in mutations.items():
             with self.subTest(name=name), tempfile.TemporaryDirectory() as td:
@@ -1917,14 +1917,14 @@ class SeedDeliveryCases:
     def test_disk_foundation_fixed_point_inventory_and_capture_fail_closed(self):
         module = _load_audit_module()
         contract = module._cupid_toolchain_fixed_point_contract(REPO_ROOT)
-        self.assertEqual(contract["tool_c_sources"], 44)
-        self.assertEqual(contract["compared_c_objects"], 44)
-        self.assertEqual(contract["contract_manifest_inputs"], 168)
+        self.assertEqual(contract["tool_c_sources"], 104)
+        self.assertEqual(contract["compared_c_objects"], 104)
+        self.assertEqual(contract["contract_manifest_inputs"], 175)
         names = (
-            "tests/test_toolchain_cupidc_object.py", "toolchain/cupidc_main.cc",
+            "bootstrap/host/inputs.inc", "tests/test_toolchain_cupidc_object.py", "toolchain/cupidc_main.cc",
             "toolchain/cupidld.h", "toolchain/cupidld_main.cc", "toolchain/cupidld.cc",
             "tools/bootstrap_toolchain.py", "tools/cupidc_toolchain_contracts.py",
-            "tools/bootstrap_user_abi.py",
+            "tools/bootstrap_user_abi.py", "toolchain/hosted/sdk_stage_link.cc",
             "toolchain/tests/hosted_i386_windows_runtime_contract.cc",
             "toolchain/hosted/i386-linux/include/windows.h",
             "toolchain/hosted/i386-windows/publication_runtime.cc",

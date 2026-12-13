@@ -3,6 +3,6 @@ build/cupidobj.elf
 cupidobj_guest_run
 build/i000.o
 build/i001.o
-build/i059.o
-build/i056.o
-build/i071.o
+build/i061.o
+build/i058.o
+build/i084.o

@@ -42,10 +42,10 @@ class FixedPointGraphCases:
             with patch.object(Path, "read_text", substitute):
                 module._cupid_toolchain_fixed_point_contract(REPO_ROOT)
 
-        pair = '"cupidc_emit.o", "cupidc_ir.o"'
-        check(worker, pair, '"cupidc_emit.o", /* IR */\n "cupidc_ir.o"')
+        pair = '"cupidc_emit_x86.o", "cupidc_ir.o"'
+        check(worker, pair, '"cupidc_emit_x86.o", /* IR */\n "cupidc_ir.o"')
         for path, old, new in (
-            (worker, pair, '"cupidc_ir.o", "cupidc_emit.o"'),
+            (worker, pair, '"cupidc_ir.o", "cupidc_emit_x86.o"'),
             (worker, pair, '"cupidc_ir.o"'),
             (worker, '"cupiddis-images-contract.o", "cupiddis-raw-contract.o"',
              '"cupiddis-raw-contract.o", "cupiddis-images-contract.o"'),
@@ -70,26 +70,26 @@ class FixedPointGraphCases:
         self.assertEqual(contract["help_cases"], 7)
         self.assertEqual(contract["success_behavior_cases"], 73)
         self.assertEqual(contract["failure_behavior_cases"], 66)
-        self.assertEqual(contract["tool_c_sources"], 44)
+        self.assertEqual(contract["tool_c_sources"], 104)
         self.assertEqual(contract["tool_images"], 6)
-        self.assertEqual(contract["compared_c_objects"], 44)
+        self.assertEqual(contract["compared_c_objects"], 104)
         self.assertEqual(contract["compared_tool_images"], 6)
         self.assertEqual(contract["windows_help_cases"], 7)
         self.assertEqual(contract["windows_success_behavior_cases"], 60)
         self.assertEqual(contract["windows_failure_behavior_cases"], 54)
-        self.assertEqual(contract["contract_manifest_inputs"], 168)
+        self.assertEqual(contract["contract_manifest_inputs"], 175)
         self.assertEqual(contract["sdk_contract_generation_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_publication_staging_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_author_request_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_linux_author_execution_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_windows_author_execution_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_checked_comparison_owner"], "CupidBuild")
-        self.assertEqual(len(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS), 168)
+        self.assertEqual(len(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS), 175)
         self.assertIn(
             "toolchain/x86.cc",
             module.USER_SYSCALL_ABI_PUBLICATION_INPUTS,
         )
-        self.assertEqual(len(module.TOOLCHAIN_CONTRACT_LINUX_INPUTS), 248)
+        self.assertEqual(len(module.TOOLCHAIN_CONTRACT_LINUX_INPUTS), 315)
         self.assertIn("toolchain/cupidbuild_sdk_generation_windows.inc", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)
         self.assertIn("toolchain/hosted/i386-windows/generation_clock.asm", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)
         self.assertIn("toolchain/tests/cupidld_pe32_cases.inc", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)
@@ -315,13 +315,13 @@ class FixedPointGraphCases:
             ),
             "runtime drops from link order": (
                 "test",
-                '            "x86",\n'
+                '            "x86_encode",\n'
                 '            "runtime",\n'
                 "        ),\n"
                 "    ),\n"
                 "    (\n"
                 '        "cupiddis",',
-                '            "x86",\n        ),\n    ),\n    (\n        "cupiddis",',
+                '            "x86_encode",\n        ),\n    ),\n    (\n        "cupiddis",',
                 r"fixed-point manifest differs: "
                 r"CUPID_TOOLCHAIN_FIXED_POINT_LINKS",
             ),
@@ -459,15 +459,15 @@ class FixedPointGraphCases:
             ),
             "publication recaptures the checked plan": (
                 "contract_publisher",
-                "        live_plan = _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)\n",
+                "        live_plan = _publication_build_plan(build_plan, bootstrap, include_sdk_verifier=include_sdk_verifier)\n",
                 "        live_plan = build_plan\n",
                 r"manifest author decision order differs",
             ),
             "publication candidate call is hidden in a false conditional": (
                 "contract_publisher",
-                "        live_plan = _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)\n",
+                "        live_plan = _publication_build_plan(build_plan, bootstrap, include_sdk_verifier=include_sdk_verifier)\n",
                 "        live_plan = (\n"
-                "            _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)\n"
+                "            _publication_build_plan(build_plan, bootstrap, include_sdk_verifier=include_sdk_verifier)\n"
                 "            if False else build_plan\n"
                 "        )\n",
                 r"manifest author decision order differs",
@@ -1080,6 +1080,12 @@ class FixedPointGraphCases:
             driver_target.parent.mkdir(parents=True)
             test_target.parent.mkdir(parents=True)
             bootstrap_target.parent.mkdir(parents=True)
+            host_inputs = Path("bootstrap/host/inputs.inc")
+            (root / host_inputs).parent.mkdir(parents=True)
+            shutil.copyfile(REPO_ROOT / host_inputs, root / host_inputs)
+            sdk_worker = Path("toolchain/hosted/sdk_stage_link.cc")
+            (root / sdk_worker).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO_ROOT / sdk_worker, root / sdk_worker)
             shutil.copyfile(REPO_ROOT / "tools/bootstrap_user_abi.py",
                             root / "tools/bootstrap_user_abi.py")
             driver_payload = driver

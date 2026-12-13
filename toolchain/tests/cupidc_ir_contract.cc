@@ -2031,6 +2031,22 @@ static int source_last_function_fingerprint_matches(const ctool_source_t *source
     return size == expected_size && fingerprint == expected_fingerprint ? 1 : 0;
 }
 
+static int active_source_matches(ctool_job_t *job, const char *name, const char *spelling) {
+    ctool_path_t path;
+    ctool_source_t source;
+    ctool_status_t status;
+
+    path.text = ctool_string(name);
+    (void)memset(&source, 0xa5, sizeof(source));
+    status = ctool_job_load_source(job, &path, &source);
+    if (!check_status(status, CTOOL_OK, name) || source.contents.data == NULL ||
+        source_find_spelling((const char *)source.contents.data, spelling) == NULL) {
+        (void)fprintf(stderr, "%s: active helper spelling changed\n", name);
+        return 0;
+    }
+    return 1;
+}
+
 static int wide_arithmetic_active_sources_are_unchanged(ctool_job_t *job) {
     ctool_path_t path;
     ctool_source_t source;
@@ -2045,16 +2061,8 @@ static int wide_arithmetic_active_sources_are_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active preprocessor magnitude helper changed\n");
         return 0;
     }
-    path.text = ctool_string("/toolchain/cupidasm.cc");
-    (void)memset(&source, 0xa5, sizeof(source));
-    status = ctool_job_load_source(job, &path, &source);
-    if (!check_status(status, CTOOL_OK, "load active assembler unary source") ||
-        source.contents.data == NULL ||
-        source_find_spelling((const char *)source.contents.data,
-                             active_asm_wide_unary_arithmetic) == NULL ||
-        source_find_spelling((const char *)source.contents.data,
-                             active_asm_parse_number_arithmetic) == NULL) {
-        (void)fprintf(stderr, "an active assembler arithmetic helper changed\n");
+    if (!active_source_matches(job, "/toolchain/cupidasm_expr.cc", active_asm_wide_unary_arithmetic) ||
+        !active_source_matches(job, "/toolchain/cupidasm_lex.cc", active_asm_parse_number_arithmetic)) {
         return 0;
     }
     path.text = ctool_string("/toolchain/cupidc_frontend_literals.cc");
@@ -2249,14 +2257,9 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active conditional child array changed\n");
         return 0;
     }
-    path.text = ctool_string("/toolchain/cupiddis.cc");
-    (void)memset(&source, 0xa5, sizeof(source));
-    status = ctool_job_load_source(job, &path, &source);
-    if (!check_status(status, CTOOL_OK, "load active disassembler source") ||
-        source.contents.data == NULL ||
-        source_find_spelling((const char *)source.contents.data, active_signed_bits) == NULL ||
-        source_find_spelling((const char *)source.contents.data, active_dis_hex_body) == NULL) {
-        (void)fprintf(stderr, "an active disassembler helper changed\n");
+    if (!active_source_matches(job, "/toolchain/cupiddis_policy.cc",
+                               active_signed_bits + sizeof("static ") - 1u) ||
+        !active_source_matches(job, "/toolchain/cupiddis_render_metadata.cc", active_dis_hex_body)) {
         return 0;
     }
     path.text = ctool_string("/toolchain/cupidobj.cc");
@@ -2295,27 +2298,13 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active initializer result changed\n");
         return 0;
     }
-    path.text = ctool_string("/toolchain/cupidasm.cc");
-    (void)memset(&source, 0xa5, sizeof(source));
-    status = ctool_job_load_source(job, &path, &source);
-    if (!check_status(status, CTOOL_OK, "load active assembler source") ||
-        source.contents.data == NULL ||
-        source_find_spelling((const char *)source.contents.data, active_branch_fits) == NULL ||
-        source_find_spelling((const char *)source.contents.data, active_asm_lower) == NULL ||
-        source_find_spelling((const char *)source.contents.data, active_wide_argument_call) ==
-            NULL) {
-        (void)fprintf(stderr, "an active assembler helper changed\n");
-        return 0;
-    }
-    path.text = ctool_string("/toolchain/x86.cc");
-    (void)memset(&source, 0xa5, sizeof(source));
-    status = ctool_job_load_source(job, &path, &source);
-    if (!check_status(status, CTOOL_OK, "load active x86 source") || source.contents.data == NULL ||
-        source_find_spelling((const char *)source.contents.data, active_x86_class_width) == NULL ||
-        source_find_spelling((const char *)source.contents.data, active_x86_set_memory_width) ==
-            NULL ||
-        source_find_spelling((const char *)source.contents.data, active_x86_put_u8) == NULL) {
-        (void)fprintf(stderr, "an active x86 width helper changed\n");
+    if (!active_source_matches(job, "/toolchain/cupidasm_layout.cc", active_branch_fits) ||
+        !active_source_matches(job, "/toolchain/cupidasm_layout.cc", active_wide_argument_call) ||
+        !active_source_matches(job, "/toolchain/cupidasm_lex.cc", active_asm_lower) ||
+        !active_source_matches(job, "/toolchain/x86.cc",
+                               active_x86_class_width + sizeof("static ") - 1u) ||
+        !active_source_matches(job, "/toolchain/x86_decode.cc", active_x86_set_memory_width) ||
+        !active_source_matches(job, "/toolchain/x86_encode.cc", active_x86_put_u8)) {
         return 0;
     }
     path.text = ctool_string("/kernel/crypto/aes.cc");
@@ -2387,7 +2376,7 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active browser declaration loop changed\n");
         return 0;
     }
-    path.text = ctool_string("/toolchain/cupidc_ir_control.cc");
+    path.text = ctool_string("/toolchain/cupidc_ir.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active CupidC IR source") ||
@@ -17737,7 +17726,7 @@ static int run_aggregate_initializers(const char *host_root) {
     if (!open_job(host_root, &adapter, &config, &job)) {
         goto cleanup;
     }
-    active_path.text = ctool_string("/toolchain/cupidc_pp.cc");
+    active_path.text = ctool_string("/toolchain/cupidc_pp_directives.cc");
     (void)memset(&active_file, 0xa5, sizeof(active_file));
     status = ctool_job_load_source(job, &active_path, &active_file);
     if (!check_status(status, CTOOL_OK, "load active aggregate initializer source") ||

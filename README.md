@@ -47,6 +47,8 @@ lookup and built-ins in separate files. The [shell compiler](src/kernel/lang/cup
 uses the same [parser](src/kernel/lang/cupidc/parser) for files and REPL
 commands. Its [bindings](src/kernel/lang/cupidc/bindings) let programs call
 the kernel and desktop.
+The [standalone compiler](toolchain/cupidc) keeps preprocessing, parsing,
+IR lowering and object emission in separate modules.
 The [kernel assembler commands](src/kernel/lang/assembly) use the
 [shared assembler](toolchain/cupidasm). Sprites and desktop icons live in
 `src/kernel/gfx/assets`. [Sample images and fonts](src/assets) ship with the OS.

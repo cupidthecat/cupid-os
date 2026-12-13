@@ -72,6 +72,8 @@ CUPIDC_FIXED_POINT_SOURCES = (
     ("cupidc_emit_x86", "/toolchain/cupidc_emit_x86.cc", False),
     ("elf32", "/toolchain/elf32.cc", False),
     ("x86", "/toolchain/x86.cc", False),
+    ("x86_decode", "/toolchain/x86_decode.cc", False),
+    ("x86_encode", "/toolchain/x86_encode.cc", False),
     ("cupidc_main", "/toolchain/cupidc_main.cc", False),
     ("runtime", "/toolchain/hosted/i386-linux/runtime.cc", True),
 )
@@ -140,6 +142,8 @@ CUPIDC_FIXED_POINT_LINK_ORDER = (
     "ctool",
     "elf32",
     "x86",
+    "x86_decode",
+    "x86_encode",
     "runtime",
 )
 CUPID_TOOLCHAIN_FIXED_POINT_SOURCES = (
@@ -148,9 +152,22 @@ CUPID_TOOLCHAIN_FIXED_POINT_SOURCES = (
     ("ctool_host", "/toolchain/ctool_host.cc", False),
     ("elf32", "/toolchain/elf32.cc", False),
     ("x86", "/toolchain/x86.cc", False),
+    ("x86_decode", "/toolchain/x86_decode.cc", False),
+    ("x86_encode", "/toolchain/x86_encode.cc", False),
     ("cupidasm", "/toolchain/cupidasm.cc", False),
+    ("cupidasm_elf", "/toolchain/cupidasm_elf.cc", False),
+    ("cupidasm_expr", "/toolchain/cupidasm_expr.cc", False),
+    ("cupidasm_layout", "/toolchain/cupidasm_layout.cc", False),
+    ("cupidasm_lex", "/toolchain/cupidasm_lex.cc", False),
+    ("cupidasm_parse", "/toolchain/cupidasm_parse.cc", False),
+    ("cupidasm_raw", "/toolchain/cupidasm_raw.cc", False),
     ("cupidasm_main", "/toolchain/cupidasm_main.cc", False),
     ("cupiddis", "/toolchain/cupiddis.cc", False),
+    ("cupiddis_order", "/toolchain/cupiddis_order.cc", False),
+    ("cupiddis_policy", "/toolchain/cupiddis_policy.cc", False),
+    ("cupiddis_raw", "/toolchain/cupiddis_raw.cc", False),
+    ("cupiddis_render_code", "/toolchain/cupiddis_render_code.cc", False),
+    ("cupiddis_render_metadata", "/toolchain/cupiddis_render_metadata.cc", False),
     ("cupiddis_main", "/toolchain/cupiddis_main.cc", False),
     ("cupidobj", "/toolchain/cupidobj.cc", False),
     ("cupidobj_main", "/toolchain/cupidobj_main.cc", False),
@@ -218,10 +235,18 @@ CUPID_TOOLCHAIN_FIXED_POINT_LINKS = (
             "start",
             "cupidasm_main",
             "cupidasm",
+            "cupidasm_elf",
+            "cupidasm_expr",
+            "cupidasm_layout",
+            "cupidasm_lex",
+            "cupidasm_parse",
+            "cupidasm_raw",
             "ctool_host",
             "ctool",
             "elf32",
             "x86",
+            "x86_decode",
+            "x86_encode",
             "runtime",
         ),
     ),
@@ -231,10 +256,17 @@ CUPID_TOOLCHAIN_FIXED_POINT_LINKS = (
             "start",
             "cupiddis_main",
             "cupiddis",
+            "cupiddis_order",
+            "cupiddis_policy",
+            "cupiddis_raw",
+            "cupiddis_render_code",
+            "cupiddis_render_metadata",
             "ctool_host",
             "ctool",
             "elf32",
             "x86",
+            "x86_decode",
+            "x86_encode",
             "runtime",
         ),
     ),
@@ -324,6 +356,8 @@ CUPID_TOOLCHAIN_FIXED_POINT_LINKS = (
             "ctool",
             "elf32",
             "x86",
+            "x86_decode",
+            "x86_encode",
             "runtime",
         ),
     ),
@@ -367,8 +401,8 @@ class ToolchainCupidCObjectContractTests(
     def test_cupid_built_toolchain_reaches_a_full_static_fixed_point(self):
         linked = self.build_cupid_tools()
         self.assertEqual(linked.returncode, 0, linked.stderr)
-        self.assertEqual(len(CUPIDC_FIXED_POINT_SOURCES), 58)
-        self.assertEqual(len(CUPID_TOOLCHAIN_FIXED_POINT_SOURCES), 67)
+        self.assertEqual(len(CUPIDC_FIXED_POINT_SOURCES), 60)
+        self.assertEqual(len(CUPID_TOOLCHAIN_FIXED_POINT_SOURCES), 80)
         self.assertEqual(
             [
                 name
@@ -378,7 +412,7 @@ class ToolchainCupidCObjectContractTests(
             ],
             ["runtime"],
         )
-        self.assertEqual(len(CUPIDC_FIXED_POINT_LINK_ORDER), 59)
+        self.assertEqual(len(CUPIDC_FIXED_POINT_LINK_ORDER), 61)
         self.assertEqual(
             [name for name, _objects in CUPID_TOOLCHAIN_FIXED_POINT_LINKS],
             ["cupidasm", "cupiddis", "cupidld", "cupidobj", "cupidc"],
@@ -753,6 +787,12 @@ class ToolchainCupidCObjectContractTests(
             )
             stage_two_assembly, _stage_three_assembly = run_stage_pair(
                 "cupidasm",
+                "cupidasm_elf",
+                "cupidasm_expr",
+                "cupidasm_layout",
+                "cupidasm_lex",
+                "cupidasm_parse",
+                "cupidasm_raw",
                 [
                     "-f",
                     "bin",
@@ -781,6 +821,11 @@ class ToolchainCupidCObjectContractTests(
 
             stage_two_report, _stage_three_report = run_stage_pair(
                 "cupiddis",
+                "cupiddis_order",
+                "cupiddis_policy",
+                "cupiddis_raw",
+                "cupiddis_render_code",
+                "cupiddis_render_metadata",
                 [
                     "--raw",
                     "--mode",
@@ -864,6 +909,12 @@ class ToolchainCupidCObjectContractTests(
             stage_two_link_assembly, _stage_three_link_assembly = (
                 run_stage_pair(
                     "cupidasm",
+                    "cupidasm_elf",
+                    "cupidasm_expr",
+                    "cupidasm_layout",
+                    "cupidasm_lex",
+                    "cupidasm_parse",
+                    "cupidasm_raw",
                     [
                         "-f",
                         "elf32",
@@ -984,6 +1035,12 @@ class ToolchainCupidCObjectContractTests(
             windows_assembly_run, _stage_three_windows_assembly = (
                 run_stage_pair(
                     "cupidasm",
+                    "cupidasm_elf",
+                    "cupidasm_expr",
+                    "cupidasm_layout",
+                    "cupidasm_lex",
+                    "cupidasm_parse",
+                    "cupidasm_raw",
                     [
                         "-f",
                         "elf32",
@@ -1145,6 +1202,11 @@ class ToolchainCupidCObjectContractTests(
 
             stage_two_nm, _stage_three_nm = run_stage_pair(
                 "cupiddis",
+                "cupiddis_order",
+                "cupiddis_policy",
+                "cupiddis_raw",
+                "cupiddis_render_code",
+                "cupiddis_render_metadata",
                 ["--nm", stage_two_linked],
                 ["--nm", stage_three_linked],
             )
@@ -1343,6 +1405,12 @@ class ToolchainCupidCObjectContractTests(
             stage_three_invalid_assembly.write_bytes(failure_sentinel)
             invalid_asm_run, _invalid_asm_stage_three = run_stage_pair(
                 "cupidasm",
+                "cupidasm_elf",
+                "cupidasm_expr",
+                "cupidasm_layout",
+                "cupidasm_lex",
+                "cupidasm_parse",
+                "cupidasm_raw",
                 [
                     "-f",
                     "bin",
@@ -1376,6 +1444,11 @@ class ToolchainCupidCObjectContractTests(
             missing_input = root / "fixed-point-missing.bin"
             missing_dis_run, _missing_dis_stage_three = run_stage_pair(
                 "cupiddis",
+                "cupiddis_order",
+                "cupiddis_policy",
+                "cupiddis_raw",
+                "cupiddis_render_code",
+                "cupiddis_render_metadata",
                 [
                     "--raw",
                     "--mode",
@@ -1398,6 +1471,11 @@ class ToolchainCupidCObjectContractTests(
             malformed_object.write_bytes(b"\x7fELF")
             malformed_dis_run, _malformed_dis_stage_three = run_stage_pair(
                 "cupiddis",
+                "cupiddis_order",
+                "cupiddis_policy",
+                "cupiddis_raw",
+                "cupiddis_render_code",
+                "cupiddis_render_metadata",
                 ["--all", malformed_object],
             )
             self.assertEqual(
@@ -1474,6 +1552,12 @@ class ToolchainCupidCObjectContractTests(
             invalid_import_assembly_run, _stage_three_invalid_assembly = (
                 run_stage_pair(
                     "cupidasm",
+                    "cupidasm_elf",
+                    "cupidasm_expr",
+                    "cupidasm_layout",
+                    "cupidasm_lex",
+                    "cupidasm_parse",
+                    "cupidasm_raw",
                     [
                         "-f",
                         "elf32",

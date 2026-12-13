@@ -222,6 +222,13 @@ USER_SYSCALL_ABI_BOOTSTRAP_SOURCE_INPUTS := \
 	../toolchain/ctool_host.cc \
 	../toolchain/ctool_host.h \
 	../toolchain/cupidasm.cc \
+	../toolchain/cupidasm_elf.cc \
+	../toolchain/cupidasm_expr.cc \
+	../toolchain/cupidasm_layout.cc \
+	../toolchain/cupidasm_lex.cc \
+	../toolchain/cupidasm_parse.cc \
+	../toolchain/cupidasm_raw.cc \
+	../toolchain/cupidasm_internal.h \
 	../toolchain/cupidasm.h \
 	../toolchain/cupidasm_main.cc \
 	../toolchain/cupidc_emit.cc \
@@ -287,6 +294,12 @@ USER_SYSCALL_ABI_BOOTSTRAP_SOURCE_INPUTS := \
 	../toolchain/cupidc_type.cc \
 	../toolchain/cupidc_type.h \
 	../toolchain/cupiddis.cc \
+	../toolchain/cupiddis_order.cc \
+	../toolchain/cupiddis_policy.cc \
+	../toolchain/cupiddis_raw.cc \
+	../toolchain/cupiddis_render_code.cc \
+	../toolchain/cupiddis_render_metadata.cc \
+	../toolchain/cupiddis_internal.h \
 	../toolchain/cupiddis.h \
 	../toolchain/cupiddis_main.cc \
 	../toolchain/cupidld.cc \
@@ -321,6 +334,9 @@ USER_SYSCALL_ABI_BOOTSTRAP_SOURCE_INPUTS := \
 	../toolchain/tests/hosted_i386_windows_contract.cc \
 	../toolchain/tests/hosted_i386_windows_runtime_contract.cc \
 	../toolchain/x86.cc \
+	../toolchain/x86_decode.cc \
+	../toolchain/x86_encode.cc \
+	../toolchain/x86_internal.h \
 	../toolchain/x86.h
 CUPIDC_PRODUCTION_COMPILE_INPUTS := \
 	../tools/cupidc_production_compile.py \

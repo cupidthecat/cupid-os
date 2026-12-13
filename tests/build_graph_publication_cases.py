@@ -437,12 +437,12 @@ class BuildPublicationCases:
             for transform in audit["build"]["transforms"]
             if transform["output"].endswith(".o")
         }
-        self.assertEqual(len(object_outputs), 457)
+        self.assertEqual(len(object_outputs), 470)
         validated_code_inputs = object_outputs | {
             "kernel/kernel.elf.pass1",
             "kernel/kernel.elf",
         }
-        self.assertEqual(len(validated_code_inputs), 459)
+        self.assertEqual(len(validated_code_inputs), 472)
         declared_code_inputs = commands["CUPIDDIS_PRODUCTION_INPUTS"].split()
         input_manifest = commands["CUPIDDIS_PRODUCTION_INPUT_MANIFEST"]
         manifest_code_inputs = (
@@ -450,11 +450,11 @@ class BuildPublicationCases:
             .read_text(encoding="utf-8")
             .splitlines()
         )
-        self.assertEqual(len(declared_code_inputs), 459)
-        self.assertEqual(len(set(declared_code_inputs)), 459)
+        self.assertEqual(len(declared_code_inputs), 472)
+        self.assertEqual(len(set(declared_code_inputs)), 472)
         self.assertEqual(manifest_code_inputs, declared_code_inputs)
-        self.assertEqual(len(manifest_code_inputs), 459)
-        self.assertEqual(len(set(manifest_code_inputs)), 459)
+        self.assertEqual(len(manifest_code_inputs), 472)
+        self.assertEqual(len(set(manifest_code_inputs)), 472)
         self.assertEqual(set(declared_code_inputs), validated_code_inputs)
         validation_command = " ".join(
             (

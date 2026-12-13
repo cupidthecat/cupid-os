@@ -482,10 +482,11 @@ int obj_test_active_object_sources_are_unchanged(ctool_job_t *job) {
                                            "the active memory alignment helper changed",
                                            active_align_up, NULL) &&
            obj_test_active_source_contains(
-               job, "/toolchain/cupiddis.cc", "load active disassembler source",
-               "the active signed-bit conversion changed", active_signed_bits, NULL) &&
+               job, "/toolchain/cupiddis_policy.cc", "load active disassembler source",
+               "the active signed-bit conversion changed",
+               active_signed_bits + sizeof("static ") - 1u, NULL) &&
            obj_test_active_source_contains(
-               job, "/toolchain/cupiddis.cc", "load active disassembler source",
+               job, "/toolchain/cupiddis_render_metadata.cc", "load active disassembler source",
                "the active fixed-width hexadecimal helper changed", active_dis_hex_body, NULL) &&
            obj_test_active_source_contains(
                job, "/kernel/lang/cupidc_declarations.cc", "load active private CupidC source",
@@ -504,15 +505,15 @@ int obj_test_active_object_sources_are_unchanged(ctool_job_t *job) {
                                            "load active browser declaration loop",
                                            "the active browser declaration loop changed",
                                            active_declaration_for_header, NULL) &&
-           obj_test_active_source_contains(job, "/toolchain/cupidc_ir_control.cc",
+           obj_test_active_source_contains(job, "/toolchain/cupidc_ir.cc",
                                            "load active CupidC IR source",
                                            "the active CupidC IR continue changed",
                                            active_loop_continue, active_loop_continue_crlf) &&
            obj_test_active_source_contains(
-               job, "/toolchain/cupidc_ir_control.cc", "load active CupidC IR source",
+               job, "/toolchain/cupidc_ir.cc", "load active CupidC IR source",
                "the active CupidC IR break changed", active_loop_break, active_loop_break_crlf) &&
            obj_test_active_source_contains(
-               job, "/toolchain/cupidc_ir_control.cc", "load active CupidC IR source",
+               job, "/toolchain/cupidc_ir.cc", "load active CupidC IR source",
                "the active CupidC IR nested declaration changed", active_nested_declaration,
                active_nested_declaration_crlf) &&
            obj_test_active_source_contains(
@@ -534,9 +535,9 @@ int obj_test_active_object_sources_are_unchanged(ctool_job_t *job) {
                                            "the active wide patch helper changed",
                                            active_wide_patch_body, active_wide_patch_body_crlf) &&
            obj_test_active_source_contains(
-               job, "/toolchain/cupidasm.cc", "load active assembler source",
+               job, "/toolchain/cupidasm_layout.cc", "load active assembler source",
                "the active wide argument call changed", active_wide_argument_call, NULL) &&
-           obj_test_active_source_contains(job, "/toolchain/cupidasm.cc",
+           obj_test_active_source_contains(job, "/toolchain/cupidasm_expr.cc",
                                            "load active assembler source",
                                            "the active wide unary branch changed",
                                            active_asm_wide_unary_arithmetic_object, NULL) &&

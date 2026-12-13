@@ -233,7 +233,8 @@ CUPIDC_HOSTED_I386_CLOSURE := artifact_size_policy.cc artifact_size_policy.h con
                               seed_manifest.cc seed_manifest.h \
                               seed_release.cc seed_release.h \
                               ctool.cc ctool.h ctool_host.cc ctool_host.h \
-                              elf32.cc elf32.h pe32.h pe32_impl.h x86.cc x86.h \
+                              elf32.cc elf32.h pe32.h pe32_impl.h x86.cc x86.h x86_internal.h \
+                              x86_decode.cc x86_encode.cc \
                               cupidbuild.cc cupidbuild.h cupidbuild_jpeg.h $(CUPIDBUILD_CORE_FRAGMENTS) \
                               cupidbuild_artifacts.cc cupidbuild_artifacts.h \
                               cupidbuild_user_abi.cc cupidbuild_user_abi.h \
@@ -263,8 +264,10 @@ CUPIDC_HOSTED_I386_CLOSURE := artifact_size_policy.cc artifact_size_policy.h con
                               cupidc_ir_arithmetic.cc cupidc_ir_assembly.cc cupidc_ir_control.cc cupidc_ir_expressions.cc cupidc_ir_functions.cc cupidc_ir_initializers.cc cupidc_ir_stack.cc cupidc_ir_stores.cc cupidc_ir_types.cc \
                               cupidc_emit.cc cupidc_emit.h cupidc_emit_internal.h \
                               cupidc_emit_asm.cc cupidc_emit_asm_registers.cc cupidc_emit_asm_x87.cc cupidc_emit_calls.cc cupidc_emit_data.cc cupidc_emit_file_assembly.cc cupidc_emit_float.cc cupidc_emit_functions.cc cupidc_emit_instructions.cc cupidc_emit_types.cc cupidc_emit_wide.cc cupidc_emit_x86.cc cupidc_main.cc \
-                              cupidasm.cc cupidasm.h cupidasm_main.cc \
-                              cupiddis.cc cupiddis.h cupiddis_main.cc \
+                              cupidasm.cc cupidasm.h cupidasm_internal.h \
+                              cupidasm_elf.cc cupidasm_expr.cc cupidasm_layout.cc cupidasm_lex.cc cupidasm_parse.cc cupidasm_raw.cc cupidasm_main.cc \
+                              cupiddis.cc cupiddis.h cupiddis_internal.h \
+                              cupiddis_order.cc cupiddis_policy.cc cupiddis_raw.cc cupiddis_render_code.cc cupiddis_render_metadata.cc cupiddis_main.cc \
                               cupidld.cc cupidld.h cupidld_main.cc \
                               cupidobj.cc cupidobj.h cupidobj_main.cc $(CUPIDOBJ_FRAGMENTS) \
                               iso_fixture_bundle.cc iso_fixture_bundle.h \
@@ -341,6 +344,8 @@ TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS := \
 	iso_fixture_bundle.h \
 	cupidc_emit.h \
 	cupidc_frontend.h cupidc_ir.h cupidc_pp.h cupidc_type.h \
+	cupidc_emit_internal.h cupidc_frontend_internal.h cupidc_ir_internal.h cupidc_pp_internal.h \
+	cupidasm_internal.h cupiddis_internal.h x86_internal.h \
 	cupiddis.h cupidld.h cupidobj.h elf32.h pe32.h pe32_impl.h x86.h \
 	x86.cc \
 	contract_parse_internal.cc contract_parse_internal.h \
@@ -379,6 +384,9 @@ CUPIDASM := $(BUILD_DIR)/cupidasm$(EXE)
 CUPIDOBJ := $(BUILD_DIR)/cupidobj$(EXE)
 CUPIDLD := $(BUILD_DIR)/cupidld$(EXE)
 CUPIDBUILD := $(BUILD_DIR)/cupidbuild$(EXE)
+X86_MODULE_OBJECTS := $(addprefix $(BUILD_DIR)/,x86.o x86_decode.o x86_encode.o)
+CUPIDASM_MODULE_OBJECTS := $(addprefix $(BUILD_DIR)/,cupidasm.o cupidasm_elf.o cupidasm_expr.o cupidasm_layout.o cupidasm_lex.o cupidasm_parse.o cupidasm_raw.o)
+CUPIDDIS_MODULE_OBJECTS := $(addprefix $(BUILD_DIR)/,cupiddis.o cupiddis_order.o cupiddis_policy.o cupiddis_raw.o cupiddis_render_code.o cupiddis_render_metadata.o)
 CORE_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                 $(BUILD_DIR)/core_contract.o
 CUPIDC_EMIT_MODULES := cupidc_emit cupidc_emit_asm cupidc_emit_asm_registers cupidc_emit_asm_x87 cupidc_emit_calls cupidc_emit_data cupidc_emit_file_assembly cupidc_emit_float cupidc_emit_functions cupidc_emit_instructions cupidc_emit_types cupidc_emit_wide cupidc_emit_x86
@@ -412,13 +420,13 @@ CUPIDC_IR_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                               $(BUILD_DIR)/cupidc_ir_contract.o
 CUPIDC_OBJECT_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                   $(BUILD_DIR)/ctool_host.o \
-                                  $(BUILD_DIR)/cupidasm.o \
+                                  $(CUPIDASM_MODULE_OBJECTS) \
                                   $(CUPIDC_PP_OBJECTS) \
                                   $(BUILD_DIR)/cupidc_type.o \
                                   $(CUPIDC_FRONTEND_OBJECTS) \
                                   $(CUPIDC_IR_OBJECTS) \
                                   $(BUILD_DIR)/elf32.o \
-                                  $(BUILD_DIR)/x86.o \
+                                  $(X86_MODULE_OBJECTS) \
                                   $(BUILD_DIR)/cupidld.o \
                                   $(CUPIDC_EMIT_OBJECTS) \
                                   $(BUILD_DIR)/cupidc_object_contract.o \
@@ -427,7 +435,7 @@ CUPIDC_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                   $(CUPIDC_PP_OBJECTS) $(BUILD_DIR)/cupidc_type.o \
                   $(CUPIDC_FRONTEND_OBJECTS) $(CUPIDC_IR_OBJECTS) \
                   $(CUPIDC_EMIT_OBJECTS) $(BUILD_DIR)/elf32.o \
-                  $(BUILD_DIR)/x86.o $(BUILD_DIR)/cupidc_main.o
+                  $(X86_MODULE_OBJECTS) $(BUILD_DIR)/cupidc_main.o
 CUPIDC_STACK_ENTRY_CONTRACT_OBJECTS := \
     $(filter-out $(CUPIDC_EMIT_OBJECTS) $(BUILD_DIR)/cupidc_main.o,$(CUPIDC_OBJECTS)) \
     $(filter-out $(BUILD_DIR)/cupidc_emit.o,$(CUPIDC_EMIT_OBJECTS)) \
@@ -435,16 +443,16 @@ CUPIDC_STACK_ENTRY_CONTRACT_OBJECTS := \
 ELF32_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                  $(BUILD_DIR)/elf32.o $(BUILD_DIR)/elf32_contract.o
 X86_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
-               $(BUILD_DIR)/x86.o $(BUILD_DIR)/x86_contract.o
+               $(X86_MODULE_OBJECTS) $(BUILD_DIR)/x86_contract.o
 CUPIDDIS_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                             $(BUILD_DIR)/elf32.o \
-                            $(BUILD_DIR)/x86.o \
-                            $(BUILD_DIR)/cupiddis.o \
+                            $(X86_MODULE_OBJECTS) \
+                            $(CUPIDDIS_MODULE_OBJECTS) \
                             $(BUILD_DIR)/cupiddis_contract.o \
                             $(BUILD_DIR)/cupiddis_images_contract.o $(BUILD_DIR)/cupiddis_raw_contract.o
 CUPIDDIS_KERNEL_ADAPTER_CONTRACT_OBJECTS := \
 	$(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
-	$(BUILD_DIR)/elf32.o $(BUILD_DIR)/x86.o $(BUILD_DIR)/cupiddis.o \
+	$(BUILD_DIR)/elf32.o $(X86_MODULE_OBJECTS) $(CUPIDDIS_MODULE_OBJECTS) \
 	$(BUILD_DIR)/cupiddis_kernel_adapter.o \
 	$(BUILD_DIR)/cupiddis_kernel_adapter_contract.o
 CUPIDDIS_KERNEL_ADAPTER_HOST_FLAGS := \
@@ -452,27 +460,27 @@ CUPIDDIS_KERNEL_ADAPTER_HOST_FLAGS := \
 	-include stdbool.h -include stdint.h
 CUPIDDIS_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                     $(BUILD_DIR)/elf32.o \
-                    $(BUILD_DIR)/x86.o \
-                    $(BUILD_DIR)/cupiddis.o $(BUILD_DIR)/cupiddis_main.o
+                    $(X86_MODULE_OBJECTS) \
+                    $(CUPIDDIS_MODULE_OBJECTS) $(BUILD_DIR)/cupiddis_main.o
 CUPIDASM_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
-                            $(BUILD_DIR)/elf32.o $(BUILD_DIR)/x86.o \
-                            $(BUILD_DIR)/cupidasm.o \
+                            $(BUILD_DIR)/elf32.o $(X86_MODULE_OBJECTS) \
+                            $(CUPIDASM_MODULE_OBJECTS) \
                             $(BUILD_DIR)/cupidasm_contract.o
 CUPIDASM_DEMOS_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                   $(BUILD_DIR)/ctool_host.o \
-                                  $(BUILD_DIR)/elf32.o $(BUILD_DIR)/x86.o \
-                                  $(BUILD_DIR)/cupidasm.o \
+                                  $(BUILD_DIR)/elf32.o $(X86_MODULE_OBJECTS) \
+                                  $(CUPIDASM_MODULE_OBJECTS) \
                                   $(BUILD_DIR)/cupidasm_demos_contract.o
 CUPIDASM_KERNEL_ELF_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                        $(BUILD_DIR)/ctool_host.o \
-                                       $(BUILD_DIR)/elf32.o $(BUILD_DIR)/x86.o \
-                                       $(BUILD_DIR)/cupidasm.o \
+                                       $(BUILD_DIR)/elf32.o $(X86_MODULE_OBJECTS) \
+                                       $(CUPIDASM_MODULE_OBJECTS) \
                                        $(BUILD_DIR)/cupidld.o \
                                        $(BUILD_DIR)/as_elf.o \
                                        $(BUILD_DIR)/cupidasm_kernel_elf_contract.o
 CUPIDASM_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
-                    $(BUILD_DIR)/elf32.o $(BUILD_DIR)/x86.o \
-                    $(BUILD_DIR)/cupidasm.o $(BUILD_DIR)/cupidasm_main.o
+                    $(BUILD_DIR)/elf32.o $(X86_MODULE_OBJECTS) \
+                    $(CUPIDASM_MODULE_OBJECTS) $(BUILD_DIR)/cupidasm_main.o
 CUPIDOBJ_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                             $(BUILD_DIR)/elf32.o $(BUILD_DIR)/cupidobj.o \
                             $(BUILD_DIR)/cupidobj_contract.o
@@ -661,16 +669,16 @@ $(BUILD_DIR)/cupidc_main.o: cupidc_main.cc cupidc_emit.h cupidc_ir.h \
 $(BUILD_DIR)/elf32.o: elf32.cc elf32.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/x86.o: x86.cc x86.h ctool.h | $(BUILD_DIR)
+$(X86_MODULE_OBJECTS): $(BUILD_DIR)/%.o: %.cc x86_internal.h x86.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/cupiddis.o: cupiddis.cc cupiddis.h pe32_impl.h elf32.h pe32.h x86.h ctool.h | $(BUILD_DIR)
+$(CUPIDDIS_MODULE_OBJECTS): $(BUILD_DIR)/%.o: %.cc cupiddis_internal.h cupiddis.h pe32_impl.h elf32.h pe32.h x86.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupiddis_main.o: cupiddis_main.cc cupiddis.h ctool_host.h ctool.h elf32.h pe32.h x86.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/cupidasm.o: cupidasm.cc cupidasm.h elf32.h x86.h ctool.h | $(BUILD_DIR)
+$(CUPIDASM_MODULE_OBJECTS): $(BUILD_DIR)/%.o: %.cc cupidasm_internal.h cupidasm.h elf32.h x86.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidasm_main.o: cupidasm_main.cc cupidasm.h ctool_host.h ctool.h elf32.h x86.h | $(BUILD_DIR)

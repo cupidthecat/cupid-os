@@ -211,6 +211,8 @@ def main() -> None:
     paths = list(filter(None, names))
     lines = (ROOT / "bootstrap/host/source-paths.txt").read_text(encoding="ascii").splitlines()
     checkout_names = dict(line.split() for line in lines)
+    if len(checkout_names) != len(lines) or list(checkout_names) != sorted(checkout_names):
+        raise ValueError("source map must have sorted, unique logical paths")
     if args.write_compiler_paths:
         path = ROOT / "toolchain/cupidbuild/cupidbuild_compile_inputs.inc"
         path.write_bytes(compiler_paths(path.read_text(encoding="ascii"), checkout_names).encode("ascii"))

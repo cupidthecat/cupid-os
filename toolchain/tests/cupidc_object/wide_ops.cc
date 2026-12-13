@@ -1592,7 +1592,7 @@ int run_wide_division_object(const char *host_root) {
     (void)memset(&unit, 0, sizeof(unit));
     if (!obj_test_open_job(host_root, &adapter, &config, &job) ||
         !obj_test_active_source_contains_joined(
-            job, "/toolchain/cupidc_frontend_literals.cc", "load active CupidC constant arithmetic source",
+            job, "/toolchain/cupidc_frontend_constant_expression.cc", "load active CupidC constant arithmetic source",
             "the active CupidC wide divide/remainder body changed",
             active_cfront_wide_divide_remainder_body_first,
             active_cfront_wide_divide_remainder_body_second) ||
