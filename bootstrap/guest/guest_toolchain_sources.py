@@ -85,6 +85,8 @@ def peer_fixture(root: Path, build: Path, peer: str) -> tuple[tuple[tuple[str, b
         return (("cupidld.job", request),), (f"{root / 'user/build/hello.o'}:/in.o",), (
             "hello.elf", root / "user/build/hello",
         )
+    from tools.checkout_paths import build_input
+
     source = "file_example_JPG_1MB.jpg"
     request = job_contents("/disk/in.jpg", "/home/check.o", "wrap-jpeg", f"/{source}")
-    return (("cupidobj.job", request),), (f"{root / source}:/in.jpg",), ("check.o", root / (source + ".o"))
+    return (("cupidobj.job", request),), (f"{build_input(root, source)}:/in.jpg",), ("check.o", root / (source + ".o"))

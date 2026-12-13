@@ -6,6 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import guest_project_root
+from tools.checkout_paths import iso_fixture_root
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ISO_PATTERN_TARGET = "test_iso/fixtures/big.bin"
@@ -26,7 +29,7 @@ class IsoCupidBuildProductionTests(unittest.TestCase):
         shutil.copy2(REPO_ROOT / "Makefile", root / "Makefile")
         source = root / "test_iso" / "big_pattern.asm"
         source.parent.mkdir()
-        shutil.copy2(REPO_ROOT / "test_iso" / "big_pattern.asm", source)
+        shutil.copy2(iso_fixture_root(REPO_ROOT) / "big_pattern.asm", source)
         output = root / ISO_PATTERN_TARGET
         output.parent.mkdir()
         platform = "i386-windows" if os.name == "nt" else "i386-linux"
@@ -155,7 +158,7 @@ class IsoCupidBuildProductionTests(unittest.TestCase):
                         f"PRODUCTION_SEED_INPUTS={marker}",
                         "ISO_BIG_FIXTURE_SOURCE=Makefile",
                     ),
-                    cwd=REPO_ROOT,
+                    cwd=guest_project_root(REPO_ROOT),
                     text=True,
                     capture_output=True,
                     timeout=60,

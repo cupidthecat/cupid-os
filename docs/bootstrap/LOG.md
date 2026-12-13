@@ -1,5 +1,25 @@
 # Bootstrapping log
 
+## 2026-12-13 - Keep bundled files together (#37)
+
+The [checkout map](SOURCE-LAYOUT.md#bundled-files) now covers four home
+images, four fonts, the Liberation license and all nine ISO files. The
+guest source list carries the six text inputs for the ISO. The host
+stages the other twelve files from its extra list. No seed names changed.
+
+A parallel build stopped when the ISO publisher detected a change. In
+a fresh Linux workspace I removed the staged pattern and ISO, rebuilt
+both and compared them with the originals. Both matched. The 61,440-byte
+ISO also matched the copy read back from FAT. Its SHA-256 was
+`40359c1cec72219f21e87ce71b31e621209036042440e1b38c5e59de157e0fb6`.
+
+The ISO tests still used flat toolchain paths. The publication test
+also needed the current seed profile to verify the paired manifests.
+The checkout and staged Linux runs each passed 123 tests with one skip.
+Windows passed 73 with one skip. The build audit passed. QEMU loaded
+all four fonts, installed the 12,426-byte bitmap in both directories
+and printed `PASS feature17_iso` after mounting `/disk/hello.iso`.
+
 ## 2026-12-13 - Group private CupidC integer tests by behavior (#37)
 
 Four [test modules](SOURCE-LAYOUT.md#private-cupidc-tests) replace the

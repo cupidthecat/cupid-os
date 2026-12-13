@@ -13,6 +13,7 @@ import time
 
 from check_guest_runtime import BUILD, FAT_START_LBA, ROOT, compare_homefs_files, homefs_files, read_homefs, run
 from tools import gui_terminal_smoke as terminal
+from tools.checkout_paths import iso_fixture_root
 from tools.gui_terminal_capture import read_ppm
 from tools.gui_terminal_smoke import key_name
 
@@ -51,7 +52,7 @@ def check_programs(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
             "--setup-success-pattern", r"\[terminal\] command complete",
             "--command", "cat /iso/readme.txt", "--success-pattern", CAT)
         expected = scratch / ISO_OUTPUT
-        expected.write_bytes((ROOT / "test_iso/fixtures/readme.txt").read_bytes())
+        expected.write_bytes((iso_fixture_root(ROOT) / "fixtures/readme.txt").read_bytes())
         compare_homefs_files(read_homefs(copy), {ISO_OUTPUT: expected})
 
 
@@ -61,7 +62,7 @@ def check_notepad(image: Path, smoke: tuple[str, ...], logs: Path, source: Path 
         copy = scratch / "notepad.img"
         shutil.copyfile(image, copy)
         output = f"/home/{NOTEPAD_OUTPUT}"
-        fixture = source or ROOT / "test_iso/fixtures/readme.txt"
+        fixture = source or iso_fixture_root(ROOT) / "fixtures/readme.txt"
         original = fixture.read_bytes()
         expected = scratch / NOTEPAD_OUTPUT
         # Check the saved bytes after QEMU exits, even if the count is wrong.

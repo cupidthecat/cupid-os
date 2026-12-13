@@ -28,8 +28,22 @@ tool path with its editable checkout path. [Source path list](../../bootstrap/ho
 | `toolchain/cupidbuild` | `host` owns file transactions, `source` stages inputs, `iso` publishes fixtures and `disk` prepares disk images. |
 | `toolchain/hosted` | SDK linking, i386 runtimes and native Windows adapters. |
 | `bootstrap/host`, `bootstrap/guest` | Host bootstrap, the guest kernel layout, self-host jobs and work disk publishing. |
-| `toolchain/tests`, `tests`, `test_iso` | Tool contracts, OS integration checks, browser and editor fixtures, and ISO fixtures. |
+| `src/assets/home`, `src/assets/fonts` | Sample images, embedded fonts and the Liberation license. |
+| `toolchain/tests`, `tests` | Tool contracts, OS integration checks and fixtures. |
 | `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. |
+
+## Bundled files
+
+| Edit in the checkout | Name in `build/seed` | Used by |
+| --- | --- | --- |
+| `src/assets/home/` | Image filenames at the root | The installer puts all four images in `/home`. It uses the same `image.bmp` bytes for `/docs/image.bmp`. |
+| `src/assets/fonts/` | `system/fonts/` | CupidObj derives the kernel's `_binary_system_fonts_*` symbols from these paths. |
+| `tests/fixtures/iso9660/` | `test_iso/` | CupidBuild assembles `big.bin`, reads `fixtures.manifest` and stages `hello.iso` at the root of the FAT volume. |
+
+The guest source inventory lists the assembly, manifest, script and text
+fixtures. The host [extra files](../../bootstrap/host/extra-files.txt)
+list supplies the binaries and license. Each file appears in one list.
+See [ISO checks](../../wiki/ISO9660.md#testing) for the byte comparison.
 
 ## Kernel tests
 

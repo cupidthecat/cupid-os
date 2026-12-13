@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools.checkout_paths import iso_fixture_root
 from tools import bootstrap_baseline
 from tests.raw_x86_oracle import canonicalize_size_prefix_order
 
@@ -33,7 +34,7 @@ SMP_RAW_MAP = (
 RAW_FIXTURES = (
     {
         "name": "iso-big-pattern",
-        "source": REPO_ROOT / "test_iso" / "big_pattern.asm",
+        "source": iso_fixture_root(REPO_ROOT) / "big_pattern.asm",
         "size": 4096,
         "sha256": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193",
         # NASM freezes `$` across TIMES; CupidASM updates it per emission.
@@ -449,11 +450,11 @@ class CupidAsmActiveSourceTests(unittest.TestCase):
 
     def test_nasm_oracle_exception_is_limited_to_cupid_owned_fixture(self):
         exceptions = [
-            fixture["source"].relative_to(REPO_ROOT).as_posix()
+            fixture["source"]
             for fixture in RAW_FIXTURES
             if not fixture.get("nasm_oracle", True)
         ]
-        self.assertEqual(exceptions, ["test_iso/big_pattern.asm"])
+        self.assertEqual(exceptions, [iso_fixture_root(REPO_ROOT) / "big_pattern.asm"])
 
     def test_active_raw_sources_match_oracle_artifacts(self):
         with tempfile.TemporaryDirectory(prefix="cupidasm-active-raw-") as directory:

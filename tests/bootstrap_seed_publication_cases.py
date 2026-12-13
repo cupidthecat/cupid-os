@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from tools.checkout_paths import iso_fixture_root
 from tools import hostbuild
 from tools.bootstrap_toolchain import ToolRunner, _profile_snapshot_payload, freeze_seed_inputs
 
@@ -216,8 +217,8 @@ class BootstrapSeedPublicationCases:
             prefix=".checked-seed-iso-fixture-", dir=REPO_ROOT
         ) as temporary:
             root = Path(temporary)
-            fixtures = REPO_ROOT / "test_iso" / "fixtures"
-            manifest = REPO_ROOT / "test_iso" / "fixtures.manifest"
+            fixtures = iso_fixture_root(REPO_ROOT) / "fixtures"
+            manifest = iso_fixture_root(REPO_ROOT) / "fixtures.manifest"
             output = root / "hello.iso"
             failed_manifest = root / "failed.manifest"
             failed_source = root / "payload.bin"
@@ -271,7 +272,7 @@ class BootstrapSeedPublicationCases:
             )
             self.assertEqual(
                 image,
-                (REPO_ROOT / "test_iso" / "hello.iso").read_bytes(),
+                (iso_fixture_root(REPO_ROOT) / "hello.iso").read_bytes(),
             )
 
             rejected = runner.run(

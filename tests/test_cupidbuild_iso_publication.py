@@ -9,6 +9,8 @@ import tempfile
 import time
 import unittest
 
+from tests.checkout import guest_project_root, include_flags
+from tools.checkout_paths import build_input, iso_fixture_root
 from . import test_iso_fixture_bundle as bundle
 from . import test_cupidbuild_private_output_bounds as bounds
 from .cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES
@@ -38,11 +40,12 @@ def build_checked(directory, name, role, ordinary, main_path, main_text=None):
     """Build actual i386 callers/authors from the installed checked tools."""
     from tools import artifact_size_contract as contract
     source = directory / (name + "-source")
-    paths = [p for p in (ROOT / "toolchain").iterdir() if p.suffix in (".cc", ".h", ".inc")]
-    paths.extend(p for p in (ROOT / "toolchain/hosted").rglob("*") if p.is_file())
-    paths.append(ROOT / main_path)
+    staged = guest_project_root(ROOT)
+    paths = [p for p in (staged / "toolchain").iterdir() if p.suffix in (".cc", ".h", ".inc")]
+    paths.extend(p for p in (staged / "toolchain/hosted").rglob("*") if p.is_file())
+    paths.append(staged / main_path)
     for path in paths:
-        target = source / path.relative_to(ROOT)
+        target = source / path.relative_to(staged)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
     if main_text is not None:
@@ -139,8 +142,9 @@ class CupidBuildIsoPublicationTests(unittest.TestCase):
                 raise AssertionError("Native contract compiler unavailable")
             command = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                 "-D_CRT_SECURE_NO_WARNINGS", "-DCUPIDBUILD_PUBLICATION_RACE_TEST",
-                "-I", str(ROOT / "toolchain"), "-x", "c",
-                *[str(ROOT / "toolchain" / (n + ".cc")) for n in SOURCES],
+                "-DCUPIDBUILD_SDK_SEED_PROFILE=1",
+                *include_flags(ROOT, "toolchain"), "-x", "c",
+                *[str(build_input(ROOT, f"toolchain/{n}.cc")) for n in SOURCES],
                 str(ROOT / "toolchain/tests/cupidbuild/iso/cupidbuild_iso_publication_contract.cc"),
                 *(["-lntdll"] if os.name == "nt" else []), "-o", str(cls.program)]
             result = subprocess.run(command, capture_output=True, timeout=180)
@@ -205,11 +209,11 @@ class CupidBuildIsoPublicationTests(unittest.TestCase):
         return result
 
     def test_complete_active_fixture_and_equal_timestamp(self):
-        shutil.copytree(ROOT / "test_iso/fixtures", self.root / "fixtures", dirs_exist_ok=True)
+        shutil.copytree(iso_fixture_root(ROOT) / "fixtures", self.root / "fixtures", dirs_exist_ok=True)
         (self.root / "fixtures/big.bin").write_bytes(bytes(range(256)) * 16)
         rows = [(p.relative_to(self.root / "fixtures").as_posix(), None if p.is_dir() else p.read_bytes())
                 for p in (self.root / "fixtures").rglob("*")]
-        self.arrange(rows, (ROOT / "test_iso/fixtures.manifest").read_bytes())
+        self.arrange(rows, (iso_fixture_root(ROOT) / "fixtures.manifest").read_bytes())
         self.run_case(rows)
         os.utime(self.output, ns=(1600000000123456789,) * 2)
         stamp = self.output.stat().st_mtime_ns

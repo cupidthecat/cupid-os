@@ -10,6 +10,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from tools.checkout_paths import iso_fixture_root
 from tools.bootstrap_toolchain import (
     _CUPIDBUILD_BOOTLOADER_BEHAVIOR_SOURCE,
     _CUPIDBUILD_ISO_PATTERN_BEHAVIOR_SOURCE,
@@ -41,7 +42,7 @@ class AssemblyPublicationCases:
             prefix=".cupidbuild-iso-pattern-", dir=REPO_ROOT
         ) as temporary:
             output = Path(temporary) / "big.bin"
-            source = REPO_ROOT / "test_iso" / "big_pattern.asm"
+            source = iso_fixture_root(REPO_ROOT) / "big_pattern.asm"
             expected = bytes(range(256)) * 16
             for previous in (None, b"previous ISO pattern", expected):
                 with self.subTest(

@@ -20,6 +20,15 @@ with patch.object(sys, "path", [str(GUEST_TOOLS), *sys.path]):
 
 
 class GuestToolchainProjectTests(unittest.TestCase):
+    def test_jpeg_peer_stages_the_asset_with_its_original_identity(self):
+        name = "file_example_JPG_1MB.jpg"
+        jobs, inputs, (_, reference) = peer_replay.fixture(ROOT, "cupidobj")
+        jpeg = source_file(ROOT, f"src/assets/home/{name}")
+        self.assertTrue(jpeg.is_file())
+        self.assertEqual(inputs, (f"{jpeg}:/in.jpg",))
+        self.assertEqual(jobs[0][1].splitlines()[-1], f"/{name}".encode("ascii"))
+        self.assertEqual(reference, ROOT / (name + ".o"))
+
     def test_shipped_plans_match_every_current_peer_link_order(self):
         expected = toolchain_project.project_plan_files()
         for relative, contents in expected.items():

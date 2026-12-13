@@ -237,7 +237,7 @@ Use the portable host helper against the FAT partition inside `cupidos.img`:
 
 ```bash
 # Copy the sample bitmap to /disk/image.bmp
-python3 tools/hostbuild.py stage --image cupidos.img --fat-start-lba 20480 image.bmp:/image.bmp
+python3 tools/hostbuild.py stage --image cupidos.img --fat-start-lba 20480 src/assets/home/image.bmp:/image.bmp
 ```
 
 On Windows, use `python` instead of `python3`.
@@ -245,7 +245,7 @@ On Windows, use `python` instead of `python3`.
 If you prefer `mtools`, use the FAT byte offset:
 
 ```bash
-mcopy -o -i cupidos.img@@10485760 image.bmp ::/image.bmp
+mcopy -o -i cupidos.img@@10485760 src/assets/home/image.bmp ::/image.bmp
 
 # Verify the FAT root (visible in CupidOS as /disk)
 mdir -i cupidos.img@@10485760 ::/

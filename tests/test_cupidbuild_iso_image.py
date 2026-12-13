@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags
+from tools.checkout_paths import build_input, iso_fixture_root
 from tools import hostbuild
 from tests.test_cupidbuild_iso_inventory import Bytes, Entry, Inventory, Report, Source, String
 
@@ -51,8 +53,8 @@ class CupidBuildIsoImageTests(unittest.TestCase):
             flags.append("-D_CRT_SECURE_NO_WARNINGS")
         result = subprocess.run([
             compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-shared",
-            "-x", "c", "-I", str(ROOT / "toolchain"),
-            *[str(ROOT / "toolchain" / name) for name in
+            "-x", "c", *include_flags(ROOT, "toolchain"),
+            *[str(build_input(ROOT, f"toolchain/{name}")) for name in
               ("ctool.cc", "cupidbuild_iso.cc", "cupidbuild_iso_image.cc",
                "tests/cupidbuild/iso/cupidbuild_iso_image_contract.cc")], *flags, "-o", str(target),
         ], capture_output=True, text=True, timeout=120)
@@ -189,10 +191,10 @@ class CupidBuildIsoImageTests(unittest.TestCase):
     def test_active_fixture_matches_checked_author(self):
         with tempfile.TemporaryDirectory(prefix="iso-image-active-") as directory:
             root = Path(directory)
-            shutil.copytree(ROOT / "test_iso/fixtures", root / "fixtures")
+            shutil.copytree(iso_fixture_root(ROOT) / "fixtures", root / "fixtures")
             (root / "fixtures/big.bin").write_bytes(bytes(range(256)) * 16)
             manifest = root / "manifest"
-            manifest.write_bytes((ROOT / "test_iso/fixtures.manifest").read_bytes())
+            manifest.write_bytes((iso_fixture_root(ROOT) / "fixtures.manifest").read_bytes())
             rows = []
             command = [str(ROOT / "bootstrap/seeds" /
                            ("i386-windows/cupidobj.exe" if os.name == "nt" else "i386-linux/cupidobj.elf")),

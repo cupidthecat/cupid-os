@@ -796,12 +796,6 @@ src/user/jobs/cat.job
 src/user/jobs/examples.job
 src/user/jobs/hello.job
 src/user/jobs/ls.job
-test_iso/big_pattern.asm
-test_iso/fixtures/gen_big.sh
-test_iso/fixtures/long_named_file.txt
-test_iso/fixtures/readme.txt
-test_iso/fixtures/sub/nested.txt
-test_iso/fixtures.manifest
 tests/__init__.py
 tests/artifact_release_fixtures.py
 tests/bootstrap_seed_certification_cases.py
@@ -905,6 +899,12 @@ tests/doom_profile_fixtures.py
 tests/fixtures/artifact-policy-legacy-linux.json
 tests/fixtures/artifact-policy-legacy-windows.json
 tests/fixtures/ed/commands.cc
+tests/fixtures/iso9660/big_pattern.asm
+tests/fixtures/iso9660/fixtures/gen_big.sh
+tests/fixtures/iso9660/fixtures/long_named_file.txt
+tests/fixtures/iso9660/fixtures/readme.txt
+tests/fixtures/iso9660/fixtures/sub/nested.txt
+tests/fixtures/iso9660/fixtures.manifest
 tests/fixtures/kernel/kernel_exec_contract.cc
 tests/fixtures/kernel/kernel_process_contract.cc
 tests/fixtures/kernel/percpu.h
@@ -1451,6 +1451,7 @@ tools/build_graph_pe32.py
 tools/build_graph_preprocessor.py
 tools/build_graph_report.py
 tools/build_graph_seed_runner.py
+tools/checkout_paths.py
 tools/cupidc_i386_object.py
 tools/cupidc_kernel_compile.py
 tools/cupidc_kernel_inputs.py

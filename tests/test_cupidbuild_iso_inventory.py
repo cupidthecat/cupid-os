@@ -8,7 +8,8 @@ import subprocess
 import tempfile
 import unittest
 
-from tests.checkout import source_file
+from tools.checkout_paths import iso_fixture_root
+from tests.checkout import include_flags, source_file
 from tools import hostbuild
 
 
@@ -53,7 +54,8 @@ class CupidBuildIsoInventoryTests(unittest.TestCase):
                  if os.name == "nt" else ["-fPIC"])
         result = subprocess.run([
             compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-shared",
-            "-x", "c", str(source_file(ROOT, "toolchain/cupidbuild/iso/cupidbuild_iso.cc")), *flags,
+            *include_flags(ROOT, "toolchain"), "-x", "c",
+            str(source_file(ROOT, "toolchain/cupidbuild/iso/cupidbuild_iso.cc")), *flags,
             "-o", str(target),
         ], capture_output=True, text=True, timeout=120)
         if result.returncode:
@@ -120,10 +122,10 @@ class CupidBuildIsoInventoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="iso-active-tree-") as directory:
             root = Path(directory)
             fixtures = root / "fixtures"
-            shutil.copytree(ROOT / "test_iso/fixtures", fixtures)
+            shutil.copytree(iso_fixture_root(ROOT) / "fixtures", fixtures)
             (fixtures / "big.bin").write_bytes(bytes(range(256)) * 16)
             manifest = root / "fixtures.manifest"
-            manifest.write_bytes((ROOT / "test_iso/fixtures.manifest").read_bytes())
+            manifest.write_bytes((iso_fixture_root(ROOT) / "fixtures.manifest").read_bytes())
             snapshot = hostbuild._snapshot_iso_tree(fixtures)
             captured = hostbuild._read_iso_manifest(manifest, fixtures)
             hostbuild._validate_iso_manifest(snapshot, captured)

@@ -4,11 +4,12 @@ import wave
 from pathlib import Path
 from unittest import mock
 
+from tools.checkout_paths import iso_fixture_root
 from tools import gui_terminal_contracts
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-JPEG_FIXTURE = REPO_ROOT / "test_iso" / "fixtures" / "jpeg_baseline_8x8.jpg"
+JPEG_FIXTURE = iso_fixture_root(REPO_ROOT) / "fixtures" / "jpeg_baseline_8x8.jpg"
 GFXGUI_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxgui_test.cc"
 FEATURE7_SOURCE = REPO_ROOT / "src/apps/bin" / "feature7_new_del.cc"
 

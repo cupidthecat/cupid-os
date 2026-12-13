@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.checkout import include_flags
+from tools.checkout_paths import build_input, iso_fixture_root
 from tests.test_cupidbuild_iso_inventory import Bytes, Entry, Inventory, Source, String
 from tests.test_cupidbuild_iso_image import Mark
 from tests.test_toolchain_cupidobj import _build_cli
@@ -82,8 +84,8 @@ class IsoFixtureBundleCodecTests(unittest.TestCase):
             flags.append("-D_CRT_SECURE_NO_WARNINGS")
         result = subprocess.run([
             compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-shared",
-            "-x", "c", "-I", str(ROOT / "toolchain"),
-            *[str(ROOT / "toolchain" / name) for name in
+            "-x", "c", *include_flags(ROOT, "toolchain"),
+            *[str(build_input(ROOT, f"toolchain/{name}")) for name in
               ("ctool.cc", "iso_fixture_bundle.cc", "tests/shared/storage/iso_fixture_bundle_contract.cc")],
             *flags, "-o", str(target),
         ], capture_output=True, text=True, timeout=120)
@@ -345,8 +347,8 @@ class IsoFixtureBundleCliTests(unittest.TestCase):
 
     def test_active_fixture_matches_independent_python_image(self):
         rows = []
-        for path in (ROOT / "test_iso/fixtures.manifest").read_text().splitlines():
-            native = ROOT / "test_iso/fixtures" / path
+        for path in (iso_fixture_root(ROOT) / "fixtures.manifest").read_text().splitlines():
+            native = iso_fixture_root(ROOT) / "fixtures" / path
             payload = bytes(range(256)) * 16 if path == "big.bin" else (
                 None if native.is_dir() else native.read_bytes())
             rows.append((path.encode("ascii"), payload))

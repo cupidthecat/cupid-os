@@ -12,6 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import include_flags
+from tools.checkout_paths import build_input, iso_fixture_root, source_file
 from tests.cupidobj_profile_contracts import ProfileManifestTests
 from tools import hostbuild
 
@@ -83,8 +85,7 @@ def _build_cli(build: Path, name: str, sources):
     if Path(compiler).name.lower() in {"clang", "clang.exe"}:
         command.append("--no-default-config")
     command += [
-        "-I",
-        str(TOOLCHAIN_ROOT),
+        *include_flags(REPO_ROOT, "toolchain"),
         "-std=c11",
         "-O2",
         "-pedantic",
@@ -101,7 +102,7 @@ def _build_cli(build: Path, name: str, sources):
         "-x",
         "c",
     ]
-    command += [str(TOOLCHAIN_ROOT / source) for source in sources]
+    command += [str(build_input(REPO_ROOT, f"toolchain/{source}")) for source in sources]
     command += ["-o", str(output)]
     result = subprocess.run(
         command, cwd=REPO_ROOT, text=True, capture_output=True
@@ -295,7 +296,7 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
 
     @staticmethod
     def _active_iso_entries():
-        fixtures = REPO_ROOT / "test_iso" / "fixtures"
+        fixtures = iso_fixture_root(REPO_ROOT) / "fixtures"
         return [
             ("file", "big.bin", fixtures / "big.bin"),
             ("file", "gen_big.sh", fixtures / "gen_big.sh"),
@@ -319,14 +320,14 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
             output = Path(td) / "hello.iso"
             generated = self._run_iso_fixture(
                 REPO_ROOT,
-                REPO_ROOT / "test_iso" / "fixtures.manifest",
+                iso_fixture_root(REPO_ROOT) / "fixtures.manifest",
                 self._active_iso_entries(),
                 output,
             )
             self.assertEqual(generated.returncode, 0, generated.stderr)
             self.assertEqual(
                 output.read_bytes(),
-                (REPO_ROOT / "test_iso" / "hello.iso").read_bytes(),
+                (iso_fixture_root(REPO_ROOT) / "hello.iso").read_bytes(),
             )
 
     def test_iso_fixture_entry_argument_order_does_not_change_output(self):
@@ -334,7 +335,7 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
             root = Path(td)
             first = root / "first.iso"
             second = root / "second.iso"
-            manifest = REPO_ROOT / "test_iso" / "fixtures.manifest"
+            manifest = iso_fixture_root(REPO_ROOT) / "fixtures.manifest"
             entries = self._active_iso_entries()
             generated_first = self._run_iso_fixture(
                 root,
@@ -635,7 +636,7 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
                     )
 
     def test_wrap_jpeg_active_asset_matches_binary_wrap(self):
-        asset = REPO_ROOT / "file_example_JPG_1MB.jpg"
+        asset = source_file(REPO_ROOT, "src/assets/home/file_example_JPG_1MB.jpg")
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             checked = root / "checked.o"
@@ -1344,11 +1345,13 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
             path.relative_to(REPO_ROOT).as_posix()
             for path in (REPO_ROOT / "cupidos-txt").glob("*.CTXT")
         )
+        home = source_file(REPO_ROOT, "src/assets/home/image.bmp").parent
         home_assets = [
-            path.relative_to(REPO_ROOT).as_posix()
+            path.name
             for extension in ("*.bmp", "*.png", "*.jpg", "*.jpeg")
-            for path in sorted(REPO_ROOT.glob(extension))
+            for path in sorted(home.glob(extension))
         ]
+        self.assertEqual(home_assets, ["image.bmp", "snail.bmp", "test.png", "file_example_JPG_1MB.jpg"])
         demo_sources = sorted(
             path.relative_to(REPO_ROOT).as_posix()
             for path in (REPO_ROOT / "demos").glob("*.asm")
@@ -1421,6 +1424,10 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
                     self.assertEqual(generated.returncode, 0, generated.stderr)
                 self.assertEqual(first.read_bytes(), expected.read_bytes())
                 self.assertEqual(second.read_bytes(), first.read_bytes())
+                if mode == "docs":
+                    data = first.read_bytes()
+                    self.assertIn(b'"docs/image.bmp", _binary_image_bmp_start', data)
+                    self.assertIn(b'"/home/image.bmp", _binary_image_bmp_start', data)
 
     def test_install_source_rejects_bad_paths_without_clobbering_output(self):
         with tempfile.TemporaryDirectory() as td:

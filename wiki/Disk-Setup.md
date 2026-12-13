@@ -13,7 +13,7 @@ Run these commands from the checkout.
 make HDD_MB=200
 
 # Copy host file into FAT root (visible as /disk in CupidOS)
-python3 tools/hostbuild.py stage --image cupidos.img --fat-start-lba 20480 image.bmp:/image.bmp
+python3 tools/hostbuild.py stage --image cupidos.img --fat-start-lba 20480 src/assets/home/image.bmp:/image.bmp
 
 # Boot
 make run
@@ -78,7 +78,7 @@ Default is `HDD_MB=200`.
 Copy files into FAT root with the Python helper:
 
 ```bash
-python3 tools/hostbuild.py stage --image cupidos.img --fat-start-lba 20480 image.bmp:/image.bmp
+python3 tools/hostbuild.py stage --image cupidos.img --fat-start-lba 20480 src/assets/home/image.bmp:/image.bmp
 ```
 
 On Windows, use `python` instead of `python3`.
@@ -91,7 +91,7 @@ If you prefer `mtools`, install it and use the FAT byte offset:
 ```bash
 sudo apt-get update
 sudo apt-get install -y mtools
-mcopy -o -i cupidos.img@@10485760 image.bmp ::/image.bmp
+mcopy -o -i cupidos.img@@10485760 src/assets/home/image.bmp ::/image.bmp
 mdir -i cupidos.img@@10485760 ::/
 ```
 

@@ -9,6 +9,8 @@ import tempfile
 import threading
 import unittest
 
+from tests.checkout import include_flags
+from tools.checkout_paths import build_input, iso_fixture_root
 from tools import hostbuild
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,8 +40,8 @@ class CupidBuildIsoCaptureTests(unittest.TestCase):
                  "cupidbuild_iso.cc", "cupidbuild_iso_image.cc", "ctool.cc",
                  "cupidbuild_host.cc", "path_encoding.cc")
         command = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                   "-D_CRT_SECURE_NO_WARNINGS", "-I", str(ROOT / "toolchain"), "-x", "c",
-                   *[str(ROOT / "toolchain" / name) for name in names],
+                   "-D_CRT_SECURE_NO_WARNINGS", *include_flags(ROOT, "toolchain"), "-x", "c",
+                   *[str(build_input(ROOT, f"toolchain/{name}")) for name in names],
                    *(["-lntdll"] if os.name == "nt" else []), "-o", str(cls.program)]
         result = subprocess.run(command, capture_output=True, timeout=180)
         if result.returncode:
@@ -116,9 +118,9 @@ class CupidBuildIsoCaptureTests(unittest.TestCase):
                 process.communicate()
 
     def test_active_fixture_checked_author_and_independent_image(self):
-        shutil.copytree(ROOT / "test_iso/fixtures", self.root / self.fixtures, dirs_exist_ok=True)
+        shutil.copytree(iso_fixture_root(ROOT) / "fixtures", self.root / self.fixtures, dirs_exist_ok=True)
         (self.root / self.fixtures / "big.bin").write_bytes(bytes(range(256)) * 16)
-        manifest = (ROOT / "test_iso/fixtures.manifest").read_bytes()
+        manifest = (iso_fixture_root(ROOT) / "fixtures.manifest").read_bytes()
         (self.root / self.manifest).write_bytes(manifest)
         tree = self.root / self.fixtures
         rows = [(path.relative_to(tree).as_posix(), None if path.is_dir() else path.read_bytes())

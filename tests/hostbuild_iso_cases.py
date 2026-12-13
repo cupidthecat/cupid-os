@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from tools.checkout_paths import iso_fixture_root
 from tests.hostbuild_fixtures import REPO_ROOT, SEED_MANIFEST
 from tools import hostbuild
 
@@ -1058,7 +1059,7 @@ class HostBuildIsoCases:
             output = work / "big.bin"
             manifest.write_bytes(b"checked manifest")
             source_payload = (
-                REPO_ROOT / "test_iso" / "big_pattern.asm"
+                iso_fixture_root(REPO_ROOT) / "big_pattern.asm"
             ).read_bytes()
             source.write_bytes(source_payload)
             expected = bytes(index & 0xFF for index in range(4096))
@@ -1125,7 +1126,7 @@ class HostBuildIsoCases:
             output = work / "big.bin"
             manifest.write_bytes(b"checked manifest")
             source.write_bytes(
-                (REPO_ROOT / "test_iso" / "big_pattern.asm").read_bytes()
+                (iso_fixture_root(REPO_ROOT) / "big_pattern.asm").read_bytes()
             )
             output.write_bytes(b"existing fixture")
 
@@ -1182,7 +1183,7 @@ class HostBuildIsoCases:
             output = work / "big.bin"
             manifest.write_bytes(b"checked manifest")
             source.write_bytes(
-                (REPO_ROOT / "test_iso" / "big_pattern.asm").read_bytes()
+                (iso_fixture_root(REPO_ROOT) / "big_pattern.asm").read_bytes()
             )
             output.write_bytes(b"existing fixture")
 
@@ -1234,7 +1235,7 @@ class HostBuildIsoCases:
             output = work / "big.bin"
             manifest.write_bytes(b"checked manifest")
             source_payload = (
-                REPO_ROOT / "test_iso" / "big_pattern.asm"
+                iso_fixture_root(REPO_ROOT) / "big_pattern.asm"
             ).read_bytes()
             source.write_bytes(source_payload)
             output.write_bytes(b"existing fixture")
@@ -1292,7 +1293,7 @@ class HostBuildIsoCases:
             output = work / "big.bin"
             manifest.write_bytes(b"checked manifest")
             source.write_bytes(
-                (REPO_ROOT / "test_iso" / "big_pattern.asm").read_bytes()
+                (iso_fixture_root(REPO_ROOT) / "big_pattern.asm").read_bytes()
             )
             output.write_bytes(b"existing fixture")
             expected = bytes(index & 0xFF for index in range(4096))
@@ -1340,7 +1341,7 @@ class HostBuildIsoCases:
     def test_build_iso_reproduces_the_tracked_guest_fixture(self):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "hello.iso"
-            tracked = (REPO_ROOT / "test_iso" / "hello.iso").read_bytes()
+            tracked = (iso_fixture_root(REPO_ROOT) / "hello.iso").read_bytes()
             output.write_bytes(tracked)
             original_timestamp = output.stat().st_mtime_ns - 1_000_000
             os.utime(output, ns=(original_timestamp, original_timestamp))
@@ -1352,9 +1353,9 @@ class HostBuildIsoCases:
                         "--seed-manifest",
                         str(SEED_MANIFEST),
                         "--fixtures",
-                        str(REPO_ROOT / "test_iso" / "fixtures"),
+                        str(iso_fixture_root(REPO_ROOT) / "fixtures"),
                         "--manifest",
-                        str(REPO_ROOT / "test_iso" / "fixtures.manifest"),
+                        str(iso_fixture_root(REPO_ROOT) / "fixtures.manifest"),
                         "--out",
                         str(output),
                     ]

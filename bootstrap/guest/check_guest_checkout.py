@@ -18,6 +18,7 @@ from check_guest_source_plan import WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PR
 from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES
 from check_guest_kernel_plan import worker_publication
 from export_guest_file import export_file
+from tools.checkout_paths import iso_fixture_root
 from tools.gui_terminal_smoke import positive_delay
 
 
@@ -92,7 +93,7 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
     worker = root / "build/guest-engine/cupidbuild-guest.elf"
     boot = root / "boot/boot.bin"
     kernel = root / "kernel/kernel.bin"
-    asset = root / "test_iso/hello.iso"
+    asset = iso_fixture_root(root) / "hello.iso"
     if source_disk:
         files, assets = prepared_inputs(source_disk, scratch)
     else:

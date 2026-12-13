@@ -23,6 +23,7 @@ from check_guest_toolchain_project import toolchain_project_files
 from check_guest_user_runtime import USER_PROJECT_FILES
 from source_iso import iso_members, ordered_sources, publish_source_iso
 from guest_toolchain_sources import PROJECT_DIRECTORY, job_contents
+from tools.checkout_paths import iso_fixture_root
 from tools.hostbuild_disk import StageFile
 
 
@@ -45,7 +46,7 @@ WORK_DISK_FILES = tuple(WORK_DISK_PROJECT / name for name in (
 CHECKOUT_INVENTORY = WORK_DISK_PROJECT / "source-files.lst"
 CHECKOUT_ROOT_FILES = {"LICENSE", "Makefile", "README.md", "link.ld"}
 CHECKOUT_SOURCE_ROOTS = {
-    "boot", "bootstrap", "cupidos-txt", "demos", "src", "test_iso",
+    "boot", "bootstrap", "cupidos-txt", "demos", "src",
     "tests", "toolchain", "tools",
 }
 CHECKOUT_SOURCE_SUFFIXES = {
@@ -308,7 +309,8 @@ def checkout_names(root: Path) -> dict[Path, Path]:
         for path in (old, new):
             if not re.fullmatch(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*", path) or ".." in path.split("/"):
                 raise ValueError(f"invalid source mapping: {line}")
-        if Path(old) in names or Path(new) in targets or not new.startswith(("src/", "toolchain/")):
+        if Path(old) in names or Path(new) in targets or not new.startswith(
+                ("src/", "toolchain/", "tests/fixtures/iso9660/")):
             raise ValueError(f"ambiguous source mapping: {line}")
         names[Path(old)] = Path(new)
         targets.add(Path(new))
@@ -557,7 +559,7 @@ if __name__ == "__main__":
             parser.error(f"{PROJECT_LAYOUT} differs from production. Run --write-project-layout and review the changes.")
         print(f"{PROJECT_LAYOUT} matches the production recipes.")
         raise SystemExit(0)
-    image_assets = (StageFile(root / "test_iso/hello.iso", "/hello.iso"),) if args.stage_iso else ()
+    image_assets = (StageFile(iso_fixture_root(root) / "hello.iso", "/hello.iso"),) if args.stage_iso else ()
     if args.stage_wad:
         try:
             image_assets += (checked_wad(args.stage_wad),)

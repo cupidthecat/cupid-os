@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 from unittest import mock
+from tools.checkout_paths import iso_fixture_root
 from tests.build_graph_audit_fixtures import (
     ACTIVE_BUILD_MANIFEST,
     AUDIT_TOOL,
@@ -1044,7 +1045,7 @@ class BuildPublicationCases:
             fixture_assignment.group("body").replace("\\", " ").split()
         )
         manifest_fixtures = (
-            (REPO_ROOT / "test_iso" / "fixtures.manifest")
+            (iso_fixture_root(REPO_ROOT) / "fixtures.manifest")
             .read_text(encoding="ascii")
             .splitlines()
         )

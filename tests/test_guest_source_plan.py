@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import DEFAULT, patch
 
+from tools.checkout_paths import iso_fixture_root
 from tests.checkout import guest_project_root
 from tests.private_cupidc.harness import PrivateCupidCHarness
 
@@ -142,12 +143,39 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
         self.assertEqual(pairs, [(new, new if (root / new).is_file() else old)])
         self.assertTrue((root / pairs[0][1]).is_file())
 
+    def test_asset_paths_keep_one_copy_per_logical_input(self):
+        root = GUEST_TOOLS.parents[1]
+        names = guest_plan.checkout_names(root)
+        expected = {
+            Path(name): Path("src/assets/home") / name
+            for name in ("image.bmp", "snail.bmp", "test.png", "file_example_JPG_1MB.jpg")
+        }
+        for name in ("LICENSE.liberation", "LiberationMono-Regular.ttf",
+                     "LiberationSans-Regular.ttf", "LiberationSerif-Regular.ttf",
+                     "NotoSansSymbols-Regular.ttf"):
+            expected[Path("system/fonts") / name] = Path("src/assets/fonts") / name
+        for name in ("big_pattern.asm", "fixtures.manifest", "hello.iso", "fixtures/big.bin",
+                     "fixtures/gen_big.sh", "fixtures/jpeg_baseline_8x8.jpg",
+                     "fixtures/long_named_file.txt", "fixtures/readme.txt", "fixtures/sub/nested.txt"):
+            expected[Path("test_iso") / name] = Path("tests/fixtures/iso9660") / name
+        self.assertEqual({key: names[key] for key in expected}, expected)
+        sources = guest_plan.checkout_source_paths(root)
+        extra = set(map(Path, (root / "bootstrap/host/extra-files.txt").read_text().splitlines()))
+        for target in expected.values():
+            self.assertNotEqual(target in sources, target in extra, target)
+        pairs = guest_plan.checkout_files(root, set(expected) | set(expected.values()))
+        self.assertEqual(len(pairs), len(expected))
+        for target, source in pairs:
+            self.assertTrue((root / source).is_file(), source)
+            self.assertIn(target, expected.values())
+
     def test_checkout_rejects_ambiguous_or_escaping_names(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             mapping = root / "bootstrap/host/source-paths.txt"
             mapping.parent.mkdir(parents=True)
-            for rows in ("a src/../b", "a src/x\nb src/x", "a src/x\na src/y", "b src/y\na src/x"):
+            for rows in ("a tests/other/x", "a src/../b",
+                         "a src/x\nb src/x", "a src/x\na src/y", "b src/y\na src/x"):
                 mapping.write_text(rows + "\n", encoding="ascii")
                 with self.assertRaises(ValueError):
                     guest_plan.checkout_names(root)
@@ -451,7 +479,7 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
                 if program == "tools/hostbuild.py":
                     self.assertEqual(arguments[0], "stage")
                     fixture = Path(arguments[-2].removesuffix(":/np.txt"))
-                    self.assertEqual(fixture, release_runtime.ROOT / "test_iso/fixtures/readme.txt")
+                    self.assertEqual(fixture, iso_fixture_root(release_runtime.ROOT) / "fixtures/readme.txt")
                     launch_path = Path(arguments[-1].removesuffix(":/np.cc"))
                     launcher = launch_path.read_text(encoding="ascii")
                     self.assertIn('vfs_copy_file("/disk/np.txt", "/home/npcheck.txt") != 22', launcher)

@@ -7,6 +7,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.checkout_paths import build_input
+
 
 def check(root: Path, scratch: Path) -> None:
     build = root / "build/guest-engine"
@@ -134,7 +137,7 @@ def check(root: Path, scratch: Path) -> None:
     print("Guest CupidObj matched the checked asset ISO and preserved it after four rejections.")
 
     identity = "file_example_JPG_1MB.jpg"
-    jpeg = (root / identity).read_bytes()
+    jpeg = build_input(root, identity).read_bytes()
     asset.write_bytes(jpeg)
     jpeg_request = b"/asset\n/home/asset.o\nwrap-jpeg\n/" + identity.encode("ascii") + b"\n"
     subprocess.run([*command, "cupidobj", "--", "wrap-jpeg", asset,

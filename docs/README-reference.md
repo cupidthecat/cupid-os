@@ -3311,7 +3311,7 @@ CupidLD, then compares its report with an independent Python oracle. The externa
 syscall ABI gate freezes a verified Cupid-built contract and one six-file
 snapshot, then compares its report with an independent Python oracle over the
 same bytes. It produces no OS code. Checked CupidASM assembles `big.bin` from
-`test_iso/big_pattern.asm` inside CupidBuild's typed `assemble-iso-pattern`
+`tests/fixtures/iso9660/big_pattern.asm` inside CupidBuild's typed `assemble-iso-pattern`
 transaction. CupidBuild freezes the inputs, checks the exact 4,096-byte
 candidate and data-only map, runs checked CupidDis, and publishes atomically.
 Both repaired seeds carry this direct recipe, including timestamp-preserving
@@ -3322,7 +3322,8 @@ ISO9660/Rock Ridge bytes through `iso-fixture` from the checked manifest and
 an explicit typed inventory. Python renders the same snapshot independently
 and requires exact parity before publication. It also owns native-path checks,
 drift detection, the per-output lock, and atomic replacement.
-`test_iso/fixtures.manifest` pins every directory and file without asking Make
+Make stages `tests/fixtures/iso9660/` as `test_iso/` in `build/seed`.
+The checked-in `fixtures.manifest` lists every directory and file without asking Make
 to recurse through an unchecked path. Make declares the same portable paths
 explicitly, and a checked test prevents that prerequisite list from drifting
 away from the manifest. Raw manifest text never enters Make grammar. The graph

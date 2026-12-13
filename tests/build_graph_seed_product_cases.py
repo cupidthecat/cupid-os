@@ -4,6 +4,7 @@ import shutil
 import tempfile
 from pathlib import Path
 from unittest import mock
+from tools.checkout_paths import iso_fixture_root
 from tests.build_graph_audit_fixtures import (
     LINUX_BOOTSTRAP_SEED_INPUTS,
     LINUX_PRODUCTION_SEED_INPUTS,
@@ -308,7 +309,7 @@ class SeedProductCases:
             "test_iso/fixtures.manifest",
             *{
                 "test_iso/fixtures/" + name
-                for name in (REPO_ROOT / "test_iso/fixtures.manifest")
+                for name in (iso_fixture_root(REPO_ROOT) / "fixtures.manifest")
                 .read_text(encoding="ascii").splitlines()
             },
         }
@@ -356,7 +357,7 @@ class SeedProductCases:
             *LINUX_BOOTSTRAP_SEED_INPUTS, *WINDOWS_EXECUTION_SEED_INPUTS,
             *{
                 "test_iso/fixtures/" + name
-                for name in (REPO_ROOT / "test_iso/fixtures.manifest")
+                for name in (iso_fixture_root(REPO_ROOT) / "fixtures.manifest")
                 .read_text(encoding="ascii").splitlines()
             },
         }
@@ -478,7 +479,7 @@ class SeedProductCases:
             "test_iso/fixtures", "test_iso/fixtures.manifest",
             *[
                 "test_iso/fixtures/" + name
-                for name in (REPO_ROOT / "test_iso/fixtures.manifest")
+                for name in (iso_fixture_root(REPO_ROOT) / "fixtures.manifest")
                 .read_text(encoding="ascii").splitlines()
             ],
         ]

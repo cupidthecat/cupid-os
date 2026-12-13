@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from tests.checkout import source_file
+from tests.checkout import guest_project_root, source_file
 from tests.cupidc_production_fixtures import (
     REPO_ROOT,
     SEED_MANIFEST,
@@ -1196,7 +1196,7 @@ class ProductionBuildContractTests(unittest.TestCase):
         )
 
     def test_generated_frontier_keeps_make_home_asset_order(self):
-        inputs = production_frontier._generator_inputs(REPO_ROOT)
+        inputs = production_frontier._generator_inputs(guest_project_root(REPO_ROOT))
         self.assertEqual(
             inputs["home-assets"],
             (

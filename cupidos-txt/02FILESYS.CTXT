@@ -52,7 +52,7 @@ Current boot-installed content includes:
 Ramfs is session-local and rebuilt from source at boot.
 It is the canonical location for shipped manuals and demos.
 After /home is mounted, the generated docs installer also seeds /home with
-top-level image assets such as /home/snail.bmp, /home/test.png, and
+images from src/assets/home such as /home/snail.bmp, /home/test.png, and
 /home/file_example_JPG_1MB.jpg.
 
 >button ls /docs | shell:ls /docs
@@ -213,8 +213,8 @@ If you are doing persistent edits or demo sync work, use sync before reboot.
 >tree open Manual and Demo Embedding
 The shipped docs path is source-generated at build time:
 - cupidos-txt/*.CTXT -> /docs/*.ctxt
-- image.bmp -> /docs/image.bmp
-- top-level *.bmp/*.png/*.jpg/*.jpeg -> /home/<same filename>
+- src/assets/home/* -> /home/<same filename>
+- src/assets/home/image.bmp also supplies /docs/image.bmp
 - demos/*.asm -> /demos/*.asm
 
 So:
