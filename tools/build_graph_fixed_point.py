@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 if __package__:
@@ -31,6 +32,7 @@ def validate(
     bootstrap_path = root / "tools" / "bootstrap_toolchain.py"
     try:
         test_source = test_path.read_text(encoding="utf-8")
+        host_inputs = (root / "bootstrap/host/inputs.inc").read_text(encoding="utf-8")
         driver_source = driver_path.read_text(encoding="utf-8")
         bootstrap_source = bootstrap_path.read_text(encoding="utf-8")
         test_tree = ast.parse(test_source, filename=str(test_path))
@@ -41,6 +43,10 @@ def validate(
         raise AuditError(
             "Cupid Toolchain fixed-point contract is unavailable"
         ) from exc
+
+    host_paths = re.findall(r'^ *\{"([^"]+)",', host_inputs, re.MULTILINE)
+    if not host_paths or host_paths != sorted(set(host_paths)):
+        raise AuditError("Hosted SDK source paths must be sorted and unique")
 
     pe32.validate(root)
 

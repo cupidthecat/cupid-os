@@ -56162,3 +56162,7 @@ the separate emitter objects.
 
 Native Windows matched 103 objects and six tools across its final two
 bootstrap stages.
+
+The SDK reads the whole hosted source table in byte order. The split
+rows are sorted, and the build audit rejects out-of-order or duplicate
+paths before the SDK build starts.
