@@ -1,4 +1,12 @@
-/* Run against the installed editor on a private test disk. */
+/**
+ * @file document.cc
+ * @brief Test the installed Notepad editor on a private disk.
+ *
+ * Check mixed line endings, undo and selection across edits. Count
+ * dialogs to verify that failed saves, binary input and an oversized
+ * clipboard selection leave the document intact.
+ */
+
 void main() {
     int result = check_document();
     vfs_unlink("/home/npstate.txt");

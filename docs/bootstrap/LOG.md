@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-13 - Check both editors with terminal sources (#37)
+
+The two guest editor fixtures now have file headers. Only comments
+changed. The audit needed new line counts and hashes for both fixtures.
+The header scan flags 521 of 738 project files and excludes 186 imports
+and four generated files.
+
+On separate four-CPU disk copies, ed saved all 15,734 bytes of ansi.cc
+and appended a second copy. Notepad opened terminal_app.cc, undid an
+edit and saved the original with one leading x. The host compared all
+14,771 bytes. Both guest fixtures also passed their failed-write and
+invalid-input checks.
+
 ## 2026-12-13 - Separate QEMU capture checks from the terminal driver (#37)
 
 The 2,078-line driver now has 1,860 lines. The capture module reads P6

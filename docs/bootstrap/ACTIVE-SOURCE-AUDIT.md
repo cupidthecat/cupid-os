@@ -205,8 +205,8 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `src/kernel/lang/runtime/cupidc_runtime.h` | `c_header` | `dormant` | 67 | private declarations for the unlinked runtime draft |
 | `src/kernel/scheduler/legacy/scheduler.cc` | `cupid_c` | `superseded` | 163 | superseded_by: `kernel/core/process.cc` |
 | `src/kernel/scheduler/legacy/scheduler.h` | `c_header` | `superseded` | 51 | superseded_by: `kernel/core/process.h` |
-| `tests/fixtures/ed/commands.cc` | `cupid_c` | `not_reached` | 68 | not reachable from the supported Make target or include closure |
-| `tests/fixtures/notepad/document.cc` | `cupid_c` | `not_reached` | 85 | not reachable from the supported Make target or include closure |
+| `tests/fixtures/ed/commands.cc` | `cupid_c` | `not_reached` | 77 | not reachable from the supported Make target or include closure |
+| `tests/fixtures/notepad/document.cc` | `cupid_c` | `not_reached` | 93 | not reachable from the supported Make target or include closure |
 | `tests/kernel_contract_support/percpu.h` | `c_header` | `not_reached` | 43 | not reachable from the supported Make target or include closure |
 | `tests/kernel_exec_contract.cc` | `cupid_c` | `host_fixture` | 691 | native kernel behavior fixture compiled by the host test harness |
 | `tests/kernel_process_contract.cc` | `cupid_c` | `host_fixture` | 1148 | native kernel behavior fixture compiled by the host test harness |

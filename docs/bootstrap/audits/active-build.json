@@ -101050,21 +101050,21 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 68,
+      "lines": 77,
       "path": "tests/fixtures/ed/commands.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "ce601676730c94eb6df856e9813f4945418dcd8aef94e9f69edcead840a6fcc9"
+      "sha256": "be83570fa1f49f70bc51044aedbd3c70f1437cc5553f54579763cc82145167f3"
     },
     {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 85,
+      "lines": 93,
       "path": "tests/fixtures/notepad/document.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "0e4be0279d52c551abe11bf9a1202d29b470018bae7a86bb8ea539dc7e364cb7"
+      "sha256": "38bfeb4646499a8b3411c6d54606480f6435f6f578e399a96ac95d95424d384f"
     },
     {
       "classification": "not_reached",

@@ -1,3 +1,12 @@
+/**
+ * @file commands.cc
+ * @brief Exercise the installed ed command interpreter on a private disk.
+ *
+ * Check marks, undo, substitutions and line moves. Failed writes and
+ * rejected input must preserve the buffer. Write and append the staged
+ * source so the host can compare both copies after shutdown.
+ */
+
 #define main ed_interactive_main
 #include "/bin/ed.cc"
 #undef main
