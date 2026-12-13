@@ -1,5 +1,45 @@
 # Bootstrapping log
 
+## 2026-12-13 - Expand shell CupidC source in the scanner (#37)
+
+The [driver](../../src/kernel/lang/cupidc/cupidc.cc) now reads files and
+provides the allocator. The [scanner](../../src/kernel/lang/cupidc/cupidc_lex.cc)
+expands directives before tokenizing the source. The driver fell from
+4,281 lines to 3,676. Its object calls `cc_expand_source` in the scanner
+through `cupidc.h`. The two objects shrank by 464 bytes in total.
+The browser still compiles as one shell program. Its included files
+share globals and function declarations.
+
+Four tests failed before the change. A long name could match a shorter
+macro, a long replacement lost bytes, and a 65th file with `#pragma once`
+could run twice. The scanner also split a long identifier into two tokens.
+Expansion now leaves one byte for the terminator, so 1,048,575 output
+bytes fit. Nested compilations have separate tables for macros and
+include paths. The count of live entries keeps the scanner from reading
+unused slots.
+
+A temporary WSL harness built the old and new preprocessors with
+`cc -O2`. It compared exit status, output and diagnostics for all 108
+bundled programs in JIT and AOT modes. All 216 pairs matched. Across
+seven alternating batches, median time per expansion fell from 3.93 to
+1.95 ms for the browser and from 0.94 to 0.44 ms for Notepad. Each batch
+expanded the browser 25 times and Notepad 120 times. These are host
+measurements of source expansion alone.
+
+All 16 preprocessor tests passed on Windows and Linux, including a Linux
+run with address and undefined behavior checks. Linux passed 489 private
+compiler tests, 42 kernel checks and 152 build graph tests. Windows and
+Linux emitted identical driver and scanner objects. The size check caught
+both ELF files shrinking by 4,196 bytes and the raw kernel by 532 bytes.
+The updated build passed all 16 exact sizes.
+
+The first QEMU test looked for the temporary FAT files at the root.
+With the files under `/disk`, the four-CPU guest rejected a 256-byte
+macro replacement, then compiled a program that included the same header
+twice. It printed the expected result in JIT and AOT modes. Only JIT
+ran the `#exe` block. The browser passed its JavaScript self-test and
+the shell built and ran a redirected source file in a separate boot.
+
 ## 2026-12-13 - Run bootstrap plan tests from either source layout (#37)
 
 The ISO and disk tests tried to change the installed SDK plan. Its hash

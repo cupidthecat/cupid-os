@@ -1541,7 +1541,7 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 [Source .cc]
      |
      v
-[Expand includes and directives]        cupidc.cc
+[Expand includes and directives]        cupidc_lex.cc
      |
      v
 [Tokenize]                              cupidc_lex.cc
@@ -1562,8 +1562,8 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 | File | Role |
 |------|------|
 | `cupidc.h` | Tokens, types, limits, compiler state, and public API |
-| `cupidc.cc` | JIT/AOT driver, preprocessor, kernel bindings, and state setup |
-| `cupidc_lex.cc` | Token scanning, lookahead, numeric literals and saved lexer positions |
+| `cupidc.cc` | JIT/AOT driver, source loading, kernel bindings and state setup |
+| `cupidc_lex.cc` | Source expansion, token scanning, lookahead and numeric literals |
 | `cupidc_parse.cc` | Recursive-descent parser and direct x86/SSE code generator |
 | `cupidc_elf.cc` | Data layout, call and label fixups for JIT and AOT, and ELF32 output |
 
@@ -1743,6 +1743,11 @@ In shell CupidC, a `#exe` block runs once before JIT entry. AOT skips the
 block and warns once. Both modes compile code after the closing brace,
 including on the same line. An open block at the end of a source file or
 header is a preprocessing error.
+
+Shell identifiers can be up to 95 bytes long. Object-like macros accept
+up to 255 replacement bytes. Each compilation tracks up to 64 distinct
+paths marked with `#pragma once`. A longer name or value, or a 65th
+marked file, stops compilation.
 
 Start and end each `#ifdef` or `#ifndef` in the same file. An included
 header can use macros from its caller and define macros for later lines.

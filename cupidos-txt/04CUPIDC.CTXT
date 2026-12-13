@@ -2452,6 +2452,10 @@ name a replacement value. #undef removes one name and frees its macro slot.
 A header can define a name again after #undef. #ifdef and #ifndef see the
 current definition. Comments count as whitespace in directives.
 
+Names can use up to 95 bytes. An object-like macro can replace its name
+with up to 255 bytes. Each compilation tracks 64 files with #pragma once.
+The compiler reports an error if a name, value or file list is too long.
+
 For example, a test can include an installed program with its main renamed:
     #define main editor_main
     #include "/bin/ed.cc"

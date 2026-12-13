@@ -1,7 +1,9 @@
 /**
  * @file cupidc_lex.cc
- * @brief Read tokens and convert numeric literals for the kernel compiler.
+ * @brief Expand shell CupidC source and scan its tokens.
  *
+ * Each invocation keeps macros, conditional branches and included paths
+ * together. The driver supplies the source reader and memory allocator.
  * The scanner writes into the current token or the lookahead buffer.
  * Checkpoints let the parser retry a declaration or expression without
  * losing the current token, the pending token or the source line.
@@ -727,6 +729,12 @@ static void cc_scan_token(cc_state_t *cc, cc_token_t *tok) {
             tok->text[i++] = cc_next_char(cc);
         }
         tok->text[i] = '\0';
+        if (cc_is_alnum(cc_peek_char(cc))) {
+            while (cc_is_alnum(cc_peek_char(cc)))
+                cc_next_char(cc);
+            cc_token_error(tok, "identifier exceeds 95 characters");
+            return;
+        }
         tok->type = cc_check_keyword(tok->text);
 
         /* Built-in constants: NULL, true, false -> integer literals */
@@ -1391,4 +1399,577 @@ int cc_fp_literal_integer_value(double number, int negate, int is_unsigned,
     }
     *value = negative ? 0ULL - magnitude : magnitude;
     return 1;
+}
+
+/* Source expansion before tokenization */
+
+#define CC_PP_MAX_MACROS 128
+#define CC_PP_MAX_MACRO_VALUE 256
+#define CC_PP_MAX_INCLUDE_DEPTH 8
+#define CC_PP_MAX_PATH 256
+#define CC_PP_MAX_COND_DEPTH 32
+#define CC_PP_MAX_SEEN_FILES 64
+
+typedef struct {
+    char name[CC_MAX_IDENT];
+    char value[CC_PP_MAX_MACRO_VALUE];
+    uint32_t name_len;
+    uint32_t value_len;
+} cc_pp_macro_t;
+
+typedef struct {
+    cc_pp_macro_t macros[CC_PP_MAX_MACROS];
+    char seen_files[CC_PP_MAX_SEEN_FILES][CC_PP_MAX_PATH];
+} cc_pp_tables_t;
+
+typedef struct {
+    cc_pp_tables_t *tables;
+    int macro_count;
+
+    int active;
+    int cond_depth;
+    int cond_parent[CC_PP_MAX_COND_DEPTH];
+    int cond_seen_else[CC_PP_MAX_COND_DEPTH];
+
+    char *out;
+    uint32_t out_len;
+
+    const char *error_msg;
+
+    int jit_mode;
+    int exe_depth;
+    int exe_skipped;
+    int exe_func_counter;
+
+    const cc_source_io_t *io;
+    int seen_count;
+} cc_pp_state_t;
+
+static int cc_pp_word_eq(const char *start, const char *end, const char *word) {
+    int i = 0;
+    while (start + i < end && word[i]) {
+        if (start[i] != word[i])
+            return 0;
+        i++;
+    }
+    return (start + i == end) && (word[i] == '\0');
+}
+
+static void cc_pp_set_error(cc_pp_state_t *pp, const char *msg) {
+    if (pp->error_msg)
+        return;
+    pp->error_msg = msg;
+}
+
+static void cc_pp_append_char(cc_pp_state_t *pp, char c) {
+    if (pp->error_msg)
+        return;
+    if (pp->out_len >= CC_PP_MAX_OUTPUT - 1u) {
+        cc_pp_set_error(pp, "expanded source too large");
+        return;
+    }
+    pp->out[pp->out_len++] = c;
+}
+
+static void cc_pp_append(cc_pp_state_t *pp, const char *start, uint32_t length) {
+    if (pp->error_msg || !length)
+        return;
+    if (length >= CC_PP_MAX_OUTPUT - pp->out_len) {
+        cc_pp_set_error(pp, "expanded source too large");
+        return;
+    }
+    memcpy(pp->out + pp->out_len, start, length);
+    pp->out_len += length;
+}
+
+static void cc_pp_append_uint_dec(cc_pp_state_t *pp, uint32_t v) {
+    char buf[16];
+    int i = 0;
+    if (v == 0) {
+        cc_pp_append_char(pp, '0');
+        return;
+    }
+    while (v > 0 && i < (int)(sizeof(buf) - 1)) {
+        buf[i++] = (char)('0' + (v % 10u));
+        v /= 10u;
+    }
+    while (i > 0) {
+        cc_pp_append_char(pp, buf[--i]);
+    }
+}
+
+static const char *cc_pp_exe_body_end(const char *start, const char *end, int *depth) {
+    const char *p = start;
+    int in_str = 0;
+    char q = '\0';
+    while (p < end) {
+        if (!in_str && *p == '/' && (p + 1) < end && p[1] == '/') {
+            break;
+        }
+        if (!in_str && (*p == '"' || *p == '\'')) {
+            in_str = 1;
+            q = *p;
+            p++;
+            continue;
+        }
+        if (in_str) {
+            if (*p == '\\' && (p + 1) < end) {
+                p += 2;
+                continue;
+            }
+            if (*p == q) {
+                in_str = 0;
+            }
+            p++;
+            continue;
+        }
+        if (*p == '{') {
+            (*depth)++;
+        } else if (*p == '}') {
+            (*depth)--;
+            if (*depth == 0)
+                return p + 1;
+        }
+        p++;
+    }
+    return end;
+}
+
+static int cc_pp_find_macro(cc_pp_state_t *pp, const char *name, uint32_t length) {
+    for (int i = 0; i < pp->macro_count; i++) {
+        cc_pp_macro_t *macro = &pp->tables->macros[i];
+        if (macro->name_len == length && memcmp(macro->name, name, length) == 0)
+            return i;
+    }
+    return -1;
+}
+
+static void cc_pp_set_macro(cc_pp_state_t *pp, const char *name, uint32_t name_len,
+                            const char *value, uint32_t value_len) {
+    if (name_len >= CC_MAX_IDENT || value_len >= CC_PP_MAX_MACRO_VALUE) {
+        cc_pp_set_error(pp, name_len >= CC_MAX_IDENT ? "macro name too long" : "macro value too long");
+        return;
+    }
+    int idx = cc_pp_find_macro(pp, name, name_len);
+    if (idx < 0) {
+        if (pp->macro_count >= CC_PP_MAX_MACROS) {
+            cc_pp_set_error(pp, "too many #define macros");
+            return;
+        }
+        idx = pp->macro_count++;
+    }
+    cc_pp_macro_t *macro = &pp->tables->macros[idx];
+    memcpy(macro->name, name, name_len);
+    macro->name_len = name_len;
+    memcpy(macro->value, value, value_len);
+    macro->value_len = value_len;
+}
+
+/* Replace comments before interpreting directives, including skipped branches.
+ * Keep newlines so parser diagnostics still refer to the source file. */
+static void cc_pp_remove_comments(cc_pp_state_t *pp, char *source) {
+    char *read = source;
+    char *out = source;
+    while (*read) {
+        if (*read == '"' || *read == '\'') {
+            char quote = *read;
+            *out++ = *read++;
+            while (*read) {
+                char ch = *read++;
+                *out++ = ch;
+                if (ch == '\\' && *read)
+                    *out++ = *read++;
+                else if (ch == quote || ch == '\n')
+                    break;
+            }
+        } else if (read[0] == '/' && read[1] == '/') {
+            *out++ = ' ';
+            read += 2;
+            while (*read && *read != '\n')
+                read++;
+        } else if (read[0] == '/' && read[1] == '*') {
+            *out++ = ' ';
+            read += 2;
+            while (*read && (read[0] != '*' || read[1] != '/')) {
+                if (*read == '\n')
+                    *out++ = '\n';
+                read++;
+            }
+            if (!*read) {
+                cc_pp_set_error(pp, "unterminated block comment");
+                break;
+            }
+            read += 2;
+        } else {
+            *out++ = *read++;
+        }
+    }
+    *out = '\0';
+}
+
+static int cc_pp_macro_operand(const char *p, const char *end, char *name) {
+    if (p == end || !cc_is_alpha(*p))
+        return 0;
+    const char *start = p++;
+    while (p < end && cc_is_alnum(*p))
+        p++;
+    size_t length = (size_t)(p - start);
+    while (p < end && cc_is_space(*p))
+        p++;
+    if (length >= CC_MAX_IDENT || p != end)
+        return 0;
+    memcpy(name, start, length);
+    name[length] = '\0';
+    return 1;
+}
+
+static void cc_pp_undef_macro(cc_pp_state_t *pp, const char *p, const char *end) {
+    char name[CC_MAX_IDENT];
+    if (!cc_pp_macro_operand(p, end, name)) {
+        cc_pp_set_error(pp, "#undef requires one macro name");
+        return;
+    }
+    int idx = cc_pp_find_macro(pp, name, strlen(name));
+    if (idx >= 0) {
+        pp->macro_count--;
+        if (idx != pp->macro_count)
+            pp->tables->macros[idx] = pp->tables->macros[pp->macro_count];
+    }
+}
+
+static int cc_pp_resolve_include(const char *base_path, const char *inc_path, size_t inc_len,
+                                 char *out_path) {
+    const char *slash = inc_path[0] == '/' ? NULL : strrchr(base_path, '/');
+    size_t dir_len = slash ? (size_t)(slash - base_path + 1) : 0;
+    if (inc_len >= CC_PP_MAX_PATH || dir_len >= CC_PP_MAX_PATH - inc_len)
+        return 0;
+    memcpy(out_path, base_path, dir_len);
+    memcpy(out_path + dir_len, inc_path, inc_len);
+    out_path[dir_len + inc_len] = '\0';
+    return 1;
+}
+
+/* Copy unchanged spans together. A file with no active definitions needs
+ * no second scan for identifiers after comment removal. */
+static void cc_pp_expand_line(cc_pp_state_t *pp, const char *start, const char *end) {
+    const char *p = start;
+    if (pp->macro_count == 0) {
+        cc_pp_append(pp, start, (uint32_t)(end - start));
+        return;
+    }
+    while (!pp->error_msg && p < end) {
+        if (*p == '"' || *p == '\'') {
+            char quote = *p++;
+            while (p < end) {
+                char c = *p++;
+                if (c == '\\' && p < end)
+                    p++;
+                else if (c == quote)
+                    break;
+            }
+        } else if (cc_is_alpha(*p)) {
+            const char *name = p++;
+            while (p < end && cc_is_alnum(*p))
+                p++;
+            int idx = cc_pp_find_macro(pp, name, (uint32_t)(p - name));
+            if (idx >= 0) {
+                cc_pp_append(pp, start, (uint32_t)(name - start));
+                cc_pp_append(pp, pp->tables->macros[idx].value, pp->tables->macros[idx].value_len);
+                start = p;
+            }
+        } else {
+            p++;
+        }
+    }
+    cc_pp_append(pp, start, (uint32_t)(end - start));
+}
+
+static void cc_pp_exe_line(cc_pp_state_t *pp, const char *start, const char *end) {
+    const char *body_end = cc_pp_exe_body_end(start, end, &pp->exe_depth);
+    cc_pp_expand_line(pp, pp->jit_mode ? start : body_end, end);
+}
+
+static void cc_pp_process_file(cc_pp_state_t *pp, const char *path, int depth);
+
+static int cc_pp_file_seen(cc_pp_state_t *pp, const char *path) {
+    for (int i = 0; i < pp->seen_count; i++) {
+        if (strcmp(pp->tables->seen_files[i], path) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+static void cc_pp_add_seen(cc_pp_state_t *pp, const char *path) {
+    if (cc_pp_file_seen(pp, path))
+        return;
+    if (pp->seen_count >= CC_PP_MAX_SEEN_FILES) {
+        cc_pp_set_error(pp, "too many #pragma once files");
+        return;
+    }
+    size_t length = strlen(path);
+    if (length >= CC_PP_MAX_PATH) {
+        cc_pp_set_error(pp, "#pragma once path is too long");
+        return;
+    }
+    memcpy(pp->tables->seen_files[pp->seen_count], path, length + 1);
+    pp->seen_count++;
+}
+
+static void cc_pp_handle_directive(cc_pp_state_t *pp, const char *cur_path, const char *line_start,
+                                   const char *line_end, int depth, int file_cond_depth) {
+    const char *p = line_start;
+    while (p < line_end && cc_is_space(*p))
+        p++;
+    if (p >= line_end || *p != '#')
+        return;
+    p++; /* consume '#' */
+
+    while (p < line_end && cc_is_space(*p))
+        p++;
+
+    const char *kw_start = p;
+    while (p < line_end && cc_is_alpha(*p))
+        p++;
+    const char *kw_end = p;
+
+    while (p < line_end && cc_is_space(*p))
+        p++;
+
+    if (cc_pp_word_eq(kw_start, kw_end, "include")) {
+        if (!pp->active)
+            return;
+        if (p >= line_end || *p != '"') {
+            cc_pp_set_error(pp, "malformed #include (expected one quoted path)");
+            return;
+        }
+        const char *inc_path = ++p;
+        while (p < line_end && *p != '"')
+            p++;
+        if (p == line_end || p == inc_path) {
+            cc_pp_set_error(pp, "malformed #include (expected one quoted path)");
+            return;
+        }
+        size_t inc_len = (size_t)(p - inc_path);
+        p++;
+        while (p < line_end && cc_is_space(*p))
+            p++;
+        if (p != line_end) {
+            cc_pp_set_error(pp, "malformed #include (expected one quoted path)");
+            return;
+        }
+        char resolved[CC_PP_MAX_PATH];
+        if (!cc_pp_resolve_include(cur_path, inc_path, inc_len, resolved)) {
+            cc_pp_set_error(pp, "#include path is too long");
+            return;
+        }
+        if (cc_pp_file_seen(pp, resolved))
+            return;
+        cc_pp_process_file(pp, resolved, depth + 1);
+        return;
+    }
+
+    if (cc_pp_word_eq(kw_start, kw_end, "pragma")) {
+        const char *kw2_start;
+        const char *kw2_end;
+        if (!pp->active)
+            return;
+        while (p < line_end && cc_is_space(*p))
+            p++;
+        kw2_start = p;
+        while (p < line_end && cc_is_alpha(*p))
+            p++;
+        kw2_end = p;
+        if (cc_pp_word_eq(kw2_start, kw2_end, "once")) {
+            cc_pp_add_seen(pp, cur_path);
+        }
+        return;
+    }
+
+    if (cc_pp_word_eq(kw_start, kw_end, "undef")) {
+        if (pp->active)
+            cc_pp_undef_macro(pp, p, line_end);
+        return;
+    }
+
+    if (cc_pp_word_eq(kw_start, kw_end, "define")) {
+        if (!pp->active)
+            return;
+
+        if (p >= line_end || !cc_is_alpha(*p)) {
+            cc_pp_set_error(pp, "malformed #define");
+            return;
+        }
+
+        const char *name = p++;
+        while (p < line_end && cc_is_alnum(*p))
+            p++;
+        uint32_t name_len = (uint32_t)(p - name);
+
+        if (p < line_end && *p == '(') {
+            /* Function-like macros are not yet supported. */
+            return;
+        }
+
+        while (p < line_end && cc_is_space(*p))
+            p++;
+
+        const char *val_start = p;
+        const char *val_end = line_end;
+        while (val_end > val_start && cc_is_space(*(val_end - 1)))
+            val_end--;
+
+        cc_pp_set_macro(pp, name, name_len, val_start, (uint32_t)(val_end - val_start));
+        return;
+    }
+
+    int ifdef = cc_pp_word_eq(kw_start, kw_end, "ifdef");
+    if (ifdef || cc_pp_word_eq(kw_start, kw_end, "ifndef")) {
+        if (pp->cond_depth >= CC_PP_MAX_COND_DEPTH) {
+            cc_pp_set_error(pp, "preprocessor nesting too deep");
+            return;
+        }
+        char name[CC_MAX_IDENT];
+        if (!cc_pp_macro_operand(p, line_end, name)) {
+            cc_pp_set_error(pp, ifdef ? "#ifdef requires one macro name" : "#ifndef requires one macro name");
+            return;
+        }
+        int defined = cc_pp_find_macro(pp, name, strlen(name)) >= 0;
+        pp->cond_parent[pp->cond_depth] = pp->active;
+        pp->cond_seen_else[pp->cond_depth] = 0;
+        pp->active = pp->active && (ifdef ? defined : !defined);
+        pp->cond_depth++;
+        return;
+    }
+
+    if (cc_pp_word_eq(kw_start, kw_end, "else")) {
+        if (pp->cond_depth == file_cond_depth) {
+            cc_pp_set_error(pp, "unmatched #else");
+            return;
+        }
+        if (p != line_end) {
+            cc_pp_set_error(pp, "#else takes no operands");
+            return;
+        }
+        int idx = pp->cond_depth - 1;
+        if (pp->cond_seen_else[idx]) {
+            cc_pp_set_error(pp, "duplicate #else");
+            return;
+        }
+        pp->active = pp->cond_parent[idx] && !pp->active;
+        pp->cond_seen_else[idx] = 1;
+        return;
+    }
+
+    if (cc_pp_word_eq(kw_start, kw_end, "endif")) {
+        if (pp->cond_depth == file_cond_depth) {
+            cc_pp_set_error(pp, "unmatched #endif");
+            return;
+        }
+        if (p != line_end) {
+            cc_pp_set_error(pp, "#endif takes no operands");
+            return;
+        }
+        pp->cond_depth--;
+        pp->active = pp->cond_parent[pp->cond_depth];
+        return;
+    }
+
+    if (cc_pp_word_eq(kw_start, kw_end, "exe")) {
+        if (!pp->active)
+            return;
+
+        while (p < line_end && cc_is_space(*p))
+            p++;
+        if (p >= line_end || *p != '{') {
+            cc_pp_set_error(pp, "malformed #exe (expected '{')");
+            return;
+        }
+
+        if (pp->jit_mode) {
+            int exe_id;
+            if (pp->exe_func_counter >= CC_PP_MAX_EXE_FUNCS) {
+                cc_pp_set_error(pp, "too many #exe blocks");
+                return;
+            }
+            exe_id = pp->exe_func_counter++;
+
+            cc_pp_append(pp, "void __cc_exe_", sizeof("void __cc_exe_") - 1u);
+            cc_pp_append_uint_dec(pp, (uint32_t)exe_id);
+            cc_pp_append(pp, "(void) ", sizeof("(void) ") - 1u);
+        } else {
+            pp->exe_skipped = 1;
+        }
+        cc_pp_exe_line(pp, p, line_end);
+        return;
+    }
+}
+
+static void cc_pp_process_file(cc_pp_state_t *pp, const char *path, int depth) {
+    if (pp->error_msg)
+        return;
+    if (depth > CC_PP_MAX_INCLUDE_DEPTH) {
+        cc_pp_set_error(pp, "include depth exceeded");
+        return;
+    }
+
+    char *source = pp->io->read(path, depth > 0);
+    if (!source) {
+        cc_pp_set_error(pp, "cannot read source/include file");
+        return;
+    }
+
+    cc_pp_remove_comments(pp, source);
+    int file_cond_depth = pp->cond_depth;
+    const char *p = source;
+    while (!pp->error_msg && *p) {
+        const char *line_start = p;
+        while (*p && *p != '\n')
+            p++;
+        const char *line_end = p;
+
+        if (pp->exe_depth > 0) {
+            cc_pp_exe_line(pp, line_start, line_end);
+        } else {
+            const char *s = line_start;
+            while (s < line_end && cc_is_space(*s))
+                s++;
+
+            if (s < line_end && *s == '#') {
+                cc_pp_handle_directive(pp, path, line_start, line_end, depth, file_cond_depth);
+            } else if (pp->active) {
+                cc_pp_expand_line(pp, line_start, line_end);
+            }
+        }
+
+        if (*p == '\n') {
+            cc_pp_append_char(pp, '\n');
+            p++;
+        }
+    }
+
+    if (pp->exe_depth > 0)
+        cc_pp_set_error(pp, "unterminated #exe block");
+    if (pp->cond_depth != file_cond_depth)
+        cc_pp_set_error(pp, "unterminated #ifdef/#ifndef block");
+    pp->io->release(source);
+}
+
+const char *cc_expand_source(const cc_source_io_t *io, const char *path, int jit_mode,
+                             char *out, int *exe_skipped) {
+    /* Only entries below the two counts are live. Leave the backing
+     * tables off the kernel stack and initialize each slot on first use. */
+    cc_pp_state_t pp;
+    memset(&pp, 0, sizeof(pp));
+    pp.tables = io->allocate(sizeof(*pp.tables));
+    if (!pp.tables)
+        return "out of memory for preprocessor";
+    pp.io = io;
+    pp.active = 1;
+    pp.jit_mode = jit_mode;
+    pp.out = out;
+    cc_pp_process_file(&pp, path, 0);
+    out[pp.out_len] = '\0';
+    *exe_skipped = pp.exe_skipped;
+    io->release(pp.tables);
+    return pp.error_msg;
 }

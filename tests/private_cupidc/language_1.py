@@ -26,6 +26,20 @@ class Language1Cases:
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"(line 2): {diagnostic}", result.stderr)
 
+    def test_identifier_limit_never_splits_a_name_into_two_tokens(self):
+        name = "a" * 95
+        for aot in (False, True):
+            with tempfile.TemporaryDirectory() as folder:
+                result, _, _ = self._compile(
+                    Path(folder), f"int {name}; int main() {{ return {name}; }}", aot=aot
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                result, _, _ = self._compile(
+                    Path(folder), f"int {name}z; int main() {{ return 0; }}", aot=aot
+                )
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("identifier exceeds 95 characters", result.stderr)
+
     def test_closed_tokens_and_signed_literal_lookahead(self):
         self._assert_halfword_runtime(r"""
             /* ' " */ int n = - /* sign */ 3.75;

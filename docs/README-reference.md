@@ -4431,7 +4431,10 @@ Themes include Windows95, Pastel Dream, Dark Mode, High Contrast, Retro Amber, T
 
 ### Compilers and languages
 
-CupidC (`kernel/lang/cupidc*`) is a compiler for a HolyC-inspired C dialect:
+CupidC is the shell's HolyC-inspired dialect. The driver in
+`src/kernel/lang/cupidc/` reads source files. The scanner expands
+directives and tokenizes the result.
+The parser emits machine code for the shell and for saved executables.
 
 - Single-pass recursive descent compiler
 - JIT mode: compile and run .cc files in memory immediately

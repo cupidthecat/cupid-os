@@ -478,6 +478,21 @@ void cupidc_aot(const char *src_path, const char *out_path);
 */
 void cupidc_dis(const char *src_path, dis_output_fn out_fn);
 
+/* The scanner owns expansion. The driver supplies writable source buffers
+ * and releases each one through the same allocator as the scratch state. */
+#define CC_PP_MAX_OUTPUT (1024u * 1024u)
+#define CC_PP_MAX_EXE_FUNCS 128
+typedef struct {
+  char *(*read)(const char *path, int allow_empty);
+  void *(*allocate)(size_t bytes);
+  void (*release)(void *buffer);
+} cc_source_io_t;
+
+/* Write at most CC_PP_MAX_OUTPUT bytes including the terminator.
+ * Return NULL on success or a static diagnostic on failure. */
+const char *cc_expand_source(const cc_source_io_t *io, const char *path, int jit_mode,
+                             char *out, int *exe_skipped);
+
 void cc_lex_init(cc_state_t *cc, const char *source);
 /* Consume into cc->cur. Use cc_lex_next when a copy must survive another read. */
 cc_token_type_t cc_lex_advance(cc_state_t *cc);

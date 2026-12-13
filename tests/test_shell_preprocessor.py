@@ -2,12 +2,11 @@
 
 import os
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 import unittest
 
-from tests.checkout import source_file
+from tests.checkout import include_flags, source_file
 from tests.test_private_cupidc_float_truth_emitter import _compiler_command
 
 
@@ -21,6 +20,7 @@ HOST = r"""
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "cupidc.h"
 #define kmalloc malloc
 #define kfree free
 #define print(s) fputs(s, stderr)
@@ -37,7 +37,15 @@ static int vfs_stat(const char *path, vfs_stat_t *st) {
     st->size = (uint32_t)length;
     return 0;
 }
+static char *cc_preprocess_source(const char *path, int jit_mode);
 static int vfs_read_all(const char *path, void *buf, uint32_t size) {
+    if (strcmp(path, "nested.h") == 0) {
+        char *inner = cc_preprocess_source("inner.cc", 0);
+        if (!inner)
+            return -1;
+        fputs(inner, stdout);
+        free(inner);
+    }
     FILE *file = fopen(path, "rb");
     if (!file)
         return -1;
@@ -74,11 +82,16 @@ class ShellPreprocessorTests(unittest.TestCase):
         cls.root = Path(workspace.name)
         cls.program = cls.root / ("shellpp.exe" if os.name == "nt" else "shellpp")
         kernel = (LANG / "cupidc.cc").read_text(encoding="utf-8")
-        limit = re.search(r"^#define CC_MAX_IDENT\s+\d+", (LANG / "cupidc.h").read_text(), re.M)[0]
-        preprocessor = kernel[kernel.index("#define CC_PP_MAX_OUTPUT"):kernel.index("/* Compiler State Initialization */")]
+        adapter = kernel[kernel.index("/* Source File / Preprocessor Helpers */"):
+                         kernel.index("/* Compiler State Initialization */")]
+        (cls.root / "types.h").write_text("#include <stddef.h>\n#include <stdint.h>\n")
         unit = cls.root / "shellpp.c"
-        unit.write_text("\n".join((HOST, limit, preprocessor, DRIVER)), encoding="utf-8")
-        subprocess.run([*compiler, "-std=c11", str(unit), "-o", str(cls.program)], check=True)
+        unit.write_text("\n".join((HOST, adapter, DRIVER)), encoding="utf-8")
+        subprocess.run([
+            *compiler, "-x", "c", "-std=c11", "-I", str(cls.root),
+            *include_flags(ROOT, "kernel/lang"), *include_flags(ROOT, "toolchain"),
+            str(LANG / "cupidc_lex.cc"), str(unit), "-o", str(cls.program),
+        ], check=True)
 
     def preprocess(self, source, jit, *, short_read=False, repeat=1):
         (self.root / "main.cc").write_text(source, encoding="ascii", newline="\n")
@@ -97,6 +110,46 @@ class ShellPreprocessorTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 1)
                     self.assertIn(message, result.stderr)
                     self.assertEqual(result.stdout, "")
+
+    def test_macro_limits_preserve_exact_names_and_values(self):
+        name = "A" * 95
+        value = "x" * 255
+        for jit in (0, 1):
+            result = self.preprocess(f"#define {name} {value}\n{name} {name}Z\n", jit)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, f"\n{value} {name}Z\n")
+            for definition, message in ((name + "Z 1", "macro name too long"),
+                                        ("VALID " + value + "z", "macro value too long")):
+                with self.subTest(jit=jit, definition=definition):
+                    result = self.preprocess(f"#define {definition}\n{name} VALID\n", jit)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(message, result.stderr)
+                    self.assertEqual(result.stdout, "")
+
+    def test_pragma_once_reports_a_full_table_instead_of_repeating_a_header(self):
+        lines = []
+        for n in range(65):
+            (self.root / f"once{n}.h").write_text("#pragma once\nhit\n", encoding="ascii")
+            lines.append(f'#include "once{n}.h"\n')
+        full = "".join(lines[:64])
+        for jit in (0, 1):
+            result = self.preprocess(full + full, jit)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.split(), ["hit"] * 64)
+            result = self.preprocess(full + lines[-1] * 2, jit)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("too many #pragma once files", result.stderr)
+
+    def test_expansion_reserves_one_byte_for_the_terminator(self):
+        prefix = "#define T " + "x" * 255 + "\n"
+        source = prefix + "T " * 4095 + "!" * 254
+        result = self.preprocess(source, 1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "\n" + ("x" * 255 + " ") * 4095 + "!" * 254)
+        for overflow in (source + "!", source + "T"):
+            result = self.preprocess(overflow, 1)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("expanded source too large", result.stderr)
 
     def test_include_can_release_and_redefine_a_macro(self):
         (self.root / "part.h").write_text("BEFORE KEEP\n#undef /* reason */ BEFORE // released\n", encoding="ascii")
@@ -212,6 +265,17 @@ class ShellPreprocessorTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 1)
                     self.assertIn("#include path is too long", result.stderr)
                     self.assertEqual(result.stdout, "")
+
+    def test_nested_compilation_cannot_replace_the_callers_once_table(self):
+        (self.root / "outer.h").write_text("#pragma once\nVALUE\n", encoding="ascii")
+        (self.root / "inner.cc").write_text("#pragma once\n#define VALUE 2\nVALUE\n",
+                                            encoding="ascii")
+        (self.root / "nested.h").write_text("VALUE\n", encoding="ascii")
+        source = ('#define VALUE 1\n#include "outer.h"\n#include "nested.h"\n'
+                  '#include "outer.h"\n')
+        result = self.preprocess(source, 1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.split(), ["2", "1", "1"])
 
     def test_pragma_once_starts_fresh_for_each_invocation(self):
         (self.root / "once.h").write_text("#pragma once\nselected\n", encoding="ascii")

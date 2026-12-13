@@ -340,6 +340,9 @@ class PrivateCupidCHarness(unittest.TestCase):
                              size_t bytes);
                 void *memset(void *destination, int value, size_t bytes);
                 int strcmp(const char *left, const char *right);
+                int memcmp(const void *left, const void *right, size_t bytes);
+                size_t strlen(const char *text);
+                char *strrchr(const char *text, int ch);
                 #endif
                 """
             ),

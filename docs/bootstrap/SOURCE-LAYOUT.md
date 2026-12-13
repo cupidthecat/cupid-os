@@ -219,10 +219,13 @@ settings in `/home/.desktop_bg.conf`. The BMP reader in `gfx/images/bmp.cc`
 scales rows directly into the new wallpaper buffer. If loading fails,
 the desktop keeps the previous image.
 
-The kernel compiler keeps token scanning, lexer checkpoints and numeric
-literal conversion in `lang/cupidc/cupidc_lex.cc`. Use `cc_lex_advance`
-to consume a token and inspect `cc->cur`. Use `cc_lex_next` when the
-caller needs a copy that survives the next read. The parser in
+The shell driver in `lang/cupidc/cupidc.cc` reads source files and
+supplies memory for each compilation. Moving source expansion into
+`cupidc_lex.cc` brought the driver from 4,281 to 3,676 lines. The scanner
+now handles directives, token scanning, lexer checkpoints and numeric
+literal conversion in 1,975 lines. Both objects use `cupidc.h`.
+Use `cc_lex_advance` to read a token into `cc->cur`. Use `cc_lex_next` for a
+copy that survives the next read. The parser in
 `cupidc_parse.cc` still handles declarations, expressions and x86 emission
 in 13,617 lines. Data layout, forward references and local jump labels
 moved to the separately compiled `cupidc_elf.cc`. JIT and AOT code use
