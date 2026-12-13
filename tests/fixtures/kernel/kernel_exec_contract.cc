@@ -1,3 +1,12 @@
+/**
+ * @file kernel_exec_contract.cc
+ * @brief Exercise the kernel ELF loader with in-memory i386 programs.
+ *
+ * Stand in for the filesystem, executable arenas and process launcher.
+ * Check the stack and syscall table for each program type and track when
+ * a failed load frees its storage or gives up its image lease.
+ */
+
 #include "exec.h"
 #include "vfs.h"
 #include "process.h"

@@ -905,6 +905,9 @@ tests/doom_profile_fixtures.py
 tests/fixtures/artifact-policy-legacy-linux.json
 tests/fixtures/artifact-policy-legacy-windows.json
 tests/fixtures/ed/commands.cc
+tests/fixtures/kernel/kernel_exec_contract.cc
+tests/fixtures/kernel/kernel_process_contract.cc
+tests/fixtures/kernel/percpu.h
 tests/fixtures/notepad/document.cc
 tests/fixtures/seed-manifest-historical-20261009-linux.json
 tests/fixtures/seed-manifest-historical-20261009-windows.json
@@ -923,10 +926,7 @@ tests/hostbuild_fixtures.py
 tests/hostbuild_iso_cases.py
 tests/hostbuild_jpeg_cases.py
 tests/hostbuild_symbol_cases.py
-tests/kernel_contract_support/percpu.h
 tests/kernel_cupidc_frontier_fixtures.py
-tests/kernel_exec_contract.cc
-tests/kernel_process_contract.cc
 tests/private_cupidc/__init__.py
 tests/private_cupidc/bindings_1.py
 tests/private_cupidc/callbacks_1.py

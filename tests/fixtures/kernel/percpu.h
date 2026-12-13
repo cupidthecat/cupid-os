@@ -1,3 +1,11 @@
+/**
+ * @file percpu.h
+ * @brief Supply CPU-local state for the hosted process tests.
+ *
+ * The fixture selects the current CPU through a pointer. Each simulated
+ * CPU tracks its own lock depth, interrupt depth and reschedule flag.
+ */
+
 #ifndef PERCPU_H
 #define PERCPU_H
 

@@ -1,3 +1,12 @@
+/**
+ * @file kernel_process_contract.cc
+ * @brief Test process startup, scheduling and image ownership on the host.
+ *
+ * Simulate two CPUs and record lock handoffs, reschedule requests and
+ * stack releases. The compiler cases also check which process can use
+ * its heap and when the kernel reclaims outstanding allocations.
+ */
+
 #include "process.h"
 #include "memory.h"
 #include "percpu.h"

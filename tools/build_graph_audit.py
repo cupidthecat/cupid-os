@@ -938,11 +938,11 @@ KNOWN_UNREACHABLE_SOURCE_POLICIES = {
         "dormant",
         "unlinked runtime draft outside the supported build roots",
     ),
-    "tests/kernel_exec_contract.cc": (
+    "tests/fixtures/kernel/kernel_exec_contract.cc": (
         "host_fixture",
         "native kernel behavior fixture compiled by the host test harness",
     ),
-    "tests/kernel_process_contract.cc": (
+    "tests/fixtures/kernel/kernel_process_contract.cc": (
         "host_fixture",
         "native kernel behavior fixture compiled by the host test harness",
     ),

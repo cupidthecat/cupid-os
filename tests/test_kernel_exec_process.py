@@ -8,12 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.checkout import source_file
+from tests.checkout import include_flags, source_file
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 KERNEL_INCLUDES = [
-    "kernel",
     "kernel/audio",
     "kernel/core",
     "kernel/cpu",
@@ -85,9 +84,10 @@ class KernelContractCase(unittest.TestCase):
         else:
             command += ["-nostdlib", "-no-pie", "-Wl,-e,_start", "-Wl,--build-id=none"]
         command += [f"-I{REPO_ROOT / include}" for include in cls.extra_includes]
-        command += [f"-I{REPO_ROOT / include}" for include in KERNEL_INCLUDES]
+        for include in KERNEL_INCLUDES:
+            command.extend(include_flags(REPO_ROOT, include))
         command += [
-            str(REPO_ROOT / cls.production_source),
+            str(source_file(REPO_ROOT, cls.production_source)),
             str(REPO_ROOT / cls.contract_source),
             "-o",
             str(cls.contract),
@@ -126,8 +126,8 @@ class KernelContractCase(unittest.TestCase):
 
 
 class KernelElfLoaderContractTests(KernelContractCase):
-    production_source = Path("kernel/lang/exec.cc")
-    contract_source = Path("tests/kernel_exec_contract.cc")
+    production_source = "src/kernel/lang/exec.cc"
+    contract_source = Path("tests/fixtures/kernel/kernel_exec_contract.cc")
 
     def test_valid_external_image_is_staged_loaded_and_published(self):
         self.run_contract("valid-external")
@@ -194,9 +194,9 @@ class KernelElfLoaderContractTests(KernelContractCase):
 
 
 class KernelProcessImageContractTests(KernelContractCase):
-    production_source = Path("kernel/core/process.cc")
-    contract_source = Path("tests/kernel_process_contract.cc")
-    extra_includes = ["tests/kernel_contract_support"]
+    production_source = "src/kernel/core/process/process.cc"
+    contract_source = Path("tests/fixtures/kernel/kernel_process_contract.cc")
+    extra_includes = ["tests/fixtures/kernel"]
 
     def test_external_image_claim_is_exclusive_until_discarded(self):
         self.run_contract("claim-busy-discard")

@@ -51677,7 +51677,7 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "43df2a01849f5ed73ed787ec90ae001f9b1619fe4cee99e9522df8ec718f1e10",
+        "sha256": "0243d380bbfa836ca7bae5caa9bd749747697523a85a44cde67a7d048e87b5c8",
         "unreachable_cupid_c_sources": 100
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 439,
@@ -51782,6 +51782,16 @@
           "policy": "source_suffix_policy"
         },
         {
+          "classification": "host_fixture",
+          "path": "tests/fixtures/kernel/kernel_exec_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/fixtures/kernel/kernel_process_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
           "classification": "not_reached",
           "path": "tests/fixtures/notepad/document.cc",
           "policy": "source_suffix_policy"
@@ -51809,16 +51819,6 @@
         {
           "classification": "host_fixture",
           "path": "tests/fixtures/usb/usb_uhci_quiescence_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/kernel_exec_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/kernel_process_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -68279,7 +68279,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "43df2a01849f5ed73ed787ec90ae001f9b1619fe4cee99e9522df8ec718f1e10"
+        "sha256": "0243d380bbfa836ca7bae5caa9bd749747697523a85a44cde67a7d048e87b5c8"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -68328,7 +68328,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "cd7c2928c0b2885615c1bbd9e3079facb999fec2ccabc6ffa05aec221f7a93a2"
+      "sha256": "1c8c3d6ef5e074853528ce3988eba58781a6297b3251b0f9ff4ff06fc209965b"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -101057,6 +101057,36 @@
       "sha256": "be83570fa1f49f70bc51044aedbd3c70f1437cc5553f54579763cc82145167f3"
     },
     {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 700,
+      "path": "tests/fixtures/kernel/kernel_exec_contract.cc",
+      "reason": "native kernel behavior fixture compiled by the host test harness",
+      "relations": [],
+      "sha256": "d8689a4dde1ef93bb4af4f8e028ea939ef230e5651afa1edce1ddf3d8c5dd679"
+    },
+    {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 1157,
+      "path": "tests/fixtures/kernel/kernel_process_contract.cc",
+      "reason": "native kernel behavior fixture compiled by the host test harness",
+      "relations": [],
+      "sha256": "322f74ab94b20b0534d465956198ae06d106d7f52de1e20f7ae890d0a9626979"
+    },
+    {
+      "classification": "not_reached",
+      "duplicate_of": [],
+      "language": "c_header",
+      "lines": 51,
+      "path": "tests/fixtures/kernel/percpu.h",
+      "reason": "not reachable from the supported Make target or include closure",
+      "relations": [],
+      "sha256": "9fb3e35f56eff6c0a8e3579ce1669548435171f60881d6a405ecd48caaf6ef2d"
+    },
+    {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
@@ -101119,42 +101149,12 @@
     {
       "classification": "not_reached",
       "duplicate_of": [],
-      "language": "c_header",
-      "lines": 43,
-      "path": "tests/kernel_contract_support/percpu.h",
-      "reason": "not reachable from the supported Make target or include closure",
-      "relations": [],
-      "sha256": "208256973951a435596bf62bab51b8c652f91af65ce603c3c666f76be75d9479"
-    },
-    {
-      "classification": "host_fixture",
-      "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 691,
-      "path": "tests/kernel_exec_contract.cc",
-      "reason": "native kernel behavior fixture compiled by the host test harness",
-      "relations": [],
-      "sha256": "fa74abf7f0c23d9de266bee24670b1e6232a9bcdf57785332460a722f477d45e"
-    },
-    {
-      "classification": "host_fixture",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 1148,
-      "path": "tests/kernel_process_contract.cc",
-      "reason": "native kernel behavior fixture compiled by the host test harness",
-      "relations": [],
-      "sha256": "e431baec5976d642f5c1346af7664c8322e77991e67b62eb5b48971fb2d83fa8"
-    },
-    {
-      "classification": "not_reached",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 189,
+      "lines": 197,
       "path": "tests/support/windows_i386_oracle.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "ba6bd7b3f1755802521341c9dbde9d8485989d68bd602f14cfab7a555b01cb82"
+      "sha256": "1ba05fa6eeee27391fef5cad896fb60ff5f3028c0e89b262e8f8ef3740a91a79"
     },
     {
       "classification": "not_reached",

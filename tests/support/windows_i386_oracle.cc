@@ -1,4 +1,12 @@
-/* Test-only launcher for the private compiler's fixed-address i386 ELF oracle. */
+/**
+ * @file windows_i386_oracle.cc
+ * @brief Run fixed-address i386 ELF compiler tests on Windows.
+ *
+ * Check the load segments and requested entry point, map the program
+ * and connect its print routine to the host. The assembly helper runs
+ * the entry point on a separate stack.
+ */
+
 typedef unsigned char U8;
 typedef unsigned short U16;
 typedef unsigned long U32;

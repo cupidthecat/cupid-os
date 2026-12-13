@@ -206,16 +206,16 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `src/kernel/scheduler/legacy/scheduler.cc` | `cupid_c` | `superseded` | 163 | superseded_by: `kernel/core/process.cc` |
 | `src/kernel/scheduler/legacy/scheduler.h` | `c_header` | `superseded` | 51 | superseded_by: `kernel/core/process.h` |
 | `tests/fixtures/ed/commands.cc` | `cupid_c` | `not_reached` | 77 | not reachable from the supported Make target or include closure |
+| `tests/fixtures/kernel/kernel_exec_contract.cc` | `cupid_c` | `host_fixture` | 700 | native kernel behavior fixture compiled by the host test harness |
+| `tests/fixtures/kernel/kernel_process_contract.cc` | `cupid_c` | `host_fixture` | 1157 | native kernel behavior fixture compiled by the host test harness |
+| `tests/fixtures/kernel/percpu.h` | `c_header` | `not_reached` | 51 | not reachable from the supported Make target or include closure |
 | `tests/fixtures/notepad/document.cc` | `cupid_c` | `not_reached` | 93 | not reachable from the supported Make target or include closure |
 | `tests/fixtures/usb/usb_ehci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 242 | native EHCI shutdown fixture compiled by the host test harness |
 | `tests/fixtures/usb/usb_interrupt_ownership_contract.cc` | `cupid_c` | `host_fixture` | 58 | native USB behavior fixture compiled by the host test harness |
 | `tests/fixtures/usb/usb_msc_lifetime_contract.cc` | `cupid_c` | `host_fixture` | 158 | native USB behavior fixture compiled by the host test harness |
 | `tests/fixtures/usb/usb_reconciliation_runtime.cc` | `cupid_c` | `host_fixture` | 736 | native USB behavior fixture compiled by the host test harness |
 | `tests/fixtures/usb/usb_uhci_quiescence_contract.cc` | `cupid_c` | `host_fixture` | 152 | native UHCI shutdown fixture compiled by the host test harness |
-| `tests/kernel_contract_support/percpu.h` | `c_header` | `not_reached` | 43 | not reachable from the supported Make target or include closure |
-| `tests/kernel_exec_contract.cc` | `cupid_c` | `host_fixture` | 691 | native kernel behavior fixture compiled by the host test harness |
-| `tests/kernel_process_contract.cc` | `cupid_c` | `host_fixture` | 1148 | native kernel behavior fixture compiled by the host test harness |
-| `tests/support/windows_i386_oracle.cc` | `cupid_c` | `not_reached` | 189 | not reachable from the supported Make target or include closure |
+| `tests/support/windows_i386_oracle.cc` | `cupid_c` | `not_reached` | 197 | not reachable from the supported Make target or include closure |
 | `tests/support/windows_i386_stack.S` | `assembly` | `not_reached` | 26 | not reachable from the supported Make target or include closure |
 | `toolchain/cupidasm/guest/cupidasm_guest.cc` | `cupid_c` | `not_reached` | 96 | not reachable from the supported Make target or include closure |
 | `toolchain/cupidasm/guest/guest_raw_assembly.cc` | `cupid_c` | `not_reached` | 205 | not reachable from the supported Make target or include closure |

@@ -31,6 +31,15 @@ tool path with its editable checkout path. [Source path list](../../bootstrap/ho
 | `toolchain/tests`, `tests`, `test_iso` | Tool contracts, OS integration checks, browser and editor fixtures, and ISO fixtures. |
 | `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. |
 
+## Kernel tests
+
+The ELF and process fixtures moved from `tests/kernel_exec_contract.cc`
+and `tests/kernel_process_contract.cc` to `tests/fixtures/kernel/`.
+The CPU stand-in moved from `tests/kernel_contract_support/percpu.h` to
+`tests/fixtures/kernel/percpu.h`. Only the process build adds its directory
+to the include path. Run `python -m unittest tests.test_kernel_exec_process`
+to compile both with the kernel sources.
+
 ## USB tests
 
 The five host fixtures moved from `tests/` to `tests/fixtures/usb/`.
@@ -217,7 +226,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-516 of 738 project files, all in C sources or headers. The earlier
+512 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

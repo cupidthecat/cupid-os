@@ -1,5 +1,21 @@
 # Bootstrapping log
 
+## 2026-12-13 - Restore the kernel loader and scheduler tests (#37)
+
+The test runner still looked for exec.cc and process.cc under kernel/.
+Both builds failed before 45 tests could run. The runner now finds the
+two sources and their headers through the checkout path list. The
+[fixtures](SOURCE-LAYOUT.md#kernel-tests) share a directory.
+
+Four headers finish the tests/ directory. The code after each header
+matched the previous bytes, including the Windows i386 launcher.
+The scan flags 512 of 738 project files and skips 186 imports and four
+generated files.
+
+All 60 tests passed on Windows and Linux in both source trees. The
+eight Windows launcher cases passed twice. The build audit, manifest
+drift test and guest layout check passed. No kernel objects changed.
+
 ## 2026-12-13 - Run USB contracts from both source trees (#37)
 
 Five [host fixtures](SOURCE-LAYOUT.md#usb-tests) moved together and
