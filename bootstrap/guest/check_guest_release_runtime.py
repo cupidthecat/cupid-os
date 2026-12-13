@@ -13,6 +13,7 @@ import time
 
 from check_guest_runtime import BUILD, FAT_START_LBA, ROOT, compare_homefs_files, homefs_files, read_homefs, run
 from tools import gui_terminal_smoke as terminal
+from tools.gui_terminal_capture import read_ppm
 from tools.gui_terminal_smoke import key_name
 
 
@@ -162,7 +163,7 @@ def doom_saved_slot(image: Path, slot: int, description: bytes) -> bytes:
 
 def doom_menu_frame(monitor, screen: Path, region: tuple[int, int, int, int]) -> bytes:
     terminal.capture_screendump(monitor, screen)
-    width, height, pixels = terminal._read_ppm(screen, "Doom menu")
+    width, height, pixels = read_ppm(screen, "Doom menu")
     left, top, right, bottom = region
     if width < right or height < bottom:
         return b""

@@ -90,6 +90,7 @@ Regenerate the kernel plan from the staged Make recipes if its inputs change.
 | `bin/legacy/*.cc` | `src/apps/legacy/*.cc` | Seven archived sources retain their filenames. |
 | `bin/old_cc2.cc`, `bin/old_cc2_single.cc` | `src/apps/legacy/old_cc2.cc`, `src/apps/legacy/old_cc2_single.cc` | The archived compiler and its fixture no longer need special exclusions from the app list. |
 | `toolchain/native_utf8.cc`, `native_utf8_entry.cc` | `toolchain/hosted/native-windows/` | Native Windows file and process calls, environment access and command-line conversion. All six tools share `toolchain/shared/native_utf8.h`, which the SDK lists at its original path. |
+| `tools/gui_terminal_smoke.py` | `tools/gui_terminal_capture.py` | Read QEMU screenshots, count changed pixels and check WAV recordings. The guest release test shares the PPM reader. |
 | `tools/build_graph_audit.py` | `tools/build_graph_seed_runner.py` | The build audit delegates checks of seed runner commands and arguments to this Python module. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/observed_file.cc` | Read observed files, hash their contents and format digests. |
 | `bootstrap/host/driver.cc` | `toolchain/cupidbuild/object_receipt.cc` | Pair kernel objects with their inputs, check bytes before reuse and publish the new receipt. |

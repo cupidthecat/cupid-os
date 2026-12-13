@@ -1458,6 +1458,7 @@ tools/embed_jpeg_baseline.sh
 tools/fetch_ca_bundle.sh
 tools/fetch_ca_bundle_mozilla.sh
 tools/gen_css_props.py
+tools/gui_terminal_capture.py
 tools/gui_terminal_contracts.py
 tools/gui_terminal_smoke.py
 tools/hostbuild.py

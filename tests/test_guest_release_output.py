@@ -411,6 +411,16 @@ class GuestReleaseRuntimeTests(unittest.TestCase):
                             runtime.boot_doom_save(Path("private.img"), ("smoke",), log, 1, ("f2", "ret"))
                             self.assertEqual(attempts, [log, log.with_name("save-retry.log")])
 
+    def test_doom_menu_reads_only_the_requested_pixels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            screen = Path(directory) / "screen.ppm"
+            pixels = bytes(range(18))
+            screen.write_bytes(b"P6\n3 2\n255\n" + pixels)
+            with patch.object(runtime.terminal, "capture_screendump"):
+                self.assertEqual(runtime.doom_menu_frame(None, screen, (1, 0, 3, 2)),
+                                 pixels[3:9] + pixels[12:18])
+                self.assertEqual(runtime.doom_menu_frame(None, screen, (0, 0, 4, 2)), b"")
+
     def test_doom_save_waits_for_the_menu_title_after_an_unrelated_redraw(self):
         title = bytes((160, 0, 0, 0, 0, 0))
         background_changed = bytes((200, 85, 96, 0, 0, 0))

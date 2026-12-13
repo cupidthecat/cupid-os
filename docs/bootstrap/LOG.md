@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-13 - Separate QEMU capture checks from the terminal driver (#37)
+
+The 2,078-line driver now has 1,860 lines. The capture module reads P6
+screenshots and checks WAV files. The Doom menu check uses the same
+reader. Both the command line and the Python tests use the new module.
+It ships in the work disk source list. This host change leaves kernel
+and toolchain objects alone.
+
+The old visibility check built a set of every color in a frame.
+Stopping at the second color cut peak traced allocation from 19,448,024
+bytes to 72 on a synthetic 640 by 480 frame with all distinct colors.
+Five comparisons with 16 changed pixels took 0.004 seconds instead of
+0.765 on WSL. The comparison skips identical rows.
+
+All 198 targeted tests passed on each host. A real four-CPU run measured
+111,502 changed pixels after zooming Terminal. The guest passed
+audiotest all. The stereo recording had 1,765,049 frames at 44,100 Hz
+and a peak of 25,600.
+
 ## 2026-12-13 - Move screen storage and decoding out of the shell (#37)
 
 The [terminal modules](SOURCE-LAYOUT.md) now handle character decoding,

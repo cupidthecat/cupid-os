@@ -21,19 +21,24 @@ import subprocess
 import sys
 import tempfile
 import time
-import wave
-from array import array
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO
 
 if __package__:
+    from . import gui_terminal_capture as capture
     from . import gui_terminal_contracts as contracts
 else:
+    import gui_terminal_capture as capture
     import gui_terminal_contracts as contracts
 
 
+# Keep the same interface for callers that import the runner.
+AudioEvidence = capture.AudioEvidence
+FramebufferEvidence = capture.FramebufferEvidence
+MIN_CHANGED_PIXELS = capture.MIN_CHANGED_PIXELS
+finalize_wav_audio = capture.finalize_wav_audio
+validate_framebuffer_change = capture.validate_framebuffer_change
+FrontierRuntimeContractError = contracts.FrontierRuntimeContractError
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PANIC_RE = re.compile(r"KERNEL PANIC|Heap corruption|CORRUPTION detected")
 PANIC_REASON_RE = re.compile(r"(?m)^\[PANIC\][^\r\n]*")
@@ -47,35 +52,11 @@ FRONTIER_HID_READY_PATTERN = (
 KEY_HOLD_MILLISECONDS = 300
 KEY_PAUSE_SECONDS = 0.35
 COMMAND_SETTLE_SECONDS = 1.0
-MIN_CHANGED_PIXELS = 16
 FollowupDriver = Callable[[socket.socket, Path, list[str], float, float], None]
 
 
 class SmpRuntimeContractError(RuntimeError):
     """A serial log did not prove the checked four-vCPU runtime contract."""
-
-
-class FrontierRuntimeContractError(RuntimeError):
-    """The serial or artifact evidence did not prove the frontier runtime."""
-
-
-@dataclass(frozen=True)
-class FramebufferEvidence:
-    """The dimensions and changed-pixel count from two QEMU screendumps."""
-
-    width: int
-    height: int
-    changed_pixels: int
-
-
-@dataclass(frozen=True)
-class AudioEvidence:
-    """The useful PCM facts retained from QEMU's WAV capture."""
-
-    channels: int
-    sample_rate: int
-    frames: int
-    peak: int
 
 
 def _required_nic_patterns(
@@ -145,117 +126,6 @@ def validate_frontier_runtime_log(data: str, nic: str = "e1000") -> None:
             )
 
 
-def _ppm_token(data: bytes, offset: int) -> tuple[bytes, int]:
-    while offset < len(data):
-        if data[offset] in b" \t\r\n":
-            offset += 1
-            continue
-        if data[offset] == ord("#"):
-            newline = data.find(b"\n", offset)
-            if newline < 0:
-                raise ValueError("unterminated PPM comment")
-            offset = newline + 1
-            continue
-        break
-    start = offset
-    while offset < len(data) and data[offset] not in b" \t\r\n#":
-        offset += 1
-    if start == offset:
-        raise ValueError("missing PPM header token")
-    return data[start:offset], offset
-
-
-def _read_ppm(path: Path, label: str) -> tuple[int, int, bytes]:
-    try:
-        data = path.read_bytes()
-    except OSError as error:
-        raise FrontierRuntimeContractError(
-            f"{label} framebuffer could not be read: {error}"
-        ) from error
-
-    try:
-        magic, offset = _ppm_token(data, 0)
-        width_token, offset = _ppm_token(data, offset)
-        height_token, offset = _ppm_token(data, offset)
-        maximum_token, offset = _ppm_token(data, offset)
-        if magic != b"P6":
-            raise ValueError("expected binary P6 PPM")
-        width = int(width_token)
-        height = int(height_token)
-        maximum = int(maximum_token)
-        if width < 1 or height < 1:
-            raise ValueError("PPM dimensions must be positive")
-        if maximum != 255:
-            raise ValueError("PPM maximum channel value must be 255")
-        if offset >= len(data) or data[offset] not in b" \t\r\n":
-            raise ValueError("PPM header is not separated from pixels")
-        if data[offset:offset + 2] == b"\r\n":
-            offset += 2
-        else:
-            offset += 1
-        pixels = data[offset:]
-        expected = width * height * 3
-        if len(pixels) != expected:
-            raise ValueError(
-                f"PPM has {len(pixels)} pixel bytes; expected {expected}"
-            )
-    except (ValueError, OverflowError) as error:
-        raise FrontierRuntimeContractError(
-            f"{label} framebuffer is not a valid P6 screendump: {error}"
-        ) from error
-    return width, height, pixels
-
-
-def _validate_framebuffer_pixels(label: str, pixels: bytes) -> None:
-    if not any(pixels):
-        raise FrontierRuntimeContractError(
-            f"{label} framebuffer is black"
-        )
-    colors = {
-        pixels[offset:offset + 3]
-        for offset in range(0, len(pixels), 3)
-    }
-    if len(colors) < 2:
-        raise FrontierRuntimeContractError(
-            f"{label} framebuffer is uniform"
-        )
-
-
-def validate_framebuffer_change(
-    before_path: Path,
-    after_path: Path,
-) -> FramebufferEvidence:
-    """Require two visible, nonuniform frames with meaningful pixel changes."""
-    before_width, before_height, before = _read_ppm(
-        before_path,
-        "before",
-    )
-    after_width, after_height, after = _read_ppm(after_path, "after")
-    if (before_width, before_height) != (after_width, after_height):
-        raise FrontierRuntimeContractError(
-            "framebuffer dimensions changed from "
-            f"{before_width}x{before_height} to "
-            f"{after_width}x{after_height}"
-        )
-    _validate_framebuffer_pixels("before", before)
-    _validate_framebuffer_pixels("after", after)
-    changed_pixels = sum(
-        before[offset:offset + 3] != after[offset:offset + 3]
-        for offset in range(0, len(before), 3)
-    )
-    if changed_pixels < MIN_CHANGED_PIXELS:
-        raise FrontierRuntimeContractError(
-            "framebuffer changed by only "
-            f"{changed_pixels} pixel(s) after mouse input; "
-            f"expected at least {MIN_CHANGED_PIXELS}"
-        )
-    return FramebufferEvidence(
-        width=before_width,
-        height=before_height,
-        changed_pixels=changed_pixels,
-    )
-
-
 def _hmp_path(path: Path) -> str:
     rendered = path.resolve().as_posix()
     return '"' + rendered.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -282,94 +152,6 @@ def capture_screendump(
         time.sleep(0.05)
     raise FrontierRuntimeContractError(
         f"QEMU did not write screendump: {output}"
-    )
-
-
-def _pcm_peak(samples: bytes, sample_width: int) -> int:
-    if sample_width == 1:
-        return max((abs(sample - 128) for sample in samples), default=0)
-    if sample_width in (2, 4):
-        signed = array("h" if sample_width == 2 else "i", samples)
-        if sys.byteorder != "little":
-            signed.byteswap()
-        return max(max(signed), -min(signed))
-    if sample_width != 3:
-        raise ValueError(f"unsupported PCM sample width: {sample_width}")
-    peak = 0
-    for offset in range(0, len(samples), sample_width):
-        sample = int.from_bytes(
-            samples[offset:offset + sample_width],
-            "little",
-            signed=True,
-        )
-        peak = max(peak, abs(sample))
-    return peak
-
-
-def _finalize_qemu_wav_header(recording: BinaryIO) -> None:
-    # QEMU can leave both lengths at zero after monitor quit. Repair only
-    # its canonical PCM header, using the private file's final length.
-    header = bytearray(recording.read(44))
-    if (
-        len(header) != 44
-        or header[:22] != b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0"
-        or header[36:] != b"data\0\0\0\0"
-    ):
-        return
-
-    file_size = recording.seek(0, os.SEEK_END)
-    data_length = file_size - len(header)
-    channels = int.from_bytes(header[22:24], "little")
-    sample_bits = int.from_bytes(header[34:36], "little")
-    block_align = int.from_bytes(header[32:34], "little")
-    if (
-        not block_align
-        or block_align != channels * ((sample_bits + 7) // 8)
-        or data_length % block_align
-    ):
-        raise ValueError("QEMU placeholder capture has misaligned PCM data")
-    if file_size - 8 > 0xFFFFFFFF:
-        raise ValueError("QEMU placeholder capture exceeds RIFF limits")
-    header[4:8] = (file_size - 8).to_bytes(4, "little")
-    header[40:44] = data_length.to_bytes(4, "little")
-    recording.seek(0)
-    recording.write(header)
-
-
-def finalize_wav_audio(path: Path) -> AudioEvidence:
-    """Finalize a stopped QEMU's private recording and check for audible PCM."""
-    try:
-        with path.open("r+b") as recording:
-            _finalize_qemu_wav_header(recording)
-            recording.seek(0)
-            with wave.open(recording, "rb") as capture:
-                channels = capture.getnchannels()
-                sample_rate = capture.getframerate()
-                frames = capture.getnframes()
-                sample_width = capture.getsampwidth()
-                if sample_rate < 1:
-                    raise ValueError("sample rate must be positive")
-                if frames < 1:
-                    raise ValueError("capture has no frames")
-                peak = 0
-                frame_size = channels * sample_width
-                for start in range(0, frames, 16384):
-                    count = min(16384, frames - start)
-                    samples = capture.readframes(count)
-                    if len(samples) != count * frame_size:
-                        raise ValueError("capture ended before all declared PCM frames")
-                    peak = max(peak, _pcm_peak(samples, sample_width))
-    except (EOFError, OSError, ValueError, wave.Error) as error:
-        raise FrontierRuntimeContractError(
-            f"audio capture is not a readable PCM WAV: {error}"
-        ) from error
-    if peak == 0:
-        raise FrontierRuntimeContractError("audio capture is silent")
-    return AudioEvidence(
-        channels=channels,
-        sample_rate=sample_rate,
-        frames=frames,
-        peak=peak,
     )
 
 

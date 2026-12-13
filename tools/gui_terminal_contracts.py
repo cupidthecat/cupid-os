@@ -7,6 +7,10 @@ import re
 from dataclasses import dataclass
 
 
+class FrontierRuntimeContractError(RuntimeError):
+    """The serial or artifact evidence did not prove the frontier runtime."""
+
+
 FRONTIER_STORAGE_REATTACHMENTS = 5
 SMP_RUNTIME_TLS_SUCCESS_COUNT = 62
 SMP_RUNTIME_REQUIRED_MARKERS = (

@@ -1227,6 +1227,30 @@ class FrontierFramebufferTests(unittest.TestCase):
         self.assertEqual(evidence.height, 4)
         self.assertEqual(evidence.changed_pixels, 16)
 
+    def test_last_pixel_can_be_the_only_second_color(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            before = root / "before.ppm"
+            after = root / "after.ppm"
+            _write_ppm(before, 4, 4, [b"\0\0\0"] * 15 + [b"\0\0\1"])
+            _write_ppm(after, 4, 4, [b"\2\2\2"] * 15 + [b"\2\2\3"])
+            result = gui_terminal_smoke.validate_framebuffer_change(before, after)
+            self.assertEqual(result.changed_pixels, 16)
+
+    def test_only_changed_pixels_count_across_separated_rows(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            before = root / "before.ppm"
+            after = root / "after.ppm"
+            pixels = [b"\0\0\0", b"\1\2\3"] * 30
+            changed = pixels.copy()
+            for i in [*range(1, 9), *range(50, 59)]:
+                changed[i] = b"\4\5\6"
+            _write_ppm(before, 10, 6, pixels)
+            _write_ppm(after, 10, 6, changed)
+            result = gui_terminal_smoke.validate_framebuffer_change(before, after)
+            self.assertEqual(result.changed_pixels, 17)
+
     def test_single_pixel_change_is_not_meaningful_evidence(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
