@@ -336,6 +336,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -2009,6 +2010,17 @@
         "tools": [
           "cupid_object",
           "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [],
+        "operation": "recursive_make",
+        "output": "kernel-publisher",
+        "recipe": [
+          "$(MAKE) -f bootstrap/host/Makefile publisher"
+        ],
+        "tools": [
+          "make"
         ]
       },
       {
@@ -3784,6 +3796,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/swap.h",
           "kernel/mm/swap_disk.h",
@@ -4196,6 +4209,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -4610,6 +4624,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -5023,6 +5038,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/swap.h",
           "kernel/mm/swap_disk.h",
@@ -5435,6 +5451,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -5848,6 +5865,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -6261,6 +6279,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -6674,6 +6693,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -7087,6 +7107,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -7500,6 +7521,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -7913,6 +7935,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -8326,6 +8349,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -8739,6 +8763,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -9152,6 +9177,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -9565,6 +9591,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -9978,6 +10005,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -10391,6 +10419,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -10804,6 +10833,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -11217,6 +11247,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -11630,6 +11661,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -12043,6 +12075,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -12456,6 +12489,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -12869,6 +12903,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -13282,6 +13317,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -13695,6 +13731,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -14108,6 +14145,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -14521,6 +14559,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -14934,6 +14973,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -15347,6 +15387,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -15760,6 +15801,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -16173,6 +16215,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -16586,6 +16629,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -16999,6 +17043,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -17412,6 +17457,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -17825,6 +17871,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -18238,6 +18285,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -18651,6 +18699,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -19064,6 +19113,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -19477,6 +19527,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -19890,6 +19941,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -20303,6 +20355,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -20716,6 +20769,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -21129,6 +21183,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -21542,6 +21597,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -21955,6 +22011,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -22368,6 +22425,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -22781,6 +22839,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -23194,6 +23253,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -23607,6 +23667,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -24020,6 +24081,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -24433,6 +24495,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -24846,6 +24909,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -25259,6 +25323,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -25672,6 +25737,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -26085,6 +26151,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -26498,6 +26565,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -26911,6 +26979,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -27324,6 +27393,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -27737,6 +27807,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -28150,6 +28221,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -28563,6 +28635,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -28976,6 +29049,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -29389,6 +29463,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -29802,6 +29877,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -30215,6 +30291,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -30628,6 +30705,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -31041,6 +31119,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -31454,6 +31533,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -31867,6 +31947,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -32280,6 +32361,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -32693,6 +32775,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -33106,6 +33189,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -33519,6 +33603,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -33932,6 +34017,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -34345,6 +34431,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -34758,6 +34845,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -35171,6 +35259,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -35584,6 +35673,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -35997,6 +36087,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -36410,6 +36501,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -36823,6 +36915,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -37236,6 +37329,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -37649,6 +37743,7 @@
           "kernel/lang/exec.h",
           "kernel/lang/godspeak.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/lang/ssh_io.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
@@ -39345,6 +39440,8 @@
           "drivers/pit.o",
           "drivers/speaker.o",
           "kernel/lang/shell.o",
+          "kernel/lang/shell_builtins.o",
+          "kernel/lang/shell_dispatch.o",
           "kernel/core/string.o",
           "kernel/mm/memory.o",
           "drivers/pci.o",
@@ -39816,6 +39913,8 @@
           "drivers/pit.o",
           "drivers/speaker.o",
           "kernel/lang/shell.o",
+          "kernel/lang/shell_builtins.o",
+          "kernel/lang/shell_dispatch.o",
           "kernel/core/string.o",
           "kernel/mm/memory.o",
           "drivers/pci.o",
@@ -40281,6 +40380,8 @@
           "drivers/pit.o",
           "drivers/speaker.o",
           "kernel/lang/shell.o",
+          "kernel/lang/shell_builtins.o",
+          "kernel/lang/shell_dispatch.o",
           "kernel/core/string.o",
           "kernel/mm/memory.o",
           "drivers/pci.o",
@@ -41630,16 +41731,83 @@
         "inputs": [
           "kernel/lang/shell.cc",
           "drivers/keyboard.h",
+          "drivers/rtc.h",
+          "drivers/serial.h",
+          "drivers/timer.h",
+          "kernel/core/assert.h",
+          "kernel/core/kernel.h",
+          "kernel/core/panic.h",
+          "kernel/core/ports.h",
+          "kernel/core/process.h",
+          "kernel/core/string.h",
+          "kernel/core/types.h",
+          "kernel/cpu/irq.h",
+          "kernel/cpu/isr.h",
+          "kernel/fs/blockcache.h",
+          "kernel/fs/blockdev.h",
+          "kernel/fs/fat16.h",
+          "kernel/fs/vfs.h",
+          "kernel/gfx/gfx2d.h",
+          "kernel/gfx/gfx2d_icons.h",
+          "kernel/gui/ansi.h",
+          "kernel/gui/gui.h",
+          "kernel/gui/terminal_app.h",
+          "kernel/lang/cupidc.h",
+          "kernel/lang/cupidscript.h",
+          "kernel/lang/cupidscript_arrays.h",
+          "kernel/lang/cupidscript_jobs.h",
+          "kernel/lang/cupidscript_streams.h",
+          "kernel/lang/dis.h",
+          "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
+          "kernel/mm/memory.h",
+          "kernel/smp/bkl.h",
+          "kernel/smp/percpu.h",
+          "kernel/smp/smp.h",
+          "kernel/util/calendar.h",
+          "toolchain/ctool.h",
+          "toolchain/cupiddis.h",
+          "toolchain/elf32.h",
+          "toolchain/pe32.h",
+          "toolchain/x86.h",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "compile_c_to_elf32_object",
+        "order_only_inputs": [
+          "kernel-publisher",
+          "build/bootstrap/doom-cupidc-inputs.json"
+        ],
+        "output": "kernel/lang/shell.o",
+        "recipe": [
+          "$(KERNEL_PUBLISHER) compile-kernel \\",
+          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
+          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
+          "--source kernel/lang/shell.cc --output kernel/lang/shell.o"
+        ],
+        "tools": [
+          "cupid_builder",
+          "cupid_c_compiler"
+        ]
+      },
+      {
+        "inputs": [
+          "kernel/lang/shell_builtins.cc",
+          "drivers/keyboard.h",
           "drivers/pci.h",
           "drivers/rtc.h",
           "drivers/serial.h",
           "drivers/timer.h",
           "drivers/vga.h",
           "kernel/core/app_launch.h",
-          "kernel/core/assert.h",
           "kernel/core/kernel.h",
-          "kernel/core/panic.h",
-          "kernel/core/ports.h",
           "kernel/core/process.h",
           "kernel/core/string.h",
           "kernel/core/types.h",
@@ -41652,12 +41820,13 @@
           "kernel/fs/fs.h",
           "kernel/fs/vfs.h",
           "kernel/gfx/gfx2d.h",
+          "kernel/gfx/gfx2d_icons.h",
           "kernel/gui/ansi.h",
           "kernel/gui/desktop.h",
           "kernel/gui/gui.h",
           "kernel/gui/gui_themes.h",
-          "kernel/gui/terminal_app.h",
           "kernel/lang/as.h",
+          "kernel/lang/as_elf.h",
           "kernel/lang/cupidc.h",
           "kernel/lang/cupidscript.h",
           "kernel/lang/cupidscript_arrays.h",
@@ -41666,6 +41835,7 @@
           "kernel/lang/dis.h",
           "kernel/lang/exec.h",
           "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
           "kernel/mm/memory.h",
           "kernel/mm/swap.h",
           "kernel/network/arp.h",
@@ -41682,14 +41852,12 @@
           "kernel/usb/usb_hc.h",
           "kernel/util/calendar.h",
           "toolchain/ctool.h",
-          "toolchain/cupiddis.h",
-          "toolchain/elf32.h",
-          "toolchain/x86.h",
-          "kernel/gfx/gfx2d_icons.h",
-          "kernel/lang/as_elf.h",
           "toolchain/cupidasm.h",
+          "toolchain/cupiddis.h",
           "toolchain/cupidld.h",
+          "toolchain/elf32.h",
           "toolchain/pe32.h",
+          "toolchain/x86.h",
           "Makefile",
           "bootstrap/seeds/i386-windows/manifest.json",
           "bootstrap/seeds/release.json",
@@ -41702,14 +41870,65 @@
         ],
         "operation": "compile_c_to_elf32_object",
         "order_only_inputs": [
+          "kernel-publisher",
           "build/bootstrap/doom-cupidc-inputs.json"
         ],
-        "output": "kernel/lang/shell.o",
+        "output": "kernel/lang/shell_builtins.o",
         "recipe": [
-          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \\",
+          "$(KERNEL_PUBLISHER) compile-kernel \\",
           "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
           "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
-          "--source kernel/lang/shell.cc --output kernel/lang/shell.o"
+          "--source kernel/lang/shell_builtins.cc --output kernel/lang/shell_builtins.o"
+        ],
+        "tools": [
+          "cupid_builder",
+          "cupid_c_compiler"
+        ]
+      },
+      {
+        "inputs": [
+          "kernel/lang/shell_dispatch.cc",
+          "drivers/serial.h",
+          "kernel/core/app_launch.h",
+          "kernel/core/kernel.h",
+          "kernel/core/process.h",
+          "kernel/core/string.h",
+          "kernel/core/types.h",
+          "kernel/cpu/isr.h",
+          "kernel/fs/vfs.h",
+          "kernel/lang/as.h",
+          "kernel/lang/cupidc.h",
+          "kernel/lang/dis.h",
+          "kernel/lang/exec.h",
+          "kernel/lang/shell.h",
+          "kernel/lang/shell_internal.h",
+          "kernel/mm/memory.h",
+          "toolchain/ctool.h",
+          "toolchain/cupiddis.h",
+          "toolchain/elf32.h",
+          "toolchain/pe32.h",
+          "toolchain/x86.h",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "compile_c_to_elf32_object",
+        "order_only_inputs": [
+          "kernel-publisher",
+          "build/bootstrap/doom-cupidc-inputs.json"
+        ],
+        "output": "kernel/lang/shell_dispatch.o",
+        "recipe": [
+          "$(KERNEL_PUBLISHER) compile-kernel \\",
+          "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
+          "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
+          "--source kernel/lang/shell_dispatch.cc --output kernel/lang/shell_dispatch.o"
         ],
         "tools": [
           "cupid_builder",
@@ -47336,8 +47555,8 @@
       "toolchain_startup_sources": 12
     },
     "bootstrap_artifact_coverage": {
-      "declared_artifacts": 446,
-      "linked_objects": 439,
+      "declared_artifacts": 448,
+      "linked_objects": 441,
       "missing_link_inputs": [],
       "status": "pass"
     },
@@ -51525,12 +51744,12 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 369,
-      "direct_quoted_occurrences": 2530,
-      "include_occurrences": 2899,
+      "direct_quoted_occurrences": 2559,
+      "include_occurrences": 2928,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2899,
+      "ordinary_marker_occurrences": 2928,
       "pp_token_operand_occurrences": 0,
-      "source_files": 852,
+      "source_files": 855,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -51543,7 +51762,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 852,
+      "source_files": 855,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -51751,7 +51970,7 @@
           ],
           "mode": "CTOOL_C_PP_MODE_C11",
           "name": "KERNEL_I386",
-          "tracked_translation_units": 156
+          "tracked_translation_units": 158
         },
         {
           "compatibility_pointer_conversions": true,
@@ -52383,15 +52602,15 @@
         }
       ],
       "status": "pass",
-      "total_translation_units": 469,
-      "tracked_translation_units": 465
+      "total_translation_units": 471,
+      "tracked_translation_units": 467
     },
     "c_source_ownership": {
       "active": [],
       "active_tracked_c_sources": 0,
-      "active_tracked_cupid_c_sources": 477,
+      "active_tracked_cupid_c_sources": 479,
       "cupid_c_ownership_evidence": {
-        "checked_cupidc_compile": 250,
+        "checked_cupidc_compile": 252,
         "checked_cupidc_contract": 93,
         "explicit_runtime_delivery_policy": 134
       },
@@ -52403,10 +52622,10 @@
         "sha256": "d3bb97fa03d363144375e157edc3b8e7b8d1c681136dd302ba941d8b95896d39",
         "unreachable_cupid_c_sources": 100
       },
-      "proven_cupidc_owned_tracked_cupid_c_sources": 477,
+      "proven_cupidc_owned_tracked_cupid_c_sources": 479,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 577,
+      "tracked_cupid_c_sources": 579,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -57316,6 +57535,8 @@
         "kernel/lang/exec.cc",
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/network/dhcp.cc",
         "kernel/network/dns.cc",
         "kernel/network/ip.cc",
@@ -57449,7 +57670,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2218
+      "occurrences": 2219
     },
     {
       "category": "control",
@@ -57528,6 +57749,7 @@
         "kernel/lang/cupidscript_streams.cc",
         "kernel/lang/dis.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/network/ip.cc",
         "src/apps/bin/feature24_widetypes.cc",
@@ -57656,6 +57878,8 @@
         "kernel/lang/cupidscript_strings.cc",
         "kernel/lang/exec.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/mm/swap.cc",
         "kernel/network/arp.cc",
@@ -57837,7 +58061,7 @@
         "kernel/lang/cupidscript_runtime.cc",
         "kernel/lang/cupidscript_streams.cc",
         "kernel/lang/dis.cc",
-        "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/network/ip.cc",
         "src/apps/bin/feature24_widetypes.cc",
@@ -58119,6 +58343,8 @@
         "kernel/lang/dis.cc",
         "kernel/lang/exec.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/mm/memory.cc",
         "kernel/mm/swap.cc",
@@ -58531,6 +58757,8 @@
         "kernel/lang/dis.cc",
         "kernel/lang/exec.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/mm/memory.cc",
         "kernel/mm/paging.cc",
@@ -58715,7 +58943,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5049
+      "occurrences": 5047
     },
     {
       "category": "control",
@@ -58750,7 +58978,7 @@
         "kernel/lang/as_elf.cc",
         "kernel/lang/cupidc_parse.cc",
         "kernel/lang/cupidscript_exec.cc",
-        "kernel/lang/shell.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/network/sshd.cc",
         "src/apps/bin/feature24_widetypes.cc",
         "toolchain/artifact_size_policy.cc",
@@ -59035,6 +59263,8 @@
         "kernel/lang/exec.cc",
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/mm/memory.cc",
         "kernel/mm/paging.cc",
@@ -59327,7 +59557,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46203
+      "occurrences": 46205
     },
     {
       "category": "control",
@@ -59532,6 +59762,8 @@
         "kernel/lang/exec.cc",
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/mm/memory.cc",
         "kernel/mm/paging.cc",
@@ -59805,7 +60037,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28880
+      "occurrences": 28882
     },
     {
       "category": "control",
@@ -59884,6 +60116,7 @@
         "kernel/lang/cupidscript_streams.cc",
         "kernel/lang/dis.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/network/ip.cc",
         "src/apps/bin/feature24_widetypes.cc",
@@ -60066,6 +60299,8 @@
         "kernel/lang/exec.cc",
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/mm/memory.cc",
         "kernel/mm/swap.cc",
@@ -60287,7 +60522,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3085
+      "occurrences": 3084
     },
     {
       "category": "declaration",
@@ -60434,8 +60669,8 @@
         "kernel/lang/cupidscript_streams.h",
         "kernel/lang/dis.h",
         "kernel/lang/exec.cc",
-        "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_internal.h",
         "kernel/mm/memory.cc",
         "kernel/mm/memory.h",
         "kernel/network/net_if.h",
@@ -60541,7 +60776,8 @@
         "kernel/lang/cupidc_parse.cc",
         "kernel/lang/exec.cc",
         "kernel/lang/godspeak.cc",
-        "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/network/sshd.cc",
         "kernel/smp/smp.cc",
         "kernel/tls/tls_ca_bundle_data.cc",
@@ -60852,6 +61088,8 @@
         "kernel/lang/exec.cc",
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/mm/memory.cc",
         "kernel/mm/memory.h",
         "kernel/mm/swap_disk.cc",
@@ -61012,7 +61250,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6924
+      "occurrences": 6926
     },
     {
       "category": "extension",
@@ -61954,6 +62192,9 @@
         "kernel/lang/godspeak.h",
         "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
+        "kernel/lang/shell_internal.h",
         "kernel/lang/ssh_io.cc",
         "kernel/lang/ssh_io.h",
         "kernel/mm/memory.cc",
@@ -62147,7 +62388,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3620
+      "occurrences": 3621
     },
     {
       "category": "preprocessor",
@@ -62542,6 +62783,7 @@
         "kernel/lang/exec.h",
         "kernel/lang/godspeak.h",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_internal.h",
         "kernel/lang/ssh_io.h",
         "kernel/mm/memory.h",
         "kernel/mm/swap.h",
@@ -62685,7 +62927,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.endif",
-      "occurrences": 1036
+      "occurrences": 1037
     },
     {
       "category": "preprocessor",
@@ -63228,6 +63470,7 @@
         "kernel/lang/exec.h",
         "kernel/lang/godspeak.h",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_internal.h",
         "kernel/lang/ssh_io.h",
         "kernel/mm/memory.h",
         "kernel/mm/swap.h",
@@ -63336,7 +63579,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.ifndef",
-      "occurrences": 367
+      "occurrences": 368
     },
     {
       "category": "preprocessor",
@@ -63736,6 +63979,9 @@
         "kernel/lang/godspeak.h",
         "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
+        "kernel/lang/shell_internal.h",
         "kernel/lang/ssh_io.cc",
         "kernel/lang/ssh_io.h",
         "kernel/mm/memory.cc",
@@ -63986,7 +64232,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2899
+      "occurrences": 2928
     },
     {
       "category": "preprocessor",
@@ -64443,6 +64689,9 @@
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
+        "kernel/lang/shell_internal.h",
         "kernel/lang/ssh_io.cc",
         "kernel/lang/ssh_io.h",
         "kernel/mm/memory.cc",
@@ -64704,7 +64953,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19799
+      "occurrences": 19806
     },
     {
       "category": "qualifier",
@@ -64897,7 +65146,7 @@
         "kernel/gui/gui_themes.h",
         "kernel/lang/as.cc",
         "kernel/lang/godspeak.cc",
-        "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
         "kernel/mm/swap_disk.h",
         "kernel/network/arp.cc",
         "kernel/network/dhcp.cc",
@@ -65168,6 +65417,8 @@
         "kernel/lang/exec.cc",
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/mm/memory.cc",
         "kernel/mm/paging.cc",
@@ -65350,7 +65601,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10695
+      "occurrences": 10675
     },
     {
       "category": "type",
@@ -65621,6 +65872,9 @@
         "kernel/lang/godspeak.h",
         "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
+        "kernel/lang/shell_internal.h",
         "kernel/lang/ssh_io.cc",
         "kernel/lang/ssh_io.h",
         "kernel/mm/memory.cc",
@@ -65933,7 +66187,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13313
+      "occurrences": 13320
     },
     {
       "category": "type",
@@ -66068,8 +66322,8 @@
         "kernel/lang/cupidscript_jobs.h",
         "kernel/lang/cupidscript_streams.h",
         "kernel/lang/exec.cc",
-        "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_builtins.cc",
         "kernel/network/socket.h",
         "kernel/network/sshd.cc",
         "kernel/usb/usb.cc",
@@ -66538,6 +66792,9 @@
         "kernel/lang/godspeak.h",
         "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
+        "kernel/lang/shell_internal.h",
         "kernel/lang/ssh_io.cc",
         "kernel/lang/ssh_io.h",
         "kernel/mm/memory.cc",
@@ -66865,7 +67122,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 27045
+      "occurrences": 27048
     },
     {
       "category": "type",
@@ -67296,6 +67553,8 @@
         "kernel/lang/exec.h",
         "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/mm/memory.h",
         "kernel/mm/swap.cc",
         "kernel/mm/swap.h",
@@ -67668,8 +67927,9 @@
         "kernel/lang/dis.h",
         "kernel/lang/exec.cc",
         "kernel/lang/exec.h",
-        "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_dispatch.cc",
+        "kernel/lang/shell_internal.h",
         "kernel/mm/memory.h",
         "kernel/mm/swap.cc",
         "kernel/mm/swap.h",
@@ -67839,7 +68099,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1293
+      "occurrences": 1294
     },
     {
       "category": "type",
@@ -68144,7 +68404,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4985
+      "occurrences": 4983
     },
     {
       "category": "type",
@@ -68518,6 +68778,9 @@
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
         "kernel/lang/shell.h",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
+        "kernel/lang/shell_internal.h",
         "kernel/lang/ssh_io.cc",
         "kernel/lang/ssh_io.h",
         "kernel/mm/memory.cc",
@@ -68866,7 +69129,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16066
+      "occurrences": 16073
     },
     {
       "category": "declaration",
@@ -69384,6 +69647,8 @@
         "kernel/lang/exec.cc",
         "kernel/lang/godspeak.cc",
         "kernel/lang/shell.cc",
+        "kernel/lang/shell_builtins.cc",
+        "kernel/lang/shell_dispatch.cc",
         "kernel/lang/ssh_io.cc",
         "kernel/mm/memory.cc",
         "kernel/mm/paging.cc",
@@ -69435,7 +69700,7 @@
         "user/examples/ls.cc"
       ],
       "id": "cupid_c.output.elf32_relocatable",
-      "occurrences": 246
+      "occurrences": 248
     },
     {
       "category": "storage",
@@ -69855,11 +70120,11 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "f0596402c128cb66f8911af161879e8e408df13b1fb66cbbe86e462f2883e4f1",
+    "active_source_digest": "1f97964d953caac612ef80b5da8271691e24d65788539ebe5b4440ac80909c2a",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "aa69f055bb8f633250786c442c8c1f52113dff6f68913f21436007296f0824ca"
+        "sha256": "649734d74c269f7392b0f49e9836706112fee4994d2d57fdc710379005894408"
       },
       {
         "path": "user/Makefile",
@@ -69875,11 +70140,11 @@
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
-        "sha256": "8aea47961b19bb2a92ac74bf35d9091803f31c74600da1fef01735e43dd58101"
+        "sha256": "0cda646360fa18414a34ad1e210e46d87e0bed9d4fa4ef1f8e69a9bc5cb9a62d"
       },
       {
         "path": "tools/cupidc_kernel_inputs.py",
-        "sha256": "b653904b5f2b79ca0b3638aba1bda2d330a474da76aa416be468d0981a819bb9"
+        "sha256": "462ba3014f1bd594fa9ccd8bdfe07fdd8b2c75e086cc041946d6c713db3a997e"
       },
       {
         "path": "tools/cupidc_i386_object.py",
@@ -69915,7 +70180,7 @@
       },
       {
         "path": "tools/build_graph_kernel_inputs.py",
-        "sha256": "5bd848c08f5263887eceffea76abe76989817d71e3682530ee0ba7612551a90c"
+        "sha256": "5049aacc5ce7a7a447bd51fa20ef6142f247f72d82f724b7476a8dcda176356e"
       },
       {
         "path": "tools/build_graph_seed_runner.py",
@@ -69952,7 +70217,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "91dcedff4f7dd4574ef1e214b6015b27c7d06be3f5b531cb9240bc58a8d9852f"
+      "sha256": "b0ecc76695c345ee7ff99055cd3034732b4918a9f6f14de0f95e2274879daa69"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -70015,7 +70280,7 @@
           "drivers/timer.cc",
           "drivers/vga.cc"
         ],
-        "source_count": 249,
+        "source_count": 251,
         "title": "Emit and consume deterministic ELF32 relocatable objects"
       },
       {
@@ -70358,7 +70623,7 @@
           "drivers/pci.h",
           "drivers/pit.cc"
         ],
-        "source_count": 698,
+        "source_count": 701,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -70404,7 +70669,7 @@
           "drivers/pci.h",
           "drivers/pit.cc"
         ],
-        "source_count": 815,
+        "source_count": 818,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -70515,7 +70780,7 @@
           "drivers/timer.cc",
           "drivers/vga.cc"
         ],
-        "source_count": 412,
+        "source_count": 414,
         "title": "Scale Cupid mode across embedded programs and browser fragments"
       }
     ],
@@ -70601,7 +70866,7 @@
           "drivers/pit.h",
           "drivers/rtc.cc"
         ],
-        "source_count": 278
+        "source_count": 281
       },
       {
         "cohorts": [
@@ -87893,86 +88158,59 @@
         "c.control.break",
         "c.control.case",
         "c.control.continue",
-        "c.control.default",
         "c.control.do",
         "c.control.else",
         "c.control.for",
-        "c.control.goto",
         "c.control.if",
         "c.control.return",
         "c.control.switch",
         "c.control.while",
-        "c.declarator.function_pointer",
-        "c.declarator.unsized_array",
         "c.expression.sizeof",
         "c.preprocessor.define",
         "c.preprocessor.include",
         "c.qualifier.const",
-        "c.storage.extern",
         "c.storage.static",
         "c.type.char",
-        "c.type.enum",
         "c.type.int",
         "c.type.struct",
-        "c.type.typedef",
         "c.type.unsigned",
         "c.type.void",
         "cupid_c.output.elf32_relocatable"
       ],
       "includes": [
         "drivers/keyboard.h",
-        "drivers/pci.h",
         "drivers/rtc.h",
         "drivers/serial.h",
         "drivers/timer.h",
-        "kernel/core/app_launch.h",
         "kernel/core/assert.h",
         "kernel/core/kernel.h",
         "kernel/core/ports.h",
         "kernel/core/process.h",
         "kernel/core/string.h",
-        "kernel/core/types.h",
-        "kernel/cpu/math.h",
         "kernel/fs/blockcache.h",
         "kernel/fs/fat16.h",
-        "kernel/fs/fs.h",
         "kernel/fs/vfs.h",
         "kernel/gfx/gfx2d.h",
         "kernel/gfx/gfx2d_icons.h",
         "kernel/gui/ansi.h",
-        "kernel/gui/desktop.h",
         "kernel/gui/gui.h",
-        "kernel/gui/gui_themes.h",
         "kernel/gui/terminal_app.h",
-        "kernel/lang/as.h",
-        "kernel/lang/as_elf.h",
         "kernel/lang/cupidc.h",
         "kernel/lang/cupidscript.h",
-        "kernel/lang/dis.h",
-        "kernel/lang/exec.h",
-        "kernel/lang/shell.h",
+        "kernel/lang/shell_internal.h",
         "kernel/mm/memory.h",
-        "kernel/mm/swap.h",
-        "kernel/network/arp.h",
-        "kernel/network/dns.h",
-        "kernel/network/icmp.h",
-        "kernel/network/ip.h",
-        "kernel/network/net_if.h",
-        "kernel/network/socket.h",
-        "kernel/network/sshd.h",
         "kernel/smp/bkl.h",
         "kernel/smp/percpu.h",
         "kernel/smp/smp.h",
-        "kernel/usb/usb.h",
         "kernel/util/calendar.h"
       ],
       "language": "cupid_c",
-      "lines": 4436,
+      "lines": 1876,
       "origin": "tracked",
       "path": "kernel/lang/shell.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8e0acda1aeba3f0485fe403b5b2f76efd52b5716489142bea24950f3315b7e0e"
+      "sha256": "9df8db959f5ca4180f077a9f38b3f71de06eebffa530368fa5c80c7c40362284"
     },
     {
       "build_owners": [
@@ -88008,6 +88246,172 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "f1070287acda56af4aa98fe1d97686d2228544ec573ff00939fb8adf16156151"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_c_compiler"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "kernel_lang",
+      "features": [
+        "c.control.break",
+        "c.control.case",
+        "c.control.continue",
+        "c.control.default",
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.switch",
+        "c.control.while",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.extern",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.enum",
+        "c.type.int",
+        "c.type.struct",
+        "c.type.void",
+        "cupid_c.output.elf32_relocatable"
+      ],
+      "includes": [
+        "drivers/keyboard.h",
+        "drivers/pci.h",
+        "drivers/serial.h",
+        "drivers/timer.h",
+        "kernel/core/app_launch.h",
+        "kernel/core/kernel.h",
+        "kernel/core/process.h",
+        "kernel/core/string.h",
+        "kernel/cpu/math.h",
+        "kernel/fs/blockcache.h",
+        "kernel/fs/fat16.h",
+        "kernel/fs/fs.h",
+        "kernel/fs/vfs.h",
+        "kernel/gfx/gfx2d.h",
+        "kernel/gfx/gfx2d_icons.h",
+        "kernel/gui/desktop.h",
+        "kernel/gui/gui.h",
+        "kernel/gui/gui_themes.h",
+        "kernel/lang/as.h",
+        "kernel/lang/as_elf.h",
+        "kernel/lang/cupidc.h",
+        "kernel/lang/cupidscript.h",
+        "kernel/lang/dis.h",
+        "kernel/lang/exec.h",
+        "kernel/lang/shell_internal.h",
+        "kernel/mm/memory.h",
+        "kernel/mm/swap.h",
+        "kernel/network/arp.h",
+        "kernel/network/dns.h",
+        "kernel/network/icmp.h",
+        "kernel/network/ip.h",
+        "kernel/network/net_if.h",
+        "kernel/network/socket.h",
+        "kernel/network/sshd.h",
+        "kernel/smp/bkl.h",
+        "kernel/smp/smp.h",
+        "kernel/usb/usb.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1552,
+      "origin": "tracked",
+      "path": "kernel/lang/shell_builtins.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "1cc68900255754639193a330aeb2e22046f604cfa8d8d7e0d2ef2e8f474df882"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_c_compiler"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "kernel_lang",
+      "features": [
+        "c.control.break",
+        "c.control.continue",
+        "c.control.else",
+        "c.control.for",
+        "c.control.goto",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.declarator.unsized_array",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.storage.static",
+        "c.type.char",
+        "c.type.int",
+        "c.type.struct",
+        "c.type.typedef",
+        "c.type.void",
+        "cupid_c.output.elf32_relocatable"
+      ],
+      "includes": [
+        "drivers/serial.h",
+        "kernel/core/app_launch.h",
+        "kernel/core/kernel.h",
+        "kernel/core/process.h",
+        "kernel/core/string.h",
+        "kernel/fs/vfs.h",
+        "kernel/lang/as.h",
+        "kernel/lang/cupidc.h",
+        "kernel/lang/exec.h",
+        "kernel/lang/shell_internal.h",
+        "kernel/mm/memory.h"
+      ],
+      "language": "cupid_c",
+      "lines": 1051,
+      "origin": "tracked",
+      "path": "kernel/lang/shell_dispatch.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "edd3d8852ca98bcecbd89543509879bcdbc3130037e2477d125cfccd97b22f5b"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_c_compiler",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "kernel_lang",
+      "features": [
+        "c.declarator.function_pointer",
+        "c.preprocessor.define",
+        "c.preprocessor.endif",
+        "c.preprocessor.ifndef",
+        "c.preprocessor.include",
+        "c.qualifier.const",
+        "c.type.char",
+        "c.type.int",
+        "c.type.typedef",
+        "c.type.void"
+      ],
+      "includes": [
+        "kernel/lang/shell.h"
+      ],
+      "language": "c_header",
+      "lines": 37,
+      "origin": "tracked",
+      "path": "kernel/lang/shell_internal.h",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "be3fc28652cabbacf063466e23da1deec7a8d35b90c530d1ec604be2d6fd15cd"
     },
     {
       "build_owners": [
@@ -95789,12 +96193,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 1508,
+      "lines": 1574,
       "origin": "tracked",
       "path": "toolchain/cupidbuild_compile_inputs.inc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "34bcd0c6b66bac934a5b7d4cdc5e42d9c1eb21edee953b40d9bc3d95d5da1b98"
+      "sha256": "98acbd0ae5799381cacf3c3d208e96755d7fbb68eb8ec708b0aaa083bcdec9ed"
     },
     {
       "build_owners": [
@@ -102519,7 +102923,7 @@
       "path": "toolchain/tests/cupidc_pp_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "db820c45af9bba7256b98a7bb4614e90906104707f8499ed79d943b1545a3b14"
+      "sha256": "060f5f10b0e3b74ad6e7f19605da4ef64692862705e4cdd3fbc5e94675734843"
     },
     {
       "build_owners": [
@@ -103517,9 +103921,9 @@
     }
   ],
   "summary": {
-    "active_sources": 897,
+    "active_sources": 900,
     "features": 266,
-    "transforms": 462,
+    "transforms": 465,
     "unreachable_sources": 112
   },
   "supplemental_builds": [

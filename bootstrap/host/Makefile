@@ -46,7 +46,7 @@ $(OUT)/runtime.o: FLAGS += -D CUPID_WINDOWS_UTF8=1
 $(OUT)/layout.o $(OUT)/driver.o $(OUT)/observed_file.o $(OUT)/object_receipt.o $(OUT)/cupidbuild_host.o $(OUT)/publication_runtime.o: FLAGS := -D _WIN32=1
 $(OUT)/windows_utf8.o: FLAGS := --gnu -D _WIN32=1 -D CUPID_WINDOWS_BUILD=1 -D CUPID_WINDOWS_LONG_PATHS=1
 CORE += publication_runtime windows_utf8
-ASM := utf8_tool_start utf8_publication_start utf8_cupidbuild_start observer_thread generation_clock final_path_start
+HOST_STARTUP := utf8_tool_start utf8_publication_start utf8_cupidbuild_start observer_thread generation_clock final_path_start
 IMPORTS := KERNEL32.dll:CloseHandle KERNEL32.dll:CreateDirectoryW KERNEL32.dll:CreateFileW \
 	KERNEL32.dll:CreateProcessW KERNEL32.dll:CreateThread KERNEL32.dll:DeleteFileW \
 	KERNEL32.dll:DeleteProcThreadAttributeList KERNEL32.dll:ExitProcess KERNEL32.dll:FindClose \
@@ -63,10 +63,10 @@ IMPORTS := KERNEL32.dll:CloseHandle KERNEL32.dll:CreateDirectoryW KERNEL32.dll:C
 	NTDLL.dll:NtQueryDirectoryFile NTDLL.dll:NtSetInformationFile
 LINK := -m i386pe --text-address 0x00401000 $(foreach i,$(IMPORTS),--import __imp_$(lastword $(subst :, ,$(i)))=$(i))
 else
-ASM := start
+HOST_STARTUP := start
 LINK := -m elf_i386 --text-address 0x08048000
 endif
-OBJECTS := $(addprefix $(OUT)/,$(addsuffix .o,$(ASM) $(CORE) blocks))
+OBJECTS := $(addprefix $(OUT)/,$(addsuffix .o,$(HOST_STARTUP) $(CORE) blocks))
 # Only these two host objects use the block routines. SDK and
 # fixed-point builds still compile the portable runtime and SHA implementation.
 $(OUT)/runtime.o $(OUT)/cupidbuild_host.o: FLAGS += -D CUPID_BOOTSTRAP_BLOCKS=1
@@ -137,7 +137,7 @@ $(OUT)/%.o: toolchain/%.cc
 	$(COMPILE) $(FLAGS) -c /$< -o /$@
 $(OUT)/%.o: $(HOST)/%.cc
 	$(COMPILE) $(FLAGS) -c /$< -o /$@
-$(addprefix $(OUT)/,$(addsuffix .o,$(ASM))): $(OUT)/%.o: $(HOST)/%.asm
+$(addprefix $(OUT)/,$(addsuffix .o,$(HOST_STARTUP))): $(OUT)/%.o: $(HOST)/%.asm
 	$(BUILD) assemble-cupidasm-object $(CHECK) --source $< --output $@
 $(DRIVER): $(OBJECTS)
 	$(RUN) --tool cupidld -- $(LINK) --entry _start -o $@ $(OBJECTS)

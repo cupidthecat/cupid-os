@@ -1,6 +1,11 @@
 # Shell Commands
 
-cupid-os shell commands come from built-in functions and discovered CupidC programs in `/bin/` and `/home/bin/`. The shell supports command history, context-aware completion for commands and paths, current-directory tracking, output redirection, and ANSI terminal colors.
+Cupid OS runs built-ins and programs from `/bin` and `/home/bin`.
+Press Tab to complete a command or path. Use the arrow keys to recall a command.
+
+In `src/kernel/lang/shell`, `shell.cc` handles terminal input and JIT sessions.
+`shell_dispatch.cc` searches for programs and redirects output.
+`shell_builtins.cc` lists the built-ins and implements their handlers.
 
 Commands marked with _(CupidC)_ are programs in `/bin/` that are JIT-compiled when invoked. See [User Programs](User-Programs) for authoring instructions.
 

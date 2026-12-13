@@ -177,6 +177,8 @@ SOURCE_DRIVEN_SOURCES = [
     "kernel/lang/cupidc_lex.cc",
     "kernel/lang/cupidc_parse.cc",
     "kernel/lang/cupidc_string.cc",
+    "kernel/lang/shell_builtins.cc",
+    "kernel/lang/shell_dispatch.cc",
     "kernel/lang/ssh_io.cc",
     "kernel/mm/memory.cc",
     "kernel/mm/paging.cc",

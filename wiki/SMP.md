@@ -37,7 +37,7 @@ src/kernel/smp/smp.h    / smp.cc         AP trampoline, bringup, IPI wrappers
 src/kernel/smp/bkl.h    / bkl.cc         big kernel lock (ticket spinlock)
 src/kernel/smp/tables/mp_tables.h / mp_tables.cc MP table discovery
 src/kernel/smp/tables/acpi.h / acpi.cc       ACPI MADT fallback
-src/kernel/lang/shell/shell.cc              `smp` shell command
+src/kernel/lang/shell/shell_builtins.cc              `smp` shell command
 ```
 
 ---
@@ -517,7 +517,7 @@ void smp_call_on_cpu(uint32_t cpu, void (*fn)(void *), void *arg) {
 ## Shell Commands
 
 The `smp` command is implemented by `shell_smp_cmd` in
-`src/kernel/lang/shell/shell.cc` and provides two views:
+`src/kernel/lang/shell/shell_builtins.cc` and provides two views:
 
 ```
 smp              List per-CPU APIC, online, preemption, and PID state
@@ -697,4 +697,4 @@ Fine-grained locking would be required to remove this serialization.
 | `src/kernel/smp/tables/mp_tables.h` | MP table parser API |
 | `src/kernel/smp/tables/mp_tables.cc` | `_MP_` scan and CPU/IOAPIC discovery |
 | `src/kernel/smp/tables/acpi.h` / `src/kernel/smp/tables/acpi.cc` | ACPI RSDP/RSDT/XSDT/MADT fallback |
-| `src/kernel/lang/shell/shell.cc` | `smp` and `smp info` shell commands |
+| `src/kernel/lang/shell/shell_builtins.cc` | `smp` and `smp info` shell commands |

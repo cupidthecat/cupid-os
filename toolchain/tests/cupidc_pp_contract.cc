@@ -176,7 +176,7 @@ static const active_row_t active_rows[] = {
 };
 
 static const active_expected_profile_t active_expected_profiles[] = {
-    {"KERNEL_I386", CTOOL_C_PP_MODE_C11, CTOOL_TRUE, CTOOL_FALSE, CTOOL_FALSE, CTOOL_FALSE, 156u,
+    {"KERNEL_I386", CTOOL_C_PP_MODE_C11, CTOOL_TRUE, CTOOL_FALSE, CTOOL_FALSE, CTOOL_FALSE, 158u,
      18u, 8u, 0u},
     {"DOOM_COMPAT_I386", CTOOL_C_PP_MODE_C11, CTOOL_TRUE, CTOOL_FALSE, CTOOL_TRUE, CTOOL_TRUE, 3u,
      20u, 7u, 0u},
@@ -547,7 +547,7 @@ static int validate_active_manifest(const char *mode) {
 
     if (profile_count !=
             (ctool_u32)(sizeof(active_expected_profiles) / sizeof(active_expected_profiles[0])) ||
-        kind_counts[ACTIVE_ROW_PROFILE] != 16u || kind_counts[ACTIVE_ROW_CASE] != 465u ||
+        kind_counts[ACTIVE_ROW_PROFILE] != 16u || kind_counts[ACTIVE_ROW_CASE] != 467u ||
         kind_counts[ACTIVE_ROW_GENERATED_CASE] != 4u ||
         kind_counts[ACTIVE_ROW_INCLUDE_ONLY] != 26u || kind_counts[ACTIVE_ROW_NON_ROOT] != 7u ||
         kind_counts[ACTIVE_ROW_DEFERRED_HOSTED] != 0u) {
@@ -756,7 +756,7 @@ static int run_one_active_case(const char *mode, const char *host_root, const ch
 }
 
 static int run_active_corpus(const char *mode, const char *host_root, ctool_bool generated) {
-    ctool_u32 expected_count = generated == CTOOL_TRUE ? 4u : 465u;
+    ctool_u32 expected_count = generated == CTOOL_TRUE ? 4u : 467u;
     ctool_u32 executed_count = 0u;
     ctool_u32 row_index;
 

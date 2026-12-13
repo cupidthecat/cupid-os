@@ -458,7 +458,7 @@ class DoomCompileHandoffValidationTests(unittest.TestCase):
     def test_cohort_selection_preserves_kernel_default_and_complete_doom_set(self):
         kernel, operation = validation.selected_cohort("kernel")
         self.assertEqual(kernel, sorted(validation.FROZEN_KERNEL_INPUT_CLOSURES))
-        self.assertEqual((len(kernel), operation), (157, "compile-kernel"))
+        self.assertEqual((len(kernel), operation), (159, "compile-kernel"))
         doom, operation = validation.selected_cohort("doom")
         self.assertEqual((len(doom), len(set(doom)), operation), (83, 83, "compile-doom"))
         self.assertIn("kernel/doom/i_sound_cupidos.cc", doom)
@@ -551,7 +551,7 @@ class DoomCompileHandoffValidationTests(unittest.TestCase):
                 run.assert_not_called()
                 plan = json.loads((report / "plan.json").read_text())
                 self.assertEqual(plan["cohort"], cohort or "kernel")
-                self.assertEqual(plan["sources"], 83 if cohort else 157)
+                self.assertEqual(plan["sources"], 83 if cohort else 159)
                 self.assertEqual(plan["operation"], "compile-doom" if cohort else "compile-kernel")
                 self.assertEqual(plan["preparation"][-1], "all")
                 self.assertEqual(plan["ignored_make_targets"], ["FORCE"])
@@ -559,20 +559,27 @@ class DoomCompileHandoffValidationTests(unittest.TestCase):
 class ReplayBindingReviewTests(unittest.TestCase):
     def test_each_cohort_binds_the_complete_checked_command(self):
         values = {"PRODUCTION_SEED_DIRECTORY": "seed/", "PRODUCTION_SEED_SUFFIX": "exe",
-                  "PRODUCTION_SEED_MANIFEST": "seed/manifest.json"}
-        for operation, source in (("compile-kernel", "kernel/core/string.cc"),
-                                  ("compile-doom", "kernel/doom/dglibc.cc")):
+                  "PRODUCTION_SEED_MANIFEST": "seed/manifest.json",
+                  "PRODUCTION_SEED_RELEASE": "seed/release.json",
+                  "KERNEL_PUBLISHER": "build/host-i386-windows/cupidbuild.exe"}
+        for operation, source, program in (
+            ("compile-kernel", "kernel/core/string.cc", "seed/cupidbuild.exe"),
+            ("compile-kernel", "kernel/lang/shell_dispatch.cc", "build/host-i386-windows/cupidbuild.exe"),
+            ("compile-doom", "kernel/doom/dglibc.cc", "seed/cupidbuild.exe"),
+        ):
             with self.subTest(operation=operation):
                 root = Path("work tree")
                 output = Path(source).with_suffix(".o").as_posix()
-                command = (f'seed/cupidbuild.exe {operation} --seed-manifest seed/manifest.json '
-                           f'--root "work tree" --source {source} --output {output}\n')
+                command = (f'{program} {operation} --seed-manifest seed/manifest.json '
+                           f'--root "work tree" --seed-release seed/release.json '
+                           f'--source {source} --output {output}\n')
                 expected = validation.expected_compile_rows(values, root, [source], operation)
                 validation.check_census(command, expected, collections.Counter(), operation)
                 validation.check_replay_plan(command, expected, collections.Counter(), operation)
                 changes = (
                     "echo " + command,
-                    command.replace("seed/cupidbuild.exe", "wrong-tool"),
+                    command.replace(program, "wrong-tool"),
+                    command.replace("seed/release.json", "wrong-release.json"),
                     command.replace('"work tree"', '"different root"'),
                     command.replace("seed/manifest.json", "invalid.json"),
                     command.rstrip() + " -DDEBUG=1\n",

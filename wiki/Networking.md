@@ -818,7 +818,7 @@ implementation does not use fine-grained per-socket locks.
 
 ## Shell Commands
 
-Networking commands in `src/kernel/lang/shell/shell.cc`:
+Networking commands in `src/kernel/lang/shell/shell_builtins.cc`:
 
 ### `ifconfig`
 

@@ -180,7 +180,7 @@ int main(int argc, char **argv) {
     def test_all_kernel_transactions_match_the_ordinary_compiler(self):
         self.assertEqual(tuple(sorted(FROZEN_KERNEL_INPUT_CLOSURES)),
                          APPROVED_KERNEL_COMPILE_SOURCES)
-        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES), 157)
+        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES), 159)
         self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/as.cc"]) + 1, 79)
         self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/cupidc.cc"]) + 1, 90)
         for source in FROZEN_KERNEL_INPUT_CLOSURES:
@@ -477,7 +477,7 @@ int main(int argc, char **argv) {
         matches = re.findall(r'\{\s*"([^"]+)"\s*,\s*\{(.*?)\}\s*,\s*(\d+)u\s*\}', block, re.S)
         actual = {name: re.findall(r'"([^"]+)"', inputs) for name, inputs, _ in matches}
         expected = {name: sorted((name, *headers)) for name, headers in FROZEN_KERNEL_INPUT_CLOSURES.items()}
-        self.assertEqual(len(matches), 157)
+        self.assertEqual(len(matches), 159)
         self.assertEqual(tuple(sorted(actual)), APPROVED_KERNEL_COMPILE_SOURCES)
         self.assertEqual(max(int(count) for _, _, count in matches), 90)
         self.assertEqual(actual, expected)

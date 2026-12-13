@@ -10,6 +10,8 @@ kernel/cpu/math.o
 drivers/pit.o
 drivers/speaker.o
 kernel/lang/shell.o
+kernel/lang/shell_builtins.o
+kernel/lang/shell_dispatch.o
 kernel/core/string.o
 kernel/mm/memory.o
 drivers/pci.o

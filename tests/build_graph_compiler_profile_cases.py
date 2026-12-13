@@ -747,9 +747,9 @@ class CompilerProfileCases:
                 },
                 {
                     "status": "pass",
-                    "tracked_translation_units": 465,
+                    "tracked_translation_units": 467,
                     "generated_translation_units": 4,
-                    "total_translation_units": 469,
+                    "total_translation_units": 471,
                     "include_only_fragments": 26,
                     "delivered_non_root_headers": 7,
                     "deferred_hosted_translation_units": 0,
@@ -767,7 +767,7 @@ class CompilerProfileCases:
                     for profile in contract["profiles"]
                 ],
                 [
-                    ("KERNEL_I386", 156, 4),
+                    ("KERNEL_I386", 158, 4),
                     ("DOOM_COMPAT_I386", 3, 0),
                     ("DOOM_TREE_I386", 80, 0),
                     ("USER_I386", 3, 0),
@@ -838,9 +838,9 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 897,
+                    "active_sources": 900,
                     "features": 266,
-                    "transforms": 462,
+                    "transforms": 465,
                     "unreachable_sources": 112,
                 },
             )
@@ -873,7 +873,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (38, 11),
-                "c.expression.sizeof": (6924, 267),
+                "c.expression.sizeof": (6926, 269),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1005,7 +1005,7 @@ class CompilerProfileCases:
                     native_cupidc_roots.extend(roots)
                 else:
                     python_cupidc_roots.extend(roots)
-            self.assertEqual(len(native_cupidc_roots), 243)
+            self.assertEqual(len(native_cupidc_roots), 245)
             self.assertEqual(set(native_cupidc_roots), {
                 *FROZEN_KERNEL_INPUT_CLOSURES,
                 *APPROVED_DOOM_COMPAT_SOURCES,
@@ -1024,7 +1024,7 @@ class CompilerProfileCases:
                 "toolchain/elf32.cc",
                 "toolchain/x86.cc",
             }
-            self.assertEqual(len(checked_cupidc_roots), 243)
+            self.assertEqual(len(checked_cupidc_roots), 245)
             self.assertEqual(
                 {
                     path
@@ -1040,7 +1040,7 @@ class CompilerProfileCases:
                 sum(
                     Path(path).suffix == ".cc" for path in checked_cupidc_roots
                 ),
-                243,
+                245,
             )
             symbol_transform = root_transform_by_output[
                 "kernel/cpu/ksyms_data.cc"
@@ -1228,12 +1228,9 @@ class CompilerProfileCases:
                 ),
                 "kernel/lang/shell.cc": (
                     "drivers/keyboard.h",
-                    "drivers/pci.h",
                     "drivers/rtc.h",
                     "drivers/serial.h",
                     "drivers/timer.h",
-                    "drivers/vga.h",
-                    "kernel/core/app_launch.h",
                     "kernel/core/assert.h",
                     "kernel/core/kernel.h",
                     "kernel/core/panic.h",
@@ -1243,51 +1240,33 @@ class CompilerProfileCases:
                     "kernel/core/types.h",
                     "kernel/cpu/irq.h",
                     "kernel/cpu/isr.h",
-                    "kernel/cpu/math.h",
                     "kernel/fs/blockcache.h",
                     "kernel/fs/blockdev.h",
                     "kernel/fs/fat16.h",
-                    "kernel/fs/fs.h",
                     "kernel/fs/vfs.h",
                     "kernel/gfx/gfx2d.h",
+                    "kernel/gfx/gfx2d_icons.h",
                     "kernel/gui/ansi.h",
-                    "kernel/gui/desktop.h",
                     "kernel/gui/gui.h",
-                    "kernel/gui/gui_themes.h",
                     "kernel/gui/terminal_app.h",
-                    "kernel/lang/as.h",
                     "kernel/lang/cupidc.h",
                     "kernel/lang/cupidscript.h",
                     "kernel/lang/cupidscript_arrays.h",
                     "kernel/lang/cupidscript_jobs.h",
                     "kernel/lang/cupidscript_streams.h",
                     "kernel/lang/dis.h",
-                    "kernel/lang/exec.h",
                     "kernel/lang/shell.h",
+                    "kernel/lang/shell_internal.h",
                     "kernel/mm/memory.h",
-                    "kernel/mm/swap.h",
-                    "kernel/network/arp.h",
-                    "kernel/network/dns.h",
-                    "kernel/network/icmp.h",
-                    "kernel/network/ip.h",
-                    "kernel/network/net_if.h",
-                    "kernel/network/socket.h",
-                    "kernel/network/sshd.h",
                     "kernel/smp/bkl.h",
                     "kernel/smp/percpu.h",
                     "kernel/smp/smp.h",
-                    "kernel/usb/usb.h",
-                    "kernel/usb/usb_hc.h",
                     "kernel/util/calendar.h",
                     "toolchain/ctool.h",
                     "toolchain/cupiddis.h",
                     "toolchain/elf32.h",
-                    "toolchain/x86.h",
-                    "kernel/gfx/gfx2d_icons.h",
-                    "kernel/lang/as_elf.h",
-                    "toolchain/cupidasm.h",
-                    "toolchain/cupidld.h",
                     "toolchain/pe32.h",
+                    "toolchain/x86.h",
                 ),
                 "kernel/usb/ehci.cc": (
                     "drivers/pci.h",
@@ -1446,9 +1425,9 @@ class CompilerProfileCases:
                     )
                 },
                 {
-                    "cupid_c_compiler": 247,
+                    "cupid_c_compiler": 249,
                     "cupid_assembler": 7,
-                    "cupid_builder": 462,
+                    "cupid_builder": 464,
                     "cupid_object": 201,
                     "cupid_linker": 6,
                     "cupid_disassembler": 11,
@@ -1469,6 +1448,7 @@ class CompilerProfileCases:
                         "cupid_c_contract",
                     }.intersection(transform["tools"])
                     for transform in all_transforms
+                    if transform["output"] != "kernel-publisher"
                 )
             )
 
@@ -1752,7 +1732,7 @@ class CompilerProfileCases:
             )
             self.assertIn(
                 "`c_preprocessor_translation_units` | `pass` | "
-                "465 tracked + 4 generated",
+                "467 tracked + 4 generated",
                 summary.read_text(encoding="utf-8"),
             )
             for owner, fragment in (

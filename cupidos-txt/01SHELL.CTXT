@@ -50,10 +50,10 @@ If a CupidC expression returns a value, the next prompt first prints timing and 
 If braces are still open, the shell switches to the continuation prompt:
   ..>
 
-src/kernel/lang/shell/shell.cc and src/kernel/lang/cupidc/cupidc.cc implement this flow. The normal
-build compiles cupidc.cc with the checked CupidC seed. The shell
-stages multi-line input until brace depth returns to zero, then calls
-repl_eval().
+In src/kernel/lang/shell, shell.cc reads the line. shell_builtins.cc
+collects lines until the braces balance. If the input looks like a
+CupidC expression, shell_dispatch.cc calls repl_eval() in
+src/kernel/lang/cupidc/cupidc.cc.
 
 >button Reset REPL State | shell:reset
 >endtree
@@ -102,7 +102,7 @@ including tabs or spaces after //. The help block ends at the next other line.
 
 >h2 Built-Ins
 >tree open Built-Ins
-The commands[] table in src/kernel/lang/shell/shell.cc defines these built-ins:
+The commands[] table in src/kernel/lang/shell/shell_builtins.cc lists the built-ins.
 
 Language / compiler:
 - cupid      run a .cup script
@@ -251,7 +251,7 @@ F7 in Terminal or the text-mode shell runs:
 cc with no filename opens a dedicated line-oriented REPL:
   cc
 
-src/kernel/lang/shell/shell.cc implements this session as follows:
+The session runs in src/kernel/lang/shell/shell_builtins.cc.
 - prompt is cc> or ..> while braces are open
 - Ctrl+D exits when the current line is empty
 - .exit or exit leaves the session

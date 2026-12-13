@@ -29,7 +29,7 @@ Core files:
   src/kernel/smp/bkl.h    + bkl.cc   big kernel lock (ticket spinlock)
   src/kernel/smp/tables/mp_tables.h + mp_tables.cc MP table discovery
   src/kernel/smp/tables/acpi.h   + acpi.cc   ACPI MADT fallback
-  src/kernel/lang/shell/shell.cc            smp shell command
+  src/kernel/lang/shell/shell_builtins.cc            smp shell command
 
 The normal context-switch object and 4,096-byte AP trampoline publish through
 the promoted CupidBuild seed. The trampoline transaction pins its exact
@@ -525,7 +525,7 @@ old process is scheduled again.
 >h2 Shell Commands
 >tree open Shell Commands
 
-The smp command is implemented by shell_smp_cmd in src/kernel/lang/shell/shell.cc:
+The smp command is implemented by shell_smp_cmd in src/kernel/lang/shell/shell_builtins.cc:
 
   [smp - list CPUs](shell:smp)
   [smp info - current BKL/CPU summary](shell:smp info)
@@ -631,5 +631,5 @@ strong private four-vCPU e1000 frontier because this manual is an image input.
   src/kernel/smp/tables/mp_tables.cc _MP_ scan and CPU/IOAPIC discovery
   src/kernel/smp/tables/acpi.h     ACPI discovery API
   src/kernel/smp/tables/acpi.cc     RSDP/RSDT/XSDT/MADT fallback
-  src/kernel/lang/shell/shell.cc   smp and smp info shell commands
+  src/kernel/lang/shell/shell_builtins.cc   smp and smp info shell commands
 >endtree

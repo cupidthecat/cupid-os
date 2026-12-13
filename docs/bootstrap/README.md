@@ -17,9 +17,11 @@ For repeated OS builds, run [`make`](HOST-BUILDS.md#rebuild-the-os-after-an-edit
 from the repository root. The first build records the objects, kernel
 and standard disk for later runs. Use `make all` for the release build.
 
-GNU Make schedules the normal OS and user builds. CupidBuild participates
-in all 462 supported build steps. On both hosts, the checked seed schedules
-SDK stage two and each later generation uses its predecessor's CupidBuild.
+GNU Make schedules the normal OS and user builds. It builds a local
+CupidBuild for the [shell modules](SOURCE-LAYOUT.md#moves-and-splits).
+CupidBuild runs the other 464 steps in the audit. On both hosts, the
+checked seed schedules SDK stage two and each later generation uses its
+predecessor's CupidBuild.
 The [host build guide](HOST-BUILDS.md) covers the native toolchains and
 the Linux SDK. CupidBuild checks both seeds, captures the sources, builds
 the first SDK worker and compares the later generations. Python remains

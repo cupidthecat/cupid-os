@@ -113,6 +113,8 @@ that file after a change, then review the diff.
 
 | Previous path | Current path | Owner and responsibility |
 | --- | --- | --- |
+| `src/kernel/lang/shell/shell.cc` | `src/kernel/lang/shell/shell_dispatch.cc` | Resolve paths, complete names, route output and run commands. |
+| `src/kernel/lang/shell/shell.cc` | `src/kernel/lang/shell/shell_builtins.cc` | Register built-ins, run their handlers and collect multiline input. |
 | `src/kernel/lang/shell/shell.cc` | `src/kernel/gui/terminal/ansi.cc` | Decode UTF-8 and line drawing characters alongside ANSI escape sequences. |
 | `src/kernel/lang/shell/shell.cc` | `src/kernel/gui/terminal/terminal_app.cc` | Store and scroll the text and color buffers, edit rows and save or restore the main screen. |
 | `src/kernel/gfx/drawing/gfx2d_assets.cc` and `.h` | `src/kernel/gfx/assets/` | Load images, bitmap fonts and sprites. The sprite pool and drawing routines moved here from `gfx2d.cc`. |
@@ -209,16 +211,16 @@ and PE images. All three include `contract.h` and link into the same
 
 ## Review queue on December 13, 2026
 
-The audit lists 14 active project files with at least 2,000 lines.
-Start with the largest contracts and the two parsers. Keep shared state
-with its owner and split at a callable interface.
+Ten active production files still have at least 2,000 lines. The audit
+also lists three test fixtures. Both parsers still handle several
+distinct parts of the language.
 
 | Area | Candidates, largest first within each group |
 | --- | --- |
 | Tool contracts in `toolchain/tests` | `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `toolchain_manifest_contract.cc` |
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
-| Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc` |
+| Shell compiler in `src/kernel/lang/cupidc` | `cupidc_parse.cc`, `cupidc.cc` |
 
 In the browser, `js_values.cc` converts and compares values.
 `js_interp.cc` manages the value stack, scopes and evaluation.
@@ -267,11 +269,32 @@ callbacks moved to `lang/ctool_kernel.cc`. The shell still uses `as.h`.
 The source paths stayed the same. The host tests compile `as_elf.cc` and
 `dis.cc` directly from the checkout or from the staged SDK tree.
 
-The terminal and shell build as three objects. The shell keeps cursor
-position, terminal modes and command input. It calls `ansi_process_cell`
-through `ansi.h` and updates the grid through `terminal_app.h`.
-The existing read-only buffer functions remain in `shell.h`.
-At 4,436 lines, `shell.cc` still includes JIT process control and built-ins.
+In `lang/shell`, `shell.cc` owns terminal state, input history and nested
+JIT sessions. It uses `ansi_process_cell` to decode escape sequences and
+`terminal_app.h` to update the grid. The three objects share the private
+interface in `shell_internal.h`. Callers still use `shell.h`.
+
+The release seeds predate the three shell input lists. Make builds
+CupidBuild from the checkout with the checked tools, then uses it for
+the three `compile-kernel` jobs. The compiler still comes from the seed.
+The host and installed guest both link `shell.o`, `shell_builtins.o` and
+`shell_dispatch.o` in that order.
+
+The host startup list used to share the name `ASM` with the kernel
+assembler. The nested build picked up the wrong value. The host now
+uses `HOST_STARTUP`. On Windows, let the bootstrap finish before
+rebuilding its running driver. The Windows bootstrap uses two workers.
+
+The kernel check rebuilt 158 tracked inputs twice and compared all
+159 production objects, including generated symbols, with direct
+CupidC output. QEMU built the three shell objects from the installed
+sources. They matched the host copies. A separate boot exercised
+assembly, disassembly, JIT output redirection and a missing filename.
+The original size check rejected the new kernel. After rebuilding the
+six changed manuals, both hosts agreed on all 443 CupidDis inputs, the
+9,303,420-byte kernel and the 200 MiB disk. The size policy records
+the measured lengths. Stages three and four matched for all six tools
+on both hosts.
 
 The two drawing APIs share one target and clip rectangle in
 `gfx/drawing/graphics.cc` (1,667 lines). That module draws shapes,
@@ -299,7 +322,7 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The header scan passes for all 787 project files. The review used
+The header scan passes for all 790 project files. The review used
 #44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
 The scan checks structure. Read the code to check what a header says.
 The inventory skips 186 imported files and four generated files.
@@ -584,11 +607,9 @@ and the X-macro cases that the CupidC preprocessor contract compiles.
 Markdown. Its 425 lines cover report formatting. Both formats reproduce
 the prior audit byte for byte when given the same data.
 
-`tools/build_graph_kernel_inputs.py` lists the 157 expected kernel source
+`tools/build_graph_kernel_inputs.py` lists the 159 expected kernel source
 closures. The audit checks the build against this list, independently of
-the compiler wrapper's capture table. The inventory takes 1,790 lines.
-Only provenance changed in the regenerated audit. Exact checks passed
-on Windows and WSL.
+the compiler wrapper's capture table. The shell now has three lists, each with its own headers.
 
 ## Host build commands
 

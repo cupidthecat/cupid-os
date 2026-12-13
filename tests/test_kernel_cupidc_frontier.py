@@ -31,8 +31,8 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 
 FRONTIER_INPUT_FINGERPRINT = (
-    535,
-    '5c1d46a1898a49737fb82025bb642c57f2226d7e9393afb5fe43c847e97b9de6',
+    545,
+    '3f095dfac5479db405064502b7515907058d7639f277a84f6a86fdb8f604a1ac',
 )
 
 
@@ -1620,7 +1620,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4118068,
+                4120536,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1749,8 +1749,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                               '98de7cbcb07a293caeb431624834e092280035d27380a1235576419906e7772a',
                                           ),
                 "kernel/lang/shell.cc": (
-                                            155952,
-                                            '1add453c7f5b8817f1de4f0c96da251945e3bbbc5150eead3af7cdeaa1807859',
+                                            59268,
+                                            'b6bbe36afdf49a8ab1fe0872072fcc6c3e16166bee80e0b17bc487ebcb304090',
                                         ),
                 "kernel/usb/ehci.cc": (
                                           20896,
@@ -1902,6 +1902,14 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                                     6736,
                                                     '3e77b73a5a73431804301a63a406a83111897d8edbe5022680681c09e9553fce',
                                                 ),
+                "kernel/lang/shell_builtins.cc": (
+                    60064,
+                    'cbf88efa8f60f357a87ab8705515f6d3517336429848f67913c0da53e2a30de7',
+                ),
+                "kernel/lang/shell_dispatch.cc": (
+                    39088,
+                    'a75fa4c84573aed409d8ac6747bba66af16c304cec412c1f6fa2bead9429eedd',
+                ),
                 "kernel/lang/ssh_io.cc": (
                                              11280,
                                              'f1963cbbf25e96466335e13ccefdcc8f70d072aa6c4f542bfcc2d64aba998225',

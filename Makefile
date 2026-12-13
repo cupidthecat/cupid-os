@@ -249,7 +249,8 @@ FAT_START_LBA ?= 20480
 WAD_SRCS := $(sort $(wildcard /usr/share/games/doom/freedoom*.wad))
 KERNEL_OBJS=kernel/core/kernel.o kernel/cpu/idt.o src/kernel/cpu/isr.o kernel/cpu/irq.o kernel/cpu/pic.o \
             kernel/fs/fs.o drivers/keyboard.o drivers/timer.o kernel/cpu/math.o drivers/pit.o \
-            drivers/speaker.o kernel/lang/shell.o kernel/core/string.o kernel/mm/memory.o drivers/pci.o kernel/usb/usb.o kernel/usb/uhci.o kernel/usb/ehci.o kernel/usb/usb_hid.o kernel/usb/usb_hub.o kernel/usb/usb_msc.o \
+            drivers/speaker.o kernel/lang/shell.o kernel/lang/shell_builtins.o kernel/lang/shell_dispatch.o \
+            kernel/core/string.o kernel/mm/memory.o drivers/pci.o kernel/usb/usb.o kernel/usb/uhci.o kernel/usb/ehci.o kernel/usb/usb_hid.o kernel/usb/usb_hub.o kernel/usb/usb_msc.o \
             kernel/mm/paging.o drivers/ata.o kernel/fs/blockdev.o kernel/fs/blockcache.o kernel/fs/fat16.o \
             drivers/serial.o kernel/core/panic.o kernel/gui/ed.o \
             drivers/vga.o drivers/mouse.o kernel/gfx/font_8x8.o kernel/gfx/graphics.o \
@@ -475,30 +476,63 @@ drivers/ata.o: drivers/ata.cc drivers/ata.h kernel/core/debug.h \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source drivers/ata.cc --output drivers/ata.o
 
-# Kernel command shell
-kernel/lang/shell.o: kernel/lang/shell.cc drivers/keyboard.h drivers/pci.h \
-	drivers/rtc.h drivers/serial.h drivers/timer.h drivers/vga.h \
-	kernel/core/app_launch.h kernel/core/assert.h kernel/core/kernel.h \
-	kernel/core/panic.h kernel/core/ports.h kernel/core/process.h \
-	kernel/core/string.h kernel/core/types.h kernel/cpu/irq.h kernel/cpu/isr.h \
-	kernel/cpu/math.h kernel/fs/blockcache.h kernel/fs/blockdev.h \
-	kernel/fs/fat16.h kernel/fs/fs.h kernel/fs/vfs.h kernel/gfx/gfx2d.h \
-	kernel/gui/ansi.h kernel/gui/desktop.h kernel/gui/gui.h \
-	kernel/gui/gui_themes.h kernel/gui/terminal_app.h kernel/lang/as.h \
-	kernel/lang/cupidc.h kernel/lang/cupidscript.h \
-	kernel/lang/cupidscript_arrays.h kernel/lang/cupidscript_jobs.h \
-	kernel/lang/cupidscript_streams.h kernel/lang/dis.h kernel/lang/exec.h \
-	kernel/lang/shell.h kernel/mm/memory.h kernel/mm/swap.h \
-	kernel/network/arp.h kernel/network/dns.h kernel/network/icmp.h \
-	kernel/network/ip.h kernel/network/net_if.h kernel/network/socket.h \
-	kernel/network/sshd.h kernel/smp/bkl.h kernel/smp/percpu.h \
-	kernel/smp/smp.h kernel/usb/usb.h kernel/usb/usb_hc.h \
-	kernel/util/calendar.h toolchain/ctool.h toolchain/cupiddis.h \
-	toolchain/elf32.h toolchain/x86.h kernel/gfx/gfx2d_icons.h kernel/lang/as_elf.h toolchain/cupidasm.h toolchain/cupidld.h toolchain/pe32.h Makefile $(PRODUCTION_SEED_INPUTS)
-	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \
+# The checked publisher predates the shell modules. Build the current
+# input table with the checked tools before compiling these objects.
+override KERNEL_PUBLISHER := build/host-i386-$(if $(filter Windows_NT,$(OS)),windows,linux)/cupidbuild.$(PRODUCTION_SEED_SUFFIX)
+.PHONY: kernel-publisher
+kernel-publisher:
+	$(MAKE) -f bootstrap/host/Makefile publisher
+
+kernel/lang/shell.o: kernel/lang/shell.cc drivers/keyboard.h drivers/rtc.h \
+	drivers/serial.h drivers/timer.h kernel/core/assert.h kernel/core/kernel.h \
+	kernel/core/panic.h kernel/core/ports.h kernel/core/process.h kernel/core/string.h \
+	kernel/core/types.h kernel/cpu/irq.h kernel/cpu/isr.h kernel/fs/blockcache.h \
+	kernel/fs/blockdev.h kernel/fs/fat16.h kernel/fs/vfs.h kernel/gfx/gfx2d.h \
+	kernel/gfx/gfx2d_icons.h kernel/gui/ansi.h kernel/gui/gui.h kernel/gui/terminal_app.h \
+	kernel/lang/cupidc.h kernel/lang/cupidscript.h kernel/lang/cupidscript_arrays.h \
+	kernel/lang/cupidscript_jobs.h kernel/lang/cupidscript_streams.h kernel/lang/dis.h \
+	kernel/lang/shell.h kernel/lang/shell_internal.h kernel/mm/memory.h kernel/smp/bkl.h \
+	kernel/smp/percpu.h kernel/smp/smp.h kernel/util/calendar.h toolchain/ctool.h \
+	toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile \
+	$(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source kernel/lang/shell.cc --output kernel/lang/shell.o
+
+kernel/lang/shell_builtins.o: kernel/lang/shell_builtins.cc drivers/keyboard.h \
+	drivers/pci.h drivers/rtc.h drivers/serial.h drivers/timer.h drivers/vga.h \
+	kernel/core/app_launch.h kernel/core/kernel.h kernel/core/process.h kernel/core/string.h \
+	kernel/core/types.h kernel/cpu/irq.h kernel/cpu/isr.h kernel/cpu/math.h \
+	kernel/fs/blockcache.h kernel/fs/blockdev.h kernel/fs/fat16.h kernel/fs/fs.h \
+	kernel/fs/vfs.h kernel/gfx/gfx2d.h kernel/gfx/gfx2d_icons.h kernel/gui/ansi.h \
+	kernel/gui/desktop.h kernel/gui/gui.h kernel/gui/gui_themes.h kernel/lang/as.h \
+	kernel/lang/as_elf.h kernel/lang/cupidc.h kernel/lang/cupidscript.h \
+	kernel/lang/cupidscript_arrays.h kernel/lang/cupidscript_jobs.h \
+	kernel/lang/cupidscript_streams.h kernel/lang/dis.h kernel/lang/exec.h \
+	kernel/lang/shell.h kernel/lang/shell_internal.h kernel/mm/memory.h kernel/mm/swap.h \
+	kernel/network/arp.h kernel/network/dns.h kernel/network/icmp.h kernel/network/ip.h \
+	kernel/network/net_if.h kernel/network/socket.h kernel/network/sshd.h kernel/smp/bkl.h \
+	kernel/smp/percpu.h kernel/smp/smp.h kernel/usb/usb.h kernel/usb/usb_hc.h \
+	kernel/util/calendar.h toolchain/ctool.h toolchain/cupidasm.h toolchain/cupiddis.h \
+	toolchain/cupidld.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile \
+	$(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/shell_builtins.cc --output kernel/lang/shell_builtins.o
+
+kernel/lang/shell_dispatch.o: kernel/lang/shell_dispatch.cc drivers/serial.h \
+	kernel/core/app_launch.h kernel/core/kernel.h kernel/core/process.h kernel/core/string.h \
+	kernel/core/types.h kernel/cpu/isr.h kernel/fs/vfs.h kernel/lang/as.h \
+	kernel/lang/cupidc.h kernel/lang/dis.h kernel/lang/exec.h kernel/lang/shell.h \
+	kernel/lang/shell_internal.h kernel/mm/memory.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile \
+	$(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/shell_dispatch.cc --output kernel/lang/shell_dispatch.o
 
 # Add new rule for string.o
 kernel/core/string.o: kernel/core/string.cc kernel/core/string.h kernel/core/types.h Makefile $(PRODUCTION_SEED_INPUTS)

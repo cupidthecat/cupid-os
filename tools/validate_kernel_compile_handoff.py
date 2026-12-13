@@ -105,8 +105,10 @@ def compile_rows(text, operation="compile-kernel"):
 def expected_compile_rows(values, root, sources, operation):
     program = values["PRODUCTION_SEED_DIRECTORY"] + "cupidbuild." + values["PRODUCTION_SEED_SUFFIX"]
     return collections.Counter(tuple([
-        program, operation, "--seed-manifest", values["PRODUCTION_SEED_MANIFEST"],
-        "--root", root.as_posix(), "--source", source,
+        values["KERNEL_PUBLISHER"] if source in audit.LOCAL_KERNEL_SOURCES else program,
+        operation, "--seed-manifest", values["PRODUCTION_SEED_MANIFEST"],
+        "--root", root.as_posix(), "--seed-release", values["PRODUCTION_SEED_RELEASE"],
+        "--source", source,
         "--output", Path(source).with_suffix(".o").as_posix(),
     ]) for source in sources)
 
@@ -158,8 +160,8 @@ def selected_cohort(cohort):
         return sources, "compile-production"
     if cohort == "kernel":
         sources = sorted(FROZEN_KERNEL_INPUT_CLOSURES)
-        if len(sources) != 157:
-            raise RuntimeError("expected the complete 157-source kernel cohort")
+        if len(sources) != 159:
+            raise RuntimeError("expected the complete 159-source kernel cohort")
         return sources, "compile-kernel"
     if cohort != "doom":
         raise RuntimeError(f"unknown compiler cohort: {cohort}")
@@ -288,6 +290,7 @@ def make_configuration(root, make):
         root, make,
         ("PRODUCTION_SEED_INPUTS", "PRODUCTION_SEED_MANIFEST",
          "PRODUCTION_SEED_DIRECTORY", "PRODUCTION_SEED_SUFFIX", "DOOM_CUPIDC_HEADERS",
+         "KERNEL_PUBLISHER", "PRODUCTION_SEED_RELEASE",
          "BOOTSTRAP_ARTIFACTS", "ARTIFACT_SIZE_OUTPUTS"),
         make_variables=("OS=Windows_NT" if os.name == "nt" else "OS=Linux",),
     )
@@ -462,7 +465,8 @@ def main():
     expected_profile = collections.Counter({(
         values["PRODUCTION_SEED_DIRECTORY"] + "cupidbuild." + values["PRODUCTION_SEED_SUFFIX"],
         "generate-profile-manifest", "--seed-manifest", values["PRODUCTION_SEED_MANIFEST"],
-        "--root", root.as_posix(), "--output", PROFILE,
+        "--root", root.as_posix(), "--seed-release", values["PRODUCTION_SEED_RELEASE"],
+        "--output", PROFILE,
     ): 1})
     sources_by_output = {output: source for source, output in expected}
     expected = expected_compile_rows(values, root, sources, operation)

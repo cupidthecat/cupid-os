@@ -1864,7 +1864,7 @@ relocation, or runtime declaration instruction. File and block enumerators can
 also feed static floating arithmetic, comparison, and conditional
 expressions. This covers the cursor
 constants in the production CupidC-built kernel/gui/desktop.cc object. The
-REPL limits in kernel/lang/shell.cc remain a separate active guard. Block
+The cc session limits live in src/kernel/lang/shell/shell_builtins.cc. Block
 declaration attributes, nested function definitions, nonempty identifier
 lists, atomic variadic access, aggregate arguments without declared parameter
 types, and aggregate variadic reads remain open.

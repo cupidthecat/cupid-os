@@ -514,6 +514,7 @@ TOOL_MARKERS = (
     ),
     ("publish-iso-fixture --root", "cupid_object"),
     ("cupidbuild.$(PRODUCTION_SEED_SUFFIX) image --root", "cupid_object"),
+    ("$(KERNEL_PUBLISHER)", "cupid_builder"),
     ("compile-kernel --seed-manifest", "cupid_c_compiler"),
     ("compile-doom --seed-manifest", "cupid_c_compiler"),
     ("compile-production --seed-manifest", "cupid_c_compiler"),
@@ -1223,7 +1224,7 @@ _C_PP_COMMON_I386_MACROS = (
     ("__BYTE_ORDER__", "__ORDER_LITTLE_ENDIAN__"),
 )
 _C_PP_ACTIVE_COUNTS = {
-    "KERNEL_I386": 156,
+    "KERNEL_I386": 158,
     "DOOM_COMPAT_I386": 3,
     "DOOM_TREE_I386": 80,
     "USER_I386": 3,
@@ -1581,11 +1582,21 @@ def _read_evaluated_make_variables(
     return values
 
 
+# These input sets postdate the release seeds. The checked tools build
+# a local publisher that knows their source and header lists.
+LOCAL_KERNEL_SOURCES = {
+    "kernel/lang/shell.cc",
+    "kernel/lang/shell_builtins.cc",
+    "kernel/lang/shell_dispatch.cc",
+}
+
+
 def _cupidbuild_kernel_compile_recipe(source: str) -> list[str]:
     output = str(Path(source).with_suffix(".o")).replace("\\", "/")
+    publisher = ("$(KERNEL_PUBLISHER)" if source in LOCAL_KERNEL_SOURCES else
+                 "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX)")
     return [
-        "$(PRODUCTION_SEED_DIRECTORY)cupidbuild."
-        "$(PRODUCTION_SEED_SUFFIX) compile-kernel \\",
+        f"{publisher} compile-kernel \\",
         '--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \\',
         '--seed-release $(PRODUCTION_SEED_RELEASE) \\',
         f"--source {source} --output {output}",
@@ -1611,6 +1622,7 @@ def _validate_cupidbuild_kernel_compile_delivery(
             or set(inputs) != expected
             or len(inputs) != len(expected)
             or transform.get("order_only_inputs", []) != [
+                *(["kernel-publisher"] if source in LOCAL_KERNEL_SOURCES else []),
                 "build/bootstrap/doom-cupidc-inputs.json"
             ]
         ):
@@ -1838,7 +1850,12 @@ def _validate_cupidbuild_root_release_context(
     native = "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX)"
     for transform in transforms:
         tokens = _recipe_tokens(transform.get("recipe", []))
-        native_positions = [index for index, token in enumerate(tokens) if token == native]
+        dispatcher = native
+        if len(tokens) > 1 and tokens[1] == "compile-kernel" and any(
+            source in LOCAL_KERNEL_SOURCES for source in transform.get("inputs", [])
+        ):
+            dispatcher = "$(KERNEL_PUBLISHER)"
+        native_positions = [index for index, token in enumerate(tokens) if token == dispatcher]
         macro_runner = any(token in {"$(CUPIDOBJ)", "$(CUPIDOBJ_APPS)", "$(CUPIDLD)"} for token in tokens)
         seeded_verb = len(tokens) > 1 and tokens[1] in {
             "run", "assemble-bootloader", "assemble-smp-trampoline",
@@ -1888,7 +1905,7 @@ def _validate_cupidbuild_root_release_context(
 def _validate_cupidbuild_root_seed_make_binding(root: Path, make: str) -> list[str]:
     values = _read_evaluated_make_variables(root, make, (
         "PRODUCTION_SEED_MANIFEST", "PRODUCTION_SEED_RELEASE", "PRODUCTION_SEED_DIRECTORY",
-        "PRODUCTION_SEED_SUFFIX", "PRODUCTION_SEED_INPUTS", "CUPIDOBJ", "CUPIDOBJ_APPS", "CUPIDLD",
+        "PRODUCTION_SEED_SUFFIX", "PRODUCTION_SEED_INPUTS", "KERNEL_PUBLISHER", "CUPIDOBJ", "CUPIDOBJ_APPS", "CUPIDLD",
     ))
     manifest = values["PRODUCTION_SEED_MANIFEST"]
     release = values["PRODUCTION_SEED_RELEASE"]
@@ -1896,6 +1913,8 @@ def _validate_cupidbuild_root_seed_make_binding(root: Path, make: str) -> list[s
     suffix = values["PRODUCTION_SEED_SUFFIX"]
     expected = [manifest, release, *[directory + name + "." + suffix for name in
                 ("cupidasm", "cupidc", "cupiddis", "cupidld", "cupidobj", "cupidbuild")]]
+    if values["KERNEL_PUBLISHER"] != "build/host-i386-windows/cupidbuild.exe":
+        raise AuditError("Unexpected kernel publisher path")
     if (not manifest or not release or suffix != "exe"
             or values["PRODUCTION_SEED_DIRECTORY"] != directory
             or len(expected) != len(set(expected))
@@ -3990,6 +4009,15 @@ def build_audit(
     ]
     models = [root_model, *supplemental_models]
     if production_root:
+        publishers = [step for step in root_model.transforms if step["output"] == "kernel-publisher"]
+        if publishers != [{
+            "output": "kernel-publisher",
+            "inputs": [],
+            "operation": "recursive_make",
+            "tools": ["make"],
+            "recipe": ["$(MAKE) -f bootstrap/host/Makefile publisher"],
+        }] and any(step["recipe"][0].startswith("$(KERNEL_PUBLISHER)") for step in root_model.transforms):
+            raise AuditError("Missing or changed kernel publisher build")
         _validate_cupidbuild_root_release_context(root_model.transforms, seed_inputs=root_seed_inputs)
         _validate_disk_image_delivery(root_model.transforms, seed_inputs=root_seed_inputs)
         _validate_kernel_flatten_delivery(

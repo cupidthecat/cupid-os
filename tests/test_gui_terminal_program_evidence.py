@@ -194,13 +194,14 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             ),
         )
         self.assertTrue(_c_spelling_ranges(source,
-            "static void shell_print(const char *s) {\n"
+            "void shell_print(const char *s) {\n"
             "  shell_route_print(s, 0);\n"
             "}"))
         self.assertTrue(_c_spelling_ranges(source,
-            "static void shell_dis_print(const char *s) {\n"
+            "void shell_dis_print(const char *s) {\n"
             "  shell_route_print(s, 1);\n"
             "}"))
+        source = source_file(REPO_ROOT, "src/kernel/lang/shell/shell_builtins.cc").read_text(encoding="utf-8")
         self.assertEqual(
             source.count("cupidc_dis(rpath, shell_dis_print);"),
             3,

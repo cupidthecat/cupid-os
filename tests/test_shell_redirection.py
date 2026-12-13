@@ -116,12 +116,12 @@ class ShellRedirectionTests(unittest.TestCase):
         compiler = _compiler_command()
         if not compiler:
             self.skipTest("native C compiler unavailable")
-        shell = source_file(ROOT, "src/kernel/lang/shell/shell.cc").read_text(encoding="utf-8")
+        shell = source_file(ROOT, "src/kernel/lang/shell/shell_dispatch.cc").read_text(encoding="utf-8")
         slots = [line for line in shell.splitlines()
                  if line.startswith("static ") and "[MAX_PROCESSES + 1];" in line
                  and "process_output_sink" in line]
         start = shell.index("void shell_set_process_output_sink(")
-        end = shell.index("static void shell_debug_dump_bytes(", start)
+        end = shell.index("void shell_discard_redirects(", start)
         with tempfile.TemporaryDirectory(prefix="cupid-redirect-") as tmp:
             source = Path(tmp) / "redirect.c"
             exe = Path(tmp) / ("redirect.exe" if os.name == "nt" else "redirect")

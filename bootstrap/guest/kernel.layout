@@ -300,6 +300,8 @@ kernel /kernel/cpu/math.cc
 kernel /drivers/pit.cc
 kernel /drivers/speaker.cc
 kernel /kernel/lang/shell.cc
+kernel /kernel/lang/shell_builtins.cc
+kernel /kernel/lang/shell_dispatch.cc
 kernel /kernel/core/string.cc
 kernel /kernel/mm/memory.cc
 kernel /drivers/pci.cc

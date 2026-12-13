@@ -199,7 +199,7 @@ core     → (nothing)
 ### Subsystems
 | Subsystem | Files | Purpose |
 |-----------|-------|---------|
-| Shell | `shell.cc/h` | interactive shell with CWD, REPL fallback, completion, pipes/redirects |
+| Shell | `shell.cc`, `shell_dispatch.cc`, `shell_builtins.cc` | Terminal input, JIT sessions, command lookup, completion and output redirection |
 | CupidScript | `cupidscript*.cc/h` | Bash-like scripting language |
 | Ed Editor | `ed.cc/h` | Unix ed(1) line editor |
 | VFS | `vfs.cc/h` | Virtual File System with mount table and path resolution |

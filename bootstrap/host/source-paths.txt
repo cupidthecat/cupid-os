@@ -438,6 +438,9 @@ kernel/lang/godspeak.cc src/kernel/lang/shell/godspeak.cc
 kernel/lang/godspeak.h src/kernel/lang/shell/godspeak.h
 kernel/lang/shell.cc src/kernel/lang/shell/shell.cc
 kernel/lang/shell.h src/kernel/lang/shell/shell.h
+kernel/lang/shell_builtins.cc src/kernel/lang/shell/shell_builtins.cc
+kernel/lang/shell_dispatch.cc src/kernel/lang/shell/shell_dispatch.cc
+kernel/lang/shell_internal.h src/kernel/lang/shell/shell_internal.h
 kernel/lang/ssh_io.cc src/kernel/lang/shell/ssh_io.cc
 kernel/lang/ssh_io.h src/kernel/lang/shell/ssh_io.h
 kernel/mm/memory.cc src/kernel/mm/memory.cc

@@ -653,7 +653,7 @@ with RX-driven state changes. No fine-grained per-socket locks at Tier 4.
 >h2 Shell Commands
 >tree open Shell Commands
 
-The shell exposes these network commands through src/kernel/lang/shell/shell.cc:
+The shell exposes these network commands through src/kernel/lang/shell/shell_builtins.cc:
 
   [ifconfig](shell:ifconfig)
     Prints MAC, IP/prefix, gateway, DNS, link state, rx/tx counts.

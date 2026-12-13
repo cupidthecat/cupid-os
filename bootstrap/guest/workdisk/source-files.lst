@@ -730,6 +730,9 @@ src/kernel/lang/shell/godspeak.cc
 src/kernel/lang/shell/godspeak.h
 src/kernel/lang/shell/shell.cc
 src/kernel/lang/shell/shell.h
+src/kernel/lang/shell/shell_builtins.cc
+src/kernel/lang/shell/shell_dispatch.cc
+src/kernel/lang/shell/shell_internal.h
 src/kernel/lang/shell/ssh_io.cc
 src/kernel/lang/shell/ssh_io.h
 src/kernel/mm/memory.cc

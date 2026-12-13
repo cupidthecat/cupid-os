@@ -35,7 +35,8 @@ or [running a CupidC program](wiki/User-Programs.md). Edit the bundled
 programs in `src/apps/bin`. The kernel installs them in `/bin` at boot.
 
 Edit the [source tree](docs/bootstrap/SOURCE-LAYOUT.md) under `src` and
-`toolchain`. The [kernel assembler commands](src/kernel/lang/assembly) use the
+`toolchain`. The [shell](src/kernel/lang/shell) keeps terminal input, command
+lookup and built-ins in separate files. The [kernel assembler commands](src/kernel/lang/assembly) use the
 [shared assembler](toolchain/cupidasm). Sprites and desktop icons live in
 `src/kernel/gfx/assets`. [Sample images and fonts](src/assets) ship with the OS.
 Make stages the build inputs in `build/seed`. The [CupidC object tests](toolchain/tests/cupidc_object)

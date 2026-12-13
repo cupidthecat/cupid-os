@@ -221,7 +221,7 @@ class SeedDeliveryCases:
                 for name, _, _, _, _, _ in profiles
             },
             {
-                "KERNEL_I386": 156,
+                "KERNEL_I386": 158,
                 "DOOM_COMPAT_I386": 3,
                 "DOOM_TREE_I386": 80,
                 "USER_I386": 3,
@@ -239,7 +239,7 @@ class SeedDeliveryCases:
                 "HOSTED_I386_WINDOWS_UTF8_GNU": 1,
             },
         )
-        self.assertEqual(len(active), 465)
+        self.assertEqual(len(active), 467)
         for expected in (
             ("KERNEL_I386", "/kernel/core/kernel.cc"),
             ("KERNEL_I386", "/kernel/audio/memio.cc"),
