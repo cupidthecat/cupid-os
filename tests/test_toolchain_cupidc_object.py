@@ -26,6 +26,15 @@ CUPIDC_FIXED_POINT_SOURCES = (
     ("cupidc_type", "/toolchain/cupidc_type.cc", False),
     ("cupidc_frontend", "/toolchain/cupidc_frontend.cc", False),
     ("cupidc_ir", "/toolchain/cupidc_ir.cc", False),
+    ("cupidc_ir_assembly", "/toolchain/cupidc_ir_assembly.cc", False),
+    ("cupidc_ir_types", "/toolchain/cupidc_ir_types.cc", False),
+    ("cupidc_ir_stack", "/toolchain/cupidc_ir_stack.cc", False),
+    ("cupidc_ir_expressions", "/toolchain/cupidc_ir_expressions.cc", False),
+    ("cupidc_ir_arithmetic", "/toolchain/cupidc_ir_arithmetic.cc", False),
+    ("cupidc_ir_stores", "/toolchain/cupidc_ir_stores.cc", False),
+    ("cupidc_ir_initializers", "/toolchain/cupidc_ir_initializers.cc", False),
+    ("cupidc_ir_control", "/toolchain/cupidc_ir_control.cc", False),
+    ("cupidc_ir_functions", "/toolchain/cupidc_ir_functions.cc", False),
     ("cupidc_emit", "/toolchain/cupidc_emit.cc", False),
     ("elf32", "/toolchain/elf32.cc", False),
     ("x86", "/toolchain/x86.cc", False),
@@ -43,6 +52,15 @@ CUPIDC_FIXED_POINT_LINK_ORDER = (
     "cupidc_main",
     "cupidc_emit",
     "cupidc_ir",
+    "cupidc_ir_assembly",
+    "cupidc_ir_types",
+    "cupidc_ir_stack",
+    "cupidc_ir_expressions",
+    "cupidc_ir_arithmetic",
+    "cupidc_ir_stores",
+    "cupidc_ir_initializers",
+    "cupidc_ir_control",
+    "cupidc_ir_functions",
     "cupidc_frontend",
     "cupidc_type",
     "cupidc_pp",
@@ -79,6 +97,15 @@ CUPID_TOOLCHAIN_FIXED_POINT_SOURCES = (
     ("cupidc_type", "/toolchain/cupidc_type.cc", False),
     ("cupidc_frontend", "/toolchain/cupidc_frontend.cc", False),
     ("cupidc_ir", "/toolchain/cupidc_ir.cc", False),
+    ("cupidc_ir_assembly", "/toolchain/cupidc_ir_assembly.cc", False),
+    ("cupidc_ir_types", "/toolchain/cupidc_ir_types.cc", False),
+    ("cupidc_ir_stack", "/toolchain/cupidc_ir_stack.cc", False),
+    ("cupidc_ir_expressions", "/toolchain/cupidc_ir_expressions.cc", False),
+    ("cupidc_ir_arithmetic", "/toolchain/cupidc_ir_arithmetic.cc", False),
+    ("cupidc_ir_stores", "/toolchain/cupidc_ir_stores.cc", False),
+    ("cupidc_ir_initializers", "/toolchain/cupidc_ir_initializers.cc", False),
+    ("cupidc_ir_control", "/toolchain/cupidc_ir_control.cc", False),
+    ("cupidc_ir_functions", "/toolchain/cupidc_ir_functions.cc", False),
     ("cupidc_emit", "/toolchain/cupidc_emit.cc", False),
     ("cupidc_main", "/toolchain/cupidc_main.cc", False),
 )
@@ -141,6 +168,15 @@ CUPID_TOOLCHAIN_FIXED_POINT_LINKS = (
             "cupidc_main",
             "cupidc_emit",
             "cupidc_ir",
+            "cupidc_ir_assembly",
+            "cupidc_ir_types",
+            "cupidc_ir_stack",
+            "cupidc_ir_expressions",
+            "cupidc_ir_arithmetic",
+            "cupidc_ir_stores",
+            "cupidc_ir_initializers",
+            "cupidc_ir_control",
+            "cupidc_ir_functions",
             "cupidc_frontend",
             "cupidc_type",
             "cupidc_pp",
@@ -195,8 +231,8 @@ class ToolchainCupidCObjectContractTests(
     def test_cupid_built_toolchain_reaches_a_full_static_fixed_point(self):
         linked = self.build_cupid_tools()
         self.assertEqual(linked.returncode, 0, linked.stderr)
-        self.assertEqual(len(CUPIDC_FIXED_POINT_SOURCES), 15)
-        self.assertEqual(len(CUPID_TOOLCHAIN_FIXED_POINT_SOURCES), 24)
+        self.assertEqual(len(CUPIDC_FIXED_POINT_SOURCES), 24)
+        self.assertEqual(len(CUPID_TOOLCHAIN_FIXED_POINT_SOURCES), 33)
         self.assertEqual(
             [
                 name
@@ -206,7 +242,7 @@ class ToolchainCupidCObjectContractTests(
             ],
             ["runtime"],
         )
-        self.assertEqual(len(CUPIDC_FIXED_POINT_LINK_ORDER), 16)
+        self.assertEqual(len(CUPIDC_FIXED_POINT_LINK_ORDER), 25)
         self.assertEqual(
             [name for name, _objects in CUPID_TOOLCHAIN_FIXED_POINT_LINKS],
             ["cupidasm", "cupiddis", "cupidld", "cupidobj", "cupidc"],

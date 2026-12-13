@@ -14,6 +14,15 @@ static const source_t compiler[] = {
     {"cupidc_type.o", "/toolchain/cupidc_type.cc", 0u},
     {"cupidc_frontend.o", "/toolchain/cupidc_frontend.cc", 0u},
     {"cupidc_ir.o", "/toolchain/cupidc_ir.cc", 0u},
+    {"cupidc_ir_assembly.o", "/toolchain/cupidc_ir_assembly.cc", 0u},
+    {"cupidc_ir_types.o", "/toolchain/cupidc_ir_types.cc", 0u},
+    {"cupidc_ir_stack.o", "/toolchain/cupidc_ir_stack.cc", 0u},
+    {"cupidc_ir_expressions.o", "/toolchain/cupidc_ir_expressions.cc", 0u},
+    {"cupidc_ir_arithmetic.o", "/toolchain/cupidc_ir_arithmetic.cc", 0u},
+    {"cupidc_ir_stores.o", "/toolchain/cupidc_ir_stores.cc", 0u},
+    {"cupidc_ir_initializers.o", "/toolchain/cupidc_ir_initializers.cc", 0u},
+    {"cupidc_ir_control.o", "/toolchain/cupidc_ir_control.cc", 0u},
+    {"cupidc_ir_functions.o", "/toolchain/cupidc_ir_functions.cc", 0u},
     {"cupidc_emit.o", "/toolchain/cupidc_emit.cc", 0u},
     {"cupidc_main.o", "/toolchain/cupidc_main.cc", 2u},
     {"path_encoding.o", "/toolchain/path_encoding.cc", 0u},
@@ -92,7 +101,8 @@ static const char imports_cupidbuild[] =
 static const link_t links[] = {
     {"cupidc.exe", imports_cupidc,
     "start.o long_path_start.o cupidc_main.o cupidc_emit.o "
-    "cupidc_ir.o cupidc_frontend.o cupidc_type.o cupidc_pp.o "
+    "cupidc_ir.o "
+    "cupidc_ir_assembly.o cupidc_ir_types.o cupidc_ir_stack.o cupidc_ir_expressions.o cupidc_ir_arithmetic.o cupidc_ir_stores.o cupidc_ir_initializers.o cupidc_ir_control.o cupidc_ir_functions.o cupidc_frontend.o cupidc_type.o cupidc_pp.o "
     "cupidc_pp_lex.o cupidc_pp_expand.o cupidc_pp_condition.o cupidc_pp_directives.o "
     "ctool_host.o ctool.o elf32.o x86.o "
     "runtime.o path_encoding.o windows_utf8.o"},
@@ -139,6 +149,15 @@ static const source_t compiler[] = {
     {"cupidc_type.o", "/toolchain/cupidc_type.cc", 0u},
     {"cupidc_frontend.o", "/toolchain/cupidc_frontend.cc", 0u},
     {"cupidc_ir.o", "/toolchain/cupidc_ir.cc", 0u},
+    {"cupidc_ir_assembly.o", "/toolchain/cupidc_ir_assembly.cc", 0u},
+    {"cupidc_ir_types.o", "/toolchain/cupidc_ir_types.cc", 0u},
+    {"cupidc_ir_stack.o", "/toolchain/cupidc_ir_stack.cc", 0u},
+    {"cupidc_ir_expressions.o", "/toolchain/cupidc_ir_expressions.cc", 0u},
+    {"cupidc_ir_arithmetic.o", "/toolchain/cupidc_ir_arithmetic.cc", 0u},
+    {"cupidc_ir_stores.o", "/toolchain/cupidc_ir_stores.cc", 0u},
+    {"cupidc_ir_initializers.o", "/toolchain/cupidc_ir_initializers.cc", 0u},
+    {"cupidc_ir_control.o", "/toolchain/cupidc_ir_control.cc", 0u},
+    {"cupidc_ir_functions.o", "/toolchain/cupidc_ir_functions.cc", 0u},
     {"cupidc_emit.o", "/toolchain/cupidc_emit.cc", 0u},
     {"cupidc_main.o", "/toolchain/cupidc_main.cc", 0u},
 };
@@ -184,6 +203,7 @@ static const source_t peers[] = {
 static const link_t links[] = {
     {"cupidc.elf", NULL,
     "start.o cupidc_main.o cupidc_emit.o cupidc_ir.o "
+    "cupidc_ir_assembly.o cupidc_ir_types.o cupidc_ir_stack.o cupidc_ir_expressions.o cupidc_ir_arithmetic.o cupidc_ir_stores.o cupidc_ir_initializers.o cupidc_ir_control.o cupidc_ir_functions.o "
     "cupidc_frontend.o cupidc_type.o cupidc_pp.o "
     "cupidc_pp_lex.o cupidc_pp_expand.o cupidc_pp_condition.o cupidc_pp_directives.o ctool_host.o "
     "ctool.o elf32.o x86.o runtime.o"},

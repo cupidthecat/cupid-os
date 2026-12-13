@@ -962,8 +962,9 @@ def _candidate_build_plan(
     return candidate
 
 
-CHECKOUT_SDK_PLAN_SHA256 = "f6bec23553f1e92a9774ecf217ab5761ee2b58b7807caffeef424d6cf2bf69f6"
-CHECKOUT_WINDOWS_PLAN_SHA256 = "cc68c82643fb888a81068f3593c25141b1c96e8f6b5f91ae984b2e4893609b1a"
+PREPROCESSOR_SDK_PLAN_SHA256 = "f6bec23553f1e92a9774ecf217ab5761ee2b58b7807caffeef424d6cf2bf69f6"
+CHECKOUT_SDK_PLAN_SHA256 = "61bc6e8a1b01c44795dddf393e2e8d8d08ec3643360156a951da921f4fd1cb48"
+CHECKOUT_WINDOWS_PLAN_SHA256 = "214fec46362814317b7d0bf921918b6da5207de529c4db5deeddc4ab90bb0ed9"
 PREPROCESSOR_MODULES = (
     "cupidc_pp_lex",
     "cupidc_pp_expand",
@@ -972,26 +973,43 @@ PREPROCESSOR_MODULES = (
 )
 
 
+IR_MODULES = (
+    "cupidc_ir_assembly",
+    "cupidc_ir_types",
+    "cupidc_ir_stack",
+    "cupidc_ir_expressions",
+    "cupidc_ir_arithmetic",
+    "cupidc_ir_stores",
+    "cupidc_ir_initializers",
+    "cupidc_ir_control",
+    "cupidc_ir_functions",
+)
+
+
 def _checkout_build_plan(
-    checked_plan: dict[str, object], *, include_sdk_verifier: bool = False,
+    checked_plan: dict[str, object], *, include_sdk_verifier: bool = False, include_ir: bool = True,
 ) -> dict[str, object]:
-    """Expand the preprocessor in a private copy of the checked build plan."""
+    """Expand the separately compiled CupidC modules in a private copy of the checked build plan."""
     plan = _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
     sources = _require_list(plan["sources"], "checkout sources")
     links = _require_object(plan["links"], "checkout links")
     compiler = _require_list(links["cupidc"], "checkout compiler link")
-    names = [row["name"] for row in sources]
-    if names.count("cupidc_pp") != 1 or compiler.count("cupidc_pp") != 1 or any(
-        name in names or name in compiler for name in PREPROCESSOR_MODULES
-    ):
-        raise BootstrapError("checkout preprocessor input roles differ")
-    source_start = names.index("cupidc_pp") + 1
-    sources[source_start:source_start] = [
-        {"name": name, "path": f"/toolchain/{name}.cc", "gnu_extensions": False}
-        for name in PREPROCESSOR_MODULES
-    ]
-    link_start = compiler.index("cupidc_pp") + 1
-    compiler[link_start:link_start] = PREPROCESSOR_MODULES
+    modules_by_owner = [("cupidc_pp", PREPROCESSOR_MODULES)]
+    if include_ir:
+        modules_by_owner.append(("cupidc_ir", IR_MODULES))
+    for owner, modules in modules_by_owner:
+        names = [row["name"] for row in sources]
+        if names.count(owner) != 1 or compiler.count(owner) != 1 or any(
+            name in names or name in compiler for name in modules
+        ):
+            raise BootstrapError(f"checkout module input roles differ: {owner}")
+        source_start = names.index(owner) + 1
+        sources[source_start:source_start] = [
+            {"name": name, "path": f"/toolchain/{name}.cc", "gnu_extensions": False}
+            for name in modules
+        ]
+        link_start = compiler.index(owner) + 1
+        compiler[link_start:link_start] = modules
     return plan
 
 

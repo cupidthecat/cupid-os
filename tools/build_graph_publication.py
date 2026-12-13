@@ -599,14 +599,9 @@ def _validate_protocol(contract_publisher_tree: ast.Module, contract_publisher_s
         expected_sdk_selection = ast.parse(
             'bootstrap["build_plan_sha256"] in SDK_PRODUCER_PLANS', mode="eval"
         ).body
-        plan_selector = live.assignment_values(verify_inputs_function, "plan_for_sources")
-        expected_selector = ast.parse(
-            "_checkout_build_plan if _split_preprocessor(bootstrap) else _candidate_build_plan",
-            mode="eval",
-        ).body
         live_plan_values = live.assignment_values(verify_inputs_function, "live_plan")
         expected_live_plan = ast.parse(
-            "plan_for_sources(build_plan, include_sdk_verifier=include_sdk_verifier)", mode="eval"
+            "_publication_build_plan(build_plan, bootstrap, include_sdk_verifier=include_sdk_verifier)", mode="eval"
         ).body
         expected_recapture = ast.parse(
             'capture_source_snapshot(root, live_plan, windows_utf8=True, windows_long_paths=("toolchain/hosted/i386-windows/utf8_long_path_start.asm" in bootstrap["source_inputs"]["files"]), windows_user_link_aliases=("toolchain/hosted/i386-windows/final_path_start.asm" in bootstrap["source_inputs"]["files"]), windows_observer_workers=True)',
@@ -617,10 +612,6 @@ def _validate_protocol(contract_publisher_tree: ast.Module, contract_publisher_s
             or len(sdk_selection_values) != 1
             or ast.dump(sdk_selection_values[0], include_attributes=False)
             != ast.dump(expected_sdk_selection, include_attributes=False)
-            or len(live.writes(verify_inputs_function, "plan_for_sources")) != 1
-            or len(plan_selector) != 1
-            or ast.dump(plan_selector[0], include_attributes=False)
-            != ast.dump(expected_selector, include_attributes=False)
             or len(live.writes(verify_inputs_function, "live_plan")) != 1
             or len(live_plan_values) != 1
             or ast.dump(live_plan_values[0], include_attributes=False)

@@ -4,7 +4,7 @@ cupidasm_guest_run
 build/i000.o
 build/i001.o
 build/i002.o
+build/i031.o
+build/i032.o
 build/i022.o
-build/i023.o
-build/i013.o
-build/i024.o
+build/i033.o

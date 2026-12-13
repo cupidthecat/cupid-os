@@ -229,6 +229,16 @@ USER_SYSCALL_ABI_BOOTSTRAP_SOURCE_INPUTS := \
 	../toolchain/cupidc_frontend.cc \
 	../toolchain/cupidc_frontend.h \
 	../toolchain/cupidc_ir.cc \
+	../toolchain/cupidc_ir_arithmetic.cc \
+	../toolchain/cupidc_ir_assembly.cc \
+	../toolchain/cupidc_ir_control.cc \
+	../toolchain/cupidc_ir_expressions.cc \
+	../toolchain/cupidc_ir_functions.cc \
+	../toolchain/cupidc_ir_initializers.cc \
+	../toolchain/cupidc_ir_stack.cc \
+	../toolchain/cupidc_ir_stores.cc \
+	../toolchain/cupidc_ir_types.cc \
+	../toolchain/cupidc_ir_internal.h \
 	../toolchain/cupidc_ir.h \
 	../toolchain/cupidc_main.cc \
 	../toolchain/cupidc_pp.cc \

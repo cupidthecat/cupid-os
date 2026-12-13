@@ -2230,7 +2230,7 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "an active CupidC source guard changed\n");
         return 0;
     }
-    path.text = ctool_string("/toolchain/cupidc_ir.cc");
+    path.text = ctool_string("/toolchain/cupidc_ir_expressions.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active IR source") || source.contents.data == NULL ||
@@ -2379,7 +2379,7 @@ static int active_source_is_unchanged(ctool_job_t *job) {
         (void)fprintf(stderr, "the active browser declaration loop changed\n");
         return 0;
     }
-    path.text = ctool_string("/toolchain/cupidc_ir.cc");
+    path.text = ctool_string("/toolchain/cupidc_ir_control.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active CupidC IR source") ||

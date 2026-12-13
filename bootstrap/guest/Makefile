@@ -31,9 +31,11 @@ ENGINE := $(BUILD)/cupidc-engine.elf
 CORE := ctool elf32 x86 cupidc_pp cupidc_type cupidc_frontend cupidc_ir cupidc_emit
 PEERS := cupidasm cupiddis cupidobj
 CUPIDOBJ_FRAGMENTS := cupidobj_install_sources.inc cupidobj_iso.inc cupidobj_profile_manifest.inc
+IR_MODULES := cupidc_ir_assembly cupidc_ir_types cupidc_ir_stack cupidc_ir_expressions cupidc_ir_arithmetic cupidc_ir_stores cupidc_ir_initializers cupidc_ir_control cupidc_ir_functions
 PP_MODULES := cupidc_pp_lex cupidc_pp_expand cupidc_pp_condition cupidc_pp_directives
 PP_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(PP_MODULES)))
-CORE_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(CORE))) $(PP_OBJECTS)
+IR_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(IR_MODULES)))
+CORE_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(CORE))) $(PP_OBJECTS) $(IR_OBJECTS)
 PEER_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix .o,$(PEERS)))
 OBJECTS := $(CORE_OBJECTS) $(BUILD)/cupidc_engine.o
 HOST_HEADERS := $(wildcard $(TOOLCHAIN)/hosted/i386-linux/include/*.h)
@@ -62,10 +64,11 @@ $(BUILD)/cupiddis.o: $(TOOLCHAIN)/pe32.h $(TOOLCHAIN)/pe32_impl.h
 $(BUILD)/cupidobj.o: $(addprefix $(TOOLCHAIN)/,$(CUPIDOBJ_FRAGMENTS))
 
 $(BUILD)/cupidc_pp.o $(PP_OBJECTS): $(TOOLCHAIN)/cupidc_pp_internal.h
-$(PP_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc Makefile $(SEED_INPUTS) | $(BUILD)
+$(BUILD)/cupidc_ir.o $(IR_OBJECTS): $(TOOLCHAIN)/cupidc_ir_internal.h
+$(PP_OBJECTS) $(IR_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
 
-$(filter-out $(PP_OBJECTS),$(CORE_OBJECTS)) $(PEER_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/%.h Makefile $(SEED_INPUTS) | $(BUILD)
+$(filter-out $(PP_OBJECTS) $(IR_OBJECTS),$(CORE_OBJECTS)) $(PEER_OBJECTS): $(BUILD)/%.o: $(TOOLCHAIN)/%.cc $(TOOLCHAIN)/%.h Makefile $(SEED_INPUTS) | $(BUILD)
 	$(RUN) --tool cupidc -- $(CFLAGS) -c /toolchain/$*.cc -o $(PUBLISH)/$*.o
 
 $(BUILD)/cupidc_engine.o: $(TOOLCHAIN)/cupidc/guest/cupidc_engine.cc $(HEADERS) Makefile $(SEED_INPUTS) | $(BUILD)

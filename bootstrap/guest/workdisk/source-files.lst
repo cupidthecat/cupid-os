@@ -1291,6 +1291,16 @@ toolchain/cupidc/guest/cupidc_bundle.h
 toolchain/cupidc/guest/cupidc_engine.cc
 toolchain/cupidc/guest/cupidc_engine.h
 toolchain/cupidc/guest/cupidc_guest.cc
+toolchain/cupidc/ir/cupidc_ir_arithmetic.cc
+toolchain/cupidc/ir/cupidc_ir_assembly.cc
+toolchain/cupidc/ir/cupidc_ir_control.cc
+toolchain/cupidc/ir/cupidc_ir_expressions.cc
+toolchain/cupidc/ir/cupidc_ir_functions.cc
+toolchain/cupidc/ir/cupidc_ir_initializers.cc
+toolchain/cupidc/ir/cupidc_ir_internal.h
+toolchain/cupidc/ir/cupidc_ir_stack.cc
+toolchain/cupidc/ir/cupidc_ir_stores.cc
+toolchain/cupidc/ir/cupidc_ir_types.cc
 toolchain/cupidc/preprocessor/cupidc_pp_condition.cc
 toolchain/cupidc/preprocessor/cupidc_pp_directives.cc
 toolchain/cupidc/preprocessor/cupidc_pp_expand.cc

@@ -213,12 +213,12 @@ and PE images. All three include `contract.h` and link into the same
 
 ## Review queue on December 13, 2026
 
-Seven active production files still have at least 2,000 lines. All seven
+Six active production files still have at least 2,000 lines. All six
 are in the standalone toolchain. The audit also reports three test fixtures.
 
 | Area | Candidates, largest first within each group |
 | --- | --- |
-| Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc` |
+| Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 
 ### CupidC preprocessor
@@ -234,6 +234,23 @@ files share a private header under `toolchain/cupidc/preprocessor`.
 | Argument substitution, rescanning, stringification, and token pasting | `toolchain/cupidc/preprocessor/cupidc_pp_expand.cc` |
 | Conditional-expression parsing and arithmetic | `toolchain/cupidc/preprocessor/cupidc_pp_condition.cc` |
 | Include files, packing, presumed locations, and conditional groups | `toolchain/cupidc/preprocessor/cupidc_pp_directives.cc` |
+
+### CupidC IR
+
+`cupidc_ir.cc` validates and lowers a translation unit. The compiler
+links the following modules from `toolchain/cupidc/ir`.
+
+| Module | Responsibility |
+| --- | --- |
+| `cupidc_ir_assembly.cc` | Validate i386 assembly constraints and record inline assembly. |
+| `cupidc_ir_types.cc` | Match types, qualifiers, and conversions. |
+| `cupidc_ir_stack.cc` | Track temporary values, instruction references, and branch patches. |
+| `cupidc_ir_expressions.cc` | Lower expression, call, and builtin nodes. |
+| `cupidc_ir_arithmetic.cc` | Lower scalar operations and short-circuit expressions. |
+| `cupidc_ir_stores.cc` | Lower assignments, updates, and bit-field mutations. |
+| `cupidc_ir_initializers.cc` | Lower object declarations and initializers. |
+| `cupidc_ir_control.cc` | Lower loops, switches, labels, and jumps. |
+| `cupidc_ir_functions.cc` | Prepare function scope and check the finished body. |
 
 ### Other source splits
 

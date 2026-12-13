@@ -46,6 +46,8 @@ try:
         _candidate_build_plan,
         _checkout_build_plan,
         PREPROCESSOR_MODULES,
+        IR_MODULES,
+        PREPROCESSOR_SDK_PLAN_SHA256,
         _build_plan_sha256,
         _windows_profile_imports,
         capture_source_snapshot,
@@ -74,6 +76,8 @@ except ModuleNotFoundError:
         _candidate_build_plan,
         _checkout_build_plan,
         PREPROCESSOR_MODULES,
+        IR_MODULES,
+        PREPROCESSOR_SDK_PLAN_SHA256,
         _build_plan_sha256,
         _windows_profile_imports,
         capture_source_snapshot,
@@ -425,6 +429,15 @@ CONTRACT_PLANS = (
             "start",
             "contract",
             "cupidc_ir",
+            "cupidc_ir_assembly",
+            "cupidc_ir_types",
+            "cupidc_ir_stack",
+            "cupidc_ir_expressions",
+            "cupidc_ir_arithmetic",
+            "cupidc_ir_stores",
+            "cupidc_ir_initializers",
+            "cupidc_ir_control",
+            "cupidc_ir_functions",
             "cupidc_frontend",
             "cupidc_type",
             "cupidc_pp",
@@ -479,6 +492,15 @@ CONTRACT_PLANS = (
             "cupidc-object-wide-values",
             "cupidc_emit",
             "cupidc_ir",
+            "cupidc_ir_assembly",
+            "cupidc_ir_types",
+            "cupidc_ir_stack",
+            "cupidc_ir_expressions",
+            "cupidc_ir_arithmetic",
+            "cupidc_ir_stores",
+            "cupidc_ir_initializers",
+            "cupidc_ir_control",
+            "cupidc_ir_functions",
             "cupidc_frontend",
             "cupidc_type",
             "cupidc_pp",
@@ -1830,20 +1852,37 @@ def _stage_file_identity(value: os.stat_result) -> tuple[int, ...]:
     )
 
 
-SDK_PRODUCER_PLANS = (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256)
+SDK_PRODUCER_PLANS = (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, PREPROCESSOR_SDK_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256)
 
 
 def _split_preprocessor(bootstrap: dict[str, object]) -> bool:
     files = bootstrap["source_inputs"]["files"]
     return all(f"toolchain/{name}.cc" in files for name in PREPROCESSOR_MODULES)
 
+def _split_ir(bootstrap: dict[str, object]) -> bool:
+    files = bootstrap["source_inputs"]["files"]
+    return all(f"toolchain/{name}.cc" in files for name in IR_MODULES)
+
+
+
+def _publication_build_plan(
+    checked_plan: dict[str, object], bootstrap: dict[str, object], *, include_sdk_verifier: bool,
+) -> dict[str, object]:
+    if _split_preprocessor(bootstrap):
+        return _checkout_build_plan(
+            checked_plan, include_sdk_verifier=include_sdk_verifier, include_ir=_split_ir(bootstrap),
+        )
+    return _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
+
 
 def _bootstrap_stage_paths(
-    stage: Path, *, include_sdk_verifier: bool = False, split_preprocessor: bool = False,
+    stage: Path, *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False,
 ) -> tuple[dict[str, Path], dict[str, Path]]:
     names = (*BOOTSTRAP_OBJECT_NAMES, CUPIDBUILD_SDK_SOURCE_NAME) if include_sdk_verifier else BOOTSTRAP_OBJECT_NAMES
     if split_preprocessor:
         names += PREPROCESSOR_MODULES
+    if split_ir:
+        names += IR_MODULES
     objects = {name: stage / f"{name}.o" for name in names}
     tools = {name: stage / f"{name}.elf" for name in TOOL_NAMES}
     return objects, tools
@@ -1943,11 +1982,11 @@ def _checked_manifest_author_bytes(
     include_sdk_verifier = bootstrap.get("build_plan_sha256") in SDK_PRODUCER_PLANS
     bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
         _bootstrap_stage_paths(bootstrap_stage_three, include_sdk_verifier=include_sdk_verifier,
-                               split_preprocessor=_split_preprocessor(bootstrap))
+                               split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap))
     )
     bootstrap_stage_four_objects, bootstrap_stage_four_tools = (
         _bootstrap_stage_paths(bootstrap_stage_four, include_sdk_verifier=include_sdk_verifier,
-                               split_preprocessor=_split_preprocessor(bootstrap))
+                               split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap))
     )
     lanes = (
         (stage_three_objects, stage_four_objects),
@@ -2107,12 +2146,13 @@ def _valid_logical_path(value: object) -> bool:
 
 
 def _tool_fixed_point_record(
-    *, include_sdk_verifier: bool = False, split_preprocessor: bool = False,
+    *, include_sdk_verifier: bool = False, split_preprocessor: bool = False, split_ir: bool = False,
 ) -> dict[str, object]:
     return {
         "all_equal": True,
         "c_objects": len(BOOTSTRAP_OBJECT_NAMES) - 1 + int(include_sdk_verifier)
-                     + (len(PREPROCESSOR_MODULES) if split_preprocessor else 0),
+                     + (len(PREPROCESSOR_MODULES) if split_preprocessor else 0)
+                     + (len(IR_MODULES) if split_ir else 0),
         "compared_generations": list(CONVERGED_GENERATIONS),
         "startup_objects": 1,
         "tool_images": len(TOOL_NAMES),
@@ -2265,7 +2305,7 @@ def _parse_publication_manifest(manifest: bytes) -> dict[str, object]:
         raise ContractError("SDK linker input requires the verifier-enabled producer")
     fixed_point = report.get("tool_fixed_point")
     if fixed_point != _tool_fixed_point_record(
-        include_sdk_verifier=include_sdk_verifier, split_preprocessor=_split_preprocessor(bootstrap),
+        include_sdk_verifier=include_sdk_verifier, split_preprocessor=_split_preprocessor(bootstrap), split_ir=_split_ir(bootstrap),
     ):
         raise ContractError("published Toolchain fixed-point record differs")
 
@@ -2391,8 +2431,7 @@ def verify_publication_inputs(
         if not isinstance(build_plan, dict):
             raise ContractError("published bootstrap seed build plan differs")
         include_sdk_verifier = bootstrap["build_plan_sha256"] in SDK_PRODUCER_PLANS
-        plan_for_sources = _checkout_build_plan if _split_preprocessor(bootstrap) else _candidate_build_plan
-        live_plan = plan_for_sources(build_plan, include_sdk_verifier=include_sdk_verifier)
+        live_plan = _publication_build_plan(build_plan, bootstrap, include_sdk_verifier=include_sdk_verifier)
         if _build_plan_sha256(live_plan) != bootstrap["build_plan_sha256"]:
             raise ContractError("published bootstrap build plan differs from the live seed")
         live_bootstrap_inputs = capture_source_snapshot(
@@ -2771,13 +2810,14 @@ def _require_sdk_oracle_agreement(
     comparisons = _compare_stage_files(stage_three_executables, stage_four_executables,
                                       "contract executable")
     split_preprocessor = _split_preprocessor(report["bootstrap"])
+    split_ir = _split_ir(report["bootstrap"])
     bootstrap_three_objects, bootstrap_three_tools = _bootstrap_stage_paths(
         bootstrap_output / CONVERGED_GENERATIONS[0], include_sdk_verifier=include_sdk_verifier,
-        split_preprocessor=split_preprocessor,
+        split_preprocessor=split_preprocessor, split_ir=split_ir,
     )
     bootstrap_four_objects, bootstrap_four_tools = _bootstrap_stage_paths(
         bootstrap_output / CONVERGED_GENERATIONS[1], include_sdk_verifier=include_sdk_verifier,
-        split_preprocessor=split_preprocessor,
+        split_preprocessor=split_preprocessor, split_ir=split_ir,
     )
     _compare_stage_files(bootstrap_three_objects, bootstrap_four_objects, "bootstrap object")
     _compare_stage_files(bootstrap_three_tools, bootstrap_four_tools, "bootstrap tool")
@@ -2785,7 +2825,7 @@ def _require_sdk_oracle_agreement(
         raise ContractError("Toolchain manifest evidence differs from the independent Python comparison")
 
     report["tool_fixed_point"] = _tool_fixed_point_record(
-        include_sdk_verifier=include_sdk_verifier, split_preprocessor=split_preprocessor,
+        include_sdk_verifier=include_sdk_verifier, split_preprocessor=split_preprocessor, split_ir=split_ir,
     )
     oracle_report = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("ascii")
     if authored_report != oracle_report:

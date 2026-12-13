@@ -504,15 +504,15 @@ int obj_test_active_object_sources_are_unchanged(ctool_job_t *job) {
                                            "load active browser declaration loop",
                                            "the active browser declaration loop changed",
                                            active_declaration_for_header, NULL) &&
-           obj_test_active_source_contains(job, "/toolchain/cupidc_ir.cc",
+           obj_test_active_source_contains(job, "/toolchain/cupidc_ir_control.cc",
                                            "load active CupidC IR source",
                                            "the active CupidC IR continue changed",
                                            active_loop_continue, active_loop_continue_crlf) &&
            obj_test_active_source_contains(
-               job, "/toolchain/cupidc_ir.cc", "load active CupidC IR source",
+               job, "/toolchain/cupidc_ir_control.cc", "load active CupidC IR source",
                "the active CupidC IR break changed", active_loop_break, active_loop_break_crlf) &&
            obj_test_active_source_contains(
-               job, "/toolchain/cupidc_ir.cc", "load active CupidC IR source",
+               job, "/toolchain/cupidc_ir_control.cc", "load active CupidC IR source",
                "the active CupidC IR nested declaration changed", active_nested_declaration,
                active_nested_declaration_crlf) &&
            obj_test_active_source_contains(

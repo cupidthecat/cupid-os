@@ -56126,3 +56126,20 @@ seed files and plan stay pinned to their original jobs.
 Windows matched all 60 objects and six tools across stages three and four.
 The Linux guest worker rebuilt all 33 objects and all six tools from the
 installed source plan and preserved the tools after two malformed requests.
+
+## Split CupidC IR lowering
+
+The public lowering functions keep their declarations in `cupidc_ir.h`.
+The build links ten objects. A private header shares the lowering state
+with the modules for types, expressions, calls, stores, initialization,
+control flow, and assembly.
+
+The checked seed compiled each module. The linked compiler emitted the
+same bytes for cat, hello, and ls as its predecessor. The Linux hosted
+bootstrap matched 59 objects and six tools across stages three and four.
+
+Native Windows matched 69 objects and six tools. The Linux guest
+worker rebuilt the 42 objects and six executables from the installed
+source plan and preserved the preceding executables on malformed jobs.
+The preceding preprocessor-only Linux SDK published and verified all
+22 artifacts.
