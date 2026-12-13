@@ -290,9 +290,8 @@ units retain their 32-entry budget. A depth or capacity failure rolls the
 new handles back with the surrounding source or REPL transaction, so a later
 valid compile can reuse the state. This covers the active
 `void (*p_icon_set_drawer)(int, void (*)(int, int))` binding for
-`set_icon_drawer` in `src/kernel/lang/cupidc/cupidc.cc`. That source keeps its existing
-production owner, checked-seed hosted CupidC; this private parser capability
-does not move it to the in-OS compiler.
+`set_icon_drawer` in `src/kernel/lang/cupidc/bindings/cupidc_desktop.cc`.
+The checked CupidC seed builds that module.
 
 Native bindings also have a public fixed-signature registration seam. A
 reviewed entry publishes the existing `cc_function_pointer_signature_t`, so a
@@ -1566,7 +1565,10 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 | File | Role |
 |------|------|
 | `cupidc.h` | Tokens, types, limits, compiler state, and public API |
-| `cupidc.cc` | JIT/AOT driver, source loading, kernel bindings and state setup |
+| `cupidc.cc` | Load source, start the compiler and manage the REPL |
+| `bindings/cupidc_bindings.cc` | Register kernel functions and build typed signatures |
+| `bindings/cupidc_desktop.cc` | Register graphics, desktop and input calls |
+| `bindings/cupidc_bindings.h` | Share registration helpers between the two modules |
 | `cupidc_lex.cc` | Source expansion, token scanning, lookahead and numeric literals |
 | `cupidc_parse.cc` | Declarations, expressions, operand types and control flow |
 | `cupidc_elf.cc` | i386 arithmetic, conversions, data layout, fixups and ELF32 output |

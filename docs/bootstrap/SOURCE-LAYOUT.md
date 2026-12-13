@@ -73,8 +73,8 @@ checkout or in the staged tree.
 
 ## Kernel subfolders
 
-These paths are relative to `src/kernel`. The 185 source files use the
-same compiler paths in host builds and installed guest builds.
+These folders under `src/kernel` contain 191 mapped sources and headers.
+The host and installed guest use the same compiler paths.
 
 | Subsystem | New subfolders |
 | --- | --- |
@@ -84,7 +84,7 @@ same compiler paths in host builds and installed guest builds.
 | `crypto` | `aead`, `certificates`, `digests`, `primitives`, `public_key` |
 | `gfx` | `assets`, `drawing`, `fonts`, `images` |
 | `gui` | `desktop`, `editor`, `terminal`, `widgets` |
-| `lang` | `assembly`, `cupidc`, `cupidscript`, `shell` |
+| `lang` | `assembly`, `cupidc`, `cupidc/bindings`, `cupidscript`, `shell` |
 | `network` | `ipv4`, `link`, `services`, `transport` |
 | `smp` | `interrupts`, `tables` |
 | `tls` | `handshake`, `trust` |
@@ -113,6 +113,8 @@ that file after a change, then review the diff.
 
 | Previous path | Current path | Owner and responsibility |
 | --- | --- | --- |
+| `src/kernel/lang/cupidc/cupidc.cc` | `src/kernel/lang/cupidc/bindings/cupidc_bindings.cc` | Register kernel services and build typed call signatures. |
+| `src/kernel/lang/cupidc/cupidc.cc` | `src/kernel/lang/cupidc/bindings/cupidc_desktop.cc` | Register desktop calls, adapt window events and pass files to Notepad. |
 | `src/kernel/lang/shell/shell.cc` | `src/kernel/lang/shell/shell_dispatch.cc` | Resolve paths, complete names, route output and run commands. |
 | `src/kernel/lang/shell/shell.cc` | `src/kernel/lang/shell/shell_builtins.cc` | Register built-ins, run their handlers and collect multiline input. |
 | `src/kernel/lang/shell/shell.cc` | `src/kernel/gui/terminal/ansi.cc` | Decode UTF-8 and line drawing characters alongside ANSI escape sequences. |
@@ -211,7 +213,7 @@ and PE images. All three include `contract.h` and link into the same
 
 ## Review queue on December 13, 2026
 
-Ten active production files still have at least 2,000 lines. The audit
+Nine active production files still have at least 2,000 lines. The audit
 also lists three test fixtures. Both parsers still handle several
 distinct parts of the language.
 
@@ -220,7 +222,7 @@ distinct parts of the language.
 | Tool contracts in `toolchain/tests` | `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `toolchain_manifest_contract.cc` |
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
-| Shell compiler in `src/kernel/lang/cupidc` | `cupidc_parse.cc`, `cupidc.cc` |
+| Shell compiler in `src/kernel/lang/cupidc` | `cupidc_parse.cc` |
 
 In the browser, `js_values.cc` converts and compares values.
 `js_interp.cc` manages the value stack, scopes and evaluation.
@@ -245,11 +247,36 @@ rounding for decimal and hexadecimal literals. That brought
 `cupidc_frontend.cc` from 24,716 to 23,811 lines and `cupidc_type.cc`
 from 1,015 to 1,748. Both keep their existing build paths.
 
-The shell driver in `lang/cupidc/cupidc.cc` reads source files and
-supplies memory for each compilation. Moving source expansion into
-`cupidc_lex.cc` brought the driver from 4,281 to 3,676 lines. The scanner
-now handles directives, token scanning, lexer checkpoints and numeric
-literal conversion in 1,975 lines. Both objects use `cupidc.h`.
+The shell compiler driver in `lang/cupidc/cupidc.cc` reads source files,
+runs the REPL and manages compiler buffers. Moving the kernel calls into
+`bindings/` cut the driver from 3,676 lines to 824. The two binding
+modules share `cupidc_bindings.h` and register all 557 functions in
+their original order. A registration failure now frees both buffers
+and stops initialization. Previously the driver reported success.
+
+The checked seed built the three objects in 227,696 bytes, down from
+267,508. The modules call `cc_bind_typed` to fill in each signature.
+The old macro emitted that setup code at every typed registration.
+
+The kernel check rebuilt 160 tracked sources twice and compared all
+161 production objects with direct CupidC output. The guest compiler
+produced the same three objects as the host. In QEMU, the JIT, the
+saved ELF and the REPL all returned 65,578 for `FP_ONE() + ntohs(htons(42))`.
+This calls both binding modules. The failure test checks buffer cleanup
+in both compilation modes.
+
+Windows rejected the build record when a manual changed during the
+build. With the manuals in place, the two hosts agreed on all
+445 CupidDis inputs, a 9,263,680-byte kernel and a 200 MiB image.
+Stages three and four matched for all six tools on each host.
+
+The native fixture once inserted two mock methods at a macro cleanup
+line. Moving the macros broke both calls. The fixture now passes those
+methods to its registration builder. The kernel object test also keeps
+its temporary source outside the tree so a concurrent audit can run.
+
+`cupidc_lex.cc` handles directives, token scanning, lexer checkpoints
+and numeric literal conversion. Both the driver and scanner use `cupidc.h`.
 Use `cc_lex_advance` to read a token into `cc->cur`. Use `cc_lex_next` for a
 copy that survives the next read.
 
@@ -274,9 +301,9 @@ JIT sessions. It uses `ansi_process_cell` to decode escape sequences and
 `terminal_app.h` to update the grid. The three objects share the private
 interface in `shell_internal.h`. Callers still use `shell.h`.
 
-The release seeds predate the three shell input lists. Make builds
+The release seeds predate the shell and compiler input lists. Make builds
 CupidBuild from the checkout with the checked tools, then uses it for
-the three `compile-kernel` jobs. The compiler still comes from the seed.
+six `compile-kernel` jobs. The compiler still comes from the seed.
 The host and installed guest both link `shell.o`, `shell_builtins.o` and
 `shell_dispatch.o` in that order.
 
@@ -322,7 +349,7 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The header scan passes for all 790 project files. The review used
+The header scan passes for all 793 project files. The review used
 #44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
 The scan checks structure. Read the code to check what a header says.
 The inventory skips 186 imported files and four generated files.
@@ -607,9 +634,9 @@ and the X-macro cases that the CupidC preprocessor contract compiles.
 Markdown. Its 425 lines cover report formatting. Both formats reproduce
 the prior audit byte for byte when given the same data.
 
-`tools/build_graph_kernel_inputs.py` lists the 159 expected kernel source
+`tools/build_graph_kernel_inputs.py` lists the 161 expected kernel source
 closures. The audit checks the build against this list, independently of
-the compiler wrapper's capture table. The shell now has three lists, each with its own headers.
+the compiler wrapper's capture table. The shell and its compiler each have three new input lists.
 
 ## Host build commands
 

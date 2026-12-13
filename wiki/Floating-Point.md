@@ -457,10 +457,8 @@ source declarations after the active kernel callback occupies one.
 A rejected depth, capacity, or mismatch restores the signature state before a
 later source or REPL unit runs. The active
 `void (*p_icon_set_drawer)(int, void (*)(int, int))` binding in
-`src/kernel/lang/cupidc/cupidc.cc` publishes the retained `void(int, int)` child through
-that same higher-order shape. That production source remains built by
-checked-seed hosted CupidC,
-not by the private in-OS compiler.
+`src/kernel/lang/cupidc/bindings/cupidc_desktop.cc` publishes the retained
+`void(int, int)` callback signature. The checked CupidC seed compiles this file.
 
 Raw callback arrays use braced static initializers. A fixed array may omit
 entries, which remain zero, while an unsized array infers its count from a

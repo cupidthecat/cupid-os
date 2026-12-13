@@ -92,7 +92,10 @@ class CupidBuildCompileKernelTests(unittest.TestCase):
                      f"{directory.name}/cupidbuild{suffix}", f"{directory.name}/cupidc{suffix}"])
         cls.compiler, cls.driver_object = build_target_compiler(directory, cls.native_compiler)
         cls.target_directory = directory
-        harness = directory / "validate.cc"
+        # A concurrent source audit scans toolchain/ for every .cc file.
+        scratch = tempfile.TemporaryDirectory(prefix="cupid-object-check-")
+        cls.addClassCleanup(scratch.cleanup)
+        harness = Path(scratch.name) / "validate.cc"
         harness.write_text('''#include "cupidbuild.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -180,9 +183,11 @@ int main(int argc, char **argv) {
     def test_all_kernel_transactions_match_the_ordinary_compiler(self):
         self.assertEqual(tuple(sorted(FROZEN_KERNEL_INPUT_CLOSURES)),
                          APPROVED_KERNEL_COMPILE_SOURCES)
-        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES), 159)
+        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES), 161)
         self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/as.cc"]) + 1, 79)
-        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/cupidc.cc"]) + 1, 90)
+        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/cupidc.cc"]) + 1, 18)
+        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/cupidc_bindings.cc"]) + 1, 64)
+        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/cupidc_desktop.cc"]) + 1, 44)
         for source in FROZEN_KERNEL_INPUT_CLOSURES:
             with self.subTest(source=source):
                 output = self.closure(source)
@@ -199,7 +204,9 @@ int main(int argc, char **argv) {
 
     def test_missing_last_header_in_large_closures_preserves_output(self):
         for source, input_count in (("kernel/lang/as.cc", 79),
-                                    ("kernel/lang/cupidc.cc", 90)):
+                                    ("kernel/lang/cupidc.cc", 18),
+                                    ("kernel/lang/cupidc_bindings.cc", 64),
+                                    ("kernel/lang/cupidc_desktop.cc", 44)):
             with self.subTest(source=source):
                 inputs = sorted((source, *FROZEN_KERNEL_INPUT_CLOSURES[source]))
                 self.assertEqual(len(inputs), input_count)
@@ -477,9 +484,9 @@ int main(int argc, char **argv) {
         matches = re.findall(r'\{\s*"([^"]+)"\s*,\s*\{(.*?)\}\s*,\s*(\d+)u\s*\}', block, re.S)
         actual = {name: re.findall(r'"([^"]+)"', inputs) for name, inputs, _ in matches}
         expected = {name: sorted((name, *headers)) for name, headers in FROZEN_KERNEL_INPUT_CLOSURES.items()}
-        self.assertEqual(len(matches), 159)
+        self.assertEqual(len(matches), 161)
         self.assertEqual(tuple(sorted(actual)), APPROVED_KERNEL_COMPILE_SOURCES)
-        self.assertEqual(max(int(count) for _, _, count in matches), 90)
+        self.assertEqual(max(int(count) for _, _, count in matches), 79)
         self.assertEqual(actual, expected)
         for name, _, count in matches:
             self.assertEqual(int(count), len(expected[name]))

@@ -121,6 +121,8 @@ toolchain/cupidasm.o
 toolchain/cupidld.o
 kernel/lang/ctool_kernel.o
 kernel/lang/cupidc.o
+kernel/lang/cupidc_bindings.o
+kernel/lang/cupidc_desktop.o
 kernel/lang/cupidc_lex.o
 kernel/lang/cupidc_parse.o
 kernel/lang/cupidc_string.o

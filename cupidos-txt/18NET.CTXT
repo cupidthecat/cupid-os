@@ -681,10 +681,10 @@ Example ifconfig output:
 >h2 CupidC Bindings
 >tree open CupidC Bindings
 
-All networking functions are registered in src/kernel/lang/cupidc/cupidc.cc, mirrored
-into CupidASM (src/kernel/lang/assembly/as.cc) and the ELF syscall table v3
-(src/kernel/core/process/syscall.h) so any of the three runtimes can use them.
-The checked CupidC seed owns both normal language-runtime objects.
+Find the network calls for each runtime in these files.
+  CupidC      src/kernel/lang/cupidc/bindings/cupidc_bindings.cc
+  CupidASM    src/kernel/lang/assembly/as.cc
+  ELF v3      src/kernel/core/process/syscall.h
 
 BSD socket API:
   socket       -> socket_create    (1 arg)   2=TCP, 1=UDP

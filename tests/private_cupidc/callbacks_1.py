@@ -226,9 +226,9 @@ class Callbacks1Cases:
                 )
 
     def test_nested_raw_callback_parameters_match_active_cupidc_shape(self):
-        compiler_source = (KERNEL_LANG / "cupidc.cc").read_text(
-            encoding="utf-8"
-        )
+        compiler_source = source_file(
+            REPO_ROOT, "src/kernel/lang/cupidc/bindings/cupidc_desktop.cc"
+        ).read_text(encoding="utf-8")
         self.assertIn(
             "void (*p_icon_set_drawer)(int, void (*)(int, int)) =",
             compiler_source,

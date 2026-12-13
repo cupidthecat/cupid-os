@@ -2372,7 +2372,7 @@ Recent subsystem work is summarized below. Detailed pages live under `wiki/`, an
   typedef-backed callback field arrays. ADR 0330 records data-backed raw
   callback arrays and block-static raw callbacks. ADR 0331 records recursive
   callback-parameter signatures. The active nested shape is
-  `p_icon_set_drawer` in `kernel/lang/cupidc.cc`, which points to
+  `p_icon_set_drawer` in `src/kernel/lang/cupidc/bindings/cupidc_desktop.cc`, which points to
   `gfx2d_icon_set_custom_drawer` and its callback-valued `drawer` parameter.
   The separate raw-array driver is the six-entry table in
   `kernel/doom/src/f_wipe.cc`. Checked-seed hosted CupidC still owns these
@@ -3128,7 +3128,8 @@ transfer, and ADR 0209 records the numerical correction.
 
 The checked seed emits the exact volatile
 `call 1f\n1: popl %0` state read used by the stack-trace helpers in
-`kernel/lang/as.cc` and `kernel/lang/cupidc.cc`. The form takes one four-byte
+`src/kernel/lang/assembly/as.cc` and
+`src/kernel/lang/cupidc/bindings/cupidc_bindings.cc`. The form takes one four-byte
 integer `=r` output. It becomes a zero-displacement `CALL` followed by
 `POP r32` through Cupid's x86 model, with no relocation or host assembler.
 Both complete roots compile reproducibly under the kernel profile and now

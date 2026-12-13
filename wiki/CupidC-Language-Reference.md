@@ -167,9 +167,8 @@ REPL transaction before a later compile runs.
 
 The active private binding
 `void (*p_icon_set_drawer)(int, void (*)(int, int))` exposes
-`set_icon_drawer` from `src/kernel/lang/cupidc/cupidc.cc`. That production source remains
-built by checked-seed hosted CupidC. Retaining its nested signature in the
-private parser does not transfer the compiler source to in-OS CupidC.
+`set_icon_drawer` from `src/kernel/lang/cupidc/bindings/cupidc_desktop.cc`.
+The checked CupidC seed compiles the desktop bindings.
 
 A reviewed native kernel binding may publish a complete
 `cc_function_pointer_signature_t`. Fixed calls then use the same scalar and

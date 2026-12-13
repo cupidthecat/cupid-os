@@ -868,10 +868,10 @@ $ resolve example.com
 
 ## CupidC Bindings
 
-All networking functions are registered in `src/kernel/lang/cupidc/cupidc.cc` so they can
-be called from CupidC programs and scripts with no additional setup. The same
-list is mirrored into CupidASM (`src/kernel/lang/assembly/as.cc`) and the ELF syscall table
-(`src/kernel/core/process/syscall.h`, version 3) so any of the three runtimes can use them.
+CupidC programs call the network functions registered in
+`src/kernel/lang/cupidc/bindings/cupidc_bindings.cc`. For CupidASM, see
+`src/kernel/lang/assembly/as.cc`. ELF programs use the version 3 syscall table
+in `src/kernel/core/process/syscall.h`.
 
 ### BSD socket API
 

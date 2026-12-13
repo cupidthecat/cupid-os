@@ -31,8 +31,8 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 
 FRONTIER_INPUT_FINGERPRINT = (
-    545,
-    '3f095dfac5479db405064502b7515907058d7639f277a84f6a86fdb8f604a1ac',
+    548,
+    '26c832df70030fa6d0cfc6869951f533467aaf7ddba8d2f05b486dcc04fd3cd2',
 )
 
 
@@ -1620,7 +1620,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4120536,
+                4080724,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1887,9 +1887,17 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                          '6013c5c6efeead97fc7766bb201b1ac60ed6f92b5879576f88167a881f6f277d',
                                      ),
                 "kernel/lang/cupidc.cc": (
-                                             267508,
-                                             '972faa689c8e73fdfb6fce6afa5550d79070c66954a889dcd4e773d333f349ce',
-                                         ),
+                    23472,
+                    '570b9dabfc179c178e89fffc0407e5ca581d2c40d0857cf4e97d64bee028e05e',
+                ),
+                "kernel/lang/cupidc_bindings.cc": (
+                    103852,
+                    'eeaa76f8b4b0d5b38ba81236048c618cffabd62f5769e2f715cea6b7fb6123c4',
+                ),
+                "kernel/lang/cupidc_desktop.cc": (
+                    100372,
+                    '65714409727b5339c9998ca5da695c10795a4f8b6c7b272941ba087a969d40a9',
+                ),
                 "kernel/lang/cupidc_lex.cc": (
                                                  72472,
                                                  '8e285e4c2712c0e25b08828eee0a078d4bed9fad9b399edda44e61b913fa45a7',

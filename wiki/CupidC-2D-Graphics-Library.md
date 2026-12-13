@@ -7,7 +7,7 @@
 ## Overview
 
 CupidC programs call `gfx2d_*` functions directly. The kernel registers them
-in `src/kernel/lang/cupidc/cupidc.cc`. The public declarations live in
+in `src/kernel/lang/cupidc/bindings/cupidc_desktop.cc`. The public declarations live in
 `src/kernel/gfx/drawing/gfx2d.h`.
 
 | To change | Look under `src/kernel/gfx/` |
@@ -608,7 +608,7 @@ void draw_window(int x, int y, int w, int h, char *title) {
 | `src/kernel/gfx/images/bmp.cc` | BMP format implementation |
 | `src/kernel/fs/vfs/vfs_helpers.h` | High-level VFS convenience functions |
 | `src/kernel/fs/vfs/vfs_helpers.cc` | VFS helpers implementation |
-| `src/kernel/lang/cupidc/cupidc.cc` | Binding registration (~100 entries) |
+| `src/kernel/lang/cupidc/bindings/cupidc_desktop.cc` | Drawing and window bindings |
 | `cupidc_lex.cc` | `unsigned`, `typedef`, `const` keywords |
 | `cupidc_parse.cc` | Type parsing for new keywords |
 

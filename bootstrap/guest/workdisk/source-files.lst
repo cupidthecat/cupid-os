@@ -703,6 +703,9 @@ src/kernel/lang/assembly/dis.cc
 src/kernel/lang/assembly/dis.h
 src/kernel/lang/ctool_kernel.cc
 src/kernel/lang/ctool_kernel.h
+src/kernel/lang/cupidc/bindings/cupidc_bindings.cc
+src/kernel/lang/cupidc/bindings/cupidc_bindings.h
+src/kernel/lang/cupidc/bindings/cupidc_desktop.cc
 src/kernel/lang/cupidc/cupidc.cc
 src/kernel/lang/cupidc/cupidc.h
 src/kernel/lang/cupidc/cupidc_elf.cc

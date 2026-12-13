@@ -411,6 +411,8 @@ kernel /toolchain/cupidasm.cc
 kernel /toolchain/cupidld.cc
 kernel /kernel/lang/ctool_kernel.cc
 kernel /kernel/lang/cupidc.cc
+kernel /kernel/lang/cupidc_bindings.cc
+kernel /kernel/lang/cupidc_desktop.cc
 kernel /kernel/lang/cupidc_lex.cc
 kernel /kernel/lang/cupidc_parse.cc
 kernel /kernel/lang/cupidc_string.cc

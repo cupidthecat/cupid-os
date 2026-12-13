@@ -398,7 +398,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.return"
         )
-        self.assertEqual(feature["occurrences"], 28882)
+        self.assertEqual(feature["occurrences"], 28888)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_for_statement_inventory_is_drift_gated(self):
@@ -417,7 +417,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             item for item in audit["features"] if item["id"] == "c.control.while"
         )
         self.assertEqual(feature["occurrences"], 3084)
-        self.assertEqual(len(feature["files"]), 358)
+        self.assertEqual(len(feature["files"]), 361)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_do_statement_inventory_is_drift_gated(self):
@@ -444,10 +444,10 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
-        self.assertEqual(features["c.control.if"]["occurrences"], 46205)
-        self.assertEqual(len(features["c.control.if"]["files"]), 485)
+        self.assertEqual(features["c.control.if"]["occurrences"], 46206)
+        self.assertEqual(len(features["c.control.if"]["files"]), 488)
         self.assertEqual(features["c.control.else"]["occurrences"], 5874)
-        self.assertEqual(len(features["c.control.else"]["files"]), 378)
+        self.assertEqual(len(features["c.control.else"]["files"]), 379)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.if"]["files"])
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.else"]["files"])
 
@@ -508,7 +508,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             and not source["path"].startswith("kernel/doom/")
             and source["path"] not in excluded
         )
-        self.assertEqual(len(headers), 197)
+        self.assertEqual(len(headers), 198)
         # Keep standalone coverage for declarations outside the kernel include roots.
         extra_headers = {
             "src/kernel/cpu/simd_intrin.h": "host_fixture",
@@ -551,7 +551,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
                 "0x0b000003",
             ),
         }
-        self.assertEqual(len(headers), 200)
+        self.assertEqual(len(headers), 201)
         self.assertIn("/toolchain/tests/cupidc_source_spelling_fixture.h", headers)
         self.assertEqual(len(failures), 11)
         expected_lines = []
@@ -563,7 +563,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             expected_lines.append(
                 f"FAIL\t{header}\tinput\t{code}\t{path}\t{line}\t{column}"
             )
-        expected_lines.append("header-sweep: ok 189 11")
+        expected_lines.append("header-sweep: ok 190 11")
         result = subprocess.run(
             [
                 str(self.contract_path),

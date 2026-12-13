@@ -7,7 +7,7 @@ from tests.private_cupidc.emitter import EMITTER_ERROR, active_function, run_pro
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-BINDING_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.cc")
+BINDING_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/bindings/cupidc_desktop.cc")
 
 
 def _is_nan(payload, width):

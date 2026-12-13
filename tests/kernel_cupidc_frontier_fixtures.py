@@ -174,6 +174,8 @@ SOURCE_DRIVEN_SOURCES = [
     "kernel/gui/ed.cc",
     "kernel/lang/as.cc",
     "kernel/lang/cupidc.cc",
+    "kernel/lang/cupidc_bindings.cc",
+    "kernel/lang/cupidc_desktop.cc",
     "kernel/lang/cupidc_lex.cc",
     "kernel/lang/cupidc_parse.cc",
     "kernel/lang/cupidc_string.cc",

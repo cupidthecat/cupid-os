@@ -413,6 +413,9 @@ kernel/lang/ctool_kernel.cc src/kernel/lang/ctool_kernel.cc
 kernel/lang/ctool_kernel.h src/kernel/lang/ctool_kernel.h
 kernel/lang/cupidc.cc src/kernel/lang/cupidc/cupidc.cc
 kernel/lang/cupidc.h src/kernel/lang/cupidc/cupidc.h
+kernel/lang/cupidc_bindings.cc src/kernel/lang/cupidc/bindings/cupidc_bindings.cc
+kernel/lang/cupidc_bindings.h src/kernel/lang/cupidc/bindings/cupidc_bindings.h
+kernel/lang/cupidc_desktop.cc src/kernel/lang/cupidc/bindings/cupidc_desktop.cc
 kernel/lang/cupidc_elf.cc src/kernel/lang/cupidc/cupidc_elf.cc
 kernel/lang/cupidc_lex.cc src/kernel/lang/cupidc/cupidc_lex.cc
 kernel/lang/cupidc_parse.cc src/kernel/lang/cupidc/cupidc_parse.cc

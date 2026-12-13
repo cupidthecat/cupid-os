@@ -20,7 +20,7 @@ class CupidBuildKernelProductionTests(unittest.TestCase):
             KERNEL_INPUT_CLOSURES,
             oracle.FROZEN_KERNEL_INPUT_CLOSURES,
         )
-        self.assertEqual(len(KERNEL_INPUT_CLOSURES), 159)
+        self.assertEqual(len(KERNEL_INPUT_CLOSURES), 161)
 
     def test_delivery_contract_rejects_recipe_and_input_changes(self):
         seed = ["seed/manifest.json"] + [
@@ -37,6 +37,8 @@ class CupidBuildKernelProductionTests(unittest.TestCase):
                 "recipe": audit._cupidbuild_kernel_compile_recipe(source),
                 "order_only_inputs": [
                     *(["kernel-publisher"] if source in {
+                        "kernel/lang/cupidc.cc", "kernel/lang/cupidc_bindings.cc",
+                        "kernel/lang/cupidc_desktop.cc",
                         "kernel/lang/shell.cc", "kernel/lang/shell_dispatch.cc",
                         "kernel/lang/shell_builtins.cc",
                     } else []),
@@ -75,9 +77,10 @@ class CupidBuildKernelProductionTests(unittest.TestCase):
                             [dict(transform, **mutation)], seed_inputs=seed
                         )
 
-    def test_shell_jobs_need_the_source_built_publisher(self):
+    def test_shell_and_compiler_jobs_need_the_source_built_publisher(self):
         seed = ["seed/manifest.json", "seed/release.json"]
-        for source in ("kernel/lang/shell.cc", "kernel/lang/shell_builtins.cc",
+        for source in ("kernel/lang/cupidc.cc", "kernel/lang/cupidc_bindings.cc",
+                       "kernel/lang/cupidc_desktop.cc", "kernel/lang/shell.cc", "kernel/lang/shell_builtins.cc",
                        "kernel/lang/shell_dispatch.cc"):
             recipe = audit._cupidbuild_kernel_compile_recipe(source)
             self.assertTrue(recipe[0].startswith("$(KERNEL_PUBLISHER) compile-kernel "))
@@ -129,7 +132,7 @@ class CupidBuildKernelProductionTests(unittest.TestCase):
                 self.assertNotIn(poison, result.stdout + result.stderr)
                 commands = [line for line in result.stdout.replace("\\\n", " ").splitlines()
                             if " compile-kernel " in line]
-                self.assertEqual(len(commands), 159)
+                self.assertEqual(len(commands), 161)
                 for source in oracle.FROZEN_KERNEL_INPUT_CLOSURES:
                     command = next(line for line in commands if f"--source {source} " in line)
                     self.assertIn(f"cupidbuild.{suffix} compile-kernel", command)

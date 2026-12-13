@@ -43,10 +43,9 @@ class KeyboardSubscriberIsolationTests(unittest.TestCase):
         self.assertNotIn("keyboard_test_sub_inject", program)
         self.assertRegex(driver, r"if \(sc != 0x2Au\)\s+return;")
 
-        adapter = source_file(ROOT, "src/kernel/lang/cupidc/cupidc.cc").read_text(
-            encoding="utf-8"
-        )
-        self.assertNotIn('BIND("keyboard_test_sub_inject"', adapter)
+        for name in ("cupidc_bindings.cc", "cupidc_desktop.cc"):
+            adapter = source_file(ROOT, "src/kernel/lang/cupidc/bindings/" + name)
+            self.assertNotIn('BIND("keyboard_test_sub_inject"', adapter.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

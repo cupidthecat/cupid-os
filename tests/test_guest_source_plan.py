@@ -127,7 +127,11 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
                      "toolchain/shared/guest/guest_job.h",
                      "src/kernel/lang/shell/shell_builtins.cc", "src/kernel/lang/shell/shell_dispatch.cc",
                      "src/kernel/lang/shell/shell_internal.h",
-                     "src/kernel/lang/cupidc/cupidc.cc", "src/kernel/doom/src/d_main.cc", "tools/bootstrap_toolchain.py"):
+                     "src/kernel/lang/cupidc/cupidc.cc",
+                     "src/kernel/lang/cupidc/bindings/cupidc_bindings.cc",
+                     "src/kernel/lang/cupidc/bindings/cupidc_bindings.h",
+                     "src/kernel/lang/cupidc/bindings/cupidc_desktop.cc",
+                     "src/kernel/doom/src/d_main.cc", "tools/bootstrap_toolchain.py"):
             self.assertTrue(Path(name) in paths, f"missing {name}")
         self.assertFalse(any(path.suffix in {".elf", ".exe", ".o"} for path in paths))
 

@@ -304,7 +304,8 @@ KERNEL_OBJS=kernel/core/kernel.o kernel/cpu/idt.o src/kernel/cpu/isr.o kernel/cp
             kernel/tls/tls12_handshake.o \
             kernel/tls/tls_selftest.o \
 			toolchain/ctool.o toolchain/elf32.o toolchain/x86.o toolchain/cupiddis.o toolchain/cupidasm.o toolchain/cupidld.o kernel/lang/ctool_kernel.o \
-			kernel/lang/cupidc.o kernel/lang/cupidc_lex.o kernel/lang/cupidc_parse.o \
+			kernel/lang/cupidc.o kernel/lang/cupidc_bindings.o kernel/lang/cupidc_desktop.o \
+			kernel/lang/cupidc_lex.o kernel/lang/cupidc_parse.o \
 			kernel/lang/cupidc_string.o \
             kernel/lang/cupidc_elf.o kernel/lang/ssh_io.o \
 			kernel/lang/as.o kernel/lang/as_elf.o \
@@ -476,7 +477,7 @@ drivers/ata.o: drivers/ata.cc drivers/ata.h kernel/core/debug.h \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source drivers/ata.cc --output drivers/ata.o
 
-# The checked publisher predates the shell modules. Build the current
+# The checked publisher predates these shell and compiler modules. Build the current
 # input table with the checked tools before compiling these objects.
 override KERNEL_PUBLISHER := build/host-i386-$(if $(filter Windows_NT,$(OS)),windows,linux)/cupidbuild.$(PRODUCTION_SEED_SUFFIX)
 .PHONY: kernel-publisher
@@ -1706,42 +1707,57 @@ kernel/lang/ctool_kernel.o: kernel/lang/ctool_kernel.cc drivers/serial.h kernel/
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source kernel/lang/ctool_kernel.cc --output kernel/lang/ctool_kernel.o
 
-kernel/lang/cupidc.o: kernel/lang/cupidc.cc drivers/ata.h drivers/keyboard.h \
-	drivers/mouse.h drivers/pci.h drivers/pit.h drivers/rtc.h \
-	drivers/serial.h drivers/speaker.h drivers/timer.h drivers/vga.h \
-	kernel/audio/ac97.h kernel/audio/midiopl.h kernel/audio/mixer.h \
-	kernel/audio/opl_smoke.h kernel/core/kernel.h kernel/core/panic.h \
-	kernel/core/ports.h kernel/core/process.h kernel/core/string.h \
-	kernel/core/types.h kernel/cpu/irq.h kernel/cpu/isr.h kernel/cpu/libm.h \
-	kernel/cpu/math.h kernel/crypto/chacha20.h kernel/crypto/csprng.h \
-	kernel/crypto/ed25519.h kernel/crypto/hmac.h kernel/crypto/poly1305.h \
-	kernel/crypto/rsa.h kernel/crypto/sha256.h kernel/crypto/sha512.h \
-	kernel/crypto/x25519.h kernel/doom/dglibc.h kernel/fs/blockcache.h \
-	kernel/fs/blockdev.h kernel/fs/fat16.h kernel/fs/vfs.h \
-	kernel/fs/vfs_helpers.h kernel/gfx/bmp.h kernel/gfx/deflate.h \
-	kernel/gfx/fontsys.h kernel/gfx/gfx2d.h kernel/gfx/gfx2d_assets.h \
-	kernel/gfx/gfx2d_effects.h kernel/gfx/gfx2d_icons.h \
-	kernel/gfx/gfx2d_transform.h \
-	kernel/gfx/graphics.h kernel/gfx/jpeg.h kernel/gfx/png.h \
-	kernel/gui/ansi.h kernel/gui/clipboard.h kernel/gui/ctxt_image_worker.h \
-	kernel/gui/desktop.h kernel/gui/ed.h kernel/gui/gui.h \
-	kernel/gui/gui_containers.h kernel/gui/gui_events.h \
-	kernel/gui/gui_menus.h kernel/gui/gui_themes.h kernel/gui/gui_widgets.h \
-	kernel/gui/ui.h \
-	kernel/lang/cupidc.h kernel/lang/dis.h kernel/lang/exec.h \
-	kernel/lang/shell.h kernel/lang/ssh_io.h kernel/mm/memory.h \
-	kernel/mm/swap.h kernel/network/arp.h kernel/network/dhcp.h \
-	kernel/network/dns.h kernel/network/icmp.h kernel/network/ip.h \
-	kernel/network/net_if.h kernel/network/socket.h kernel/network/udp.h \
-	kernel/smp/bkl.h kernel/smp/lapic.h kernel/smp/percpu.h kernel/smp/smp.h \
-	kernel/usb/usb.h kernel/usb/usb_hc.h kernel/util/calendar.h \
-	toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h \
-	toolchain/x86.h \
-	Makefile $(PRODUCTION_SEED_INPUTS)
-	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \
+kernel/lang/cupidc.o: kernel/lang/cupidc.cc drivers/serial.h drivers/timer.h \
+	kernel/core/kernel.h kernel/core/string.h kernel/core/types.h kernel/cpu/isr.h \
+	kernel/fs/vfs.h kernel/fs/vfs_helpers.h kernel/lang/cupidc.h kernel/lang/dis.h \
+	kernel/lang/shell.h kernel/mm/memory.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source kernel/lang/cupidc.cc --output kernel/lang/cupidc.o
+
+kernel/lang/cupidc_bindings.o: kernel/lang/cupidc_bindings.cc drivers/ata.h \
+	drivers/keyboard.h drivers/pci.h drivers/pit.h drivers/rtc.h drivers/serial.h \
+	drivers/speaker.h drivers/timer.h kernel/audio/ac97.h kernel/audio/midiopl.h \
+	kernel/audio/mixer.h kernel/audio/opl_smoke.h kernel/core/kernel.h kernel/core/panic.h \
+	kernel/core/ports.h kernel/core/process.h kernel/core/string.h kernel/core/types.h \
+	kernel/cpu/irq.h kernel/cpu/isr.h kernel/cpu/libm.h kernel/cpu/math.h \
+	kernel/crypto/chacha20.h kernel/crypto/csprng.h kernel/crypto/ed25519.h \
+	kernel/crypto/hmac.h kernel/crypto/poly1305.h kernel/crypto/rsa.h kernel/crypto/sha256.h \
+	kernel/crypto/sha512.h kernel/crypto/x25519.h kernel/doom/dglibc.h \
+	kernel/fs/blockcache.h kernel/fs/blockdev.h kernel/fs/fat16.h kernel/fs/vfs.h \
+	kernel/lang/cupidc.h kernel/lang/cupidc_bindings.h kernel/lang/dis.h kernel/lang/exec.h \
+	kernel/lang/shell.h kernel/lang/ssh_io.h kernel/mm/memory.h kernel/mm/swap.h \
+	kernel/network/arp.h kernel/network/dns.h kernel/network/icmp.h kernel/network/ip.h \
+	kernel/network/net_if.h kernel/network/socket.h kernel/network/udp.h kernel/smp/bkl.h \
+	kernel/smp/lapic.h kernel/smp/percpu.h kernel/smp/smp.h kernel/usb/usb.h \
+	kernel/usb/usb_hc.h kernel/util/calendar.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_bindings.cc --output kernel/lang/cupidc_bindings.o
+
+kernel/lang/cupidc_desktop.o: kernel/lang/cupidc_desktop.cc drivers/keyboard.h \
+	drivers/mouse.h drivers/rtc.h drivers/vga.h kernel/core/string.h kernel/core/types.h \
+	kernel/cpu/irq.h kernel/cpu/isr.h kernel/fs/vfs.h kernel/fs/vfs_helpers.h \
+	kernel/gfx/bmp.h kernel/gfx/deflate.h kernel/gfx/fontsys.h kernel/gfx/gfx2d.h \
+	kernel/gfx/gfx2d_assets.h kernel/gfx/gfx2d_effects.h kernel/gfx/gfx2d_icons.h \
+	kernel/gfx/gfx2d_transform.h kernel/gfx/graphics.h kernel/gfx/jpeg.h kernel/gfx/png.h \
+	kernel/gui/ansi.h kernel/gui/clipboard.h kernel/gui/ctxt_image_worker.h \
+	kernel/gui/desktop.h kernel/gui/ed.h kernel/gui/gui.h kernel/gui/gui_containers.h \
+	kernel/gui/gui_events.h kernel/gui/gui_menus.h kernel/gui/gui_themes.h \
+	kernel/gui/gui_widgets.h kernel/gui/ui.h kernel/lang/cupidc.h \
+	kernel/lang/cupidc_bindings.h kernel/lang/dis.h kernel/lang/shell.h \
+	kernel/util/calendar.h toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h \
+	toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_desktop.cc --output kernel/lang/cupidc_desktop.o
 
 kernel/lang/cupidc_string.o: kernel/lang/cupidc_string.cc kernel/core/string.h kernel/core/types.h kernel/lang/cupidc_string.h kernel/mm/memory.h Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \

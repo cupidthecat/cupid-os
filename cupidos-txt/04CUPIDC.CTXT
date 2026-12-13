@@ -446,8 +446,11 @@ passed in 3,569.451 seconds.
 >tree open What Is CupidC
 CupidC is the in-OS C-like compiler used for most shell programs in /bin.
 
-The sources live in src/kernel/lang/cupidc/. The lexer reports the line
-where an unfinished string, character literal or block comment starts.
+The shell compiler lives in src/kernel/lang/cupidc/. Open cupidc.cc for
+the REPL and file commands. In bindings/, cupidc_bindings.cc registers
+kernel calls and cupidc_desktop.cc connects programs to the desktop.
+The lexer reports where an unfinished string, character literal or
+block comment starts.
 
 CupidC has three modes:
 1) JIT run:
@@ -2066,7 +2069,7 @@ The existing __FILE__ diagnostic accounts for the new hash.
 
 The checked seed also accepts the exact volatile
 call 1f\n1: popl %0 form in the stack-trace helpers from kernel/lang/as.cc
-and kernel/lang/cupidc.cc. It takes one modifiable four-byte integer =r
+and kernel/lang/cupidc_bindings.cc. It takes one four-byte integer =r
 output. Cupid's x86 model emits a zero-displacement CALL followed by POP r32,
 which captures the address of the pop and restores ESP without a relocation.
 Both normal recipes compile reproducibly as validated i386 ELF32 objects
@@ -2265,8 +2268,7 @@ both callable shapes. Function pointers still cannot return structures or
 arrays. Raw callback array parameters, raw Cupid class method parameters,
 callback alias chains, and aggregate callback results remain unsupported.
 The checked Linux and Windows CupidC seeds do not contain this private parser.
-Checked-seed hosted CupidC continues to compile the production
-kernel/lang/cupidc.cc object and the Doom source.
+The checked CupidC seed builds the shell compiler and Doom.
 
 Reviewed native bindings publish fixed or variadic parameter metadata through
 the existing function-pointer signature representation. Their direct kernel

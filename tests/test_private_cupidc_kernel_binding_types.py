@@ -1,13 +1,23 @@
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
 
-from tests.checkout import source_file
+from tests.checkout import include_flags, source_file
+from tests.private_cupidc.emitter import compiler_command
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-BINDING_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.cc")
+BINDINGS = source_file(REPO_ROOT, "src/kernel/lang/cupidc/bindings/cupidc_bindings.cc").parent
+
+
+def _binding_sources():
+    return "\n".join((BINDINGS / name).read_text(encoding="utf-8")
+                     for name in ("cupidc_bindings.cc", "cupidc_desktop.cc"))
+
 
 DECLARATION_RE = re.compile(
     r"(?m)^[ \t]*"
@@ -109,7 +119,15 @@ GFXGUI_BINDINGS = {
 }
 
 def _registration_body(source):
-    marker = "static void cc_register_kernel_bindings("
+    body = _function_body(source, "int cc_register_kernel_bindings(")
+    call = "if (!cc_register_desktop_bindings(cc))"
+    if call in body:
+        desktop = _function_body(source, "int cc_register_desktop_bindings(")
+        body = body.replace(call, desktop)
+    return body
+
+
+def _function_body(source, marker):
     start = source.index(marker)
     opening_brace = source.index("{", start)
     depth = 0
@@ -252,8 +270,79 @@ def _binding_contract(source):
 
 
 class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
+    def test_startup_releases_buffers_if_registration_stops(self):
+        compiler = compiler_command()
+        if not compiler:
+            self.skipTest("native C compiler unavailable")
+        driver = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.cc").read_text(
+            encoding="utf-8"
+        )
+        startup = driver[driver.index("static void cc_cleanup_state("):
+                         driver.index("static void repl_free_state(")]
+        host = r"""
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "cupidc.h"
+
+static cc_state_t state;
+static int live, fail;
+static void *kmalloc(size_t size) {
+    void *p = malloc(size);
+    if (p) live++;
+    return p;
+}
+#define cc_allocate_scratch malloc
+#define print(s) fputs(s, stderr)
+static void kfree(void *p) { live--; free(p); }
+void cc_sym_init(cc_state_t *cc) {}
+int cc_register_kernel_bindings(cc_state_t *cc) {
+    if (!fail) return 1;
+    cc->error = 1;
+    memcpy(cc->error_msg, "registration stopped", sizeof("registration stopped"));
+    return 0;
+}
+"""
+        probe = r"""
+int main(void) {
+    for (int jit = 0; jit <= 1; jit++) {
+        for (fail = 0; fail <= 1; fail++) {
+            if (cc_init_state(&state, jit) != (fail ? -1 : 0)) return 1;
+            if (!fail) {
+                if (!state.code || !state.data || live != 2) return 2;
+                cc_cleanup_state(&state);
+            }
+            if (state.code || state.data || live != 0) return 3;
+        }
+    }
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory(prefix="cupid-bindings-") as directory:
+            root = Path(directory)
+            (root / "types.h").write_text("#include <stddef.h>\n#include <stdint.h>\n")
+            unit = root / "startup.cc"
+            unit.write_text(host + startup + probe, encoding="utf-8")
+            program = root / "startup.exe"
+            subprocess.run([
+                *compiler, "-x", "c", "-std=c11", "-I", str(root),
+                *include_flags(REPO_ROOT, "kernel/lang"), *include_flags(REPO_ROOT, "toolchain"),
+                str(unit), "-o", str(program),
+            ], check=True)
+            result = subprocess.run([str(program)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "registration stopped" * 2)
+
+    def test_desktop_registration_keeps_its_place_between_kernel_groups(self):
+        body = _registration_body(_binding_sources())
+        names = [match["name"] for match in BIND_RE.finditer(body)]
+        self.assertEqual(len(names), 557)
+        self.assertEqual(len(set(names)), len(names))
+        self.assertEqual(names[names.index("ed_run") - 1], "crashtest_stackoverflow")
+        self.assertEqual(names[names.index("sqrt") - 1], "notepad_get_open_path")
+
     def test_halfword_network_bindings_publish_native_widths(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         _declarations, bindings, violations = _binding_contract(source)
         self.assertEqual(violations, [])
         expected = {
@@ -274,7 +363,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
                 })
 
     def test_guest_allocator_wrapper_owns_provenance_and_one_argument_abi(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         self.assertRegex(
             source,
             r'static void \*cc_kmalloc\(size_t size\)\s*\{\s*'
@@ -294,7 +383,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
         self.assertEqual(kmalloc_binding["parameter_types"], ["TYPE_UINT"])
 
     def test_every_kernel_binding_advertises_its_declared_arity(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         body = _registration_body(source)
         declared_parameter_counts = _declared_parameter_counts(body)
         _declarations, bindings, violations = _binding_contract(source)
@@ -312,7 +401,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
         self.assertEqual(mismatches, [])
 
     def test_every_kernel_binding_publishes_its_declared_result_type(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         declarations, bindings, violations = _binding_contract(source)
         self.assertEqual(violations, [])
         self.assertEqual(len(declarations), len(bindings))
@@ -340,7 +429,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
         )
 
     def test_htonl_uses_unsigned_metadata_for_high_bit_results(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         declarations, bindings, _violations = _binding_contract(source)
         self.assertEqual(declarations["p_htonl"].strip(), "uint32_t")
         self.assertEqual(
@@ -355,7 +444,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
         )
 
     def test_network_bindings_publish_declared_fixed_word_and_pointer_lanes(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         _declarations, bindings, violations = _binding_contract(source)
         self.assertEqual(violations, [])
         expected = {
@@ -380,7 +469,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
                 })
 
     def test_gfxgui_frontier_has_the_exact_native_binding_contract(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         declarations, bindings, violations = _binding_contract(source)
         self.assertEqual(violations, [])
         self.assertEqual(len(GFXGUI_BINDINGS), 46)
@@ -419,7 +508,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
                 )
 
     def test_narrow_unsigned_results_keep_integer_promotion_metadata(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         declarations, bindings, _violations = _binding_contract(source)
         for pointer in (
             "p_usb_device_class",
@@ -436,7 +525,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
                 self.assertEqual(bindings[pointer]["return_type"], expected)
 
     def test_libm_bindings_publish_fixed_floating_signatures(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         _declarations, bindings, violations = _binding_contract(source)
         self.assertEqual(violations, [])
 
@@ -471,14 +560,13 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
                 )
 
     def test_unreviewed_bindings_use_the_named_legacy_registration_seam(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
-        body = _registration_body(source)
+        body = (BINDINGS / "cupidc_bindings.h").read_text(encoding="utf-8")
         self.assertIn("BIND_LEGACY_RESULT", body)
         self.assertIn("BIND_LEGACY_VOID", body)
         self.assertIn("cc_register_kernel_binding_legacy", body)
 
     def test_reviewed_scalar_bindings_publish_prototypes_and_variadic_state(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         _declarations, bindings, violations = _binding_contract(source)
         self.assertEqual(violations, [])
         by_name = {binding["name"]: binding for binding in bindings.values()}
@@ -504,7 +592,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
         )
 
     def test_icon_drawer_binding_publishes_its_nested_callback_handle(self):
-        source = BINDING_SOURCE.read_text(encoding="utf-8")
+        source = _binding_sources()
         _declarations, bindings, violations = _binding_contract(source)
         self.assertEqual(violations, [])
         by_name = {binding["name"]: binding for binding in bindings.values()}
@@ -527,7 +615,7 @@ class PrivateCupidCKernelBindingTypeTests(unittest.TestCase):
 
     def test_untyped_nonvoid_binding_names_the_bad_contract(self):
         fixture = """
-static void cc_register_kernel_bindings(cc_state_t *cc) {
+int cc_register_kernel_bindings(cc_state_t *cc) {
   int (*p_bad)(void) = returns_one;
   BIND("bad_result", p_bad, 0);
 }
@@ -540,7 +628,7 @@ static void cc_register_kernel_bindings(cc_state_t *cc) {
 
     def test_theme_accessor_rejects_integer_result_metadata(self):
         fixture = """
-static void cc_register_kernel_bindings(cc_state_t *cc) {
+int cc_register_kernel_bindings(cc_state_t *cc) {
   const ui_theme_t *(*p_bad)(void) = cc_ui_theme_windows95;
   BIND_T("ui_theme_windows95", p_bad, 0, TYPE_INT);
 }
@@ -550,6 +638,31 @@ static void cc_register_kernel_bindings(cc_state_t *cc) {
             violations,
             ["ui_theme_windows95: expected TYPE_PTR, got TYPE_INT"],
         )
+
+
+@unittest.skipUnless(os.getenv("CUPID_SHELL_TEST_IMAGE"), "set CUPID_SHELL_TEST_IMAGE for QEMU")
+class GuestBindingTests(unittest.TestCase):
+    def test_call_both_binding_modules_in_jit_elf_and_repl(self):
+        from tools.net_test import QemuNet
+
+        # FP_ONE comes from the desktop module. The two halfword calls
+        # bracket it in the kernel registration order.
+        expression = "FP_ONE() + ntohs(htons(42))"
+        with tempfile.TemporaryDirectory(prefix="cupid-guest-bindings-") as directory:
+            image = Path(os.environ["CUPID_SHELL_TEST_IMAGE"]).resolve()
+            guest = QemuNet(image=image, hostfwd=False)
+            guest.pcap = Path(directory) / "bindings.pcap"
+            try:
+                guest.boot(180)
+                guest.shell("echo void main() { print_int(" + expression + "); } > /api.cc")
+                jit = guest.shell("cc /api.cc")
+                self.assertIn("JIT execution complete", jit)
+                self.assertIn("65578", jit)
+                self.assertIn("Written to /api.elf", guest.shell("ccc /api.cc -o /api.elf"))
+                self.assertIn("65578", guest.shell("exec /api.elf"))
+                self.assertIn("65578", guest.shell(expression).splitlines())
+            finally:
+                guest.stop()
 
 
 if __name__ == "__main__":

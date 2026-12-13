@@ -23,6 +23,7 @@ KERNEL_LANG = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.h").parent
 LEXER_SOURCE = KERNEL_LANG / "cupidc_lex.cc"
 PARSER_SOURCE = KERNEL_LANG / "cupidc_parse.cc"
 ELF_SOURCE = KERNEL_LANG / "cupidc_elf.cc"
+BINDINGS = source_file(REPO_ROOT, "src/kernel/lang/cupidc/bindings/cupidc_bindings.cc")
 
 
 def _jit_address(name):
@@ -52,12 +53,10 @@ HALFWORD_BINDING_NAMES = (
 )
 
 
-def _native_binding_registration(names, address_base, function_name):
+def _native_binding_registration(names, address_base, function_name, extra=""):
     """Run the real registrations against fixed-address native ABI oracles."""
-    source = (KERNEL_LANG / "cupidc.cc").read_text(encoding="utf-8")
-    start = source.index("#define BIND_LEGACY_RESULT(")
-    end = source.index("  /* Console output */", start)
-    fragments = [source[start:end]]
+    source = BINDINGS.read_text(encoding="utf-8")
+    fragments = []
     for index, name in enumerate(names):
         pointer = "p_" + name
         declaration = re.search(
@@ -79,17 +78,17 @@ def _native_binding_registration(names, address_base, function_name):
             f"({result} (*)({parameters}))(uintptr_t)0x{address:08x}u;\n"
             + registration.group(0)
         )
-    fragments.extend(
-        "#undef " + name
-        for name in (
-            "BIND_RETAINED", "BIND_VARIADIC", "BIND_FIXED", "BIND_SIGNATURE",
-            "BIND", "BIND_T", "BIND_LEGACY_VOID", "BIND_LEGACY_RESULT",
-        )
-    )
     return (
-        f"static void {function_name}(cc_state_t *cc) {{\n"
-        + "\n".join(fragments) + "\n}\n"
+        f"static int {function_name}(cc_state_t *cc) {{\n"
+        + "\n".join(fragments) + extra + "\n  return 1;\n}\n"
     )
+
+
+def _binding_helpers():
+    header = BINDINGS.with_suffix(".h").read_text(encoding="utf-8")
+    source = BINDINGS.read_text(encoding="utf-8")
+    helpers = source[source.index("int cc_bind_typed("):source.index("int cc_register_kernel_bindings(")]
+    return helpers + header[header.index("#define BIND_LEGACY_RESULT("):header.index("#endif")]
 
 
 def _storage_binding_registration():
@@ -105,15 +104,13 @@ def _network_binding_registration():
 
 
 def _halfword_binding_registration():
-    registration = _native_binding_registration(
-        HALFWORD_BINDING_NAMES, 0x01002800, "bind_halfword_kernels"
-    )
-    return registration.replace("#undef BIND_FIXED", '''
+    return _native_binding_registration(
+        HALFWORD_BINDING_NAMES, 0x01002800, "bind_halfword_kernels", extra='''
   uint16_t (*p_Device_ReadPort)(void *) = (uint16_t (*)(void *))(uintptr_t)0x01002c00u;
   BIND_FIXED("Device_ReadPort", p_Device_ReadPort, 1, TYPE_USHORT, TYPE_PTR);
   int16_t (*p_Device_ReadSigned)(void *) = (int16_t (*)(void *))(uintptr_t)0x01002c80u;
   BIND_FIXED("Device_ReadSigned", p_Device_ReadSigned, 1, TYPE_SHORT, TYPE_PTR);
-#undef BIND_FIXED''')
+''')
 
 
 def _halfword_native_assembly():
@@ -1079,7 +1076,8 @@ class PrivateCupidCHarness(unittest.TestCase):
         harness_source = harness.read_text(encoding="utf-8")
         harness_source = harness_source.replace(
             "static void bind_feature13_kernels(cc_state_t *cc) {",
-            _storage_binding_registration()
+            _binding_helpers()
+            + _storage_binding_registration()
             + _network_binding_registration()
             + _halfword_binding_registration()
             + "\nstatic void bind_feature13_kernels(cc_state_t *cc) {\n"
