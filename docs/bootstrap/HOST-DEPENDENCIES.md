@@ -1627,12 +1627,12 @@ CupidASM, x86, and ELF32 closure as its native oracle. The first scheduler gate
 found that the checked plan still omitted three of those Cupid-owned objects.
 The failed CupidLD link published nothing, and the corrected plan adds no host
 tool or dependency.
-Python also enforces the per-plan compile admission policy. Fourteen ordinary
-contracts use the worker pool and 900-second budgets. The pool closes before
-`cupidc-object` compiles alone with a 1,800-second budget. The separate runtime
-compile and parallel contract links retain their 360-second limits. This is a
-host-control dependency, not a host code-generation dependency. ADR 0282
-records the decision.
+The Python comparison runner follows the same schedule as the SDK
+worker. The pool compiles ordinary contracts and their helper modules
+with 900-second limits. Only the CupidC object driver keeps the separate
+1,800-second slot from ADR 0282. Runtime compilation and parallel links
+have 360-second limits.
+
 The manifest verifier also requires the bootstrap report's stage-three and
 stage-four convergence pair. The first full private rebuild with the scheduler
 reached this check after 4,480.3 seconds, then rejected the stale record without

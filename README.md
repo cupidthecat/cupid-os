@@ -38,7 +38,8 @@ Edit the [source tree](docs/bootstrap/SOURCE-LAYOUT.md) under `src` and
 `toolchain`. The [kernel assembler commands](src/kernel/lang/assembly) use the
 [shared assembler](toolchain/cupidasm). Sprites and desktop icons live in
 `src/kernel/gfx/assets`. [Sample images and fonts](src/assets) ship with the OS.
-Make stages the build inputs in `build/seed`.
+Make stages the build inputs in `build/seed`. The [CupidC object tests](toolchain/tests/cupidc_object)
+compile in parallel when you [build the SDK](docs/bootstrap/HOST-BUILDS.md#build-the-sdk).
 
 ## Documentation
 

@@ -141,6 +141,48 @@ TOOLCHAIN_MANIFEST_CONTRACT_ARTIFACT_INPUTS = (
     "toolchain/build/cupidc-contracts/cupidc-cupidc.elf",
     "toolchain/build/cupidc-contracts/cupidc-cupidbuild.elf",
 )
+CUPIDC_OBJECT_TEST_INPUTS = (
+    "toolchain/tests/cupidc_object/aggregates.cc",
+    "toolchain/tests/cupidc_object/attributes.cc",
+    "toolchain/tests/cupidc_object/automatic.cc",
+    "toolchain/tests/cupidc_object/bit_fields.cc",
+    "toolchain/tests/cupidc_object/bridges.cc",
+    "toolchain/tests/cupidc_object/contract.h",
+    "toolchain/tests/cupidc_object/control.cc",
+    "toolchain/tests/cupidc_object/conversions.cc",
+    "toolchain/tests/cupidc_object/declarations.cc",
+    "toolchain/tests/cupidc_object/descriptors.cc",
+    "toolchain/tests/cupidc_object/entry.cc",
+    "toolchain/tests/cupidc_object/execution.cc",
+    "toolchain/tests/cupidc_object/extended.cc",
+    "toolchain/tests/cupidc_object/file_fabs.cc",
+    "toolchain/tests/cupidc_object/file_math.cc",
+    "toolchain/tests/cupidc_object/floating.h",
+    "toolchain/tests/cupidc_object/floating_math.cc",
+    "toolchain/tests/cupidc_object/hosted.cc",
+    "toolchain/tests/cupidc_object/inline_asm.cc",
+    "toolchain/tests/cupidc_object/integer.cc",
+    "toolchain/tests/cupidc_object/literals.cc",
+    "toolchain/tests/cupidc_object/machine.h",
+    "toolchain/tests/cupidc_object/modes.h",
+    "toolchain/tests/cupidc_object/narrow.cc",
+    "toolchain/tests/cupidc_object/pointers.cc",
+    "toolchain/tests/cupidc_object/ports.cc",
+    "toolchain/tests/cupidc_object/powers.cc",
+    "toolchain/tests/cupidc_object/returns.cc",
+    "toolchain/tests/cupidc_object/scalars.cc",
+    "toolchain/tests/cupidc_object/simd.cc",
+    "toolchain/tests/cupidc_object/static_checks.cc",
+    "toolchain/tests/cupidc_object/static_data.cc",
+    "toolchain/tests/cupidc_object/support.cc",
+    "toolchain/tests/cupidc_object/symbolic.h",
+    "toolchain/tests/cupidc_object/transcendentals.cc",
+    "toolchain/tests/cupidc_object/transport.cc",
+    "toolchain/tests/cupidc_object/validation.h",
+    "toolchain/tests/cupidc_object/wide_calls.cc",
+    "toolchain/tests/cupidc_object/wide_ops.cc",
+    "toolchain/tests/cupidc_object/wide_values.cc",
+)
 TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS = (
     "kernel/core/syscall.cc",
     "kernel/core/syscall.h",
@@ -228,6 +270,7 @@ TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS = (
     "toolchain/tests/cupidc_ir_contract.cc",
     "toolchain/tests/cupidc_kernel_simd_fixture.h",
     "toolchain/tests/cupidc_layout_stress_contract.inc",
+    *CUPIDC_OBJECT_TEST_INPUTS,
     "toolchain/tests/cupidc_object_contract.cc",
     "toolchain/tests/cupidc_pp_active_cases.inc",
     "toolchain/tests/cupidc_pp_conditional_cases.inc",
@@ -645,6 +688,7 @@ USER_SYSCALL_ABI_PUBLICATION_INPUTS = (
     "toolchain/tests/cupidc_ir_contract.cc",
     "toolchain/tests/cupidc_kernel_simd_fixture.h",
     "toolchain/tests/cupidc_layout_stress_contract.inc",
+    *CUPIDC_OBJECT_TEST_INPUTS,
     "toolchain/tests/cupidc_object_contract.cc",
     "toolchain/tests/cupidc_pp_active_cases.inc",
     "toolchain/tests/cupidc_pp_conditional_cases.inc",
@@ -1187,7 +1231,7 @@ _C_PP_ACTIVE_COUNTS = {
     "CUPID_RUNTIME": 108,
     "HOSTED_TOOLCHAIN_64": 0,
     "HOSTED_KERNEL_BRIDGE_64": 0,
-    "HOSTED_I386_LINUX": 62,
+    "HOSTED_I386_LINUX": 96,
     "HOSTED_I386_WINDOWS": 9,
     "HOSTED_I386_KERNEL_BRIDGE": 2,
     "HOSTED_I386_LINUX_GNU": 3,
@@ -1292,6 +1336,7 @@ _C_PP_TOOLCHAIN_CONTRACT_CASES = (
     "/toolchain/tests/cupidasm_kernel_elf_contract.cc",
     "/toolchain/tests/cupidc_frontend_contract.cc",
     "/toolchain/tests/cupidc_ir_contract.cc",
+    *("/" + path for path in CUPIDC_OBJECT_TEST_INPUTS if path.endswith(".cc")),
     "/toolchain/tests/cupidc_object_contract.cc",
     "/toolchain/tests/cupidc_pp_contract.cc",
     "/toolchain/tests/cupidc_type_contract.cc",
@@ -4946,7 +4991,7 @@ def _c_preprocessor_unmodeled_flags(
 
 
 def _validate_hosted_i386_contract_profiles(root: Path) -> None:
-    contract_path = root / "toolchain" / "tests" / "cupidc_object_contract.cc"
+    contract_path = root / "toolchain" / "tests" / "cupidc_object" / "hosted.cc"
     try:
         source = contract_path.read_text(encoding="utf-8")
     except OSError as exc:

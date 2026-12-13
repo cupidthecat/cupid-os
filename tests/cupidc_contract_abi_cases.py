@@ -253,7 +253,7 @@ class CupidCContractABICases:
             expected = cupidc_toolchain_contracts.check_syscall_abi(root)
             before = (output / "manifest.json").read_bytes()
             publication = cupidc_toolchain_contracts.verify_publication(output)
-            self.assertEqual(publication["input_count"], 128)
+            self.assertEqual(publication["input_count"], 168)
             sources = publication["bootstrap"]["source_inputs"]
             self.assertEqual(sources["count"], 144)
             self.assertEqual(publication["tool_fixed_point"]["c_objects"], 45)

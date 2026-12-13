@@ -12,9 +12,9 @@ For the Linux SDK, stage four builds the first worker. The worker reads
 the checkout, builds both sets of contracts and checks the i386 runtime.
 CupidBuild then checks the manifest and installs 22 executables. Windows
 uses WSL to build the SDK and native CupidBuild to install it.
-Both host verifiers read 19 object comparisons and 16 program comparisons.
-CupidDis links its driver, raw instruction tests and image tests into one
-program.
+Both host verifiers read 53 object comparisons and 16 program comparisons.
+The CupidC object test links 34 modules with its driver. CupidDis links
+its driver with separate raw instruction and image tests.
 
 See [CupidBuild](CupidBuild) for commands and [Getting Started](Getting-Started)
 for host setup. Python runs the independent checks, including the build

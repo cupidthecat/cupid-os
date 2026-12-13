@@ -1,5 +1,46 @@
 # Bootstrapping log
 
+## 2026-12-13 - Split the CupidC object tests by responsibility (#37)
+
+The 44,637-line object test now has a 351-line driver and 34 separately
+compiled modules. The largest has 1,940 lines. The static data test keeps
+one job and output buffer across the new arithmetic and assignment calls.
+All 90 modes and 10,375 string literals survived the move. The
+[source map](SOURCE-LAYOUT.md#cupidc-object-tests) lists the owners.
+
+The SDK schedules the modules alongside other tests. Only the driver
+keeps the separate slot from ADR 0282. A native Make test on both hosts
+showed that an edit to `integer.cc` schedules one compile and one link.
+Forcing that compile on Linux reproduced the original executable.
+
+The SDK compares 53 objects and 16 programs. The standalone manifest has
+168 inputs. The SDK worker adds one. The verifier accepts the earlier 17
+and 19 object lists only with their original source profiles. Tests
+remove each module, reorder links and add undeclared headers. The Linux
+and Windows live verifiers passed all 19 checks apiece.
+
+Both the native and CupidC-built drivers passed all 90 modes. They linked
+identical copies of six tools and the runtime test. The 123 Linux object tests passed,
+as did the new incremental case on both hosts.
+Two audit tests first saw temporary files from a concurrent header test.
+Running the audit in its own tree fixed that interference. The split
+spread the same 6,924 `sizeof` expressions across 267 files. All 154 graph
+tests passed after the file count was updated. All 787 project files
+passed the header scan. Fourteen active files remain above the threshold.
+
+The six-worker SDK build took 21 minutes 30 seconds while the host
+tests and OS builds ran. Linux and Windows installed the same 22 programs
+and manifest. Both verified the installed SDK without recompiling it.
+The Windows publisher and OS build first contended for `blocks.o`.
+Retrying the publisher after that object finished worked.
+
+Stages three and four agreed on 46 Linux objects, 56 Windows objects
+and six tools per host. Both OS builds passed all 16 size checks. The
+441 production inputs and the 200 MiB disks matched across hosts. The
+rebuilt ISO and the FAT copy at `/hello.iso` matched the tracked 61,440
+bytes. A four-CPU guest booted and ran `ls`. Both unchanged OS builds verified 431 reusable
+objects in under eight seconds on this machine.
+
 ## 2026-12-13 - Link the CupidDis contract from three objects (#37)
 
 The 4,201-line driver now has 1,655 lines. Raw instructions and maps

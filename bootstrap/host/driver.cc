@@ -294,7 +294,8 @@ done:
 
 static int inventory(int sdk) {
     return headers("toolchain", 0) && headers("toolchain/hosted/i386-linux/include", 0) &&
-           (!sdk || (headers("toolchain/tests", 1) && headers("toolchain/tests/cupiddis", 1)));
+           (!sdk || (headers("toolchain/tests", 1) && headers("toolchain/tests/cupiddis", 1) &&
+                     headers("toolchain/tests/cupidc_object", 1)));
 }
 /* The author hashes canonical, path-sorted JSON with no whitespace. */
 static int snapshot(char *digest) {

@@ -63,7 +63,49 @@ def _validate_worker(root: Path, tree: ast.Module) -> tuple[str, ...]:
     if modules != {
         "cupiddis-images": "toolchain/tests/cupiddis/images_contract.cc",
         "cupiddis-raw": "toolchain/tests/cupiddis/raw_contract.cc",
-    } or headers != ("toolchain/tests/cupiddis/contract.h",):
+        "cupidc-object-aggregates": "toolchain/tests/cupidc_object/aggregates.cc",
+        "cupidc-object-attributes": "toolchain/tests/cupidc_object/attributes.cc",
+        "cupidc-object-automatic": "toolchain/tests/cupidc_object/automatic.cc",
+        "cupidc-object-bit-fields": "toolchain/tests/cupidc_object/bit_fields.cc",
+        "cupidc-object-bridges": "toolchain/tests/cupidc_object/bridges.cc",
+        "cupidc-object-control": "toolchain/tests/cupidc_object/control.cc",
+        "cupidc-object-conversions": "toolchain/tests/cupidc_object/conversions.cc",
+        "cupidc-object-declarations": "toolchain/tests/cupidc_object/declarations.cc",
+        "cupidc-object-descriptors": "toolchain/tests/cupidc_object/descriptors.cc",
+        "cupidc-object-entry": "toolchain/tests/cupidc_object/entry.cc",
+        "cupidc-object-execution": "toolchain/tests/cupidc_object/execution.cc",
+        "cupidc-object-extended": "toolchain/tests/cupidc_object/extended.cc",
+        "cupidc-object-file-fabs": "toolchain/tests/cupidc_object/file_fabs.cc",
+        "cupidc-object-file-math": "toolchain/tests/cupidc_object/file_math.cc",
+        "cupidc-object-floating-math": "toolchain/tests/cupidc_object/floating_math.cc",
+        "cupidc-object-hosted": "toolchain/tests/cupidc_object/hosted.cc",
+        "cupidc-object-inline-asm": "toolchain/tests/cupidc_object/inline_asm.cc",
+        "cupidc-object-integer": "toolchain/tests/cupidc_object/integer.cc",
+        "cupidc-object-literals": "toolchain/tests/cupidc_object/literals.cc",
+        "cupidc-object-narrow": "toolchain/tests/cupidc_object/narrow.cc",
+        "cupidc-object-pointers": "toolchain/tests/cupidc_object/pointers.cc",
+        "cupidc-object-ports": "toolchain/tests/cupidc_object/ports.cc",
+        "cupidc-object-powers": "toolchain/tests/cupidc_object/powers.cc",
+        "cupidc-object-returns": "toolchain/tests/cupidc_object/returns.cc",
+        "cupidc-object-scalars": "toolchain/tests/cupidc_object/scalars.cc",
+        "cupidc-object-simd": "toolchain/tests/cupidc_object/simd.cc",
+        "cupidc-object-static-checks": "toolchain/tests/cupidc_object/static_checks.cc",
+        "cupidc-object-static-data": "toolchain/tests/cupidc_object/static_data.cc",
+        "cupidc-object-support": "toolchain/tests/cupidc_object/support.cc",
+        "cupidc-object-transcendentals": "toolchain/tests/cupidc_object/transcendentals.cc",
+        "cupidc-object-transport": "toolchain/tests/cupidc_object/transport.cc",
+        "cupidc-object-wide-calls": "toolchain/tests/cupidc_object/wide_calls.cc",
+        "cupidc-object-wide-ops": "toolchain/tests/cupidc_object/wide_ops.cc",
+        "cupidc-object-wide-values": "toolchain/tests/cupidc_object/wide_values.cc",
+    } or headers != (
+        "toolchain/tests/cupiddis/contract.h",
+        "toolchain/tests/cupidc_object/contract.h",
+        "toolchain/tests/cupidc_object/floating.h",
+        "toolchain/tests/cupidc_object/machine.h",
+        "toolchain/tests/cupidc_object/modes.h",
+        "toolchain/tests/cupidc_object/symbolic.h",
+        "toolchain/tests/cupidc_object/validation.h",
+    ):
         raise AuditError("Cupid Toolchain SDK contract modules differ")
     compiles = ['{"as_elf", "/kernel/lang/as_elf.cc", "/kernel/lang", 360000u, 0}']
     links = []
@@ -97,7 +139,7 @@ def _validate_worker(root: Path, tree: ast.Module) -> tuple[str, ...]:
         timeout = 1800000 if heavy else 900000
         compiles.append(f'{{"{role}", "/{source}", {include}, {timeout}u, 0}}')
         attached = tuple(obj for obj in objects if obj in modules)
-        if attached != (tuple(modules) if role == "cupiddis" else ()):
+        if attached != tuple(name for name in modules if name.startswith(role + "-")):
             raise AuditError("Cupid Toolchain SDK contract module links differ")
         dependencies = ", ".join(
             f'"{obj}-contract.o"' if obj in modules else f'"{obj}.o"'
@@ -225,6 +267,8 @@ paths.update((root / "toolchain/tests").glob("*.inc"))
 paths.update((root / "toolchain/tests").glob("*.h"))
 paths.update((root / "toolchain/tests/cupiddis").glob("*.inc"))
 paths.update((root / "toolchain/tests/cupiddis").glob("*.h"))
+paths.update((root / "toolchain/tests/cupidc_object").glob("*.inc"))
+paths.update((root / "toolchain/tests/cupidc_object").glob("*.h"))
 paths.update((root / "toolchain/hosted/i386-linux/include").glob("*.h"))
 missing = sorted(
     path.relative_to(root).as_posix()
@@ -291,6 +335,8 @@ return tuple(
     publication_paths.update((root / "toolchain/tests").glob("*.h"))
     publication_paths.update((root / "toolchain/tests/cupiddis").glob("*.inc"))
     publication_paths.update((root / "toolchain/tests/cupiddis").glob("*.h"))
+    publication_paths.update((root / "toolchain/tests/cupidc_object").glob("*.inc"))
+    publication_paths.update((root / "toolchain/tests/cupidc_object").glob("*.h"))
     publication_paths.update(
         (root / "toolchain/hosted/i386-linux/include").glob("*.h")
     )

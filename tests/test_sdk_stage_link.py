@@ -1348,18 +1348,21 @@ class SdkStageLinkTests(unittest.TestCase):
                 _validate_static_i386_elf(output, TARGET_ENTRY)
                 self.assertEqual(output.read_bytes(), (self.reference / name).read_bytes())
 
-    def test_disassembler_requires_both_module_objects(self):
+    def test_each_split_contract_requires_its_own_modules(self):
         self.copy_inputs(all_roles=True)
-        for module in CONTRACT_MODULES:
-            with self.subTest(module=module):
-                path = self.contracts / f"{module}-contract.o"
-                path.unlink()
-                result = self.run_worker("cupiddis")
-                self.assertEqual(result.returncode, 1)
-                self.assertIn(path.name, result.stderr)
-                self.assertFalse((self.contracts / "cupiddis-contract.elf").exists())
-                shutil.copyfile(self.reference / path.name, path)
-        self.assert_success(self.run_worker("cupiddis"))
+        for role in ("cupiddis", "cupidc-object"):
+            for module in CONTRACT_MODULES:
+                if not module.startswith(role + "-"):
+                    continue
+                with self.subTest(module=module):
+                    path = self.contracts / f"{module}-contract.o"
+                    path.unlink()
+                    result = self.run_worker(role)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(path.name, result.stderr)
+                    self.assertFalse((self.contracts / f"{role}-contract.elf").exists())
+                    shutil.copyfile(self.reference / path.name, path)
+            self.assert_success(self.run_worker(role))
 
     def test_missing_shared_input_keeps_previous_image_and_allows_recovery(self):
         self.copy_inputs()

@@ -149,6 +149,33 @@ class ToolchainCupidCObjectContractTests(
     ObjectToolSetup,
     unittest.TestCase,
 ):
+    def test_editing_one_object_module_recompiles_only_that_module(self):
+        build = self.contract_path.parent
+        modules = TOOLCHAIN_ROOT / "tests/cupidc_object"
+        expected = {f"cupidc_object_{source.stem}.o" for source in modules.glob("*.cc")}
+        expected.add("cupidc_object_contract.o")
+        self.assertEqual({path.name for path in build.glob("cupidc_object_*.o")}, expected)
+
+        changed = "tests/cupidc_object/integer.cc"
+        plan = subprocess.run(
+            [
+                "make", "-n", "-W", changed,
+                "BUILD_DIR=" + build.relative_to(TOOLCHAIN_ROOT).as_posix(),
+                self.contract_path.relative_to(TOOLCHAIN_ROOT).as_posix(),
+            ],
+            cwd=TOOLCHAIN_ROOT,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        commands = [line.split() for line in plan.stdout.splitlines()]
+        sources = [word for command in commands if "-c" in command
+                   for word in command if word.endswith(".cc")]
+        self.assertEqual(sources, [changed])
+        links = [command for command in commands if "-o" in command and "-c" not in command]
+        self.assertEqual(len(links), 1)
+        self.assertTrue(expected.issubset({Path(word).name for word in links[0]}))
+
     def test_cupid_built_toolchain_reaches_a_full_static_fixed_point(self):
         linked = self.build_cupid_tools()
         self.assertEqual(linked.returncode, 0, linked.stderr)

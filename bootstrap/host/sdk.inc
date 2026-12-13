@@ -6,7 +6,43 @@ static const char *const contracts[] = {
     "cupiddis", "cupidld", "cupidobj", "elf32", "runtime", "user-syscall-abi", "x86"
 };
 /* These units contribute objects to an existing contract executable. */
-static const char *const support_objects[] = {"as_elf", "cupiddis-images", "cupiddis-raw"};
+static const char *const support_objects[] = {
+    "as_elf", "cupiddis-images", "cupiddis-raw",
+    "cupidc-object-aggregates",
+    "cupidc-object-attributes",
+    "cupidc-object-automatic",
+    "cupidc-object-bit-fields",
+    "cupidc-object-bridges",
+    "cupidc-object-control",
+    "cupidc-object-conversions",
+    "cupidc-object-declarations",
+    "cupidc-object-descriptors",
+    "cupidc-object-entry",
+    "cupidc-object-execution",
+    "cupidc-object-extended",
+    "cupidc-object-file-fabs",
+    "cupidc-object-file-math",
+    "cupidc-object-floating-math",
+    "cupidc-object-hosted",
+    "cupidc-object-inline-asm",
+    "cupidc-object-integer",
+    "cupidc-object-literals",
+    "cupidc-object-narrow",
+    "cupidc-object-pointers",
+    "cupidc-object-ports",
+    "cupidc-object-powers",
+    "cupidc-object-returns",
+    "cupidc-object-scalars",
+    "cupidc-object-simd",
+    "cupidc-object-static-checks",
+    "cupidc-object-static-data",
+    "cupidc-object-support",
+    "cupidc-object-transcendentals",
+    "cupidc-object-transport",
+    "cupidc-object-wide-calls",
+    "cupidc-object-wide-ops",
+    "cupidc-object-wide-values",
+};
 static char worker[PATH_BYTES];
 static unsigned char worker_hash[32];
 

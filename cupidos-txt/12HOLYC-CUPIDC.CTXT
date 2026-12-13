@@ -1257,7 +1257,7 @@ contain this private parser; checked-seed hosted CupidC remains the production
 owner of kernel/lang/cupidc.cc.
 
 The SDK worker builds the contracts twice. The manifest author checks
-19 pairs of contract objects, 16 pairs of test programs and the two
+53 pairs of contract objects, 16 pairs of test programs and the two
 generations of bootstrap tools and objects. The host verifier checks
 the published files against the source tree. Windows builds the Linux
 programs in WSL and installs them with native CupidBuild.

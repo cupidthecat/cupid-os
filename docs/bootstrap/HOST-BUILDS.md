@@ -119,8 +119,8 @@ runs without WSL.
 
 The SDK runs two contract jobs at a time by default. Use
 `make -C toolchain CUPID_SDK_JOBS=4` to run four. Choose 1 to 8
-according to available memory. The large CupidC object test still
-compiles alone after the other compiler jobs finish.
+according to available memory. The 34 CupidC object test modules share
+those slots. Only the small driver compiles alone after the queue drains.
 
 CupidBuild compiles the first SDK worker with stage four. The worker
 builds both contract generations, runs the runtime check and prepares
@@ -128,7 +128,7 @@ the manifest. CupidBuild checks the candidate before installing it in
 `toolchain/build/cupidc-contracts`. The directory contains 22 executables
 and `manifest.json`. Make builds the host verifier with the checked
 tools and reuses it while its inputs match. This lets the verifier
-read all 19 contract object records, including the two CupidDis modules.
+read all 53 contract object records, including the CupidC and CupidDis modules.
 An unchanged SDK skips compilation and runs verification.
 
 On a Windows drive, WSL checks the candidate and the Windows copy of

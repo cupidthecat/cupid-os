@@ -229,7 +229,7 @@ class SeedDeliveryCases:
                 "CUPID_RUNTIME": 108,
                 "HOSTED_TOOLCHAIN_64": 0,
                 "HOSTED_KERNEL_BRIDGE_64": 0,
-                "HOSTED_I386_LINUX": 62,
+                "HOSTED_I386_LINUX": 96,
                 "HOSTED_I386_WINDOWS": 9,
                 "HOSTED_I386_KERNEL_BRIDGE": 2,
                 "HOSTED_I386_LINUX_GNU": 3,
@@ -239,7 +239,7 @@ class SeedDeliveryCases:
                 "HOSTED_I386_WINDOWS_UTF8_GNU": 1,
             },
         )
-        self.assertEqual(len(active), 431)
+        self.assertEqual(len(active), 465)
         for expected in (
             ("KERNEL_I386", "/kernel/core/kernel.cc"),
             ("KERNEL_I386", "/kernel/audio/memio.cc"),
@@ -1821,7 +1821,7 @@ class SeedDeliveryCases:
         module = _load_audit_module()
         module._validate_hosted_i386_contract_profiles(REPO_ROOT)
         contract = (
-            REPO_ROOT / "toolchain" / "tests" / "cupidc_object_contract.cc"
+            REPO_ROOT / "toolchain" / "tests" / "cupidc_object" / "hosted.cc"
         ).read_text(encoding="utf-8")
         def fragment_pattern(text):
             return r"\s*".join(re.escape(piece) for piece in text.split())
@@ -1883,7 +1883,7 @@ class SeedDeliveryCases:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as td:
                 root = Path(td)
                 target = (
-                    root / "toolchain" / "tests" / "cupidc_object_contract.cc"
+                    root / "toolchain" / "tests" / "cupidc_object" / "hosted.cc"
                 )
                 target.parent.mkdir(parents=True)
                 matches = list(re.finditer(fragment_pattern(old), contract))
@@ -1919,7 +1919,7 @@ class SeedDeliveryCases:
         contract = module._cupid_toolchain_fixed_point_contract(REPO_ROOT)
         self.assertEqual(contract["tool_c_sources"], 44)
         self.assertEqual(contract["compared_c_objects"], 44)
-        self.assertEqual(contract["contract_manifest_inputs"], 128)
+        self.assertEqual(contract["contract_manifest_inputs"], 168)
         names = (
             "tests/test_toolchain_cupidc_object.py", "toolchain/cupidc_main.cc",
             "toolchain/cupidld.h", "toolchain/cupidld_main.cc", "toolchain/cupidld.cc",

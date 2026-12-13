@@ -468,6 +468,8 @@ def _contract_input_logical_paths(
         ("toolchain/tests", ".h"),
         ("toolchain/tests/cupiddis", ".inc"),
         ("toolchain/tests/cupiddis", ".h"),
+        ("toolchain/tests/cupidc_object", ".inc"),
+        ("toolchain/tests/cupidc_object", ".h"),
         ("toolchain/hosted/i386-linux/include", ".h"),
     ):
         paths.update(_directory_members_with_suffix(reader, directory, suffix))

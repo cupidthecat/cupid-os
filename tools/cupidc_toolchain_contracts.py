@@ -290,8 +290,50 @@ NATIVE_WINDOWS_USER_ABI_LINK_ORDER = (
 CONTRACT_MODULES = {
     "cupiddis-images": "toolchain/tests/cupiddis/images_contract.cc",
     "cupiddis-raw": "toolchain/tests/cupiddis/raw_contract.cc",
+    "cupidc-object-aggregates": "toolchain/tests/cupidc_object/aggregates.cc",
+    "cupidc-object-attributes": "toolchain/tests/cupidc_object/attributes.cc",
+    "cupidc-object-automatic": "toolchain/tests/cupidc_object/automatic.cc",
+    "cupidc-object-bit-fields": "toolchain/tests/cupidc_object/bit_fields.cc",
+    "cupidc-object-bridges": "toolchain/tests/cupidc_object/bridges.cc",
+    "cupidc-object-control": "toolchain/tests/cupidc_object/control.cc",
+    "cupidc-object-conversions": "toolchain/tests/cupidc_object/conversions.cc",
+    "cupidc-object-declarations": "toolchain/tests/cupidc_object/declarations.cc",
+    "cupidc-object-descriptors": "toolchain/tests/cupidc_object/descriptors.cc",
+    "cupidc-object-entry": "toolchain/tests/cupidc_object/entry.cc",
+    "cupidc-object-execution": "toolchain/tests/cupidc_object/execution.cc",
+    "cupidc-object-extended": "toolchain/tests/cupidc_object/extended.cc",
+    "cupidc-object-file-fabs": "toolchain/tests/cupidc_object/file_fabs.cc",
+    "cupidc-object-file-math": "toolchain/tests/cupidc_object/file_math.cc",
+    "cupidc-object-floating-math": "toolchain/tests/cupidc_object/floating_math.cc",
+    "cupidc-object-hosted": "toolchain/tests/cupidc_object/hosted.cc",
+    "cupidc-object-inline-asm": "toolchain/tests/cupidc_object/inline_asm.cc",
+    "cupidc-object-integer": "toolchain/tests/cupidc_object/integer.cc",
+    "cupidc-object-literals": "toolchain/tests/cupidc_object/literals.cc",
+    "cupidc-object-narrow": "toolchain/tests/cupidc_object/narrow.cc",
+    "cupidc-object-pointers": "toolchain/tests/cupidc_object/pointers.cc",
+    "cupidc-object-ports": "toolchain/tests/cupidc_object/ports.cc",
+    "cupidc-object-powers": "toolchain/tests/cupidc_object/powers.cc",
+    "cupidc-object-returns": "toolchain/tests/cupidc_object/returns.cc",
+    "cupidc-object-scalars": "toolchain/tests/cupidc_object/scalars.cc",
+    "cupidc-object-simd": "toolchain/tests/cupidc_object/simd.cc",
+    "cupidc-object-static-checks": "toolchain/tests/cupidc_object/static_checks.cc",
+    "cupidc-object-static-data": "toolchain/tests/cupidc_object/static_data.cc",
+    "cupidc-object-support": "toolchain/tests/cupidc_object/support.cc",
+    "cupidc-object-transcendentals": "toolchain/tests/cupidc_object/transcendentals.cc",
+    "cupidc-object-transport": "toolchain/tests/cupidc_object/transport.cc",
+    "cupidc-object-wide-calls": "toolchain/tests/cupidc_object/wide_calls.cc",
+    "cupidc-object-wide-ops": "toolchain/tests/cupidc_object/wide_ops.cc",
+    "cupidc-object-wide-values": "toolchain/tests/cupidc_object/wide_values.cc",
 }
-CONTRACT_MODULE_HEADERS = ("toolchain/tests/cupiddis/contract.h",)
+CONTRACT_MODULE_HEADERS = (
+    "toolchain/tests/cupiddis/contract.h",
+    "toolchain/tests/cupidc_object/contract.h",
+    "toolchain/tests/cupidc_object/floating.h",
+    "toolchain/tests/cupidc_object/machine.h",
+    "toolchain/tests/cupidc_object/modes.h",
+    "toolchain/tests/cupidc_object/symbolic.h",
+    "toolchain/tests/cupidc_object/validation.h",
+)
 CONTRACT_LINK_OBJECT_KEYS = frozenset(
     {
         name
@@ -386,6 +428,40 @@ CONTRACT_PLANS = (
         (
             "start",
             "contract",
+            "cupidc-object-aggregates",
+            "cupidc-object-attributes",
+            "cupidc-object-automatic",
+            "cupidc-object-bit-fields",
+            "cupidc-object-bridges",
+            "cupidc-object-control",
+            "cupidc-object-conversions",
+            "cupidc-object-declarations",
+            "cupidc-object-descriptors",
+            "cupidc-object-entry",
+            "cupidc-object-execution",
+            "cupidc-object-extended",
+            "cupidc-object-file-fabs",
+            "cupidc-object-file-math",
+            "cupidc-object-floating-math",
+            "cupidc-object-hosted",
+            "cupidc-object-inline-asm",
+            "cupidc-object-integer",
+            "cupidc-object-literals",
+            "cupidc-object-narrow",
+            "cupidc-object-pointers",
+            "cupidc-object-ports",
+            "cupidc-object-powers",
+            "cupidc-object-returns",
+            "cupidc-object-scalars",
+            "cupidc-object-simd",
+            "cupidc-object-static-checks",
+            "cupidc-object-static-data",
+            "cupidc-object-support",
+            "cupidc-object-transcendentals",
+            "cupidc-object-transport",
+            "cupidc-object-wide-calls",
+            "cupidc-object-wide-ops",
+            "cupidc-object-wide-values",
             "cupidc_emit",
             "cupidc_ir",
             "cupidc_frontend",
@@ -588,6 +664,8 @@ def _contract_input_paths(
     paths.update((root / "toolchain/tests").glob("*.h"))
     paths.update((root / "toolchain/tests/cupiddis").glob("*.inc"))
     paths.update((root / "toolchain/tests/cupiddis").glob("*.h"))
+    paths.update((root / "toolchain/tests/cupidc_object").glob("*.inc"))
+    paths.update((root / "toolchain/tests/cupidc_object").glob("*.h"))
     paths.update(
         (root / "toolchain/hosted/i386-linux/include").glob("*.h")
     )
@@ -2201,11 +2279,16 @@ def _parse_publication_manifest(manifest: bytes) -> dict[str, object]:
     expected_object_comparisons = {
         plan.name for plan in CONTRACT_PLANS
     } | {"as_elf", "runtime"}
+    # Earlier SDKs shipped the disassembler modules before the object tests split.
     module_inputs = {*CONTRACT_MODULES.values(), *CONTRACT_MODULE_HEADERS}
     if module_inputs.intersection(inputs):
+        if not any(path.startswith("toolchain/tests/cupidc_object/") for path in inputs):
+            module_inputs = {path for path in module_inputs if "/cupiddis/" in path}
         if not module_inputs.issubset(inputs):
             raise ContractError("published contract module inputs differ")
-        expected_object_comparisons.update(CONTRACT_MODULES)
+        expected_object_comparisons.update(
+            name for name, path in CONTRACT_MODULES.items() if path in module_inputs
+        )
     if (
         not isinstance(object_comparisons, dict)
         or set(object_comparisons) != expected_object_comparisons

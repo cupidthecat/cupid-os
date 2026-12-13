@@ -2091,7 +2091,7 @@ static int wide_variadic_active_sources_are_unchanged(ctool_job_t *job) {
     ctool_path_t path;
     ctool_source_t source;
     ctool_status_t status;
-    path.text = ctool_string("/toolchain/tests/cupidc_object_contract.cc");
+    path.text = ctool_string("/toolchain/tests/cupidc_object/support.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active signed wide call source") ||

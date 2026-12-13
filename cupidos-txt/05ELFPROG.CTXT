@@ -391,7 +391,7 @@ tool-image, or control-file drift also stops publication. ADR 0326 records this
 gate.
 
 The hosted SDK installs six tools and 16 test programs. Its manifest
-records both the program checks and the 19 object comparisons. For
+records both the program checks and the 53 object comparisons. For
 example, the CupidDis driver, raw instruction tests and image tests
 compile separately and link into one ELF file.
 

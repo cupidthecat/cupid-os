@@ -5466,11 +5466,11 @@ static int block_typedef_active_source_is_unchanged(frontend_fixture_t *fixture)
                                                                   "oracle_t;"},
                  {"/toolchain/tests/cupidc_ir_contract.cc", "} variadic_ir_"
                                                             "expectation_t;"},
-                 {"/toolchain/tests/cupidc_object_contract.cc", "} narrow_mutation_"
+                 {"/toolchain/tests/cupidc_object/narrow.cc", "} narrow_mutation_"
                                                                 "case_t;"},
-                 {"/toolchain/tests/cupidc_object_contract.cc", "} narrow_mutation_"
+                 {"/toolchain/tests/cupidc_object/narrow.cc", "} narrow_mutation_"
                                                                 "function_t;"},
-                 {"/toolchain/tests/cupidc_object_contract.cc", "} call_alignment_"
+                 {"/toolchain/tests/cupidc_object/automatic.cc", "} call_alignment_"
                                                                 "case_t;"},
                  {"/toolchain/tests/cupidc_pp_source_contract.inc", "} line_error_"
                                                             "case_t;"},

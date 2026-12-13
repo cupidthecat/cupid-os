@@ -1717,12 +1717,11 @@ builds stage three, native stage three builds stage four, and only the final
 pair is compared for publication. ADR 0341 records the former bridge; ADR 0359
 records its removal.
 
-The contract publisher now carries compile budgets in its plans. Fourteen
-ordinary contracts compile in the worker pool with 900-second limits. That
-pool drains before `cupidc-object` compiles alone with a 1,800-second limit.
-Runtime compilation and contract linking keep their earlier scheduling and
-limits. This changes build control, not CupidC ownership or output. ADR 0282
-records the policy.
+CupidBuild schedules the 34 CupidC object test modules and the two
+CupidDis modules alongside the ordinary contract compiles. Each has a
+900-second limit. The CupidC object driver keeps the separate slot and
+1,800-second limit from ADR 0282. The [source map](SOURCE-LAYOUT.md#cupidc-object-tests)
+lists the modules. Runtime compilation and linking keep their original limits.
 
 The staged `cupidasm-kernel-elf` plan also matches its native Cupid-owned
 closure: `as_elf`, CupidLD, CupidASM, x86, and ELF32. The first checked

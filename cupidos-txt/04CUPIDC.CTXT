@@ -730,7 +730,7 @@ boundary.
 
 CupidBuild uses the stage-four tools to build the SDK worker and the
 manifest author. The author compares the bytes from stages three and
-four for 19 contract objects, 16 test programs, 46 bootstrap objects
+four for 53 contract objects, 16 test programs, 46 bootstrap objects
 and six tools. It rejects a missing file or a difference on either side.
 
 CupidDis has separate objects for its driver, raw instruction tests and

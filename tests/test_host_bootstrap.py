@@ -168,14 +168,18 @@ class HostBootstrapTests(unittest.TestCase):
             root = Path(temp).resolve()
             shutil.copytree(SEEDS, root / "bootstrap/seeds")
             (root / "toolchain/hosted/i386-linux/include").mkdir(parents=True)
-            extra = root / "toolchain/tests/cupiddis/extra.h"
-            extra.parent.mkdir(parents=True)
-            extra.write_text("/* unlisted */")
-            for jobs in ("1", "8"):
-                with self.subTest(jobs=jobs):
-                    result = self.invoke("sdk", root, "out/cupidc-contracts", jobs, success=False)
-                    self.assertIn("Undeclared bootstrap input: toolchain/tests/cupiddis/extra.h", result.stderr)
-                    self.assertFalse((root / "out").exists())
+            for directory in ("cupiddis", "cupidc_object"):
+                (root / "toolchain/tests" / directory).mkdir(parents=True)
+            for directory in ("cupiddis", "cupidc_object"):
+                logical = f"toolchain/tests/{directory}/extra.h"
+                extra = root / logical
+                extra.write_text("/* unlisted */")
+                for jobs in ("1", "8"):
+                    with self.subTest(directory=directory, jobs=jobs):
+                        result = self.invoke("sdk", root, "out/cupidc-contracts", jobs, success=False)
+                        self.assertIn(f"Undeclared bootstrap input: {logical}", result.stderr)
+                        self.assertFalse((root / "out").exists())
+                extra.unlink()
 
     def test_incremental_plan_tracks_sources_objects_and_configuration(self):
         with tempfile.TemporaryDirectory() as temp:

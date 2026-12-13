@@ -760,7 +760,7 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
                         )
         expected = _expected_report()
         expected["bootstrap_source_input_count"] = manifest["bootstrap"]["source_inputs"]["count"]
-        expected["input_count"] = 129 if link_worker else 128
+        expected["input_count"] = 169 if link_worker else 168
         self.assertEqual(report, expected)
 
     def test_checked_seed_build_runs_the_manifest_contract(self):
@@ -1300,7 +1300,7 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         expected = _expected_report()
         expected.update(bootstrap_source_input_count=self.manifest["bootstrap"]["source_inputs"]["count"],
-                        input_count=128)
+                        input_count=168)
         self.assertEqual(result.stdout, json.dumps(expected, separators=(",", ":"), sort_keys=True) + "\n")
 
     def test_cupidbuild_rejects_invalid_sdk_arguments(self):
@@ -1350,7 +1350,7 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.capture_fixture(include_sdk_verifier=True, include_sdk_link_worker=True)
         result = self.check_live()
         self.assertEqual((result.returncode, result.stderr), (0, ""))
-        self.assertEqual(json.loads(result.stdout)["input_count"], 129)
+        self.assertEqual(json.loads(result.stdout)["input_count"], 169)
         REAL_VERIFY_PUBLICATION_INPUTS(self.root, self.manifest)
         source = self.root / SDK_LINK_WORKER_INPUT
         payload = source.read_bytes()
@@ -1372,6 +1372,31 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
                 self.assertEqual((result.returncode, result.stderr), (0, ""))
                 self.assertEqual(json.loads(result.stdout)["input_count"], 126 if worker else 125)
 
+    def test_accepts_disassembler_only_split_with_its_original_inputs(self):
+        for worker in (False, True):
+            with self.subTest(worker=worker):
+                self.capture_fixture(include_sdk_verifier=worker, include_sdk_link_worker=worker)
+                for path in list(self.manifest["inputs"]):
+                    if path.startswith("toolchain/tests/cupidc_object/"):
+                        del self.manifest["inputs"][path]
+                self.manifest["input_count"] = len(self.manifest["inputs"])
+                objects = self.manifest["object_comparisons"]
+                for name in list(objects):
+                    if name.startswith("cupidc-object-"):
+                        del objects[name]
+                (self.output / "manifest.json").write_text(json.dumps(self.manifest), encoding="ascii")
+                result = self.check_live()
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertEqual(json.loads(result.stdout)["input_count"], 129 if worker else 128)
+                toolchain_manifest_contract.cupidc_toolchain_contracts.verify_publication(self.output)
+
+    def test_rejects_an_unlisted_object_header(self):
+        header = self.root / "toolchain/tests/cupidc_object/extra.h"
+        header.write_bytes(b"/* unlisted */\n")
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("input membership", result.stderr)
+
     def test_rejects_an_unlisted_disassembler_header(self):
         header = self.root / "toolchain/tests/cupiddis/extra.h"
         header.write_bytes(b"/* unlisted */\n")
@@ -1379,10 +1404,12 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("input membership", result.stderr)
 
-    def test_rejects_missing_disassembler_comparisons(self):
+    def test_rejects_missing_module_comparisons(self):
         sdk = toolchain_manifest_contract.cupidc_toolchain_contracts
         objects = self.manifest["object_comparisons"]
-        for omitted in (("cupiddis-images",), ("cupiddis-raw",), tuple(sdk.CONTRACT_MODULES)):
+        for omitted in (("cupiddis-images",), ("cupiddis-raw",), ("cupidc-object-support",),
+                        tuple(name for name in objects if name.startswith("cupidc-object-")),
+                        tuple(sdk.CONTRACT_MODULES)):
             with self.subTest(omitted=omitted):
                 self.manifest["object_comparisons"] = {
                     name: record for name, record in objects.items() if name not in omitted

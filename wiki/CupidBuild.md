@@ -53,8 +53,8 @@ of contracts and runs the stage-four runtime check before installation.
 You can do all of this without a Python interpreter.
 
 The SDK normally runs two contract jobs at once. To use four, run
-`make -C toolchain CUPID_SDK_JOBS=4`. The range is 1 to 8. CupidC still
-compiles its large object test alone.
+`make -C toolchain CUPID_SDK_JOBS=4`. Choose 1 to 8 jobs. The 34 CupidC
+object test modules can compile in parallel. The driver compiles last.
 
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 

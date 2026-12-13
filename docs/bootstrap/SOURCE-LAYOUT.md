@@ -209,13 +209,13 @@ and PE images. All three include `contract.h` and link into the same
 
 ## Review queue on December 13, 2026
 
-The audit lists 15 active project files with at least 2,000 lines.
+The audit lists 14 active project files with at least 2,000 lines.
 Start with the largest contracts and the two parsers. Keep shared state
 with its owner and split at a callable interface.
 
 | Area | Candidates, largest first within each group |
 | --- | --- |
-| Tool contracts in `toolchain/tests` | `cupidc_object_contract.cc`, `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `toolchain_manifest_contract.cc` |
+| Tool contracts in `toolchain/tests` | `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `toolchain_manifest_contract.cc` |
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 | Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc` |
@@ -299,7 +299,7 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The header scan passes for all 747 project files. The review used
+The header scan passes for all 787 project files. The review used
 #44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
 The scan checks structure. Read the code to check what a header says.
 The inventory skips 186 imported files and four generated files.
@@ -493,6 +493,29 @@ files stay under 1,900 lines. Make and the audit track both dependencies.
 
 ## CupidC object tests
 
+`toolchain/tests/cupidc_object_contract.cc` dispatches 90 modes. Find the
+entry points in `toolchain/tests/cupidc_object/modes.h`. Each of the 34
+modules in that directory compiles separately. For example, `static_data.cc`
+runs one compiler job through failures and retries. It calls `integer.cc`
+and `literals.cc` with the same job and buffer. The i386 instruction
+model lives in `execution.cc`. The hosted source table lives in `hosted.cc`.
+
+The driver used to hold all 44,637 lines. Its 351 lines now select a test
+and pass along the arguments. The modules under `cupidc_object/` own the
+following checks.
+
+| Modules | What they check |
+| --- | --- |
+| `support`, `static_data`, `static_checks` | Jobs, translation unit snapshots, retry behavior and object layout |
+| `integer`, `narrow`, `bit_fields`, `control` | Repeated emission, integer widths, field writes, branches and weak symbols |
+| `declarations`, `literals`, `aggregates`, `automatic` | Block scope, relocations, initializer stores, local storage and call alignment |
+| `pointers`, `wide_values`, `wide_ops`, `wide_calls` | Indirect calls, arithmetic and i386 argument passing |
+| `execution`, `scalars`, `conversions`, `extended` | Instruction execution, literal bits, conversions and long double layout |
+| `floating_math`, `transport`, `powers`, `transcendentals` | Comparisons, floating calls and x87 math routines |
+| `inline_asm`, `ports`, `descriptors`, `simd` | Operand constraints, atomics, I/O, system registers and processor state |
+| `entry`, `attributes`, `returns`, `bridges` | Startup, code generation policy, second returns and calling conventions |
+| `file_math`, `file_fabs`, `hosted` | File-scope math wrappers, host adapters and self-hosted links |
+
 The 6,059-line Python suite moved emission, assembly, hosted tool and
 compiler profile cases into separate files. The original module keeps the
 fixed-point test and all 118 unittest names. Every test body stayed the same.
@@ -546,9 +569,9 @@ the independent PE32 reader, Windows execution and failed links.
 The SDK audit compares each compile and link table in
 `toolchain/hosted/sdk_stage_link.cc` with the plans in
 `tools/cupidc_toolchain_contracts.py`. The order of link inputs matters.
-The SDK compares 19 contract objects and 16 programs across stages.
-Both host installers read those records. The older 17-object inventory
-still applies to publications from before the CupidDis split.
+The SDK compares 53 contract objects and 16 programs across stages.
+Both host installers check the object list against the source inventory.
+Earlier publications retain their original 17 or 19 object records.
 
 `tools/build_graph_preprocessor.py` checks include operands, line directives,
 conditionals, pragmas, and `#exe` blocks. The audit uses the same include

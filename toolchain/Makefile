@@ -266,10 +266,47 @@ CUPIDC_HOSTED_I386_CLOSURE := artifact_size_policy.cc artifact_size_policy.h con
                               iso_fixture_bundle.cc iso_fixture_bundle.h \
                               $(CUPIDC_HOSTED_I386_HEADERS) \
                               $(CUPIDC_HOSTED_I386_RUNTIME)
+CUPIDC_OBJECT_TEST_SOURCES := \
+	tests/cupidc_object/aggregates.cc \
+	tests/cupidc_object/attributes.cc \
+	tests/cupidc_object/automatic.cc \
+	tests/cupidc_object/bit_fields.cc \
+	tests/cupidc_object/bridges.cc \
+	tests/cupidc_object/control.cc \
+	tests/cupidc_object/conversions.cc \
+	tests/cupidc_object/declarations.cc \
+	tests/cupidc_object/descriptors.cc \
+	tests/cupidc_object/entry.cc \
+	tests/cupidc_object/execution.cc \
+	tests/cupidc_object/extended.cc \
+	tests/cupidc_object/file_fabs.cc \
+	tests/cupidc_object/file_math.cc \
+	tests/cupidc_object/floating_math.cc \
+	tests/cupidc_object/hosted.cc \
+	tests/cupidc_object/inline_asm.cc \
+	tests/cupidc_object/integer.cc \
+	tests/cupidc_object/literals.cc \
+	tests/cupidc_object/narrow.cc \
+	tests/cupidc_object/pointers.cc \
+	tests/cupidc_object/ports.cc \
+	tests/cupidc_object/powers.cc \
+	tests/cupidc_object/returns.cc \
+	tests/cupidc_object/scalars.cc \
+	tests/cupidc_object/simd.cc \
+	tests/cupidc_object/static_checks.cc \
+	tests/cupidc_object/static_data.cc \
+	tests/cupidc_object/support.cc \
+	tests/cupidc_object/transcendentals.cc \
+	tests/cupidc_object/transport.cc \
+	tests/cupidc_object/wide_calls.cc \
+	tests/cupidc_object/wide_ops.cc \
+	tests/cupidc_object/wide_values.cc
+CUPIDC_OBJECT_TEST_HEADERS := $(wildcard tests/cupidc_object/*.h)
+CUPIDC_OBJECT_TEST_OBJECTS := $(patsubst tests/cupidc_object/%.cc,$(BUILD_DIR)/cupidc_object_%.o,$(CUPIDC_OBJECT_TEST_SOURCES))
 CUPIDC_CONTRACT_SOURCES := tests/core_contract.cc \
 	tests/cupidc_pp_contract.cc tests/cupidc_type_contract.cc \
 	tests/cupidc_frontend_contract.cc tests/cupidc_ir_contract.cc \
-	tests/cupidc_object_contract.cc tests/elf32_contract.cc \
+	tests/cupidc_object_contract.cc $(CUPIDC_OBJECT_TEST_SOURCES) tests/elf32_contract.cc \
 	tests/x86_contract.cc tests/cupiddis_contract.cc \
 	tests/cupiddis/images_contract.cc tests/cupiddis/raw_contract.cc \
 	tests/cupidasm_contract.cc tests/cupidasm_demos_contract.cc \
@@ -280,7 +317,7 @@ USER_SYSCALL_ABI_INPUTS := ../tools/user_syscall_abi.py \
 	../kernel/core/syscall.cc ../kernel/fs/vfs.h \
 	../kernel/network/socket.h ../user/cupid.h
 CUPIDC_CONTRACT_SUPPORT := $(wildcard tests/*.inc) \
-	$(wildcard tests/*.h) tests/cupiddis/contract.h ../kernel/lang/as_elf.cc \
+	$(wildcard tests/*.h) tests/cupiddis/contract.h $(CUPIDC_OBJECT_TEST_HEADERS) ../kernel/lang/as_elf.cc \
 	../kernel/lang/as_elf.h
 TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS := \
 	$(CUPIDC_CONTRACT_SOURCES) $(CUPIDC_CONTRACT_SUPPORT) \
@@ -372,7 +409,8 @@ CUPIDC_OBJECT_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                   $(BUILD_DIR)/x86.o \
                                   $(BUILD_DIR)/cupidld.o \
                                   $(BUILD_DIR)/cupidc_emit.o \
-                                  $(BUILD_DIR)/cupidc_object_contract.o
+                                  $(BUILD_DIR)/cupidc_object_contract.o \
+                                  $(CUPIDC_OBJECT_TEST_OBJECTS)
 CUPIDC_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                   $(BUILD_DIR)/cupidc_pp.o $(BUILD_DIR)/cupidc_type.o \
                   $(BUILD_DIR)/cupidc_frontend.o $(BUILD_DIR)/cupidc_ir.o \
@@ -769,20 +807,20 @@ $(BUILD_DIR)/cupidc_ir_contract.o: tests/cupidc_ir_contract.cc \
     ctool.h ctool_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/cupidc_object_contract.o: tests/cupidc_object_contract.cc \
-    tests/cupidc_source_spelling_fixture.h \
-    cupidbuild.cc cupidbuild.h cupidbuild_host.cc cupidbuild_host.h cupidbuild_jpeg.h \
-    $(CUPIDBUILD_CORE_FRAGMENTS) $(CUPIDBUILD_HOST_FRAGMENTS) \
-    cupidbuild_main.cc seed_manifest.cc seed_manifest.h seed_release.cc seed_release.h \
-    contract_parse_internal.cc contract_parse_internal.h \
-    tests/cupidc_kernel_simd_fixture.h \
-    tests/cupidc_static_long_double_arithmetic_fixture.h \
-    tests/cupidc_static_long_double_control_fixture.h \
-    tests/cupidc_static_long_double_integer_fixture.h \
-    cupidc_emit.h cupidc_ir.h cupidc_frontend.h cupidc_type.h cupidc_pp.h \
-    cupidasm.h cupidld.h elf32.h x86.h ctool.h ctool_host.h \
-    $(CUPIDC_HOSTED_I386_HEADERS) | $(BUILD_DIR)
+CUPIDC_OBJECT_TEST_DEPS := $(CUPIDC_OBJECT_TEST_HEADERS) cupidc_emit.h cupidc_ir.h \
+    cupidc_frontend.h cupidc_type.h cupidc_pp.h cupidasm.h cupidld.h elf32.h x86.h \
+    ctool.h ctool_host.h $(CUPIDC_HOSTED_I386_HEADERS)
+$(BUILD_DIR)/cupidc_object_contract.o: tests/cupidc_object_contract.cc $(CUPIDC_OBJECT_TEST_DEPS) | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
+
+$(CUPIDC_OBJECT_TEST_OBJECTS): $(BUILD_DIR)/cupidc_object_%.o: tests/cupidc_object/%.cc $(CUPIDC_OBJECT_TEST_DEPS) | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
+
+$(BUILD_DIR)/cupidc_object_support.o: tests/cupidc_source_spelling_fixture.h
+$(BUILD_DIR)/cupidc_object_scalars.o: tests/cupidc_exact_floating_literal_fixture.h
+$(BUILD_DIR)/cupidc_object_conversions.o: tests/cupidc_static_long_double_arithmetic_fixture.h
+$(BUILD_DIR)/cupidc_object_extended.o $(BUILD_DIR)/cupidc_object_transport.o: \
+    tests/cupidc_static_long_double_control_fixture.h tests/cupidc_static_long_double_integer_fixture.h
 
 $(BUILD_DIR)/elf32_contract.o: tests/elf32_contract.cc elf32.h ctool.h ctool_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
