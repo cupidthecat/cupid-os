@@ -1111,6 +1111,7 @@ tests/test_shell_redirection.py
 tests/test_source_layout.py
 tests/test_source_owner_plan.py
 tests/test_sync_wiki.py
+tests/test_terminal_grid.py
 tests/test_terminal_serial_record.py
 tests/test_test_package.py
 tests/test_toolchain_bootstrap_seed.py

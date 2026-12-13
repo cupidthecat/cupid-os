@@ -146,7 +146,7 @@ Clickable icons on the desktop that launch applications:
 
 ## GUI Terminal
 
-The terminal application runs the shell inside a graphical window:
+Run `terminal` to open the shell in a desktop window.
 
 | Property | Value |
 |----------|-------|
@@ -194,27 +194,23 @@ Supported remote-terminal behavior includes:
 - xterm/VT arrow, Home/End, PageUp/PageDown, Delete, and application-cursor modes
 - alternate screen buffer for full-screen tools such as `top` and `btop`
 - cursor positioning, erase, scroll regions, insert/delete line/char, save/restore cursor
-- OSC title changes, bracketed-paste private modes, ACS fallback, and UTF-8 cell fallback
+- ASCII substitutes for line drawing and common UTF-8 symbols
 - terminal rows/cols tracking and SSH `window-change` updates after resize/zoom
 
 Command execution for blocking remote sessions runs in the terminal process,
 so the desktop event loop keeps repainting while an SSH shell is active.
 
-### How It Works
+### How Terminal draws text
 
-1. The shell writes to an 80x50 character buffer instead of VGA text memory.
-2. The terminal parses ANSI escape sequences and removes them from the output stream.
-3. A parallel color buffer stores each character's foreground and background VGA color indices.
-4. The terminal renders each character in its stored color, mapped to the Mode 13h palette.
-5. The desktop event loop forwards keyboard events to the shell.
-6. The shell can write to VGA text mode or the GUI character buffer.
+The [ANSI parser](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/src/kernel/gui/terminal/ansi.cc) reads one byte at a
+time. It keeps partial UTF-8 characters between calls and skips OSC title
+sequences. A right arrow becomes `>`, a box drawing character becomes
+`+` and an unsupported character becomes `?`.
 
-### Color Rendering
-
-Each character cell in the terminal has:
-- **Character** - The ASCII character to display
-- **Foreground color** - VGA color index (0-15), mapped to 32bpp XRGB via `ansi_vga_to_palette()`
-- **Background color** - VGA color index (0-7), rendered as a colored rectangle behind the character
+The [terminal window](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/src/kernel/gui/terminal/terminal_app.cc) stores
+each character with foreground and background indices from 0 to 15.
+Scrolling moves the colors with the text. The renderer converts each
+index to a 32-bit XRGB color and paints the background before the glyph.
 
 The ANSI parser handles:
 - `\e[30m` - `\e[37m` - Standard foreground colors

@@ -1,9 +1,9 @@
 /**
- * terminal_app.cc - GUI terminal application for Cupid OS
+ * @file terminal_app.cc
+ * @brief Run the shell in a desktop terminal window.
  *
- * Provides a graphical terminal window that interfaces with
- * the existing shell.  The shell writes to a character buffer
- * and the terminal renders it inside a GUI window.
+ * The window owns the text and color buffers, including the saved main
+ * screen. It forwards keys to the shell and draws the visible rows.
  */
 
 #include "terminal_app.h"
@@ -36,12 +36,97 @@ static uint32_t last_blink_ms = 0;     /* Last time cursor toggled */
 static uint32_t terminal_pid = 0;      /* PID of the terminal process */
 static int terminal_font_scale = 1;    /* Font zoom: 1 = normal, 2 = 2x, 3 = 3x */
 
+static char gui_buffer[SHELL_ROWS * SHELL_COLS];
+static shell_color_t gui_color_buffer[SHELL_ROWS * SHELL_COLS];
+static char gui_saved_buffer[SHELL_ROWS * SHELL_COLS];
+static shell_color_t gui_saved_color_buffer[SHELL_ROWS * SHELL_COLS];
+
+const char *shell_get_buffer(void) {
+    return gui_buffer;
+}
+
+const shell_color_t *shell_get_color_buffer(void) {
+    return gui_color_buffer;
+}
+
+static void fill_cells(int start, int count, char ch, uint8_t fg, uint8_t bg) {
+    for (int i = start; i < start + count; i++) {
+        gui_buffer[i] = ch;
+        gui_color_buffer[i].fg = fg;
+        gui_color_buffer[i].bg = bg;
+    }
+}
+
+void terminal_clear_screen(void) {
+    fill_cells(0, SHELL_ROWS * SHELL_COLS, 0, ANSI_DEFAULT_FG, ANSI_DEFAULT_BG);
+}
+
+void terminal_save_screen(void) {
+    memcpy(gui_saved_buffer, gui_buffer, sizeof(gui_buffer));
+    memcpy(gui_saved_color_buffer, gui_color_buffer, sizeof(gui_color_buffer));
+}
+
+void terminal_restore_screen(void) {
+    memcpy(gui_buffer, gui_saved_buffer, sizeof(gui_buffer));
+    memcpy(gui_color_buffer, gui_saved_color_buffer, sizeof(gui_color_buffer));
+}
+
+void terminal_fill(int row, int first, int last, char ch, uint8_t fg, uint8_t bg) {
+    if (row < 0 || row >= SHELL_ROWS)
+        return;
+    if (first < 0)
+        first = 0;
+    if (last >= SHELL_COLS)
+        last = SHELL_COLS - 1;
+    if (first <= last)
+        fill_cells(row * SHELL_COLS + first, last - first + 1, ch, fg, bg);
+}
+
+/* The source and destination may overlap. Start at the far end of the move. */
+static void shift_cells(int start, int count, int delta, uint8_t fg, uint8_t bg) {
+    if (delta >= count || delta <= -count) {
+        fill_cells(start, count, 0, fg, bg);
+    } else if (delta > 0) {
+        for (int i = start + count - 1; i >= start + delta; i--) {
+            gui_buffer[i] = gui_buffer[i - delta];
+            gui_color_buffer[i] = gui_color_buffer[i - delta];
+        }
+        fill_cells(start, delta, 0, fg, bg);
+    } else if (delta < 0) {
+        for (int i = start; i < start + count + delta; i++) {
+            gui_buffer[i] = gui_buffer[i - delta];
+            gui_color_buffer[i] = gui_color_buffer[i - delta];
+        }
+        fill_cells(start + count + delta, -delta, 0, fg, bg);
+    }
+}
+
+void terminal_shift(int row, int first, int last, int delta, uint8_t fg, uint8_t bg) {
+    if (row < 0 || row >= SHELL_ROWS || first < 0 || last >= SHELL_COLS || first > last)
+        return;
+    shift_cells(row * SHELL_COLS + first, last - first + 1, delta, fg, bg);
+}
+
+void terminal_scroll(int top, int bottom, int delta) {
+    if (top < 0)
+        top = 0;
+    if (bottom >= SHELL_ROWS)
+        bottom = SHELL_ROWS - 1;
+    if (top > bottom)
+        return;
+    int height = bottom - top + 1;
+    if (delta >= height || delta <= -height)
+        delta = height;
+    shift_cells(top * SHELL_COLS, height * SHELL_COLS, delta * SHELL_COLS,
+                ANSI_DEFAULT_FG, ANSI_DEFAULT_BG);
+}
+
 /* Terminal process entry point - runs as its own process */
 static void terminal_process_entry(void) {
     /* This process stays alive as long as the terminal window exists.
      * The actual key handling is event-driven via the desktop loop
-     * calling terminal_handle_key().  This process just keeps the
-     * terminal alive in the process table and yields its time slice.*/
+     * calling terminal_handle_key(). Run queued commands here so a blocking
+     * shell command does not stall the desktop. */
     while (1) {
         /* Check if our window was closed */
         if (terminal_wid < 0 || !gui_get_window(terminal_wid)) {
@@ -73,6 +158,25 @@ static void terminal_on_close(window_t *win) {
     }
 }
 
+static void terminal_update_grid(const window_t *win, int *cols, int *rows) {
+    int width = (win->width - 4) / (FONT_W * terminal_font_scale);
+    int height = (win->height - TITLEBAR_H - WINDOW_CONTENT_BORDER) / (FONT_H * terminal_font_scale);
+    if (width < 1)
+        width = 1;
+    if (width > SHELL_COLS)
+        width = SHELL_COLS;
+    if (height < 1)
+        height = 1;
+    if (height > SHELL_ROWS)
+        height = SHELL_ROWS;
+    shell_set_visible_cols(width);
+    shell_set_visible_rows(height);
+    if (cols)
+        *cols = width;
+    if (rows)
+        *rows = height;
+}
+
 void terminal_launch(void) {
     /* Don't open a second terminal if one already exists */
     if (terminal_wid >= 0 && gui_get_window(terminal_wid))
@@ -88,22 +192,7 @@ void terminal_launch(void) {
     if (win) {
         win->redraw = terminal_redraw;
         win->on_close = terminal_on_close;
-    }
-
-    /* Compute visible columns from window width and font scale, tell the shell */
-    {
-        uint16_t content_w = (uint16_t)(TERM_WIN_W - 4);
-        int vis_cols = (int)content_w / (FONT_W * terminal_font_scale);
-        int vis_rows =
-            (int)(TERM_WIN_H - TITLEBAR_H - WINDOW_CONTENT_BORDER) / (FONT_H * terminal_font_scale);
-        if (vis_cols > SHELL_COLS)
-            vis_cols = SHELL_COLS;
-        if (vis_rows > SHELL_ROWS)
-            vis_rows = SHELL_ROWS;
-        if (vis_rows < 1)
-            vis_rows = 1;
-        shell_set_visible_cols(vis_cols);
-        shell_set_visible_rows(vis_rows);
+        terminal_update_grid(win, NULL, NULL);
     }
 
     shell_set_output_mode(SHELL_OUTPUT_GUI);
@@ -121,39 +210,15 @@ void terminal_launch(void) {
 }
 
 void terminal_get_size(int *cols, int *rows) {
-    int out_cols = 80;
-    int out_rows = 25;
-    window_t *win = NULL;
-
-    if (terminal_wid >= 0) {
-        win = gui_get_window(terminal_wid);
-    }
-
+    window_t *win = terminal_wid < 0 ? NULL : gui_get_window(terminal_wid);
     if (win) {
-        int scale = terminal_font_scale;
-        int char_w = FONT_W * scale;
-        int char_h = FONT_H * scale;
-        uint16_t content_w = (uint16_t)(win->width - 4);
-        uint16_t content_h = (uint16_t)(win->height - TITLEBAR_H - WINDOW_CONTENT_BORDER);
-
-        out_cols = (int)content_w / char_w;
-        out_rows = (int)content_h / char_h;
-        if (out_cols > SHELL_COLS)
-            out_cols = SHELL_COLS;
-        if (out_rows > SHELL_ROWS)
-            out_rows = SHELL_ROWS;
-        if (out_cols < 1)
-            out_cols = 1;
-        if (out_rows < 1)
-            out_rows = 1;
-        shell_set_visible_cols(out_cols);
-        shell_set_visible_rows(out_rows);
+        terminal_update_grid(win, cols, rows);
+        return;
     }
-
     if (cols)
-        *cols = out_cols;
+        *cols = 80;
     if (rows)
-        *rows = out_rows;
+        *rows = 25;
 }
 
 void terminal_redraw(window_t *win) {
@@ -162,15 +227,9 @@ void terminal_redraw(window_t *win) {
     uint16_t content_w = (uint16_t)(win->width - 4);
     uint16_t content_h = (uint16_t)(win->height - TITLEBAR_H - WINDOW_CONTENT_BORDER);
 
-    /* Keep shell wrap width in sync with current terminal width */
-    {
-        int vis_cols = (int)content_w / (FONT_W * terminal_font_scale);
-        if (vis_cols > SHELL_COLS)
-            vis_cols = SHELL_COLS;
-        if (vis_cols < 1)
-            vis_cols = 1;
-        shell_set_visible_cols(vis_cols);
-    }
+    int chars_per_row;
+    int visible_rows;
+    terminal_update_grid(win, &chars_per_row, &visible_rows);
 
     /* Dark terminal background */
     gfx_fill_rect(content_x, content_y, content_w, content_h, COLOR_TERM_BG);
@@ -179,16 +238,8 @@ void terminal_redraw(window_t *win) {
     int char_w = FONT_W * scale;
     int char_h = FONT_H * scale;
 
-    /* Calculate grid dimensions - only count rows that fit entirely */
-    int chars_per_row = (int)content_w / char_w;
-    int visible_rows = (int)content_h / char_h;
-    if (chars_per_row > SHELL_COLS)
-        chars_per_row = SHELL_COLS;
-    if (visible_rows > SHELL_ROWS)
-        visible_rows = SHELL_ROWS;
-    if (visible_rows < 1)
-        visible_rows = 1;
-    shell_set_visible_rows(visible_rows);
+    if (char_w > content_w || char_h > content_h)
+        return;
 
     /* Get shell buffer */
     const char *buf = shell_get_buffer();
@@ -225,28 +276,19 @@ void terminal_redraw(window_t *win) {
         for (int col = 0; col < chars_per_row; col++) {
             int idx = src_row * SHELL_COLS + col;
             char c = buf[idx];
+            if ((!c || c == ' ') && colors[idx].bg == ANSI_COLOR_BLACK)
+                continue;
+            int16_t px = (int16_t)(content_x + col * char_w);
+            if (colors[idx].bg != ANSI_COLOR_BLACK) {
+                uint32_t bg_pal = ansi_vga_to_palette(colors[idx].bg);
+                gfx_fill_rect(px, py, (uint16_t)char_w, (uint16_t)char_h, bg_pal);
+            }
             if (c && c != ' ') {
-                int16_t px = (int16_t)(content_x + col * char_w);
-                /* Get per-cell color, convert VGA index to Mode 13h palette */
                 uint32_t fg_pal = ansi_vga_to_palette(colors[idx].fg);
                 if (scale == 1)
                     gfx_draw_char(px, py, c, fg_pal);
                 else
                     gfx_draw_char_scaled(px, py, c, fg_pal, scale);
-            }
-            /* If cell has a non-black background, draw it */
-            if (colors[idx].bg != ANSI_COLOR_BLACK) {
-                int16_t px = (int16_t)(content_x + col * char_w);
-                uint32_t bg_pal = ansi_vga_to_palette(colors[idx].bg);
-                gfx_fill_rect(px, py, (uint16_t)char_w, (uint16_t)char_h, bg_pal);
-                /* Redraw char on top of background if present */
-                if (c && c != ' ') {
-                    uint32_t fg_pal = ansi_vga_to_palette(colors[idx].fg);
-                    if (scale == 1)
-                        gfx_draw_char(px, py, c, fg_pal);
-                    else
-                        gfx_draw_char_scaled(px, py, c, fg_pal, scale);
-                }
             }
         }
     }
@@ -278,19 +320,7 @@ void terminal_handle_key(uint8_t scancode, char character) {
     if (ctrl_held && (scancode == SC_KEY_EQUALS || character == '=' || character == '+')) {
         if (terminal_font_scale < 3) {
             terminal_font_scale++;
-            /* Update visible cols for the shell line-wrap */
-            uint16_t content_w = (uint16_t)(win->width - 4);
-            uint16_t content_h = (uint16_t)(win->height - TITLEBAR_H - WINDOW_CONTENT_BORDER);
-            int vis_cols = (int)content_w / (FONT_W * terminal_font_scale);
-            int vis_rows = (int)content_h / (FONT_H * terminal_font_scale);
-            if (vis_cols > SHELL_COLS)
-                vis_cols = SHELL_COLS;
-            if (vis_rows > SHELL_ROWS)
-                vis_rows = SHELL_ROWS;
-            if (vis_rows < 1)
-                vis_rows = 1;
-            shell_set_visible_cols(vis_cols);
-            shell_set_visible_rows(vis_rows);
+            terminal_update_grid(win, NULL, NULL);
             win->flags |= WINDOW_FLAG_DIRTY;
         }
         return;
@@ -298,18 +328,7 @@ void terminal_handle_key(uint8_t scancode, char character) {
     if (ctrl_held && (scancode == SC_KEY_MINUS || character == '-' || character == '_')) {
         if (terminal_font_scale > 1) {
             terminal_font_scale--;
-            uint16_t content_w = (uint16_t)(win->width - 4);
-            uint16_t content_h = (uint16_t)(win->height - TITLEBAR_H - WINDOW_CONTENT_BORDER);
-            int vis_cols = (int)content_w / (FONT_W * terminal_font_scale);
-            int vis_rows = (int)content_h / (FONT_H * terminal_font_scale);
-            if (vis_cols > SHELL_COLS)
-                vis_cols = SHELL_COLS;
-            if (vis_rows > SHELL_ROWS)
-                vis_rows = SHELL_ROWS;
-            if (vis_rows < 1)
-                vis_rows = 1;
-            shell_set_visible_cols(vis_cols);
-            shell_set_visible_rows(vis_rows);
+            terminal_update_grid(win, NULL, NULL);
             win->flags |= WINDOW_FLAG_DIRTY;
         }
         return;

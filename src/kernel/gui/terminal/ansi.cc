@@ -1,3 +1,12 @@
+/**
+ * @file ansi.cc
+ * @brief Parse terminal escapes and map text to display cells.
+ *
+ * Escape sequences change colors, select a character set or request a
+ * cursor operation. The cell decoder turns UTF-8 and line drawing bytes
+ * into characters the terminal font can display.
+ */
+
 #include "ansi.h"
 #include "string.h"
 
@@ -386,4 +395,119 @@ ansi_result_t ansi_process_char(terminal_color_state_t *state, char c) {
     }
 
     return ANSI_RESULT_SKIP;
+}
+
+static char unicode_cell(uint32_t cp) {
+    if (cp >= 0x2500U && cp <= 0x257FU)
+        return '+';
+    if (cp >= 0x2580U && cp <= 0x259FU)
+        return '#';
+    if (cp == 0x2190U)
+        return '<';
+    if (cp == 0x2191U)
+        return '^';
+    if (cp == 0x2192U)
+        return '>';
+    if (cp == 0x2193U)
+        return 'v';
+    if (cp == 0x2022U || cp == 0x25CFU || cp == 0x25CBU)
+        return '*';
+    if (cp == 0x2013U || cp == 0x2014U || cp == 0x2212U)
+        return '-';
+    if (cp == 0x00B0U)
+        return 'o';
+    if (cp == 0x2713U || cp == 0x2714U)
+        return '*';
+    if (cp >= 32U && cp <= 126U)
+        return (char)cp;
+    return '?';
+}
+
+static char alternate_cell(char c) {
+    switch (c) {
+        case 'j':
+        case 'k':
+        case 'l':
+        case 'm':
+        case 'n':
+        case 't':
+        case 'u':
+        case 'v':
+        case 'w':
+            return '+';
+        case 'q':
+            return '-';
+        case 'x':
+            return '|';
+        case 'a':
+            return '#';
+        case '`':
+            return '+';
+        case 'f':
+            return '\'';
+        case 'g':
+            return '#';
+        case 'o':
+            return '~';
+        case 's':
+            return '_';
+        case '~':
+            return 'o';
+        default:
+            return c;
+    }
+}
+
+static int utf8_cell(ansi_cell_decoder_t *decoder, unsigned char byte, char *out) {
+    if (decoder->remaining > 0) {
+        if ((byte & 0xC0U) != 0x80U) {
+            decoder->remaining = 0;
+            decoder->codepoint = 0;
+            *out = '?';
+            return 1;
+        }
+        decoder->codepoint = (decoder->codepoint << 6) | (uint32_t)(byte & 0x3FU);
+        decoder->remaining--;
+        if (decoder->remaining == 0) {
+            *out = unicode_cell(decoder->codepoint);
+            decoder->codepoint = 0;
+            return 1;
+        }
+        return 0;
+    }
+
+    if ((byte & 0xE0U) == 0xC0U) {
+        decoder->codepoint = (uint32_t)(byte & 0x1FU);
+        decoder->remaining = 1;
+        return 0;
+    }
+    if ((byte & 0xF0U) == 0xE0U) {
+        decoder->codepoint = (uint32_t)(byte & 0x0FU);
+        decoder->remaining = 2;
+        return 0;
+    }
+    if ((byte & 0xF8U) == 0xF0U) {
+        decoder->codepoint = (uint32_t)(byte & 0x07U);
+        decoder->remaining = 3;
+        return 0;
+    }
+
+    *out = '?';
+    return 1;
+}
+
+ansi_result_t ansi_process_cell(terminal_color_state_t *state,
+                                ansi_cell_decoder_t *decoder, char *cell) {
+    ansi_result_t result = ansi_process_char(state, *cell);
+    if (result != ANSI_RESULT_PRINT)
+        return result;
+
+    unsigned char byte = (unsigned char)*cell;
+    if (byte >= 0x80U || decoder->remaining > 0) {
+        if (!utf8_cell(decoder, byte, cell))
+            return ANSI_RESULT_SKIP;
+    } else if (state->g0_alt_charset && byte >= 32 && byte <= 126) {
+        *cell = alternate_cell(*cell);
+    }
+    return ANSI_RESULT_PRINT;
 }

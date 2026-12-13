@@ -1,5 +1,32 @@
 # Bootstrapping log
 
+## 2026-12-13 - Move screen storage and decoding out of the shell (#37)
+
+The [terminal modules](SOURCE-LAYOUT.md) now handle character decoding,
+the main and saved screens, row scrolling and cell edits. The three
+objects still build separately. No paths, seed inputs or public shell
+signatures changed. Drawing a glyph on a colored background needed two
+draws. The window now draws it once and uses one grid calculation for
+launch, zoom, redraw and size queries.
+
+Windows and Linux matched on all three objects. Their combined size
+fell by 4,664 bytes. All 41 kernel compiler checks passed, including
+two emissions of each of the 156 sources. Only the three expected
+objects changed. Both build audits passed. The drift test still counted
+180 toolchain files and 6,920 uses of sizeof. The audit found 187 files
+and 6,917 uses in 232 files.
+
+The first link missed the exact size checks. After the grid move and
+manual update, the Linux build reused 417 objects and passed all 16 size
+checks. The raw kernel occupies 9,340,612 bytes. It matched the bytes
+at sector five of the 200 MiB test disk, built without the WAD.
+The four-CPU GUI boot passed the SMP checks and ran ls. A separate
+snapshot compiled and ran the redirected CupidC and assembly examples.
+The native grid test passed on Windows and Linux.
+
+Four file headers changed with the implementation. The scan flags
+523 of 738 project files and skips 186 imports and four generated files.
+
 ## 2026-12-13 - Review the remaining guest bootstrap headers (#37)
 
 Five comment-only edits cover the engine loader and its interface,

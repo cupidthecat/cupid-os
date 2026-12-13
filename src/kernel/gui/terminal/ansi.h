@@ -1,6 +1,11 @@
-/*
- * ansi.h - ANSI escape sequence parser for cupid-os
-*/
+/**
+ * @file ansi.h
+ * @brief Declare the escape parser and terminal cell decoder.
+ *
+ * Keep one parser and one decoder per stream. The parser reports cursor
+ * and display operations. The decoder holds a partial UTF-8 character
+ * between calls without changing the parser's public state.
+ */
 #ifndef ANSI_H
 #define ANSI_H
 
@@ -73,6 +78,15 @@ typedef enum {
   ANSI_RESULT_ERASE_CHARS,
   ANSI_RESULT_REPEAT_CHAR
 } ansi_result_t;
+
+typedef struct {
+  int remaining;
+  uint32_t codepoint;
+} ansi_cell_decoder_t;
+
+/* Start with a zeroed decoder. On PRINT, cell holds the display byte. */
+ansi_result_t ansi_process_cell(terminal_color_state_t *state,
+                                ansi_cell_decoder_t *decoder, char *cell);
 
 void ansi_init(terminal_color_state_t *state);
 ansi_result_t ansi_process_char(terminal_color_state_t *state, char c);

@@ -26,7 +26,7 @@ make run
 ```
 
 The build produces `cupidos.img`. Press `Ctrl+Alt+T` in the desktop to open
-a terminal. Try [writing and assembling a file](wiki/Shell-Commands.md#redirect-output)
+[Terminal](wiki/Desktop-Environment.md#gui-terminal). Try [writing and assembling a file](wiki/Shell-Commands.md#redirect-output)
 or [running a CupidC program](wiki/User-Programs.md). Edit the bundled
 programs in `src/apps/bin`. The kernel installs them in `/bin` at boot.
 

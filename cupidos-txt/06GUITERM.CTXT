@@ -1,6 +1,5 @@
 >comment CupidMark converted document
 >h1 GUI Terminal and Embedded Shell
-Verified against source on: 2026-05-15
 >style bg #F7F4EC
 >style body #1A1A1A
 >style h1 #B03060
@@ -17,31 +16,21 @@ Verified against source on: 2026-05-15
 
 >h2 What It Is
 >tree open What It Is
-CupidOS Terminal places a GUI window over the normal shell. It does not
-implement a second shell.
+Terminal runs the same shell as the text console. The desktop forwards
+keys to the shell and repaints the window when output changes.
 
-Source: src/kernel/gui/terminal/terminal_app.cc, src/kernel/gui/gui.cc, src/kernel/gui/desktop/desktop.cc
-
-Implementation:
-- shell owns the text and color buffers
-- terminal app reads those buffers for redraw
-- shell switches into GUI output mode when Terminal launches
-- shell wrap width tracks terminal window width
+In src/kernel/gui/terminal, ansi.cc decodes escape sequences and text.
+terminal_app.cc keeps 500 rows of 80 cells and a color pair for each cell.
+The shell tracks the cursor and wraps at the visible window width.
 - SSH/Telnet clients use src/kernel/lang/shell/ssh_io.cc to bridge bytes, hidden
   password input, VT/xterm keys, and terminal geometry
 >endtree
 
 >h2 Launch Model
 >tree open Launch Model
-terminal launches the GUI terminal app.
-
-Current behavior from src/kernel/gui/terminal/terminal_app.cc:
-- only one terminal window instance is kept at a time
-- the window title is Terminal
-- launch switches shell output to GUI mode
-- the terminal owns its own process table entry while open
-- blocking remote sessions run inside the terminal process so the desktop
-  keeps repainting
+Run terminal to open the window. Only one Terminal can run at a time.
+Its process runs queued commands so the desktop can repaint while a
+remote session waits for input.
 
 >button Open Terminal | shell:terminal
 >button Open Notepad | shell:notepad
@@ -50,19 +39,14 @@ Current behavior from src/kernel/gui/terminal/terminal_app.cc:
 
 >h2 Rendering Model
 >tree open Rendering Model
-The terminal redraw path uses:
-- shell character buffer
-- per-cell foreground/background colors
-- ANSI VGA color to palette conversion
-- blinking cursor timer
-- alternate-screen state for full-screen remote tools
-- cursor, scroll-region, erase, save/restore, and OSC title escape handling
+Terminal paints the visible rows at the current zoom level. It draws
+each background before the glyph and blinks the cursor every 500 ms.
+ANSI colors use a 16-color palette. Terminal skips OSC title sequences.
 
-The content area is clipped to the window interior and recalculated against the
-current font scale.
-
-The shared redraw path gives ANSI color commands and ordinary shell output the
-same behavior in text and GUI modes.
+The bitmap font covers ASCII. Terminal shows a right arrow as >, a box
+drawing character as + and an unsupported Unicode character as ?.
+A full-screen remote program can use an alternate screen. When it leaves
+that screen, Terminal restores the main text, colors and cursor.
 >endtree
 
 >h2 SSH/Telnet Mode
@@ -97,7 +81,8 @@ src/kernel/gui/terminal/terminal_app.cc defines these controls:
 - scale is clamped to 1..3
 - cursor blink period is 500 ms
 
-The terminal app also resets manual scroll offset when ordinary typing resumes.
+Typing at the prompt keeps your place in scrollback. Enter returns to the
+bottom. Home and End jump to the top and bottom.
 >endtree
 
 >h2 Input Routing
@@ -156,9 +141,9 @@ through the shared app-launch path instead of ad hoc special cases.
 
 >h2 Notes
 >tree open Notes
-The tree also contains a hosted /bin/terminal.cc program. The desktop and
-shell launcher use the kernel-side terminal app in
-kernel/gui/terminal_app.cc.
+The desktop and shell launch the kernel window in
+src/kernel/gui/terminal/terminal_app.cc. The file /bin/terminal.cc is
+a separate program.
 
 Run the kernel-side terminal app with:
   terminal

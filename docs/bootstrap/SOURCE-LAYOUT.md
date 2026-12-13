@@ -70,6 +70,8 @@ Regenerate the kernel plan from the staged Make recipes if its inputs change.
 
 | Previous path | Current path | Owner and responsibility |
 | --- | --- | --- |
+| `src/kernel/lang/shell/shell.cc` | `src/kernel/gui/terminal/ansi.cc` | Decode UTF-8 and line drawing characters alongside ANSI escape sequences. |
+| `src/kernel/lang/shell/shell.cc` | `src/kernel/gui/terminal/terminal_app.cc` | Store and scroll the text and color buffers, edit rows and save or restore the main screen. |
 | `src/kernel/gfx/drawing/gfx2d_assets.cc` and `.h` | `src/kernel/gfx/assets/` | Load images, bitmap fonts and sprites. The sprite pool and drawing routines moved here from `gfx2d.cc`. |
 | `src/kernel/gfx/drawing/gfx2d_icons.cc` and `.h` | `src/kernel/gfx/assets/` | Register desktop icons, draw them and save their positions. |
 | `src/kernel/gfx/drawing/gfx2d.cc` | `src/kernel/gfx/drawing/gfx2d_effects.cc` | Color picker, filters, shadows, plasma, animation timing and particles. |
@@ -171,6 +173,12 @@ callbacks moved to `lang/ctool_kernel.cc`. The shell still uses `as.h`.
 The source paths stayed the same. The host tests compile `as_elf.cc` and
 `dis.cc` directly from the checkout or from the staged SDK tree.
 
+The terminal and shell build as three objects. The shell keeps cursor
+position, terminal modes and command input. It calls `ansi_process_cell`
+through `ansi.h` and updates the grid through `terminal_app.h`.
+The existing read-only buffer functions remain in `shell.h`.
+At 4,436 lines, `shell.cc` still includes JIT process control and built-ins.
+
 The graphics build compiles `gfx2d.cc`, `gfx2d_assets.cc` and
 `gfx2d_effects.cc` separately. Callers still use `gfx2d.h`.
 At 4,086 lines, `gfx2d.cc` still owns drawing, surface management,
@@ -193,7 +201,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-527 of 738 project files, all in C sources or headers. The earlier
+523 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.
