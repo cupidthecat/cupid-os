@@ -1017,7 +1017,7 @@ static int run_active_surface(void) {
     if (!open_job(&adapter, &job)) {
         return 1;
     }
-    if (!check_true((ctool_u32)(sizeof(source_cases) / sizeof(source_cases[0])) == 194u,
+    if (!check_true((ctool_u32)(sizeof(source_cases) / sizeof(source_cases[0])) == 214u,
                     "active source manifest inventory") ||
         !check_true((ctool_u32)(sizeof(inline_cases) / sizeof(inline_cases[0])) == 129u,
                     "active inline manifest inventory") ||

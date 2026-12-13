@@ -1,8 +1,8 @@
 /*
  * Checked active C/Cupid C inline-assembly surface.
  *
- * Inventory: 230 active inline-assembly sites, 96 source instruction
- * spellings, and 129 manually audited mode-32 source-spelling/form rows.
+ * The audit found 237 inline assembly sites. The checks cover 96 instruction
+ * spellings across 129 checked 32-bit cases.
  * Repeated templates collapse only when spelling, operand direction, and
  * width are identical; source aliases, constraint alternatives, and REP's
  * INSW/OUTSW/STOSD cases remain separate.  GNU spellings are normalized to

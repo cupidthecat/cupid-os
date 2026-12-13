@@ -86,11 +86,12 @@ These fixture changes do not alter production plans or installed seeds.
 
 ## Observer assembly vectors
 
-The exact active-source manifest now has 194 mode-specific vectors. Five added
+The observer update brought the manifest to 194 mode-specific vectors. Five added
 representatives cover the observer bridge's two memory comparisons, indirect
 call, memory exchange and callee-cleanup return. All 189 earlier vectors remain.
-The source scan measures 38 assembly inputs, 36 containing instructions,
+That scan found 38 assembly inputs, 36 containing instructions,
 2,024 statements, 92 opcodes and 171 mode-independent signatures.
+See the [current assembly inventory](SOURCE-LAYOUT.md#x86-format-tests).
 
 Both native eighteen-method selections pass. Windows NASM 2.16.01 and Linux
 NASM 3.01 independently match qualified native CupidASM bytes for all five

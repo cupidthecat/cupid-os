@@ -914,8 +914,8 @@ static int run_macro_active_cases(const char *host_root) {
             }
         }
     }
-    if (active_count != 194u || inline_count != 129u) {
-        (void)fprintf(stderr, "macro-active-cases: expected 194+129 calls, got %u+%u\n",
+    if (active_count != 214u || inline_count != 129u) {
+        (void)fprintf(stderr, "macro-active-cases: expected 214+129 calls, got %u+%u\n",
                       active_count, inline_count);
         ctool_job_close(job);
         return 1;

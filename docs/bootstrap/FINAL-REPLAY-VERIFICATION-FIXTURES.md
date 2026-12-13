@@ -12,9 +12,9 @@ OS source and generated OS bytes are unchanged.
 - The anonymous-input test requires eight exact names: six tools, the manifest
   and the release. All seal, rejected-write/truncate, metadata-drift and cleanup
   assertions remain.
-- The preprocessor requires 194 active and 129 inline calls. A fresh
-  CupidC/CupidLD verifier accepts all 194 and rejects a copied 193-row input
-  with the exact count diagnostic. Macro and error modes also pass.
+- This replay used 194 assembly cases and 129 inline cases. The verifier
+  rejected a copy with 193 assembly cases. The [current inventory](SOURCE-LAYOUT.md#x86-format-tests)
+  has 214 assembly cases and keeps the same missing-row check.
 - NASM 3.01 reverses adjacent `66`/`67` size prefixes in the active 16-bit boot
   copy instructions. Both images must pass strict mapped decoding. The test
   then permits that swap only in leading `code16` prefixes and compares the

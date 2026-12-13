@@ -1,11 +1,11 @@
 /*
  * Active-source x86 oracle manifest.
  *
- * The 194 rows represent every mode-specific signature across 38 active
- * assembly inputs. Of those, 36 contain instructions, with 2,024 statements
- * and 171 mode-independent signatures. Signatures retain semantic prefixes,
+ * The 214 rows cover every mode-specific signature across 41 active
+ * assembly inputs. Of those, 39 contain instructions, with 2,251 statements
+ * and 191 mode-independent signatures. Signatures retain semantic prefixes,
  * operand classes, explicit memory/far widths, address shape, and explicit a32.
- * NASM assembled each representative in isolation; symbolic values
+ * NASM assembled each representative in isolation. Symbolic values
  * are replaced only for byte selection. Active C/Cupid C inline assembly is
  * recorded separately in x86_inline_cases.inc. Define X86_ACTIVE_CASE before
  * including this file.
@@ -41,9 +41,9 @@ X86_ACTIVE_CASE("asm:src/boot/boot.asm:132:bits16:mov(m16:abs,r16)", CTOOL_X86_M
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:134:bits16:mov(m32:abs,r32)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 4u, {0x66u, 0xa3u, 0x3cu, 0x12u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:113:bits16:mov(m32:abs,ref)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 9u, {0x66u, 0xc7u, 0x06u, 0x34u, 0x12u, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:220:bits16:mov(m:abs,r32)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 4u, {0x66u, 0xa3u, 0x00u, 0x05u})
-X86_ACTIVE_CASE("asm:src/boot/boot.asm:18:bits16:mov(m:abs,r8)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 4u, {0x88u, 0x16u, 0x34u, 0x12u})
+X86_ACTIVE_CASE("asm:src/boot/boot.asm:23:bits16:mov(m:abs,r8)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 4u, {0x88u, 0x16u, 0x34u, 0x12u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:157:bits16:mov(m:base-a32,r32)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 5u, {0x3eu, 0x66u, 0x67u, 0x89u, 0x07u})
-X86_ACTIVE_CASE("asm:src/boot/boot.asm:23:bits16:mov(r16,imm)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 3u, {0xbcu, 0x00u, 0x90u})
+X86_ACTIVE_CASE("asm:src/boot/boot.asm:22:bits16:mov(r16,imm)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 3u, {0xbcu, 0x00u, 0x90u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:121:bits16:mov(r16,m:abs)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 3u, {0xa1u, 0x34u, 0x12u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:26:bits16:mov(r16,ref)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 3u, {0xbeu, 0x34u, 0x12u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:95:bits16:mov(r32,cr)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 3u, {0x0fu, 0x20u, 0xc0u})
@@ -54,7 +54,7 @@ X86_ACTIVE_CASE("asm:src/boot/boot.asm:156:bits16:mov(r32,m:base-a32)", CTOOL_X8
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:152:bits16:mov(r32,ref)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 6u, {0x66u, 0xbeu, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:27:bits16:mov(r8,imm)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 2u, {0xb4u, 0x42u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:28:bits16:mov(r8,m:abs)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 4u, {0x8au, 0x16u, 0x34u, 0x12u})
-X86_ACTIVE_CASE("asm:src/boot/boot.asm:20:bits16:mov(seg,r16)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 2u, {0x8eu, 0xd8u})
+X86_ACTIVE_CASE("asm:src/boot/boot.asm:19:bits16:mov(seg,r16)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOV, 2u, {0x8eu, 0xd8u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:150:bits16:movzx(r32,r16)", CTOOL_X86_MODE_16, CTOOL_X86_MN_MOVZX, 4u, {0x66u, 0x0fu, 0xb7u, 0xc9u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:231:bits16:or(r32,imm)", CTOOL_X86_MODE_16, CTOOL_X86_MN_OR, 4u, {0x66u, 0x83u, 0xc8u, 0x01u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:85:bits16:or(r8,imm)", CTOOL_X86_MODE_16, CTOOL_X86_MN_OR, 2u, {0x0cu, 0x02u})
@@ -68,7 +68,7 @@ X86_ACTIVE_CASE("asm:src/boot/boot.asm:110:bits16:sti()", CTOOL_X86_MODE_16, CTO
 X86_ACTIVE_CASE("asm:src/kernel/scheduler/context_switch.asm:85:bits32:sti()", CTOOL_X86_MODE_32, CTOOL_X86_MN_STI, 1u, {0xfbu})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:169:bits16:sub(m:abs,r16)", CTOOL_X86_MODE_16, CTOOL_X86_MN_SUB, 4u, {0x29u, 0x0eu, 0x34u, 0x12u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:126:bits16:test(r16,r16)", CTOOL_X86_MODE_16, CTOOL_X86_MN_TEST, 2u, {0x85u, 0xc0u})
-X86_ACTIVE_CASE("asm:src/boot/boot.asm:19:bits16:xor(r16,r16)", CTOOL_X86_MODE_16, CTOOL_X86_MN_XOR, 2u, {0x31u, 0xc0u})
+X86_ACTIVE_CASE("asm:src/boot/boot.asm:18:bits16:xor(r16,r16)", CTOOL_X86_MODE_16, CTOOL_X86_MN_XOR, 2u, {0x31u, 0xc0u})
 X86_ACTIVE_CASE("asm:demos/asm_compat_reserve.asm:28:bits32:add(r32,imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_ADD, 3u, {0x83u, 0xc4u, 0x04u})
 X86_ACTIVE_CASE("asm:demos/data.asm:47:bits32:add(r32,m:base)", CTOOL_X86_MODE_32, CTOOL_X86_MN_ADD, 2u, {0x03u, 0x06u})
 X86_ACTIVE_CASE("asm:demos/stack.asm:22:bits32:add(r32,m:base-disp)", CTOOL_X86_MODE_32, CTOOL_X86_MN_ADD, 3u, {0x03u, 0x45u, 0x0cu})
@@ -83,8 +83,8 @@ X86_ACTIVE_CASE("asm:demos/syscall_vfs_extended_demo.asm:27:bits32:call(r32)", C
 X86_ACTIVE_CASE("asm:demos/asm_compat_reserve.asm:27:bits32:call(ref)", CTOOL_X86_MODE_32, CTOOL_X86_MN_CALL, 5u, {0xe8u, 0xfbu, 0xffu, 0xffu, 0xffu})
 X86_ACTIVE_CASE("asm:toolchain/hosted/i386-windows/cupidbuild_start.asm:57:bits32:call(m32:abs)", CTOOL_X86_MODE_32, CTOOL_X86_MN_CALL, 6u, {0xffu, 0x15u, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:demos/jcc_aliases.asm:22:bits32:clc()", CTOOL_X86_MODE_32, CTOOL_X86_MN_CLC, 1u, {0xf8u})
-X86_ACTIVE_CASE("asm:src/kernel/scheduler/context_switch.asm:107:bits32:cld()", CTOOL_X86_MODE_32, CTOOL_X86_MN_CLD, 1u, {0xfcu})
-X86_ACTIVE_CASE("asm:src/kernel/scheduler/context_switch.asm:95:bits32:cli()", CTOOL_X86_MODE_32, CTOOL_X86_MN_CLI, 1u, {0xfau})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:22:bits32:cld()", CTOOL_X86_MODE_32, CTOOL_X86_MN_CLD, 1u, {0xfcu})
+X86_ACTIVE_CASE("asm:src/kernel/cpu/isr.asm:138:bits32:cli()", CTOOL_X86_MODE_32, CTOOL_X86_MN_CLI, 1u, {0xfau})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:44:bits32:clts()", CTOOL_X86_MODE_32, CTOOL_X86_MN_CLTS, 2u, {0x0fu, 0x06u})
 X86_ACTIVE_CASE("asm:src/kernel/smp/smp_trampoline.S:73:bits32:cmp(m8:base-disp,r8)", CTOOL_X86_MODE_32, CTOOL_X86_MN_CMP, 6u, {0x38u, 0x81u, 0x28u, 0x81u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:demos/bubblesort.asm:30:bits32:cmp(r32,imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_CMP, 3u, {0x83u, 0xf9u, 0x00u})
@@ -128,7 +128,7 @@ X86_ACTIVE_CASE("asm:demos/jcc_aliases.asm:36:bits32:jpe(ref)", CTOOL_X86_MODE_3
 X86_ACTIVE_CASE("asm:demos/jcc_aliases.asm:57:bits32:jpo(ref)", CTOOL_X86_MODE_32, CTOOL_X86_MN_JNP, 2u, {0x7bu, 0xfeu})
 X86_ACTIVE_CASE("asm:src/kernel/scheduler/context_switch.asm:78:bits32:jz(ref)", CTOOL_X86_MODE_32, CTOOL_X86_MN_JE, 2u, {0x74u, 0xfeu})
 X86_ACTIVE_CASE("asm:demos/fpu_kernel.asm:60:bits32:ldmxcsr(m:abs)", CTOOL_X86_MODE_32, CTOOL_X86_MN_LDMXCSR, 7u, {0x0fu, 0xaeu, 0x15u, 0x34u, 0x12u, 0x00u, 0x00u})
-X86_ACTIVE_CASE("asm:toolchain/hosted/i386-linux/start.asm:25:bits32:lea(r32,m:base-disp)", CTOOL_X86_MODE_32, CTOOL_X86_MN_LEA, 3u, {0x8du, 0x56u, 0x04u})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:51:bits32:lea(r32,m:base-disp)", CTOOL_X86_MODE_32, CTOOL_X86_MN_LEA, 7u, {0x8du, 0xbcu, 0x24u, 0x00u, 0x01u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:26:bits32:lgdt(m:abs)", CTOOL_X86_MODE_32, CTOOL_X86_MN_LGDT, 7u, {0x0fu, 0x01u, 0x15u, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:27:bits32:lidt(m:abs)", CTOOL_X86_MODE_32, CTOOL_X86_MN_LIDT, 7u, {0x0fu, 0x01u, 0x1du, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:src/kernel/cpu/isr.asm:336:bits32:lidt(m:base)", CTOOL_X86_MODE_32, CTOOL_X86_MN_LIDT, 3u, {0x0fu, 0x01u, 0x18u})
@@ -149,7 +149,7 @@ X86_ACTIVE_CASE("asm:demos/bubblesort.asm:74:bits32:mov(r32,imm)", CTOOL_X86_MOD
 X86_ACTIVE_CASE("asm:demos/bubblesort.asm:27:bits32:mov(r32,m:abs)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 6u, {0x8bu, 0x0du, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:demos/bubblesort.asm:35:bits32:mov(r32,m:base)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 2u, {0x8bu, 0x06u})
 X86_ACTIVE_CASE("asm:demos/bubblesort.asm:88:bits32:mov(r32,m:base-disp)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 3u, {0x8bu, 0x78u, 0x04u})
-X86_ACTIVE_CASE("asm:src/kernel/smp/smp_trampoline.S:89:bits32:mov(r32,m:sib)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 7u, {0x8bu, 0x24u, 0x8du, 0x48u, 0x81u, 0x00u, 0x00u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:35:bits32:mov(r32,m:sib)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 3u, {0x8bu, 0x04u, 0x82u})
 X86_ACTIVE_CASE("asm:demos/bubblesort.asm:22:bits32:mov(r32,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 2u, {0x89u, 0xe5u})
 X86_ACTIVE_CASE("asm:demos/asm_compat_reserve.asm:33:bits32:mov(r32,ref)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 5u, {0xb8u, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:src/boot/boot.asm:259:bits32:mov(seg,r16)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 2u, {0x8eu, 0xd8u})
@@ -180,7 +180,7 @@ X86_ACTIVE_CASE("asm:demos/asm_compat_reserve.asm:66:bits32:ret()", CTOOL_X86_MO
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:49:bits32:retf()", CTOOL_X86_MODE_32, CTOOL_X86_MN_RETF, 1u, {0xcbu})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:28:bits32:sgdt(m:abs)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SGDT, 7u, {0x0fu, 0x01u, 0x05u, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:demos/bubblesort.asm:84:bits32:shl(r32,imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SHL, 3u, {0xc1u, 0xe0u, 0x02u})
-X86_ACTIVE_CASE("asm:src/kernel/smp/smp_trampoline.S:66:bits32:shr(r32,imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SHR, 3u, {0xc1u, 0xe8u, 0x18u})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:74:bits32:shr(r32,imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SHR, 3u, {0xc1u, 0xebu, 0x03u})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:29:bits32:sidt(m:abs)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SIDT, 7u, {0x0fu, 0x01u, 0x0du, 0x34u, 0x12u, 0x00u, 0x00u})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:33:bits32:sldt(r16)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SLDT, 4u, {0x66u, 0x0fu, 0x00u, 0xc0u})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:34:bits32:smsw(r16)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SMSW, 4u, {0x66u, 0x0fu, 0x01u, 0xe0u})
@@ -194,7 +194,7 @@ X86_ACTIVE_CASE("asm:demos/parity_priv.asm:47:bits32:syscall()", CTOOL_X86_MODE_
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:45:bits32:sysenter()", CTOOL_X86_MODE_32, CTOOL_X86_MN_SYSENTER, 2u, {0x0fu, 0x34u})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:46:bits32:sysexit()", CTOOL_X86_MODE_32, CTOOL_X86_MN_SYSEXIT, 2u, {0x0fu, 0x35u})
 X86_ACTIVE_CASE("asm:src/kernel/scheduler/context_switch.asm:83:bits32:test(m32:base-disp,ref)", CTOOL_X86_MODE_32, CTOOL_X86_MN_TEST, 10u, {0xf7u, 0x82u, 0x34u, 0x12u, 0x00u, 0x00u, 0x34u, 0x12u, 0x00u, 0x00u})
-X86_ACTIVE_CASE("asm:src/kernel/scheduler/context_switch.asm:77:bits32:test(r32,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_TEST, 2u, {0x85u, 0xc0u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:26:bits32:test(r32,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_TEST, 2u, {0x85u, 0xedu})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:42:bits32:wbinvd()", CTOOL_X86_MODE_32, CTOOL_X86_MN_WBINVD, 2u, {0x0fu, 0x09u})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:41:bits32:wrmsr()", CTOOL_X86_MODE_32, CTOOL_X86_MN_WRMSR, 2u, {0x0fu, 0x30u})
 X86_ACTIVE_CASE("asm:demos/parity_priv.asm:53:bits32:xadd(r32,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_XADD, 3u, {0x0fu, 0xc1u, 0xc3u})
@@ -204,3 +204,23 @@ X86_ACTIVE_CASE("asm:toolchain/hosted/i386-windows/observer_thread.asm:29:bits32
 X86_ACTIVE_CASE("asm:toolchain/hosted/i386-windows/observer_thread.asm:52:bits32:call(m32:base)", CTOOL_X86_MODE_32, CTOOL_X86_MN_CALL, 2u, {0xffu, 0x10u})
 X86_ACTIVE_CASE("asm:toolchain/hosted/i386-windows/observer_thread.asm:59:bits32:xchg(m32:base,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_XCHG, 2u, {0x87u, 0x0au})
 X86_ACTIVE_CASE("asm:toolchain/hosted/i386-windows/observer_thread.asm:62:bits32:ret(imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_RET, 3u, {0xc2u, 0x04u, 0x00u})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:23:bits32:rep movsb()", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOVSB, 2u, {0xf3u, 0xa4u})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:34:bits32:rep stosb()", CTOOL_X86_MODE_32, CTOOL_X86_MN_STOSB, 2u, {0xf3u, 0xaau})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:54:bits32:rep movsd()", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOVSD, 2u, {0xf3u, 0xa5u})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:72:bits32:ror(r32,imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_ROR, 3u, {0xc1u, 0xc8u, 0x07u})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:107:bits32:xor(r32,m:base-disp)", CTOOL_X86_MODE_32, CTOOL_X86_MN_XOR, 3u, {0x33u, 0x56u, 0x18u})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:108:bits32:and(r32,m:base-disp)", CTOOL_X86_MODE_32, CTOOL_X86_MN_AND, 3u, {0x23u, 0x56u, 0x10u})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:112:bits32:add(r32,m:sib)", CTOOL_X86_MODE_32, CTOOL_X86_MN_ADD, 3u, {0x03u, 0x04u, 0x0fu})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:114:bits32:add(m:base-disp,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_ADD, 3u, {0x01u, 0x46u, 0x0cu})
+X86_ACTIVE_CASE("asm:bootstrap/host/blocks.asm:143:bits32:add(m:base,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_ADD, 2u, {0x01u, 0x07u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:34:bits32:movzx(r32,m8:base)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOVZX, 3u, {0x0fu, 0xb6u, 0x06u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:38:bits32:mov(m:sib,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 3u, {0x89u, 0x04u, 0x2fu})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:71:bits32:movzx(r32,m8:sib)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOVZX, 4u, {0x0fu, 0xb6u, 0x14u, 0x16u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:72:bits32:mov(r8,m:sib)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 4u, {0x8au, 0x54u, 0x15u, 0x00u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:73:bits32:mov(m:base,r8)", CTOOL_X86_MODE_32, CTOOL_X86_MN_MOV, 2u, {0x88u, 0x17u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:106:bits32:or(r32,r32)", CTOOL_X86_MODE_32, CTOOL_X86_MN_OR, 2u, {0x09u, 0xcau})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:112:bits32:cmp(r32,m:base)", CTOOL_X86_MODE_32, CTOOL_X86_MN_CMP, 3u, {0x3bu, 0x3cu, 0x24u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:124:bits32:imul(m32:base-disp)", CTOOL_X86_MODE_32, CTOOL_X86_MN_IMUL, 4u, {0xf7u, 0x6cu, 0x24u, 0x08u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:125:bits32:shrd(r32,r32,imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SHRD, 4u, {0x0fu, 0xacu, 0xd0u, 0x10u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:131:bits32:sar(r32,imm)", CTOOL_X86_MODE_32, CTOOL_X86_MN_SAR, 3u, {0xc1u, 0xfau, 0x10u})
+X86_ACTIVE_CASE("asm:src/kernel/doom/raster_i386.asm:133:bits32:idiv(m32:base-disp)", CTOOL_X86_MODE_32, CTOOL_X86_MN_IDIV, 4u, {0xf7u, 0x7cu, 0x24u, 0x08u})

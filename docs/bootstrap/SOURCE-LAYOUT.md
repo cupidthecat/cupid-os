@@ -654,6 +654,22 @@ all three in order, and each file has fewer than 1,300 lines.
 
 ## x86 format tests
 
+The assembly inventory checks 2,251 statements in 41 active files.
+Two files contain only directives. The old scanner grouped `[esi+edx]`
+with `[esi+24]`. It now distinguishes a register index from a constant
+displacement and keeps 16-bit register pairs separate. This brings
+the checked set to 214 cases across both CPU modes. The inline assembly
+audit counts 237 sites in 43 files.
+
+CupidASM and NASM agreed on the bytes for all 30 new or updated cases.
+The stage-three and stage-four tools built identical x86 contract
+objects and executables. The 25 host checks passed on Windows and
+Linux, and all 16 contract commands passed with the rebuilt Linux tools.
+
+The preprocessor checks 214 assembly calls and 129 inline calls. Its
+old count of 194 rejected the expanded list. A copy with one missing
+row must report exactly 213 assembly calls and 129 inline calls.
+
 The x86 runner shares its fixtures across two private includes. One
 covers integer forms, padding and condition codes. The other covers
 addressing, relocations, system instructions and SIMD. All three files

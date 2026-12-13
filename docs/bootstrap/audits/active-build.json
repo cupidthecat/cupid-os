@@ -70348,7 +70348,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "2a1c57a6f25d65785ed519ed89f3efa87478e2fc3873840bd656b2ae4d6dd4c6",
+    "active_source_digest": "87ad1c8b4eadd11bf0e006546951bab420b2e803cc56d4e3a99eb80b7a1a866b",
     "control_files": [
       {
         "path": "Makefile",
@@ -103974,7 +103974,7 @@
       "path": "toolchain/tests/x86_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "5044a7b455b3e36d5f59bb9a28d73d5ea3c904a7b241d666c18aa5f6eae5ca03"
+      "sha256": "cb586c16cd3f50df69eb91ef3658a30306b6fd74249e29cde1988ab2ff19321c"
     },
     {
       "build_owners": [

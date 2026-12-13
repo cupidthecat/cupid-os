@@ -3,6 +3,8 @@ import re
 import unittest
 from pathlib import Path
 
+from tools.checkout_paths import build_input
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 AUDIT = REPO_ROOT / "docs" / "bootstrap" / "audits" / "active-build.json"
@@ -100,6 +102,8 @@ def operand_class(text, prefix):
         )
         if "*" in inner:
             shape = "sib"
+        elif len(address_registers) > 1:
+            shape = "sib" if address_registers[0].startswith("e") else "base-index"
         elif not address_registers:
             shape = "abs"
         elif re.search(r"[+-]", inner):
@@ -122,7 +126,7 @@ def source_records(paths):
         mode = 32 if path.parent.name == "demos" else None
         relative = path.relative_to(REPO_ROOT).as_posix()
         for line_number, raw in enumerate(
-            path.read_text(errors="replace").splitlines(), 1
+            build_input(REPO_ROOT, relative).read_text(errors="replace").splitlines(), 1
         ):
             source = raw.split(";", 1)[0].strip()
             if not source:
@@ -173,6 +177,12 @@ def signature(record):
 
 
 class X86SourceManifestTests(unittest.TestCase):
+    def test_unscaled_index_is_distinct_from_constant_displacement(self):
+        self.assertEqual(operand_class("[esi + edx]", ""), "m:sib")
+        self.assertEqual(operand_class("[esp + ecx + 288]", ""), "m:sib")
+        self.assertEqual(operand_class("[esi + 24]", ""), "m:base-disp")
+        self.assertEqual(operand_class("[bx + si]", ""), "m:base-index")
+
     def test_checked_manifest_matches_every_active_source_signature(self):
         audit = audit_data()
         paths = active_asm_files(audit)
@@ -181,12 +191,12 @@ class X86SourceManifestTests(unittest.TestCase):
         for record in records:
             selected.setdefault((record[2], signature(record)), record)
 
-        self.assertEqual(len(paths), 38)
-        self.assertEqual(len({record[0] for record in records}), 36)
-        self.assertEqual(len(records), 2024)
-        self.assertEqual(len({record[4] for record in records}), 92)
-        self.assertEqual(len({key[1] for key in selected}), 171)
-        self.assertEqual(len(selected), 194)
+        self.assertEqual(len(paths), 41)
+        self.assertEqual(len({record[0] for record in records}), 39)
+        self.assertEqual(len(records), 2251)
+        self.assertEqual(len({record[4] for record in records}), 100)
+        self.assertEqual(len({key[1] for key in selected}), 191)
+        self.assertEqual(len(selected), 214)
 
         expected = {
             f"asm:{record[0]}:{record[1]}:bits{mode}:{case_signature}"
@@ -218,8 +228,8 @@ class X86SourceManifestTests(unittest.TestCase):
 
         self.assertTrue(all(label.startswith("inline:") for label in labels))
         self.assertEqual(len(labels), 129)
-        self.assertEqual(len(feature["files"]), 42)
-        self.assertEqual(feature["occurrences"], 230)
+        self.assertEqual(len(feature["files"]), 43)
+        self.assertEqual(feature["occurrences"], 237)
 
         spellings = {
             label.split(":", 2)[1].split("->", 1)[0] for label in labels
@@ -227,7 +237,7 @@ class X86SourceManifestTests(unittest.TestCase):
         self.assertEqual(len(spellings), 96)
 
         source = "\n".join(
-            (REPO_ROOT / path).read_text(errors="replace")
+            build_input(REPO_ROOT, path).read_text(errors="replace")
             for path in feature["files"]
         ).lower()
         for spelling in spellings:

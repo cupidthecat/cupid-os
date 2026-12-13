@@ -144,6 +144,22 @@ class ToolchainCupidCPreprocessorContractTests(unittest.TestCase):
     def test_active_x86_variadic_call_manifest_is_accepted_from_any_cwd(self):
         self.run_contract("macro-active-cases", TOOLCHAIN_ROOT)
 
+    def test_missing_x86_call_reports_both_manifest_counts(self):
+        with tempfile.TemporaryDirectory(prefix="cupid-x86-cases-") as directory:
+            root = Path(directory)
+            (root / "tests").mkdir()
+            for file in ("x86_active_cases.inc", "x86_inline_cases.inc"):
+                lines = (TOOLCHAIN_ROOT / "tests" / file).read_bytes().splitlines(keepends=True)
+                if file == "x86_active_cases.inc":
+                    del lines[next(i for i, line in enumerate(lines) if line.startswith(b"X86_ACTIVE_CASE("))]
+                (root / "tests" / file).write_bytes(b"".join(lines))
+            result = subprocess.run(
+                [self.contract_path, "macro-active-cases", root],
+                capture_output=True, text=True, timeout=30,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("expected 214+129 calls, got 213+129", result.stderr)
+
     def test_macro_operator_failures_are_useful_and_transactional(self):
         self.run_contract("macro-operator-errors")
 
