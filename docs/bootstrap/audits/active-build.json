@@ -51677,7 +51677,7 @@
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
         "runtime_delivery_sources": 132,
-        "sha256": "c3e7c3bf22b00b600a50257318777e077d61586020630e9d47d29aa159f0e5b0",
+        "sha256": "43df2a01849f5ed73ed787ec90ae001f9b1619fe4cee99e9522df8ec718f1e10",
         "unreachable_cupid_c_sources": 100
       },
       "proven_cupidc_owned_tracked_cupid_c_sources": 439,
@@ -51788,6 +51788,31 @@
         },
         {
           "classification": "host_fixture",
+          "path": "tests/fixtures/usb/usb_ehci_quiescence_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/fixtures/usb/usb_interrupt_ownership_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/fixtures/usb/usb_msc_lifetime_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/fixtures/usb/usb_reconciliation_runtime.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
+          "path": "tests/fixtures/usb/usb_uhci_quiescence_contract.cc",
+          "policy": "source_suffix_policy"
+        },
+        {
+          "classification": "host_fixture",
           "path": "tests/kernel_exec_contract.cc",
           "policy": "source_suffix_policy"
         },
@@ -51799,31 +51824,6 @@
         {
           "classification": "not_reached",
           "path": "tests/support/windows_i386_oracle.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/usb_ehci_quiescence_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/usb_interrupt_ownership_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/usb_msc_lifetime_contract.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/usb_reconciliation_runtime.cc",
-          "policy": "source_suffix_policy"
-        },
-        {
-          "classification": "host_fixture",
-          "path": "tests/usb_uhci_quiescence_contract.cc",
           "policy": "source_suffix_policy"
         },
         {
@@ -68279,7 +68279,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "c3e7c3bf22b00b600a50257318777e077d61586020630e9d47d29aa159f0e5b0"
+        "sha256": "43df2a01849f5ed73ed787ec90ae001f9b1619fe4cee99e9522df8ec718f1e10"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -68328,7 +68328,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "12bf4eb5241b2cb30a979acb46675362a1b2a69d572ab3d18cf232bd12fc3b0d"
+      "sha256": "cd7c2928c0b2885615c1bbd9e3079facb999fec2ccabc6ffa05aec221f7a93a2"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -101067,6 +101067,56 @@
       "sha256": "38bfeb4646499a8b3411c6d54606480f6435f6f578e399a96ac95d95424d384f"
     },
     {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 242,
+      "path": "tests/fixtures/usb/usb_ehci_quiescence_contract.cc",
+      "reason": "native EHCI shutdown fixture compiled by the host test harness",
+      "relations": [],
+      "sha256": "b6485cd0e7783d0034908da3d33ed98643899db1beba84ed976c1f04d6fa1a0d"
+    },
+    {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 58,
+      "path": "tests/fixtures/usb/usb_interrupt_ownership_contract.cc",
+      "reason": "native USB behavior fixture compiled by the host test harness",
+      "relations": [],
+      "sha256": "aa7baae9e18f038dd37675556b7439306ff0a1304a0ab669bd596c06924b7da2"
+    },
+    {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 158,
+      "path": "tests/fixtures/usb/usb_msc_lifetime_contract.cc",
+      "reason": "native USB behavior fixture compiled by the host test harness",
+      "relations": [],
+      "sha256": "54c1fc5bb02dab3d4a0091dd06776a6ad663bed3848adb82ae07313acddb5d01"
+    },
+    {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 736,
+      "path": "tests/fixtures/usb/usb_reconciliation_runtime.cc",
+      "reason": "native USB behavior fixture compiled by the host test harness",
+      "relations": [],
+      "sha256": "0d4a8c6e2f491ae09d61c49e71eedecbd2aefb2ed1f8545a7eb2c423b4f4a4a2"
+    },
+    {
+      "classification": "host_fixture",
+      "duplicate_of": [],
+      "language": "cupid_c",
+      "lines": 152,
+      "path": "tests/fixtures/usb/usb_uhci_quiescence_contract.cc",
+      "reason": "native UHCI shutdown fixture compiled by the host test harness",
+      "relations": [],
+      "sha256": "401920c7aa3fcdf5c115ec78eed934c309f57df6184fc79988474e6c1b161287"
+    },
+    {
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "c_header",
@@ -101115,56 +101165,6 @@
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
       "sha256": "f421c1f8f86a7a0021fc3b3f7f511010eaf311fef72dcedc7c0a3879d52d77be"
-    },
-    {
-      "classification": "host_fixture",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 234,
-      "path": "tests/usb_ehci_quiescence_contract.cc",
-      "reason": "native EHCI shutdown fixture compiled by the host test harness",
-      "relations": [],
-      "sha256": "b61c57b999c47a801561c07d9224d00dfef65c701b7cd9cf482a0e95b92d979f"
-    },
-    {
-      "classification": "host_fixture",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 50,
-      "path": "tests/usb_interrupt_ownership_contract.cc",
-      "reason": "native USB behavior fixture compiled by the host test harness",
-      "relations": [],
-      "sha256": "7c5335ce7b739978acfa6ac82cce24a742c0ee0f6252333a2441e7d04c77ff1a"
-    },
-    {
-      "classification": "host_fixture",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 150,
-      "path": "tests/usb_msc_lifetime_contract.cc",
-      "reason": "native USB behavior fixture compiled by the host test harness",
-      "relations": [],
-      "sha256": "a6199ffb1568014bda433a091628bc6d60b00da069036699c84006c0df07df65"
-    },
-    {
-      "classification": "host_fixture",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 728,
-      "path": "tests/usb_reconciliation_runtime.cc",
-      "reason": "native USB behavior fixture compiled by the host test harness",
-      "relations": [],
-      "sha256": "53c9ac323b48e4f5180af9f4af2a4eec4a7a3e9d571f83c5417f4513ef9afc31"
-    },
-    {
-      "classification": "host_fixture",
-      "duplicate_of": [],
-      "language": "cupid_c",
-      "lines": 144,
-      "path": "tests/usb_uhci_quiescence_contract.cc",
-      "reason": "native UHCI shutdown fixture compiled by the host test harness",
-      "relations": [],
-      "sha256": "a928cc3f1035dd941daa869b2036123d43fa93e9a7e0f5b0d4efc6f9f2a041fb"
     },
     {
       "classification": "not_reached",

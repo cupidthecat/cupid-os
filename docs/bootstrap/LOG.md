@@ -1,5 +1,18 @@
 # Bootstrapping log
 
+## 2026-12-13 - Run USB contracts from both source trees (#37)
+
+Five [host fixtures](SOURCE-LAYOUT.md#usb-tests) moved together and
+gained file headers. Two also needed new include paths. The Python
+tests now resolve driver sources and header directories from the same
+path list as the staged build. USB driver code stayed unchanged.
+
+The checkout had three failures and five errors. One setup error hid
+nine more tests. All 47 now pass in the checkout and the staged tree on
+Windows and Linux. The build audit, host fixture classification and
+staged guest layout checks passed. Run the layout check from build/seed
+because the checkout Makefile prefixes generated paths with build/seed.
+
 ## 2026-12-13 - Check both editors with terminal sources (#37)
 
 The two guest editor fixtures now have file headers. Only comments

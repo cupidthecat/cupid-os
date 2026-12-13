@@ -420,7 +420,7 @@ class SourceInventoryCases:
                 "int dormant(void) { return 0; }\n",
             )
             _write(
-                root / "tests" / "usb_reconciliation_runtime.cc",
+                root / "tests/fixtures/usb/usb_reconciliation_runtime.cc",
                 "int host_fixture(void) { return 0; }\n",
             )
             _write(
@@ -430,7 +430,7 @@ class SourceInventoryCases:
 
             roles = {
                 "src/kernel/lang/runtime/cupidc_runtime.cc": "dormant",
-                "tests/usb_reconciliation_runtime.cc": "host_fixture",
+                "tests/fixtures/usb/usb_reconciliation_runtime.cc": "host_fixture",
                 "toolchain/tests/shared/elf32/elf32_oracle.cc": "host_oracle",
             }
             _write_source_suffix_policy(root, unreachable_cupid_c_sources=roles)

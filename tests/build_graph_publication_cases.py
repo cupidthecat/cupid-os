@@ -338,9 +338,11 @@ class BuildPublicationCases:
             "src/kernel/lang/runtime/cupidc_runtime.cc": "dormant",
             "tests/kernel_exec_contract.cc": "host_fixture",
             "tests/kernel_process_contract.cc": "host_fixture",
-            "tests/usb_interrupt_ownership_contract.cc": "host_fixture",
-            "tests/usb_msc_lifetime_contract.cc": "host_fixture",
-            "tests/usb_reconciliation_runtime.cc": "host_fixture",
+            "tests/fixtures/usb/usb_ehci_quiescence_contract.cc": "host_fixture",
+            "tests/fixtures/usb/usb_interrupt_ownership_contract.cc": "host_fixture",
+            "tests/fixtures/usb/usb_msc_lifetime_contract.cc": "host_fixture",
+            "tests/fixtures/usb/usb_reconciliation_runtime.cc": "host_fixture",
+            "tests/fixtures/usb/usb_uhci_quiescence_contract.cc": "host_fixture",
             "toolchain/tests/shared/elf32/elf32_oracle.cc": "host_oracle",
         }
         unreachable_cupid_c = {

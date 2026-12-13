@@ -946,23 +946,23 @@ KNOWN_UNREACHABLE_SOURCE_POLICIES = {
         "host_fixture",
         "native kernel behavior fixture compiled by the host test harness",
     ),
-    "tests/usb_interrupt_ownership_contract.cc": (
+    "tests/fixtures/usb/usb_interrupt_ownership_contract.cc": (
         "host_fixture",
         "native USB behavior fixture compiled by the host test harness",
     ),
-    "tests/usb_ehci_quiescence_contract.cc": (
+    "tests/fixtures/usb/usb_ehci_quiescence_contract.cc": (
         "host_fixture",
         "native EHCI shutdown fixture compiled by the host test harness",
     ),
-    "tests/usb_msc_lifetime_contract.cc": (
+    "tests/fixtures/usb/usb_msc_lifetime_contract.cc": (
         "host_fixture",
         "native USB behavior fixture compiled by the host test harness",
     ),
-    "tests/usb_reconciliation_runtime.cc": (
+    "tests/fixtures/usb/usb_reconciliation_runtime.cc": (
         "host_fixture",
         "native USB behavior fixture compiled by the host test harness",
     ),
-    "tests/usb_uhci_quiescence_contract.cc": (
+    "tests/fixtures/usb/usb_uhci_quiescence_contract.cc": (
         "host_fixture",
         "native UHCI shutdown fixture compiled by the host test harness",
     ),

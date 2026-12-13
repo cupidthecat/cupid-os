@@ -1,3 +1,11 @@
+/**
+ * @file usb_ehci_quiescence_contract.cc
+ * @brief Check when EHCI can reclaim transfer buffers.
+ *
+ * Mock the schedule and halt status bits to cover delayed and failed
+ * stops. A transfer can finish while the controller is stopping.
+ */
+
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>

@@ -912,6 +912,11 @@ tests/fixtures/seed-manifest-pre-iso-linux.json
 tests/fixtures/seed-manifest-pre-iso-windows.json
 tests/fixtures/toolchain-manifest-abi-candidate-linux-seed.json
 tests/fixtures/toolchain-manifest-classic-linux-seed.json
+tests/fixtures/usb/usb_ehci_quiescence_contract.cc
+tests/fixtures/usb/usb_interrupt_ownership_contract.cc
+tests/fixtures/usb/usb_msc_lifetime_contract.cc
+tests/fixtures/usb/usb_reconciliation_runtime.cc
+tests/fixtures/usb/usb_uhci_quiescence_contract.cc
 tests/gui_terminal_fixtures.py
 tests/hostbuild_disk_cases.py
 tests/hostbuild_fixtures.py
@@ -1163,11 +1168,6 @@ tests/test_windows_utf8_plan.py
 tests/test_x86_source_manifest.py
 tests/toolchain_manifest_fixtures.py
 tests/toolchain_manifest_profile_cases.py
-tests/usb_ehci_quiescence_contract.cc
-tests/usb_interrupt_ownership_contract.cc
-tests/usb_msc_lifetime_contract.cc
-tests/usb_reconciliation_runtime.cc
-tests/usb_uhci_quiescence_contract.cc
 tests/windows_checked_cohort.py
 tests/windows_i386_oracle.py
 toolchain/Makefile

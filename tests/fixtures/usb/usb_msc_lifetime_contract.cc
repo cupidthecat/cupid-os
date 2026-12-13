@@ -1,3 +1,11 @@
+/**
+ * @file usb_msc_lifetime_contract.cc
+ * @brief Check block device references across a USB drive disconnect.
+ *
+ * Keep a registry reference through removal and try I/O on it. A failed
+ * unregister must leave the drive available for another removal attempt.
+ */
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -5,8 +13,8 @@
 
 #define TYPES_H
 
-#include "../kernel/fs/blockdev.cc"
-#include "../kernel/usb/usb_msc.cc"
+#include "blockdev.cc"
+#include "usb_msc.cc"
 
 static void *released_state;
 static int release_count;

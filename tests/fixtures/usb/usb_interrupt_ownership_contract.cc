@@ -1,3 +1,11 @@
+/**
+ * @file usb_interrupt_ownership_contract.cc
+ * @brief Exercise USB interrupt claims, cancellation and slot reuse.
+ *
+ * Cancel a claimed transfer and finish it before retiring the slot.
+ * Try the old generation again after a new registration takes its place.
+ */
+
 #include "usb_hc.h"
 
 int main(void) {

@@ -4,9 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import include_flags
+
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests" / "usb_reconciliation_runtime.cc"
+FIXTURE = ROOT / "tests/fixtures/usb" / "usb_reconciliation_runtime.cc"
 
 
 class UsbReconciliationRuntimeTests(unittest.TestCase):
@@ -30,12 +32,11 @@ class UsbReconciliationRuntimeTests(unittest.TestCase):
                 "-Wextra",
                 "-Werror",
                 "-Wno-gnu-zero-variadic-macro-arguments",
-                "-Ikernel",
-                "-Ikernel/core",
-                "-Ikernel/cpu",
-                "-Ikernel/mm",
-                "-Ikernel/usb",
-                "-Idrivers",
+                *include_flags(ROOT, "kernel/core"),
+                *include_flags(ROOT, "kernel/cpu"),
+                *include_flags(ROOT, "kernel/mm"),
+                *include_flags(ROOT, "kernel/usb"),
+                *include_flags(ROOT, "drivers"),
                 str(FIXTURE),
                 "-o",
                 str(executable),

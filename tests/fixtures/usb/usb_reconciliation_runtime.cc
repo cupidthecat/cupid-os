@@ -1,3 +1,11 @@
+/**
+ * @file usb_reconciliation_runtime.cc
+ * @brief Exercise USB port changes against the kernel USB core.
+ *
+ * Simulate controller and hub events, failed probes and full work queues.
+ * Check when retries run and when a reserved address can be used again.
+ */
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -12,7 +20,7 @@ typedef struct {
     uint64_t duration_ms;
 } timer_measure_t;
 
-#include "../kernel/usb/usb.cc"
+#include "usb.cc"
 
 enum mock_failure {
     FAIL_NONE = 0,

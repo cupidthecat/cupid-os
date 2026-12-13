@@ -24,7 +24,7 @@ class UsbDataToggleContractTests(unittest.TestCase):
 
     def _run_controller_fixture(self, controller, layout, quiescence, submit):
         compiler = shlex.split(os.environ.get("CC", "clang" if os.name == "nt" else "cc"))
-        fixture = ROOT / "tests" / f"usb_{controller}_quiescence_contract.cc"
+        fixture = ROOT / "tests/fixtures/usb" / f"usb_{controller}_quiescence_contract.cc"
         with tempfile.TemporaryDirectory(prefix=f"cupid-{controller}-quiescence-") as temp:
             build = Path(temp)
             for name, source in (

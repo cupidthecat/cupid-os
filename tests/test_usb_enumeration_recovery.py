@@ -2,22 +2,15 @@ import re
 import unittest
 from pathlib import Path
 
+from tests.checkout import source_file
 
-USB_SOURCE = (
-    Path(__file__).resolve().parent.parent / "kernel" / "usb" / "usb.cc"
-)
-USB_HEADER = (
-    Path(__file__).resolve().parent.parent / "kernel" / "usb" / "usb.h"
-)
-USB_HID_SOURCE = (
-    Path(__file__).resolve().parent.parent / "kernel" / "usb" / "usb_hid.cc"
-)
-USB_HUB_SOURCE = (
-    Path(__file__).resolve().parent.parent / "kernel" / "usb" / "usb_hub.cc"
-)
-USB_MSC_SOURCE = (
-    Path(__file__).resolve().parent.parent / "kernel" / "usb" / "usb_msc.cc"
-)
+
+ROOT = Path(__file__).resolve().parents[1]
+USB_SOURCE = source_file(ROOT, "src/drivers/usb/usb.cc")
+USB_HEADER = source_file(ROOT, "src/drivers/usb/usb.h")
+USB_HID_SOURCE = source_file(ROOT, "src/drivers/usb/usb_hid.cc")
+USB_HUB_SOURCE = source_file(ROOT, "src/drivers/usb/usb_hub.cc")
+USB_MSC_SOURCE = source_file(ROOT, "src/drivers/usb/usb_msc.cc")
 
 
 class UsbEnumerationRecoveryContractTests(unittest.TestCase):

@@ -31,6 +31,21 @@ tool path with its editable checkout path. [Source path list](../../bootstrap/ho
 | `toolchain/tests`, `tests`, `test_iso` | Tool contracts, OS integration checks, browser and editor fixtures, and ISO fixtures. |
 | `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. |
 
+## USB tests
+
+The five host fixtures moved from `tests/` to `tests/fixtures/usb/`.
+They keep their filenames. Run them with
+`python -m unittest discover -s tests -t . -p "test_usb*.py"` in the
+checkout or in the staged tree.
+
+| File | What it checks |
+| --- | --- |
+| `usb_ehci_quiescence_contract.cc` | Schedule stops and controller halts |
+| `usb_uhci_quiescence_contract.cc` | Descriptor lifetime and transfer completion |
+| `usb_interrupt_ownership_contract.cc` | Claim, cancel and reuse of interrupt slots |
+| `usb_msc_lifetime_contract.cc` | Open block device references after disconnect |
+| `usb_reconciliation_runtime.cc` | Port retries and USB address reuse |
+
 ## Kernel subfolders
 
 These paths are relative to `src/kernel`. The 185 source files use the
@@ -202,7 +217,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-521 of 738 project files, all in C sources or headers. The earlier
+516 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

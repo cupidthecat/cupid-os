@@ -1,3 +1,11 @@
+/**
+ * @file usb_uhci_quiescence_contract.cc
+ * @brief Check UHCI descriptor lifetime and transfer results.
+ *
+ * Track allocations while the mocked controller stops. The driver must
+ * observe a halt before it frees descriptors or advances the data toggle.
+ */
+
 #include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>

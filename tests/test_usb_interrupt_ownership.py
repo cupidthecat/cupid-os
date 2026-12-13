@@ -3,8 +3,10 @@ import shlex
 import subprocess
 import tempfile
 import unittest
-from tests.c_source_spelling import _c_spelling_ranges
 from pathlib import Path
+
+from tests.c_source_spelling import _c_spelling_ranges
+from tests.checkout import include_flags, source_file
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,9 +32,9 @@ class UsbInterruptOwnershipTests(unittest.TestCase):
                 "-Werror",
                 "-Wconversion",
                 "-Wsign-conversion",
-                f"-I{ROOT / 'kernel' / 'core'}",
-                f"-I{ROOT / 'kernel' / 'usb'}",
-                str(ROOT / "tests" / "usb_interrupt_ownership_contract.cc"),
+                *include_flags(ROOT, "kernel/core"),
+                *include_flags(ROOT, "kernel/usb"),
+                str(ROOT / "tests/fixtures/usb" / "usb_interrupt_ownership_contract.cc"),
                 "-o",
                 str(executable),
             ]
@@ -68,7 +70,7 @@ class UsbInterruptOwnershipTests(unittest.TestCase):
 
     def test_controllers_use_local_slots_and_finish_after_callbacks(self):
         for source_name, prefix in (("ehci.cc", "ehci"), ("uhci.cc", "uhci")):
-            source = (ROOT / "kernel" / "usb" / source_name).read_text(
+            source = source_file(ROOT, f"src/drivers/usb/{source_name}").read_text(
                 encoding="utf-8"
             )
             self.assertIn(
@@ -97,7 +99,7 @@ class UsbInterruptOwnershipTests(unittest.TestCase):
 
     def test_cancellation_waits_for_the_claimed_generation(self):
         for source_name, prefix in (("ehci.cc", "ehci"), ("uhci.cc", "uhci")):
-            source = (ROOT / "kernel" / "usb" / source_name).read_text(
+            source = source_file(ROOT, f"src/drivers/usb/{source_name}").read_text(
                 encoding="utf-8"
             )
             cancel_start = source.index(

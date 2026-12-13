@@ -5,9 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.checkout import include_flags
+
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests" / "usb_msc_lifetime_contract.cc"
+FIXTURE = ROOT / "tests/fixtures/usb" / "usb_msc_lifetime_contract.cc"
 
 
 class UsbMscLifetimeTests(unittest.TestCase):
@@ -32,13 +34,12 @@ class UsbMscLifetimeTests(unittest.TestCase):
                 "-Werror",
                 "-Wno-pointer-to-int-cast",
                 "-Wno-int-to-pointer-cast",
-                f"-I{ROOT / 'kernel'}",
-                f"-I{ROOT / 'kernel' / 'core'}",
-                f"-I{ROOT / 'kernel' / 'cpu'}",
-                f"-I{ROOT / 'kernel' / 'fs'}",
-                f"-I{ROOT / 'kernel' / 'mm'}",
-                f"-I{ROOT / 'kernel' / 'usb'}",
-                f"-I{ROOT / 'drivers'}",
+                *include_flags(ROOT, "kernel/core"),
+                *include_flags(ROOT, "kernel/cpu"),
+                *include_flags(ROOT, "kernel/fs"),
+                *include_flags(ROOT, "kernel/mm"),
+                *include_flags(ROOT, "kernel/usb"),
+                *include_flags(ROOT, "drivers"),
                 str(FIXTURE),
                 "-o",
                 str(executable),
