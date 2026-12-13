@@ -31,7 +31,7 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 FRONTIER_INPUT_FINGERPRINT = (
     535,
-    '3fe16181be46f84e7d01c2411dcc9d043c582d41e33c7bdeab0948794b7ade15',
+    'ce69183b94d1aa09333fcf19a03bb9f1bc4bbd5c36528a3253b12721e515bcb1',
 )
 
 
@@ -1618,7 +1618,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4132308,
+                4125360,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1766,6 +1766,13 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                 },
                 port_io_object_records,
             )
+            self.assertEqual(
+                object_records["kernel/gfx/graphics.cc"],
+                (
+                    61648,
+                    '82d62a85521e32cac6cc8fd450c71f9fb51479e9196132151db72241f9121d7c',
+                ),
+            )
             source_driven_object_records = {
                 "drivers/serial.cc": (
                                          20064,
@@ -1847,8 +1854,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                              '5c28b81907ff87c3de6d743bffb3f6fd97904351d65c836f032be788696fc688',
                                          ),
                 "kernel/gfx/gfx2d.cc": (
-                                           117524,
-                                           'ef8dd1ba3882613ea993ee071359b0f92c56e478e52c1f9cb7de4ddef4a0405f',
+                                           59164,
+                                           'b8dee1948a2d7fa628cade893fd7619531c75824738526d43b3e013a0d52ae19',
                                        ),
                 "kernel/gfx/glyph_raster.cc": (
                                                   10456,

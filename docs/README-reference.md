@@ -4388,8 +4388,8 @@ Filesystem layout at runtime:
 
 | File | What it does |
 |------|-------------|
-| `graphics.cc/.h` | Pixel, line, rect primitives with clipping |
-| `gfx2d.cc/.h` | Drawing, surfaces, fullscreen ownership and modal input |
+| `graphics.cc/.h` | Drawing targets, clipping, shapes, text, gradients and blits |
+| `gfx2d.cc/.h` | Surface allocation, frame timing, fullscreen ownership and modal input |
 | `ui.cc` | Shared controls and file dialog layout |
 | `gfx2d_effects.cc/.h` | Blur, sharpen, sepia, noise, color manipulation |
 | `gfx2d_icons.cc/.h` | Desktop icon registration, hit-testing, drag and drop |

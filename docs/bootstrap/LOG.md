@@ -1,5 +1,41 @@
 # Bootstrapping log
 
+## 2026-12-13 - Share clipping and drawing between graphics APIs (#37)
+
+[graphics.cc](../../src/kernel/gfx/drawing/graphics.cc) now draws to
+the active target. [gfx2d.cc](../../src/kernel/gfx/drawing/gfx2d.cc)
+keeps the surface pool, frame timing, ownership and input. The two
+objects link separately. Both files are under 2,000 lines. The source
+inventory now lists 18 active project files above the threshold.
+
+The new [surface test](../../tests/test_gfx2d_modules.py) first failed
+on a fill starting at row 1,025. The old fill stopped at the screen
+edge and packed each row into ten bits. The new fill uses the surface
+stride and checks each push. Highly fragmented regions can still
+exceed the 4,096 pending runs and leave part of a region unfilled.
+
+Alpha blits now respect the clip rectangle. Scaled blits calculate the
+first visible sample with a wide product, then carry the remainder to
+the next pixel. The allocator rejects nonpositive dimensions and byte
+counts that would overflow. The test also checks an extreme clipped
+scale, freeing the active target and the original framebuffer digest.
+
+Windows and WSL built identical drawing objects. Together they shrank
+by 6,948 bytes. A temporary i386 comparison drew 900 shapes, lines and
+gradients with both implementations. The 60 captured frames matched.
+I initially put the graphics object digest in the wrong compiler test
+group. It now has a separate assertion that preserves the source list.
+
+All 209 Linux tests passed, including two CupidC builds of all 156
+kernel sources. Windows ran 79 tests with one skip. The build audit
+and 16 size checks passed. The raw kernel shrank by 6,024 bytes to
+9,313,520. The FAT copy of `/hello.iso` still matched the tracked ISO.
+
+In four-CPU QEMU, `feature17_iso` passed. A temporary guest program
+verified the tall fill, clipped alpha, extreme scale and allocation
+checks. The bundled `gfxgui_test` completed 32 fullscreen handoffs and
+260 frames.
+
 ## 2026-12-13 - Split the file picker across the graphics and UI modules (#37)
 
 [File selection](../../src/kernel/gfx/assets/gfx2d_assets.cc) now owns

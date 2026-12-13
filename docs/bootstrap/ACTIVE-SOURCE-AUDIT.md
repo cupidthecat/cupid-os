@@ -46,7 +46,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_cpu` | 18 | 3236 |
 | `kernel_crypto` | 40 | 5641 |
 | `kernel_fs` | 27 | 7898 |
-| `kernel_gfx` | 29 | 13851 |
+| `kernel_gfx` | 29 | 13580 |
 | `kernel_gui` | 28 | 12387 |
 | `kernel_lang` | 20 | 10880 |
 | `kernel_mm` | 7 | 1383 |
@@ -99,16 +99,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1849 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98864 |
+| `c.control` | 12 | 98763 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3943 |
 | `c.expression` | 2 | 6960 |
 | `c.extension` | 20 | 433 |
 | `c.initializer` | 1 | 668 |
-| `c.preprocessor` | 18 | 9190 |
-| `c.qualifier` | 2 | 19784 |
-| `c.storage` | 4 | 11794 |
-| `c.type` | 15 | 66396 |
+| `c.preprocessor` | 18 | 9189 |
+| `c.qualifier` | 2 | 19785 |
+| `c.storage` | 4 | 11792 |
+| `c.type` | 15 | 66360 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -299,7 +299,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap_artifact_coverage` | `pass` | 434 linked objects; 441 declared artifacts; 0 missing |
 | `c_preprocessor_conditionals` | `pass` | 552 conditional expressions (523 #if, 29 #elif); 68 normalized expressions; 71 directive/expression pairs |
 | `c_preprocessor_cupid_exe` | `pass` | 1 Cupid #exe blocks (1 #, 0 %:); max conditional depth 0 |
-| `c_preprocessor_include_operands` | `pass` | 2756 C include operands (2394 quoted, 362 angle, 0 pp-token); 804 source files; max conditional depth 2 |
+| `c_preprocessor_include_operands` | `pass` | 2755 C include operands (2393 quoted, 362 angle, 0 pp-token); 804 source files; max conditional depth 2 |
 | `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 804 source files; max conditional depth 0 |
 | `c_preprocessor_pragmas` | `pass` | 6 pragmas (2 once, 2 pack pushes, 2 pack pops); pack balanced: yes; max pack depth 1 |
 | `c_preprocessor_translation_units` | `pass` | 429 tracked + 4 generated translation units (KERNEL_I386=156, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=108, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=60, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 24 include-only, 4 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |

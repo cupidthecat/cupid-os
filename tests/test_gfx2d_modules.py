@@ -20,14 +20,18 @@ PROGRAM = r"""
 
 static uint32_t screen[640 * 480];
 static uint32_t sprite[4];
-static int step, short_read, freed;
+static int step, short_read, freed, allocations;
+static uint32_t tall[2 * 1030];
 
 void *kmalloc_debug(size_t size, const char *file, uint32_t line) {
+    allocations++;
+    if (size == sizeof(tall)) return tall;
     return size == sizeof(sprite) ? sprite : NULL;
 }
 void kfree(void *data) { if (data == sprite) freed++; }
-void simd_memset32(uint32_t *dst, uint32_t color, uint32_t count) {
-    while (count--) *dst++ = color;
+void *memcpy(void *dst, const void *src, size_t n) {
+    for (size_t i = 0; i < n; i++) ((char *)dst)[i] = ((const char *)src)[i];
+    return dst;
 }
 void serial_printf(const char *fmt, ...) {}
 int vfs_open(const char *path, uint32_t flags) { step = 0; return 1; }
@@ -42,6 +46,56 @@ int vfs_read(int fd, void *data, uint32_t count) {
     sprite[2] = 0x004488cc;
     sprite[3] = 0xffffffff;
     return short_read ? 8 : 16;
+}
+
+static int check_surfaces(void) {
+    gfx2d_set_framebuffer(screen);
+    int id = gfx2d_surface_alloc(2, 1030);
+    if (id < 0) return 10;
+    gfx2d_surface_set_active(id);
+    gfx2d_flood_fill(0, 1025, 0x102030);
+    for (int i = 0; i < 2060; i++)
+        if (tall[i] != 0x102030) return 11;
+    gfx2d_clip_set(-5, 1025, 6, 20);
+    gfx2d_flood_fill(0, 1028, 0x304050);
+    if (tall[2048] != 0x102030 || tall[2050] != 0x304050 ||
+        tall[2058] != 0x304050 || tall[2059] != 0x102030) return 12;
+    gfx2d_clip_clear();
+    gfx2d_surface_free(id);
+    if (gfx2d_get_active_fb() != screen || gfx2d_width() != 640 || gfx2d_height() != 480)
+        return 13;
+    int before = allocations;
+    if (gfx2d_surface_alloc(-1, 2) >= 0 || gfx2d_surface_alloc(0, 2) >= 0 ||
+        gfx2d_surface_alloc(65536, 65536) >= 0 || before != allocations) return 14;
+    id = gfx2d_surface_alloc(2, 2);
+    if (id < 0) return 15;
+    gfx2d_surface_fill(id, 0x808080);
+    gfx2d_clip_set(1, 1, 1, 1);
+    gfx2d_surface_blit_alpha(id, 0, 0, 128);
+    if (screen[0] || screen[1] || screen[640] || screen[641] != 0x404040) return 16;
+    gfx2d_surface_blit_alpha(id, 0, 0, 255);
+    if (screen[0] || screen[641] != 0x808080) return 17;
+    gfx2d_surface_blit(id, 0, 0);
+    if (screen[0] || screen[640] || screen[1]) return 18;
+    gfx2d_clip_clear();
+    sprite[0] = 1;
+    sprite[1] = 2;
+    sprite[2] = 3;
+    sprite[3] = 4;
+    gfx2d_surface_blit_scaled(id, -1, -2, 7, 7);
+    for (int y = 0; y < 5; y++) {
+        for (int x = 0; x < 6; x++) {
+            if (screen[640*y+x] != sprite[((y+2)*2/7)*2 + (x+1)*2/7]) return 19;
+            screen[640*y+x] = 0;
+        }
+    }
+    gfx2d_surface_blit_scaled(id, -1500000000, -1500000000, 1500000001, 1500000001);
+    if (screen[0] != 4) return 20;
+    screen[0] = 0;
+    gfx2d_surface_free(id);
+    screen[641] = 0;
+    freed = 0;
+    return 0;
 }
 
 static int draw(void) {
@@ -86,7 +140,8 @@ static int draw(void) {
     return 0;
 }
 void _start(void) {
-    int code = draw();
+    int code = check_surfaces();
+    if (!code) code = draw();
     if (!code)
         __asm__ volatile("int $0x80" : : "a"(4), "b"(1), "c"(screen), "d"(sizeof(screen)) : "memory");
     __asm__ volatile("int $0x80" : : "a"(1), "b"(code));
@@ -106,8 +161,11 @@ class GraphicsModules(unittest.TestCase):
             for directory in ("drivers", "kernel/core", "kernel/cpu", "kernel/fs", "kernel/gfx",
                               "kernel/gui", "kernel/lang", "kernel/mm", "kernel/smp", "kernel/util"):
                 flags.extend(include_flags(ROOT, directory))
-            sources = ["drawing/gfx2d.cc", "assets/gfx2d_assets.cc", "drawing/gfx2d_effects.cc"]
+            sources = ["drawing/gfx2d.cc", "drawing/graphics.cc", "assets/gfx2d_assets.cc",
+                       "drawing/gfx2d_effects.cc"]
             modules = [source_file(ROOT, "src/kernel/gfx/" + name) for name in sources]
+            for name in ("simd.cc", "math.cc"):
+                modules.append(source_file(ROOT, "src/kernel/cpu/floating_point/" + name))
             subprocess.run([*flags, *modules, "-", "-Wl,--gc-sections", "-o", program],
                            input=PROGRAM.encode(), check=True, timeout=60)
             frame = subprocess.check_output([program], timeout=10)

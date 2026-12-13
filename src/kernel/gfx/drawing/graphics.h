@@ -17,6 +17,8 @@ void gfx_init(void);
 
 /* Update cached framebuffer pointer (call after vga_flip) */
 void gfx_set_framebuffer(uint32_t *fb);
+/* The cursor and screen capture always operate on the main back buffer. */
+uint32_t *gfx_screen_framebuffer(void);
 
 void gfx_plot_pixel(int16_t x, int16_t y, uint32_t color);
 

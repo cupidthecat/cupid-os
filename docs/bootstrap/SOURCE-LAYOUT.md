@@ -192,7 +192,7 @@ uses the top-level contracts listed in `bootstrap/host/inputs.inc`.
 
 ## Review queue on December 13, 2026
 
-The audit lists 19 active project files with at least 2,000 lines.
+The audit lists 18 active project files with at least 2,000 lines.
 Start with the largest contracts and the two parsers. Keep shared state
 with its owner and split at a callable interface.
 
@@ -202,7 +202,6 @@ with its owner and split at a callable interface.
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 | Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc` |
-| Graphics | `src/kernel/gfx/drawing/gfx2d.cc` |
 | Apps | `src/apps/bin/browser/js_interp.cc`, `src/apps/bin/notepad.cc` |
 
 The desktop handles input and caches the workspace. In `gui/widgets`,
@@ -231,12 +230,16 @@ through `ansi.h` and updates the grid through `terminal_app.h`.
 The existing read-only buffer functions remain in `shell.h`.
 At 4,436 lines, `shell.cc` still includes JIT process control and built-ins.
 
-The graphics build compiles the file picker in three existing objects.
-In `gfx/assets/gfx2d_assets.cc`, the picker reads directories, sorts
-entries and checks the final path. The controls and their hit boxes
-share a layout in `gui/ui.cc`. The modal loops in `gfx/drawing/gfx2d.cc`
-still handle input and check window ownership. That file dropped from
-4,086 to 3,378 lines. Callers still use `gfx2d.h`.
+The two drawing APIs share one target and clip rectangle in
+`gfx/drawing/graphics.cc` (1,667 lines). That module draws shapes,
+text and gradients and copies pixels between surfaces.
+`gfx/drawing/gfx2d.cc` now has 1,726 lines. It manages the surface pool,
+fullscreen ownership, frame timing, window controls and modal input.
+The build links both objects. Programs still call the same functions.
+
+In `gfx/assets/gfx2d_assets.cc`, the file picker reads directories, sorts
+entries and checks the final path. Its controls and hit boxes share
+a layout in `gui/ui.cc`.
 
 The FAT16 driver now has 1,825 lines. Root and subdirectory listings
 share one sector reader and one formatter for 8.3 names. The driver

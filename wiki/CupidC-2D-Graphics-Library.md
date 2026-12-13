@@ -321,7 +321,10 @@ void gfx2d_blend_mode(int mode);
 
 ### Offscreen Surfaces
 
-Create offscreen render targets for compositing and effects.
+Allocate a surface and select it to draw offscreen. Width and height must
+be positive. Freeing the active surface returns drawing to the screen.
+Blits respect the current clip rectangle, including when scaled or blended.
+Scaling uses the nearest source pixel.
 
 ```c
 int  gfx2d_surface_alloc(int w, int h);      // returns handle 0..7, or -1
@@ -331,6 +334,7 @@ void gfx2d_surface_set_active(int handle);   // redirect drawing here
 void gfx2d_surface_unset_active();           // back to screen
 void gfx2d_surface_blit(int handle, int x, int y);
 void gfx2d_surface_blit_alpha(int handle, int x, int y, int alpha);
+void gfx2d_surface_blit_scaled(int handle, int x, int y, int w, int h);
 ```
 
 ### Tweening / Easing
@@ -386,7 +390,7 @@ void gfx2d_tri_fill(int x0, int y0, int x1, int y1,
 // Anti-aliased line (Wu's algorithm)
 void gfx2d_line_aa(int x0, int y0, int x1, int y1, unsigned int color);
 
-// Flood fill (iterative BFS, ~2KB stack)
+// Fill connected runs within the current surface and clip rectangle.
 void gfx2d_flood_fill(int x, int y, unsigned int color);
 ```
 
@@ -596,7 +600,8 @@ void draw_window(int x, int y, int w, int h, char *title) {
 | File | Purpose |
 |------|---------|
 | `src/kernel/gfx/drawing/gfx2d.h` | Public API header (including file dialogs) |
-| `src/kernel/gfx/drawing/gfx2d.cc` | Drawing, modal input and window ownership |
+| `src/kernel/gfx/drawing/graphics.cc` | Drawing targets, clipping, shapes, text and blits |
+| `src/kernel/gfx/drawing/gfx2d.cc` | Surface allocation, frame timing, modal input and window ownership |
 | `src/kernel/gfx/assets/gfx2d_assets.cc` | Images, sprites and file selection |
 | `src/kernel/gui/ui.cc` | File dialog layout and drawing |
 | `src/kernel/gfx/images/bmp.h` | BMP encoding/decoding API header |
