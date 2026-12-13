@@ -14,14 +14,13 @@ import unittest
 from pathlib import Path
 
 from tests.checkout import include_flags, source_file
-from tests.private_cupidc.emitter import compiler_command as _compiler_command
+from tests.private_cupidc.emitter import PARSER_SOURCES, compiler_command as _compiler_command
 from tests.windows_i386_oracle import WindowsI386Oracle
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 KERNEL_LANG = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc.h").parent
 LEXER_SOURCE = KERNEL_LANG / "cupidc_lex.cc"
-PARSER_SOURCE = KERNEL_LANG / "cupidc_parse.cc"
 ELF_SOURCE = KERNEL_LANG / "cupidc_elf.cc"
 BINDINGS = source_file(REPO_ROOT, "src/kernel/lang/cupidc/bindings/cupidc_bindings.cc")
 
@@ -355,6 +354,8 @@ class PrivateCupidCHarness(unittest.TestCase):
                 #include <string.h>
 
                 #include "cupidc.h"
+                #include "cupidc_callbacks.h"
+                #include "cupidc_values.h"
                 #include "string.h"
 
                 void serial_printf(const char *format, ...) {
@@ -837,7 +838,61 @@ class PrivateCupidCHarness(unittest.TestCase):
                   return !cc->error || cc->code_pos != CC_MAX_CODE;
                 }
 
+                static int check_session_rollback(void) {
+                  cc_state_t *a = new_compiler_state(1);
+                  cc_state_t *b = new_compiler_state(1);
+                  if (!a || !b || a->error || b->error)
+                    return 1;
+                  cc_symbol_t *first = cc_sym_add(a, "same", SYM_FUNC, TYPE_INT);
+                  cc_symbol_t *second = cc_sym_add(b, "same", SYM_FUNC, TYPE_INT);
+                  if (!first || !second ||
+                      !cc_begin_program_symbol_transaction(a, a->sym_count) ||
+                      !cc_begin_program_symbol_transaction(b, b->sym_count) ||
+                      !cc_begin_function_signature_transaction(a) ||
+                      !cc_begin_function_signature_transaction(b))
+                    return 2;
+                  cc_publish_integer_constant_expression(a, 0, 0);
+                  cc_publish_integer_constant_expression(b, 42, 1);
+                  if (!a->expr.is_null_pointer_constant || b->expr.is_null_pointer_constant ||
+                      b->expr.integer_constant_value != 42)
+                    return 3;
+                  if (!cc_snapshot_program_symbol(a, first) ||
+                      !cc_snapshot_program_symbol(b, second) ||
+                      !cc_journal_function_signature(a, first, CC_SIGNATURE_ROLLBACK_PRESCAN_UNKNOWN) ||
+                      !cc_journal_function_signature(b, second, CC_SIGNATURE_ROLLBACK_PRESCAN_UNKNOWN))
+                    return 4;
+                  first->type = TYPE_FLOAT;
+                  first->address = 10;
+                  second->type = TYPE_DOUBLE;
+                  second->address = 20;
+                  if (!cc_snapshot_program_symbol(a, first) ||
+                      !cc_journal_function_signature(a, first, CC_SIGNATURE_ROLLBACK_PRESCAN_UNKNOWN) ||
+                      a->snapshots.count != 1 || a->signatures.count != 1)
+                    return 5;
+                  cc_finish_function_signature_transaction(a, 1);
+                  if (first->type != TYPE_INT || first->address != 10 || second->type != TYPE_DOUBLE)
+                    return 6;
+                  cc_finish_program_symbol_transaction(a, 1);
+                  cc_finish_function_signature_transaction(b, 0);
+                  cc_finish_program_symbol_transaction(b, 0);
+                  if (first->address || second->address != 20 || second->type != TYPE_DOUBLE)
+                    return 7;
+                  if (!cc_begin_program_symbol_transaction(a, a->sym_count) ||
+                      !cc_begin_function_signature_transaction(a) ||
+                      !cc_snapshot_program_symbol(a, first) ||
+                      !cc_journal_function_signature(a, first, CC_SIGNATURE_ROLLBACK_PRESCAN_UNKNOWN) ||
+                      a->snapshots.count != 1 || a->signatures.count != 1)
+                    return 8;
+                  if (cc_begin_program_symbol_transaction(a, a->sym_count) || !a->error || b->error)
+                    return 9;
+                  cc_finish_function_signature_transaction(a, 1);
+                  cc_finish_program_symbol_transaction(a, 1);
+                  return 0;
+                }
+
                 int main(int argc, char **argv) {
+                  if (argc == 2 && strcmp(argv[1], "--check-session-rollback") == 0)
+                    return check_session_rollback();
                   if (argc == 2 && strcmp(argv[1], "--check-code-boundary") == 0)
                     return check_code_boundary();
                   cc_state_t *cc;
@@ -1097,7 +1152,7 @@ class PrivateCupidCHarness(unittest.TestCase):
                 *include_flags(REPO_ROOT, "kernel/lang"),
                 *include_flags(REPO_ROOT, "toolchain"),
                 str(LEXER_SOURCE),
-                str(PARSER_SOURCE),
+                *map(str, PARSER_SOURCES),
                 str(ELF_SOURCE),
                 str(harness),
                 "-o",

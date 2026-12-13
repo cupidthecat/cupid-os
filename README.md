@@ -37,7 +37,9 @@ programs in `src/apps/bin`. The kernel installs them in `/bin` at boot.
 Edit the [source tree](docs/bootstrap/SOURCE-LAYOUT.md) under `src` and
 `toolchain`. The [shell](src/kernel/lang/shell) keeps terminal input, command
 lookup and built-ins in separate files. The [shell compiler](src/kernel/lang/cupidc)
-registers [kernel and desktop calls](src/kernel/lang/cupidc/bindings).
+uses the same [parser](src/kernel/lang/cupidc/parser) for files and REPL
+commands. Its [bindings](src/kernel/lang/cupidc/bindings) let programs call
+the kernel and desktop.
 The [kernel assembler commands](src/kernel/lang/assembly) use the
 [shared assembler](toolchain/cupidasm). Sprites and desktop icons live in
 `src/kernel/gfx/assets`. [Sample images and fonts](src/assets) ship with the OS.

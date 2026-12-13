@@ -13,6 +13,7 @@ from tests.cupidc_kernel_compile_fixtures import (
     GENERATED_KERNEL_SOURCES,
     KERNEL_I386_ARGUMENTS,
     KERNEL_SOURCES,
+    LOCAL_PUBLISHER_SOURCES,
     NEW_PRODUCTION_SOURCES,
     OPERAND_FREE_DEPENDENCIES,
     OPERAND_FREE_SOURCES,
@@ -64,7 +65,7 @@ class KernelCompileCommandTests(unittest.TestCase):
             tuple(sorted(kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES)),
             tuple(sorted(KERNEL_SOURCES + GENERATED_KERNEL_SOURCES)),
         )
-        self.assertEqual(len(kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES), 161)
+        self.assertEqual(len(kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES), 175)
         self.assertEqual(
             kernel_compile.APPROVED_KERNEL_SOURCES,
             KERNEL_SOURCES,
@@ -73,8 +74,8 @@ class KernelCompileCommandTests(unittest.TestCase):
             kernel_compile.APPROVED_KERNEL_COMPILE_SOURCES,
             tuple(sorted(KERNEL_SOURCES + GENERATED_KERNEL_SOURCES)),
         )
-        self.assertEqual(len(KERNEL_SOURCES), 160)
-        self.assertEqual(len(set(KERNEL_SOURCES)), 160)
+        self.assertEqual(len(KERNEL_SOURCES), 174)
+        self.assertEqual(len(set(KERNEL_SOURCES)), 174)
         self.assertEqual(kernel_compile.KERNEL_I386_ARGUMENTS, KERNEL_I386_ARGUMENTS)
 
         command = kernel_compile.build_compile_arguments(
@@ -97,8 +98,8 @@ class KernelCompileCommandTests(unittest.TestCase):
 
     def test_production_owned_roots_use_the_cupidc_extension(self):
         renamed_sources = KERNEL_SOURCES
-        self.assertEqual(len(renamed_sources), 160)
-        self.assertEqual(len(set(renamed_sources)), 160)
+        self.assertEqual(len(renamed_sources), 174)
+        self.assertEqual(len(set(renamed_sources)), 174)
         self.assertEqual(
             tuple(
                 source
@@ -109,7 +110,7 @@ class KernelCompileCommandTests(unittest.TestCase):
         )
         self.assertEqual(
             sum(Path(source).suffix == ".cc" for source in KERNEL_SOURCES),
-            160,
+            174,
         )
 
         for source in renamed_sources:
@@ -489,7 +490,7 @@ class KernelCompileMakefileTests(unittest.TestCase):
                     pending.extend(entry["includes"])
             return closure
 
-        self.assertEqual(len(kernel_compile.APPROVED_KERNEL_COMPILE_SOURCES), 161)
+        self.assertEqual(len(kernel_compile.APPROVED_KERNEL_COMPILE_SOURCES), 175)
         self.assertEqual(
             set(kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES),
             set(kernel_compile.APPROVED_KERNEL_COMPILE_SOURCES),
@@ -517,12 +518,7 @@ class KernelCompileMakefileTests(unittest.TestCase):
                         source,
                         *expected_headers,
                         "Makefile", "$(PRODUCTION_SEED_INPUTS)",
-                        *(["|", "kernel-publisher"] if source in {
-                            "kernel/lang/cupidc.cc", "kernel/lang/cupidc_bindings.cc",
-                            "kernel/lang/cupidc_desktop.cc",
-                            "kernel/lang/shell.cc", "kernel/lang/shell_builtins.cc",
-                            "kernel/lang/shell_dispatch.cc",
-                        } else []),
+                        *(["|", "kernel-publisher"] if source in LOCAL_PUBLISHER_SOURCES else []),
                     },
                     source,
                 )

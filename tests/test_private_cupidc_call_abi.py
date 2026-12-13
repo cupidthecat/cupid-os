@@ -44,6 +44,13 @@ class PrivateCupidCCallAbiTests(
     Repl1Cases,
     PrivateCupidCHarness,
 ):
+    def test_sessions_keep_expression_results_and_rollback_records_separate(self):
+        result = subprocess.run(
+            [self.driver, "--check-session-rollback"], capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.count("nested program-symbol transaction"), 1)
+
     def test_code_overflow_rejects_partial_words_and_retains_the_first_error(self):
         result = subprocess.run(
             [self.driver, "--check-code-boundary"], capture_output=True, text=True, timeout=30,

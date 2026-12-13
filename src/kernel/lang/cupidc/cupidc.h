@@ -341,6 +341,76 @@ typedef enum {
   CC_CONTROL_SWITCH
 } cc_control_kind_t;
 
+typedef struct {
+  cc_type_t type;
+  int struct_index; /* which struct, if TYPE_STRUCT */
+  int indirect_lvalue;
+  cc_symbol_t *direct_lvalue_sym;
+  cc_symbol_t *function_signature_sym;
+  cc_symbol_t *function_signature_candidates[CC_MAX_PARAMS];
+  int function_signature_count;
+  int function_signature_handle;
+  int function_signature_erased;
+  int is_null_pointer_constant;
+  int is_integer_constant_expression;
+  uint32_t integer_constant_value;
+  int integer_constant_is_unsigned;
+  int simd_lane;
+  /* Bit zero qualifies this object. Higher bits follow dereferences. */
+  uint32_t const_qualifiers;
+  /* After the first 3D subscript this stride becomes elem_size. */
+  int dim2;
+  /* Rank distinguishes a single-element row from its scalar. */
+  int array_rank;
+  int elem_size; /* element size for array subscripts */
+  /* sizeof uses the full remaining row, even if the stride is smaller. */
+  int array_object_size;
+  /* Pointers alone cannot distinguish scalar and vector arrays. */
+  cc_type_t array_elem_type;
+} cc_expr_t;
+
+typedef struct {
+  int struct_index; /* set by cc_parse_type */
+  cc_type_t base;
+  int pointer_depth;
+  int array_count;
+  /* Bit zero qualifies this object. Higher bits follow dereferences. */
+  uint32_t const_qualifiers;
+  uint32_t base_const_qualifiers;
+  int typedef_index;
+} cc_declarator_t;
+
+typedef enum {
+    CC_SIGNATURE_ROLLBACK_PRESCAN_UNKNOWN,
+    CC_SIGNATURE_ROLLBACK_UNTYPED_PROVISIONAL
+} cc_signature_rollback_kind_t;
+
+typedef struct {
+    int symbol_index;
+    cc_signature_rollback_kind_t kind;
+    cc_type_t prior_type;
+    int prior_struct_index;
+    uint32_t prior_return_const_qualifiers;
+} cc_signature_rollback_entry_t;
+
+
+/* Symbols themselves are saved at the unused end of the symbol arena.
+ * Each transaction records the original value only on the first write. */
+typedef struct {
+  int active;
+  int checkpoint;
+  int count;
+  int indices[CC_MAX_SYMBOLS];
+  uint32_t saved[(CC_MAX_SYMBOLS + 31) / 32];
+} cc_symbol_snapshots_t;
+
+typedef struct {
+  int active;
+  int count;
+  cc_signature_rollback_entry_t entries[CC_MAX_SYMBOLS];
+  uint32_t saved[(CC_MAX_SYMBOLS + 31) / 32];
+} cc_signature_journal_t;
+
 /* Compiler State */
 typedef struct {
   /* Source */
@@ -443,6 +513,15 @@ typedef struct {
    * top-level code already calls main itself (otherwise main runs twice).*/
   int in_top_level;            /* 1 while parsing top-level stmts */
   int main_called_top_level;   /* 1 if user called main() at top level */
+
+  /* Parsing a second source must not change a suspended session. */
+  cc_expr_t expr;
+  cc_declarator_t declarator;
+  int expression_depth;
+  int sizeof_simd_row_depth;
+  int grouped_simd_row_depth;
+  cc_symbol_snapshots_t snapshots;
+  cc_signature_journal_t signatures;
 } cc_state_t;
 
 /* Public API */

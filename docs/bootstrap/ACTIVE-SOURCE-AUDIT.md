@@ -6,9 +6,9 @@ This file is generated deterministically by `tools/build_graph_audit.py` from th
 
 - Root Make target: `all`
 - Supplemental builds: `user:all`, `toolchain:all`
-- Active source inputs: 903
+- Active source inputs: 922
 - Unreachable source-like files: 112
-- Reachable output transforms: 467
+- Reachable output transforms: 481
 - Distinct feature requirements: 266
 - Make conditionals use the canonical `OS=Windows_NT` graph and the C locale fixes wildcard order on every host. Direct Linux build tests cover the Linux execution branch.
 - The `TempleOS/` reference tree is excluded.
@@ -21,8 +21,8 @@ Generated C translation units are recorded as reachable build inputs but have no
 | Language | Files |
 | --- | ---: |
 | `assembly` | 41 |
-| `c_header` | 377 |
-| `cupid_c` | 485 |
+| `c_header` | 382 |
+| `cupid_c` | 499 |
 
 ## Source cohorts
 
@@ -34,7 +34,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupid_c_program` | 108 | 21678 |
 | `cupid_c_runtime_header` | 7 | 2304 |
 | `cupidasm` | 7 | 10075 |
-| `cupidc` | 10 | 20449 |
+| `cupidc` | 29 | 20838 |
 | `cupiddis` | 5 | 5984 |
 | `doom_port` | 8 | 3609 |
 | `driver` | 22 | 4258 |
@@ -57,7 +57,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_util` | 2 | 693 |
 | `project_source` | 4 | 836 |
 | `toolchain_contract` | 68 | 140419 |
-| `toolchain_core` | 139 | 124275 |
+| `toolchain_core` | 139 | 124528 |
 | `toolchain_host_adapter` | 2 | 271 |
 | `toolchain_kernel_adapter` | 2 | 660 |
 | `user_program` | 3 | 140 |
@@ -68,7 +68,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 
 | Directory | Root target | Transforms | Include paths |
 | --- | --- | ---: | ---: |
-| `.` | `all` | 458 | 20 |
+| `.` | `all` | 472 | 20 |
 | `user` | `all` | 7 | 0 |
 | `toolchain` | `all` | 2 | 5 |
 
@@ -77,8 +77,8 @@ Generated C translation units are recorded as reachable build inputs but have no
 | Tool interface | Reachable transforms |
 | --- | ---: |
 | `cupid_assembler` | 7 |
-| `cupid_builder` | 466 |
-| `cupid_c_compiler` | 251 |
+| `cupid_builder` | 480 |
+| `cupid_c_compiler` | 265 |
 | `cupid_c_contract` | 1 |
 | `cupid_disassembler` | 11 |
 | `cupid_linker` | 6 |
@@ -100,22 +100,22 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1849 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98678 |
+| `c.control` | 12 | 98665 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3947 |
-| `c.expression` | 2 | 6965 |
-| `c.extension` | 20 | 433 |
+| `c.expression` | 2 | 6967 |
+| `c.extension` | 20 | 429 |
 | `c.initializer` | 1 | 668 |
-| `c.preprocessor` | 18 | 9398 |
-| `c.qualifier` | 2 | 20101 |
-| `c.storage` | 4 | 11514 |
-| `c.type` | 15 | 66842 |
+| `c.preprocessor` | 18 | 9489 |
+| `c.qualifier` | 2 | 20119 |
+| `c.storage` | 4 | 11276 |
+| `c.type` | 15 | 67069 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 141 |
 | `cupid_c.directive` | 1 | 1 |
 | `cupid_c.expression` | 2 | 4 |
 | `cupid_c.extension` | 1 | 9 |
-| `cupid_c.output` | 1 | 250 |
+| `cupid_c.output` | 1 | 264 |
 | `cupid_c.storage` | 2 | 362 |
 | `cupid_c.type` | 12 | 342 |
 
@@ -140,24 +140,24 @@ It is also a declared Make prerequisite.
 
 | Rank | Capability | Source evidence |
 | ---: | --- | ---: |
-| 1 | `host_runnable_toolchain_core` - Establish a host-runnable shared Cupid Toolchain core | 233 |
-| 2 | `elf32_relocatable_interchange` - Emit and consume deterministic ELF32 relocatable objects | 253 |
+| 1 | `host_runnable_toolchain_core` - Establish a host-runnable shared Cupid Toolchain core | 252 |
+| 2 | `elf32_relocatable_interchange` - Emit and consume deterministic ELF32 relocatable objects | 267 |
 | 3 | `shared_i386_abi_and_instruction_model` - Share one i386 ABI and instruction model | 82 |
 | 4 | `cupiddis_object_inspection` - Make CupidDis inspect raw and ELF32 relocatable output | 23 |
 | 5 | `cupidasm_source_controls_and_expressions` - Implement the active Cupid ASM directives and expression language | 41 |
 | 6 | `cupidasm_encoding_and_raw_parity` - Reach byte parity for boot and trampoline binaries | 29 |
 | 7 | `cupidasm_symbols_and_relocations` - Emit ELF32 sections, symbols, and i386 relocations | 17 |
-| 8 | `cupidc_preprocessor` - Implement the active C and Cupid C preprocessing contract | 704 |
-| 9 | `cupidc_c11_types_initializers_and_abi` - Implement freestanding C11 type, initializer, and cdecl semantics | 821 |
-| 10 | `cupidc_platform_extensions` - Implement required GNU attributes and extended inline assembly | 61 |
+| 8 | `cupidc_preprocessor` - Implement the active C and Cupid C preprocessing contract | 723 |
+| 9 | `cupidc_c11_types_initializers_and_abi` - Implement freestanding C11 type, initializer, and cdecl semantics | 840 |
+| 10 | `cupidc_platform_extensions` - Implement required GNU attributes and extended inline assembly | 60 |
 | 11 | `cupidc_doom_compatibility` - Compile the complete Doom and compatibility cohort | 209 |
-| 12 | `cupid_mode_production_and_extensions` - Scale Cupid mode across embedded programs and browser fragments | 416 |
+| 12 | `cupid_mode_production_and_extensions` - Scale Cupid mode across embedded programs and browser fragments | 430 |
 
 ## Source-cohort migration order
 
 | Rank | Cohort step | Files | Rationale |
 | ---: | --- | ---: | --- |
-| 1 | `toolchain_sources` | 233 | Bootstrap the tools that transfer ownership to every later cohort. |
+| 1 | `toolchain_sources` | 252 | Bootstrap the tools that transfer ownership to every later cohort. |
 | 2 | `boot_and_kernel_assembly` | 5 | Keep the four boot and kernel transforms plus the ISO lane fixture CupidASM-owned while retaining NASM only as an optional parity oracle. |
 | 3 | `kernel_and_drivers` | 281 | Move foundational strict C before vendored compatibility cohorts. |
 | 4 | `doom_and_vendored_c` | 209 | Preserve upstream behavior under a deliberate compatibility mode. |
@@ -297,14 +297,14 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | Contract | Status | Detail |
 | --- | --- | --- |
 | `assembly_source_ownership` | `pass` | 41 active assembly sources; 41 CupidASM-owned; 12 Toolchain startup; 0 other-owned; 0 ownerless; 0 explicit host-only classifications |
-| `bootstrap_artifact_coverage` | `pass` | 443 linked objects; 450 declared artifacts; 0 missing |
+| `bootstrap_artifact_coverage` | `pass` | 457 linked objects; 464 declared artifacts; 0 missing |
 | `c_preprocessor_conditionals` | `pass` | 552 conditional expressions (523 #if, 29 #elif); 68 normalized expressions; 71 directive/expression pairs |
 | `c_preprocessor_cupid_exe` | `pass` | 1 Cupid #exe blocks (1 #, 0 %:); max conditional depth 0 |
-| `c_preprocessor_include_operands` | `pass` | 2940 C include operands (2571 quoted, 369 angle, 0 pp-token); 858 source files; max conditional depth 2 |
-| `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 858 source files; max conditional depth 0 |
+| `c_preprocessor_include_operands` | `pass` | 3016 C include operands (2647 quoted, 369 angle, 0 pp-token); 877 source files; max conditional depth 2 |
+| `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 877 source files; max conditional depth 0 |
 | `c_preprocessor_pragmas` | `pass` | 6 pragmas (2 once, 2 pack pushes, 2 pack pops); pack balanced: yes; max pack depth 1 |
-| `c_preprocessor_translation_units` | `pass` | 469 tracked + 4 generated translation units (KERNEL_I386=160, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=108, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=96, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 26 include-only, 7 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |
-| `c_source_ownership` | `pass` | 0 tracked .c sources; 0 active; 0 owned by CupidC; 0 unreachable; 581 tracked .cc sources; 481 active with independent CupidC evidence; 100 unreachable |
+| `c_preprocessor_translation_units` | `pass` | 483 tracked + 4 generated translation units (KERNEL_I386=174, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=108, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=96, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 26 include-only, 7 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |
+| `c_source_ownership` | `pass` | 0 tracked .c sources; 0 active; 0 owned by CupidC; 0 unreachable; 595 tracked .cc sources; 495 active with independent CupidC evidence; 100 unreachable |
 | `cupid_toolchain_fixed_point` | `pass` | 44 tool C sources (43 strict, 1 GNU); 6 tools (cupidasm=8, cupiddis=8, cupidld=7, cupidobj=8, cupidc=12, cupidbuild=30); 44 C objects and 1 startup object compared across stages; 6 tool images; 73 success and 66 failure cases; i386-linux |
 
 ## Interpretation limits

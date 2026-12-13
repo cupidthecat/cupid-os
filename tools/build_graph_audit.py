@@ -1224,7 +1224,7 @@ _C_PP_COMMON_I386_MACROS = (
     ("__BYTE_ORDER__", "__ORDER_LITTLE_ENDIAN__"),
 )
 _C_PP_ACTIVE_COUNTS = {
-    "KERNEL_I386": 160,
+    "KERNEL_I386": 174,
     "DOOM_COMPAT_I386": 3,
     "DOOM_TREE_I386": 80,
     "USER_I386": 3,
@@ -1585,6 +1585,21 @@ def _read_evaluated_make_variables(
 # These input sets postdate the release seeds. The checked tools build
 # a local publisher that knows their source and header lists.
 LOCAL_KERNEL_SOURCES = {
+    "kernel/lang/cupidc_assignment.cc",
+    "kernel/lang/cupidc_callbacks.cc",
+    "kernel/lang/cupidc_calls.cc",
+    "kernel/lang/cupidc_constants.cc",
+    "kernel/lang/cupidc_declarations.cc",
+    "kernel/lang/cupidc_expressions.cc",
+    "kernel/lang/cupidc_functions.cc",
+    "kernel/lang/cupidc_inline_asm.cc",
+    "kernel/lang/cupidc_machine.cc",
+    "kernel/lang/cupidc_parse.cc",
+    "kernel/lang/cupidc_primary.cc",
+    "kernel/lang/cupidc_statements.cc",
+    "kernel/lang/cupidc_symbols.cc",
+    "kernel/lang/cupidc_tokens.cc",
+    "kernel/lang/cupidc_types.cc",
     "kernel/lang/cupidc.cc",
     "kernel/lang/cupidc_bindings.cc",
     "kernel/lang/cupidc_desktop.cc",

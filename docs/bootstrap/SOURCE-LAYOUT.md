@@ -213,16 +213,13 @@ and PE images. All three include `contract.h` and link into the same
 
 ## Review queue on December 13, 2026
 
-Nine active production files still have at least 2,000 lines. The audit
-also lists three test fixtures. Both parsers still handle several
-distinct parts of the language.
+Eight active production files still have at least 2,000 lines. All eight
+are in the standalone toolchain. The audit also reports three test fixtures.
 
 | Area | Candidates, largest first within each group |
 | --- | --- |
-| Tool contracts in `toolchain/tests` | `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `toolchain_manifest_contract.cc` |
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
-| Shell compiler in `src/kernel/lang/cupidc` | `cupidc_parse.cc` |
 
 In the browser, `js_values.cc` converts and compares values.
 `js_interp.cc` manages the value stack, scopes and evaluation.
@@ -280,13 +277,48 @@ and numeric literal conversion. Both the driver and scanner use `cupidc.h`.
 Use `cc_lex_advance` to read a token into `cc->cur`. Use `cc_lex_next` for a
 copy that survives the next read.
 
-The shell parser in `cupidc_parse.cc` handles declarations, chooses
-operand types and emits control flow. Moving arithmetic and conversions
-to `cupidc_elf.cc` cut the parser from 13,617 lines to 12,543. The normal
-build compiles both files separately. Ordinary expressions and compound
-assignments call the same integer encoders through `cupidc.h`. The output
-module also owns data layout, forward references and jump fixups. JIT and
-AOT use the same instructions. Only AOT writes an ELF file.
+Start in `cupidc_parse.cc` for a file or a REPL line. It now has 1,154
+lines, down from 12,543. The kernel compiles the other 14 modules in
+[`parser/`](../../src/kernel/lang/cupidc/parser) separately.
+
+| To change | Start in |
+| --- | --- |
+| Diagnostics or token handling | `cupidc_tokens.cc` |
+| Types, sizes or constants | `cupidc_types.cc`, `cupidc_constants.cc` |
+| Declarations and function bodies | `cupidc_declarations.cc`, `cupidc_functions.cc` |
+| Calls and function pointers | `cupidc_calls.cc`, `cupidc_callbacks.cc` |
+| Operators, subscripts or stores | `cupidc_expressions.cc`, `cupidc_primary.cc`, `cupidc_assignment.cc` |
+| Loops, branches or returns | `cupidc_statements.cc` |
+| Instruction encoding or inline assembly | `cupidc_machine.cc`, `cupidc_inline_asm.cc` |
+| Name lookup or rollback | `cupidc_symbols.cc` |
+
+The old parser kept the last expression, the last declarator and both
+rollback logs in globals. A second compiler could overwrite those values or
+hit a nested transaction error. Each `cc_state_t` now owns them. Two bitmaps
+track which symbols already have a saved value, replacing a scan on every
+write. Each session uses about 97 KiB more heap. The kernel no longer
+reserves the shared logs.
+
+Floating point and packed results already used XMM0. Removing the unused
+register allocator left the generated code unchanged. The original and
+split parsers produced identical bytes in 281 JIT, 183 ELF and 22 REPL
+runs. Another 682 diagnostic results matched after accounting for the
+output filename. The session test interleaves two transactions, rolls one
+back, commits the other and checks that a nested transaction still fails
+within a session.
+
+The checked seed compiled 174 tracked kernel sources. All 175 production
+objects matched the compiler when built through CupidBuild. The Windows
+and Linux builds agreed on 459 CupidDis inputs, both ELF links, the
+bootloader, the 9,272,888-byte kernel and the 200 MiB disk. Each host
+reproduced its six tools in stages three and four. In two QEMU boots,
+Cupid OS rebuilt all 15 parser objects byte for byte. The shell tests
+covered redirection and called both binding modules from the JIT, an
+ELF file and the REPL.
+
+`cupidc_elf.cc` handles arithmetic, data layout, forward references and
+jump fixups. JIT and AOT use the same instructions. Only AOT writes an ELF
+file.
 
 The kernel builds three objects for the assembler commands. In
 `lang/assembly`, `as.cc` loads the program, registers kernel bindings and
@@ -349,7 +381,7 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The header scan passes for all 793 project files. The review used
+The header scan passes for all 812 project files. The review used
 #44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
 The scan checks structure. Read the code to check what a header says.
 The inventory skips 186 imported files and four generated files.
@@ -634,9 +666,10 @@ and the X-macro cases that the CupidC preprocessor contract compiles.
 Markdown. Its 425 lines cover report formatting. Both formats reproduce
 the prior audit byte for byte when given the same data.
 
-`tools/build_graph_kernel_inputs.py` lists the 161 expected kernel source
+`tools/build_graph_kernel_inputs.py` lists the 175 expected kernel source
 closures. The audit checks the build against this list, independently of
-the compiler wrapper's capture table. The shell and its compiler each have three new input lists.
+the compiler wrapper's capture table. A source-built CupidBuild publishes
+the shell and compiler modules added since the last seed release.
 
 ## Host build commands
 

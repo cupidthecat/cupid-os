@@ -19,7 +19,7 @@ and standard disk for later runs. Use `make all` for the release build.
 
 GNU Make schedules the normal OS and user builds. It builds a local
 CupidBuild for the [shell and its compiler](SOURCE-LAYOUT.md#moves-and-splits).
-CupidBuild runs the other 466 steps in the audit. On both hosts, the
+CupidBuild runs the other 480 steps in the audit. On both hosts, the
 checked seed schedules SDK stage two and each later generation uses its
 predecessor's CupidBuild.
 The [host build guide](HOST-BUILDS.md) covers the native toolchains and

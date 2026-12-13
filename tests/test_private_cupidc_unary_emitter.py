@@ -70,11 +70,11 @@ class PrivateCupidCUnaryEmitterTests(unittest.TestCase):
         function_names = (
             "cc_emit8",
             "cc_emit32",
-            "emit_movss_esp_xmm",
-            "emit_movsd_esp_xmm",
+            "cc_emit_movss_esp_xmm",
+            "cc_emit_movsd_esp_xmm",
             "cc_emit_movss_xmm_esp",
             "cc_emit_movsd_xmm_esp",
-            "emit_negate_xmm0_scalar",
+            "cc_emit_negate_xmm0_scalar",
         )
         active_functions = "\n\n".join(
             active_function(name)
@@ -108,8 +108,8 @@ int main(void) {{
   uint8_t extended_code[CC_MAX_CODE] = {{0}};
   cc_state_t single = {{single_code, 0u, 0}};
   cc_state_t extended = {{extended_code, 0u, 0}};
-  emit_negate_xmm0_scalar(&single, 0);
-  emit_negate_xmm0_scalar(&extended, 1);
+  cc_emit_negate_xmm0_scalar(&single, 0);
+  cc_emit_negate_xmm0_scalar(&extended, 1);
   if (single.error || extended.error)
     return 2;
   print_code("float", &single);

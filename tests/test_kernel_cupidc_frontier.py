@@ -31,8 +31,8 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 
 FRONTIER_INPUT_FINGERPRINT = (
-    548,
-    '26c832df70030fa6d0cfc6869951f533467aaf7ddba8d2f05b486dcc04fd3cd2',
+    567,
+    'acdb2b90ec2027ce53613e6cdd628c3537025b8b5e94fb193d55ab182e99960b',
 )
 
 
@@ -1620,7 +1620,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4080724,
+                4106240,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1888,7 +1888,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                      ),
                 "kernel/lang/cupidc.cc": (
                     23472,
-                    '570b9dabfc179c178e89fffc0407e5ca581d2c40d0857cf4e97d64bee028e05e',
+                    '8d0d1fe49285eadb8e3bd268fffad14a75b4f10feaaa24d0ff630711091a0849',
                 ),
                 "kernel/lang/cupidc_bindings.cc": (
                     103852,
@@ -1902,10 +1902,66 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                                  72472,
                                                  '8e285e4c2712c0e25b08828eee0a078d4bed9fad9b399edda44e61b913fa45a7',
                                              ),
+                "kernel/lang/cupidc_assignment.cc": (
+                    55396,
+                    '5da82fa5d7bd81b76f09724a8283b62db6087c7dbd3d0a2ecc467bd733935039',
+                ),
+                "kernel/lang/cupidc_callbacks.cc": (
+                    43288,
+                    'b9b571f1bbb528dc5290d7a9fdde325abc7ba2dace5dd9e4e35d7549c6bdfe49',
+                ),
+                "kernel/lang/cupidc_calls.cc": (
+                    32272,
+                    '2e16ea829caed838244282bc3449f2bb0695d57fa036eccf900b05c7fd228dca',
+                ),
+                "kernel/lang/cupidc_constants.cc": (
+                    29952,
+                    'd86daa4e0e2008e6a2e7d6e89431ba26ed3bbb073c1895af04927520b0f26073',
+                ),
+                "kernel/lang/cupidc_declarations.cc": (
+                    28016,
+                    'ba7c4b60b548dd546968c98ffe49c698e19b9992897f25185581df6058464a90',
+                ),
+                "kernel/lang/cupidc_expressions.cc": (
+                    32780,
+                    '92a0b3ff70afd80659269fa4511895e5969a29b79e66c1c254faca3d955d0bf0',
+                ),
+                "kernel/lang/cupidc_functions.cc": (
+                    22724,
+                    '859d4e57761f8d98dc8f958c389f35f40a5abe9c7db368cf99d3aa5e4a69315b',
+                ),
+                "kernel/lang/cupidc_inline_asm.cc": (
+                    23720,
+                    '2f8dcc332ea7ff407caf6ec11ae6f435fb1ea21d8b9746d5fcd842fd53a4882e',
+                ),
+                "kernel/lang/cupidc_machine.cc": (
+                    17604,
+                    '927b84b06e45b0618a8b2caa66a4ee27ec28fe15338013d1fd1a1fa94165c503',
+                ),
                 "kernel/lang/cupidc_parse.cc": (
-                                                   428996,
-                                                   '4a76dcc6aa0e6920579af710067ad1bdaaa3d25bd749ce963e55ab567af3d83e',
-                                               ),
+                    37108,
+                    '0023654b9966f5d4442be8d38f97166fed06d9919d6d4a453344ea784912f380',
+                ),
+                "kernel/lang/cupidc_primary.cc": (
+                    42144,
+                    '5b0a8de94e077533dbd651f88f9ae45b899dab076bebbbf3c2454182123bf9c8',
+                ),
+                "kernel/lang/cupidc_statements.cc": (
+                    31048,
+                    '2f89b40ba2b36d53f4f634e8a008e4c00a67654926fa2ad2dd6984252159d9c0',
+                ),
+                "kernel/lang/cupidc_symbols.cc": (
+                    18344,
+                    '8c007e5e30009338360ddb334fa0ba5f11471ec82ec91b598e8feec69d4dd32d',
+                ),
+                "kernel/lang/cupidc_tokens.cc": (
+                    6348,
+                    '5bd9acccc4d777749d7f359330772d0e59ab874bb727e422547738b5d6d552e9',
+                ),
+                "kernel/lang/cupidc_types.cc": (
+                    33768,
+                    'e4365fa541e1780bdad961bf1e0082cad8c1511abacc6611a96fb9b10e241057',
+                ),
                 "kernel/lang/cupidc_string.cc": (
                                                     6736,
                                                     '3e77b73a5a73431804301a63a406a83111897d8edbe5022680681c09e9553fce',

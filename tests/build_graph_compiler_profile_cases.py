@@ -747,9 +747,9 @@ class CompilerProfileCases:
                 },
                 {
                     "status": "pass",
-                    "tracked_translation_units": 469,
+                    "tracked_translation_units": 483,
                     "generated_translation_units": 4,
-                    "total_translation_units": 473,
+                    "total_translation_units": 487,
                     "include_only_fragments": 26,
                     "delivered_non_root_headers": 7,
                     "deferred_hosted_translation_units": 0,
@@ -767,7 +767,7 @@ class CompilerProfileCases:
                     for profile in contract["profiles"]
                 ],
                 [
-                    ("KERNEL_I386", 160, 4),
+                    ("KERNEL_I386", 174, 4),
                     ("DOOM_COMPAT_I386", 3, 0),
                     ("DOOM_TREE_I386", 80, 0),
                     ("USER_I386", 3, 0),
@@ -838,9 +838,9 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 903,
+                    "active_sources": 922,
                     "features": 266,
-                    "transforms": 467,
+                    "transforms": 481,
                     "unreachable_sources": 112,
                 },
             )
@@ -873,7 +873,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (38, 11),
-                "c.expression.sizeof": (6926, 272),
+                "c.expression.sizeof": (6928, 281),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1005,7 +1005,7 @@ class CompilerProfileCases:
                     native_cupidc_roots.extend(roots)
                 else:
                     python_cupidc_roots.extend(roots)
-            self.assertEqual(len(native_cupidc_roots), 247)
+            self.assertEqual(len(native_cupidc_roots), 261)
             self.assertEqual(set(native_cupidc_roots), {
                 *FROZEN_KERNEL_INPUT_CLOSURES,
                 *APPROVED_DOOM_COMPAT_SOURCES,
@@ -1024,7 +1024,7 @@ class CompilerProfileCases:
                 "toolchain/elf32.cc",
                 "toolchain/x86.cc",
             }
-            self.assertEqual(len(checked_cupidc_roots), 247)
+            self.assertEqual(len(checked_cupidc_roots), 261)
             self.assertEqual(
                 {
                     path
@@ -1040,7 +1040,7 @@ class CompilerProfileCases:
                 sum(
                     Path(path).suffix == ".cc" for path in checked_cupidc_roots
                 ),
-                247,
+                261,
             )
             symbol_transform = root_transform_by_output[
                 "kernel/cpu/ksyms_data.cc"
@@ -1425,9 +1425,9 @@ class CompilerProfileCases:
                     )
                 },
                 {
-                    "cupid_c_compiler": 251,
+                    "cupid_c_compiler": 265,
                     "cupid_assembler": 7,
-                    "cupid_builder": 466,
+                    "cupid_builder": 480,
                     "cupid_object": 201,
                     "cupid_linker": 6,
                     "cupid_disassembler": 11,
@@ -1457,7 +1457,7 @@ class CompilerProfileCases:
                 for cohort in audit_payload["roadmap"]["source_cohort_order"]
                 if cohort["id"] == "toolchain_sources"
             )
-            self.assertEqual(toolchain_cohort["source_count"], 233)
+            self.assertEqual(toolchain_cohort["source_count"], 252)
             user_program_cohort = next(
                 cohort
                 for cohort in audit_payload["roadmap"]["source_cohort_order"]
@@ -1732,7 +1732,7 @@ class CompilerProfileCases:
             )
             self.assertIn(
                 "`c_preprocessor_translation_units` | `pass` | "
-                "469 tracked + 4 generated",
+                "483 tracked + 4 generated",
                 summary.read_text(encoding="utf-8"),
             )
             for owner, fragment in (

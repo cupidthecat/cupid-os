@@ -305,7 +305,14 @@ KERNEL_OBJS=kernel/core/kernel.o kernel/cpu/idt.o src/kernel/cpu/isr.o kernel/cp
             kernel/tls/tls_selftest.o \
 			toolchain/ctool.o toolchain/elf32.o toolchain/x86.o toolchain/cupiddis.o toolchain/cupidasm.o toolchain/cupidld.o kernel/lang/ctool_kernel.o \
 			kernel/lang/cupidc.o kernel/lang/cupidc_bindings.o kernel/lang/cupidc_desktop.o \
-			kernel/lang/cupidc_lex.o kernel/lang/cupidc_parse.o \
+			kernel/lang/cupidc_lex.o \
+			kernel/lang/cupidc_assignment.o kernel/lang/cupidc_callbacks.o \
+			kernel/lang/cupidc_calls.o kernel/lang/cupidc_constants.o \
+			kernel/lang/cupidc_declarations.o kernel/lang/cupidc_expressions.o \
+			kernel/lang/cupidc_functions.o kernel/lang/cupidc_inline_asm.o \
+			kernel/lang/cupidc_machine.o kernel/lang/cupidc_parse.o kernel/lang/cupidc_primary.o \
+			kernel/lang/cupidc_statements.o kernel/lang/cupidc_symbols.o kernel/lang/cupidc_tokens.o \
+			kernel/lang/cupidc_types.o \
 			kernel/lang/cupidc_string.o \
             kernel/lang/cupidc_elf.o kernel/lang/ssh_io.o \
 			kernel/lang/as.o kernel/lang/as_elf.o \
@@ -1771,11 +1778,161 @@ kernel/lang/cupidc_lex.o: kernel/lang/cupidc_lex.cc kernel/core/string.h kernel/
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source kernel/lang/cupidc_lex.cc --output kernel/lang/cupidc_lex.o
 
-kernel/lang/cupidc_parse.o: kernel/lang/cupidc_parse.cc drivers/serial.h kernel/core/kernel.h kernel/core/string.h kernel/core/types.h kernel/cpu/isr.h kernel/lang/cupidc.h kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS)
-	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \
+kernel/lang/cupidc_assignment.o: kernel/lang/cupidc_assignment.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_callbacks.h \
+	kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h \
+	kernel/lang/cupidc_values.h kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_assignment.cc --output kernel/lang/cupidc_assignment.o
+
+kernel/lang/cupidc_callbacks.o: kernel/lang/cupidc_callbacks.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_callbacks.h \
+	kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h \
+	kernel/lang/cupidc_values.h kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_callbacks.cc --output kernel/lang/cupidc_callbacks.o
+
+kernel/lang/cupidc_calls.o: kernel/lang/cupidc_calls.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_callbacks.h \
+	kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h \
+	kernel/lang/cupidc_values.h kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_calls.cc --output kernel/lang/cupidc_calls.o
+
+kernel/lang/cupidc_constants.o: kernel/lang/cupidc_constants.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_machine.h \
+	kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h kernel/lang/cupidc_values.h \
+	kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h \
+	toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_constants.cc --output kernel/lang/cupidc_constants.o
+
+kernel/lang/cupidc_declarations.o: kernel/lang/cupidc_declarations.cc \
+	kernel/core/string.h kernel/core/types.h kernel/lang/cupidc.h \
+	kernel/lang/cupidc_callbacks.h kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h \
+	kernel/lang/cupidc_types.h kernel/lang/cupidc_values.h kernel/lang/dis.h \
+	toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h \
+	toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_declarations.cc --output kernel/lang/cupidc_declarations.o
+
+kernel/lang/cupidc_expressions.o: kernel/lang/cupidc_expressions.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_callbacks.h \
+	kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h \
+	kernel/lang/cupidc_values.h kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_expressions.cc --output kernel/lang/cupidc_expressions.o
+
+kernel/lang/cupidc_functions.o: kernel/lang/cupidc_functions.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_callbacks.h \
+	kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h \
+	kernel/lang/cupidc_values.h kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_functions.cc --output kernel/lang/cupidc_functions.o
+
+kernel/lang/cupidc_inline_asm.o: kernel/lang/cupidc_inline_asm.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_machine.h \
+	kernel/lang/cupidc_parser.h kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_inline_asm.cc --output kernel/lang/cupidc_inline_asm.o
+
+kernel/lang/cupidc_machine.o: kernel/lang/cupidc_machine.cc kernel/core/types.h \
+	kernel/lang/cupidc.h kernel/lang/cupidc_machine.h kernel/lang/cupidc_values.h \
+	kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h \
+	toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_machine.cc --output kernel/lang/cupidc_machine.o
+
+kernel/lang/cupidc_parse.o: kernel/lang/cupidc_parse.cc drivers/serial.h \
+	kernel/core/string.h kernel/core/types.h kernel/lang/cupidc.h \
+	kernel/lang/cupidc_callbacks.h kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h \
+	kernel/lang/cupidc_types.h kernel/lang/cupidc_values.h kernel/lang/dis.h \
+	toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h \
+	toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source kernel/lang/cupidc_parse.cc --output kernel/lang/cupidc_parse.o
+
+kernel/lang/cupidc_primary.o: kernel/lang/cupidc_primary.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_machine.h \
+	kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h kernel/lang/cupidc_values.h \
+	kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h \
+	toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_primary.cc --output kernel/lang/cupidc_primary.o
+
+kernel/lang/cupidc_statements.o: kernel/lang/cupidc_statements.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_callbacks.h \
+	kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h \
+	kernel/lang/cupidc_values.h kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h \
+	toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | \
+	kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_statements.cc --output kernel/lang/cupidc_statements.o
+
+kernel/lang/cupidc_symbols.o: kernel/lang/cupidc_symbols.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_callbacks.h \
+	kernel/lang/cupidc_types.h kernel/lang/cupidc_values.h kernel/lang/dis.h \
+	toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h \
+	toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_symbols.cc --output kernel/lang/cupidc_symbols.o
+
+kernel/lang/cupidc_tokens.o: kernel/lang/cupidc_tokens.cc drivers/serial.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_parser.h kernel/lang/dis.h \
+	toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h \
+	toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_tokens.cc --output kernel/lang/cupidc_tokens.o
+
+kernel/lang/cupidc_types.o: kernel/lang/cupidc_types.cc kernel/core/string.h \
+	kernel/core/types.h kernel/lang/cupidc.h kernel/lang/cupidc_callbacks.h \
+	kernel/lang/cupidc_machine.h kernel/lang/cupidc_parser.h kernel/lang/cupidc_types.h \
+	kernel/lang/dis.h toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h \
+	toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
+		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
+		--seed-release $(PRODUCTION_SEED_RELEASE) \
+		--source kernel/lang/cupidc_types.cc --output kernel/lang/cupidc_types.o
 
 kernel/lang/cupidc_elf.o: kernel/lang/cupidc_elf.cc drivers/serial.h kernel/core/kernel.h kernel/core/string.h kernel/core/types.h kernel/cpu/isr.h kernel/fs/vfs.h kernel/lang/cupidc.h kernel/lang/dis.h kernel/lang/exec.h toolchain/ctool.h toolchain/cupiddis.h toolchain/elf32.h toolchain/pe32.h toolchain/x86.h Makefile $(PRODUCTION_SEED_INPUTS)
 	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \

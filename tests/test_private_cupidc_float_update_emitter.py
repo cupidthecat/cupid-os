@@ -1,12 +1,6 @@
 import unittest
-from pathlib import Path
 
-from tests.checkout import source_file
-from tests.private_cupidc.emitter import EMITTER_ERROR, active_function, run_probe
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-PARSER_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/cupidc_parse.cc")
+from tests.private_cupidc.emitter import EMITTER_ERROR, PARSER_SOURCES, active_function, run_probe
 
 
 class PrivateCupidCFloatUpdateEmitterTests(unittest.TestCase):
@@ -269,7 +263,7 @@ int main(void) {{
         )
 
     def test_every_private_variable_update_path_uses_the_typed_helper(self):
-        source = PARSER_SOURCE.read_text(encoding="utf-8")
+        source = "\n".join(path.read_text(encoding="utf-8") for path in PARSER_SOURCES)
         self.assertEqual(source.count("cc_emit_variable_update("), 9)
         for old_opcode in (
             "cc_emit8(cc, 0x40); /* inc eax */",

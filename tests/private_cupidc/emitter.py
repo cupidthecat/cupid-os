@@ -1,6 +1,6 @@
 ## @file emitter.py
 #  @brief Locate the shell compiler routines used by the instruction tests.
-"""Build small native probes from the definitions in both compiler objects."""
+"""Build small native probes from the shell compiler definitions."""
 
 from functools import cache
 import os
@@ -12,18 +12,24 @@ import subprocess
 import tempfile
 import unittest
 
-from tests.checkout import source_file
+from tests.checkout import path_map, source_file
 
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
+PARSER_SOURCES = tuple(
+    source_file(ROOT, name)
+    for name in path_map(ROOT).values()
+    if name == "src/kernel/lang/cupidc/cupidc_parse.cc"
+    or (name.startswith("src/kernel/lang/cupidc/parser/") and name.endswith(".cc"))
+)
+
+
 @cache
 def _sources():
-    return tuple(
-        source_file(ROOT, f"src/kernel/lang/cupidc/{name}").read_text(encoding="utf-8")
-        for name in ("cupidc_parse.cc", "cupidc_elf.cc")
-    )
+    elf = source_file(ROOT, "src/kernel/lang/cupidc/cupidc_elf.cc")
+    return tuple(path.read_text(encoding="utf-8") for path in (*PARSER_SOURCES, elf))
 
 
 def active_function(name):

@@ -1547,7 +1547,7 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 [Tokenize]                              cupidc_lex.cc
      |
      v
-[Parse and select operand types]        cupidc_parse.cc
+[Parse and select operand types]        cupidc_parse.cc and parser/
      |
      v
 [Emit arithmetic and conversions]       cupidc_elf.cc
@@ -1570,8 +1570,17 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 | `bindings/cupidc_desktop.cc` | Register graphics, desktop and input calls |
 | `bindings/cupidc_bindings.h` | Share registration helpers between the two modules |
 | `cupidc_lex.cc` | Source expansion, token scanning, lookahead and numeric literals |
-| `cupidc_parse.cc` | Declarations, expressions, operand types and control flow |
+| `cupidc_parse.cc` | Parse a whole program or a REPL line |
+| `parser/cupidc_types.cc` | Resolve type names, field offsets and sizes |
+| `parser/cupidc_expressions.cc` | Parse operators and track result types |
+| `parser/cupidc_statements.cc` | Compile blocks, loops, branches and returns |
+| `parser/cupidc_symbols.cc` | Look up names and restore definitions after errors |
 | `cupidc_elf.cc` | i386 arithmetic, conversions, data layout, fixups and ELF32 output |
+
+Each compiler session keeps its own expression state and rollback records.
+When a REPL submission fails, the shell can restore earlier definitions
+without changing another session. See the [parser files](../src/kernel/lang/cupidc/parser)
+for calls, callbacks, assignments and inline assembly.
 
 ### Lexer
 

@@ -449,6 +449,10 @@ CupidC is the in-OS C-like compiler used for most shell programs in /bin.
 The shell compiler lives in src/kernel/lang/cupidc/. Open cupidc.cc for
 the REPL and file commands. In bindings/, cupidc_bindings.cc registers
 kernel calls and cupidc_desktop.cc connects programs to the desktop.
+Open cupidc_parse.cc to follow a whole program or one REPL line.
+In parser/, start with cupidc_statements.cc for control flow or
+cupidc_expressions.cc for operators. Each session keeps its own
+symbols and restores earlier definitions when a submission fails.
 The lexer reports where an unfinished string, character literal or
 block comment starts.
 

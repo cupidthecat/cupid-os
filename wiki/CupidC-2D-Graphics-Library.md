@@ -610,7 +610,7 @@ void draw_window(int x, int y, int w, int h, char *title) {
 | `src/kernel/fs/vfs/vfs_helpers.cc` | VFS helpers implementation |
 | `src/kernel/lang/cupidc/bindings/cupidc_desktop.cc` | Drawing and window bindings |
 | `cupidc_lex.cc` | `unsigned`, `typedef`, `const` keywords |
-| `cupidc_parse.cc` | Type parsing for new keywords |
+| `parser/cupidc_types.cc` | Parse type names and compute field offsets |
 
 ---
 
