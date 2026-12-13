@@ -710,8 +710,18 @@ $(BUILD_DIR)/fat16_names.o: fat16_names.cc fat16_names.h fat16_name_profiles.inc
 $(BUILD_DIR)/disk_image.o: disk_image.cc disk_image.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/as_elf.o: ../kernel/lang/as_elf.cc ../kernel/lang/as_elf.h cupidasm.h ctool.h elf32.h | $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) -I../kernel/lang $(CFLAGS) -x c -c $< -o $@
+# Native contracts read the checkout. SDK builds use the staged names.
+kernel-dir := $(if $(checkout),../src/kernel,../kernel)
+assembly-dir := $(kernel-dir)/lang$(if $(checkout),/assembly)
+vfs-dir := $(kernel-dir)/fs$(if $(checkout),/vfs)
+ifneq ($(checkout),)
+adapter-includes := $(addprefix -I,$(assembly-dir) $(kernel-dir)/lang $(kernel-dir)/core $(kernel-dir)/cpu $(vfs-dir))
+else
+adapter-includes := -I../kernel/lang -I../kernel/core -I../kernel/cpu -I../kernel/fs
+endif
+
+$(BUILD_DIR)/as_elf.o: $(assembly-dir)/as_elf.cc $(assembly-dir)/as_elf.h cupidasm.h cupidld.h ctool.h elf32.h x86.h | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) -I$(assembly-dir) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/core_contract.o: tests/core_contract.cc ctool.h ctool_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
@@ -780,20 +790,20 @@ $(BUILD_DIR)/x86_contract.o: tests/x86_contract.cc \
 $(BUILD_DIR)/cupiddis_contract.o: tests/cupiddis_contract.cc cupiddis.h elf32.h pe32.h x86.h ctool.h ctool_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/cupiddis_kernel_adapter.o: ../kernel/lang/dis.cc \
-    ../kernel/lang/dis.h ../kernel/lang/ctool_kernel.h \
-    ../kernel/core/kernel.h ../kernel/core/types.h ../kernel/cpu/isr.h \
-    ../kernel/fs/vfs.h cupiddis.h elf32.h x86.h ctool.h | $(BUILD_DIR)
+$(BUILD_DIR)/cupiddis_kernel_adapter.o: $(assembly-dir)/dis.cc \
+    $(assembly-dir)/dis.h $(kernel-dir)/lang/ctool_kernel.h \
+    $(kernel-dir)/core/kernel.h $(kernel-dir)/core/types.h $(kernel-dir)/cpu/isr.h \
+    $(vfs-dir)/vfs.h cupiddis.h elf32.h x86.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CUPIDDIS_KERNEL_ADAPTER_HOST_FLAGS) \
-		-I../kernel/lang -I../kernel/core -I../kernel/cpu -I../kernel/fs \
+		$(adapter-includes) \
 		$(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupiddis_kernel_adapter_contract.o: \
-    tests/cupiddis/cupiddis_kernel_adapter_contract.cc ../kernel/lang/dis.h \
-    ../kernel/lang/ctool_kernel.h ../kernel/core/types.h \
+    tests/cupiddis/cupiddis_kernel_adapter_contract.cc $(assembly-dir)/dis.h \
+    $(kernel-dir)/lang/ctool_kernel.h $(kernel-dir)/core/kernel.h $(kernel-dir)/core/types.h \
     ctool_host.h cupiddis.h elf32.h x86.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CUPIDDIS_KERNEL_ADAPTER_HOST_FLAGS) \
-		-I../kernel/lang -I../kernel/core \
+		$(adapter-includes) \
 		$(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidasm_contract.o: tests/cupidasm_contract.cc tests/cupidasm_source_contract.inc \
@@ -804,9 +814,9 @@ $(BUILD_DIR)/cupidasm_demos_contract.o: tests/cupidasm_demos_contract.cc cupidas
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidasm_kernel_elf_contract.o: tests/cupidasm_kernel_elf_contract.cc \
-    tests/cupidasm_publication_contract.inc ../kernel/lang/as_elf.h \
-    cupidasm.h elf32.h ctool.h ctool_host.h | $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) -I../kernel/lang $(CFLAGS) -x c -c $< -o $@
+    tests/cupidasm_publication_contract.inc $(assembly-dir)/as_elf.h \
+    cupidasm.h cupidld.h x86.h elf32.h ctool.h ctool_host.h | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) -I$(assembly-dir) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidobj_contract.o: tests/cupidobj_contract.cc tests/cupidobj_image_contract.inc \
                                cupidobj.h elf32.h ctool.h ctool_host.h | $(BUILD_DIR)

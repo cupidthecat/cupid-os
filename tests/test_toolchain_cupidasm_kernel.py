@@ -1,5 +1,4 @@
 import os
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -13,9 +12,9 @@ TOOLCHAIN_ROOT = REPO_ROOT / "toolchain"
 class CupidAsmKernelElfContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.build_path = Path(
-            tempfile.mkdtemp(prefix=".cupidasm-kernel-build-", dir=TOOLCHAIN_ROOT)
-        )
+        directory = tempfile.TemporaryDirectory(prefix=".cupidasm-kernel-build-", dir=TOOLCHAIN_ROOT)
+        cls.addClassCleanup(directory.cleanup)
+        cls.build_path = Path(directory.name)
         relative_build = cls.build_path.relative_to(TOOLCHAIN_ROOT).as_posix()
         suffix = ".exe" if os.name == "nt" else ""
         cls.contract_path = cls.build_path / (
@@ -35,10 +34,6 @@ class CupidAsmKernelElfContractTests(unittest.TestCase):
                 + result.stderr
             )
 
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(cls.build_path, ignore_errors=True)
-
     def _run(self, mode):
         return subprocess.run(
             [str(self.contract_path), mode],
@@ -46,6 +41,13 @@ class CupidAsmKernelElfContractTests(unittest.TestCase):
             text=True,
             capture_output=True,
         )
+
+    def test_linked_object_and_link_failure_recovery(self):
+        for mode in ("linked-object", "link-errors"):
+            with self.subTest(mode=mode):
+                result = self._run(mode)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, f"{mode}: ok\n")
 
     def test_code_only_executable_layout(self):
         result = self._run("code-only")

@@ -1,9 +1,9 @@
 /**
- * as.h - CupidASM kernel command adapter
+ * @file as.h
+ * @brief Declare the in-kernel CupidASM commands and JIT address ranges.
  *
- * Parsing, layout, instruction encoding, and fixed-image production live in
- * toolchain/cupidasm.  This adapter owns CupidOS runtime bindings, executable
- * memory placement, JIT execution, and the temporary ET_EXEC wrapper.
+ * The shell can run a source file immediately or save its assembled output.
+ * Boot code calls the self-test to check the bindings and raw image map.
  */
 
 #ifndef AS_H

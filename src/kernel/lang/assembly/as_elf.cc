@@ -1,3 +1,12 @@
+/**
+ * @file as_elf.cc
+ * @brief Build and publish CupidASM artifacts for the kernel commands.
+ *
+ * Checks fixed images against the JIT memory layout and links executables
+ * through CupidLD. Raw images carry a range map. Publication records let
+ * the caller recover both files together after an interrupted update.
+ */
+
 #include "as_elf.h"
 
 #define AS_ELF32_HEADER_BYTES 52u
@@ -171,6 +180,40 @@ static ctool_status_t as_artifact_validate_raw(const ctool_asm_result_t *artifac
     return as_artifact_validate_raw_edges(bytes, artifact->raw_ranges, artifact->raw_range_count,
                                           artifact->raw_origin, artifact->raw_edges,
                                           artifact->raw_edge_count);
+}
+
+ctool_status_t as_artifact_validate_fixed(const ctool_asm_request_t *request,
+                                           const ctool_asm_result_t *artifact,
+                                           ctool_bytes_t output) {
+    const ctool_asm_region_t *code;
+    ctool_u32 offset = 0u;
+    ctool_u32 index;
+    if (!request || !artifact || request->artifact != CTOOL_ASM_ARTIFACT_FIXED_IMAGE)
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    if (artifact->artifact != request->artifact || !output.data ||
+        artifact->bytes.data != output.data || artifact->bytes.size != output.size ||
+        !artifact->regions || artifact->region_count == 0u || artifact->region_count > 2u ||
+        !artifact->has_entry)
+        return CTOOL_ERR_INTERNAL;
+
+    /* Initialized bytes are packed in code/data order. BSS only consumes memory. */
+    for (index = 0u; index < artifact->region_count; index++) {
+        const ctool_asm_region_t *region = &artifact->regions[index];
+        const ctool_asm_fixed_region_spec_t *spec =
+            index == 0u ? &request->as.fixed.code : &request->as.fixed.data;
+        if (region->address != spec->base_address || region->memory_size == 0u ||
+            region->memory_size > spec->maximum_bytes || region->file_size > region->memory_size ||
+            region->output_offset != offset || region->file_size > output.size - offset ||
+            (region->flags & CTOOL_ELF32_SHF_ALLOC) == 0u ||
+            ((region->flags & CTOOL_ELF32_SHF_EXECINSTR) != 0u) != (index == 0u))
+            return CTOOL_ERR_INTERNAL;
+        offset += region->file_size;
+    }
+    code = &artifact->regions[0];
+    if (offset != output.size || artifact->entry_address < code->address ||
+        artifact->entry_address - code->address >= code->file_size)
+        return CTOOL_ERR_INTERNAL;
+    return CTOOL_OK;
 }
 
 static ctool_status_t as_artifact_validate_object(const ctool_asm_result_t *artifact,
@@ -613,6 +656,63 @@ static void as_publication_store_u32(ctool_u8 *destination, ctool_u32 value) {
 static ctool_u32 as_publication_load_u32(const ctool_u8 *source) {
     return (ctool_u32)source[0] | ((ctool_u32)source[1] << 8u) | ((ctool_u32)source[2] << 16u) |
            ((ctool_u32)source[3] << 24u);
+}
+
+static ctool_status_t as_private_name(ctool_arena_t *arena, ctool_string_t target,
+                                      const char *suffix, ctool_u32 capacity,
+                                      ctool_string_t *name) {
+    ctool_string_t tail = ctool_string(suffix);
+    ctool_u32 index;
+    char *bytes;
+    ctool_status_t status;
+    if (target.size >= capacity || tail.size >= capacity - target.size ||
+        target.size + tail.size > ctool_default_limits().path_bytes)
+        return CTOOL_ERR_LIMIT;
+    status = ctool_arena_alloc(arena, target.size + tail.size + 1u, 1u, (void **)&bytes);
+    if (status != CTOOL_OK)
+        return status;
+    for (index = 0u; index < target.size; index++)
+        bytes[index] = target.data[index];
+    for (index = 0u; index <= tail.size; index++)
+        bytes[target.size + index] = suffix[index];
+    *name = ctool_string(bytes);
+    return CTOOL_OK;
+}
+
+ctool_status_t as_artifact_publication_paths(ctool_job_t *job, const char *path,
+                                             ctool_u32 capacity,
+                                             as_artifact_publication_path_t *paths) {
+    ctool_arena_t *arena;
+    ctool_arena_mark_t mark;
+    ctool_path_t root;
+    ctool_path_t target;
+    ctool_status_t status;
+    if (!paths)
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    as_zero_bytes(paths, (ctool_u32)sizeof(*paths));
+    if (!job || !path || !path[0])
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    arena = ctool_job_arena(job);
+    mark = ctool_arena_mark(arena);
+    status = ctool_path_root(arena, &root);
+    if (status == CTOOL_OK)
+        status = ctool_path_resolve(arena, &root, ctool_string(path),
+                                    ctool_default_limits().path_bytes, &target);
+    if (status == CTOOL_OK) {
+        paths->target = target.text;
+        status = as_private_name(arena, target.text, ".cupid-as-new", capacity, &paths->candidate);
+    }
+    if (status == CTOOL_OK)
+        status = as_private_name(arena, target.text, ".cupid-as-old", capacity, &paths->backup);
+    if (status == CTOOL_OK)
+        status = as_private_name(arena, target.text, ".cupid-as-absent", capacity, &paths->absent);
+    if (status == CTOOL_OK)
+        status = as_private_name(arena, target.text, ".cupid-as-done", capacity, &paths->commit);
+    if (status != CTOOL_OK) {
+        as_zero_bytes(paths, (ctool_u32)sizeof(*paths));
+        (void)ctool_arena_rewind(arena, mark);
+    }
+    return status;
 }
 
 static const ctool_u8 as_publication_absent_record[] = {'C', 'U', 'P', 'I', 'D', '-', 'A', 'S',

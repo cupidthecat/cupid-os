@@ -1,3 +1,12 @@
+/**
+ * @file cupidasm_kernel_elf_contract.cc
+ * @brief Check kernel assembly output and publication recovery.
+ *
+ * Builds example programs and checks their bytes, ELF sections and entry
+ * addresses. Malformed images, short buffers and injected file failures
+ * exercise validation and rollback.
+ */
+
 #include "as_elf.h"
 #include "ctool.h"
 #include "ctool_host.h"
@@ -579,6 +588,34 @@ static int run_errors(void) {
     artifact.has_entry = CTOOL_TRUE;
     artifact.entry_address = regions[0].address;
 
+    /* JIT accepts the requested regions only, including zero-filled data. */
+    {
+        ctool_asm_request_t request;
+        (void)memset(&request, 0, sizeof(request));
+        request.artifact = CTOOL_ASM_ARTIFACT_FIXED_IMAGE;
+        request.as.fixed.code.base_address = regions[0].address;
+        request.as.fixed.code.maximum_bytes = 2u;
+        request.as.fixed.data.base_address = regions[1].address;
+        request.as.fixed.data.maximum_bytes = 6u;
+        if (as_artifact_validate_fixed(&request, &artifact, artifact.bytes) != CTOOL_OK)
+            goto failed;
+        request.as.fixed.data.maximum_bytes = 5u;
+        if (as_artifact_validate_fixed(&request, &artifact, artifact.bytes) != CTOOL_ERR_INTERNAL)
+            goto failed;
+        request.as.fixed.data.maximum_bytes = 6u;
+        malformed = artifact;
+        malformed.entry_address += regions[0].file_size;
+        if (as_artifact_validate_fixed(&request, &malformed, artifact.bytes) != CTOOL_ERR_INTERNAL)
+            goto failed;
+        malformed = artifact;
+        malformed.bytes.size--;
+        if (as_artifact_validate_fixed(&request, &malformed, artifact.bytes) != CTOOL_ERR_INTERNAL)
+            goto failed;
+        request.as.fixed.code.base_address++;
+        if (as_artifact_validate_fixed(&request, &artifact, artifact.bytes) != CTOOL_ERR_INTERNAL)
+            goto failed;
+    }
+
     malformed = artifact;
     malformed.artifact = CTOOL_ASM_ARTIFACT_RAW;
     if (!expect_empty_failure("non-fixed artifact", &malformed, output,
@@ -987,6 +1024,22 @@ static int run_artifact_errors(void) {
         return 1;
     }
 
+    {
+        as_artifact_publication_path_t paths;
+        if (as_artifact_publication_paths(job, "build/./out", 64u, &paths) != CTOOL_OK ||
+            strcmp(paths.target.data, "/build/out") != 0 ||
+            strcmp(paths.candidate.data, "/build/out.cupid-as-new") != 0 ||
+            strcmp(paths.backup.data, "/build/out.cupid-as-old") != 0 ||
+            strcmp(paths.absent.data, "/build/out.cupid-as-absent") != 0 ||
+            strcmp(paths.commit.data, "/build/out.cupid-as-done") != 0 ||
+            as_artifact_publication_paths(job, "/build/out", 26u, &paths) != CTOOL_ERR_LIMIT ||
+            paths.target.data != NULL || paths.candidate.data != NULL ||
+            as_artifact_publication_paths(job, "/build/out", 27u, &paths) != CTOOL_OK) {
+            (void)fprintf(stderr, "publication path construction differs\n");
+            goto failed;
+        }
+    }
+
     source.path.text = ctool_string("/artifact-errors.asm");
     source.contents = ctool_bytes(source_text, (ctool_u32)(sizeof(source_text) - 1u));
     entry = ctool_string("main");
@@ -1015,6 +1068,32 @@ static int run_artifact_errors(void) {
     request.format = AS_ARTIFACT_FORMAT_BIN;
     request.entry_candidates = (const ctool_string_t *)0;
     request.entry_candidate_count = 0u;
+    /* Kernel bindings share CupidASM's case-insensitive symbol table. */
+    {
+        ctool_asm_definition_t bindings[2];
+        const ctool_diagnostic_t *diagnostic;
+        ctool_u32 first = ctool_job_diagnostic_count(job);
+        bindings[0].kind = CTOOL_ASM_DEFINE_ABSOLUTE;
+        bindings[0].name = ctool_string("print");
+        bindings[0].value = 1u;
+        bindings[1].kind = CTOOL_ASM_DEFINE_CONSTANT;
+        bindings[1].name = ctool_string("PRINT");
+        bindings[1].value = 2u;
+        request.definitions = bindings;
+        request.definition_count = 2u;
+        request.case_insensitive_symbols = CTOOL_TRUE;
+        status = as_artifact_assemble(job, &source, &request, output, &result);
+        diagnostic = ctool_job_diagnostic(job, first);
+        if (status != CTOOL_ERR_INPUT || !diagnostic ||
+            diagnostic->code != CTOOL_ASM_DIAG_DUPLICATE_SYMBOL ||
+            ctool_buffer_view(output).size != 0u || !result_is_zero(&result)) {
+            (void)fprintf(stderr, "duplicate kernel binding was not rejected cleanly\n");
+            goto failed;
+        }
+        request.definitions = NULL;
+        request.definition_count = 0u;
+        request.case_insensitive_symbols = CTOOL_FALSE;
+    }
     status = ctool_buffer_append(output, ctool_bytes(sentinel, sizeof(sentinel)));
     (void)memset(&result, 0xa5, sizeof(result));
     if (status == CTOOL_OK) {

@@ -148,9 +148,9 @@ uses the top-level contracts listed in `bootstrap/host/inputs.inc`.
 
 </details>
 
-## Review queue on December 12, 2026
+## Review queue on December 13, 2026
 
-The audit lists 21 active project files with at least 2,000 lines.
+The audit lists 20 active project files with at least 2,000 lines.
 Start with the largest contracts and the two parsers. Keep shared state
 with its owner and split at a callable interface.
 
@@ -159,9 +159,17 @@ with its owner and split at a callable interface.
 | Tool contracts in `toolchain/tests` | `cupidc_object_contract.cc`, `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `cupiddis_contract.cc`, `toolchain_manifest_contract.cc` |
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
-| Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc`, `as.cc` |
+| Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc` |
 | Graphics and desktop | `src/kernel/gfx/drawing/gfx2d.cc`, `src/kernel/gui/desktop/desktop.cc` |
 | Apps | `src/apps/bin/browser/js_interp.cc`, `src/apps/bin/notepad.cc` |
+
+The kernel builds three objects for the assembler commands. In
+`lang/assembly`, `as.cc` loads the program, registers kernel bindings and
+runs JIT code. The JIT region checks and recovery filenames moved from
+`as.cc` to `as_elf.cc`, alongside linking and output recovery. The VFS
+callbacks moved to `lang/ctool_kernel.cc`. The shell still uses `as.h`.
+The source paths stayed the same. The host tests compile `as_elf.cc` and
+`dis.cc` directly from the checkout or from the staged SDK tree.
 
 The graphics build compiles `gfx2d.cc`, `gfx2d_assets.cc` and
 `gfx2d_effects.cc` separately. Callers still use `gfx2d.h`.
@@ -185,7 +193,7 @@ with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
 All 43 assembly files now have reviewed headers. The format scan flags
-544 of 738 project files, all in C sources or headers. The earlier
+534 of 738 project files, all in C sources or headers. The earlier
 count only checked tags. Read the code before editing a header, including
 files that pass the scan. The inventory skips 186 imported files and four
 generated files. Local Doom header stubs remain in scope.

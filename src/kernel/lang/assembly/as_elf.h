@@ -1,3 +1,12 @@
+/**
+ * @file as_elf.h
+ * @brief Declare the kernel assembler command and artifact interfaces.
+ *
+ * Callers choose raw bytes, a relocatable ELF32 object or an executable.
+ * The publication callbacks keep filesystem access outside the assembler
+ * and allow an image and its optional map to be committed together.
+ */
+
 #ifndef CUPID_KERNEL_AS_ELF_H
 #define CUPID_KERNEL_AS_ELF_H
 
@@ -39,6 +48,11 @@ typedef struct {
   ctool_u32 entry_address;
   ctool_ld_result_t link;
 } as_artifact_result_t;
+
+/* Validate a JIT result against the requested slots before copying any bytes. */
+ctool_status_t as_artifact_validate_fixed(const ctool_asm_request_t *request,
+                                          const ctool_asm_result_t *artifact,
+                                          ctool_bytes_t output);
 
 /* Build one kernel-owned CupidASM artifact through the shared assembler.
  * Raw results retain their typed ranges and source-resolved control edges.
@@ -113,6 +127,12 @@ typedef struct {
   ctool_mut_bytes_t scratch;
   ctool_mut_bytes_t peer_scratch;
 } as_artifact_publication_request_t;
+
+/* Resolve the target and its four recovery names in the job arena. Capacity
+ * includes the final NUL. On failure the output holds no partial paths. */
+ctool_status_t as_artifact_publication_paths(ctool_job_t *job, const char *path,
+                                             ctool_u32 capacity,
+                                             as_artifact_publication_path_t *paths);
 
 /* Publish an artifact and its optional range map as one recoverable pair.
  * Linked pending records are present before either target moves. Backups

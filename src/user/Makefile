@@ -1,4 +1,5 @@
-ifneq ($(wildcard ../../toolchain/shared/ctool.cc),)
+# A staged user tree can sit directly under a checkout. Prefer its own tools.
+ifneq ($(if $(wildcard ../toolchain/ctool.cc),,$(wildcard ../../toolchain/shared/ctool.cc)),)
 ENTRY_ROOT := ../..
 ENTRY_ARGS := -C user
 ENTRY_DEFAULT := all

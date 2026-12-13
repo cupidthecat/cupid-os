@@ -1,6 +1,7 @@
 import re
 import shutil
 import struct
+import tempfile
 import subprocess
 import unittest
 from pathlib import Path
@@ -139,32 +140,50 @@ class MemoryLayoutContractTests(unittest.TestCase):
             self.assertIsNotNone(rule, target)
             self.assertIn("kernel/mm/memory.h", rule.group(1))
 
-    def test_generated_user_executables_use_the_current_external_arena(self):
-        outputs = [
-            REPO_ROOT / "user/build" / name
-            for name in ("hello", "ls", "cat")
-        ]
-        if not all(path.is_file() for path in outputs):
-            make = shutil.which("make")
-            self.assertIsNotNone(make, "GNU Make is required")
+    def test_nested_seed_build_uses_its_own_user_makefile(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            user = root / "seed/user"
+            user.mkdir(parents=True)
+            shutil.copyfile(source_file(REPO_ROOT, "src/user/Makefile"), user / "Makefile")
+            for name in ("toolchain/shared/ctool.cc", "seed/toolchain/ctool.cc"):
+                path = root / name
+                path.parent.mkdir(parents=True)
+                path.touch()
             result = subprocess.run(
-                [make, "-C", "user", "all"],
-                cwd=REPO_ROOT,
-                text=True,
-                capture_output=True,
-                timeout=180,
+                ["make", "-n", "print-bootstrap-artifacts"], cwd=user,
+                text=True, capture_output=True, timeout=30,
             )
-            self.assertEqual(
-                result.returncode,
-                0,
-                msg=(result.stderr + result.stdout)[-4000:],
-            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("build/hello", result.stdout)
 
-        ignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
-        self.assertIn("/user/build/", ignore.splitlines())
+    def test_generated_user_executables_use_the_current_external_arena(self):
+        user = source_file(REPO_ROOT, "src/user/Makefile").parent
+        # The checkout forwards Make to the staged tree, which keeps the ELFs.
+        staged = REPO_ROOT / "build/seed" if user == REPO_ROOT / "src/user" else REPO_ROOT
+        make = shutil.which("make")
+        self.assertIsNotNone(make, "GNU Make is required")
+        result = subprocess.run(
+            [make, "-C", str(user), "all"],
+            cwd=REPO_ROOT,
+            text=True,
+            capture_output=True,
+            timeout=300,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=(result.stderr + result.stdout)[-4000:],
+        )
+
+        # The standalone seed tree has no Git metadata.
+        if staged != REPO_ROOT:
+            ignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+            self.assertIn("/user/build/", ignore)
+            self.assertIn("/build/", ignore)
         for name in ("hello", "ls", "cat"):
             with self.subTest(program=name):
-                image = (REPO_ROOT / "user/build" / name).read_bytes()
+                image = (staged / "user/build" / name).read_bytes()
                 header = struct.unpack_from("<16sHHIIIIIHHHHHH", image, 0)
                 ident = header[0]
                 file_type = header[1]

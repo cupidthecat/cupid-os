@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from tests.checkout import source_file
 from tests.c_source_spelling import _c_spelling_ranges
 from pathlib import Path
 
@@ -1254,7 +1255,7 @@ class CupidDisContractTests(RawDisassemblyTests, unittest.TestCase):
         self.assertIn("usage: cupiddis", ordinary_multi.stderr)
 
     def test_cli_prepares_one_decoder_for_the_whole_strict_batch(self):
-        source = (TOOLCHAIN_ROOT / "cupiddis_main.cc").read_text(
+        source = source_file(REPO_ROOT, "toolchain/cupiddis/cupiddis_main.cc").read_text(
             encoding="utf-8"
         )
         strict_start = source.index("if (cli.require_known == CTOOL_TRUE)")
@@ -1282,7 +1283,7 @@ class CupidDisContractTests(RawDisassemblyTests, unittest.TestCase):
         )
 
     def test_strict_policies_reuse_the_summary_decode_map(self):
-        source = (TOOLCHAIN_ROOT / "cupiddis.cc").read_text(
+        source = source_file(REPO_ROOT, "toolchain/cupiddis/cupiddis.cc").read_text(
             encoding="utf-8"
         )
 

@@ -5,15 +5,12 @@ run fixed images immediately, write raw binaries with typed range maps, keep
 an ELF32 relocatable object for a later link, or ask CupidLD for a linked
 executable. JIT programs run in ring 0 and can call the kernel directly.
 
-The normal ISR, context-switch, bootloader, and SMP-trampoline recipes now
-enter CupidASM through the promoted CupidBuild seed. For objects, CupidBuild
-validates the private `ET_REL` candidate and asks CupidDis to check instruction
-coverage, relocations, local targets, and function anchors. For raw images, it
-keeps the image and v2 map in one private transaction, applies the artifact's
-exact size and layout rules, and requires CupidDis source-edge validation.
-Python does not participate in these four transforms. ADR 0354 records the
-object handoff, ADR 0355 records the typed raw interface, ADR 0356 records seed
-carriage, and ADR 0357 records the raw recipe handoff.
+The shell and host command share `toolchain/cupidasm/cupidasm.cc`.
+On the editable disk, open `/home/project/src/kernel/lang/assembly`.
+`as.cc` loads the source and registers the kernel bindings. `as_elf.cc`
+checks the JIT regions, links saved programs with CupidLD and writes
+raw images with their maps. `dis.cc` reads the result for CupidDis.
+The file operations live in `src/kernel/lang/ctool_kernel.cc`.
 
 ---
 
@@ -23,17 +20,13 @@ carriage, and ADR 0357 records the raw recipe handoff.
 |---------|---------|
 | Syntax | Intel (NASM-style) |
 | Target | 16/32-bit x86 raw images and i386 ELF32 |
-| Assembler type | Single-pass with forward-reference patch table |
 | Calling convention | cdecl |
 | Output modes | JIT, raw binary plus map, ELF32 `ET_REL`, and linked ELF32 |
 | Privilege level | Ring 0 - full system access |
 | Source extension | `.asm` |
-| Code size limit | 1 MB |
-| Data size limit | 1 MB |
-| Max source line/string | 1024 bytes |
-| Max labels | 8192 |
-| Max forward refs | 8192 |
-| Include depth | 16 levels |
+| JIT code and data | 1 MiB each |
+| Kernel source file limit | 4 MiB per file |
+| Include stack | 32 files |
 | Instructions | Expanded x86-32 integer, control-flow, system, FPU, SSE, and atomic set |
 | Registers | 24 (8/16/32-bit) |
 
@@ -1630,27 +1623,19 @@ main:
 
 ---
 
-## Error Messages
+## Common errors
 
-| Error | Cause |
-|-------|-------|
-| `cannot open <file>` | File not found or not readable |
-| `file too large or empty` | Source could not be read or is 0 bytes |
-| `no main: or _start: label found` | Missing entry point label |
-| `undefined label '<name>'` | Forward reference to a label that was never defined |
-| `duplicate label` | Same label name defined twice |
-| `too many labels` | More than 8192 labels |
-| `too many forward references` | More than 8192 unresolved references |
-| `code buffer overflow` | Code section exceeds 1 MB |
-| `data buffer overflow` | Data section exceeds 1 MB |
-| `expected end of line` | Extra tokens after an instruction |
-| `short jump out of range` | Branch target too far for rel8 |
-
----
+| Diagnostic | What to check |
+| --- | --- |
+| `none of the assembly entry candidates is defined in code` | Define `main:` or `_start:` in the code section. |
+| `fixed image contains an unresolved symbol` | Check the spelling and include the file that defines the name. |
+| `duplicate Cupid ASM symbol definition` | Look for a repeated label or an include that defines it twice. |
+| `Cupid ASM include depth limit exceeded` | Check for a cycle in the include chain. |
+| `fixed image exceeds its requested region limit` | Check the size of the JIT code and data, including reserved space. |
 
 ## Tips
 
-- Every program needs a `main:` or `_start:` entry label.
+- JIT and executable output need `main:` or `_start:`. Raw images and relocatable objects can omit both.
 - Use `ret` to return from `main` to the shell. Do not use `hlt`, which stops the OS.
 - Save `ecx` and `edx` before calling kernel functions because the callee may clobber them.
 - End every string passed to `print` with a null byte.

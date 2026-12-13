@@ -1,6 +1,11 @@
 /**
- * dis.h - CupidDis kernel adapters
+ * @file dis.h
+ * @brief Declare the kernel interface to CupidDis.
+ *
+ * Callers can inspect ELF32 files or describe raw code with a fixed mode
+ * and base address or a map of code and data ranges.
  */
+
 #ifndef DIS_H
 #define DIS_H
 

@@ -1,9 +1,10 @@
 /**
- * as.cc - CupidASM kernel policy adapter for Cupid OS
+ * @file as.cc
+ * @brief Run CupidASM programs or save their assembled output from the shell.
  *
- * Provides the main entry points for JIT and AOT assembly:
- *   - as_jit(): Assemble and execute a .asm file immediately
- *   - as_aot(): Assemble a .asm file to an ELF32 binary on disk
+ * Registers the kernel services and syscall offsets available to assembly.
+ * JIT calls borrow the shell's execution regions. File commands pass the
+ * artifact and optional raw map to the recoverable publisher in as_elf.cc.
  */
 
 #include "as.h"
@@ -73,66 +74,32 @@
 #include "vfs.h"
 #include "vfs_helpers.h"
 
-#define AS_MAX_DEFINITIONS 8192u
 #define AS_EXPECTED_DEFINITIONS 632u
 
 typedef struct {
     ctool_asm_definition_t *definitions;
     ctool_u32 count;
-    ctool_u32 capacity;
     ctool_status_t status;
 } as_definition_builder_t;
 
 typedef struct {
     ctool_job_t *job;
-    ctool_buffer_t *assembly_output;
-    ctool_asm_result_t artifact;
-    ctool_u32 definition_count;
-} as_assembled_artifact_t;
-
-typedef struct {
-    ctool_job_t *job;
-    ctool_buffer_t *artifact_output;
+    ctool_buffer_t *output;
     ctool_buffer_t *map_output;
-    as_artifact_result_t result;
     ctool_u32 definition_count;
-} as_output_artifact_t;
-
-static char as_ascii_fold(char character) {
-    if (character >= 'A' && character <= 'Z') {
-        return (char)(character - 'A' + 'a');
-    }
-    return character;
-}
-
-static ctool_bool as_definition_name_equal(ctool_string_t left, const char *right) {
-    ctool_u32 index;
-    if (right == (const char *)0) {
-        return CTOOL_FALSE;
-    }
-    for (index = 0u; index < left.size; index++) {
-        if (right[index] == '\0' ||
-            as_ascii_fold(left.data[index]) != as_ascii_fold(right[index])) {
-            return CTOOL_FALSE;
-        }
-    }
-    return right[left.size] == '\0' ? CTOOL_TRUE : CTOOL_FALSE;
-}
+    union {
+        ctool_asm_result_t image;
+        as_artifact_result_t file;
+    } result;
+} as_assembly_t;
 
 static void as_define(as_definition_builder_t *as, const char *name,
                       ctool_asm_definition_kind_t kind, uint32_t value) {
-    ctool_u32 index;
     ctool_asm_definition_t *definition;
-    if (as->status != CTOOL_OK) {
+    if (as->status != CTOOL_OK)
         return;
-    }
-    for (index = 0u; index < as->count; index++) {
-        if (as_definition_name_equal(as->definitions[index].name, name) == CTOOL_TRUE) {
-            as->status = CTOOL_ERR_INTERNAL;
-            return;
-        }
-    }
-    if (as->count >= as->capacity) {
+    /* CupidASM checks duplicate names as it installs these bindings. */
+    if (as->count >= AS_EXPECTED_DEFINITIONS) {
         as->status = CTOOL_ERR_LIMIT;
         return;
     }
@@ -1644,312 +1611,129 @@ static void as_report_failure(const char *operation, const char *path, ctool_sta
     print(")\n");
 }
 
-static void as_assembled_artifact_close(as_assembled_artifact_t *artifact) {
-    if (artifact->assembly_output != (ctool_buffer_t *)0) {
-        ctool_buffer_close(artifact->assembly_output);
-    }
-    if (artifact->job != (ctool_job_t *)0) {
-        ctool_job_close(artifact->job);
-    }
-    memset(artifact, 0, sizeof(*artifact));
+static void as_close_assembly(as_assembly_t *assembly) {
+    if (assembly->map_output)
+        ctool_buffer_close(assembly->map_output);
+    if (assembly->output)
+        ctool_buffer_close(assembly->output);
+    if (assembly->job)
+        ctool_job_close(assembly->job);
+    memset(assembly, 0, sizeof(*assembly));
 }
 
-static void as_output_artifact_close(as_output_artifact_t *artifact) {
-    if (artifact->map_output != (ctool_buffer_t *)0) {
-        ctool_buffer_close(artifact->map_output);
-    }
-    if (artifact->artifact_output != (ctool_buffer_t *)0) {
-        ctool_buffer_close(artifact->artifact_output);
-    }
-    if (artifact->job != (ctool_job_t *)0) {
-        ctool_job_close(artifact->job);
-    }
-    memset(artifact, 0, sizeof(*artifact));
-}
-
-static const ctool_asm_region_t *as_fixed_region(const ctool_asm_result_t *artifact,
-                                                 uint32_t address) {
-    ctool_u32 index;
-    for (index = 0u; index < artifact->region_count; index++) {
-        if (artifact->regions[index].address == address) {
-            return &artifact->regions[index];
-        }
-    }
-    return (const ctool_asm_region_t *)0;
-}
-
-static ctool_status_t as_validate_fixed_artifact(const as_assembled_artifact_t *fixed) {
-    const ctool_asm_result_t *artifact = &fixed->artifact;
-    ctool_bytes_t output = ctool_buffer_view(fixed->assembly_output);
-    const ctool_asm_region_t *code;
-    const ctool_asm_region_t *data;
-    ctool_u32 expected_bytes;
-    ctool_u32 index;
-
-    if (artifact->artifact != CTOOL_ASM_ARTIFACT_FIXED_IMAGE ||
-        artifact->bytes.data != output.data || artifact->bytes.size != output.size ||
-        artifact->regions == (const ctool_asm_region_t *)0 || artifact->region_count == 0u ||
-        artifact->region_count > 2u || artifact->has_entry == CTOOL_FALSE) {
-        return CTOOL_ERR_INTERNAL;
-    }
-    if (artifact->regions[0].address != AS_JIT_CODE_BASE ||
-        (artifact->region_count == 2u && artifact->regions[1].address != AS_JIT_DATA_BASE)) {
-        return CTOOL_ERR_INTERNAL;
-    }
-    for (index = 0u; index < artifact->region_count; index++) {
-        const ctool_asm_region_t *region = &artifact->regions[index];
-        uint32_t maximum = region->address == AS_JIT_CODE_BASE ? AS_MAX_CODE : AS_MAX_DATA;
-        if ((region->address != AS_JIT_CODE_BASE && region->address != AS_JIT_DATA_BASE) ||
-            region->memory_size == 0u || region->memory_size > maximum ||
-            region->file_size > region->memory_size || region->output_offset > output.size ||
-            region->file_size > output.size - region->output_offset ||
-            (region->flags & CTOOL_ELF32_SHF_ALLOC) == 0u) {
-            return CTOOL_ERR_INTERNAL;
-        }
-    }
-    code = as_fixed_region(artifact, AS_JIT_CODE_BASE);
-    data = as_fixed_region(artifact, AS_JIT_DATA_BASE);
-    if (code == (const ctool_asm_region_t *)0 || code->file_size == 0u ||
-        code->output_offset != 0u || (code->flags & CTOOL_ELF32_SHF_EXECINSTR) == 0u ||
-        artifact->entry_address < code->address ||
-        artifact->entry_address - code->address >= code->file_size) {
-        return CTOOL_ERR_INTERNAL;
-    }
-    expected_bytes = code->file_size;
-    if (data != (const ctool_asm_region_t *)0) {
-        if ((data->flags & CTOOL_ELF32_SHF_EXECINSTR) != 0u ||
-            data->output_offset != code->file_size ||
-            expected_bytes > 0xffffffffu - data->file_size) {
-            return CTOOL_ERR_INTERNAL;
-        }
-        expected_bytes += data->file_size;
-    }
-    return expected_bytes == output.size ? CTOOL_OK : CTOOL_ERR_INTERNAL;
-}
-
-static ctool_status_t as_validate_object_artifact(const as_assembled_artifact_t *assembled) {
-    const ctool_asm_result_t *artifact = &assembled->artifact;
-    ctool_bytes_t output = ctool_buffer_view(assembled->assembly_output);
-    if (artifact->artifact != CTOOL_ASM_ARTIFACT_ELF32_REL || artifact->bytes.data != output.data ||
-        artifact->bytes.size != output.size || output.size == 0u ||
-        artifact->regions != (const ctool_asm_region_t *)0 || artifact->region_count != 0u ||
-        artifact->has_entry != CTOOL_TRUE || artifact->entry_symbol.data == (const char *)0 ||
-        artifact->entry_symbol.size == 0u || artifact->entry_address != 0u ||
-        artifact->raw_ranges != (const ctool_asm_raw_range_t *)0 ||
-        artifact->raw_range_count != 0u || artifact->raw_edges != (const ctool_asm_raw_edge_t *)0 ||
-        artifact->raw_edge_count != 0u || artifact->raw_origin != 0u) {
-        return CTOOL_ERR_INTERNAL;
-    }
-    return CTOOL_OK;
-}
-
-static ctool_status_t as_open_artifact(const char *path, int jit_mode,
-                                       ctool_asm_artifact_kind_t artifact_kind,
-                                       as_assembled_artifact_t *assembled) {
+/* Both paths use the same source, include order and binding catalogue.
+ * The fixed image uses the JIT exit binding. Saved files use the process exit. */
+static ctool_status_t as_open_assembly(const char *path, as_command_kind_t kind,
+                                       as_artifact_format_t format, as_assembly_t *assembly) {
     ctool_limits_t limits = ctool_default_limits();
     ctool_job_config_t config = ctool_kernel_job_config(limits);
-    ctool_path_t root;
-    ctool_path_t input_path;
-    ctool_path_t cwd_path;
-    ctool_path_t include_roots[2];
+    ctool_path_t root, input, cwd_path, include_roots[2];
     ctool_source_t source;
     ctool_string_t entries[2];
-    ctool_asm_request_t request;
     as_definition_builder_t definitions;
+    ctool_u32 root_count = 0u;
+    const char *cwd;
+    int jit = kind == AS_COMMAND_JIT;
     ctool_status_t status;
-    ctool_u32 include_root_count = 0u;
 
-    if (assembled == (as_assembled_artifact_t *)0 || path == (const char *)0 || path[0] == '\0') {
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    }
-    if (artifact_kind != CTOOL_ASM_ARTIFACT_ELF32_REL &&
-        artifact_kind != CTOOL_ASM_ARTIFACT_FIXED_IMAGE) {
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    }
-    memset(assembled, 0, sizeof(*assembled));
-    status = ctool_job_open(&config, &assembled->job);
-    if (status == CTOOL_OK) {
-        status = ctool_path_root(ctool_job_arena(assembled->job), &root);
-    }
-    if (status == CTOOL_OK) {
-        status = ctool_path_resolve(ctool_job_arena(assembled->job), &root, ctool_string(path),
-                                    limits.path_bytes, &input_path);
-    }
-    if (status == CTOOL_OK) {
-        status = ctool_job_load_source(assembled->job, &input_path, &source);
-    }
-    if (status == CTOOL_OK) {
-        status = ctool_job_open_buffer(assembled->job, 256u, limits.output_bytes,
-                                       &assembled->assembly_output);
-    }
-    definitions.definitions = (ctool_asm_definition_t *)0;
+    memset(assembly, 0, sizeof(*assembly));
+    status = ctool_job_open(&config, &assembly->job);
+    if (status == CTOOL_OK)
+        status = ctool_path_root(ctool_job_arena(assembly->job), &root);
+    if (status == CTOOL_OK)
+        status = ctool_path_resolve(ctool_job_arena(assembly->job), &root, ctool_string(path),
+                                    limits.path_bytes, &input);
+    if (status == CTOOL_OK)
+        status = ctool_job_load_source(assembly->job, &input, &source);
+    if (status == CTOOL_OK)
+        status = ctool_job_open_buffer(assembly->job, 256u, limits.output_bytes, &assembly->output);
+    if (status != CTOOL_OK)
+        goto failed;
+
     definitions.count = 0u;
-    definitions.capacity = AS_MAX_DEFINITIONS;
-    definitions.status = status;
-    if (status == CTOOL_OK) {
-        status =
-            ctool_arena_alloc_zero(ctool_job_arena(assembled->job), AS_MAX_DEFINITIONS,
-                                   (ctool_u32)sizeof(ctool_asm_definition_t),
-                                   (ctool_u32)sizeof(void *), (void **)&definitions.definitions);
-        definitions.status = status;
-    }
-    if (status == CTOOL_OK) {
-        as_register_definitions(&definitions, jit_mode);
-        status = definitions.status;
-        assembled->definition_count = definitions.count;
-    }
-    if (status == CTOOL_OK) {
-        const char *cwd = shell_get_cwd();
-        status =
-            ctool_path_resolve(ctool_job_arena(assembled->job), &root,
-                               ctool_string(cwd != NULL ? cwd : "/"), limits.path_bytes, &cwd_path);
-    }
-    if (status == CTOOL_OK && ctool_path_equal(&cwd_path, &root) == CTOOL_FALSE) {
-        include_roots[include_root_count++] = cwd_path;
-    }
-    if (status == CTOOL_OK) {
-        include_roots[include_root_count++] = root;
-        entries[0] = ctool_string("main");
-        entries[1] = ctool_string("_start");
+    status = ctool_arena_alloc(ctool_job_arena(assembly->job),
+                               AS_EXPECTED_DEFINITIONS * (ctool_u32)sizeof(ctool_asm_definition_t),
+                               (ctool_u32)sizeof(void *), (void **)&definitions.definitions);
+    if (status != CTOOL_OK)
+        goto failed;
+    definitions.status = CTOOL_OK;
+    as_register_definitions(&definitions, jit);
+    status = definitions.status;
+    if (status != CTOOL_OK)
+        goto failed;
+    assembly->definition_count = definitions.count;
+
+    cwd = shell_get_cwd();
+    status = ctool_path_resolve(ctool_job_arena(assembly->job), &root,
+                                ctool_string(cwd != NULL ? cwd : "/"), limits.path_bytes, &cwd_path);
+    if (status != CTOOL_OK)
+        goto failed;
+    if (ctool_path_equal(&cwd_path, &root) == CTOOL_FALSE)
+        include_roots[root_count++] = cwd_path;
+    include_roots[root_count++] = root;
+    entries[0] = ctool_string("main");
+    entries[1] = ctool_string("_start");
+
+    if (jit) {
+        ctool_asm_request_t request;
         memset(&request, 0, sizeof(request));
-        request.artifact = artifact_kind;
+        request.artifact = CTOOL_ASM_ARTIFACT_FIXED_IMAGE;
         request.initial_mode = CTOOL_X86_MODE_32;
         request.definitions = definitions.definitions;
         request.definition_count = definitions.count;
         request.include_roots = include_roots;
-        request.include_root_count = include_root_count;
+        request.include_root_count = root_count;
         request.entry_candidates = entries;
         request.entry_candidate_count = 2u;
         request.case_insensitive_symbols = CTOOL_TRUE;
-        request.allow_implicit_externs = CTOOL_FALSE;
-        if (artifact_kind == CTOOL_ASM_ARTIFACT_FIXED_IMAGE) {
-            request.as.fixed.code.base_address = AS_JIT_CODE_BASE;
-            request.as.fixed.code.maximum_bytes = AS_MAX_CODE;
-            request.as.fixed.data.base_address = AS_JIT_DATA_BASE;
-            request.as.fixed.data.maximum_bytes = AS_MAX_DATA;
-        }
-        status = ctool_asm_assemble(assembled->job, &source, &request, assembled->assembly_output,
-                                    &assembled->artifact);
-    }
-    if (status == CTOOL_OK) {
-        status = artifact_kind == CTOOL_ASM_ARTIFACT_FIXED_IMAGE
-                     ? as_validate_fixed_artifact(assembled)
-                     : as_validate_object_artifact(assembled);
-    }
-    if (status != CTOOL_OK) {
-        if (assembled->job != (ctool_job_t *)0 &&
-            ctool_job_diagnostic_count(assembled->job) != 0u) {
-            (void)ctool_job_render_diagnostics(assembled->job);
-        } else {
-            as_report_failure("assembly", path, status);
-        }
-        as_assembled_artifact_close(assembled);
-    }
-    return status;
-}
-
-static ctool_status_t as_open_output_artifact(const char *path, as_artifact_format_t format,
-                                              as_output_artifact_t *assembled) {
-    ctool_limits_t limits = ctool_default_limits();
-    ctool_job_config_t config = ctool_kernel_job_config(limits);
-    ctool_path_t root;
-    ctool_path_t input_path;
-    ctool_path_t cwd_path;
-    ctool_path_t include_roots[2];
-    ctool_source_t source;
-    ctool_string_t entries[2];
-    as_artifact_request_t request;
-    as_definition_builder_t definitions;
-    ctool_status_t status;
-    ctool_u32 include_root_count = 0u;
-
-    if (assembled == (as_output_artifact_t *)0 || path == (const char *)0 || path[0] == '\0' ||
-        (format != AS_ARTIFACT_FORMAT_BIN && format != AS_ARTIFACT_FORMAT_ELF32 &&
-         format != AS_ARTIFACT_FORMAT_EXEC)) {
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    }
-    memset(assembled, 0, sizeof(*assembled));
-    status = ctool_job_open(&config, &assembled->job);
-    if (status == CTOOL_OK) {
-        status = ctool_path_root(ctool_job_arena(assembled->job), &root);
-    }
-    if (status == CTOOL_OK) {
-        status = ctool_path_resolve(ctool_job_arena(assembled->job), &root, ctool_string(path),
-                                    limits.path_bytes, &input_path);
-    }
-    if (status == CTOOL_OK) {
-        status = ctool_job_load_source(assembled->job, &input_path, &source);
-    }
-    if (status == CTOOL_OK) {
-        status = ctool_job_open_buffer(assembled->job, 256u, limits.output_bytes,
-                                       &assembled->artifact_output);
-    }
-    definitions.definitions = (ctool_asm_definition_t *)0;
-    definitions.count = 0u;
-    definitions.capacity = AS_MAX_DEFINITIONS;
-    definitions.status = status;
-    if (status == CTOOL_OK) {
-        status =
-            ctool_arena_alloc_zero(ctool_job_arena(assembled->job), AS_MAX_DEFINITIONS,
-                                   (ctool_u32)sizeof(ctool_asm_definition_t),
-                                   (ctool_u32)sizeof(void *), (void **)&definitions.definitions);
-        definitions.status = status;
-    }
-    if (status == CTOOL_OK) {
-        as_register_definitions(&definitions, 0);
-        status = definitions.status;
-        assembled->definition_count = definitions.count;
-    }
-    if (status == CTOOL_OK) {
-        const char *cwd = shell_get_cwd();
-        status =
-            ctool_path_resolve(ctool_job_arena(assembled->job), &root,
-                               ctool_string(cwd != NULL ? cwd : "/"), limits.path_bytes, &cwd_path);
-    }
-    if (status == CTOOL_OK && ctool_path_equal(&cwd_path, &root) == CTOOL_FALSE) {
-        include_roots[include_root_count++] = cwd_path;
-    }
-    if (status == CTOOL_OK) {
-        include_roots[include_root_count++] = root;
-        entries[0] = ctool_string("main");
-        entries[1] = ctool_string("_start");
+        request.as.fixed.code.base_address = AS_JIT_CODE_BASE;
+        request.as.fixed.code.maximum_bytes = AS_MAX_CODE;
+        request.as.fixed.data.base_address = AS_JIT_DATA_BASE;
+        request.as.fixed.data.maximum_bytes = AS_MAX_DATA;
+        status = ctool_asm_assemble(assembly->job, &source, &request, assembly->output,
+                                    &assembly->result.image);
+        if (status == CTOOL_OK)
+            status = as_artifact_validate_fixed(&request, &assembly->result.image,
+                                                ctool_buffer_view(assembly->output));
+    } else {
+        as_artifact_request_t request;
         memset(&request, 0, sizeof(request));
         request.format = format;
         request.initial_mode = CTOOL_X86_MODE_32;
         request.definitions = definitions.definitions;
         request.definition_count = definitions.count;
         request.include_roots = include_roots;
-        request.include_root_count = include_root_count;
+        request.include_root_count = root_count;
+        request.case_insensitive_symbols = CTOOL_TRUE;
         if (format == AS_ARTIFACT_FORMAT_EXEC) {
             request.entry_candidates = entries;
             request.entry_candidate_count = 2u;
-        }
-        request.case_insensitive_symbols = CTOOL_TRUE;
-        request.allow_implicit_externs = CTOOL_FALSE;
-        if (format == AS_ARTIFACT_FORMAT_EXEC) {
             request.executable_text_address = AS_JIT_CODE_BASE;
             request.executable_maximum_span = AS_MAX_CODE + AS_MAX_DATA;
         }
-        status = as_artifact_assemble(assembled->job, &source, &request, assembled->artifact_output,
-                                      &assembled->result);
-    }
-    if (status == CTOOL_OK && format == AS_ARTIFACT_FORMAT_BIN) {
-        status = ctool_job_open_buffer(assembled->job, 128u, limits.output_bytes,
-                                       &assembled->map_output);
-        if (status == CTOOL_OK) {
-            status = as_artifact_render_raw_map(&assembled->result, assembled->map_output);
+        status = as_artifact_assemble(assembly->job, &source, &request, assembly->output,
+                                      &assembly->result.file);
+        if (status == CTOOL_OK && format == AS_ARTIFACT_FORMAT_BIN) {
+            status = ctool_job_open_buffer(assembly->job, 128u, limits.output_bytes,
+                                           &assembly->map_output);
+            if (status == CTOOL_OK)
+                status = as_artifact_render_raw_map(&assembly->result.file, assembly->map_output);
         }
     }
-    if (status != CTOOL_OK) {
-        if (assembled->job != (ctool_job_t *)0 &&
-            ctool_job_diagnostic_count(assembled->job) != 0u) {
-            (void)ctool_job_render_diagnostics(assembled->job);
-        } else {
-            as_report_failure("assembly", path, status);
-        }
-        as_output_artifact_close(assembled);
-    }
+    if (status == CTOOL_OK)
+        return status;
+
+failed:
+    if (assembly->job && ctool_job_diagnostic_count(assembly->job) != 0u)
+        (void)ctool_job_render_diagnostics(assembly->job);
+    else
+        as_report_failure("assembly", path, status);
+    as_close_assembly(assembly);
     return status;
+}
+
+static ctool_status_t as_open_jit(const char *path, as_assembly_t *assembly) {
+    return as_open_assembly(path, AS_COMMAND_JIT, (as_artifact_format_t)0, assembly);
 }
 
 static void as_copy_fixed_region(const ctool_asm_result_t *artifact,
@@ -1962,7 +1746,7 @@ static void as_copy_fixed_region(const ctool_asm_result_t *artifact,
 }
 
 void as_jit(const char *path) {
-    as_assembled_artifact_t fixed;
+    as_assembly_t fixed;
     const ctool_asm_region_t *code;
     const ctool_asm_region_t *data;
     void (*entry_fn)(void);
@@ -1972,242 +1756,69 @@ void as_jit(const char *path) {
         return;
     }
     serial_printf("[asm] JIT assemble: %s\n", path);
-    if (as_open_artifact(path, 1, CTOOL_ASM_ARTIFACT_FIXED_IMAGE, &fixed) != CTOOL_OK) {
+    if (as_open_jit(path, &fixed) != CTOOL_OK) {
         return;
     }
-    code = as_fixed_region(&fixed.artifact, AS_JIT_CODE_BASE);
-    data = as_fixed_region(&fixed.artifact, AS_JIT_DATA_BASE);
+    code = &fixed.result.image.regions[0];
+    data = fixed.result.image.region_count == 2u ? &fixed.result.image.regions[1] : NULL;
     serial_printf("[asm] Assembled: %u bytes code, %u bytes data\n", code->memory_size,
                   data != (const ctool_asm_region_t *)0 ? data->memory_size : 0u);
 
     if (!shell_jit_program_start_regions(path, AS_JIT_CODE_BASE, AS_MAX_CODE, AS_JIT_DATA_BASE,
                                          AS_MAX_DATA)) {
         print("asm: cannot launch nested JIT program (snapshot failed)\n");
-        as_assembled_artifact_close(&fixed);
+        as_close_assembly(&fixed);
         return;
     }
-    as_copy_fixed_region(&fixed.artifact, code);
+    as_copy_fixed_region(&fixed.result.image, code);
     if (data != (const ctool_asm_region_t *)0) {
-        as_copy_fixed_region(&fixed.artifact, data);
+        as_copy_fixed_region(&fixed.result.image, data);
     }
-    memcpy(&entry_fn, &fixed.artifact.entry_address, sizeof(entry_fn));
-    serial_printf("[asm] Executing at 0x%x\n", fixed.artifact.entry_address);
+    memcpy(&entry_fn, &fixed.result.image.entry_address, sizeof(entry_fn));
+    serial_printf("[asm] Executing at 0x%x\n", fixed.result.image.entry_address);
     stack_guard_check();
     entry_fn();
     shell_jit_program_end();
     stack_guard_check();
     serial_printf("[asm] JIT execution complete\n");
-    as_assembled_artifact_close(&fixed);
+    as_close_assembly(&fixed);
 }
 
-static ctool_status_t as_publication_vfs_status(int status) {
-    if (status == VFS_ENOENT)
-        return CTOOL_ERR_NOT_FOUND;
-    if (status == VFS_ENOSPC)
-        return CTOOL_ERR_LIMIT;
-    if (status == VFS_EINVAL)
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    return CTOOL_ERR_IO;
-}
-
-static ctool_status_t as_publication_inspect(void *context, ctool_string_t path,
-                                             ctool_bool *exists_out) {
-    vfs_stat_t stat;
-    int status;
-    (void)context;
-    if (exists_out == (ctool_bool *)0 || path.data == (const char *)0 ||
-        path.data[path.size] != '\0') {
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    }
-    *exists_out = CTOOL_FALSE;
-    status = vfs_stat(path.data, &stat);
-    if (status == VFS_ENOENT)
-        return CTOOL_OK;
-    if (status != VFS_OK)
-        return as_publication_vfs_status(status);
-    if (stat.type != VFS_TYPE_FILE)
-        return CTOOL_ERR_INPUT;
-    *exists_out = CTOOL_TRUE;
-    return CTOOL_OK;
-}
-
-static ctool_status_t as_publication_write_new(void *context, ctool_string_t path,
-                                               ctool_bytes_t contents) {
-    int status;
-    (void)context;
-    if (path.data == (const char *)0 || path.data[path.size] != '\0' ||
-        (contents.data == (const ctool_u8 *)0 && contents.size != 0u) ||
-        contents.size > 0x7fffffffu) {
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    }
-    status = vfs_write_all(path.data, contents.data, contents.size);
-    if (status < 0)
-        return as_publication_vfs_status(status);
-    return (ctool_u32)status == contents.size ? CTOOL_OK : CTOOL_ERR_IO;
-}
-
-static ctool_status_t as_publication_read(void *context, ctool_string_t path,
-                                          ctool_mut_bytes_t destination, ctool_u32 *size_out) {
-    vfs_stat_t stat;
-    int status;
-    (void)context;
-    if (path.data == (const char *)0 || path.data[path.size] != '\0' ||
-        destination.data == (ctool_u8 *)0 || size_out == (ctool_u32 *)0) {
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    }
-    *size_out = 0u;
-    status = vfs_stat(path.data, &stat);
-    if (status != VFS_OK)
-        return as_publication_vfs_status(status);
-    if (stat.type != VFS_TYPE_FILE)
-        return CTOOL_ERR_INPUT;
-    if (stat.size > destination.size)
-        return CTOOL_ERR_LIMIT;
-    status = vfs_read_all(path.data, destination.data, destination.size);
-    if (status < 0)
-        return as_publication_vfs_status(status);
-    if ((uint32_t)status != stat.size)
-        return CTOOL_ERR_IO;
-    *size_out = stat.size;
-    return CTOOL_OK;
-}
-
-static ctool_status_t as_publication_replace(void *context, ctool_string_t source,
-                                             ctool_string_t destination) {
-    int status;
-    (void)context;
-    if (source.data == (const char *)0 || source.data[source.size] != '\0' ||
-        destination.data == (const char *)0 || destination.data[destination.size] != '\0') {
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    }
-    status = vfs_rename(source.data, destination.data);
-    return status == VFS_OK ? CTOOL_OK : as_publication_vfs_status(status);
-}
-
-static ctool_status_t as_publication_remove(void *context, ctool_string_t path) {
-    int status;
-    (void)context;
-    if (path.data == (const char *)0 || path.data[path.size] != '\0') {
-        return CTOOL_ERR_INVALID_ARGUMENT;
-    }
-    status = vfs_unlink(path.data);
-    return status == VFS_OK ? CTOOL_OK : as_publication_vfs_status(status);
-}
-
-static ctool_status_t as_publication_private_path(ctool_job_t *job, const ctool_path_t *target,
-                                                  const char *suffix, ctool_path_t *path_out) {
-    char spelling[VFS_MAX_PATH];
-    ctool_path_t root;
-    ctool_status_t status;
-    ctool_u32 suffix_size = 0u;
-    ctool_u32 index;
-    while (suffix[suffix_size] != '\0')
-        suffix_size++;
-    if (target->text.size > VFS_MAX_PATH - 1u - suffix_size) {
-        return CTOOL_ERR_LIMIT;
-    }
-    for (index = 0u; index < target->text.size; index++) {
-        spelling[index] = target->text.data[index];
-    }
-    for (index = 0u; index < suffix_size; index++) {
-        spelling[target->text.size + index] = suffix[index];
-    }
-    spelling[target->text.size + suffix_size] = '\0';
-    status = ctool_path_root(ctool_job_arena(job), &root);
-    if (status != CTOOL_OK)
-        return status;
-    return ctool_path_resolve(ctool_job_arena(job), &root, ctool_string(spelling),
-                              ctool_default_limits().path_bytes, path_out);
-}
-
-static ctool_status_t as_publish_output(as_output_artifact_t *assembled, const char *out_path,
+static ctool_status_t as_publish_output(as_assembly_t *assembly, const char *out_path,
                                         const char *map_path) {
-    ctool_u8 publication_scratch[VFS_MAX_PATH * 4u + 32u];
-    ctool_u8 publication_peer_scratch[VFS_MAX_PATH * 4u + 32u];
-    ctool_path_t root;
-    ctool_path_t output;
-    ctool_path_t output_candidate;
-    ctool_path_t output_backup;
-    ctool_path_t output_absent;
-    ctool_path_t publication_commit;
-    ctool_path_t map;
-    ctool_path_t map_candidate;
-    ctool_path_t map_backup;
-    ctool_path_t map_absent;
-    ctool_path_t map_commit;
+    ctool_u8 scratch[VFS_MAX_PATH * 4u + 32u];
+    ctool_u8 peer_scratch[VFS_MAX_PATH * 4u + 32u];
     as_artifact_publication_ops_t ops;
     as_artifact_publication_request_t request;
-    ctool_status_t status = ctool_path_root(ctool_job_arena(assembled->job), &root);
-    if (status == CTOOL_OK) {
-        status = ctool_path_resolve(ctool_job_arena(assembled->job), &root, ctool_string(out_path),
-                                    ctool_default_limits().path_bytes, &output);
-    }
-    if (status == CTOOL_OK) {
-        status = as_publication_private_path(assembled->job, &output, ".cupid-as-new",
-                                             &output_candidate);
-    }
-    if (status == CTOOL_OK) {
-        status =
-            as_publication_private_path(assembled->job, &output, ".cupid-as-old", &output_backup);
-    }
-    if (status == CTOOL_OK) {
-        status = as_publication_private_path(assembled->job, &output, ".cupid-as-absent",
-                                             &output_absent);
-    }
-    if (status == CTOOL_OK) {
-        status = as_publication_private_path(assembled->job, &output, ".cupid-as-done",
-                                             &publication_commit);
-    }
-    if (status == CTOOL_OK && map_path != (const char *)0) {
-        status = ctool_path_resolve(ctool_job_arena(assembled->job), &root, ctool_string(map_path),
-                                    ctool_default_limits().path_bytes, &map);
-    }
-    if (status == CTOOL_OK && map_path != (const char *)0) {
-        status = as_publication_private_path(assembled->job, &map, ".cupid-as-new", &map_candidate);
-    }
-    if (status == CTOOL_OK && map_path != (const char *)0) {
-        status = as_publication_private_path(assembled->job, &map, ".cupid-as-old", &map_backup);
-    }
-    if (status == CTOOL_OK && map_path != (const char *)0) {
-        status = as_publication_private_path(assembled->job, &map, ".cupid-as-absent", &map_absent);
-    }
-    if (status == CTOOL_OK && map_path != (const char *)0) {
-        status = as_publication_private_path(assembled->job, &map, ".cupid-as-done", &map_commit);
-    }
+    ctool_status_t status;
+
+    memset(&request, 0, sizeof(request));
+    status = as_artifact_publication_paths(assembly->job, out_path, VFS_MAX_PATH, &request.artifact);
     if (status != CTOOL_OK)
         return status;
-
-    memset(&ops, 0, sizeof(ops));
-    ops.inspect = as_publication_inspect;
-    ops.read = as_publication_read;
-    ops.write_new = as_publication_write_new;
-    ops.replace = as_publication_replace;
-    ops.remove = as_publication_remove;
-    memset(&request, 0, sizeof(request));
-    request.artifact.target = output.text;
-    request.artifact.candidate = output_candidate.text;
-    request.artifact.backup = output_backup.text;
-    request.artifact.absent = output_absent.text;
-    request.artifact.commit = publication_commit.text;
-    request.scratch.data = publication_scratch;
-    request.scratch.size = (ctool_u32)sizeof(publication_scratch);
-    request.peer_scratch.data = publication_peer_scratch;
-    request.peer_scratch.size = (ctool_u32)sizeof(publication_peer_scratch);
-    request.artifact_bytes = assembled->result.bytes;
-    if (map_path != (const char *)0) {
-        request.map.target = map.text;
-        request.map.candidate = map_candidate.text;
-        request.map.backup = map_backup.text;
-        request.map.absent = map_absent.text;
-        request.map.commit = map_commit.text;
-        request.map_bytes = ctool_buffer_view(assembled->map_output);
+    if (map_path) {
+        status = as_artifact_publication_paths(assembly->job, map_path, VFS_MAX_PATH, &request.map);
+        if (status != CTOOL_OK)
+            return status;
+        request.map_bytes = ctool_buffer_view(assembly->map_output);
     }
+    request.artifact_bytes = assembly->result.file.bytes;
+    request.scratch.data = scratch;
+    request.scratch.size = (ctool_u32)sizeof(scratch);
+    request.peer_scratch.data = peer_scratch;
+    request.peer_scratch.size = (ctool_u32)sizeof(peer_scratch);
+    ops.context = NULL;
+    ops.inspect = ctool_kernel_inspect;
+    ops.read = ctool_kernel_read_file;
+    ops.write_new = ctool_kernel_write_all;
+    ops.replace = ctool_kernel_replace;
+    ops.remove = ctool_kernel_remove;
     return as_artifact_publish(&ops, &request);
 }
 
 void as_write_artifact(const char *src_path, const char *out_path, const char *map_path,
                        uint32_t format_value) {
-    as_output_artifact_t assembled;
+    as_assembly_t assembled;
     as_artifact_format_t format = (as_artifact_format_t)format_value;
     ctool_status_t status;
     if (src_path == (const char *)0 || src_path[0] == '\0' || out_path == (const char *)0 ||
@@ -2221,7 +1832,7 @@ void as_write_artifact(const char *src_path, const char *out_path, const char *m
         return;
     }
     serial_printf("[asm] Assemble artifact: %s -> %s\n", src_path, out_path);
-    status = as_open_output_artifact(src_path, format, &assembled);
+    status = as_open_assembly(src_path, AS_COMMAND_ARTIFACT, format, &assembled);
     if (status == CTOOL_OK) {
         status = as_publish_output(&assembled, out_path, map_path);
     }
@@ -2230,19 +1841,19 @@ void as_write_artifact(const char *src_path, const char *out_path, const char *m
     } else {
         if (format == AS_ARTIFACT_FORMAT_BIN) {
             serial_printf("[asm] Wrote raw image: %s (%u bytes), map: %s\n", out_path,
-                          assembled.result.bytes.size, map_path);
+                          assembled.result.file.bytes.size, map_path);
         } else if (format == AS_ARTIFACT_FORMAT_ELF32) {
             serial_printf("[asm] Wrote ELF32 relocatable: %s (%u bytes)\n", out_path,
-                          assembled.result.bytes.size);
+                          assembled.result.file.bytes.size);
         } else {
             serial_printf("[asm] Wrote executable: %s (entry=0x%x, %u bytes)\n", out_path,
-                          assembled.result.entry_address, assembled.result.bytes.size);
+                          assembled.result.file.entry_address, assembled.result.file.bytes.size);
         }
         print("Written to ");
         print(out_path);
         print("\n");
     }
-    as_output_artifact_close(&assembled);
+    as_close_assembly(&assembled);
 }
 
 void as_aot(const char *src_path, const char *out_path) {
@@ -2310,16 +1921,15 @@ static ctool_status_t as_raw_kernel_selftest(void) {
 }
 
 void as_kernel_selftest(void) {
-    as_assembled_artifact_t fixed;
-    ctool_status_t status =
-        as_open_artifact("/demos/include_feature.asm", 1, CTOOL_ASM_ARTIFACT_FIXED_IMAGE, &fixed);
+    as_assembly_t fixed;
+    ctool_status_t status = as_open_jit("/demos/include_feature.asm", &fixed);
     if (status != CTOOL_OK) {
         kernel_panic("CupidASM kernel adapter self-test failed (%u)", (uint32_t)status);
     }
     if (fixed.definition_count != AS_EXPECTED_DEFINITIONS) {
         kernel_panic("CupidASM kernel binding catalogue changed (%u)", fixed.definition_count);
     }
-    as_assembled_artifact_close(&fixed);
+    as_close_assembly(&fixed);
     status = as_raw_kernel_selftest();
     if (status != CTOOL_OK) {
         kernel_panic("CupidASM raw artifact self-test failed (%u)", (uint32_t)status);

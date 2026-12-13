@@ -1,6 +1,12 @@
 /**
- * dis.cc - CupidDis kernel adapters
+ * @file dis.cc
+ * @brief Disassemble memory buffers and files for the kernel shell.
+ *
+ * Turn shell arguments and optional range maps into CupidDis requests.
+ * Send the listing or diagnostics to the caller's output function, falling
+ * back to the console when the caller supplies none.
  */
+
 
 #include "dis.h"
 #include "ctool_kernel.h"

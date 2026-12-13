@@ -33,9 +33,9 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `cupid_c_browser_fragment` | 24 | 19538 |
 | `cupid_c_program` | 108 | 22498 |
 | `cupid_c_runtime_header` | 4 | 731 |
-| `cupidasm` | 7 | 10329 |
+| `cupidasm` | 7 | 10059 |
 | `cupidc` | 7 | 20743 |
-| `cupiddis` | 5 | 5949 |
+| `cupiddis` | 5 | 5960 |
 | `doom_port` | 8 | 3589 |
 | `driver` | 22 | 4258 |
 | `generated_install_table` | 3 | 0 |
@@ -56,10 +56,10 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `kernel_usb` | 8 | 3170 |
 | `kernel_util` | 2 | 692 |
 | `project_source` | 3 | 654 |
-| `toolchain_contract` | 25 | 138648 |
+| `toolchain_contract` | 25 | 138727 |
 | `toolchain_core` | 139 | 123464 |
 | `toolchain_host_adapter` | 2 | 255 |
-| `toolchain_kernel_adapter` | 2 | 579 |
+| `toolchain_kernel_adapter` | 2 | 660 |
 | `user_program` | 3 | 140 |
 | `user_runtime_interface` | 1 | 361 |
 | `vendored_doom` | 201 | 59645 |
@@ -99,16 +99,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1679 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98996 |
+| `c.control` | 12 | 98958 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3945 |
-| `c.expression` | 2 | 6959 |
+| `c.expression` | 2 | 6957 |
 | `c.extension` | 20 | 433 |
 | `c.initializer` | 1 | 664 |
-| `c.preprocessor` | 18 | 9175 |
-| `c.qualifier` | 2 | 19763 |
-| `c.storage` | 4 | 11825 |
-| `c.type` | 15 | 66404 |
+| `c.preprocessor` | 18 | 9174 |
+| `c.qualifier` | 2 | 19740 |
+| `c.storage` | 4 | 11812 |
+| `c.type` | 15 | 66386 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 136 |
 | `cupid_c.directive` | 1 | 1 |
@@ -263,7 +263,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/tests/cupidc/runtime/cupidc_stack_transfer_entry_contract.cc` | `cupid_c` | `not_reached` | 135 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/cupidc/runtime/cupidc_stack_transfer_runtime.cc` | `cupid_c` | `not_reached` | 218 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/cupidc/runtime/cupidc_wide_pointer_runtime.cc` | `cupid_c` | `not_reached` | 102 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/cupiddis/cupiddis_kernel_adapter_contract.cc` | `cupid_c` | `host_oracle` | 634 | native public kernel-adapter contract outside production build roots |
+| `toolchain/tests/cupiddis/cupiddis_kernel_adapter_contract.cc` | `cupid_c` | `host_oracle` | 642 | native public kernel-adapter contract outside production build roots |
 | `toolchain/tests/cupidobj/cupidobj_disk_stream_contract.cc` | `cupid_c` | `not_reached` | 531 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/hosted/runtime/hosted_fgets_contract.cc` | `cupid_c` | `not_reached` | 126 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/hosted/runtime/hosted_heap_density_contract.cc` | `cupid_c` | `not_reached` | 203 | not reachable from the supported Make target or include closure |

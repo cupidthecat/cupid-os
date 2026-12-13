@@ -31,7 +31,8 @@ a terminal. See [shell commands](wiki/Shell-Commands.md) and
 programs in `src/apps/bin`. The kernel installs them in `/bin` at boot.
 
 Edit the [source tree](docs/bootstrap/SOURCE-LAYOUT.md) under `src` and
-`toolchain`. For example, sprites and desktop icons live in
+`toolchain`. The [kernel assembler commands](src/kernel/lang/assembly) use the
+[shared assembler](toolchain/cupidasm). Sprites and desktop icons live in
 `src/kernel/gfx/assets`. Make stages a copy in `build/seed` for the checked tools.
 
 ## Documentation

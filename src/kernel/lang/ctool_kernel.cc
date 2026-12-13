@@ -1,3 +1,12 @@
+/**
+ * @file ctool_kernel.cc
+ * @brief Connect toolchain jobs to kernel memory, files and diagnostics.
+ *
+ * Maps VFS errors to toolchain status codes and supplies file operations
+ * for publishing assembler outputs. Boot checks exercise job cleanup,
+ * ELF32, x86 encoding and disassembly.
+ */
+
 #include "ctool_kernel.h"
 #include "elf32.h"
 #include "x86.h"
@@ -79,8 +88,8 @@ static ctool_status_t ctool_kernel_read_exact(void *context, ctool_string_t logi
     return (ctool_u32)result == size ? CTOOL_OK : CTOOL_ERR_IO;
 }
 
-static ctool_status_t ctool_kernel_write_all(void *context, ctool_string_t logical_path,
-                                             ctool_bytes_t contents) {
+ctool_status_t ctool_kernel_write_all(void *context, ctool_string_t logical_path,
+                                      ctool_bytes_t contents) {
     int result;
     (void)context;
     if ((contents.data == (const ctool_u8 *)0 && contents.size != 0u) ||
@@ -95,6 +104,64 @@ static ctool_status_t ctool_kernel_write_all(void *context, ctool_string_t logic
         return ctool_kernel_vfs_status(result);
     }
     return (ctool_u32)result == contents.size ? CTOOL_OK : CTOOL_ERR_IO;
+}
+
+ctool_status_t ctool_kernel_inspect(void *context, ctool_string_t path, ctool_bool *exists_out) {
+    ctool_u32 size;
+    ctool_status_t status;
+    if (exists_out == NULL)
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    *exists_out = CTOOL_FALSE;
+    status = ctool_kernel_file_size(context, path, &size);
+    if (status == CTOOL_ERR_NOT_FOUND)
+        return CTOOL_OK;
+    if (status == CTOOL_OK)
+        *exists_out = CTOOL_TRUE;
+    return status;
+}
+
+ctool_status_t ctool_kernel_read_file(void *context, ctool_string_t path,
+                                      ctool_mut_bytes_t destination, ctool_u32 *size_out) {
+    ctool_u32 size;
+    ctool_status_t status;
+    int count;
+    if (destination.data == NULL || size_out == NULL)
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    *size_out = 0u;
+    status = ctool_kernel_file_size(context, path, &size);
+    if (status != CTOOL_OK)
+        return status;
+    if (size > destination.size)
+        return CTOOL_ERR_LIMIT;
+    count = vfs_read_all(path.data, destination.data, destination.size);
+    if (count < 0)
+        return ctool_kernel_vfs_status(count);
+    if ((ctool_u32)count != size)
+        return CTOOL_ERR_IO;
+    *size_out = size;
+    return CTOOL_OK;
+}
+
+ctool_status_t ctool_kernel_replace(void *context, ctool_string_t source,
+                                    ctool_string_t destination) {
+    int status;
+    (void)context;
+    if (source.data == (const char *)0 || source.data[source.size] != '\0' ||
+        destination.data == (const char *)0 || destination.data[destination.size] != '\0') {
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    }
+    status = vfs_rename(source.data, destination.data);
+    return status == VFS_OK ? CTOOL_OK : ctool_kernel_vfs_status(status);
+}
+
+ctool_status_t ctool_kernel_remove(void *context, ctool_string_t path) {
+    int status;
+    (void)context;
+    if (path.data == (const char *)0 || path.data[path.size] != '\0') {
+        return CTOOL_ERR_INVALID_ARGUMENT;
+    }
+    status = vfs_unlink(path.data);
+    return status == VFS_OK ? CTOOL_OK : ctool_kernel_vfs_status(status);
 }
 
 static ctool_status_t ctool_kernel_write_text(void *context, ctool_bytes_t text) {

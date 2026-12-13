@@ -37,12 +37,13 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertIn("Doxygen", layout.header_problem("a.cc", b"; @file a.cc\n; @brief Run.\n"))
         self.assertIn("paragraph", layout.header_problem("a.h", b"/**\n * @file a.h\n * @brief Declare A.\n */"))
 
-    def test_graphics_drawing_and_asset_headers(self):
+    def test_graphics_and_kernel_assembly_headers(self):
         root = Path(__file__).resolve().parents[1]
         inventory = root / "bootstrap/guest/workdisk/source-files.lst"
         sources = [
             name for name in inventory.read_text(encoding="utf-8").splitlines()
-            if name.startswith(("src/kernel/gfx/drawing/", "src/kernel/gfx/assets/"))
+            if name.startswith(("src/kernel/gfx/drawing/", "src/kernel/gfx/assets/",
+                                "src/kernel/lang/assembly/", "src/kernel/lang/ctool_kernel."))
             and name.endswith((".cc", ".h"))
         ]
         self.assertTrue(sources)

@@ -1,3 +1,11 @@
+/**
+ * @file cupiddis_kernel_adapter_contract.cc
+ * @brief Test the kernel disassembler with in-memory files.
+ *
+ * Capture the listing for 16-bit, 32-bit and mixed inputs. Check command
+ * parsing, strict decoding and recovery after malformed maps or read errors.
+ */
+
 #include "ctool_host.h"
 #include "ctool_kernel.h"
 #include "dis.h"

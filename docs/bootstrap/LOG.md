@@ -1,5 +1,47 @@
 # Bootstrapping log
 
+## 2026-12-13 - Share the kernel assembler setup and file operations (#37, #52)
+
+The shell loads a source once per assembly job. JIT and file output share
+the include order, bindings and cleanup. The three separately compiled
+modules and their interfaces are in the [source map](SOURCE-LAYOUT.md).
+No seed input moved. The ten updated file headers include four comment-only
+changes. The inventory excludes 186 imported and four generated files.
+
+The old adapter reserved 8,192 definitions and compared every new name
+with all earlier names before CupidASM repeated that work. The kernel
+registers 632 definitions. On i386 the new allocation saves 120,960 bytes
+per job and avoids 199,396 name comparisons. The boot check and the
+registration count test guard the allocation. A case collision between
+`print` and `PRINT` still fails with a duplicate symbol diagnostic.
+
+The native adapter tests exposed stale checkout paths. A second failure
+came from staging a seed directly below a checkout. Its user Makefile
+followed the parent checkout and built there. The staged Makefile now
+uses its own tools. Windows and Linux produced identical hello, ls and
+cat binaries. Both hosts passed the build audit with all five toolchain
+include paths. The first Makefile edit hid four paths from that audit.
+
+The Linux static fixed point passed. SDK bootstrap stages three and four
+matched across 46 objects and six tools. Both generations compiled and
+linked the updated kernel adapter contract separately. The two objects
+and executable matched across generations and all nine modes passed.
+The full SDK publication runs separately.
+
+The Windows and Linux seeds produced identical as, as_elf, ctool_kernel
+and dis objects. The three assembler objects shrank from 257,596 to
+249,064 bytes. The 156 kernel objects total 4,171,476 bytes. The shorter
+guest guide also reduced the embedded data. The Linux build reused 427
+unchanged objects for the final link and passed all 16 exact size checks.
+The raw kernel measured 9,344,176 bytes.
+
+On four QEMU CPUs the 200 MiB disk ran the greeting, include, loop and
+conditional jump demos. The shell saved a 15,680-byte relocatable object
+and twice linked and ran an 8,536-byte executable. A separate disk copy
+held a two-byte nop/ret example. CupidDis read both instructions before
+and after a rejected multi-section raw assembly. Creating that source
+with redirected echo instead exposed an empty file in the shell.
+
 ## 2026-12-12 - Move sprites and effects out of the main drawing code (#37)
 
 The sprite pool now lives with image and bitmap font loading in
