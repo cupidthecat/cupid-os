@@ -651,7 +651,7 @@ class BuildPublicationCases:
         )
         expected_counts = {
             "cupid_assembler": 6,
-            "cupid_builder": 471,
+            "cupid_builder": 484,
             "cupid_object": 201,
             "cupid_linker": 2,
             "cupid_disassembler": 8,
@@ -752,7 +752,7 @@ class BuildPublicationCases:
                 "bootstrap/seeds/release.json",
             }.issubset(size_contract["inputs"])
         )
-        self.assertEqual(len(cupid_owned), 471)
+        self.assertEqual(len(cupid_owned), 484)
         self.assertFalse(
             any(
                 transform["operation"] == "recursive_make"

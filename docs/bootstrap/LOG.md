@@ -56206,3 +56206,7 @@ source-only edit in each sampled CupidC stage and in CupidASM.
 
 The Linux SDK published and verified 22 artifacts from 211 bootstrap
 inputs and 176 SDK inputs. Its machine and assembler contracts passed.
+
+The editable disk also rebuilt the bundled user project through /disk/b
+in QEMU. A three-minute run stopped during HomeFS publication. The retry
+completed with seven HomeFS snapshots of about 37.6 MB each.

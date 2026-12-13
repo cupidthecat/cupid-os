@@ -873,7 +873,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (38, 11),
-                "c.expression.sizeof": (6927, 281),
+                "c.expression.sizeof": (6926, 324),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1005,7 +1005,7 @@ class CompilerProfileCases:
                     native_cupidc_roots.extend(roots)
                 else:
                     python_cupidc_roots.extend(roots)
-            self.assertEqual(len(native_cupidc_roots), 261)
+            self.assertEqual(len(native_cupidc_roots), 274)
             self.assertEqual(set(native_cupidc_roots), {
                 *FROZEN_KERNEL_INPUT_CLOSURES,
                 *APPROVED_DOOM_COMPAT_SOURCES,
@@ -1024,7 +1024,7 @@ class CompilerProfileCases:
                 "toolchain/elf32.cc",
                 "toolchain/x86.cc",
             }
-            self.assertEqual(len(checked_cupidc_roots), 261)
+            self.assertEqual(len(checked_cupidc_roots), 274)
             self.assertEqual(
                 {
                     path
@@ -1040,7 +1040,7 @@ class CompilerProfileCases:
                 sum(
                     Path(path).suffix == ".cc" for path in checked_cupidc_roots
                 ),
-                261,
+                274,
             )
             symbol_transform = root_transform_by_output[
                 "kernel/cpu/ksyms_data.cc"
@@ -1425,9 +1425,9 @@ class CompilerProfileCases:
                     )
                 },
                 {
-                    "cupid_c_compiler": 265,
+                    "cupid_c_compiler": 278,
                     "cupid_assembler": 7,
-                    "cupid_builder": 480,
+                    "cupid_builder": 493,
                     "cupid_object": 201,
                     "cupid_linker": 6,
                     "cupid_disassembler": 11,
@@ -1457,7 +1457,7 @@ class CompilerProfileCases:
                 for cohort in audit_payload["roadmap"]["source_cohort_order"]
                 if cohort["id"] == "toolchain_sources"
             )
-            self.assertEqual(toolchain_cohort["source_count"], 252)
+            self.assertEqual(toolchain_cohort["source_count"], 319)
             user_program_cohort = next(
                 cohort
                 for cohort in audit_payload["roadmap"]["source_cohort_order"]
