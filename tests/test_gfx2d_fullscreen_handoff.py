@@ -815,7 +815,7 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
             cleanup.index("shell_jit_discard_by_owner"),
         )
 
-        desktop = DESKTOP_SOURCE.read_text(encoding="utf-8")
+        themes = THEMES_SOURCE.read_text(encoding="utf-8")
         for function_name in (
             "desktop_bg_set_mode_anim",
             "desktop_bg_set_mode_solid",
@@ -831,32 +831,32 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
             "desktop_bg_get_tiled_use_bmp",
         ):
             with self.subTest(background_registry=function_name):
-                body = _function_source(desktop, function_name)
+                body = _function_source(themes, function_name)
                 self.assertIn("gfx2d_shared_writer_begin()", body)
                 self.assertIn("gfx2d_shared_writer_end(", body)
 
-        release_tile = _function_source(desktop, "desktop_release_tile_bmp_locked")
+        release_tile = _function_source(themes, "desktop_release_tile_bmp_locked")
         self.assertLess(
             release_tile.index("desktop_tile_bmp_data = NULL"),
             release_tile.index("kfree(old_pixels)"),
         )
-        apply_bmp = _function_source(desktop, "desktop_bg_apply_bmp")
+        apply_bmp = _function_source(themes, "desktop_bg_apply_bmp")
         self.assertIn("uint32_t *replacement", apply_bmp)
         self.assertLess(
             apply_bmp.index("desktop_invalidate_workspace_cache()"),
-            apply_bmp.index("desktop_bg_bmp_scaled = replacement"),
+            apply_bmp.index("background.pixels = replacement"),
         )
         self.assertLess(
-            apply_bmp.index("desktop_bg_bmp_scaled = replacement"),
+            apply_bmp.index("background.pixels = replacement"),
             apply_bmp.index("kfree(old_pixels)"),
         )
-        apply_tile = _function_source(desktop, "desktop_bg_apply_tile_bmp")
+        apply_tile = _function_source(themes, "desktop_bg_apply_tile_bmp")
         self.assertLess(
             apply_tile.index("desktop_invalidate_workspace_cache()"),
             apply_tile.index("desktop_tile_bmp_data = NULL"),
         )
         self.assertLess(
-            apply_tile.index("desktop_tile_bmp_w = (int)tile_w"),
+            apply_tile.index("desktop_tile_bmp_w = tile_w"),
             apply_tile.index("desktop_tile_bmp_data = pixels"),
         )
         self.assertLess(
@@ -864,7 +864,6 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
             apply_tile.index("kfree(old_pixels)"),
         )
 
-        themes = THEMES_SOURCE.read_text(encoding="utf-8")
         for function_name in (
             "ui_theme_set",
             "ui_theme_reset_default",

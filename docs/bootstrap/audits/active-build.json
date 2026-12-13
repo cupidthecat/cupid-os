@@ -56572,7 +56572,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2253
+      "occurrences": 2254
     },
     {
       "category": "control",
@@ -56880,7 +56880,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1351
+      "occurrences": 1352
     },
     {
       "category": "control",
@@ -57413,7 +57413,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5888
+      "occurrences": 5883
     },
     {
       "category": "control",
@@ -57747,7 +57747,7 @@
         "toolchain/x86.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5050
+      "occurrences": 5047
     },
     {
       "category": "control",
@@ -58289,7 +58289,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46347
+      "occurrences": 46310
     },
     {
       "category": "control",
@@ -58726,7 +58726,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28860
+      "occurrences": 28847
     },
     {
       "category": "control",
@@ -59172,7 +59172,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3130
+      "occurrences": 3120
     },
     {
       "category": "declaration",
@@ -59304,8 +59304,6 @@
         "kernel/fs/vfs.h",
         "kernel/gfx/gfx2d_icons.cc",
         "kernel/gfx/gfx2d_icons.h",
-        "kernel/gui/desktop.cc",
-        "kernel/gui/desktop.h",
         "kernel/gui/ed.cc",
         "kernel/gui/ed.h",
         "kernel/gui/gui.h",
@@ -59349,7 +59347,7 @@
         "user/cupid.h"
       ],
       "id": "c.declarator.function_pointer",
-      "occurrences": 1041
+      "occurrences": 1038
     },
     {
       "category": "declarator",
@@ -59830,7 +59828,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6917
+      "occurrences": 6921
     },
     {
       "category": "extension",
@@ -60427,7 +60425,7 @@
         "toolchain/tests/cupidc_object_contract.cc"
       ],
       "id": "c.initializer.designated",
-      "occurrences": 664
+      "occurrences": 668
     },
     {
       "category": "preprocessor",
@@ -63409,7 +63407,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 19452
+      "occurrences": 19460
     },
     {
       "category": "qualifier",
@@ -64020,7 +64018,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 10957
+      "occurrences": 10940
     },
     {
       "category": "type",
@@ -64556,7 +64554,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13121
+      "occurrences": 13119
     },
     {
       "category": "type",
@@ -64674,8 +64672,10 @@
         "kernel/gfx/gfx2d_handoff.h",
         "kernel/gui/ansi.h",
         "kernel/gui/desktop.cc",
+        "kernel/gui/desktop.h",
         "kernel/gui/gui_events.h",
         "kernel/gui/gui_menus.h",
+        "kernel/gui/gui_widgets.h",
         "kernel/gui/terminal_ansi.h",
         "kernel/gui/ui.h",
         "kernel/lang/as_elf.h",
@@ -64753,7 +64753,7 @@
         "toolchain/x86.h"
       ],
       "id": "c.type.enum",
-      "occurrences": 274
+      "occurrences": 275
     },
     {
       "category": "type",
@@ -65431,7 +65431,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 26850
+      "occurrences": 26858
     },
     {
       "category": "type",
@@ -66009,7 +66009,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1235
+      "occurrences": 1236
     },
     {
       "category": "type",
@@ -66349,7 +66349,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1286
+      "occurrences": 1287
     },
     {
       "category": "type",
@@ -68263,7 +68263,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "8c17846c79ce81a09b5da394f4e0ae0e9348e4020db484c2ee86f75e104b543c",
+    "active_source_digest": "93a41aa388ea8b3d50e8bfb489ac782c75fe7229b6d27c807a8e2210a8a731c1",
     "control_files": [
       {
         "path": "Makefile",
@@ -82611,12 +82611,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 572,
+      "lines": 623,
       "origin": "tracked",
       "path": "kernel/gfx/bmp.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "c4c1bf4d7d9a9645c2e81ba234424d47420102392e43f4337292cbd2a14a0079"
+      "sha256": "b1a8a84016dbfb01409182b8b3117e8a85495719af40fb5e88690db7a0d0ff6b"
     },
     {
       "build_owners": [
@@ -82938,12 +82938,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 329,
+      "lines": 335,
       "origin": "tracked",
       "path": "kernel/gfx/gfx2d.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8333d1731d99b7c40191b1ab44a635c9fdd75ca52ef86e9a542e46cee93442c7"
+      "sha256": "d73b8a476c4fa748b0199e48aa02d0577fcaf53688f278cb086ef1271e6409cd"
     },
     {
       "build_owners": [
@@ -83879,7 +83879,6 @@
         "c.control.if",
         "c.control.return",
         "c.control.while",
-        "c.declarator.function_pointer",
         "c.declarator.unsized_array",
         "c.expression.sizeof",
         "c.extension.inline_assembly",
@@ -83925,12 +83924,12 @@
         "kernel/util/calendar.h"
       ],
       "language": "cupid_c",
-      "lines": 3140,
+      "lines": 1994,
       "origin": "tracked",
       "path": "kernel/gui/desktop.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "92543e2a91cf577b08bb15e6fca1b7261ade0d57d5963d65db4584cb32089b64"
+      "sha256": "0ea126bb62498e7f1158d44b37ba42e46184bb730def35434523377a342cb525"
     },
     {
       "build_owners": [
@@ -83943,7 +83942,6 @@
       ],
       "cohort": "kernel_gui",
       "features": [
-        "c.declarator.function_pointer",
         "c.preprocessor.define",
         "c.preprocessor.endif",
         "c.preprocessor.ifndef",
@@ -83951,6 +83949,7 @@
         "c.qualifier.const",
         "c.storage.extern",
         "c.type.char",
+        "c.type.enum",
         "c.type.int",
         "c.type.struct",
         "c.type.typedef",
@@ -83962,12 +83961,12 @@
         "kernel/util/calendar.h"
       ],
       "language": "c_header",
-      "lines": 94,
+      "lines": 113,
       "origin": "tracked",
       "path": "kernel/gui/desktop.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "04a00dde4953cd87151e7c92070e06cb898d7adda8947cf6e4655c5c8daaaf51"
+      "sha256": "23a5cae45cacc442b791907697b1b39aead7da80e0fedb0ce2dd70a3a7968bff"
     },
     {
       "build_owners": [
@@ -84420,12 +84419,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 644,
+      "lines": 1099,
       "origin": "tracked",
       "path": "kernel/gui/gui_themes.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "335798b1ccf15913007e1dca6dad2d6188435bccae6dab0a5a58009e27060ba6"
+      "sha256": "3ec69cbb43b2da40103a7bdde040f44f5d622449235a1ecf1568ce5a48259489"
     },
     {
       "build_owners": [
@@ -84497,12 +84496,12 @@
         "kernel/gui/gui_widgets.h"
       ],
       "language": "cupid_c",
-      "lines": 625,
+      "lines": 698,
       "origin": "tracked",
       "path": "kernel/gui/gui_widgets.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "30db24bf9d28dc59619f34199f5badd397b137486d01507df7acc80c58372ccd"
+      "sha256": "57a5f0571fdf70d75b4e7b160c8c707b8270fe538cd2448117763849948258b9"
     },
     {
       "build_owners": [
@@ -84521,6 +84520,7 @@
         "c.preprocessor.include",
         "c.qualifier.const",
         "c.type.char",
+        "c.type.enum",
         "c.type.int",
         "c.type.struct",
         "c.type.typedef",
@@ -84531,12 +84531,12 @@
         "kernel/gui/ui.h"
       ],
       "language": "c_header",
-      "lines": 104,
+      "lines": 118,
       "origin": "tracked",
       "path": "kernel/gui/gui_widgets.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "49560211cbe4f0955bab8a55915e879c3ffc1a31f50d82430517efb4cb4608da"
+      "sha256": "5747c557afac5ff3c10864a1cc117d1bca532d93399129cd59fab28f80cd87c0"
     },
     {
       "build_owners": [

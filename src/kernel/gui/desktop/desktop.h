@@ -1,12 +1,17 @@
+/**
+ * @file desktop.h
+ * @brief Declare the desktop shell, taskbar and calendar controls.
+ *
+ * Apps use the background setters to change and save wallpaper. The shell
+ * reads the current settings while drawing a frame.
+ */
+
 #ifndef DESKTOP_H
 #define DESKTOP_H
 
 #include "types.h"
 #include "calendar.h"
 #include "vga.h"
-
-/* Maximum desktop icons */
-#define MAX_DESKTOP_ICONS 16
 
 /* Taskbar dimensions */
 #define TASKBAR_HEIGHT    24
@@ -18,20 +23,8 @@
 #define CALENDAR_WIDTH    440
 #define CALENDAR_HEIGHT   320
 
-/* Desktop icon */
-typedef struct {
-    int16_t  x, y;
-    char     label[32];
-    void   (*launch)(void);
-    bool     active;
-} desktop_icon_t;
-
 /* Initialize desktop (call after gui_init and mouse_init) */
 void desktop_init(void);
-
-/* Add a desktop icon */
-void desktop_add_icon(int16_t x, int16_t y, const char *label,
-                      void (*launch)(void));
 
 /* Main event loop (never returns) */
 void desktop_run(void);
@@ -48,6 +41,32 @@ void desktop_draw_icons(void);
 /* Invalidate desktop caches derived from the shared UI theme. Call while the
  * graphics writer lease that published the theme is still held. */
 void desktop_theme_changed(void);
+
+enum {
+    DESKTOP_BG_ANIM = 0,
+    DESKTOP_BG_SOLID = 1,
+    DESKTOP_BG_BMP = 2,
+    DESKTOP_BG_GRADIENT = 3,
+    DESKTOP_BG_TILED = 4
+};
+
+
+/* Borrow this view only while holding the graphics writer lease. */
+typedef struct {
+    uint8_t mode;
+    uint32_t solid;
+    uint32_t grad_top;
+    uint32_t grad_bottom;
+    uint32_t *pixels;
+    bool tile_use_bmp;
+} desktop_background_t;
+
+const desktop_background_t *desktop_background(void);
+const char *desktop_bg_dialog_path(void);
+void desktop_bg_load_config(void);
+int desktop_bg_apply_selection(uint32_t color, const char *path, bool tiled);
+void desktop_draw_tiled_region(int x0, int y0, int x1, int y1);
+void desktop_invalidate_workspace_cache(void);
 
 /* Desktop background API (used by apps like BG Studio) */
 #define DESKTOP_ANIM_THEME_TIME   0

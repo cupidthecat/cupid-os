@@ -161,6 +161,12 @@ void gfx2d_surface_blit_scaled(int handle, int x, int y, int w, int h);
 uint32_t *gfx2d_surface_data(int handle, int *w, int *h);
 void gfx2d_capture_screen_to_surface(int handle);
 
+/* Stream a BMP into owned XRGB pixels. Stretch to the requested size, or
+ * shrink to fit without changing aspect ratio. Only success updates the
+ * dimensions and transfers storage to the caller, who frees it with kfree. */
+int gfx2d_load_bmp_scaled(const char *path, int *width, int *height, bool shrink_only,
+                          uint32_t **pixels);
+
 int gfx2d_tween_linear(int t, int start, int end, int dur);
 int gfx2d_tween_ease_in_out(int t, int start, int end, int dur);
 int gfx2d_tween_bounce(int t, int start, int end, int dur);

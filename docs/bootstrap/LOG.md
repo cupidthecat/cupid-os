@@ -1,5 +1,44 @@
 # Bootstrapping log
 
+## 2026-12-13 - Split wallpaper code out of the desktop (#37)
+
+The [desktop](../../src/kernel/gui/desktop/desktop.cc) now has 1,994
+lines, down from 3,140. The theme module owns wallpaper settings and
+pixels. The widget module draws the controls. The shell still handles
+input and repainting. I removed a second icon array that had no readers
+or callers. The gfx2d registry supplies the icons.
+
+The settings writer cut paths to about 180 bytes. The reader stopped
+after 511 bytes for the whole file. Both paths can now use all 511
+bytes each. Small reads and writes work too. The BMP reader scales
+scanlines straight into a replacement buffer. The first build caught
+a missing local declaration after the move. A failed decode leaves the
+previous wallpaper in place.
+
+The [Linux test](../../tests/test_desktop_wallpaper.py) compares every
+stretched and tiled pixel with the bundled bitmap. It also checks the
+dialog controls, cache reuse, top-down rows, short input and four failed
+allocations. Windows and Linux produced identical objects for the four
+changed modules. Together they shrank by 20,056 bytes. The raw kernel
+shrank by 18,696 bytes to 9,310,392. Both build audits and all 16
+artifact size checks passed.
+
+All 41 compiler checks passed, including two builds of 156 sources.
+The staged graphics, terminal and audit suite passed 59 checks. Windows
+ran 95 tests with three skips. The Linux graphics and ISO suite ran
+106 with one skip. A clean ISO rebuild and a readback of
+`/hello.iso` from FAT matched the tracked 61,440 bytes.
+
+The default QEMU CPU lacked RDRAND. The four-CPU run with `--cpu max`
+passed the SMP checks and `feature17_iso`. The BMP test prints its
+success text in the GUI. The serial check used its count of 1,024
+matching pixels and the fullscreen exit instead.
+
+A temporary CupidC program on a private disk stretched `/home/image.bmp`,
+tiled `/docs/image.bmp` and kept the tile after a missing file. It also
+checked gradient, solid and animated modes. The host test covers dialog
+input. The guest test used the public setters.
+
 ## 2026-12-13 - Let the kernel lexer own token lookahead (#37)
 
 The parser discarded most token copies. It now advances in place and

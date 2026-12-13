@@ -75,9 +75,9 @@ static int bmp_read_headers(int fd, bmp_info_t *info, uint32_t *data_offset, int
     int rc;
 
     /* Read the combined 54-byte header */
-    rc = vfs_read(fd, hdr, BMP_HEADER_SIZE);
-    if (rc < BMP_HEADER_SIZE) {
-        KERROR("BMP: could not read header (got %d bytes)\n", rc);
+    rc = bmp_read_exact(fd, hdr, BMP_HEADER_SIZE);
+    if (rc != BMP_OK) {
+        KERROR("BMP: could not read header\n");
         return BMP_EIO;
     }
 
@@ -124,7 +124,7 @@ static int bmp_read_headers(int fd, bmp_info_t *info, uint32_t *data_offset, int
     }
     /* Treat negative height as top-down; take absolute value */
     uint32_t width = (uint32_t)w;
-    uint32_t height = (h > 0) ? (uint32_t)h : (uint32_t)(-h);
+    uint32_t height = (h > 0) ? (uint32_t)h : 0u - (uint32_t)h;
     if (top_down) {
         *top_down = (h < 0) ? 1 : 0;
     }
@@ -416,58 +416,19 @@ int bmp_decode_to_fb(const char *path, int dest_x, int dest_y) {
     return BMP_OK;
 }
 
-int bmp_decode_to_surface_fit(const char *path, int surface_id, int dest_w, int dest_h) {
-    if (!path || dest_w <= 0 || dest_h <= 0)
-        return BMP_EINVAL;
-
-    int fd = vfs_open(path, O_RDONLY);
-    if (fd < 0) {
-        KERROR("BMP: cannot open '%s' (err %d)\n", path, fd);
-        return BMP_EIO;
-    }
-
-    bmp_info_t info;
-    uint32_t data_offset = 0;
-    int top_down = 0;
-    int rc = bmp_read_headers(fd, &info, &data_offset, &top_down);
-    if (rc != BMP_OK) {
-        vfs_close(fd);
-        return rc;
-    }
-
-    uint32_t width = info.width;
-    uint32_t height = info.height;
+/* Visit source rows in file order. Repeated rows reuse the scaled scanline. */
+static int bmp_scale_rows(int fd, uint32_t data_offset, int top_down,
+                          uint32_t width, uint32_t height, uint32_t *surf,
+                          int surf_w, int draw_w, int draw_h) {
     uint32_t row_bytes = (width * 3 + 3) & ~3u;
-
-    int surf_w = 0;
-    int surf_h = 0;
-    uint32_t *surf = gfx2d_surface_data(surface_id, &surf_w, &surf_h);
-    if (!surf || surf_w <= 0 || surf_h <= 0) {
-        vfs_close(fd);
-        return BMP_EINVAL;
-    }
-
-    int draw_w = dest_w;
-    int draw_h = dest_h;
-    if (draw_w > surf_w)
-        draw_w = surf_w;
-    if (draw_h > surf_h)
-        draw_h = surf_h;
-    if (draw_w <= 0 || draw_h <= 0) {
-        vfs_close(fd);
-        return BMP_EINVAL;
-    }
-
     uint8_t *row_buf = (uint8_t *)kmalloc(row_bytes);
     if (!row_buf) {
-        vfs_close(fd);
         return BMP_ENOMEM;
     }
 
     uint32_t *x_off = (uint32_t *)kmalloc((uint32_t)draw_w * sizeof(uint32_t));
     if (!x_off) {
         kfree(row_buf);
-        vfs_close(fd);
         return BMP_ENOMEM;
     }
 
@@ -475,7 +436,6 @@ int bmp_decode_to_surface_fit(const char *path, int surface_id, int dest_w, int 
     if (!scaled_row) {
         kfree(x_off);
         kfree(row_buf);
-        vfs_close(fd);
         return BMP_ENOMEM;
     }
 
@@ -487,19 +447,10 @@ int bmp_decode_to_surface_fit(const char *path, int surface_id, int dest_w, int 
         x_off[dx] = sx * 3u;
     }
 
-    {
-        uint32_t clear_count = (uint32_t)surf_w * (uint32_t)surf_h;
-        uint32_t i;
-        for (i = 0; i < clear_count; i++) {
-            surf[i] = 0x00FFFFFFu;
-        }
-    }
-
     if (vfs_seek(fd, (int32_t)data_offset, SEEK_SET) < 0) {
         kfree(scaled_row);
         kfree(x_off);
         kfree(row_buf);
-        vfs_close(fd);
         return BMP_EIO;
     }
 
@@ -522,7 +473,6 @@ int bmp_decode_to_surface_fit(const char *path, int surface_id, int dest_w, int 
                     kfree(scaled_row);
                     kfree(x_off);
                     kfree(row_buf);
-                    vfs_close(fd);
                     return BMP_EIO;
                 }
             } else if (target_file_row > current_file_row) {
@@ -532,17 +482,15 @@ int bmp_decode_to_surface_fit(const char *path, int surface_id, int dest_w, int 
                     kfree(scaled_row);
                     kfree(x_off);
                     kfree(row_buf);
-                    vfs_close(fd);
                     return BMP_EIO;
                 }
             }
 
-            rc = bmp_read_exact(fd, row_buf, row_bytes);
+            int rc = bmp_read_exact(fd, row_buf, row_bytes);
             if (rc != BMP_OK) {
                 kfree(scaled_row);
                 kfree(x_off);
                 kfree(row_buf);
-                vfs_close(fd);
                 return rc;
             }
 
@@ -565,8 +513,111 @@ int bmp_decode_to_surface_fit(const char *path, int surface_id, int dest_w, int 
     kfree(scaled_row);
     kfree(x_off);
     kfree(row_buf);
-    vfs_close(fd);
+    return BMP_OK;
+}
 
-    KDEBUG("BMP: streamed '%s' to surface %d fit %dx%d\n", path, surface_id, dest_w, dest_h);
+int bmp_decode_to_surface_fit(const char *path, int surface_id, int dest_w, int dest_h) {
+    if (!path || dest_w <= 0 || dest_h <= 0)
+        return BMP_EINVAL;
+
+    int fd = vfs_open(path, O_RDONLY);
+    if (fd < 0) {
+        KERROR("BMP: cannot open '%s' (err %d)\n", path, fd);
+        return BMP_EIO;
+    }
+
+    bmp_info_t info;
+    uint32_t data_offset = 0;
+    int top_down = 0;
+    int rc = bmp_read_headers(fd, &info, &data_offset, &top_down);
+    if (rc != BMP_OK) {
+        vfs_close(fd);
+        return rc;
+    }
+
+    int surf_w = 0;
+    int surf_h = 0;
+    uint32_t *surf = gfx2d_surface_data(surface_id, &surf_w, &surf_h);
+    if (!surf || surf_w <= 0 || surf_h <= 0) {
+        vfs_close(fd);
+        return BMP_EINVAL;
+    }
+
+    int draw_w = dest_w;
+    int draw_h = dest_h;
+    if (draw_w > surf_w)
+        draw_w = surf_w;
+    if (draw_h > surf_h)
+        draw_h = surf_h;
+    if (draw_w <= 0 || draw_h <= 0) {
+        vfs_close(fd);
+        return BMP_EINVAL;
+    }
+
+    /* Preserve the white margin around a smaller image. */
+    if (draw_w < surf_w || draw_h < surf_h) {
+        uint32_t count = (uint32_t)surf_w * (uint32_t)surf_h;
+        for (uint32_t i = 0; i < count; i++)
+            surf[i] = 0x00FFFFFFu;
+    }
+    rc = bmp_scale_rows(fd, data_offset, top_down, info.width, info.height,
+                        surf, surf_w, draw_w, draw_h);
+    vfs_close(fd);
+    if (rc == BMP_OK)
+        KDEBUG("BMP: streamed '%s' to surface %d fit %dx%d\n", path, surface_id, dest_w, dest_h);
+    return rc;
+}
+
+int gfx2d_load_bmp_scaled(const char *path, int *width, int *height, bool shrink_only,
+                          uint32_t **pixels) {
+    if (!path || !path[0] || !pixels || !width || !height ||
+        *width <= 0 || *height <= 0 || *width > BMP_MAX_DIM || *height > BMP_MAX_DIM)
+        return BMP_EINVAL;
+
+    int fd = vfs_open(path, O_RDONLY);
+    if (fd < 0)
+        return BMP_EFORMAT;
+
+    bmp_info_t info;
+    uint32_t offset;
+    int top_down;
+    if (bmp_read_headers(fd, &info, &offset, &top_down) != BMP_OK) {
+        vfs_close(fd);
+        return BMP_EFORMAT;
+    }
+
+    uint32_t w = (uint32_t)*width;
+    uint32_t h = (uint32_t)*height;
+    if (shrink_only) {
+        if (info.width <= w && info.height <= h) {
+            w = info.width;
+            h = info.height;
+        } else if (info.width * h >= info.height * w) {
+            h = info.height * w / info.width;
+            if (!h)
+                h = 1;
+        } else {
+            w = info.width * h / info.height;
+            if (!w)
+                w = 1;
+        }
+    }
+
+    uint32_t *result = (uint32_t *)kmalloc(w * h * sizeof(uint32_t));
+    if (!result) {
+        vfs_close(fd);
+        return BMP_ENOMEM;
+    }
+
+    int rc = bmp_scale_rows(fd, offset, top_down, info.width, info.height,
+                            result, (int)w, (int)w, (int)h);
+    vfs_close(fd);
+    if (rc != BMP_OK) {
+        kfree(result);
+        return rc == BMP_ENOMEM ? BMP_ENOMEM : BMP_EFORMAT;
+    }
+    *width = (int)w;
+    *height = (int)h;
+    *pixels = result;
     return BMP_OK;
 }

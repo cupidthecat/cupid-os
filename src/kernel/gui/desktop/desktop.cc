@@ -35,50 +35,13 @@
 extern char cc_notepad_open_path[256];
 extern char cc_notepad_save_path[256];
 
-static desktop_icon_t icons[MAX_DESKTOP_ICONS];
-static int icon_count = 0;
-
 static uint32_t bg_lut[VGA_GFX_HEIGHT];
 static uint32_t bg_lut_top = 0xFFFFFFFFu; /* invalid sentinel */
 
-enum {
-    DESKTOP_BG_ANIM = 0,
-    DESKTOP_BG_SOLID = 1,
-    DESKTOP_BG_BMP = 2,
-    DESKTOP_BG_GRADIENT = 3,
-    DESKTOP_BG_TILED = 4
-};
-
-static uint8_t desktop_bg_mode = DESKTOP_BG_ANIM;
-static uint32_t desktop_bg_solid = COLOR_DESKTOP_BG;
-static uint32_t desktop_bg_grad_top = COLOR_DESKTOP_BG;
-static uint32_t desktop_bg_grad_bottom = COLOR_TASKBAR;
-static uint8_t desktop_anim_theme = DESKTOP_ANIM_THEME_KITTY;
-static uint32_t desktop_tile_fg = 0x00C0C0C0u;
-static uint32_t desktop_tile_bg = 0x00008080u;
-static uint8_t desktop_tile_pattern = DESKTOP_TILE_PATTERN_CHECKER;
-static uint8_t desktop_tile_use_bmp = 0;
-static char desktop_tile_bmp_path[VFS_MAX_PATH];
-static uint32_t *desktop_tile_bmp_data = NULL;
-static int desktop_tile_bmp_w = 0;
-static int desktop_tile_bmp_h = 0;
-static char desktop_bg_bmp_path[VFS_MAX_PATH];
-static uint32_t *desktop_bg_bmp_scaled = NULL; /* VGA_GFX_WIDTH * TASKBAR_Y */
-static const char *DESKTOP_BG_CONFIG_PATH = "/home/.desktop_bg.conf";
-
 static uint32_t *workspace_base_cache = NULL; /* bg + icon glyphs (no hover FX) */
 static bool workspace_base_cache_valid = false;
-static uint8_t workspace_cache_bg_mode = 0xFFu;
-static uint32_t workspace_cache_bg_solid = 0u;
-static uint32_t workspace_cache_bg_grad_top = 0u;
-static uint32_t workspace_cache_bg_grad_bottom = 0u;
-static uint32_t workspace_cache_tile_fg = 0u;
-static uint32_t workspace_cache_tile_bg = 0u;
-static uint8_t workspace_cache_tile_pattern = 0u;
-static uint8_t workspace_cache_tile_use_bmp = 0u;
-static bool workspace_cache_has_bmp = false;
-static int desktop_icon_stamp = 1;
-static int workspace_cache_icon_stamp = 0;
+static uint32_t desktop_icon_stamp = 1;
+static uint32_t workspace_cache_icon_stamp = 0;
 static uint32_t workspace_cache_registry_generation = 0u;
 static bool workspace_base_drawn_with_icons = false;
 
@@ -99,12 +62,10 @@ calendar_state_t cal_state;
 static bool cal_prev_visible = false; /* Track calendar visibility changes */
 
 static void desktop_draw_calendar(void);
-static void desktop_bg_save_config(void);
-static void desktop_bg_load_config(void);
 static void desktop_draw_icon_hover_fx(void);
 static void desktop_redraw_workspace_region(int16_t x, int16_t y, uint16_t w, uint16_t h);
 
-static void desktop_invalidate_workspace_cache(void) {
+void desktop_invalidate_workspace_cache(void) {
     workspace_base_cache_valid = false;
 }
 
@@ -120,8 +81,6 @@ void desktop_theme_changed(void) {
 
 static void desktop_icons_changed(void) {
     desktop_icon_stamp++;
-    if (desktop_icon_stamp <= 0)
-        desktop_icon_stamp = 1;
     desktop_invalidate_workspace_cache();
 }
 
@@ -307,27 +266,15 @@ void desktop_notepad_launch(void) {
 }
 
 void desktop_notepad_launch_with_file(const char *path, const char *save_path) {
-    int i = 0;
-    while (path && path[i] && i < 255) {
-        cc_notepad_open_path[i] = path[i];
-        i++;
-    }
-    cc_notepad_open_path[i] = '\0';
-
-    i = 0;
-    while (save_path && save_path[i] && i < 255) {
-        cc_notepad_save_path[i] = save_path[i];
-        i++;
-    }
-    cc_notepad_save_path[i] = '\0';
+    strncpy(cc_notepad_open_path, path ? path : "", 255);
+    cc_notepad_open_path[255] = '\0';
+    strncpy(cc_notepad_save_path, save_path ? save_path : "", 255);
+    cc_notepad_save_path[255] = '\0';
 
     desktop_notepad_launch();
 }
 
 void desktop_init(void) {
-    icon_count = 0;
-    memset(icons, 0, sizeof(icons));
-
     /* Initialize calendar popup state */
     memset(&cal_state, 0, sizeof(cal_state));
     cal_state.visible = false;
@@ -380,47 +327,18 @@ void desktop_init(void) {
     KINFO("Desktop initialized");
 }
 
-void desktop_add_icon(int16_t x, int16_t y, const char *label, void (*launch)(void)) {
-    if (icon_count >= MAX_DESKTOP_ICONS)
-        return;
-    desktop_icon_t *ic = &icons[icon_count++];
-    ic->x = x;
-    ic->y = y;
-    ic->launch = launch;
-    ic->active = true;
-
-    int i = 0;
-    while (label[i] && i < 31) {
-        ic->label[i] = label[i];
-        i++;
-    }
-    ic->label[i] = '\0';
-}
-
-/* blend two RGB colors by factor t (0..max) */
-static uint32_t desktop_blend_colors(uint32_t c1, uint32_t c2, int t, int max) {
-    if (max <= 0)
-        return c1;
-    uint32_t r = ((c1 >> 16 & 0xFFu) * (uint32_t)(max - t) + (c2 >> 16 & 0xFFu) * (uint32_t)t) /
-                 (uint32_t)max;
-    uint32_t g =
-        ((c1 >> 8 & 0xFFu) * (uint32_t)(max - t) + (c2 >> 8 & 0xFFu) * (uint32_t)t) / (uint32_t)max;
-    uint32_t b = ((c1 & 0xFFu) * (uint32_t)(max - t) + (c2 & 0xFFu) * (uint32_t)t) / (uint32_t)max;
-    return (r << 16) | (g << 8) | b;
-}
-
 static uint32_t desktop_anim_top_color(void) {
     uint32_t t = desktop_anim_tick & 511u;
-    uint32_t base = desktop_bg_solid & 0x00FFFFFFu;
+    uint32_t base = desktop_background()->solid & 0x00FFFFFFu;
     if (base == 0)
         base = COLOR_DESKTOP_BG;
     if (t < 170u) {
-        return desktop_blend_colors(base, 0xEEDDFFu, (int)t, 170);
+        return desktop_mix_color(base, 0xEEDDFFu, (int)t, 170);
     }
     if (t < 340u) {
-        return desktop_blend_colors(0xEEDDFFu, 0xFFF0E0u, (int)(t - 170u), 170);
+        return desktop_mix_color(0xEEDDFFu, 0xFFF0E0u, (int)(t - 170u), 170);
     }
-    return desktop_blend_colors(0xFFF0E0u, base, (int)(t - 340u), 172);
+    return desktop_mix_color(0xFFF0E0u, base, (int)(t - 340u), 172);
 }
 
 static void desktop_draw_cloud8(int x, int y, uint32_t c_hi, uint32_t c_lo) {
@@ -465,705 +383,7 @@ static void desktop_update_bg_lut(uint32_t top) {
     bg_lut_top = top;
     int max_row = (TASKBAR_Y > 1) ? TASKBAR_Y - 1 : 1;
     for (int row = 0; row < TASKBAR_Y; row++) {
-        bg_lut[row] = desktop_blend_colors(top, COLOR_TASKBAR, row, max_row);
-    }
-}
-
-static void desktop_bg_copy_path(char *dst, const char *src, int cap) {
-    int i = 0;
-    if (!dst || cap <= 0)
-        return;
-    if (!src) {
-        dst[0] = '\0';
-        return;
-    }
-    while (src[i] && i < cap - 1) {
-        dst[i] = src[i];
-        i++;
-    }
-    dst[i] = '\0';
-}
-
-static int desktop_bg_apply_bmp(const char *path) {
-    bmp_info_t info;
-    uint32_t max_decode_size = (uint32_t)VGA_GFX_WIDTH * (uint32_t)TASKBAR_Y * 4u;
-    uint32_t *replacement;
-    uint32_t *old_pixels;
-
-    if (!path || !path[0])
-        return BMP_EINVAL;
-
-    if (bmp_get_info(path, &info) != BMP_OK)
-        return BMP_EFORMAT;
-
-    if (info.width == 0 || info.height == 0 || info.data_size == 0)
-        return BMP_EFORMAT;
-
-    replacement = (uint32_t *)kmalloc((uint32_t)VGA_GFX_WIDTH * (uint32_t)TASKBAR_Y * 4u);
-    if (!replacement)
-        return BMP_ENOMEM;
-
-    if (info.data_size <= max_decode_size) {
-        uint32_t *decoded = (uint32_t *)kmalloc(info.data_size);
-        if (!decoded) {
-            kfree(replacement);
-            return BMP_ENOMEM;
-        }
-
-        if (bmp_decode(path, decoded, info.data_size) != BMP_OK) {
-            kfree(decoded);
-            kfree(replacement);
-            return BMP_EFORMAT;
-        }
-
-        for (uint32_t y = 0; y < (uint32_t)TASKBAR_Y; y++) {
-            uint32_t src_y = (y * info.height) / (uint32_t)TASKBAR_Y;
-            if (src_y >= info.height)
-                src_y = info.height - 1u;
-            uint32_t *dst_row = replacement + y * (uint32_t)VGA_GFX_WIDTH;
-            uint32_t *src_row = decoded + src_y * info.width;
-            for (uint32_t x = 0; x < (uint32_t)VGA_GFX_WIDTH; x++) {
-                uint32_t src_x = (x * info.width) / (uint32_t)VGA_GFX_WIDTH;
-                if (src_x >= info.width)
-                    src_x = info.width - 1u;
-                dst_row[x] = src_row[src_x];
-            }
-        }
-
-        kfree(decoded);
-    } else {
-        int surf = gfx2d_surface_alloc(VGA_GFX_WIDTH, TASKBAR_Y);
-        if (surf < 0) {
-            kfree(replacement);
-            return BMP_ENOMEM;
-        }
-
-        if (bmp_decode_to_surface_fit(path, surf, VGA_GFX_WIDTH, TASKBAR_Y) != BMP_OK) {
-            gfx2d_surface_free(surf);
-            kfree(replacement);
-            return BMP_EFORMAT;
-        }
-
-        {
-            int sw = 0;
-            int sh = 0;
-            uint32_t src_stride = 0;
-            size_t row_bytes = (size_t)((uint32_t)VGA_GFX_WIDTH * sizeof(uint32_t));
-            uint32_t *src = gfx2d_surface_data(surf, &sw, &sh);
-            if (!src || sw < VGA_GFX_WIDTH || sh < TASKBAR_Y) {
-                gfx2d_surface_free(surf);
-                kfree(replacement);
-                return BMP_EFORMAT;
-            }
-            src_stride = (uint32_t)sw;
-            for (uint32_t y = 0; y < (uint32_t)TASKBAR_Y; y++) {
-                memcpy(replacement + y * (uint32_t)VGA_GFX_WIDTH, src + y * src_stride, row_bytes);
-            }
-        }
-        gfx2d_surface_free(surf);
-    }
-
-    desktop_invalidate_workspace_cache();
-    old_pixels = desktop_bg_bmp_scaled;
-    desktop_bg_bmp_scaled = replacement;
-    desktop_bg_copy_path(desktop_bg_bmp_path, path, VFS_MAX_PATH);
-    desktop_bg_mode = DESKTOP_BG_BMP;
-    if (old_pixels)
-        kfree(old_pixels);
-    return BMP_OK;
-}
-
-static void desktop_release_tile_bmp_locked(void) {
-    uint32_t *old_pixels = desktop_tile_bmp_data;
-    desktop_tile_bmp_data = NULL;
-    desktop_tile_bmp_w = 0;
-    desktop_tile_bmp_h = 0;
-    if (old_pixels)
-        kfree(old_pixels);
-}
-
-static int desktop_bg_apply_tile_bmp(const char *path) {
-    bmp_info_t info;
-    uint32_t src_w;
-    uint32_t src_h;
-    uint32_t tile_w;
-    uint32_t tile_h;
-    uint32_t *pixels;
-    uint32_t pixel_count;
-    uint32_t bytes;
-    uint32_t *old_pixels;
-    const uint32_t max_tile_dim = 256u;
-
-    if (!path || !path[0])
-        return BMP_EINVAL;
-
-    if (bmp_get_info(path, &info) != BMP_OK)
-        return BMP_EFORMAT;
-
-    if (info.width == 0 || info.height == 0)
-        return BMP_EFORMAT;
-
-    src_w = info.width;
-    src_h = info.height;
-    tile_w = src_w;
-    tile_h = src_h;
-
-    if (tile_w > max_tile_dim || tile_h > max_tile_dim) {
-        if (tile_w >= tile_h) {
-            tile_h = (tile_h * max_tile_dim) / tile_w;
-            tile_w = max_tile_dim;
-        } else {
-            tile_w = (tile_w * max_tile_dim) / tile_h;
-            tile_h = max_tile_dim;
-        }
-        if (tile_w == 0)
-            tile_w = 1;
-        if (tile_h == 0)
-            tile_h = 1;
-    }
-
-    if (tile_w > 0xFFFFFFFFu / tile_h)
-        return BMP_EFORMAT;
-    pixel_count = tile_w * tile_h;
-    bytes = pixel_count * 4u;
-
-    pixels = (uint32_t *)kmalloc(bytes);
-    if (!pixels)
-        return BMP_ENOMEM;
-
-    if (tile_w == src_w && tile_h == src_h && info.data_size == bytes &&
-        bmp_decode(path, pixels, bytes) == BMP_OK) {
-        /* Decoded directly into final tile buffer. */
-    } else {
-        int surf = gfx2d_surface_alloc((int)tile_w, (int)tile_h);
-        if (surf < 0) {
-            kfree(pixels);
-            return BMP_ENOMEM;
-        }
-
-        if (bmp_decode_to_surface_fit(path, surf, (int)tile_w, (int)tile_h) != BMP_OK) {
-            gfx2d_surface_free(surf);
-            kfree(pixels);
-            return BMP_EFORMAT;
-        }
-
-        {
-            int sw = 0;
-            int sh = 0;
-            uint32_t src_stride = 0;
-            uint32_t row_words = 0;
-            size_t row_bytes = 0;
-            uint32_t *src = gfx2d_surface_data(surf, &sw, &sh);
-            if (!src || sw < (int)tile_w || sh < (int)tile_h) {
-                gfx2d_surface_free(surf);
-                kfree(pixels);
-                return BMP_EFORMAT;
-            }
-
-            src_stride = (uint32_t)sw;
-            row_words = tile_w;
-            row_bytes = (size_t)row_words * sizeof(uint32_t);
-
-            for (uint32_t y = 0; y < tile_h; y++) {
-                memcpy(pixels + y * row_words, src + y * src_stride, row_bytes);
-            }
-        }
-
-        gfx2d_surface_free(surf);
-    }
-
-    desktop_invalidate_workspace_cache();
-    old_pixels = desktop_tile_bmp_data;
-    desktop_tile_bmp_data = NULL;
-    desktop_tile_bmp_w = (int)tile_w;
-    desktop_tile_bmp_h = (int)tile_h;
-    desktop_bg_copy_path(desktop_tile_bmp_path, path, VFS_MAX_PATH);
-    desktop_tile_use_bmp = 1;
-    desktop_tile_bmp_data = pixels;
-    if (old_pixels)
-        kfree(old_pixels);
-    return BMP_OK;
-}
-
-static void desktop_draw_tiled_region(int x0, int y0, int x1, int y1) {
-    uint32_t *fb = vga_get_framebuffer();
-    int y;
-
-    if (x0 < 0)
-        x0 = 0;
-    if (y0 < 0)
-        y0 = 0;
-    if (x1 > VGA_GFX_WIDTH)
-        x1 = VGA_GFX_WIDTH;
-    if (y1 > TASKBAR_Y)
-        y1 = TASKBAR_Y;
-    if (x1 <= x0 || y1 <= y0)
-        return;
-
-    if (desktop_tile_use_bmp && desktop_tile_bmp_data && desktop_tile_bmp_w > 0 &&
-        desktop_tile_bmp_h > 0) {
-        for (y = y0; y < y1; y++) {
-            int x;
-            int ty = y % desktop_tile_bmp_h;
-            uint32_t *dst = fb + y * VGA_GFX_WIDTH;
-            for (x = x0; x < x1; x++) {
-                int tx = x % desktop_tile_bmp_w;
-                dst[x] = desktop_tile_bmp_data[ty * desktop_tile_bmp_w + tx];
-            }
-        }
-        return;
-    }
-
-    for (y = y0; y < y1; y++) {
-        int x;
-        uint32_t *dst = fb + y * VGA_GFX_WIDTH;
-        for (x = x0; x < x1; x++) {
-            int local_x = x & 7;
-            int local_y = y & 7;
-            int on = 0;
-
-            if (desktop_tile_pattern == DESKTOP_TILE_PATTERN_DIAG) {
-                on = ((local_x + local_y) & 3) == 0;
-            } else if (desktop_tile_pattern == DESKTOP_TILE_PATTERN_DOTS) {
-                on = (local_x == 1 || local_x == 5) && (local_y == 1 || local_y == 5);
-            } else {
-                on = (((local_x >> 1) + (local_y >> 1)) & 1);
-            }
-
-            dst[x] = on ? desktop_tile_fg : desktop_tile_bg;
-        }
-    }
-}
-
-static int desktop_parse_uint_dec(const char *s, uint32_t *out) {
-    uint32_t v = 0;
-    int i = 0;
-    if (!s || !out)
-        return 0;
-    if (s[0] == '\0')
-        return 0;
-    while (s[i] >= '0' && s[i] <= '9') {
-        v = v * 10u + (uint32_t)(s[i] - '0');
-        i++;
-    }
-    if (i == 0)
-        return 0;
-    *out = v;
-    return 1;
-}
-
-static int desktop_parse_uint_hex(const char *s, uint32_t *out) {
-    uint32_t v = 0;
-    int i = 0;
-    if (!s || !out)
-        return 0;
-    if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
-        s += 2;
-    if (s[0] == '\0')
-        return 0;
-    while (s[i]) {
-        uint32_t d;
-        char c = s[i];
-        if (c >= '0' && c <= '9')
-            d = (uint32_t)(c - '0');
-        else if (c >= 'a' && c <= 'f')
-            d = (uint32_t)(10 + c - 'a');
-        else if (c >= 'A' && c <= 'F')
-            d = (uint32_t)(10 + c - 'A');
-        else
-            return 0;
-        v = (v << 4) | d;
-        i++;
-    }
-    *out = v;
-    return 1;
-}
-
-static void desktop_bg_save_config(void) {
-    int fd = vfs_open(DESKTOP_BG_CONFIG_PATH, O_WRONLY | O_CREAT | O_TRUNC);
-    if (fd < 0)
-        return;
-
-    {
-        const char *hdr = "# cupid-os desktop background settings\n";
-        vfs_write(fd, hdr, (uint32_t)strlen(hdr));
-    }
-
-    {
-        char line[64];
-        int pos = 0;
-        uint32_t mode = (uint32_t)desktop_bg_mode;
-
-        line[pos++] = 'm';
-        line[pos++] = 'o';
-        line[pos++] = 'd';
-        line[pos++] = 'e';
-        line[pos++] = '=';
-        if (mode == 0) {
-            line[pos++] = '0';
-        } else {
-            char tmp[16];
-            int ti = 0;
-            while (mode > 0 && ti < 15) {
-                tmp[ti++] = (char)('0' + (mode % 10u));
-                mode /= 10u;
-            }
-            while (ti > 0)
-                line[pos++] = tmp[--ti];
-        }
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[64];
-        const char *hx = "0123456789ABCDEF";
-        uint32_t c = desktop_tile_fg & 0x00FFFFFFu;
-        int pos = 0;
-        line[pos++] = 't';
-        line[pos++] = 'i';
-        line[pos++] = 'l';
-        line[pos++] = 'e';
-        line[pos++] = '_';
-        line[pos++] = 'f';
-        line[pos++] = 'g';
-        line[pos++] = '=';
-        line[pos++] = '0';
-        line[pos++] = 'x';
-        line[pos++] = hx[(c >> 20) & 0xFu];
-        line[pos++] = hx[(c >> 16) & 0xFu];
-        line[pos++] = hx[(c >> 12) & 0xFu];
-        line[pos++] = hx[(c >> 8) & 0xFu];
-        line[pos++] = hx[(c >> 4) & 0xFu];
-        line[pos++] = hx[c & 0xFu];
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[64];
-        const char *hx = "0123456789ABCDEF";
-        uint32_t c = desktop_tile_bg & 0x00FFFFFFu;
-        int pos = 0;
-        line[pos++] = 't';
-        line[pos++] = 'i';
-        line[pos++] = 'l';
-        line[pos++] = 'e';
-        line[pos++] = '_';
-        line[pos++] = 'b';
-        line[pos++] = 'g';
-        line[pos++] = '=';
-        line[pos++] = '0';
-        line[pos++] = 'x';
-        line[pos++] = hx[(c >> 20) & 0xFu];
-        line[pos++] = hx[(c >> 16) & 0xFu];
-        line[pos++] = hx[(c >> 12) & 0xFu];
-        line[pos++] = hx[(c >> 8) & 0xFu];
-        line[pos++] = hx[(c >> 4) & 0xFu];
-        line[pos++] = hx[c & 0xFu];
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[32];
-        int pos = 0;
-        uint32_t p = (uint32_t)desktop_tile_pattern;
-        line[pos++] = 't';
-        line[pos++] = 'i';
-        line[pos++] = 'l';
-        line[pos++] = 'e';
-        line[pos++] = '_';
-        line[pos++] = 'p';
-        line[pos++] = 'a';
-        line[pos++] = 't';
-        line[pos++] = 't';
-        line[pos++] = 'e';
-        line[pos++] = 'r';
-        line[pos++] = 'n';
-        line[pos++] = '=';
-        line[pos++] = (char)('0' + (p % 10u));
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[32];
-        int pos = 0;
-        line[pos++] = 't';
-        line[pos++] = 'i';
-        line[pos++] = 'l';
-        line[pos++] = 'e';
-        line[pos++] = '_';
-        line[pos++] = 'u';
-        line[pos++] = 's';
-        line[pos++] = 'e';
-        line[pos++] = '_';
-        line[pos++] = 'b';
-        line[pos++] = 'm';
-        line[pos++] = 'p';
-        line[pos++] = '=';
-        line[pos++] = desktop_tile_use_bmp ? '1' : '0';
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[192];
-        int pos = 0;
-        int i = 0;
-        line[pos++] = 't';
-        line[pos++] = 'i';
-        line[pos++] = 'l';
-        line[pos++] = 'e';
-        line[pos++] = '_';
-        line[pos++] = 'b';
-        line[pos++] = 'm';
-        line[pos++] = 'p';
-        line[pos++] = '=';
-        while (desktop_tile_bmp_path[i] && pos < 190) {
-            line[pos++] = desktop_tile_bmp_path[i++];
-        }
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[64];
-        const char *hx = "0123456789ABCDEF";
-        uint32_t c = desktop_bg_solid & 0x00FFFFFFu;
-        int pos = 0;
-        line[pos++] = 's';
-        line[pos++] = 'o';
-        line[pos++] = 'l';
-        line[pos++] = 'i';
-        line[pos++] = 'd';
-        line[pos++] = '=';
-        line[pos++] = '0';
-        line[pos++] = 'x';
-        line[pos++] = hx[(c >> 20) & 0xFu];
-        line[pos++] = hx[(c >> 16) & 0xFu];
-        line[pos++] = hx[(c >> 12) & 0xFu];
-        line[pos++] = hx[(c >> 8) & 0xFu];
-        line[pos++] = hx[(c >> 4) & 0xFu];
-        line[pos++] = hx[c & 0xFu];
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[64];
-        const char *hx = "0123456789ABCDEF";
-        uint32_t c = desktop_bg_grad_top & 0x00FFFFFFu;
-        int pos = 0;
-        line[pos++] = 'g';
-        line[pos++] = 'r';
-        line[pos++] = 'a';
-        line[pos++] = 'd';
-        line[pos++] = '_';
-        line[pos++] = 't';
-        line[pos++] = 'o';
-        line[pos++] = 'p';
-        line[pos++] = '=';
-        line[pos++] = '0';
-        line[pos++] = 'x';
-        line[pos++] = hx[(c >> 20) & 0xFu];
-        line[pos++] = hx[(c >> 16) & 0xFu];
-        line[pos++] = hx[(c >> 12) & 0xFu];
-        line[pos++] = hx[(c >> 8) & 0xFu];
-        line[pos++] = hx[(c >> 4) & 0xFu];
-        line[pos++] = hx[c & 0xFu];
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[64];
-        const char *hx = "0123456789ABCDEF";
-        uint32_t c = desktop_bg_grad_bottom & 0x00FFFFFFu;
-        int pos = 0;
-        line[pos++] = 'g';
-        line[pos++] = 'r';
-        line[pos++] = 'a';
-        line[pos++] = 'd';
-        line[pos++] = '_';
-        line[pos++] = 'b';
-        line[pos++] = 'o';
-        line[pos++] = 't';
-        line[pos++] = 't';
-        line[pos++] = 'o';
-        line[pos++] = 'm';
-        line[pos++] = '=';
-        line[pos++] = '0';
-        line[pos++] = 'x';
-        line[pos++] = hx[(c >> 20) & 0xFu];
-        line[pos++] = hx[(c >> 16) & 0xFu];
-        line[pos++] = hx[(c >> 12) & 0xFu];
-        line[pos++] = hx[(c >> 8) & 0xFu];
-        line[pos++] = hx[(c >> 4) & 0xFu];
-        line[pos++] = hx[c & 0xFu];
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[192];
-        int pos = 0;
-        int i = 0;
-        line[pos++] = 'b';
-        line[pos++] = 'm';
-        line[pos++] = 'p';
-        line[pos++] = '=';
-        while (desktop_bg_bmp_path[i] && pos < 190) {
-            line[pos++] = desktop_bg_bmp_path[i++];
-        }
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    {
-        char line[64];
-        int pos = 0;
-        uint32_t theme = (uint32_t)desktop_anim_theme;
-
-        line[pos++] = 't';
-        line[pos++] = 'h';
-        line[pos++] = 'e';
-        line[pos++] = 'm';
-        line[pos++] = 'e';
-        line[pos++] = '=';
-        if (theme == 0) {
-            line[pos++] = '0';
-        } else {
-            char tmp[16];
-            int ti = 0;
-            while (theme > 0 && ti < 15) {
-                tmp[ti++] = (char)('0' + (theme % 10u));
-                theme /= 10u;
-            }
-            while (ti > 0)
-                line[pos++] = tmp[--ti];
-        }
-        line[pos++] = '\n';
-        vfs_write(fd, line, (uint32_t)pos);
-    }
-
-    vfs_close(fd);
-}
-
-static void desktop_bg_load_config(void) {
-    int fd = vfs_open(DESKTOP_BG_CONFIG_PATH, O_RDONLY);
-    char buf[512];
-    int n;
-    uint32_t mode = (uint32_t)desktop_bg_mode;
-    uint32_t solid = desktop_bg_solid;
-    uint32_t grad_top = desktop_bg_grad_top;
-    uint32_t grad_bottom = desktop_bg_grad_bottom;
-    uint32_t tile_fg = desktop_tile_fg;
-    uint32_t tile_bg = desktop_tile_bg;
-    uint32_t tile_pattern = (uint32_t)desktop_tile_pattern;
-    uint32_t tile_use_bmp = (uint32_t)desktop_tile_use_bmp;
-    uint32_t theme = (uint32_t)desktop_anim_theme;
-    char bmp_path[VFS_MAX_PATH];
-    char tile_bmp_path[VFS_MAX_PATH];
-
-    bmp_path[0] = '\0';
-    tile_bmp_path[0] = '\0';
-    if (fd < 0)
-        return;
-
-    n = vfs_read(fd, buf, 511);
-    vfs_close(fd);
-    if (n <= 0)
-        return;
-    buf[n] = '\0';
-
-    {
-        char *line = buf;
-        while (line && *line) {
-            char *next = strchr(line, '\n');
-            if (next)
-                *next = '\0';
-
-            if (line[0] != '#' && line[0] != '\0' && line[0] != '\r') {
-                if (strncmp(line, "mode=", 5) == 0) {
-                    uint32_t v;
-                    if (desktop_parse_uint_dec(line + 5, &v) && v <= 4u)
-                        mode = v;
-                } else if (strncmp(line, "theme=", 6) == 0) {
-                    uint32_t v;
-                    if (desktop_parse_uint_dec(line + 6, &v) && v <= 3u)
-                        theme = v;
-                } else if (strncmp(line, "solid=", 6) == 0) {
-                    uint32_t c;
-                    if (desktop_parse_uint_hex(line + 6, &c))
-                        solid = c & 0x00FFFFFFu;
-                } else if (strncmp(line, "grad_top=", 9) == 0) {
-                    uint32_t c;
-                    if (desktop_parse_uint_hex(line + 9, &c))
-                        grad_top = c & 0x00FFFFFFu;
-                } else if (strncmp(line, "grad_bottom=", 12) == 0) {
-                    uint32_t c;
-                    if (desktop_parse_uint_hex(line + 12, &c))
-                        grad_bottom = c & 0x00FFFFFFu;
-                } else if (strncmp(line, "tile_fg=", 8) == 0) {
-                    uint32_t c;
-                    if (desktop_parse_uint_hex(line + 8, &c))
-                        tile_fg = c & 0x00FFFFFFu;
-                } else if (strncmp(line, "tile_bg=", 8) == 0) {
-                    uint32_t c;
-                    if (desktop_parse_uint_hex(line + 8, &c))
-                        tile_bg = c & 0x00FFFFFFu;
-                } else if (strncmp(line, "tile_pattern=", 13) == 0) {
-                    uint32_t v;
-                    if (desktop_parse_uint_dec(line + 13, &v) && v <= 2u)
-                        tile_pattern = v;
-                } else if (strncmp(line, "tile_use_bmp=", 13) == 0) {
-                    uint32_t v;
-                    if (desktop_parse_uint_dec(line + 13, &v) && (v == 0u || v == 1u))
-                        tile_use_bmp = v;
-                } else if (strncmp(line, "tile_bmp=", 9) == 0) {
-                    desktop_bg_copy_path(tile_bmp_path, line + 9, VFS_MAX_PATH);
-                } else if (strncmp(line, "bmp=", 4) == 0) {
-                    desktop_bg_copy_path(bmp_path, line + 4, VFS_MAX_PATH);
-                }
-            }
-
-            if (next)
-                line = next + 1;
-            else
-                break;
-        }
-    }
-
-    desktop_bg_solid = solid;
-    desktop_bg_grad_top = grad_top;
-    desktop_bg_grad_bottom = grad_bottom;
-    desktop_tile_fg = tile_fg;
-    desktop_tile_bg = tile_bg;
-    desktop_tile_pattern = (uint8_t)tile_pattern;
-    desktop_tile_use_bmp = (uint8_t)tile_use_bmp;
-    desktop_bg_copy_path(desktop_tile_bmp_path, tile_bmp_path, VFS_MAX_PATH);
-    desktop_anim_theme = (uint8_t)theme;
-    desktop_bg_mode = (uint8_t)mode;
-    desktop_invalidate_workspace_cache();
-
-    if (desktop_bg_mode == DESKTOP_BG_BMP) {
-        if (!bmp_path[0] || desktop_bg_apply_bmp(bmp_path) != BMP_OK) {
-            desktop_bg_mode = DESKTOP_BG_SOLID;
-            desktop_bg_bmp_path[0] = '\0';
-        }
-    } else if (bmp_path[0]) {
-        desktop_bg_copy_path(desktop_bg_bmp_path, bmp_path, VFS_MAX_PATH);
-    }
-
-    desktop_release_tile_bmp_locked();
-
-    if (desktop_tile_use_bmp && desktop_tile_bmp_path[0]) {
-        if (desktop_bg_apply_tile_bmp(desktop_tile_bmp_path) != BMP_OK) {
-            desktop_tile_use_bmp = 0;
-            desktop_tile_bmp_path[0] = '\0';
-        }
+        bg_lut[row] = desktop_mix_color(top, COLOR_TASKBAR, row, max_row);
     }
 }
 
@@ -1171,22 +391,14 @@ static void desktop_open_bg_settings_dialog(void) {
     bool done = false;
     bool apply_changes = false;
     uint8_t prev_buttons = mouse.buttons;
-
-    int r = (int)((desktop_bg_solid >> 16) & 0xFFu);
-    int g = (int)((desktop_bg_solid >> 8) & 0xFFu);
-    int b = (int)(desktop_bg_solid & 0xFFu);
-    bool use_bmp =
-        ((desktop_bg_mode == DESKTOP_BG_BMP && desktop_bg_bmp_path[0]) ||
-         (desktop_bg_mode == DESKTOP_BG_TILED && desktop_tile_use_bmp && desktop_tile_bmp_path[0]));
-    bool use_tile_bmp = (desktop_bg_mode == DESKTOP_BG_TILED && desktop_tile_use_bmp);
-    bool drag_r = false, drag_g = false, drag_b = false;
+    const desktop_background_t *bg = desktop_background();
+    ui_wallpaper_state_t panel;
+    panel.color = bg->solid;
+    panel.tiled = bg->mode == DESKTOP_BG_TILED && bg->tile_use_bmp;
+    panel.use_image = bg->mode == DESKTOP_BG_BMP || panel.tiled;
+    panel.drag_channel = 0;
     char bmp_path[VFS_MAX_PATH];
-    bmp_path[0] = '\0';
-    if (desktop_bg_mode == DESKTOP_BG_TILED && desktop_tile_use_bmp && desktop_tile_bmp_path[0]) {
-        desktop_bg_copy_path(bmp_path, desktop_tile_bmp_path, VFS_MAX_PATH);
-    } else if (desktop_bg_bmp_path[0]) {
-        desktop_bg_copy_path(bmp_path, desktop_bg_bmp_path, VFS_MAX_PATH);
-    }
+    strcpy(bmp_path, desktop_bg_dialog_path());
 
     while (!done) {
         key_event_t evt;
@@ -1208,118 +420,27 @@ static void desktop_open_bg_settings_dialog(void) {
         bool pressed = (btn & MOUSE_LEFT) && !(prev_buttons & MOUSE_LEFT);
         bool released = !(btn & MOUSE_LEFT) && (prev_buttons & MOUSE_LEFT);
 
-        int16_t dw = 430;
-        int16_t dh = 272;
-        int16_t dx = (int16_t)((VGA_GFX_WIDTH - dw) / 2);
-        int16_t dy = (int16_t)((TASKBAR_Y - dh) / 2);
-
-        ui_rect_t dialog = ui_rect(dx, dy, (uint16_t)dw, (uint16_t)dh);
-        ui_rect_t title = ui_rect((int16_t)(dx + 2), (int16_t)(dy + 2), (uint16_t)(dw - 4), 16);
-
-        ui_rect_t row_r = ui_rect((int16_t)(dx + 16), (int16_t)(dy + 36), (uint16_t)(dw - 150), 18);
-        ui_rect_t row_g = ui_rect((int16_t)(dx + 16), (int16_t)(dy + 62), (uint16_t)(dw - 150), 18);
-        ui_rect_t row_b = ui_rect((int16_t)(dx + 16), (int16_t)(dy + 88), (uint16_t)(dw - 150), 18);
-        ui_rect_t swatch = ui_rect((int16_t)(dx + dw - 118), (int16_t)(dy + 36), 100, 70);
-        ui_rect_t use_bmp_box = ui_rect((int16_t)(dx + 16), (int16_t)(dy + 118), 140, 16);
-        ui_rect_t use_tile_bmp_box = ui_rect((int16_t)(dx + 16), (int16_t)(dy + 142), 210, 16);
-        ui_rect_t browse_btn = ui_rect((int16_t)(dx + 240), (int16_t)(dy + 114), 172, 22);
-        ui_rect_t use_color_btn = ui_rect((int16_t)(dx + 16), (int16_t)(dy + 188), 120, 22);
-        ui_rect_t apply_btn = ui_rect((int16_t)(dx + dw - 150), (int16_t)(dy + dh - 32), 64, 22);
-        ui_rect_t cancel_btn = ui_rect((int16_t)(dx + dw - 78), (int16_t)(dy + dh - 32), 64, 22);
-
-        if (pressed) {
-            if (ui_contains(row_r, mx, my))
-                drag_r = true;
-            if (ui_contains(row_g, mx, my))
-                drag_g = true;
-            if (ui_contains(row_b, mx, my))
-                drag_b = true;
-
-            if (ui_contains(browse_btn, mx, my)) {
-                char selected[VFS_MAX_PATH];
-                if (gfx2d_file_dialog_open("/home", selected, ".bmp") == 1) {
-                    desktop_bg_copy_path(bmp_path, selected, VFS_MAX_PATH);
-                    use_bmp = true;
-                }
-            }
-
-            if (ui_contains(use_color_btn, mx, my)) {
-                use_bmp = false;
-                use_tile_bmp = false;
-            }
-
-            if (ui_draw_checkbox(use_bmp_box, "Use BMP image", use_bmp, true, mx, my, true)) {
-                use_bmp = !use_bmp;
-                if (!use_bmp)
-                    use_tile_bmp = false;
-            }
-
-            if (ui_draw_checkbox(use_tile_bmp_box, "Use Tile BMP image", use_tile_bmp, true, mx, my,
-                                 true)) {
-                use_tile_bmp = !use_tile_bmp;
-                if (use_tile_bmp)
-                    use_bmp = true;
-            }
-
-            if (ui_contains(apply_btn, mx, my)) {
-                done = true;
-                apply_changes = true;
-            } else if (ui_contains(cancel_btn, mx, my)) {
-                done = true;
-                apply_changes = false;
-            }
-        }
-
-        if (released) {
-            drag_r = false;
-            drag_g = false;
-            drag_b = false;
-        }
         prev_buttons = btn;
-
         desktop_anim_tick++;
         desktop_draw_background();
         desktop_draw_icons();
-        gui_draw_all_windows(true); /* background always repainted in this loop */
+        gui_draw_all_windows(true);
         desktop_draw_taskbar();
         desktop_draw_calendar();
 
-        ui_draw_shadow(dialog, COLOR_TEXT, 2);
-        ui_draw_panel(dialog, COLOR_WINDOW_BG, true, true);
-        ui_draw_titlebar(title, "Change Desktop Background", true);
-
-        r = ui_draw_slider_labeled(row_r, "Red", r, 0, 255, drag_r, mx, my);
-        g = ui_draw_slider_labeled(row_g, "Green", g, 0, 255, drag_g, mx, my);
-        b = ui_draw_slider_labeled(row_b, "Blue", b, 0, 255, drag_b, mx, my);
-
-        ui_draw_panel(swatch, COLOR_WINDOW_BG, true, false);
-        gfx_fill_rect((int16_t)(swatch.x + 4), (int16_t)(swatch.y + 4), (uint16_t)(swatch.w - 8),
-                      (uint16_t)(swatch.h - 8),
-                      ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b);
-
-        (void)ui_draw_checkbox(use_bmp_box, "Use BMP image", use_bmp, true, mx, my, false);
-        (void)ui_draw_checkbox(use_tile_bmp_box, "Use Tile BMP image", use_tile_bmp, true, mx, my,
-                               false);
-        ui_draw_button(browse_btn, "Browse BMP...", false);
-        ui_draw_button(use_color_btn, "Use Color", false);
-        ui_draw_button(apply_btn, "Apply", true);
-        ui_draw_button(cancel_btn, "Cancel", false);
-
-        {
-            char path_disp[56];
-            int i = 0;
-            const char *active_path = bmp_path;
-
-            if (active_path[0]) {
-                while (active_path[i] && i < 55) {
-                    path_disp[i] = active_path[i];
-                    i++;
-                }
+        int action = ui_draw_wallpaper_dialog(&panel, bmp_path, TASKBAR_Y, mx, my, pressed, released);
+        if (action == UI_WALLPAPER_BROWSE) {
+            char selected[VFS_MAX_PATH];
+            if (gfx2d_file_dialog_open("/home", selected, ".bmp") == 1) {
+                strncpy(bmp_path, selected, VFS_MAX_PATH - 1);
+                bmp_path[VFS_MAX_PATH - 1] = '\0';
+                panel.use_image = true;
             }
-            path_disp[i] = '\0';
-            ui_draw_label(ui_rect((int16_t)(dx + 16), (int16_t)(dy + 220), (uint16_t)(dw - 32), 16),
-                          active_path[0] ? path_disp : "No BMP selected", COLOR_TEXT,
-                          UI_ALIGN_LEFT);
+            continue;
+        }
+        if (action == UI_WALLPAPER_APPLY || action == UI_WALLPAPER_CANCEL) {
+            done = true;
+            apply_changes = action == UI_WALLPAPER_APPLY;
         }
 
         mouse_save_under_cursor();
@@ -1332,37 +453,13 @@ static void desktop_open_bg_settings_dialog(void) {
     if (!apply_changes)
         return;
 
-    desktop_bg_solid = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
-    if (use_bmp) {
-        if (!bmp_path[0]) {
-            gfx2d_message_dialog("Please choose a BMP file first.");
-            desktop_bg_mode = DESKTOP_BG_SOLID;
-            return;
-        }
-        if (use_tile_bmp) {
-            if (desktop_bg_set_mode_tiled_bmp(bmp_path) != 0) {
-                gfx2d_message_dialog("Failed to load Tile BMP background.");
-                desktop_bg_mode = DESKTOP_BG_SOLID;
-                desktop_bg_save_config();
-                return;
-            }
-        } else {
-            if (desktop_bg_apply_bmp(bmp_path) != BMP_OK) {
-                gfx2d_message_dialog("Failed to load BMP background.");
-                desktop_bg_mode = DESKTOP_BG_SOLID;
-                desktop_bg_save_config();
-                return;
-            }
-            desktop_bg_mode = DESKTOP_BG_BMP;
-        }
-    } else {
-        desktop_bg_mode = DESKTOP_BG_SOLID;
-        desktop_tile_use_bmp = 0;
+    if (panel.use_image && !bmp_path[0]) {
+        gfx2d_message_dialog("Please choose a BMP file first.");
+        return;
     }
-
-    desktop_invalidate_workspace_cache();
-
-    desktop_bg_save_config();
+    const char *path = panel.use_image ? bmp_path : NULL;
+    if (desktop_bg_apply_selection(panel.color, path, panel.tiled) != BMP_OK)
+        gfx2d_message_dialog("Failed to load BMP background.");
 }
 
 static void desktop_open_bg_settings_dialog_owned(void) {
@@ -1372,269 +469,67 @@ static void desktop_open_bg_settings_dialog_owned(void) {
     gfx2d_desktop_render_end();
 }
 
-static void desktop_bg_set_mode_anim_locked(void) {
-    desktop_bg_mode = DESKTOP_BG_ANIM;
-    desktop_invalidate_workspace_cache();
-    desktop_bg_save_config();
+static bool desktop_workspace_cached(uint32_t generation) {
+    return workspace_base_cache_valid && workspace_cache_icon_stamp == desktop_icon_stamp &&
+           workspace_cache_registry_generation == generation;
 }
 
-static void desktop_bg_set_mode_solid_locked(uint32_t color) {
-    desktop_bg_solid = color & 0x00FFFFFFu;
-    desktop_bg_mode = DESKTOP_BG_SOLID;
-    desktop_invalidate_workspace_cache();
-    desktop_bg_save_config();
-}
-
-static void desktop_bg_set_mode_gradient_locked(uint32_t top_color, uint32_t bottom_color) {
-    desktop_bg_grad_top = top_color & 0x00FFFFFFu;
-    desktop_bg_grad_bottom = bottom_color & 0x00FFFFFFu;
-    desktop_bg_mode = DESKTOP_BG_GRADIENT;
-    desktop_invalidate_workspace_cache();
-    desktop_bg_save_config();
-}
-
-static void desktop_bg_set_mode_tiled_pattern_locked(int pattern, uint32_t fg, uint32_t bg) {
-    if (pattern < DESKTOP_TILE_PATTERN_CHECKER)
-        pattern = DESKTOP_TILE_PATTERN_CHECKER;
-    if (pattern > DESKTOP_TILE_PATTERN_DOTS)
-        pattern = DESKTOP_TILE_PATTERN_DOTS;
-
-    desktop_tile_pattern = (uint8_t)pattern;
-    desktop_tile_fg = fg & 0x00FFFFFFu;
-    desktop_tile_bg = bg & 0x00FFFFFFu;
-    desktop_tile_use_bmp = 0;
-    desktop_bg_mode = DESKTOP_BG_TILED;
-    desktop_invalidate_workspace_cache();
-    desktop_bg_save_config();
-}
-
-static int desktop_bg_set_mode_tiled_bmp_locked(const char *path) {
-    int rc = desktop_bg_apply_tile_bmp(path);
-    if (rc != BMP_OK)
-        return rc;
-    desktop_bg_mode = DESKTOP_BG_TILED;
-    desktop_invalidate_workspace_cache();
-    desktop_bg_save_config();
-    return BMP_OK;
-}
-
-static int desktop_bg_set_mode_bmp_locked(const char *path) {
-    int rc = desktop_bg_apply_bmp(path);
-    if (rc != BMP_OK) {
-        return rc;
+static void desktop_copy_region(const uint32_t *pixels, int x, int y, int w, int h) {
+    uint32_t *fb = vga_get_framebuffer();
+    int offset = y * VGA_GFX_WIDTH + x;
+    if (w == VGA_GFX_WIDTH) {
+        simd_memcpy(fb + offset, pixels + offset, (uint32_t)(w * h) * sizeof(uint32_t));
+    } else {
+        simd_blit_rect(fb + offset, pixels + offset, VGA_GFX_WIDTH, VGA_GFX_WIDTH,
+                       (uint32_t)w, (uint32_t)h);
     }
-    desktop_bg_mode = DESKTOP_BG_BMP;
-    desktop_invalidate_workspace_cache();
-    desktop_bg_save_config();
-    return BMP_OK;
 }
 
-static int desktop_bg_get_mode_locked(void) {
-    return (int)desktop_bg_mode;
-}
-
-static uint32_t desktop_bg_get_solid_color_locked(void) {
-    return desktop_bg_solid & 0x00FFFFFFu;
-}
-
-static void desktop_bg_set_anim_theme_locked(int theme) {
-    (void)theme;
-    desktop_anim_theme = DESKTOP_ANIM_THEME_KITTY;
-    desktop_bg_mode = DESKTOP_BG_ANIM;
-    desktop_invalidate_workspace_cache();
-    desktop_bg_save_config();
-}
-
-static int desktop_bg_get_anim_theme_locked(void) {
-    return DESKTOP_ANIM_THEME_KITTY;
-}
-
-static int desktop_bg_get_tiled_pattern_locked(void) {
-    return (int)desktop_tile_pattern;
-}
-
-static int desktop_bg_get_tiled_use_bmp_locked(void) {
-    return (int)desktop_tile_use_bmp;
-}
-
-void desktop_bg_set_mode_anim(void) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    desktop_bg_set_mode_anim_locked();
-    gfx2d_shared_writer_end(writer_lease);
-}
-
-void desktop_bg_set_mode_solid(uint32_t color) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    desktop_bg_set_mode_solid_locked(color);
-    gfx2d_shared_writer_end(writer_lease);
-}
-
-void desktop_bg_set_mode_gradient(uint32_t top_color, uint32_t bottom_color) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    desktop_bg_set_mode_gradient_locked(top_color, bottom_color);
-    gfx2d_shared_writer_end(writer_lease);
-}
-
-void desktop_bg_set_mode_tiled_pattern(int pattern, uint32_t fg, uint32_t bg) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    desktop_bg_set_mode_tiled_pattern_locked(pattern, fg, bg);
-    gfx2d_shared_writer_end(writer_lease);
-}
-
-int desktop_bg_set_mode_tiled_bmp(const char *path) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    int result = desktop_bg_set_mode_tiled_bmp_locked(path);
-    gfx2d_shared_writer_end(writer_lease);
-    return result;
-}
-
-int desktop_bg_set_mode_bmp(const char *path) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    int result = desktop_bg_set_mode_bmp_locked(path);
-    gfx2d_shared_writer_end(writer_lease);
-    return result;
-}
-
-int desktop_bg_get_mode(void) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    int result = desktop_bg_get_mode_locked();
-    gfx2d_shared_writer_end(writer_lease);
-    return result;
-}
-
-uint32_t desktop_bg_get_solid_color(void) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    uint32_t result = desktop_bg_get_solid_color_locked();
-    gfx2d_shared_writer_end(writer_lease);
-    return result;
-}
-
-void desktop_bg_set_anim_theme(int theme) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    desktop_bg_set_anim_theme_locked(theme);
-    gfx2d_shared_writer_end(writer_lease);
-}
-
-int desktop_bg_get_anim_theme(void) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    int result = desktop_bg_get_anim_theme_locked();
-    gfx2d_shared_writer_end(writer_lease);
-    return result;
-}
-
-int desktop_bg_get_tiled_pattern(void) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    int result = desktop_bg_get_tiled_pattern_locked();
-    gfx2d_shared_writer_end(writer_lease);
-    return result;
-}
-
-int desktop_bg_get_tiled_use_bmp(void) {
-    int writer_lease = gfx2d_shared_writer_begin();
-    int result = desktop_bg_get_tiled_use_bmp_locked();
-    gfx2d_shared_writer_end(writer_lease);
-    return result;
+static void desktop_paint_region(const desktop_background_t *bg, int x, int y, int w, int h) {
+    if (bg->mode == DESKTOP_BG_BMP && bg->pixels) {
+        desktop_copy_region(bg->pixels, x, y, w, h);
+    } else if (bg->mode == DESKTOP_BG_GRADIENT) {
+        gfx2d_clip_set(x, y, w, h);
+        gfx2d_gradient_v(0, 0, VGA_GFX_WIDTH, TASKBAR_Y, bg->grad_top, bg->grad_bottom);
+        gfx2d_clip_clear();
+    } else if (bg->mode == DESKTOP_BG_TILED) {
+        desktop_draw_tiled_region(x, y, x + w, y + h);
+    } else if (bg->mode == DESKTOP_BG_ANIM) {
+        desktop_update_bg_lut(desktop_anim_top_color());
+        uint32_t *fb = vga_get_framebuffer();
+        for (int row = y; row < y + h; row++)
+            desktop_fill_row32(fb + row * VGA_GFX_WIDTH + x, w, bg_lut[row]);
+        if (w == VGA_GFX_WIDTH && h == TASKBAR_Y)
+            desktop_draw_theme_kitty();
+    } else {
+        gfx_fill_rect((int16_t)x, (int16_t)y, (uint16_t)w, (uint16_t)h, bg->solid);
+    }
 }
 
 void desktop_draw_background(void) {
+    const desktop_background_t *bg = desktop_background();
+    uint32_t bytes = (uint32_t)TASKBAR_Y * VGA_GFX_WIDTH * sizeof(uint32_t);
     workspace_base_drawn_with_icons = false;
-
-    if (desktop_bg_mode != DESKTOP_BG_ANIM) {
-        size_t workspace_bytes = (size_t)TASKBAR_Y * (size_t)VGA_GFX_WIDTH * sizeof(uint32_t);
-        bool has_bmp = (desktop_bg_mode == DESKTOP_BG_BMP && desktop_bg_bmp_scaled);
-        bool has_grad = (desktop_bg_mode == DESKTOP_BG_GRADIENT);
-        bool has_tiled = (desktop_bg_mode == DESKTOP_BG_TILED);
-        bool can_cache = (desktop_bg_mode == DESKTOP_BG_SOLID) || has_bmp || has_grad || has_tiled;
-        uint32_t registry_generation = gfx2d_icons_generation();
-
-        if (can_cache && !workspace_base_cache) {
-            workspace_base_cache = (uint32_t *)kmalloc((uint32_t)workspace_bytes);
-        }
-
-        if (can_cache && workspace_base_cache) {
-            bool cache_match = workspace_base_cache_valid &&
-                               workspace_cache_bg_mode == desktop_bg_mode &&
-                               workspace_cache_bg_solid == desktop_bg_solid &&
-                               workspace_cache_bg_grad_top == desktop_bg_grad_top &&
-                               workspace_cache_bg_grad_bottom == desktop_bg_grad_bottom &&
-                               workspace_cache_tile_fg == desktop_tile_fg &&
-                               workspace_cache_tile_bg == desktop_tile_bg &&
-                               workspace_cache_tile_pattern == desktop_tile_pattern &&
-                               workspace_cache_tile_use_bmp == desktop_tile_use_bmp &&
-                               workspace_cache_has_bmp == has_bmp &&
-                               workspace_cache_icon_stamp == desktop_icon_stamp &&
-                               workspace_cache_registry_generation == registry_generation;
-
-            if (!cache_match) {
-                uint32_t *fb_build = vga_get_framebuffer();
-                if (desktop_bg_mode == DESKTOP_BG_BMP && desktop_bg_bmp_scaled) {
-                    simd_memcpy(fb_build, desktop_bg_bmp_scaled, (uint32_t)workspace_bytes);
-                } else if (desktop_bg_mode == DESKTOP_BG_GRADIENT) {
-                    gfx2d_gradient_v(0, 0, VGA_GFX_WIDTH, TASKBAR_Y, desktop_bg_grad_top,
-                                     desktop_bg_grad_bottom);
-                } else if (desktop_bg_mode == DESKTOP_BG_TILED) {
-                    desktop_draw_tiled_region(0, 0, VGA_GFX_WIDTH, TASKBAR_Y);
-                } else {
-                    gfx_fill_rect(0, 0, VGA_GFX_WIDTH, TASKBAR_Y, desktop_bg_solid);
-                }
+    if (bg->mode != DESKTOP_BG_ANIM) {
+        if (!workspace_base_cache)
+            workspace_base_cache = (uint32_t *)kmalloc(bytes);
+        if (workspace_base_cache) {
+            uint32_t generation = gfx2d_icons_generation();
+            if (desktop_workspace_cached(generation)) {
+                simd_memcpy(vga_get_framebuffer(), workspace_base_cache, bytes);
+            } else {
+                desktop_paint_region(bg, 0, 0, VGA_GFX_WIDTH, TASKBAR_Y);
                 gfx2d_icons_draw_all();
-                simd_memcpy(workspace_base_cache, fb_build, (uint32_t)workspace_bytes);
-
-                workspace_base_cache_valid = true;
-                workspace_cache_bg_mode = desktop_bg_mode;
-                workspace_cache_bg_solid = desktop_bg_solid;
-                workspace_cache_bg_grad_top = desktop_bg_grad_top;
-                workspace_cache_bg_grad_bottom = desktop_bg_grad_bottom;
-                workspace_cache_tile_fg = desktop_tile_fg;
-                workspace_cache_tile_bg = desktop_tile_bg;
-                workspace_cache_tile_pattern = desktop_tile_pattern;
-                workspace_cache_tile_use_bmp = desktop_tile_use_bmp;
-                workspace_cache_has_bmp = has_bmp;
+                simd_memcpy(workspace_base_cache, vga_get_framebuffer(), bytes);
                 workspace_cache_icon_stamp = desktop_icon_stamp;
-                workspace_cache_registry_generation = registry_generation;
+                workspace_cache_registry_generation = generation;
+                workspace_base_cache_valid = true;
             }
-
-            simd_memcpy(vga_get_framebuffer(), workspace_base_cache, (uint32_t)workspace_bytes);
             workspace_base_drawn_with_icons = true;
             return;
         }
     }
-
-    if (desktop_bg_mode == DESKTOP_BG_BMP && desktop_bg_bmp_scaled) {
-        uint32_t *fb = vga_get_framebuffer();
-        simd_memcpy(fb, desktop_bg_bmp_scaled, (uint32_t)TASKBAR_Y * (uint32_t)VGA_GFX_WIDTH * 4u);
-        return;
-    }
-
-    if (desktop_bg_mode == DESKTOP_BG_SOLID) {
-        gfx_fill_rect(0, 0, VGA_GFX_WIDTH, TASKBAR_Y, desktop_bg_solid);
-        return;
-    }
-
-    if (desktop_bg_mode == DESKTOP_BG_GRADIENT) {
-        gfx2d_gradient_v(0, 0, VGA_GFX_WIDTH, TASKBAR_Y, desktop_bg_grad_top,
-                         desktop_bg_grad_bottom);
-        return;
-    }
-
-    if (desktop_bg_mode == DESKTOP_BG_TILED) {
-        desktop_draw_tiled_region(0, 0, VGA_GFX_WIDTH, TASKBAR_Y);
-        return;
-    }
-
-    uint32_t top = desktop_anim_top_color();
-    desktop_update_bg_lut(top);
-
-    /* Fill from LUT directly into framebuffer (faster than per-line API calls). */
-    {
-        uint32_t *fb = vga_get_framebuffer();
-        for (int row = 0; row < (int)TASKBAR_Y; row++) {
-            desktop_fill_row32(fb + (uint32_t)row * (uint32_t)VGA_GFX_WIDTH, VGA_GFX_WIDTH,
-                               bg_lut[row]);
-        }
-    }
-
-    desktop_draw_theme_kitty();
+    desktop_paint_region(bg, 0, 0, VGA_GFX_WIDTH, TASKBAR_Y);
 }
 
 static void desktop_redraw_workspace_region(int16_t x, int16_t y, uint16_t w, uint16_t h) {
@@ -1643,8 +538,8 @@ static void desktop_redraw_workspace_region(int16_t x, int16_t y, uint16_t w, ui
 
     int x0 = x;
     int y0 = y;
-    int x1 = x + (int16_t)w;
-    int y1 = y + (int16_t)h;
+    int x1 = x + (int)w;
+    int y1 = y + (int)h;
 
     if (x0 < 0)
         x0 = 0;
@@ -1659,59 +554,18 @@ static void desktop_redraw_workspace_region(int16_t x, int16_t y, uint16_t w, ui
 
     desktop_mark_dirty_rect(x0, y0, x1 - x0, y1 - y0);
 
-    bool used_cache = false;
-    bool can_cache = (desktop_bg_mode == DESKTOP_BG_SOLID) ||
-                     (desktop_bg_mode == DESKTOP_BG_BMP && desktop_bg_bmp_scaled) ||
-                     (desktop_bg_mode == DESKTOP_BG_GRADIENT) ||
-                     (desktop_bg_mode == DESKTOP_BG_TILED);
-
-    if (can_cache && workspace_base_cache_valid && workspace_base_cache) {
-        uint32_t cw = (uint32_t)(x1 - x0);
-        uint32_t ch = (uint32_t)(y1 - y0);
-        uint32_t *fb = vga_get_framebuffer();
-        simd_blit_rect(fb + (uint32_t)y0 * (uint32_t)VGA_GFX_WIDTH + (uint32_t)x0,
-                       workspace_base_cache + (uint32_t)y0 * (uint32_t)VGA_GFX_WIDTH + (uint32_t)x0,
-                       (uint32_t)VGA_GFX_WIDTH, (uint32_t)VGA_GFX_WIDTH, cw, ch);
-        used_cache = true;
-    }
-
-    if (!used_cache && desktop_bg_mode == DESKTOP_BG_BMP && desktop_bg_bmp_scaled) {
-        uint32_t cw = (uint32_t)(x1 - x0);
-        uint32_t ch = (uint32_t)(y1 - y0);
-        uint32_t *fb = vga_get_framebuffer();
-        simd_blit_rect(fb + (uint32_t)y0 * (uint32_t)VGA_GFX_WIDTH + (uint32_t)x0,
-                       desktop_bg_bmp_scaled + (uint32_t)y0 * (uint32_t)VGA_GFX_WIDTH +
-                           (uint32_t)x0,
-                       (uint32_t)VGA_GFX_WIDTH, (uint32_t)VGA_GFX_WIDTH, cw, ch);
-    } else if (!used_cache && desktop_bg_mode == DESKTOP_BG_SOLID) {
-        gfx_fill_rect((int16_t)x0, (int16_t)y0, (uint16_t)(x1 - x0), (uint16_t)(y1 - y0),
-                      desktop_bg_solid);
-    } else if (!used_cache && desktop_bg_mode == DESKTOP_BG_GRADIENT) {
-        gfx2d_clip_set(x0, y0, x1 - x0, y1 - y0);
-        gfx2d_gradient_v(0, 0, VGA_GFX_WIDTH, TASKBAR_Y, desktop_bg_grad_top,
-                         desktop_bg_grad_bottom);
-        gfx2d_clip_clear();
-    } else if (!used_cache && desktop_bg_mode == DESKTOP_BG_TILED) {
-        desktop_draw_tiled_region(x0, y0, x1, y1);
-    } else if (!used_cache) {
-        uint32_t top = desktop_anim_top_color();
-        desktop_update_bg_lut(top);
-        {
-            uint32_t *fb = vga_get_framebuffer();
-            int copy_w = x1 - x0;
-            for (int row = y0; row < y1; row++) {
-                desktop_fill_row32(fb + (uint32_t)row * (uint32_t)VGA_GFX_WIDTH + (uint32_t)x0,
-                                   copy_w, bg_lut[row]);
-            }
-        }
-    }
+    const desktop_background_t *bg = desktop_background();
+    bool cached = bg->mode != DESKTOP_BG_ANIM &&
+                  desktop_workspace_cached(gfx2d_icons_generation());
+    if (cached)
+        desktop_copy_region(workspace_base_cache, x0, y0, x1 - x0, y1 - y0);
+    else
+        desktop_paint_region(bg, x0, y0, x1 - x0, y1 - y0);
 
     gfx2d_clip_set(x0, y0, x1 - x0, y1 - y0);
-    if (used_cache) {
-        desktop_draw_icon_hover_fx();
-    } else {
-        desktop_draw_icons();
-    }
+    if (!cached)
+        gfx2d_icons_draw_all();
+    desktop_draw_icon_hover_fx();
     gfx2d_clip_clear();
 }
 
@@ -2990,7 +1844,7 @@ void desktop_run(void) {
          * counter kept repainting the taskbar and presenting identical pixels
          * on the three frames where the wallpaper hadn't changed. */
         uint32_t now_ms = timer_get_uptime_ms();
-        bool animate_background = desktop_bg_mode == DESKTOP_BG_ANIM &&
+        bool animate_background = desktop_background()->mode == DESKTOP_BG_ANIM &&
                                   now_ms - last_animation_ms >= 80u && vga_flip_ready();
         if (animate_background) {
             needs_redraw = true;

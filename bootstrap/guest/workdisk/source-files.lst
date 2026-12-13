@@ -1024,6 +1024,7 @@ tests/test_cupidc_stack_transfers.py
 tests/test_cupidc_toolchain_contracts.py
 tests/test_cupidc_wide_pointer.py
 tests/test_cupidobj_disk_stream.py
+tests/test_desktop_wallpaper.py
 tests/test_disk_foundation_plan.py
 tests/test_disk_image_compose.py
 tests/test_disk_image_stage.py

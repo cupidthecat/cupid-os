@@ -1,13 +1,10 @@
 /**
- * gui_widgets.h - Essential GUI Controls for cupid-os
+ * @file gui_widgets.h
+ * @brief Declare GUI controls and their caller-owned interaction state.
  *
- * Stateless rendering functions for common UI widgets:
- * checkbox, radio, dropdown, listbox, slider, progress bar,
- * spinner, toggle switch.
- *
- * All widgets use ui_rect_t for layout and return interaction
- * results (clicked, changed, etc.) for the caller to handle.
-*/
+ * The caller supplies the mouse position and button transitions, keeps the
+ * state between frames and acts on the result of each draw call.
+ */
 
 #ifndef GUI_WIDGETS_H
 #define GUI_WIDGETS_H
@@ -98,6 +95,23 @@ bool ui_draw_spinner(ui_rect_t r, ui_spinner_state_t *state,
 /* * Draw a toggle switch. Returns true if clicked. */
 bool ui_draw_toggle(ui_rect_t r, bool on, bool enabled,
                     int16_t mx, int16_t my, bool clicked);
+
+typedef struct {
+    uint32_t color;
+    bool use_image;
+    bool tiled;
+    int drag_channel;
+} ui_wallpaper_state_t;
+
+enum {
+    UI_WALLPAPER_IDLE,
+    UI_WALLPAPER_BROWSE,
+    UI_WALLPAPER_APPLY,
+    UI_WALLPAPER_CANCEL
+};
+
+int ui_draw_wallpaper_dialog(ui_wallpaper_state_t *panel, const char *path, int workspace_height,
+                             int16_t mx, int16_t my, bool pressed, bool released);
 
 void gui_widgets_init(void);
 

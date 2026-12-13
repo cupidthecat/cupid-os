@@ -623,3 +623,76 @@ bool ui_draw_toggle(ui_rect_t r, bool on, bool enabled, int16_t mx, int16_t my, 
 
     return hit;
 }
+
+int ui_draw_wallpaper_dialog(ui_wallpaper_state_t *panel, const char *path, int workspace_height,
+                             int16_t mx, int16_t my, bool pressed, bool released) {
+    ui_rect_t area = ui_rect(0, 0, VGA_GFX_WIDTH, (uint16_t)workspace_height);
+    ui_rect_t dialog = ui_center(area, 430, 272);
+    int16_t x = dialog.x;
+    int16_t y = dialog.y;
+    ui_rect_t red = ui_rect(x + 16, y + 36, 280, 18);
+    ui_rect_t green = ui_rect(x + 16, y + 62, 280, 18);
+    ui_rect_t blue = ui_rect(x + 16, y + 88, 280, 18);
+    ui_rect_t swatch = ui_rect(x + 312, y + 36, 100, 70);
+    ui_rect_t image = ui_rect(x + 16, y + 118, 140, 16);
+    ui_rect_t tile = ui_rect(x + 16, y + 142, 210, 16);
+    ui_rect_t browse = ui_rect(x + 240, y + 114, 172, 22);
+    ui_rect_t solid = ui_rect(x + 16, y + 188, 120, 22);
+    ui_rect_t apply = ui_rect(x + 280, y + 240, 64, 22);
+    ui_rect_t cancel = ui_rect(x + 352, y + 240, 64, 22);
+
+    if (released)
+        panel->drag_channel = 0;
+    if (pressed) {
+        if (ui_contains(red, mx, my))
+            panel->drag_channel = 1;
+        else if (ui_contains(green, mx, my))
+            panel->drag_channel = 2;
+        else if (ui_contains(blue, mx, my))
+            panel->drag_channel = 3;
+        else if (ui_contains(solid, mx, my)) {
+            panel->use_image = false;
+            panel->tiled = false;
+        } else if (ui_contains(image, mx, my)) {
+            panel->use_image = !panel->use_image;
+            if (!panel->use_image)
+                panel->tiled = false;
+        } else if (ui_contains(tile, mx, my)) {
+            panel->tiled = !panel->tiled;
+            if (panel->tiled)
+                panel->use_image = true;
+        }
+    }
+
+    ui_draw_shadow(dialog, COLOR_TEXT, 2);
+    ui_draw_panel(dialog, COLOR_WINDOW_BG, true, true);
+    ui_draw_titlebar(ui_rect(x + 2, y + 2, 426, 16), "Change Desktop Background", true);
+    int r = (int)((panel->color >> 16) & 255u);
+    int g = (int)((panel->color >> 8) & 255u);
+    int b = (int)(panel->color & 255u);
+    r = ui_draw_slider_labeled(red, "Red", r, 0, 255, panel->drag_channel == 1, mx, my);
+    g = ui_draw_slider_labeled(green, "Green", g, 0, 255, panel->drag_channel == 2, mx, my);
+    b = ui_draw_slider_labeled(blue, "Blue", b, 0, 255, panel->drag_channel == 3, mx, my);
+    panel->color = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+    ui_draw_panel(swatch, COLOR_WINDOW_BG, true, false);
+    gfx_fill_rect(swatch.x + 4, swatch.y + 4, swatch.w - 8, swatch.h - 8, panel->color);
+
+    (void)ui_draw_checkbox(image, "Use BMP image", panel->use_image, true, mx, my, false);
+    (void)ui_draw_checkbox(tile, "Use Tile BMP image", panel->tiled, true, mx, my, false);
+    ui_draw_button(browse, "Browse BMP...", false);
+    ui_draw_button(solid, "Use Color", false);
+    ui_draw_button(apply, "Apply", true);
+    ui_draw_button(cancel, "Cancel", false);
+    char label[56];
+    strncpy(label, path[0] ? path : "No BMP selected", sizeof(label) - 1);
+    label[sizeof(label) - 1] = '\0';
+    ui_draw_label(ui_rect(x + 16, y + 220, 398, 16), label, COLOR_TEXT, UI_ALIGN_LEFT);
+
+    if (pressed && ui_contains(browse, mx, my))
+        return UI_WALLPAPER_BROWSE;
+    if (pressed && ui_contains(apply, mx, my))
+        return UI_WALLPAPER_APPLY;
+    if (pressed && ui_contains(cancel, mx, my))
+        return UI_WALLPAPER_CANCEL;
+    return UI_WALLPAPER_IDLE;
+}
