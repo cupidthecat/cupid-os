@@ -23,7 +23,7 @@ from check_guest_toolchain_project import toolchain_project_files
 from check_guest_user_runtime import USER_PROJECT_FILES
 from source_iso import iso_members, ordered_sources, publish_source_iso
 from guest_toolchain_sources import PROJECT_DIRECTORY, job_contents
-from tools.checkout_paths import iso_fixture_root
+from tools.checkout_paths import guest_project_root, in_checkout, iso_fixture_root
 from tools.hostbuild_disk import StageFile
 
 
@@ -319,10 +319,15 @@ def checkout_names(root: Path) -> dict[Path, Path]:
     return names
 
 
-def checkout_files(root: Path, sources: Collection[Path]) -> list[tuple[Path, Path]]:
+def checkout_files(root: Path, sources: Collection[Path], *,
+                   include_assets: bool = False) -> list[tuple[Path, Path]]:
     names = checkout_names(root)
     logical = {target: source for source, target in names.items()}
     installed = {names.get(path, path) for path in sources}
+    if include_assets:
+        # Kernel recipes omit the font license and the binary ISO fixtures.
+        installed.update(path for path in logical
+                         if path.is_relative_to("src/assets") or path.is_relative_to("tests/fixtures/iso9660"))
     return [(path, path if (root / path).is_file() else logical.get(path, path))
             for path in ordered_sources(installed)]
 
@@ -342,7 +347,7 @@ def stage_installed_tree(scratch: Path, root: Path, image: Path,
     project = INSTALLED_ROOT.removeprefix("/home/")
     files = [(f"{project}/{path.as_posix()}".encode("ascii"), contents)
              for path, contents in plan.items()]
-    pairs = (checkout_files(root, sources) if native_plan is not None else
+    pairs = (checkout_files(root, sources, include_assets=True) if native_plan is not None else
              [(path, path) for path in ordered_sources(sources)])
     files.extend((f"{project}/{target.as_posix()}".encode("ascii"), (root / source).read_bytes())
                  for target, source in pairs if target not in plan)
@@ -429,6 +434,7 @@ def checked_wad(path: Path) -> StageFile:
 
 def save_work_disk(destination: Path, root: Path, temporary_objects: bool, *,
                    image_mib: int, image_assets: tuple[StageFile, ...]) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".cupid-work-disk-", dir=destination.parent) as temporary:
         scratch = Path(temporary)
         image = scratch / "work.img"
@@ -551,7 +557,7 @@ if __name__ == "__main__":
         print(f"Updated {CHECKOUT_INVENTORY}.")
         raise SystemExit(0)
     if args.write_project_layout or args.check_project_layout:
-        expected = project_layout(root)
+        expected = project_layout(guest_project_root(root))
         layout = root / PROJECT_LAYOUT
         if args.write_project_layout:
             layout.write_bytes(expected)
@@ -565,6 +571,10 @@ if __name__ == "__main__":
             image_assets += (checked_wad(args.stage_wad),)
         except (OSError, ValueError) as error:
             parser.error(str(error))
+    # The staged tree has the Make recipes and objects, but no Git index.
+    if args.native_project and in_checkout(root):
+        checkout_source_paths(root)
+    root = guest_project_root(root)
     if args.prepare_work_disk:
         save_work_disk(args.prepare_work_disk, root, args.temporary_objects,
                        image_mib=args.image_mib, image_assets=image_assets)

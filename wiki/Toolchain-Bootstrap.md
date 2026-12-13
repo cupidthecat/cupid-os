@@ -200,7 +200,8 @@ those formats. With two lines, it reads ELF32.
 
 Run `make -C bootstrap/guest guest-build` to build the guest CupidBuild
 executable with the checked host tools. This step runs without Python.
-The disk preparation script installs the result at `/b` on FAT16.
+Run the disk preparation script from the checkout. It reads the kernel
+and worker from `build/seed` and installs the worker at `/b` on FAT16.
 
 The editable work disk also includes the hosted Cupid tool sources and
 the OS sources outside the build plan under `/home/project`.

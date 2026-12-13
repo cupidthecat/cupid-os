@@ -20,6 +20,7 @@ from check_guest_runtime import (
     run,
     write_homefs,
 )
+from tools.checkout_paths import guest_project_root
 
 
 INSTALL_SOURCES = tuple(f"kernel/util/{kind}_programs_gen.cc" for kind in ("bin", "docs", "demos"))
@@ -102,9 +103,9 @@ def main() -> None:
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=900)
     args = parser.parse_args()
+    root = guest_project_root(args.production_root.resolve())
     with tempfile.TemporaryDirectory(prefix="cupid-kernel-install-") as temporary:
-        rebuild_installation_objects(Path(temporary) / "install", args.production_root.resolve(),
-                                     args.qemu, args.timeout)
+        rebuild_installation_objects(Path(temporary) / "install", root, args.qemu, args.timeout)
 
 
 if __name__ == "__main__":

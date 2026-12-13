@@ -34,6 +34,7 @@ from check_guest_source_plan import (
 )
 from check_guest_user_runtime import USER_OUTPUT
 from source_iso import publish_source_iso
+from tools.checkout_paths import guest_project_root
 
 
 def check(scratch: Path, root: Path, qemu: str, timeout: float, installed_tree: bool) -> None:
@@ -118,5 +119,6 @@ if __name__ == "__main__":
     parser.add_argument("--timeout", type=float, default=600)
     parser.add_argument("--installed-tree", action="store_true")
     args = parser.parse_args()
+    root = guest_project_root(args.production_root.resolve())
     with tempfile.TemporaryDirectory(prefix="cupid-guest-build-") as temporary:
-        check(Path(temporary), args.production_root.resolve(), args.qemu, args.timeout, args.installed_tree)
+        check(Path(temporary), root, args.qemu, args.timeout, args.installed_tree)

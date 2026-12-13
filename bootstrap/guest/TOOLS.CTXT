@@ -16,7 +16,9 @@ contains small programs that exercise the compiler.
 
 On a host, make -C bootstrap/guest guest-build builds the CupidBuild
 executable for the source work disk. The checked tools build it without
-Python. The host disk preparation script then installs it at /b.
+Python. The disk preparation script reads the worker and kernel from
+build/seed and installs the worker at /b. The editable files under
+/home/project use the same names as the host checkout.
 
 On a host, make -C toolchain builds the SDK from the checked seeds.
 CupidBuild checks the seeds, freezes the source files and builds the

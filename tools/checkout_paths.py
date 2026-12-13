@@ -3,6 +3,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+import subprocess
 
 
 @lru_cache(maxsize=None)
@@ -34,3 +35,18 @@ def build_input(root: Path, name: str) -> Path:
 def iso_fixture_root(root: Path) -> Path:
     """The manifest and all its inputs move together."""
     return build_input(root, "test_iso/fixtures.manifest").parent
+
+
+def seed_root(root: Path) -> Path:
+    """Locate the tree where Make builds the kernel and guest tools."""
+    return root / "build/seed" if in_checkout(root) else root
+
+
+@lru_cache(maxsize=None)
+def guest_project_root(root: Path) -> Path:
+    """Guest jobs resolve an entire tree of logical paths, including nested includes."""
+    if not in_checkout(root):
+        return root
+    subprocess.run(["make", "-s", "seed-tree"], cwd=root, check=True, timeout=300,
+                   stdout=subprocess.DEVNULL)
+    return seed_root(root)

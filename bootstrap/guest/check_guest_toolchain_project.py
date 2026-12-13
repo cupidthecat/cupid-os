@@ -24,6 +24,7 @@ from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES, USER_SOURC
 from tools.build_graph_preprocessor import include_directives
 from guest_toolchain_sources import PEERS, PROJECT_DIRECTORY, hosted_disassembly, job_contents, peer_fixture
 from source_iso import ordered_sources
+from tools.checkout_paths import guest_project_root
 
 
 PROJECT_SOURCE_ROOT = "/home/project"
@@ -334,7 +335,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.native and (args.first_generation_snapshot or args.save_first_generation_snapshot):
         parser.error("guest snapshots require QEMU")
-    root = args.production_root.resolve()
+    root = guest_project_root(args.production_root.resolve())
     with tempfile.TemporaryDirectory(prefix="cupid-toolchain-project-") as temporary:
         if args.native:
             scratch = Path(temporary)

@@ -18,6 +18,7 @@ from check_guest_runtime import (
     run,
     write_homefs,
 )
+from tools.checkout_paths import guest_project_root
 
 
 ASSET_SOURCES = {
@@ -68,9 +69,9 @@ def main() -> None:
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--timeout", type=float, default=600)
     args = parser.parse_args()
+    root = guest_project_root(args.production_root.resolve())
     with tempfile.TemporaryDirectory(prefix="cupid-kernel-assets-") as temporary:
-        wrap_production_assets(Path(temporary) / "wrap", args.production_root.resolve(),
-                               args.qemu, args.timeout)
+        wrap_production_assets(Path(temporary) / "wrap", root, args.qemu, args.timeout)
 
 
 if __name__ == "__main__":

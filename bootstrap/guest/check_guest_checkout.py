@@ -18,7 +18,7 @@ from check_guest_source_plan import WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PR
 from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES
 from check_guest_kernel_plan import worker_publication
 from export_guest_file import export_file
-from tools.checkout_paths import iso_fixture_root
+from tools.checkout_paths import guest_project_root, iso_fixture_root
 from tools.gui_terminal_smoke import positive_delay
 
 
@@ -98,8 +98,8 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
         files, assets = prepared_inputs(source_disk, scratch)
     else:
         source_names = (*WORK_DISK_FILES, *map(Path, USER_PROJECT_FILES))
-        files = [(f"project/{p.as_posix()}".encode(), (ROOT / source).read_bytes())
-                 for p, source in checkout_files(ROOT, (*source_names, Path("bootstrap/host/source-paths.txt")))]
+        files = [(f"project/{p.as_posix()}".encode(), (root / source).read_bytes())
+                 for p, source in checkout_files(root, (*source_names, Path("bootstrap/host/source-paths.txt")))]
         files.extend(work_disk_inventory(files, 1))
         assets = [f"{asset}:/release/a0"]
     rebuilt = b"project/bootstrap/guest/selfhost/build/cupidbuild.elf"
@@ -289,7 +289,8 @@ def main(argv: list[str] | None = None) -> None:
                               key_pause=args.key_pause if args.key_pause is not None else 0.85,
                               reference_release=args.reference_release)
         else:
-            check_guest(scratch, args.production_root.resolve(), args.qemu, args.timeout or 3600, args.source_disk,
+            root = guest_project_root(args.production_root.resolve())
+            check_guest(scratch, root, args.qemu, args.timeout or 3600, args.source_disk,
                         key_pause=args.key_pause if args.key_pause is not None else 0.75)
 
 

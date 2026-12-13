@@ -1,5 +1,38 @@
 # Bootstrapping log
 
+## 2026-12-13 - Prepare the editable work disk from a checkout (#37)
+
+The [guest planner](../../bootstrap/guest/check_guest_source_plan.py)
+rejected `build/seed/kernel/util/bin_programs_gen.cc` when it read Make
+recipes from the checkout. It now checks the tracked file list there
+and reads the recipes and products from the staged tree. Layout updates
+still write to the selected checkout. The guest asset and installation
+checks use the same [path helper](../../tools/checkout_paths.py).
+
+Reading back the first work disk showed that the kernel recipes left
+out the font license and three binary ISO fixtures. The native work
+disk now includes all mapped files in both asset directories and the
+ISO fixture directory. The source copy of `image.bmp` appears once.
+The installer uses its bytes for both `/docs/image.bmp` and
+`/home/image.bmp`.
+
+A fresh WSL fixture build matched all 61,440 tracked ISO bytes.
+The Windows release disk held the same bytes at `/hello.iso`. I built
+the guest worker in WSL and used the Windows kernel and bootloader
+to prepare a 384 MiB work disk. All 18 mapped files matched the
+checkout on readback, including the ISO and its release copy.
+
+The guest and layout tests passed in WSL (126 tests) and Windows
+(103 tests, one skipped). Both build audits passed. A repeat Windows
+build checked 426 reusable objects and kept the same 200 MiB disk
+image in 9.4 seconds.
+
+Four-CPU QEMU booted a private copy of the work disk. The guest
+compiled and linked `cat`, `hello` and `ls`, then ran `hello.elf`.
+The build took 210 seconds. HomeFS wrote a snapshot of about 37 MB
+after each output. This test covered the user project on the new
+disk. It did not rebuild the entire disk inside the guest.
+
 ## 2026-12-13 - Account for the SDK manual in the kernel (#37)
 
 The Windows build rejected a 9,313,656-byte kernel. The new SDK audit

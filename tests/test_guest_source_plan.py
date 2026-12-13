@@ -13,8 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import DEFAULT, patch
 
-from tools.checkout_paths import iso_fixture_root
-from tests.checkout import guest_project_root
+from tools.checkout_paths import guest_project_root, in_checkout, iso_fixture_root
 from tests.private_cupidc.harness import PrivateCupidCHarness
 
 
@@ -106,6 +105,17 @@ class GuestMakeTests(unittest.TestCase):
 
 
 class GuestCheckoutInventoryTests(unittest.TestCase):
+    def test_cli_checks_the_editable_layout_against_staged_recipes(self):
+        root = GUEST_TOOLS.parents[1]
+        result = subprocess.run(
+            [sys.executable, "-B", guest_plan.__file__, "--check-project-layout"],
+            cwd=root, capture_output=True, text=True, timeout=360,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("matches the production recipes", result.stdout)
+        build = root / "build/seed" if in_checkout(root) else root
+        self.assertEqual(guest_plan.BUILD, build / "build/guest-engine")
+
     def test_checked_inventory_matches_git_and_covers_hosted_tool_sources(self):
         root = GUEST_TOOLS.parents[1]
         paths = guest_plan.checkout_source_paths(root)
@@ -168,6 +178,21 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
         for target, source in pairs:
             self.assertTrue((root / source).is_file(), source)
             self.assertIn(target, expected.values())
+
+        # The editable project also needs files that no kernel recipe opens.
+        with tempfile.TemporaryDirectory() as directory, patch.multiple(
+            guest_plan, write_homefs=DEFAULT, create_disk=DEFAULT,
+        ) as calls:
+            scratch = Path(directory)
+            guest_plan.stage_installed_tree(
+                scratch, root, scratch / "work.img", (), {Path("image.bmp")}, native_plan={},
+            )
+        entries = calls["write_homefs"].call_args.args[1]
+        contents = dict(entries)
+        self.assertEqual(len(contents), len(entries))
+        for target, source in pairs:
+            self.assertEqual(contents[f"project/{target.as_posix()}".encode()], (root / source).read_bytes())
+        self.assertNotIn(b"project/image.bmp", contents)
 
     def test_checkout_rejects_ambiguous_or_escaping_names(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -937,6 +962,15 @@ class GuestSourcePlanTests(unittest.TestCase):
         self.assertEqual(dict(entries)[b"project/disk-assets"], b"/disk/release/a0\n/hello.iso\n")
         self.assertNotIn(b"iso payload", dict(entries).values())
         self.assertEqual(calls["create_disk"].call_args.args[-1], f"{iso}:/release/a0")
+
+    def test_new_work_disk_can_use_an_empty_build_tree(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            destination = root / "build/guest-engine/checkout.img"
+            with patch.object(guest_plan, "prepare_installed_tree", side_effect=ValueError("bad plan")):
+                with self.assertRaisesRegex(ValueError, "bad plan"):
+                    guest_plan.save_work_disk(destination, root, True, image_mib=200, image_assets=())
+            self.assertEqual(list(destination.parent.iterdir()), [])
 
     def test_saved_work_disk_checks_the_checkout_before_replacing_an_existing_disk(self):
         with tempfile.TemporaryDirectory() as temporary:

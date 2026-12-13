@@ -43,6 +43,8 @@ tool path with its editable checkout path. [Source path list](../../bootstrap/ho
 The guest source inventory lists the assembly, manifest, script and text
 fixtures. The host [extra files](../../bootstrap/host/extra-files.txt)
 list supplies the binaries and license. Each file appears in one list.
+Work disk preparation uses the map to install both asset directories and
+the full fixture tree, including files the kernel build does not read.
 See [ISO checks](../../wiki/ISO9660.md#testing) for the byte comparison.
 
 ## Kernel tests
@@ -102,7 +104,10 @@ Run `python tools/source_layout.py --write-compiler-paths` to refresh
 CupidBuild's approved checkout names. Review the generated table in
 `toolchain/cupidbuild/cupidbuild_compile_inputs.inc` alongside the map.
 The table keeps compiler input selection independent of a project's files.
-Regenerate the kernel plan from the staged Make recipes if its inputs change.
+Run `python bootstrap/guest/check_guest_source_plan.py --check-project-layout`
+from the checkout. It compares the staged Make recipes with
+`bootstrap/guest/kernel.layout`. Use `--write-project-layout` to refresh
+that file after a change, then review the diff.
 
 ## Moves and splits
 

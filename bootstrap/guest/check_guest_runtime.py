@@ -16,9 +16,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from tools.checkout_paths import seed_root
 from tools.hostbuild import Fat16Image
 
-BUILD = ROOT / "build" / "guest-engine"
+BUILD = seed_root(ROOT) / "build" / "guest-engine"
 FAT_START_LBA = 20480
 SEED_MANIFEST = "bootstrap/seeds/i386-linux/manifest.json"
 HOST_SEED = Path("bootstrap/seeds") / ("i386-windows" if os.name == "nt" else "i386-linux")

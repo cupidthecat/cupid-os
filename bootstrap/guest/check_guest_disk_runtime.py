@@ -19,7 +19,7 @@ from check_guest_runtime import (
     run_host_tool,
     write_homefs,
 )
-from tools.checkout_paths import iso_fixture_root
+from tools.checkout_paths import guest_project_root, iso_fixture_root
 from tools.hostbuild_disk import StageFile, stage_files
 
 
@@ -135,6 +135,7 @@ def main() -> None:
         assets.append(StageFile(iso_fixture_root(root) / "hello.iso", "/hello.iso"))
     if args.stage_wad:
         assets.append(StageFile(args.stage_wad.resolve(), "/wads/freedo~1.wad"))
+    root = guest_project_root(root)
     boot = args.boot.resolve() if args.boot else root / "boot/boot.bin"
     kernel = args.kernel.resolve() if args.kernel else root / "kernel/kernel.bin"
     with tempfile.TemporaryDirectory(prefix="cupid-disk-template-") as temporary:

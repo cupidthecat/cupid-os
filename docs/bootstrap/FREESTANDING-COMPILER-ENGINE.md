@@ -1040,8 +1040,10 @@ If you have a working disk, [build from Terminal](GUEST-BUILDS.md).
 You can check one source file without rebuilding the entire OS.
 
 Prepare the work disk from a checkout on Windows, Linux or WSL. The
-command installs the editable sources and build plans in HomeFS and
-puts CupidBuild and the release assets on FAT16.
+command checks the editable source inventory, refreshes the staged
+inputs in `build/seed` and reads the kernel and worker there. It puts
+the editable sources and build plans in HomeFS and the worker and
+release assets on FAT16. It creates the output directory if needed.
 
 Under `/home/project`, you can browse and edit the kernel, drivers,
 bundled programs, Doom and the Cupid toolchain. The checkout includes
