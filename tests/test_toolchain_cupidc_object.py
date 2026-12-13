@@ -19,6 +19,10 @@ CUPIDC_FIXED_POINT_SOURCES = (
     ("ctool", "/toolchain/ctool.cc", False),
     ("ctool_host", "/toolchain/ctool_host.cc", False),
     ("cupidc_pp", "/toolchain/cupidc_pp.cc", False),
+    ("cupidc_pp_lex", "/toolchain/cupidc_pp_lex.cc", False),
+    ("cupidc_pp_expand", "/toolchain/cupidc_pp_expand.cc", False),
+    ("cupidc_pp_condition", "/toolchain/cupidc_pp_condition.cc", False),
+    ("cupidc_pp_directives", "/toolchain/cupidc_pp_directives.cc", False),
     ("cupidc_type", "/toolchain/cupidc_type.cc", False),
     ("cupidc_frontend", "/toolchain/cupidc_frontend.cc", False),
     ("cupidc_ir", "/toolchain/cupidc_ir.cc", False),
@@ -42,6 +46,10 @@ CUPIDC_FIXED_POINT_LINK_ORDER = (
     "cupidc_frontend",
     "cupidc_type",
     "cupidc_pp",
+    "cupidc_pp_lex",
+    "cupidc_pp_expand",
+    "cupidc_pp_condition",
+    "cupidc_pp_directives",
     "ctool_host",
     "ctool",
     "elf32",
@@ -64,6 +72,10 @@ CUPID_TOOLCHAIN_FIXED_POINT_SOURCES = (
     ("cupidld", "/toolchain/cupidld.cc", False),
     ("cupidld_main", "/toolchain/cupidld_main.cc", False),
     ("cupidc_pp", "/toolchain/cupidc_pp.cc", False),
+    ("cupidc_pp_lex", "/toolchain/cupidc_pp_lex.cc", False),
+    ("cupidc_pp_expand", "/toolchain/cupidc_pp_expand.cc", False),
+    ("cupidc_pp_condition", "/toolchain/cupidc_pp_condition.cc", False),
+    ("cupidc_pp_directives", "/toolchain/cupidc_pp_directives.cc", False),
     ("cupidc_type", "/toolchain/cupidc_type.cc", False),
     ("cupidc_frontend", "/toolchain/cupidc_frontend.cc", False),
     ("cupidc_ir", "/toolchain/cupidc_ir.cc", False),
@@ -132,6 +144,10 @@ CUPID_TOOLCHAIN_FIXED_POINT_LINKS = (
             "cupidc_frontend",
             "cupidc_type",
             "cupidc_pp",
+            "cupidc_pp_lex",
+            "cupidc_pp_expand",
+            "cupidc_pp_condition",
+            "cupidc_pp_directives",
             "ctool_host",
             "ctool",
             "elf32",
@@ -179,8 +195,8 @@ class ToolchainCupidCObjectContractTests(
     def test_cupid_built_toolchain_reaches_a_full_static_fixed_point(self):
         linked = self.build_cupid_tools()
         self.assertEqual(linked.returncode, 0, linked.stderr)
-        self.assertEqual(len(CUPIDC_FIXED_POINT_SOURCES), 11)
-        self.assertEqual(len(CUPID_TOOLCHAIN_FIXED_POINT_SOURCES), 20)
+        self.assertEqual(len(CUPIDC_FIXED_POINT_SOURCES), 15)
+        self.assertEqual(len(CUPID_TOOLCHAIN_FIXED_POINT_SOURCES), 24)
         self.assertEqual(
             [
                 name
@@ -190,7 +206,7 @@ class ToolchainCupidCObjectContractTests(
             ],
             ["runtime"],
         )
-        self.assertEqual(len(CUPIDC_FIXED_POINT_LINK_ORDER), 12)
+        self.assertEqual(len(CUPIDC_FIXED_POINT_LINK_ORDER), 16)
         self.assertEqual(
             [name for name, _objects in CUPID_TOOLCHAIN_FIXED_POINT_LINKS],
             ["cupidasm", "cupiddis", "cupidld", "cupidobj", "cupidc"],

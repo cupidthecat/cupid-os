@@ -620,6 +620,11 @@ toolchain/cupidc_ir.h toolchain/cupidc/cupidc_ir.h
 toolchain/cupidc_main.cc toolchain/cupidc/cupidc_main.cc
 toolchain/cupidc_pp.cc toolchain/cupidc/cupidc_pp.cc
 toolchain/cupidc_pp.h toolchain/cupidc/cupidc_pp.h
+toolchain/cupidc_pp_condition.cc toolchain/cupidc/preprocessor/cupidc_pp_condition.cc
+toolchain/cupidc_pp_directives.cc toolchain/cupidc/preprocessor/cupidc_pp_directives.cc
+toolchain/cupidc_pp_expand.cc toolchain/cupidc/preprocessor/cupidc_pp_expand.cc
+toolchain/cupidc_pp_internal.h toolchain/cupidc/preprocessor/cupidc_pp_internal.h
+toolchain/cupidc_pp_lex.cc toolchain/cupidc/preprocessor/cupidc_pp_lex.cc
 toolchain/cupidc_type.cc toolchain/cupidc/cupidc_type.cc
 toolchain/cupidc_type.h toolchain/cupidc/cupidc_type.h
 toolchain/cupiddis.cc toolchain/cupiddis/cupiddis.cc

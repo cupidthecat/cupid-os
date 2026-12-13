@@ -7,6 +7,10 @@ static const source_t compiler[] = {
     {"elf32.o", "/toolchain/elf32.cc", 0u},
     {"x86.o", "/toolchain/x86.cc", 0u},
     {"cupidc_pp.o", "/toolchain/cupidc_pp.cc", 0u},
+    {"cupidc_pp_lex.o", "/toolchain/cupidc_pp_lex.cc", 0u},
+    {"cupidc_pp_expand.o", "/toolchain/cupidc_pp_expand.cc", 0u},
+    {"cupidc_pp_condition.o", "/toolchain/cupidc_pp_condition.cc", 0u},
+    {"cupidc_pp_directives.o", "/toolchain/cupidc_pp_directives.cc", 0u},
     {"cupidc_type.o", "/toolchain/cupidc_type.cc", 0u},
     {"cupidc_frontend.o", "/toolchain/cupidc_frontend.cc", 0u},
     {"cupidc_ir.o", "/toolchain/cupidc_ir.cc", 0u},
@@ -89,6 +93,7 @@ static const link_t links[] = {
     {"cupidc.exe", imports_cupidc,
     "start.o long_path_start.o cupidc_main.o cupidc_emit.o "
     "cupidc_ir.o cupidc_frontend.o cupidc_type.o cupidc_pp.o "
+    "cupidc_pp_lex.o cupidc_pp_expand.o cupidc_pp_condition.o cupidc_pp_directives.o "
     "ctool_host.o ctool.o elf32.o x86.o "
     "runtime.o path_encoding.o windows_utf8.o"},
     {"cupidasm.exe", imports_cupidasm,
@@ -127,6 +132,10 @@ static const source_t compiler[] = {
     {"elf32.o", "/toolchain/elf32.cc", 0u},
     {"x86.o", "/toolchain/x86.cc", 0u},
     {"cupidc_pp.o", "/toolchain/cupidc_pp.cc", 0u},
+    {"cupidc_pp_lex.o", "/toolchain/cupidc_pp_lex.cc", 0u},
+    {"cupidc_pp_expand.o", "/toolchain/cupidc_pp_expand.cc", 0u},
+    {"cupidc_pp_condition.o", "/toolchain/cupidc_pp_condition.cc", 0u},
+    {"cupidc_pp_directives.o", "/toolchain/cupidc_pp_directives.cc", 0u},
     {"cupidc_type.o", "/toolchain/cupidc_type.cc", 0u},
     {"cupidc_frontend.o", "/toolchain/cupidc_frontend.cc", 0u},
     {"cupidc_ir.o", "/toolchain/cupidc_ir.cc", 0u},
@@ -175,7 +184,8 @@ static const source_t peers[] = {
 static const link_t links[] = {
     {"cupidc.elf", NULL,
     "start.o cupidc_main.o cupidc_emit.o cupidc_ir.o "
-    "cupidc_frontend.o cupidc_type.o cupidc_pp.o ctool_host.o "
+    "cupidc_frontend.o cupidc_type.o cupidc_pp.o "
+    "cupidc_pp_lex.o cupidc_pp_expand.o cupidc_pp_condition.o cupidc_pp_directives.o ctool_host.o "
     "ctool.o elf32.o x86.o runtime.o"},
     {"cupidasm.elf", NULL,
     "start.o cupidasm_main.o cupidasm.o ctool_host.o "

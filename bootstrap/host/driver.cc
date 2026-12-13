@@ -339,7 +339,7 @@ static unsigned int generation_workers = CUPIDBUILD_HOST_BATCH_MAX_WORKERS;
 #endif
 
 static int generation(const char *previous, const char *stage, const char *request,
-                      const unsigned char *hashes) {
+                      const unsigned char *hashes, int first) {
     char path[PATH_BYTES], digest[65];
     const char *args[] = {"sdk-generation", stages, previous, stage, request, digest, NULL};
     if (!fresh(stages, stage, path)) return 0;
@@ -353,6 +353,20 @@ static int generation(const char *previous, const char *stage, const char *reque
     if (!link_jobs(links+1, COUNT(links)-1) || !finish(stages, request, digest) ||
         !join(path, previous, "cupidbuild" SUFFIX)) return 0;
     printf("CupidBuild %s\n", stage);
+#ifdef _WIN32
+    /* The released worker pins its job table. Use the seed-built
+     * checkout worker for stage two with the released producer tools. */
+    if (first) {
+        const char *publisher = "build/host-i386-windows/cupidbuild.exe";
+        cupidbuild_file_t worker;
+        if (!join(path, root, publisher) || !cupidbuild_capture(checkout, publisher, &worker))
+            return 0;
+        free(worker.bytes);
+        return stable() && run(stages, path, worker.digest, args) && stable();
+    }
+#else
+    (void)first;
+#endif
     return run(stages, path, hashes + 4*32, args) && stable();
 }
 
@@ -422,7 +436,7 @@ static int bootstrap(const char *output, int sdk) {
         memcpy(hashes + i*32, seeds[cupidbuild_host_execution_format()-1][order[i]].digest, 32);
     for (i = 0; i < 3; i++) {
         cupidbuild_file_t *products = i == 1 ? third : fourth;
-        if (!generation(previous, names[i], requests[i], hashes) ||
+        if (!generation(previous, names[i], requests[i], hashes, i == 0) ||
             !join(previous, stages, names[i]) || !observe_stage(previous, products, hashes, i == 2)) return 0;
         if (i == 0) for (j = 0; j < PRODUCTS; j++) free(products[j].bytes);
     }

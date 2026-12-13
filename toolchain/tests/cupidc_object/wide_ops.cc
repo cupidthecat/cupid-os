@@ -1313,14 +1313,14 @@ int run_wide_condition_object(const char *host_root) {
     (void)memset(&unit, 0, sizeof(unit));
     (void)memset(&switch_unit, 0, sizeof(switch_unit));
     if (!obj_test_open_job(host_root, &adapter, &config, &job) ||
-        !obj_test_active_source_contains(job, "/toolchain/cupidc_pp.cc",
+        !obj_test_active_source_contains(job, "/toolchain/cupidc_pp_condition.cc",
                                          "load active preprocessor condition source",
                                          "the active preprocessor truth helper changed",
                                          active_pp_if_value_truth_object, NULL) ||
         !obj_test_active_source_contains(
-            job, "/toolchain/cupidc_pp.cc", "load active preprocessor condition source",
+            job, "/toolchain/cupidc_pp_condition.cc", "load active preprocessor condition source",
             "the active preprocessor sign helper changed", active_pp_if_is_negative_object, NULL) ||
-        !obj_test_active_source_contains(job, "/toolchain/cupidc_pp.cc",
+        !obj_test_active_source_contains(job, "/toolchain/cupidc_pp_condition.cc",
                                          "load active preprocessor condition source",
                                          "the active preprocessor comparison helper changed",
                                          active_pp_if_signed_less_object, NULL) ||

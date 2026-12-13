@@ -16,7 +16,7 @@
 #define SDK_PATH_BYTES 8192u
 #define SDK_IMAGE_BYTES 67108864u
 #define SDK_LINK_TIMEOUT 360000u
-#define SDK_LINK_DEPENDENCIES 45u
+#define SDK_LINK_DEPENDENCIES 49u
 #define SDK_AUTHOR_PAIRS 128u
 #define SDK_AUTHOR_NAME_BYTES 64u
 #define SDK_AUTHOR_PATH_BYTES 128u
@@ -54,12 +54,12 @@ static const sdk_contract_link_t sdk_contract_links[] = {
     {"core", "core-contract.elf", {"ctool_host.o", "ctool.o"}},
     {"user-syscall-abi", "user-syscall-abi-contract.elf",
      {"user_syscall_abi.o", "ctool_host.o", "ctool.o"}},
-    {"cupidc-pp", "cupidc-pp-contract.elf", {"cupidc_pp.o", "ctool_host.o", "ctool.o"}},
+    {"cupidc-pp", "cupidc-pp-contract.elf", {"cupidc_pp.o", "cupidc_pp_lex.o", "cupidc_pp_expand.o", "cupidc_pp_condition.o", "cupidc_pp_directives.o", "ctool_host.o", "ctool.o"}},
     {"cupidc-type", "cupidc-type-contract.elf", {"cupidc_type.o", "ctool_host.o", "ctool.o"}},
     {"cupidc-frontend", "cupidc-frontend-contract.elf",
-     {"cupidc_frontend.o", "cupidc_type.o", "cupidc_pp.o", "ctool_host.o", "ctool.o"}},
+     {"cupidc_frontend.o", "cupidc_type.o", "cupidc_pp.o", "cupidc_pp_lex.o", "cupidc_pp_expand.o", "cupidc_pp_condition.o", "cupidc_pp_directives.o", "ctool_host.o", "ctool.o"}},
     {"cupidc-ir", "cupidc-ir-contract.elf",
-     {"cupidc_ir.o", "cupidc_frontend.o", "cupidc_type.o", "cupidc_pp.o", "ctool_host.o", "ctool.o"}},
+     {"cupidc_ir.o", "cupidc_frontend.o", "cupidc_type.o", "cupidc_pp.o", "cupidc_pp_lex.o", "cupidc_pp_expand.o", "cupidc_pp_condition.o", "cupidc_pp_directives.o", "ctool_host.o", "ctool.o"}},
     {"cupidc-object", "cupidc-object-contract.elf",
      {"cupidc-object-aggregates-contract.o",
       "cupidc-object-attributes-contract.o",
@@ -95,7 +95,7 @@ static const sdk_contract_link_t sdk_contract_links[] = {
       "cupidc-object-wide-calls-contract.o",
       "cupidc-object-wide-ops-contract.o",
       "cupidc-object-wide-values-contract.o",
-      "cupidc_emit.o", "cupidc_ir.o", "cupidc_frontend.o", "cupidc_type.o", "cupidc_pp.o",
+      "cupidc_emit.o", "cupidc_ir.o", "cupidc_frontend.o", "cupidc_type.o", "cupidc_pp.o", "cupidc_pp_lex.o", "cupidc_pp_expand.o", "cupidc_pp_condition.o", "cupidc_pp_directives.o",
       "cupidasm.o", "cupidld.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"elf32", "elf32-contract.elf", {"elf32.o", "ctool_host.o", "ctool.o"}},
     {"x86", "x86-contract.elf", {"x86.o", "ctool_host.o", "ctool.o"}},

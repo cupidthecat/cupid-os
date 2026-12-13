@@ -70,6 +70,10 @@ def validate(
         ("ctool", "/toolchain/ctool.cc", False),
         ("ctool_host", "/toolchain/ctool_host.cc", False),
         ("cupidc_pp", "/toolchain/cupidc_pp.cc", False),
+        ("cupidc_pp_lex", "/toolchain/cupidc_pp_lex.cc", False),
+        ("cupidc_pp_expand", "/toolchain/cupidc_pp_expand.cc", False),
+        ("cupidc_pp_condition", "/toolchain/cupidc_pp_condition.cc", False),
+        ("cupidc_pp_directives", "/toolchain/cupidc_pp_directives.cc", False),
         ("cupidc_type", "/toolchain/cupidc_type.cc", False),
         ("cupidc_frontend", "/toolchain/cupidc_frontend.cc", False),
         ("cupidc_ir", "/toolchain/cupidc_ir.cc", False),
@@ -103,6 +107,10 @@ def validate(
         ("cupidld", "/toolchain/cupidld.cc", False),
         ("cupidld_main", "/toolchain/cupidld_main.cc", False),
         ("cupidc_pp", "/toolchain/cupidc_pp.cc", False),
+        ("cupidc_pp_lex", "/toolchain/cupidc_pp_lex.cc", False),
+        ("cupidc_pp_expand", "/toolchain/cupidc_pp_expand.cc", False),
+        ("cupidc_pp_condition", "/toolchain/cupidc_pp_condition.cc", False),
+        ("cupidc_pp_directives", "/toolchain/cupidc_pp_directives.cc", False),
         ("cupidc_type", "/toolchain/cupidc_type.cc", False),
         ("cupidc_frontend", "/toolchain/cupidc_frontend.cc", False),
         ("cupidc_ir", "/toolchain/cupidc_ir.cc", False),
@@ -123,6 +131,10 @@ def validate(
         "cupidc_frontend",
         "cupidc_type",
         "cupidc_pp",
+        "cupidc_pp_lex",
+        "cupidc_pp_expand",
+        "cupidc_pp_condition",
+        "cupidc_pp_directives",
         "ctool_host",
         "ctool",
         "elf32",
@@ -728,7 +740,7 @@ def _check_bootstrap_stages(
     if not has_exact_live_expression_assignment(
         linux_bootstrap_function,
         "plan",
-        "_candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)",
+        "_checkout_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)",
     ):
         missing_bootstrap_fragments.append(
             "Linux driver: one live candidate-plan assignment"
@@ -752,7 +764,7 @@ def _check_bootstrap_stages(
     if not has_exact_live_expression_assignment(
         windows_bootstrap_function,
         "linux_plan",
-        "_candidate_build_plan(checked_linux_plan, include_sdk_verifier=include_sdk_verifier)",
+        "_checkout_build_plan(checked_linux_plan, include_sdk_verifier=include_sdk_verifier)",
     ) or not has_exact_live_expression_assignment(
         windows_bootstrap_function,
         "native_plan",

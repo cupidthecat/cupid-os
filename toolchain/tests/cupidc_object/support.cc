@@ -540,7 +540,7 @@ int obj_test_active_object_sources_are_unchanged(ctool_job_t *job) {
                                            "load active assembler source",
                                            "the active wide unary branch changed",
                                            active_asm_wide_unary_arithmetic_object, NULL) &&
-           obj_test_active_source_contains(job, "/toolchain/cupidc_pp.cc",
+           obj_test_active_source_contains(job, "/toolchain/cupidc_pp_condition.cc",
                                            "load active preprocessor arithmetic source",
                                            "the active preprocessor magnitude helper changed",
                                            active_pp_if_signed_magnitude_arithmetic_object, NULL) &&

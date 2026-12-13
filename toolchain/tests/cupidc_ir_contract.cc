@@ -1937,7 +1937,7 @@ static int wide_condition_active_sources_are_unchanged(ctool_job_t *job) {
     ctool_path_t path;
     ctool_source_t source;
     ctool_status_t status;
-    path.text = ctool_string("/toolchain/cupidc_pp.cc");
+    path.text = ctool_string("/toolchain/cupidc_pp_condition.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active preprocessor condition source") ||
@@ -2035,7 +2035,7 @@ static int wide_arithmetic_active_sources_are_unchanged(ctool_job_t *job) {
     ctool_path_t path;
     ctool_source_t source;
     ctool_status_t status;
-    path.text = ctool_string("/toolchain/cupidc_pp.cc");
+    path.text = ctool_string("/toolchain/cupidc_pp_condition.cc");
     (void)memset(&source, 0xa5, sizeof(source));
     status = ctool_job_load_source(job, &path, &source);
     if (!check_status(status, CTOOL_OK, "load active preprocessor arithmetic source") ||

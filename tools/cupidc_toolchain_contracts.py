@@ -31,6 +31,7 @@ try:
         BootstrapError,
         CANDIDATE_CUPIDBUILD_LINK,
         CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
+        CHECKOUT_SDK_PLAN_SHA256,
         CUPIDBUILD_SDK_SOURCE_NAME,
         EXPECTED_SOURCES,
         EXPECTED_WINDOWS_TARGET,
@@ -43,6 +44,8 @@ try:
         _validate_static_i386_pe32,
         _bootstrap_for_manifest_author,
         _candidate_build_plan,
+        _checkout_build_plan,
+        PREPROCESSOR_MODULES,
         _build_plan_sha256,
         _windows_profile_imports,
         capture_source_snapshot,
@@ -56,6 +59,7 @@ except ModuleNotFoundError:
         BootstrapError,
         CANDIDATE_CUPIDBUILD_LINK,
         CUPIDBUILD_SDK_LINUX_PLAN_SHA256,
+        CHECKOUT_SDK_PLAN_SHA256,
         CUPIDBUILD_SDK_SOURCE_NAME,
         EXPECTED_SOURCES,
         EXPECTED_WINDOWS_TARGET,
@@ -68,6 +72,8 @@ except ModuleNotFoundError:
         _validate_static_i386_pe32,
         _bootstrap_for_manifest_author,
         _candidate_build_plan,
+        _checkout_build_plan,
+        PREPROCESSOR_MODULES,
         _build_plan_sha256,
         _windows_profile_imports,
         capture_source_snapshot,
@@ -379,7 +385,8 @@ CONTRACT_PLANS = (
     ContractPlan(
         "cupidc-pp",
         "toolchain/tests/cupidc_pp_contract.cc",
-        ("start", "contract", "cupidc_pp", "ctool_host", "ctool", "runtime"),
+        ("start", "contract", "cupidc_pp", "cupidc_pp_lex", "cupidc_pp_expand",
+         "cupidc_pp_condition", "cupidc_pp_directives", "ctool_host", "ctool", "runtime"),
     ),
     ContractPlan(
         "cupidc-type",
@@ -402,6 +409,10 @@ CONTRACT_PLANS = (
             "cupidc_frontend",
             "cupidc_type",
             "cupidc_pp",
+            "cupidc_pp_lex",
+            "cupidc_pp_expand",
+            "cupidc_pp_condition",
+            "cupidc_pp_directives",
             "ctool_host",
             "ctool",
             "runtime",
@@ -417,6 +428,10 @@ CONTRACT_PLANS = (
             "cupidc_frontend",
             "cupidc_type",
             "cupidc_pp",
+            "cupidc_pp_lex",
+            "cupidc_pp_expand",
+            "cupidc_pp_condition",
+            "cupidc_pp_directives",
             "ctool_host",
             "ctool",
             "runtime",
@@ -467,6 +482,10 @@ CONTRACT_PLANS = (
             "cupidc_frontend",
             "cupidc_type",
             "cupidc_pp",
+            "cupidc_pp_lex",
+            "cupidc_pp_expand",
+            "cupidc_pp_condition",
+            "cupidc_pp_directives",
             "cupidasm",
             "cupidld",
             "x86",
@@ -1811,10 +1830,20 @@ def _stage_file_identity(value: os.stat_result) -> tuple[int, ...]:
     )
 
 
+SDK_PRODUCER_PLANS = (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256)
+
+
+def _split_preprocessor(bootstrap: dict[str, object]) -> bool:
+    files = bootstrap["source_inputs"]["files"]
+    return all(f"toolchain/{name}.cc" in files for name in PREPROCESSOR_MODULES)
+
+
 def _bootstrap_stage_paths(
-    stage: Path, *, include_sdk_verifier: bool = False,
+    stage: Path, *, include_sdk_verifier: bool = False, split_preprocessor: bool = False,
 ) -> tuple[dict[str, Path], dict[str, Path]]:
     names = (*BOOTSTRAP_OBJECT_NAMES, CUPIDBUILD_SDK_SOURCE_NAME) if include_sdk_verifier else BOOTSTRAP_OBJECT_NAMES
+    if split_preprocessor:
+        names += PREPROCESSOR_MODULES
     objects = {name: stage / f"{name}.o" for name in names}
     tools = {name: stage / f"{name}.elf" for name in TOOL_NAMES}
     return objects, tools
@@ -1911,12 +1940,14 @@ def _checked_manifest_author_bytes(
     _require_inputs_unchanged(checkout or source_root, inputs)
 
     bootstrap_files = source_inputs["files"]
-    include_sdk_verifier = bootstrap.get("build_plan_sha256") == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
+    include_sdk_verifier = bootstrap.get("build_plan_sha256") in SDK_PRODUCER_PLANS
     bootstrap_stage_three_objects, bootstrap_stage_three_tools = (
-        _bootstrap_stage_paths(bootstrap_stage_three, include_sdk_verifier=include_sdk_verifier)
+        _bootstrap_stage_paths(bootstrap_stage_three, include_sdk_verifier=include_sdk_verifier,
+                               split_preprocessor=_split_preprocessor(bootstrap))
     )
     bootstrap_stage_four_objects, bootstrap_stage_four_tools = (
-        _bootstrap_stage_paths(bootstrap_stage_four, include_sdk_verifier=include_sdk_verifier)
+        _bootstrap_stage_paths(bootstrap_stage_four, include_sdk_verifier=include_sdk_verifier,
+                               split_preprocessor=_split_preprocessor(bootstrap))
     )
     lanes = (
         (stage_three_objects, stage_four_objects),
@@ -2075,10 +2106,13 @@ def _valid_logical_path(value: object) -> bool:
     )
 
 
-def _tool_fixed_point_record(*, include_sdk_verifier: bool = False) -> dict[str, object]:
+def _tool_fixed_point_record(
+    *, include_sdk_verifier: bool = False, split_preprocessor: bool = False,
+) -> dict[str, object]:
     return {
         "all_equal": True,
-        "c_objects": len(BOOTSTRAP_OBJECT_NAMES) - 1 + int(include_sdk_verifier),
+        "c_objects": len(BOOTSTRAP_OBJECT_NAMES) - 1 + int(include_sdk_verifier)
+                     + (len(PREPROCESSOR_MODULES) if split_preprocessor else 0),
         "compared_generations": list(CONVERGED_GENERATIONS),
         "startup_objects": 1,
         "tool_images": len(TOOL_NAMES),
@@ -2132,7 +2166,7 @@ def _validate_bootstrap_record(value: object) -> dict[str, object]:
         or _snapshot_sha256(files) != source_inputs["sha256"]
     ):
         raise ContractError("published bootstrap input inventory differs")
-    if (MANIFEST_AUTHOR_SOURCE in files) != (value["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256):
+    if (MANIFEST_AUTHOR_SOURCE in files) != (value["build_plan_sha256"] in SDK_PRODUCER_PLANS):
         raise ContractError("published bootstrap build plan and SDK source differ")
     return value
 
@@ -2211,7 +2245,7 @@ def _parse_publication_manifest(manifest: bytes) -> dict[str, object]:
     ):
         raise ContractError("published contract manifest metadata differs")
     bootstrap = _validate_bootstrap_record(report.get("bootstrap"))
-    include_sdk_verifier = bootstrap["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
+    include_sdk_verifier = bootstrap["build_plan_sha256"] in SDK_PRODUCER_PLANS
     inputs = report.get("inputs")
     input_count = report.get("input_count")
     if (
@@ -2230,7 +2264,9 @@ def _parse_publication_manifest(manifest: bytes) -> dict[str, object]:
     if SDK_STAGE_LINK_SOURCE in inputs and not include_sdk_verifier:
         raise ContractError("SDK linker input requires the verifier-enabled producer")
     fixed_point = report.get("tool_fixed_point")
-    if fixed_point != _tool_fixed_point_record(include_sdk_verifier=include_sdk_verifier):
+    if fixed_point != _tool_fixed_point_record(
+        include_sdk_verifier=include_sdk_verifier, split_preprocessor=_split_preprocessor(bootstrap),
+    ):
         raise ContractError("published Toolchain fixed-point record differs")
 
     records = report.get("artifacts")
@@ -2354,8 +2390,9 @@ def verify_publication_inputs(
         )
         if not isinstance(build_plan, dict):
             raise ContractError("published bootstrap seed build plan differs")
-        include_sdk_verifier = bootstrap["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
-        live_plan = _candidate_build_plan(build_plan, include_sdk_verifier=include_sdk_verifier)
+        include_sdk_verifier = bootstrap["build_plan_sha256"] in SDK_PRODUCER_PLANS
+        plan_for_sources = _checkout_build_plan if _split_preprocessor(bootstrap) else _candidate_build_plan
+        live_plan = plan_for_sources(build_plan, include_sdk_verifier=include_sdk_verifier)
         if _build_plan_sha256(live_plan) != bootstrap["build_plan_sha256"]:
             raise ContractError("published bootstrap build plan differs from the live seed")
         live_bootstrap_inputs = capture_source_snapshot(
@@ -2733,18 +2770,23 @@ def _require_sdk_oracle_agreement(
     }
     comparisons = _compare_stage_files(stage_three_executables, stage_four_executables,
                                       "contract executable")
+    split_preprocessor = _split_preprocessor(report["bootstrap"])
     bootstrap_three_objects, bootstrap_three_tools = _bootstrap_stage_paths(
         bootstrap_output / CONVERGED_GENERATIONS[0], include_sdk_verifier=include_sdk_verifier,
+        split_preprocessor=split_preprocessor,
     )
     bootstrap_four_objects, bootstrap_four_tools = _bootstrap_stage_paths(
         bootstrap_output / CONVERGED_GENERATIONS[1], include_sdk_verifier=include_sdk_verifier,
+        split_preprocessor=split_preprocessor,
     )
     _compare_stage_files(bootstrap_three_objects, bootstrap_four_objects, "bootstrap object")
     _compare_stage_files(bootstrap_three_tools, bootstrap_four_tools, "bootstrap tool")
     if report["object_comparisons"] != object_comparisons or report["comparisons"] != comparisons:
         raise ContractError("Toolchain manifest evidence differs from the independent Python comparison")
 
-    report["tool_fixed_point"] = _tool_fixed_point_record(include_sdk_verifier=include_sdk_verifier)
+    report["tool_fixed_point"] = _tool_fixed_point_record(
+        include_sdk_verifier=include_sdk_verifier, split_preprocessor=split_preprocessor,
+    )
     oracle_report = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("ascii")
     if authored_report != oracle_report:
         raise ContractError("Toolchain manifest author output differs from the independent Python oracle")
@@ -2840,7 +2882,7 @@ def build_contracts(
             "source_inputs": bootstrap_inputs,
         }
         _validate_bootstrap_record(bootstrap_record)
-        include_sdk_verifier = bootstrap_record["build_plan_sha256"] == CUPIDBUILD_SDK_LINUX_PLAN_SHA256
+        include_sdk_verifier = bootstrap_record["build_plan_sha256"] in SDK_PRODUCER_PLANS
         if include_sdk_verifier and SDK_STAGE_LINK_SOURCE not in snapshot:
             raise ContractError(f"contract input is missing: {SDK_STAGE_LINK_SOURCE}")
         if not include_sdk_verifier and link_source in inputs:

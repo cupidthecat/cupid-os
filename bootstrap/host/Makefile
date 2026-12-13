@@ -113,6 +113,9 @@ endif
 
 verify: $(DRIVER)
 	$(DRIVER) verify "$(ROOT)"
+ifeq ($(OS),Windows_NT)
+bootstrap: publisher
+endif
 bootstrap: $(DRIVER)
 	$(DRIVER) bootstrap "$(ROOT)" "$(OUTPUT)" $(if $(CUPID_BOOTSTRAP_JOBS),"$(CUPID_BOOTSTRAP_JOBS)")
 

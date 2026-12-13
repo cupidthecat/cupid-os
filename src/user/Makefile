@@ -232,6 +232,11 @@ USER_SYSCALL_ABI_BOOTSTRAP_SOURCE_INPUTS := \
 	../toolchain/cupidc_ir.h \
 	../toolchain/cupidc_main.cc \
 	../toolchain/cupidc_pp.cc \
+	../toolchain/cupidc_pp_condition.cc \
+	../toolchain/cupidc_pp_directives.cc \
+	../toolchain/cupidc_pp_expand.cc \
+	../toolchain/cupidc_pp_internal.h \
+	../toolchain/cupidc_pp_lex.cc \
 	../toolchain/cupidc_pp.h \
 	../toolchain/cupidc_type.cc \
 	../toolchain/cupidc_type.h \

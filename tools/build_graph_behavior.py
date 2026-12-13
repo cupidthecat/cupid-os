@@ -1509,7 +1509,7 @@ def _validate_windows_commands(
             "_windows_profile_imports(tool_name, utf8=utf8, long_paths=long_paths,\n"
             "                user_link_aliases=user_link_aliases, observer_workers=profile.observer_workers,\n"
             "                generation_scheduler=profile.generation_scheduler)",
-            'if profile.generation_scheduler:',
+            'if profile.generation_scheduler and not first_checkout_stage:',
             '_sdk_generation_protocol_worker(runner, worker, "CUPWIN1\\n")',
             'return _build_native_windows_generation(runner, worker, source_root, stage_directory,',
             'if stage_directory.name in ("stage-three", "stage-four"):',
@@ -1588,7 +1588,7 @@ def _validate_windows_commands(
             "        windows_user_link_aliases=behavior_user_link_aliases,\n"
             "        windows_observer_workers=behavior_profile.observer_workers,\n"
             "    )",
-            'behavior_linux_plan = _candidate_build_plan(\n'
+            'behavior_linux_plan = _checkout_build_plan(\n'
             '        _require_object(linux_seed_inputs.manifest.get("build_plan"), "build_plan"),\n'
             '        include_sdk_verifier=CUPIDBUILD_SDK_SOURCE_NAME in native_plan["links"]["cupidbuild"],\n'
             '    )',

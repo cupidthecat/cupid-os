@@ -56102,3 +56102,27 @@ The final audit regeneration, deterministic check and independent evidence
 export pass. [Portable pointer-difference evidence](evidence/private-pointer-difference-20261108.json.gz)
 retains the failed attempts alongside the successful full build and installed
 JIT/AOT guest. No hosted seed or normal compiler owner changes in this step.
+
+## Split the CupidC preprocessor
+
+CupidC builds the preprocessor as five objects. The driver keeps request
+validation, the macro table, diagnostics, and the output tape. The lexer,
+macro expander, conditional evaluator, and directive handler each have
+their own source under `toolchain/cupidc/preprocessor`. The public
+entry point and token format are unchanged.
+
+The Linux checkout bootstrap matched all 50 objects and all six tools
+across stages three and four. The guest compiler and build workers
+passed their Linux checks for HomeFS and source media. The native
+preprocessor passed 36 behavior cases. The frontend counts across the
+five sources match the original totals for functions, statements,
+expressions, local bindings, and initializers.
+
+The Windows seed refused the expanded job table. A scheduler built from
+the checkout now sends the first generation to the checked seed tools.
+Each subsequent stage uses its predecessor's scheduler. The released
+seed files and plan stay pinned to their original jobs.
+
+Windows matched all 60 objects and six tools across stages three and four.
+The Linux guest worker rebuilt all 33 objects and all six tools from the
+installed source plan and preserved the tools after two malformed requests.

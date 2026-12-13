@@ -213,13 +213,29 @@ and PE images. All three include `contract.h` and link into the same
 
 ## Review queue on December 13, 2026
 
-Eight active production files still have at least 2,000 lines. All eight
+Seven active production files still have at least 2,000 lines. All seven
 are in the standalone toolchain. The audit also reports three test fixtures.
 
 | Area | Candidates, largest first within each group |
 | --- | --- |
-| Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
+| Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
+
+### CupidC preprocessor
+
+The hosted SDK and guest tools compile the five preprocessor sources as
+separate objects. `cupidc_pp.h` remains the public interface. The new
+files share a private header under `toolchain/cupidc/preprocessor`.
+
+| Code moved from `toolchain/cupidc/cupidc_pp.cc` | Current owner |
+| --- | --- |
+| Request validation, macro definitions, diagnostics, and output | `toolchain/cupidc/cupidc_pp.cc` |
+| Newline normalization, line splices, and token scanning | `toolchain/cupidc/preprocessor/cupidc_pp_lex.cc` |
+| Argument substitution, rescanning, stringification, and token pasting | `toolchain/cupidc/preprocessor/cupidc_pp_expand.cc` |
+| Conditional-expression parsing and arithmetic | `toolchain/cupidc/preprocessor/cupidc_pp_condition.cc` |
+| Include files, packing, presumed locations, and conditional groups | `toolchain/cupidc/preprocessor/cupidc_pp_directives.cc` |
+
+### Other source splits
 
 In the browser, `js_values.cc` converts and compares values.
 `js_interp.cc` manages the value stack, scopes and evaluation.

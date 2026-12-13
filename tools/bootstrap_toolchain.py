@@ -962,6 +962,39 @@ def _candidate_build_plan(
     return candidate
 
 
+CHECKOUT_SDK_PLAN_SHA256 = "f6bec23553f1e92a9774ecf217ab5761ee2b58b7807caffeef424d6cf2bf69f6"
+CHECKOUT_WINDOWS_PLAN_SHA256 = "cc68c82643fb888a81068f3593c25141b1c96e8f6b5f91ae984b2e4893609b1a"
+PREPROCESSOR_MODULES = (
+    "cupidc_pp_lex",
+    "cupidc_pp_expand",
+    "cupidc_pp_condition",
+    "cupidc_pp_directives",
+)
+
+
+def _checkout_build_plan(
+    checked_plan: dict[str, object], *, include_sdk_verifier: bool = False,
+) -> dict[str, object]:
+    """Expand the preprocessor in a private copy of the checked build plan."""
+    plan = _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
+    sources = _require_list(plan["sources"], "checkout sources")
+    links = _require_object(plan["links"], "checkout links")
+    compiler = _require_list(links["cupidc"], "checkout compiler link")
+    names = [row["name"] for row in sources]
+    if names.count("cupidc_pp") != 1 or compiler.count("cupidc_pp") != 1 or any(
+        name in names or name in compiler for name in PREPROCESSOR_MODULES
+    ):
+        raise BootstrapError("checkout preprocessor input roles differ")
+    source_start = names.index("cupidc_pp") + 1
+    sources[source_start:source_start] = [
+        {"name": name, "path": f"/toolchain/{name}.cc", "gnu_extensions": False}
+        for name in PREPROCESSOR_MODULES
+    ]
+    link_start = compiler.index("cupidc_pp") + 1
+    compiler[link_start:link_start] = PREPROCESSOR_MODULES
+    return plan
+
+
 def _sdk_verifier_definitions(name: str, enabled: bool) -> list[str]:
     if enabled and name == CUPIDBUILD_SDK_SOURCE_NAME:
         return ["CUPID_TOOLCHAIN_MANIFEST_LIVE=1", "CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY=1"]
@@ -2782,7 +2815,7 @@ def _sdk_generation_request(
     peer_sources: list[object],
 ) -> tuple[Path, bytes]:
     """Encode the approved Linux plan for the private native generation worker."""
-    if _build_plan_sha256(plan) != CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
+    if _build_plan_sha256(plan) not in (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256):
         raise BootstrapError("native SDK generation requires the checked Linux SDK plan")
     order = ("cupidc", "cupidasm", "cupidld", "cupiddis")
     producer_root = producers[order[0]].parent
@@ -2870,7 +2903,7 @@ def _sdk_generation_worker(
     runner: ToolRunner, producers: dict[str, Path], plan: dict[str, object],
 ) -> Path | None:
     worker = producers.get("cupidbuild")
-    if worker is None or _build_plan_sha256(plan) != CUPIDBUILD_SDK_LINUX_PLAN_SHA256:
+    if worker is None or _build_plan_sha256(plan) not in (CUPIDBUILD_SDK_LINUX_PLAN_SHA256, CHECKOUT_SDK_PLAN_SHA256):
         return None
     return _sdk_generation_protocol_worker(runner, worker, "CUPGEN1\n")
 
@@ -3532,7 +3565,7 @@ def _windows_generation_jobs(native_plan: dict[str, object]) -> bytes:
 
 
 def _windows_generation_request(producers: dict[str, Path], native_plan: dict[str, object]) -> tuple[Path, bytes]:
-    if _build_plan_sha256(native_plan) != WINDOWS_GENERATION_PLAN_SHA256:
+    if _build_plan_sha256(native_plan) not in (WINDOWS_GENERATION_PLAN_SHA256, CHECKOUT_WINDOWS_PLAN_SHA256):
         raise BootstrapError("native Windows SDK generation requires the checked Windows SDK plan")
     producer_root = producers["cupidc"].parent
     payload = bytearray(b"CUPWIN1\n")
@@ -3584,7 +3617,11 @@ def _build_windows_stage(
     profile = _windows_plan_configuration(native_plan)
     utf8, long_paths, user_link_aliases = profile.utf8, profile.long_paths, profile.user_link_aliases
     stage_directory.mkdir()
-    if profile.generation_scheduler:
+    first_checkout_stage = (
+        stage_directory.name == "stage-two"
+        and _build_plan_sha256(native_plan) == CHECKOUT_WINDOWS_PLAN_SHA256
+    )
+    if profile.generation_scheduler and not first_checkout_stage:
         worker = producers.get("cupidbuild")
         if worker is not None and _sdk_generation_protocol_worker(runner, worker, "CUPWIN1\n") is not None:
             return _build_native_windows_generation(runner, worker, source_root, stage_directory,
@@ -6058,7 +6095,7 @@ def _run_native_windows_behavior_checks(
         "native Windows ",
     )
 
-    behavior_linux_plan = _candidate_build_plan(
+    behavior_linux_plan = _checkout_build_plan(
         _require_object(linux_seed_inputs.manifest.get("build_plan"), "build_plan"),
         include_sdk_verifier=CUPIDBUILD_SDK_SOURCE_NAME in native_plan["links"]["cupidbuild"],
     )
@@ -10093,7 +10130,7 @@ def _bootstrap_from_frozen_seed(
     checked_plan = _require_object(
         manifest.get("build_plan"), "build_plan"
     )
-    plan = _candidate_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
+    plan = _checkout_build_plan(checked_plan, include_sdk_verifier=include_sdk_verifier)
     source_root = source_root.resolve()
     if output_root.is_symlink():
         raise BootstrapError("bootstrap output may not be a symlink")
@@ -10375,7 +10412,7 @@ def _bootstrap_windows_from_frozen_seed(
     checked_linux_plan = _require_object(
         plan_inputs.manifest.get("build_plan"), "build_plan"
     )
-    linux_plan = _candidate_build_plan(
+    linux_plan = _checkout_build_plan(
         checked_linux_plan, include_sdk_verifier=include_sdk_verifier
     )
     native_plan = _windows_build_plan(linux_plan, utf8=True, long_paths=windows_long_paths,

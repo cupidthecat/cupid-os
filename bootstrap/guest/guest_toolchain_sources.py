@@ -17,6 +17,7 @@ COMPILER_SOURCES = (
     *(f"toolchain/{name}.cc" for name in (
         "ctool", "elf32", "x86", "cupidc_pp", "cupidc_type", "cupidc_frontend",
         "cupidc_ir", "cupidc_emit",
+        "cupidc_pp_lex", "cupidc_pp_expand", "cupidc_pp_condition", "cupidc_pp_directives",
     )),
     "toolchain/cupidc/guest/cupidc_engine.cc", "toolchain/shared/guest/guest_job.cc",
     "toolchain/cupidc/guest/cupidc_guest.cc", "toolchain/cupidc/guest/cupidc_bundle.cc",

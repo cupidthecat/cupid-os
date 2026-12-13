@@ -254,7 +254,8 @@ CUPIDC_HOSTED_I386_CLOSURE := artifact_size_policy.cc artifact_size_policy.h con
                               fat16_stage.cc fat16_stage.h fat16_names.cc fat16_names.h \
                               fat16_name_profiles.inc disk_image.cc disk_image.h \
                               cupidbuild_main.cc \
-                              cupidc_pp.cc cupidc_pp.h \
+                              cupidc_pp.cc cupidc_pp.h cupidc_pp_internal.h \
+                              cupidc_pp_lex.cc cupidc_pp_expand.cc cupidc_pp_condition.cc cupidc_pp_directives.cc \
                               cupidc_type.cc cupidc_type.h \
                               cupidc_frontend.cc cupidc_frontend.h \
                               cupidc_ir.cc cupidc_ir.h \
@@ -377,9 +378,11 @@ CUPIDLD := $(BUILD_DIR)/cupidld$(EXE)
 CUPIDBUILD := $(BUILD_DIR)/cupidbuild$(EXE)
 CORE_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                 $(BUILD_DIR)/core_contract.o
+CUPIDC_PP_MODULES := cupidc_pp cupidc_pp_lex cupidc_pp_expand cupidc_pp_condition cupidc_pp_directives
+CUPIDC_PP_OBJECTS := $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(CUPIDC_PP_MODULES)))
 CUPIDC_PP_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                               $(BUILD_DIR)/ctool_host.o \
-                              $(BUILD_DIR)/cupidc_pp.o \
+                              $(CUPIDC_PP_OBJECTS) \
                               $(BUILD_DIR)/cupidc_pp_contract.o
 CUPIDC_TYPE_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                 $(BUILD_DIR)/ctool_host.o \
@@ -387,13 +390,13 @@ CUPIDC_TYPE_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                 $(BUILD_DIR)/cupidc_type_contract.o
 CUPIDC_FRONTEND_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                     $(BUILD_DIR)/ctool_host.o \
-                                    $(BUILD_DIR)/cupidc_pp.o \
+                                    $(CUPIDC_PP_OBJECTS) \
                                     $(BUILD_DIR)/cupidc_type.o \
                                     $(BUILD_DIR)/cupidc_frontend.o \
                                     $(BUILD_DIR)/cupidc_frontend_contract.o
 CUPIDC_IR_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                               $(BUILD_DIR)/ctool_host.o \
-                              $(BUILD_DIR)/cupidc_pp.o \
+                              $(CUPIDC_PP_OBJECTS) \
                               $(BUILD_DIR)/cupidc_type.o \
                               $(BUILD_DIR)/cupidc_frontend.o \
                               $(BUILD_DIR)/cupidc_ir.o \
@@ -401,7 +404,7 @@ CUPIDC_IR_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
 CUPIDC_OBJECT_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                   $(BUILD_DIR)/ctool_host.o \
                                   $(BUILD_DIR)/cupidasm.o \
-                                  $(BUILD_DIR)/cupidc_pp.o \
+                                  $(CUPIDC_PP_OBJECTS) \
                                   $(BUILD_DIR)/cupidc_type.o \
                                   $(BUILD_DIR)/cupidc_frontend.o \
                                   $(BUILD_DIR)/cupidc_ir.o \
@@ -412,7 +415,7 @@ CUPIDC_OBJECT_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o \
                                   $(BUILD_DIR)/cupidc_object_contract.o \
                                   $(CUPIDC_OBJECT_TEST_OBJECTS)
 CUPIDC_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
-                  $(BUILD_DIR)/cupidc_pp.o $(BUILD_DIR)/cupidc_type.o \
+                  $(CUPIDC_PP_OBJECTS) $(BUILD_DIR)/cupidc_type.o \
                   $(BUILD_DIR)/cupidc_frontend.o $(BUILD_DIR)/cupidc_ir.o \
                   $(BUILD_DIR)/cupidc_emit.o $(BUILD_DIR)/elf32.o \
                   $(BUILD_DIR)/x86.o $(BUILD_DIR)/cupidc_main.o
@@ -621,7 +624,7 @@ $(NATIVE_UTF8_MAIN_OBJECTS): $(BUILD_DIR)/%_native_utf8_main.o: %_main.cc $(nati
 	$(CC) $(CPPFLAGS) $(CFLAGS) -DCUPID_NATIVE_UTF8_ENABLE -Dmain=cupid_tool_utf8_main -x c -c $< -o $@
 endif
 
-$(BUILD_DIR)/cupidc_pp.o: cupidc_pp.cc cupidc_pp.h ctool.h | $(BUILD_DIR)
+$(CUPIDC_PP_OBJECTS): $(BUILD_DIR)/%.o: %.cc cupidc_pp_internal.h cupidc_pp.h ctool.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupidc_type.o: cupidc_type.cc cupidc_type.h cupidc_pp.h ctool.h | $(BUILD_DIR)

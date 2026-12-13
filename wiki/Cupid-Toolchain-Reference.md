@@ -12,6 +12,9 @@ Terminal, change to `/home/project` on a source work disk and run
 
 ## CupidC
 
+The preprocessor's lexer, macro expansion, conditional expressions, and
+directives live in `toolchain/cupidc/preprocessor`. `cupidc_pp.h` declares the compiler’s preprocessing entry point.
+
 The checked host compiler uses logical paths under `--root`. Use
 `--freestanding` for code that uses the Cupid OS headers and runtime.
 Add `-I` to search quoted and angle includes, `--include-angle` to search

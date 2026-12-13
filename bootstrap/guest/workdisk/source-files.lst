@@ -1291,6 +1291,11 @@ toolchain/cupidc/guest/cupidc_bundle.h
 toolchain/cupidc/guest/cupidc_engine.cc
 toolchain/cupidc/guest/cupidc_engine.h
 toolchain/cupidc/guest/cupidc_guest.cc
+toolchain/cupidc/preprocessor/cupidc_pp_condition.cc
+toolchain/cupidc/preprocessor/cupidc_pp_directives.cc
+toolchain/cupidc/preprocessor/cupidc_pp_expand.cc
+toolchain/cupidc/preprocessor/cupidc_pp_internal.h
+toolchain/cupidc/preprocessor/cupidc_pp_lex.cc
 toolchain/cupiddis/cupiddis.cc
 toolchain/cupiddis/cupiddis.h
 toolchain/cupiddis/cupiddis_main.cc
