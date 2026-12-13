@@ -151,6 +151,32 @@ class HostBootstrapTests(unittest.TestCase):
                                 stage_id, success=False)
                     self.assertEqual(list(parent.iterdir()), [])
 
+    @unittest.skipIf(WINDOWS, "WSL stages the Linux SDK")
+    def test_sdk_worker_count_is_checked_before_creating_a_workspace(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            output = Path(temp).name + "/cupidc-contracts"
+            for command, args in (("sdk", ()), ("stage-sdk", ("123",))):
+                for jobs in ("", "0", "9", "01", "2x"):
+                    with self.subTest(command=command, jobs=jobs):
+                        result = self.invoke(command, ROOT, output, *args, jobs, success=False)
+                        self.assertIn("SDK jobs must be between 1 and 8", result.stderr)
+                        self.assertEqual(list(Path(temp).iterdir()), [])
+
+    @unittest.skipIf(WINDOWS, "WSL stages the Linux SDK")
+    def test_sdk_checks_module_headers_before_starting_stage_two(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            shutil.copytree(SEEDS, root / "bootstrap/seeds")
+            (root / "toolchain/hosted/i386-linux/include").mkdir(parents=True)
+            extra = root / "toolchain/tests/cupiddis/extra.h"
+            extra.parent.mkdir(parents=True)
+            extra.write_text("/* unlisted */")
+            for jobs in ("1", "8"):
+                with self.subTest(jobs=jobs):
+                    result = self.invoke("sdk", root, "out/cupidc-contracts", jobs, success=False)
+                    self.assertIn("Undeclared bootstrap input: toolchain/tests/cupiddis/extra.h", result.stderr)
+                    self.assertFalse((root / "out").exists())
+
     def test_incremental_plan_tracks_sources_objects_and_configuration(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
@@ -449,6 +475,7 @@ class HostBootstrapTests(unittest.TestCase):
             for name in ("stage-three", "stage-four"):
                 directory = temp / "source" / f"contract-{name}"
                 objects = {p.name: directory / f"{p.name}-contract.o" for p in sdk.CONTRACT_PLANS}
+                objects.update({name: directory / f"{name}-contract.o" for name in sdk.CONTRACT_MODULES})
                 objects.update(runtime=directory / "runtime-contract.o", as_elf=directory / "as_elf.o")
                 binaries = {p.name: directory / p.artifact for p in sdk.CONTRACT_PLANS}
                 binaries["runtime"] = directory / "cupidc-runtime-contract.elf"

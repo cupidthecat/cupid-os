@@ -152,6 +152,9 @@ USER_SYSCALL_ABI_PUBLICATION_INPUTS := \
 	../toolchain/tests/cupidc_static_long_double_control_fixture.h \
 	../toolchain/tests/cupidc_static_long_double_integer_fixture.h \
 	../toolchain/tests/cupidc_type_contract.cc \
+	../toolchain/tests/cupiddis/contract.h \
+	../toolchain/tests/cupiddis/images_contract.cc \
+	../toolchain/tests/cupiddis/raw_contract.cc \
 	../toolchain/tests/cupiddis_contract.cc \
 	../toolchain/tests/cupidld_contract.cc \
 	../toolchain/tests/cupidobj_contract.cc \

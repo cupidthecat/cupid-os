@@ -1302,10 +1302,10 @@ class SourceInventoryCases:
                 checked["contracts"]["c_preprocessor_include_operands"],
                 contract,
             )
-            self.assertEqual(contract["source_files"], 809)
-            self.assertEqual(contract["include_occurrences"], 2760)
-            self.assertEqual(contract["direct_quoted_occurrences"], 2398)
-            self.assertEqual(contract["direct_angle_occurrences"], 362)
+            self.assertEqual(contract["source_files"], 812)
+            self.assertEqual(contract["include_occurrences"], 2771)
+            self.assertEqual(contract["direct_quoted_occurrences"], 2402)
+            self.assertEqual(contract["direct_angle_occurrences"], 369)
             self.assertEqual(contract["pp_token_operand_occurrences"], 0)
 
     def test_inventory_detects_link_inputs_missing_from_artifact_manifest(

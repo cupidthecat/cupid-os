@@ -447,6 +447,8 @@ def _contract_input_logical_paths(
     include_sdk_link_worker: bool = False,
 ) -> tuple[str, ...]:
     paths = {plan.source for plan in cupidc_toolchain_contracts.CONTRACT_PLANS}
+    paths.update(cupidc_toolchain_contracts.CONTRACT_MODULES.values())
+    paths.update(cupidc_toolchain_contracts.CONTRACT_MODULE_HEADERS)
     paths.update(cupidc_toolchain_contracts.CONTRACT_CONTROL_INPUTS)
     if include_sdk_link_worker:
         paths.add(cupidc_toolchain_contracts.SDK_STAGE_LINK_SOURCE)
@@ -464,6 +466,8 @@ def _contract_input_logical_paths(
         ("toolchain", ".h"),
         ("toolchain/tests", ".inc"),
         ("toolchain/tests", ".h"),
+        ("toolchain/tests/cupiddis", ".inc"),
+        ("toolchain/tests/cupiddis", ".h"),
         ("toolchain/hosted/i386-linux/include", ".h"),
     ):
         paths.update(_directory_members_with_suffix(reader, directory, suffix))

@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from tools import cupidc_kernel_compile
+from tools.checkout_paths import guest_project_root
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -701,7 +702,22 @@ class ProfileManifestTests:
                 },
             )
 
+    def test_profile_oracle_sorts_logical_names_across_directory_boundaries(self):
+        root = Path("project")
+        nested = root / "tool/part.h"
+        sibling = root / "tool.h"
+        capture = cupidc_kernel_compile._ProfileInputCapture(
+            source_membership=(),
+            profiles=(("fixture", (nested, sibling), (root / "tool/part.cc", root / "tool.cc")),),
+            inputs=((nested, b"nested"), (sibling, b"sibling")),
+        )
+        document = cupidc_kernel_compile._profile_input_document(root, capture)
+        self.assertEqual(document["profiles"]["fixture"], ["tool.h", "tool/part.h"])
+        self.assertEqual(document["sources"]["fixture"], ["tool.cc", "tool/part.cc"])
+        self.assertEqual([row["path"] for row in document["inputs"]], ["tool.h", "tool/part.h"])
+
     def test_profile_manifest_matches_the_live_doom_python_oracle(self):
+        project = guest_project_root(REPO_ROOT)
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             snapshot = root / "doom-profile.snapshot"
@@ -710,11 +726,11 @@ class ProfileManifestTests:
             input_paths = set()
             for profile_name in ("doom-compat", "doom-tree"):
                 header_paths = cupidc_kernel_compile._profile_header_paths(
-                    REPO_ROOT,
+                    project,
                     profile_name,
                 )
                 source_paths = cupidc_kernel_compile._profile_source_paths(
-                    REPO_ROOT,
+                    project,
                     profile_name,
                 )
                 input_paths.update(header_paths)
@@ -723,11 +739,11 @@ class ProfileManifestTests:
                         profile_name,
                         {
                             "headers": [
-                                path.relative_to(REPO_ROOT).as_posix()
+                                path.relative_to(project).as_posix()
                                 for path in header_paths
                             ],
                             "sources": [
-                                path.relative_to(REPO_ROOT).as_posix()
+                                path.relative_to(project).as_posix()
                                 for path in source_paths
                             ],
                         },
@@ -735,12 +751,12 @@ class ProfileManifestTests:
                 )
             inputs = [
                 (
-                    path.relative_to(REPO_ROOT).as_posix(),
+                    path.relative_to(project).as_posix(),
                     path.read_bytes(),
                 )
                 for path in sorted(
                     input_paths,
-                    key=lambda item: item.relative_to(REPO_ROOT).as_posix(),
+                    key=lambda item: item.relative_to(project).as_posix(),
                 )
             ]
             snapshot.write_bytes(
@@ -760,7 +776,7 @@ class ProfileManifestTests:
             self.assertEqual(generated.returncode, 0, generated.stderr)
             expected = (
                 json.dumps(
-                    cupidc_kernel_compile._profile_input_manifest(REPO_ROOT),
+                    cupidc_kernel_compile._profile_input_manifest(project),
                     indent=2,
                     sort_keys=True,
                 )

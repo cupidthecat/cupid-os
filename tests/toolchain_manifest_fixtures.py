@@ -311,20 +311,19 @@ def _build_contract(build, *, check_driver=None, live_observer=False):
         "-D_CRT_SECURE_NO_WARNINGS",
         "-x",
         "c",
+        "-I", str(SOURCE.parent.parent),
         str(SOURCE),
         str(SOURCE.parent.parent / "contract_parse_internal.cc"),
         "-o",
         str(output),
     ]
     if check_driver is not None:
-        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY",
-                        "-I", str(SOURCE.parent.parent)]
+        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY"]
         command[-2:-2] = [str(check_driver)]
     if live_observer:
         from tests.cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES
 
-        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_LIVE", "-DCUPIDBUILD_SDK_SEED_PROFILE=1",
-                        "-I", str(SOURCE.parent.parent)]
+        command[1:1] = ["-DCUPID_TOOLCHAIN_MANIFEST_LIVE", "-DCUPIDBUILD_SDK_SEED_PROFILE=1"]
         command[-2:-2] = [str(SOURCE.parent.parent / name)
                            for name in ("cupidbuild.cc", "cupidbuild_host.cc", "path_encoding.cc",
                                         "ctool.cc", "ctool_host.cc", "elf32.cc", "seed_manifest.cc",

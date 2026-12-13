@@ -769,6 +769,9 @@ class ManifestProfileCases:
                           *["toolchain/" + name + ".h" for name in DISK_FOUNDATION_OBJECTS],
                           *OWNER_HEADERS, *OWNER_SHARED_INPUTS,
                           "toolchain/cupidbuild_jpeg.h",
+                          "toolchain/tests/cupiddis/contract.h",
+                          "toolchain/tests/cupiddis/images_contract.cc",
+                          "toolchain/tests/cupiddis/raw_contract.cc",
                           "toolchain/tests/cupidld_pe32_cases.inc",
                           "toolchain/tests/x86_integer_contract.inc",
                           "toolchain/tests/x86_operand_contract.inc",
@@ -783,7 +786,7 @@ class ManifestProfileCases:
                           "toolchain/tests/cupidc_source_spelling_fixture.h",
                           "tools/__init__.py", "tools/bootstrap_user_abi.py",
                           "tools/bootstrap_stage_release.py", "tools/seed_release_identity.py"}, actual)
-        self.assertEqual(len(actual), 125)
+        self.assertEqual(len(actual), 128)
 
     def _complete_release_inventory_fixture(self, **profile):
         manifest, observations, seed_bytes, seed_observations = _complete_context_fixture(**profile)

@@ -241,6 +241,9 @@ TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS = (
     "toolchain/tests/cupidc_static_long_double_control_fixture.h",
     "toolchain/tests/cupidc_static_long_double_integer_fixture.h",
     "toolchain/tests/cupidc_type_contract.cc",
+    "toolchain/tests/cupiddis/contract.h",
+    "toolchain/tests/cupiddis/images_contract.cc",
+    "toolchain/tests/cupiddis/raw_contract.cc",
     "toolchain/tests/cupiddis_contract.cc",
     "toolchain/tests/cupidld_contract.cc",
     "toolchain/tests/cupidld_pe32_cases.inc",
@@ -655,6 +658,9 @@ USER_SYSCALL_ABI_PUBLICATION_INPUTS = (
     "toolchain/tests/cupidc_static_long_double_control_fixture.h",
     "toolchain/tests/cupidc_static_long_double_integer_fixture.h",
     "toolchain/tests/cupidc_type_contract.cc",
+    "toolchain/tests/cupiddis/contract.h",
+    "toolchain/tests/cupiddis/images_contract.cc",
+    "toolchain/tests/cupiddis/raw_contract.cc",
     "toolchain/tests/cupiddis_contract.cc",
     "toolchain/tests/cupidld_contract.cc",
     "toolchain/tests/cupidld_pe32_cases.inc",
@@ -1181,7 +1187,7 @@ _C_PP_ACTIVE_COUNTS = {
     "CUPID_RUNTIME": 108,
     "HOSTED_TOOLCHAIN_64": 0,
     "HOSTED_KERNEL_BRIDGE_64": 0,
-    "HOSTED_I386_LINUX": 60,
+    "HOSTED_I386_LINUX": 62,
     "HOSTED_I386_WINDOWS": 9,
     "HOSTED_I386_KERNEL_BRIDGE": 2,
     "HOSTED_I386_LINUX_GNU": 3,
@@ -1289,6 +1295,8 @@ _C_PP_TOOLCHAIN_CONTRACT_CASES = (
     "/toolchain/tests/cupidc_object_contract.cc",
     "/toolchain/tests/cupidc_pp_contract.cc",
     "/toolchain/tests/cupidc_type_contract.cc",
+    "/toolchain/tests/cupiddis/images_contract.cc",
+    "/toolchain/tests/cupiddis/raw_contract.cc",
     "/toolchain/tests/cupiddis_contract.cc",
     "/toolchain/tests/cupidld_contract.cc",
     "/toolchain/tests/cupidobj_contract.cc",
@@ -2125,7 +2133,8 @@ def _validate_sdk_verifier_make_binding(root: Path, make: str) -> None:
     folder = posixpath.dirname(values["TOOLCHAIN_MANIFEST_EXECUTION_MANIFEST"])
     suffix = values["TOOLCHAIN_MANIFEST_EXECUTION_SUFFIX"]
     expected = [
-        f"../{folder}/cupidbuild.{suffix}", "verify-sdk",
+        ":", "-C", "..", "-f", "bootstrap/host/Makefile", "publisher", "&&",
+        f"../build/host-{posixpath.basename(folder)}/cupidbuild.{suffix}", "verify-sdk",
         "--root", root.parent.resolve().as_posix(), "--output", "toolchain/" + values["CONTRACT_DIR"],
         "--seed-release", "bootstrap/seeds/release.json",
     ]

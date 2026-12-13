@@ -79,29 +79,34 @@ endif
 endif
 
 # DrvFS cannot install the directory with the Linux no-replace rename.
-# Keep compilation in WSL and let the checked PE publisher own the rename.
+# Build the current PE manifest reader with the checked Windows tools.
+# Compilation of the SDK itself stays in WSL.
 ifeq ($(TARGET),i386-linux)
 ifneq ($(wildcard /usr/bin/wslpath),)
 WINDOWS_ROOT := $(shell /usr/bin/wslpath -m "$(ROOT)")
 endif
 endif
 
+CUPID_SDK_JOBS ?= 2
 .PHONY: verify bootstrap sdk install-sdk
 ifneq ($(findstring :/,$(WINDOWS_ROOT)),)
-WINDOWS_PUBLISH := bootstrap/seeds/i386-windows/cupidbuild.exe publish-sdk \
+.PHONY: windows-publisher
+windows-publisher:
+	MAKEFLAGS= make.exe -f bootstrap/host/Makefile publisher OS=Windows_NT
+WINDOWS_PUBLISH := build/host-i386-windows/cupidbuild.exe publish-sdk \
 	--root "$(WINDOWS_ROOT)" --output "$(OUTPUT)" \
 	--candidate "$(dir $(OUTPUT)).cupidc-contracts-build-$$id/publication" \
 	--backup "$(dir $(OUTPUT)).cupidc-contracts.backup-$$id" \
 	--seed-release bootstrap/seeds/release.json --retire-backup
-sdk: $(DRIVER)
-	id=$$$$; $(DRIVER) stage-sdk "$(ROOT)" "$(OUTPUT)" "$$id" && $(WINDOWS_PUBLISH)
+sdk: $(DRIVER) windows-publisher
+	id=$$$$; $(DRIVER) stage-sdk "$(ROOT)" "$(OUTPUT)" "$$id" "$(CUPID_SDK_JOBS)" && $(WINDOWS_PUBLISH)
 
 # Retry a completed candidate after an interrupted Windows publication.
-install-sdk: verify
+install-sdk: verify windows-publisher
 	id="$(SDK_STAGE_ID)"; case "$$id" in ""|*[!0-9]*) exit 2;; esac; $(WINDOWS_PUBLISH)
 else
 sdk: $(DRIVER)
-	$(DRIVER) sdk "$(ROOT)" "$(OUTPUT)"
+	$(DRIVER) sdk "$(ROOT)" "$(OUTPUT)" "$(CUPID_SDK_JOBS)"
 install-sdk:
 	$(error install-sdk requires a Windows drive in WSL)
 endif

@@ -113,14 +113,23 @@ hashes for each stage. A failed build leaves its directory for inspection.
 ## Build the SDK
 
 Run `make -C toolchain`. The SDK contains Linux i386 programs, so Windows
-uses WSL with GNU Make installed. The native Windows rebuild above runs
-without WSL.
+uses WSL with GNU Make installed. Keep `make.exe` on the Windows path
+so WSL can build the Windows installer. The native Windows rebuild above
+runs without WSL.
+
+The SDK runs two contract jobs at a time by default. Use
+`make -C toolchain CUPID_SDK_JOBS=4` to run four. Choose 1 to 8
+according to available memory. The large CupidC object test still
+compiles alone after the other compiler jobs finish.
 
 CupidBuild compiles the first SDK worker with stage four. The worker
 builds both contract generations, runs the runtime check and prepares
 the manifest. CupidBuild checks the candidate before installing it in
 `toolchain/build/cupidc-contracts`. The directory contains 22 executables
-and `manifest.json`. An unchanged build only needs to verify the SDK.
+and `manifest.json`. Make builds the host verifier with the checked
+tools and reuses it while its inputs match. This lets the verifier
+read all 19 contract object records, including the two CupidDis modules.
+An unchanged SDK skips compilation and runs verification.
 
 On a Windows drive, WSL checks the candidate and the Windows copy of
 CupidBuild installs it. If installation stops after verification, you can

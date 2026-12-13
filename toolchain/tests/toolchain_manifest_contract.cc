@@ -94,6 +94,8 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_PP_SPLIT_INPUT_COUNT 121u
 #define MANIFEST_SPLIT_CONTRACT_INPUT_COUNT 125u
 #define MANIFEST_SDK_LINK_INPUT_COUNT 126u
+#define MANIFEST_DIS_SPLIT_INPUT_COUNT 128u
+#define MANIFEST_DIS_SDK_INPUT_COUNT 129u
 #define MANIFEST_EXPECTED_BOOTSTRAP_FILE_COUNT 80u
 #define MANIFEST_LONG_PATH_BOOTSTRAP_FILE_COUNT 81u
 #define MANIFEST_ALIAS_LONG_PATH_BOOTSTRAP_FILE_COUNT 82u
@@ -111,7 +113,8 @@ static const char manifest_report_schema[] = "cupid.toolchain-manifest-verificat
 #define MANIFEST_SDK_LEGACY_BOOTSTRAP_FILE_COUNT 142u
 #define MANIFEST_MAX_BOOTSTRAP_FILE_COUNT 144u
 #define MANIFEST_COMPARISON_COUNT 16u
-#define MANIFEST_OBJECT_COMPARISON_COUNT 17u
+#define MANIFEST_LEGACY_OBJECT_COUNT 17u
+#define MANIFEST_OBJECT_COMPARISON_COUNT 19u
 #define MANIFEST_BOOTSTRAP_C_OBJECT_COUNT 29u
 #define MANIFEST_COMPLETE_BOOTSTRAP_C_OBJECT_COUNT 34u
 #define MANIFEST_COMPLETE_BOOTSTRAP_OBJECT_COUNT 35u
@@ -141,7 +144,7 @@ static const char manifest_expected_seed_build_plan_sha256[] =
 static const char manifest_expected_seed_manifest_sha256[] =
     "59c5c33672ee5839efd5a27cc1b90c090984fcf0be74d3fcb7418f68215aa2f7";
 
-static const char *const manifest_expected_input_paths[MANIFEST_SDK_LINK_INPUT_COUNT] = {
+static const char *const manifest_expected_input_paths[MANIFEST_DIS_SDK_INPUT_COUNT] = {
     "kernel/core/syscall.cc",
     "kernel/core/syscall.h",
     "kernel/core/types.h",
@@ -268,6 +271,9 @@ static const char *const manifest_expected_input_paths[MANIFEST_SDK_LINK_INPUT_C
     "toolchain/tests/cupidobj_image_contract.inc",
     "toolchain/tests/cupidc_layout_stress_contract.inc",
     "toolchain/hosted/sdk_stage_link.cc",
+    "toolchain/tests/cupiddis/contract.h",
+    "toolchain/tests/cupiddis/images_contract.cc",
+    "toolchain/tests/cupiddis/raw_contract.cc",
 };
 
 static const char *const manifest_expected_bootstrap_paths[MANIFEST_MAX_BOOTSTRAP_FILE_COUNT] = {
@@ -609,6 +615,8 @@ static const char *const manifest_object_comparison_names[MANIFEST_OBJECT_COMPAR
     "cupidld",
     "as_elf",
     "runtime",
+    "cupiddis-images",
+    "cupiddis-raw",
 };
 
 #ifndef CUPID_TOOLCHAIN_MANIFEST_CHECK_ONLY
@@ -671,7 +679,7 @@ static const unsigned int manifest_comparison_output_order[MANIFEST_COMPARISON_C
 
 static const unsigned int
     manifest_object_comparison_output_order[MANIFEST_OBJECT_COMPARISON_COUNT] = {
-        15u, 0u, 10u, 11u, 12u, 4u, 5u, 6u, 2u, 3u, 9u, 14u, 13u, 7u, 16u, 1u, 8u,
+        15u, 0u, 10u, 11u, 12u, 4u, 5u, 6u, 2u, 3u, 9u, 17u, 18u, 14u, 13u, 7u, 16u, 1u, 8u,
 };
 #endif
 
@@ -727,7 +735,13 @@ static int manifest_input_count_valid(size_t count) {
            count == MANIFEST_SOURCE_SPELLING_RELEASE_INPUT_COUNT ||
            count == MANIFEST_JPEG_RELEASE_INPUT_COUNT || count == MANIFEST_PE32_RELEASE_INPUT_COUNT ||
            count == MANIFEST_X86_SPLIT_INPUT_COUNT || count == MANIFEST_PP_SPLIT_INPUT_COUNT ||
-           count == MANIFEST_SPLIT_CONTRACT_INPUT_COUNT || count == MANIFEST_SDK_LINK_INPUT_COUNT;
+           count == MANIFEST_SPLIT_CONTRACT_INPUT_COUNT || count == MANIFEST_SDK_LINK_INPUT_COUNT ||
+           count == MANIFEST_DIS_SPLIT_INPUT_COUNT || count == MANIFEST_DIS_SDK_INPUT_COUNT;
+}
+
+static size_t manifest_object_count(const manifest_state_t *state) {
+    return state->input_count >= MANIFEST_DIS_SPLIT_INPUT_COUNT
+               ? MANIFEST_OBJECT_COMPARISON_COUNT : MANIFEST_LEGACY_OBJECT_COUNT;
 }
 
 static int manifest_expected_inventories_match(error_context_t *context,
@@ -749,7 +763,8 @@ static int manifest_expected_inventories_match(error_context_t *context,
                          state->input_count == MANIFEST_DISK_RELEASE_INPUT_COUNT ||
                          state->input_count == MANIFEST_OWNER_RELEASE_INPUT_COUNT ||
                          source_spelling_inputs;
-    if (state->input_count == MANIFEST_SDK_LINK_INPUT_COUNT && !sdk) {
+    if ((state->input_count == MANIFEST_SDK_LINK_INPUT_COUNT ||
+         state->input_count == MANIFEST_DIS_SDK_INPUT_COUNT) && !sdk) {
         return cupid_contract_set_error(context, "SDK linker input requires the verifier-enabled producer");
     }
     if (sdk) {
@@ -789,7 +804,10 @@ static int manifest_expected_inventories_match(error_context_t *context,
         return cupid_contract_set_error(context,
                                         "manifest input count differs from its producer profile");
     }
-    for (expected_index = 0u; expected_index < MANIFEST_SDK_LINK_INPUT_COUNT; expected_index++) {
+    for (expected_index = 0u; expected_index < MANIFEST_DIS_SDK_INPUT_COUNT; expected_index++) {
+        /* The standalone publisher has the same modules without the SDK worker. */
+        if (state->input_count == MANIFEST_DIS_SPLIT_INPUT_COUNT &&
+            expected_index == MANIFEST_SDK_LINK_INPUT_COUNT - 1u) continue;
         int found = 0;
         if ((expected_index >= MANIFEST_EXPECTED_INPUT_COUNT &&
              expected_index < MANIFEST_COMPLETE_INPUT_COUNT && !complete) ||
@@ -798,6 +816,7 @@ static int manifest_expected_inventories_match(error_context_t *context,
             (expected_index >= MANIFEST_COMPLETE_RELEASE_INPUT_COUNT && !disk) ||
             (expected_index >= MANIFEST_DISK_RELEASE_INPUT_COUNT && !owner) ||
             (expected_index >= MANIFEST_OWNER_RELEASE_INPUT_COUNT &&
+             state->input_count < MANIFEST_DIS_SPLIT_INPUT_COUNT &&
              expected_index >= state->input_count)) {
             continue;
         }
@@ -1481,6 +1500,8 @@ static int manifest_parse_digest_size_map(error_context_t *context, json_reader_
             return 0;
         }
     }
+    /* JSON fields may arrive in any order. Check the exact profile after inputs. */
+    if (count == MANIFEST_LEGACY_OBJECT_COUNT) expected_count = MANIFEST_LEGACY_OBJECT_COUNT;
     if (count != expected_count) {
         return cupid_contract_set_error(context, "manifest object comparison inventory differs");
     }
@@ -2456,6 +2477,10 @@ static int manifest_parse(error_context_t *context, byte_slice_t source, manifes
         !manifest_input_count_valid(state->input_count)) {
         return cupid_contract_set_error(context, "manifest input count differs from its inventory");
     }
+    if ((state->object_comparisons[MANIFEST_LEGACY_OBJECT_COUNT].size != 0u) !=
+        (manifest_object_count(state) == MANIFEST_OBJECT_COMPARISON_COUNT)) {
+        return cupid_contract_set_error(context, "manifest object comparison inventory differs");
+    }
     if (!manifest_bootstrap_count_valid(state->bootstrap_file_count) ||
         !manifest_expected_inventories_match(context, state, need_seed_authority)) {
         return 0;
@@ -3113,6 +3138,8 @@ static int manifest_check_live(const char *root, const char *publication, const 
              manifest_parse(&context, source, &state, 1) &&
              manifest_live_source_members(&context, observer, &state, "toolchain", 0) &&
              manifest_live_source_members(&context, observer, &state, "toolchain/tests", 1) &&
+             (state.input_count < MANIFEST_DIS_SPLIT_INPUT_COUNT ||
+              manifest_live_source_members(&context, observer, &state, "toolchain/tests/cupiddis", 1)) &&
              manifest_live_source_members(&context, observer, &state, "toolchain/hosted/i386-linux/include", 0) &&
              manifest_live_seed(&context, observer, &seed) &&
              manifest_live_observe(&context, observer, publication, &state);
@@ -3505,7 +3532,7 @@ static void manifest_sort_inputs(manifest_state_t *state) {
 
 static int manifest_author_read_inputs(error_context_t *context, binary_reader_t *reader,
                                        manifest_state_t *state) {
-    int seen[MANIFEST_SDK_LINK_INPUT_COUNT];
+    int seen[MANIFEST_DIS_SDK_INPUT_COUNT];
     uint32_t count;
     size_t index;
     (void)memset(seen, 0, sizeof(seen));
@@ -3524,7 +3551,7 @@ static int manifest_author_read_inputs(error_context_t *context, binary_reader_t
             return 0;
         }
         input_index = manifest_slice_literal_index(&path, manifest_expected_input_paths,
-                                                   MANIFEST_SDK_LINK_INPUT_COUNT);
+                                                   MANIFEST_DIS_SDK_INPUT_COUNT);
         if (input_index < 0 || seen[(size_t)input_index] != 0) {
             return cupid_contract_set_error(context, "manifest author input inventory differs");
         }
@@ -3696,10 +3723,10 @@ static int manifest_author_read_object_comparisons(error_context_t *context,
     size_t index;
     (void)memset(seen, 0, sizeof(seen));
     if (!cupid_contract_binary_read_u32(context, reader, &count) ||
-        count != MANIFEST_OBJECT_COMPARISON_COUNT) {
+        count != manifest_object_count(state)) {
         return cupid_contract_set_error(context, "manifest author object comparison count differs");
     }
-    for (index = 0u; index < MANIFEST_OBJECT_COMPARISON_COUNT; index++) {
+    for (index = 0u; index < count; index++) {
         byte_slice_t name;
         byte_slice_t stage_four_bytes;
         byte_slice_t digest;
@@ -3711,7 +3738,7 @@ static int manifest_author_read_object_comparisons(error_context_t *context,
             return 0;
         }
         comparison_index = manifest_slice_literal_index(&name, manifest_object_comparison_names,
-                                                        MANIFEST_OBJECT_COMPARISON_COUNT);
+                                                        count);
         if (comparison_index < 0 || seen[(size_t)comparison_index] != 0) {
             return cupid_contract_set_error(context, "manifest author object comparison differs");
         }
@@ -3903,6 +3930,7 @@ static int manifest_write_author_report(error_context_t *context, manifest_state
     (void)printf("  },\n  \"object_comparisons\": {\n");
     for (index = 0u; index < MANIFEST_OBJECT_COMPARISON_COUNT; index++) {
         size_t comparison_index = (size_t)manifest_object_comparison_output_order[index];
+        if (comparison_index >= manifest_object_count(state)) continue;
         (void)printf("    \"%s\": {\n      \"sha256\": \"",
                      manifest_object_comparison_names[comparison_index]);
         manifest_write_text(&state->object_comparisons[comparison_index].sha256);

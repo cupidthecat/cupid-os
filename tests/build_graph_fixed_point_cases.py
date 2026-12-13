@@ -47,6 +47,9 @@ class FixedPointGraphCases:
         for path, old, new in (
             (worker, pair, '"cupidc_ir.o", "cupidc_emit.o"'),
             (worker, pair, '"cupidc_ir.o"'),
+            (worker, '"cupiddis-images-contract.o", "cupiddis-raw-contract.o"',
+             '"cupiddis-raw-contract.o", "cupiddis-images-contract.o"'),
+            (worker, '/cupiddis/raw_contract.cc', '/cupiddis/images_contract.cc'),
             (worker, '"cupidc-object-contract.elf"', '"cupidc-ir-contract.elf"'),
             (worker, '/tests/cupidc_object_contract.cc', '/tests/cupidc_ir_contract.cc'),
             (worker, '1800000u', '900000u'),
@@ -72,19 +75,19 @@ class FixedPointGraphCases:
         self.assertEqual(contract["windows_help_cases"], 7)
         self.assertEqual(contract["windows_success_behavior_cases"], 60)
         self.assertEqual(contract["windows_failure_behavior_cases"], 54)
-        self.assertEqual(contract["contract_manifest_inputs"], 125)
+        self.assertEqual(contract["contract_manifest_inputs"], 128)
         self.assertEqual(contract["sdk_contract_generation_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_publication_staging_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_author_request_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_linux_author_execution_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_windows_author_execution_owner"], "CupidBuild")
         self.assertEqual(contract["sdk_checked_comparison_owner"], "CupidBuild")
-        self.assertEqual(len(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS), 125)
+        self.assertEqual(len(module.USER_SYSCALL_ABI_PUBLICATION_INPUTS), 128)
         self.assertIn(
             "toolchain/x86.cc",
             module.USER_SYSCALL_ABI_PUBLICATION_INPUTS,
         )
-        self.assertEqual(len(module.TOOLCHAIN_CONTRACT_LINUX_INPUTS), 205)
+        self.assertEqual(len(module.TOOLCHAIN_CONTRACT_LINUX_INPUTS), 208)
         self.assertIn("toolchain/cupidbuild_sdk_generation_windows.inc", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)
         self.assertIn("toolchain/hosted/i386-windows/generation_clock.asm", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)
         self.assertIn("toolchain/tests/cupidld_pe32_cases.inc", module.TOOLCHAIN_CONTRACT_LINUX_INPUTS)

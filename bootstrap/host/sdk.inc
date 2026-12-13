@@ -1,10 +1,12 @@
 /* The public SDK uses the Linux i386 ABI on both hosts. */
 int cupid_linux_syscall0(int number);
 static const char *const contracts[] = {
-    "as_elf", "core", "cupidasm", "cupidasm-demos", "cupidasm-kernel-elf",
+    "core", "cupidasm", "cupidasm-demos", "cupidasm-kernel-elf",
     "cupidc-frontend", "cupidc-ir", "cupidc-object", "cupidc-pp", "cupidc-type",
     "cupiddis", "cupidld", "cupidobj", "elf32", "runtime", "user-syscall-abi", "x86"
 };
+/* These units contribute objects to an existing contract executable. */
+static const char *const support_objects[] = {"as_elf", "cupiddis-images", "cupiddis-raw"};
 static char worker[PATH_BYTES];
 static unsigned char worker_hash[32];
 
@@ -73,9 +75,9 @@ static int build_worker(void) {
     return product_run("cupidld.elf", workspace, link) && hash_file(relative, worker_hash);
 }
 
-static int cohort(void) {
+static int cohort(const char *jobs) {
     char digest[65];
-    const char *args[] = {"build-cohort", workspace, digest, "2", root, NULL};
+    const char *args[] = {"build-cohort", workspace, digest, jobs, root, NULL};
     size_t i;
     begin("CUPSRQ1\n", 8);
     word(COUNT(inputs));
@@ -97,19 +99,27 @@ static void names(unsigned int flag) {
     for (i = 0; i < COUNT(inputs); i++) if (inputs[i].flags & flag) text_field(inputs[i].path);
 }
 
-static void contract_name(size_t i, int executable, char *file) {
-    if (!i) strcpy(file, "as_elf.o");
-    else if (executable && !strcmp(contracts[i], "runtime")) strcpy(file, "cupidc-runtime-contract.elf");
-    else snprintf(file, 128, "%s-contract.%s", contracts[i], executable ? "elf" : "o");
+static void contract_name(const char *role, int executable, char *file) {
+    if (!strcmp(role, "as_elf")) strcpy(file, "as_elf.o");
+    else if (executable && !strcmp(role, "runtime")) strcpy(file, "cupidc-runtime-contract.elf");
+    else snprintf(file, 128, "%s-contract.%s", role, executable ? "elf" : "o");
 }
 
+static void sort_names(const char **rows, size_t count);
+
 static void contract_lane(int executable) {
-    size_t i;
+    const char *roles[COUNT(contracts) + COUNT(support_objects)];
+    size_t i, count = COUNT(contracts);
     char name[128];
-    word(COUNT(contracts)-executable);
-    for (i = executable; i < COUNT(contracts); i++) {
-        text_field(contracts[i]);
-        contract_name(i, executable, name);
+    for (i = 0; i < count; i++) roles[i] = contracts[i];
+    if (!executable) {
+        for (i = 0; i < COUNT(support_objects); i++) roles[count++] = support_objects[i];
+        sort_names(roles, count);
+    }
+    word(count);
+    for (i = 0; i < count; i++) {
+        text_field(roles[i]);
+        contract_name(roles[i], executable, name);
         text_field(name);
     }
 }
@@ -124,12 +134,12 @@ static void sort_names(const char **rows, size_t count) {
 }
 
 static void artifacts(void) {
-    char files_out[COUNT(contracts)-1+COUNT(links)][128];
+    char files_out[COUNT(contracts)+COUNT(links)][128];
     const char *sorted[COUNT(files_out)];
     size_t i;
-    for (i = 1; i < COUNT(contracts); i++) contract_name(i, 1, files_out[i-1]);
+    for (i = 0; i < COUNT(contracts); i++) contract_name(contracts[i], 1, files_out[i]);
     for (i = 0; i < COUNT(links); i++)
-        snprintf(files_out[COUNT(contracts)-1+i], 128, "cupidc-%s", links[i].name);
+        snprintf(files_out[COUNT(contracts)+i], 128, "cupidc-%s", links[i].name);
     for (i = 0; i < COUNT(sorted); i++) sorted[i] = files_out[i];
     sort_names(sorted, COUNT(sorted));
     word(COUNT(sorted));
@@ -200,7 +210,7 @@ static int author(void) {
            run(workspace, worker, worker_hash, execute) && stable();
 }
 
-static int sdk(const char *output, const char *stage_id) {
+static int sdk(const char *output, const char *stage_id, const char *jobs) {
     char parent[PATH_BYTES], temp[PATH_BYTES], candidate[PATH_BYTES], backup[PATH_BYTES];
     char *leaf;
     const char *publish[] = {"publish-sdk", "--root", root, "--candidate", candidate,
@@ -211,6 +221,11 @@ static int sdk(const char *output, const char *stage_id) {
     char pid[16];
     const char *id = stage_id;
     size_t i;
+    if (!jobs) jobs = "2";
+    if (jobs[0] < '1' || jobs[0] > '8' || jobs[1]) {
+        fprintf(stderr, "SDK jobs must be between 1 and 8\n");
+        return 0;
+    }
     if (!id) {
         snprintf(pid, sizeof(pid), "%d", cupid_linux_syscall0(20));
         id = pid;
@@ -226,7 +241,7 @@ static int sdk(const char *output, const char *stage_id) {
     snprintf(backup, sizeof(backup), "%s/.cupidc-contracts.backup-%s", parent, id);
     if (!join(candidate, temp, "publication") || !bootstrap(temp, 1)) return 0;
     puts("Building the SDK worker with stage four");
-    if (!build_worker() || !cohort() || !author()) return 0;
+    if (!build_worker() || !cohort(jobs) || !author()) return 0;
     /* On a Windows volume, leave the directory rename to native CupidBuild. */
     return product_run("cupidbuild.elf", root, stage_id ? verify_candidate : publish);
 }

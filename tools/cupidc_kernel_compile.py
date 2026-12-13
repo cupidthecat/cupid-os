@@ -887,6 +887,8 @@ def _profile_input_document(
     root: Path,
     capture: _ProfileInputCapture,
 ) -> dict[str, object]:
+    # CupidObj compares the complete logical names. Path compares components,
+    # so it puts tool/part.h before tool.h and folds case on Windows.
     relative_inputs = {
         path: path.relative_to(root).as_posix()
         for path, _payload in capture.inputs
@@ -894,15 +896,11 @@ def _profile_input_document(
     return {
         "schema": PROFILE_MANIFEST_SCHEMA,
         "profiles": {
-            profile: [
-                path.relative_to(root).as_posix() for path in headers
-            ]
+            profile: sorted(relative_inputs[path] for path in headers)
             for profile, headers, _sources in capture.profiles
         },
         "sources": {
-            profile: [
-                path.relative_to(root).as_posix() for path in sources
-            ]
+            profile: sorted(path.relative_to(root).as_posix() for path in sources)
             for profile, _headers, sources in capture.profiles
         },
         "inputs": [
@@ -911,7 +909,7 @@ def _profile_input_document(
                 "bytes": len(payload),
                 "sha256": hashlib.sha256(payload).hexdigest(),
             }
-            for path, payload in capture.inputs
+            for path, payload in sorted(capture.inputs, key=lambda item: relative_inputs[item[0]])
         ],
     }
 

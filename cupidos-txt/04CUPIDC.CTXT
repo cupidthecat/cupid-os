@@ -41,7 +41,9 @@ endings, and the final newline as written. Ctrl+Z undoes the last edit.
 Run make bootstrap-from-seed on Linux or make bootstrap-windows-from-seed
 in PowerShell. CupidBuild checks both seeds and compares every stage-three
 object and program with stage four. Run make -C toolchain for the Linux
-SDK. Windows uses WSL for that step.
+SDK. Windows uses WSL for that step and make.exe to build the installer.
+To run four contract jobs at once, use make -C toolchain CUPID_SDK_JOBS=4.
+The default is two. You can choose 1 through 8.
 
 The host builds run without a Python interpreter. Python can prepare the
 first work disk and run independent tests. Older development notes below
@@ -695,15 +697,9 @@ Initial, private, and newly discovered contract inventories must match exactly,
 which catches additions, removals, and restored edits that changed a copied
 input. Every run derives the cohort from its requested executable, requires a
 named manifest artifact, and verifies the manifest, target, fixed-point
-record, filenames, sizes, artifact hashes, 76 publication-input digest and
-size records, the
-checked seed manifest, and the 59-file candidate source inventory before
-execution. The publication inventory contains 76 files, including both
-manifest contract sources, the small Windows probe, the native Windows tool
-runtime and startup, CupidLD publication runtime and bridge, direct contract,
-direct.h, windows.h, hosted stddef.h, both PE32 reader headers, the CupidBuild declarations and
-Windows startup, the user syscall ABI contract and its six declarations,
-the Toolchain Makefile, the publisher, and the independent Python ABI oracle.
+record, filenames, sizes and artifact hashes. The SDK worker reads 129
+publication inputs. Its bootstrap uses 144 source files. The verifier
+checks both lists and the reviewed seed before running the program.
 The manifest digest, decoded data, schema checks, and build plan come from one
 captured byte sequence. All 443 audited root transforms have a
 Cupid participant and no host C or recursive Make transform. The size verifier
@@ -732,50 +728,21 @@ capture to the same checked runner. It rechecks the live manifest and every
 seed image after the private command returns. ADR 0246 records this invocation
 boundary.
 
-Before publication, Python frames the frozen artifact and provenance facts as a
-CUPMAN4 request. Stage-four checked Linux CupidC compiles the C author from its
-direct build inputs, CupidASM supplies host startup, and CupidLD links a static
-ELF on Linux or a validated PE on Windows. The PE uses the checked Windows
-runtime and exact imports, and it runs without WSL. The request carries
-raw stage-three and stage-four bytes for 62 fixed-point pairs: 17 contract
-objects, 16 contract executables, 22 bootstrap C objects, one startup object,
-and six tool images. The author requires regular, nonempty, byte-identical
-streams and hashes both sides. It derives the 17 schema-v3 object records,
-checks executable pairs against their artifact facts, and derives the
-fixed-point summary from its exact inventories. No caller all_equal field is
-part of the protocol. Python repeats all 62 comparisons after author acceptance
-and remains responsible for filesystem traversal, live rechecks, rollback, and
-the publication transaction. It captures each pair from a regular file through
-a descriptor whose identity is checked before and after the read.
+CupidBuild uses the stage-four tools to build the SDK worker and the
+manifest author. The author compares the bytes from stages three and
+four for 19 contract objects, 16 test programs, 46 bootstrap objects
+and six tools. It rejects a missing file or a difference on either side.
 
-The same contract source handles CUPMAN2 verification in check mode. Its
-request carries the publication manifest, all 22 artifact observations, the
-exact 76-file publication inventory, the 59-file bootstrap inventory, the Linux
-publication seed, and its six tool images. Checked CupidC compiles the
-verifier, CupidASM supplies startup, and CupidLD links a static ELF on Linux or
-native PE on Windows. Python keeps the no-follow filesystem capture, launch,
-independent oracle, and final drift checks. One pinned repository reader covers
-the whole operation. POSIX rewalks wildcard directories from the pinned root,
-so a hard-linked replacement with one new header fails. A temporary root rename
-and restore cannot redirect the pinned reads. The build audit records 126 direct
-inputs for this transform on Windows. Provenance-only sources do not inherit a
-compiler or assembler owner.
+CupidDis has separate objects for its driver, raw instruction tests and
+image tests. The linker combines them into cupiddis-contract.elf. The
+SDK still installs 22 executables, including the six tools.
 
-The CUPMAN4 publication gate makes all 62 stage-pair decisions before Python's
-independent comparisons. It also checks the hosted runtime, live inputs, and
-the native Windows CUPMAN2 verifier. The source audit enforces the graph and
-ownership counts above. The schema-v3 publication contract requires exactly
-22 artifacts, 76 publication inputs, 59 bootstrap inputs, and 17 object
-comparisons, and CUPMAN2 must accept the cohort. An earlier publication
-recorded 75 publication inputs and 58 bootstrap inputs. Both checked Python
-launchers resolve `tools` from this checkout. Earlier focused runs passed
-40 direct contract tests in 51.723 seconds, 65 publisher tests in 7.258 seconds,
-and 25 pinned runner tests in
-32.773 seconds. The host bootstrap log records exact publication
-and OS artifact identities because putting them in this image manual would
-alter an image input.
+Make builds the host verifier with the checked tools. It validates the
+candidate against the manifest, source files and reviewed seed before
+installation. Earlier SDKs used 17 contract objects. The verifier accepts
+that count only with the earlier input inventory.
 
-Fourteen ordinary contract compiles use the worker pool and 900-second
+Sixteen ordinary contract compiles use the worker pool and 900-second
 budgets. The pool drains before cupidc-object compiles alone with a
 1,800-second budget. The separate runtime compile and parallel contract links
 keep their 360-second limits. ADR 0282 records this resource policy.
@@ -1414,10 +1381,8 @@ checked cohort rejects a byte difference in any of seventeen new objects or
 sixteen executables before it runs and publishes stage four. Test programs stay outside the 22-source fixed-point plan
 because they do not contribute to a tool image.
 
-The heavyweight cupidc-object contract starts only after the fourteen ordinary
-contract compiles finish. Its plan allows 1,800 seconds; ordinary plans allow
-900 seconds. This admission rule preserves parallel work for the ordinary
-cohort and keeps the object contract complete.
+The worker waits for the ordinary compiles to finish before it starts
+cupidc-object. That job gets 1,800 seconds and runs alone.
 
 The repository runtime supplies the checked file, heap, memory, string, errno,
 getcwd, fixed-width integer, and formatted-output interfaces used by the six

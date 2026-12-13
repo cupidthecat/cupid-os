@@ -121,7 +121,7 @@ class _ContractStageRunner:
             contract_sources = {
                 plan.source
                 for plan in cupidc_toolchain_contracts.CONTRACT_PLANS
-            }
+            } | set(cupidc_toolchain_contracts.CONTRACT_MODULES.values())
             is_contract = logical_source in contract_sources
             is_heavy = logical_source == (
                 "toolchain/tests/cupidc_object_contract.cc"

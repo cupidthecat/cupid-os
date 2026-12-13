@@ -65,7 +65,9 @@ static const sdk_contract_link_t sdk_contract_links[] = {
       "cupidasm.o", "cupidld.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"elf32", "elf32-contract.elf", {"elf32.o", "ctool_host.o", "ctool.o"}},
     {"x86", "x86-contract.elf", {"x86.o", "ctool_host.o", "ctool.o"}},
-    {"cupiddis", "cupiddis-contract.elf", {"cupiddis.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
+    {"cupiddis", "cupiddis-contract.elf",
+     {"cupiddis-images-contract.o", "cupiddis-raw-contract.o",
+      "cupiddis.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"cupidasm", "cupidasm-contract.elf", {"cupidasm.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
     {"cupidasm-demos", "cupidasm-demos-contract.elf",
      {"cupidasm.o", "x86.o", "elf32.o", "ctool_host.o", "ctool.o"}},
@@ -108,6 +110,8 @@ static const sdk_contract_compile_t sdk_contract_compiles[] = {
     {"cupidasm-kernel-elf", "/toolchain/tests/cupidasm_kernel_elf_contract.cc", "/kernel/lang", 900000u, 0},
     {"cupidobj", "/toolchain/tests/cupidobj_contract.cc", NULL, 900000u, 0},
     {"cupidld", "/toolchain/tests/cupidld_contract.cc", NULL, 900000u, 0},
+    {"cupiddis-images", "/toolchain/tests/cupiddis/images_contract.cc", NULL, 900000u, 0},
+    {"cupiddis-raw", "/toolchain/tests/cupiddis/raw_contract.cc", NULL, 900000u, 0},
     {"runtime", "/toolchain/tests/hosted_i386_runtime_contract.cc", NULL, 360000u, SDK_COMPILE_GNU},
 };
 
@@ -1229,7 +1233,11 @@ static int sdk_link_contract(const char *root, const char *stage, const char *co
     }
     for (index = 0u; plan->dependencies[index] != NULL; index++) {
         const char *object = plan->dependencies[index];
-        const char *directory = strcmp(object, "as_elf.o") == 0 ? contracts : stage;
+        const char *suffix = "-contract.o";
+        size_t length = strlen(object);
+        int local = strcmp(object, "as_elf.o") == 0 ||
+                    (length > strlen(suffix) && strcmp(object + length - strlen(suffix), suffix) == 0);
+        const char *directory = local ? contracts : stage;
         if (!sdk_freeze_stage_input(transaction, root, directory, object, SDK_STAGE_OBJECT,
                                     &arguments[argument_count++])) {
             goto done;

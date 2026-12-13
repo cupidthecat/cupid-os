@@ -82,7 +82,8 @@ TOOLCHAIN_MANIFEST_PUBLICATION_SEED_INPUTS := \
 	../bootstrap/seeds/i386-windows/cupidobj.exe \
 	../bootstrap/seeds/i386-windows/cupidbuild.exe
 TOOLCHAIN_MANIFEST_CONTRACT := \
-	"$(TOOLCHAIN_MANIFEST_EXECUTION_DIRECTORY)cupidbuild.$(TOOLCHAIN_MANIFEST_EXECUTION_SUFFIX)" verify-sdk \
+	$(MAKE) -C .. -f bootstrap/host/Makefile publisher && \
+	"../build/host-i386-$(if $(filter Windows_NT,$(OS)),windows,linux)/cupidbuild.$(TOOLCHAIN_MANIFEST_EXECUTION_SUFFIX)" verify-sdk \
 		--root "$(abspath ..)" --output "toolchain/$(CONTRACT_DIR)" \
 		--seed-release bootstrap/seeds/release.json
 CONTRACT_ARTIFACT := $(CONTRACT_DIR)/core-contract.elf
@@ -270,6 +271,7 @@ CUPIDC_CONTRACT_SOURCES := tests/core_contract.cc \
 	tests/cupidc_frontend_contract.cc tests/cupidc_ir_contract.cc \
 	tests/cupidc_object_contract.cc tests/elf32_contract.cc \
 	tests/x86_contract.cc tests/cupiddis_contract.cc \
+	tests/cupiddis/images_contract.cc tests/cupiddis/raw_contract.cc \
 	tests/cupidasm_contract.cc tests/cupidasm_demos_contract.cc \
 	tests/cupidasm_kernel_elf_contract.cc tests/cupidobj_contract.cc \
 	tests/cupidld_contract.cc tests/user_syscall_abi_contract.cc
@@ -278,7 +280,7 @@ USER_SYSCALL_ABI_INPUTS := ../tools/user_syscall_abi.py \
 	../kernel/core/syscall.cc ../kernel/fs/vfs.h \
 	../kernel/network/socket.h ../user/cupid.h
 CUPIDC_CONTRACT_SUPPORT := $(wildcard tests/*.inc) \
-	$(wildcard tests/*.h) ../kernel/lang/as_elf.cc \
+	$(wildcard tests/*.h) tests/cupiddis/contract.h ../kernel/lang/as_elf.cc \
 	../kernel/lang/as_elf.h
 TOOLCHAIN_MANIFEST_PUBLICATION_INPUTS := \
 	$(CUPIDC_CONTRACT_SOURCES) $(CUPIDC_CONTRACT_SUPPORT) \
@@ -387,7 +389,8 @@ CUPIDDIS_CONTRACT_OBJECTS := $(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
                             $(BUILD_DIR)/elf32.o \
                             $(BUILD_DIR)/x86.o \
                             $(BUILD_DIR)/cupiddis.o \
-                            $(BUILD_DIR)/cupiddis_contract.o
+                            $(BUILD_DIR)/cupiddis_contract.o \
+                            $(BUILD_DIR)/cupiddis_images_contract.o $(BUILD_DIR)/cupiddis_raw_contract.o
 CUPIDDIS_KERNEL_ADAPTER_CONTRACT_OBJECTS := \
 	$(BUILD_DIR)/ctool.o $(BUILD_DIR)/ctool_host.o \
 	$(BUILD_DIR)/elf32.o $(BUILD_DIR)/x86.o $(BUILD_DIR)/cupiddis.o \
@@ -794,7 +797,14 @@ $(BUILD_DIR)/x86_contract.o: tests/x86_contract.cc \
     $(X86_CONTRACT_SUPPORT) x86.h ctool.h ctool_host.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
-$(BUILD_DIR)/cupiddis_contract.o: tests/cupiddis_contract.cc cupiddis.h elf32.h pe32.h x86.h ctool.h ctool_host.h | $(BUILD_DIR)
+CUPIDDIS_TEST_HEADERS := tests/cupiddis/contract.h cupiddis.h x86.h ctool.h ctool_host.h
+$(BUILD_DIR)/cupiddis_contract.o: tests/cupiddis_contract.cc $(CUPIDDIS_TEST_HEADERS) elf32.h | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
+
+$(BUILD_DIR)/cupiddis_images_contract.o: tests/cupiddis/images_contract.cc $(CUPIDDIS_TEST_HEADERS) elf32.h pe32.h | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
+
+$(BUILD_DIR)/cupiddis_raw_contract.o: tests/cupiddis/raw_contract.cc $(CUPIDDIS_TEST_HEADERS) | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -x c -c $< -o $@
 
 $(BUILD_DIR)/cupiddis_kernel_adapter.o: $(assembly-dir)/dis.cc \

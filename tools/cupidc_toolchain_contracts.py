@@ -285,13 +285,20 @@ NATIVE_WINDOWS_USER_ABI_LINK_ORDER = (
     "ctool",
     "runtime",
 )
+# Extra object roles have no executable of their own. Both generations
+# compile and compare each object before publishing its owning program.
+CONTRACT_MODULES = {
+    "cupiddis-images": "toolchain/tests/cupiddis/images_contract.cc",
+    "cupiddis-raw": "toolchain/tests/cupiddis/raw_contract.cc",
+}
+CONTRACT_MODULE_HEADERS = ("toolchain/tests/cupiddis/contract.h",)
 CONTRACT_LINK_OBJECT_KEYS = frozenset(
     {
         name
         for name, _source, _gnu_extensions in EXPECTED_SOURCES
         if not name.endswith("_main")
     }
-    | {"as_elf", "contract", "start", "user_syscall_abi"}
+    | {"as_elf", "contract", "start", "user_syscall_abi", *CONTRACT_MODULES}
 )
 
 
@@ -411,6 +418,8 @@ CONTRACT_PLANS = (
         (
             "start",
             "contract",
+            "cupiddis-images",
+            "cupiddis-raw",
             "cupiddis",
             "x86",
             "elf32",
@@ -563,6 +572,8 @@ def _contract_input_paths(
     paths = {
         root / plan.source for plan in CONTRACT_PLANS
     }
+    paths.update(root / path for path in CONTRACT_MODULES.values())
+    paths.update(root / path for path in CONTRACT_MODULE_HEADERS)
     paths.update(root / path for path in CONTRACT_CONTROL_INPUTS)
     if include_sdk_link_worker:
         paths.add(root / SDK_STAGE_LINK_SOURCE)
@@ -575,6 +586,8 @@ def _contract_input_paths(
     paths.update((root / "toolchain").glob("*.h"))
     paths.update((root / "toolchain/tests").glob("*.inc"))
     paths.update((root / "toolchain/tests").glob("*.h"))
+    paths.update((root / "toolchain/tests/cupiddis").glob("*.inc"))
+    paths.update((root / "toolchain/tests/cupiddis").glob("*.h"))
     paths.update(
         (root / "toolchain/hosted/i386-linux/include").glob("*.h")
     )
@@ -943,7 +956,7 @@ def _build_native_contract_cohort(
     (workspace / "publication").mkdir()
     for output in outputs:
         output.mkdir()
-    ordinary = sum(not plan.exclusive_compile for plan in CONTRACT_PLANS)
+    ordinary = len(CONTRACT_MODULES) + sum(not plan.exclusive_compile for plan in CONTRACT_PLANS)
     compile_waves = (ordinary + workers - 1) // workers
     link_waves = (len(CONTRACT_PLANS) + workers) // workers
     exclusive = sum(plan.compile_timeout for plan in CONTRACT_PLANS if plan.exclusive_compile)
@@ -966,6 +979,7 @@ def _build_native_contract_cohort(
     stages: list[ContractStage] = []
     for output in outputs:
         objects = {plan.name: output / f"{plan.name}-contract.o" for plan in CONTRACT_PLANS}
+        objects.update({name: output / f"{name}-contract.o" for name in CONTRACT_MODULES})
         objects.update(as_elf=output / "as_elf.o", runtime=output / "runtime-contract.o")
         executables = {plan.name: output / plan.artifact for plan in CONTRACT_PLANS}
         executables["runtime"] = output / "cupidc-runtime-contract.elf"
@@ -1009,22 +1023,25 @@ def _build_contract_stage(
     shared["as_elf"] = as_elf
     _announce(f"{stage_name} compiled kernel/lang/as_elf.cc")
 
-    def compile_contract(plan: ContractPlan) -> tuple[str, Path]:
-        contract_object = output / f"{plan.name}-contract.o"
+    def compile_contract(job: tuple[str, str, int]) -> tuple[str, Path]:
+        name, source, timeout = job
+        contract_object = output / f"{name}-contract.o"
         _compile_source(
             runner, compiler, source_root,
-            plan.source,
+            source,
             contract_object,
-            f"{stage_name} CupidC for {plan.source}",
-            plan.compile_timeout,
+            f"{stage_name} CupidC for {source}",
+            timeout,
         )
-        _announce(f"{stage_name} compiled {plan.source}")
-        return plan.name, contract_object
+        _announce(f"{stage_name} compiled {source}")
+        return name, contract_object
 
-    parallel_plans = tuple(
-        plan
-        for plan in CONTRACT_PLANS
-        if not plan.exclusive_compile
+    parallel_plans = [
+        (plan.name, plan.source, plan.compile_timeout)
+        for plan in CONTRACT_PLANS if not plan.exclusive_compile
+    ]
+    parallel_plans.extend(
+        (name, source, ORDINARY_COMPILE_TIMEOUT) for name, source in CONTRACT_MODULES.items()
     )
     exclusive_plans = tuple(
         plan
@@ -1037,7 +1054,11 @@ def _build_contract_stage(
         )
     with ThreadPoolExecutor(max_workers=workers) as executor:
         contract_objects = dict(executor.map(compile_contract, parallel_plans))
-    exclusive_name, exclusive_object = compile_contract(exclusive_plans[0])
+    exclusive = exclusive_plans[0]
+    exclusive_name, exclusive_object = compile_contract(
+        (exclusive.name, exclusive.source, exclusive.compile_timeout)
+    )
+    shared.update({name: contract_objects[name] for name in CONTRACT_MODULES})
     contract_objects[exclusive_name] = exclusive_object
 
     runtime_contract = output / "runtime-contract.o"
@@ -2180,6 +2201,11 @@ def _parse_publication_manifest(manifest: bytes) -> dict[str, object]:
     expected_object_comparisons = {
         plan.name for plan in CONTRACT_PLANS
     } | {"as_elf", "runtime"}
+    module_inputs = {*CONTRACT_MODULES.values(), *CONTRACT_MODULE_HEADERS}
+    if module_inputs.intersection(inputs):
+        if not module_inputs.issubset(inputs):
+            raise ContractError("published contract module inputs differ")
+        expected_object_comparisons.update(CONTRACT_MODULES)
     if (
         not isinstance(object_comparisons, dict)
         or set(object_comparisons) != expected_object_comparisons
@@ -2529,6 +2555,16 @@ def _freeze_windows_sdk_publisher(root: Path, workspace: Path, behavior_request)
                     if row["format"] == "pe32" and row["name"] == "cupidbuild")
     if (len(contents), hashlib.sha256(contents).hexdigest()) != (approved["size"], approved["sha256"]):
         raise ContractError("the Windows SDK publisher differs from the reviewed seed")
+    # The reviewed seed predates the extra CupidDis comparison records.
+    # Use its tools to build the same current reader as the host Make target.
+    build = subprocess.run(
+        ("make.exe", "-f", "bootstrap/host/Makefile", "publisher", "OS=Windows_NT"),
+        cwd=root, capture_output=True, text=True, timeout=1800,
+        env={**os.environ, "MAKEFLAGS": ""},
+    )
+    if build.returncode:
+        raise ContractError(f"could not build the Windows SDK publisher: {build.stderr.strip()}")
+    contents = (root / "build/host-i386-windows/cupidbuild.exe").read_bytes()
     executable = workspace / "publish-sdk.exe"
     with executable.open("xb") as stream:
         stream.write(contents)
@@ -2542,20 +2578,18 @@ def _publish_prepared_sdk(root: Path, publication: Path, output: Path,
     backup = output.with_name(f".{output.name}.backup-{os.getpid()}").relative_to(root).as_posix()
     try:
         windows_root = _windows_sdk_root(root)
-        publisher = verifier
-        if windows_root is not None:
-            publisher = _freeze_windows_sdk_publisher(root, publication.parent, behavior_request)
         arguments = ("publish-sdk", "--root", windows_root or root,
                      "--candidate", publication.relative_to(root).as_posix(),
                      "--output", output.relative_to(root).as_posix(), "--backup", backup,
                      "--seed-release", behavior_request.path.relative_to(root).as_posix(),
                      "--retire-backup")
-        if windows_root is not None and os.name != "nt":
+        if windows_root is not None:
             try:
+                publisher = _freeze_windows_sdk_publisher(root, publication.parent, behavior_request)
                 execution = subprocess.run((publisher, *arguments), cwd=root, text=True,
                                            capture_output=True, timeout=360)
             except OSError as error:
-                if error.errno not in (errno.ENOEXEC, errno.ENOSYS):
+                if os.name == "nt" or error.errno not in (errno.ENOEXEC, errno.ENOSYS):
                     raise
                 observed = _run_clean(
                     ToolRunner(root), verifier,
@@ -2568,7 +2602,7 @@ def _publish_prepared_sdk(root: Path, publication: Path, output: Path,
                                   root, behavior_request=behavior_request)
                 return False
         else:
-            execution = ToolRunner(root).run(publisher, arguments, 360)
+            execution = ToolRunner(root).run(verifier, arguments, 360)
     except (BootstrapError, OSError, subprocess.TimeoutExpired) as error:
         raise ContractError(f"CupidBuild SDK publication could not run: {error}") from error
     diagnostic = execution.stderr.strip()

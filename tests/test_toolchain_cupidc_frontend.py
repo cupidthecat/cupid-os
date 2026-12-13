@@ -20,6 +20,7 @@ TOOLCHAIN_ROOT = REPO_ROOT / "toolchain"
 
 # These headers need the include paths of their host or guest translation units.
 HOST_BUILD_HEADERS = (
+    "toolchain/tests/cupiddis/contract.h",
     "toolchain/cupidbuild/object_receipt.h",
     "toolchain/cupidbuild/observed_file.h",
 )
@@ -391,7 +392,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.return"
         )
-        self.assertEqual(feature["occurrences"], 28874)
+        self.assertEqual(feature["occurrences"], 28876)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_for_statement_inventory_is_drift_gated(self):
@@ -410,7 +411,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             item for item in audit["features"] if item["id"] == "c.control.while"
         )
         self.assertEqual(feature["occurrences"], 3085)
-        self.assertEqual(len(feature["files"]), 329)
+        self.assertEqual(len(feature["files"]), 330)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_do_statement_inventory_is_drift_gated(self):
@@ -437,8 +438,8 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
-        self.assertEqual(features["c.control.if"]["occurrences"], 46197)
-        self.assertEqual(len(features["c.control.if"]["files"]), 447)
+        self.assertEqual(features["c.control.if"]["occurrences"], 46201)
+        self.assertEqual(len(features["c.control.if"]["files"]), 449)
         self.assertEqual(features["c.control.else"]["occurrences"], 5874)
         self.assertEqual(len(features["c.control.else"]["files"]), 346)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.if"]["files"])

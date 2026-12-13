@@ -553,6 +553,8 @@ CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupidc_ir_contract.cc
 CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupidc_object_contract.cc")
 CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupidc_pp_contract.cc")
 CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupidc_type_contract.cc")
+CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupiddis/images_contract.cc")
+CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupiddis/raw_contract.cc")
 CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupiddis_contract.cc")
 CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupidld_contract.cc")
 CUPIDC_PP_ACTIVE_CASE(HOSTED_I386_LINUX, "/toolchain/tests/cupidobj_contract.cc")

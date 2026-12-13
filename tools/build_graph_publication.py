@@ -58,6 +58,13 @@ def _validate_worker(root: Path, tree: ast.Module) -> tuple[str, ...]:
         or _literal(tree, "ORDINARY_COMPILE_TIMEOUT") != 900
     ):
         raise AuditError("Cupid Toolchain SDK contract settings differ")
+    modules = _literal(tree, "CONTRACT_MODULES")
+    headers = _literal(tree, "CONTRACT_MODULE_HEADERS")
+    if modules != {
+        "cupiddis-images": "toolchain/tests/cupiddis/images_contract.cc",
+        "cupiddis-raw": "toolchain/tests/cupiddis/raw_contract.cc",
+    } or headers != ("toolchain/tests/cupiddis/contract.h",):
+        raise AuditError("Cupid Toolchain SDK contract modules differ")
     compiles = ['{"as_elf", "/kernel/lang/as_elf.cc", "/kernel/lang", 360000u, 0}']
     links = []
     sources = []
@@ -89,10 +96,20 @@ def _validate_worker(root: Path, tree: ast.Module) -> tuple[str, ...]:
         )
         timeout = 1800000 if heavy else 900000
         compiles.append(f'{{"{role}", "/{source}", {include}, {timeout}u, 0}}')
-        dependencies = ", ".join(f'"{obj}.o"' for obj in objects[2:-1])
+        attached = tuple(obj for obj in objects if obj in modules)
+        if attached != (tuple(modules) if role == "cupiddis" else ()):
+            raise AuditError("Cupid Toolchain SDK contract module links differ")
+        dependencies = ", ".join(
+            f'"{obj}-contract.o"' if obj in modules else f'"{obj}.o"'
+            for obj in objects[2:-1]
+        )
         links.append(f'{{"{role}", "{role}-contract.elf", {{{dependencies}}}}}')
         sources.append(source)
 
+    for role, source in modules.items():
+        compiles.append(f'{{"{role}", "/{source}", NULL, 900000u, 0}}')
+    sources.extend(modules.values())
+    sources.extend(headers)
     compiles.append(
         '{"runtime", "/toolchain/tests/hosted_i386_runtime_contract.cc", NULL, 360000u, SDK_COMPILE_GNU}'
     )
@@ -192,6 +209,8 @@ def validate(
     ]
     expected_publication_path_source = """
 paths = {root / plan.source for plan in CONTRACT_PLANS}
+paths.update(root / path for path in CONTRACT_MODULES.values())
+paths.update(root / path for path in CONTRACT_MODULE_HEADERS)
 paths.update(root / path for path in CONTRACT_CONTROL_INPUTS)
 if include_sdk_link_worker:
     paths.add(root / SDK_STAGE_LINK_SOURCE)
@@ -204,6 +223,8 @@ paths.add(root / "toolchain/x86.cc")
 paths.update((root / "toolchain").glob("*.h"))
 paths.update((root / "toolchain/tests").glob("*.inc"))
 paths.update((root / "toolchain/tests").glob("*.h"))
+paths.update((root / "toolchain/tests/cupiddis").glob("*.inc"))
+paths.update((root / "toolchain/tests/cupiddis").glob("*.h"))
 paths.update((root / "toolchain/hosted/i386-linux/include").glob("*.h"))
 missing = sorted(
     path.relative_to(root).as_posix()
@@ -268,6 +289,8 @@ return tuple(
     publication_paths.update((root / "toolchain").glob("*.h"))
     publication_paths.update((root / "toolchain/tests").glob("*.inc"))
     publication_paths.update((root / "toolchain/tests").glob("*.h"))
+    publication_paths.update((root / "toolchain/tests/cupiddis").glob("*.inc"))
+    publication_paths.update((root / "toolchain/tests/cupiddis").glob("*.h"))
     publication_paths.update(
         (root / "toolchain/hosted/i386-linux/include").glob("*.h")
     )

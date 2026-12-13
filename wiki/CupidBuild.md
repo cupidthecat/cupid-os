@@ -45,10 +45,16 @@ Check the final line for the byte comparison of stages three and four.
 
 Run `make -C toolchain` to install the Linux SDK under
 `build/seed/toolchain/build/cupidc-contracts`. On Windows, WSL builds and verifies
-the SDK. The Windows copy of CupidBuild installs it on the Windows drive.
+the SDK. WSL calls `make.exe` to build the current Windows installer with
+the checked Windows tools. The installer verifies the candidate again
+before replacing the SDK.
 CupidBuild compiles the first worker from ten files, builds both sets
 of contracts and runs the stage-four runtime check before installation.
 You can do all of this without a Python interpreter.
+
+The SDK normally runs two contract jobs at once. To use four, run
+`make -C toolchain CUPID_SDK_JOBS=4`. The range is 1 to 8. CupidC still
+compiles its large object test alone.
 
 GCC, Clang and NASM are optional tools for development builds and comparisons.
 

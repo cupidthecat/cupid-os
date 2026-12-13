@@ -970,7 +970,7 @@ DOOM_CUPIDC_HEADERS := $(sort $(wildcard drivers/*.h kernel/*.h kernel/*/*.h ker
 	                         toolchain/*.h toolchain/*.inc toolchain/cupidbuild/*.h \
 	                         toolchain/*/guest/*.h \
 	                         toolchain/hosted/i386-linux/include/*.h \
-	                         toolchain/tests/*.h toolchain/tests/*.inc))
+	                         toolchain/tests/*.h toolchain/tests/*.inc toolchain/tests/cupiddis/*.h))
 override DOOM_CUPIDC_INPUT_MANIFEST := build/bootstrap/doom-cupidc-inputs.json
 
 # CupidBuild checks the profile on every build and preserves unchanged bytes

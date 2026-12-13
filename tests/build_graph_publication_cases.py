@@ -986,7 +986,8 @@ class BuildPublicationCases:
                 suffix = "exe" if host == "Windows_NT" else "elf"
                 self.assertEqual(
                     shlex.split(values["TOOLCHAIN_MANIFEST_CONTRACT"]),
-                    [f"../bootstrap/seeds/i386-{platform}/cupidbuild.{suffix}", "verify-sdk",
+                    [":", "-C", "..", "-f", "bootstrap/host/Makefile", "publisher", "&&",
+                     f"../build/host-i386-{platform}/cupidbuild.{suffix}", "verify-sdk",
                      "--root", REPO_ROOT.as_posix(), "--output", "toolchain/build/cupidc-contracts",
                      "--seed-release", "bootstrap/seeds/release.json"],
                 )
@@ -1018,6 +1019,8 @@ class BuildPublicationCases:
         native_command = values["TOOLCHAIN_MANIFEST_CONTRACT"]
         for command in (
             "python ../tools/toolchain_manifest_contract.py verify --root ..",
+            native_command.replace("../build/host-", "../bootstrap/seeds/"),
+            native_command.replace("publisher &&", "publisher ||"),
             native_command.replace("bootstrap/seeds/release.json", "bootstrap/unreviewed.json"),
             native_command.replace(REPO_ROOT.as_posix(), ".."),
         ):

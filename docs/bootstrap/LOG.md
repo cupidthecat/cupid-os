@@ -1,5 +1,46 @@
 # Bootstrapping log
 
+## 2026-12-13 - Link the CupidDis contract from three objects (#37)
+
+The 4,201-line driver now has 1,655 lines. Raw instructions and maps
+take 1,214 lines in `cupiddis/raw_contract.cc`. ELF and PE image tests
+take 1,348 lines in `cupiddis/images_contract.cc`. Each file compiles
+separately. All ten modes passed with the native and Cupid-built tools.
+The map test caught a helper rename that changed a diagnostic. Restoring
+the original text fixed it.
+
+The SDK compares 19 contract objects and 16 test programs. The checked
+publisher predates the extra records. Make uses the checked tools to
+build the current host verifier. The reader accepts the earlier 17
+records only with the corresponding input list. Tests remove each new
+object, change the link order and add an undeclared header. The guest
+checkout includes all three new files. The scan found 747 project files
+with complete headers and 15 active files over the size threshold.
+
+Linux and Windows used the same 144 source files. Stages three and four
+matched across 46 Linux objects and 56 Windows objects, plus six tools
+on each host. The Windows build requires two workers. The Linux SDK
+accepts 1 to 8 contract jobs and defaults to two. The object test still
+runs alone. All 154 build graph tests and 39 CupidObj tests passed
+on Linux. Both hosts generated the same audit. SDK builds with two
+and six workers each verified 22 artifacts. Windows installed the
+six-worker build from WSL. All 22 programs and the manifest matched
+the Linux installation byte for byte. Both hosts verified the SDK
+again without rebuilding it.
+
+A source replay launched on Windows stopped at the Linux ELF publisher.
+In WSL the guest linked 438 pass-one objects, matched the original kernel
+and disk prefix and booted the result. The CupidObj test now reads
+the staged headers. Its Python comparison sorts full logical names so
+`tool.h` comes before `tool/part.h` on both hosts.
+
+Updating the three embedded manuals changed only their three objects.
+The first size check reported all three kernel outputs. Windows and Linux
+agreed on the new bytes before the policy changed. Both passed all 16
+exact sizes. The flat kernel shrank by 4,496 bytes to 9,303,184. The
+200 MiB disks matched. The FAT copy of `/hello.iso` matched the 61,440
+tracked bytes. A four-CPU guest booted the new disk and ran `ls`.
+
 ## 2026-12-13 - Separate the fixed-point checks from the build graph (#37)
 
 `build_graph_fixed_point.py` checks the source lists, link order and

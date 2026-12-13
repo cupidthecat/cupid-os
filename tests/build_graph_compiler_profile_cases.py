@@ -747,9 +747,9 @@ class CompilerProfileCases:
                 },
                 {
                     "status": "pass",
-                    "tracked_translation_units": 429,
+                    "tracked_translation_units": 431,
                     "generated_translation_units": 4,
-                    "total_translation_units": 433,
+                    "total_translation_units": 435,
                     "include_only_fragments": 26,
                     "delivered_non_root_headers": 7,
                     "deferred_hosted_translation_units": 0,
@@ -775,7 +775,7 @@ class CompilerProfileCases:
                     ("CUPID_RUNTIME", 108, 0),
                     ("HOSTED_TOOLCHAIN_64", 0, 0),
                     ("HOSTED_KERNEL_BRIDGE_64", 0, 0),
-                    ("HOSTED_I386_LINUX", 60, 0),
+                    ("HOSTED_I386_LINUX", 62, 0),
                     ("HOSTED_I386_WINDOWS", 9, 0),
                     ("HOSTED_I386_KERNEL_BRIDGE", 2, 0),
                     ("HOSTED_I386_LINUX_GNU", 3, 0),
@@ -838,7 +838,7 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 854,
+                    "active_sources": 857,
                     "features": 266,
                     "transforms": 462,
                     "unreachable_sources": 112,
@@ -873,7 +873,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (38, 11),
-                "c.expression.sizeof": (6924, 232),
+                "c.expression.sizeof": (6924, 234),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }
@@ -1477,7 +1477,7 @@ class CompilerProfileCases:
                 for cohort in audit_payload["roadmap"]["source_cohort_order"]
                 if cohort["id"] == "toolchain_sources"
             )
-            self.assertEqual(toolchain_cohort["source_count"], 187)
+            self.assertEqual(toolchain_cohort["source_count"], 190)
             user_program_cohort = next(
                 cohort
                 for cohort in audit_payload["roadmap"]["source_cohort_order"]
@@ -1598,6 +1598,14 @@ class CompilerProfileCases:
                     "CupidC",
                 ),
                 "toolchain/tests/cupidc_type_contract.cc": (
+                    "toolchain_contract",
+                    "CupidC",
+                ),
+                "toolchain/tests/cupiddis/images_contract.cc": (
+                    "toolchain_contract",
+                    "CupidC",
+                ),
+                "toolchain/tests/cupiddis/raw_contract.cc": (
                     "toolchain_contract",
                     "CupidC",
                 ),
@@ -1740,7 +1748,7 @@ class CompilerProfileCases:
             )
             self.assertIn(
                 "`c_preprocessor_translation_units` | `pass` | "
-                "429 tracked + 4 generated",
+                "431 tracked + 4 generated",
                 summary.read_text(encoding="utf-8"),
             )
             for owner, fragment in (

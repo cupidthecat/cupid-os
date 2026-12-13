@@ -176,7 +176,14 @@ The guest project still builds 29 objects in the order listed in
 These files moved from `toolchain/tests/` to subdirectories of that
 folder. The filenames stayed the same. For example, the heap cases
 now live in `toolchain/tests/hosted/runtime/`. The checked SDK still
-uses the top-level contracts listed in `bootstrap/host/inputs.inc`.
+reads its contracts and their dependencies from `bootstrap/host/inputs.inc`.
+
+CupidDis builds three objects. The driver, `cupiddis_contract.cc`,
+owns the command line, output checks and relocatable object tests.
+In `toolchain/tests/cupiddis/`, `raw_contract.cc` tests raw instruction
+streams and maps. `images_contract.cc` tests anchors, ELF executables
+and PE images. All three include `contract.h` and link into the same
+`cupiddis-contract.elf`.
 
 <details>
 <summary>Paths for the 56 standalone fixtures</summary>
@@ -202,13 +209,13 @@ uses the top-level contracts listed in `bootstrap/host/inputs.inc`.
 
 ## Review queue on December 13, 2026
 
-The audit lists 16 active project files with at least 2,000 lines.
+The audit lists 15 active project files with at least 2,000 lines.
 Start with the largest contracts and the two parsers. Keep shared state
 with its owner and split at a callable interface.
 
 | Area | Candidates, largest first within each group |
 | --- | --- |
-| Tool contracts in `toolchain/tests` | `cupidc_object_contract.cc`, `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `cupiddis_contract.cc`, `toolchain_manifest_contract.cc` |
+| Tool contracts in `toolchain/tests` | `cupidc_object_contract.cc`, `cupidc_ir_contract.cc`, `cupidc_frontend_contract.cc`, `toolchain_manifest_contract.cc` |
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 | Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc` |
@@ -292,7 +299,7 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The header scan passes for all 744 project files. The review used
+The header scan passes for all 747 project files. The review used
 #44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
 The scan checks structure. Read the code to check what a header says.
 The inventory skips 186 imported files and four generated files.
@@ -530,7 +537,7 @@ punctuators longest first, so `>>=` stays one token.
 and bootstrap stages. `tools/build_graph_behavior.py` checks the commands
 and results for successive tool generations. Both use a UTF-8 line index
 in `tools/build_graph_ast.py` to read the bootstrap script. The audit
-driver now has 6,627 lines.
+driver now has 6,636 lines.
 
 `tools/build_graph_pe32.py` checks the Windows runtime and CupidLD
 sources. `tools/build_graph_windows.py` checks the stage commands,
@@ -539,9 +546,9 @@ the independent PE32 reader, Windows execution and failed links.
 The SDK audit compares each compile and link table in
 `toolchain/hosted/sdk_stage_link.cc` with the plans in
 `tools/cupidc_toolchain_contracts.py`. The order of link inputs matters.
-The current Windows installer checks 17 object pairs and 16 program
-pairs. A split that adds an object needs a matching manifest reader
-in the installer.
+The SDK compares 19 contract objects and 16 programs across stages.
+Both host installers read those records. The older 17-object inventory
+still applies to publications from before the CupidDis split.
 
 `tools/build_graph_preprocessor.py` checks include operands, line directives,
 conditionals, pragmas, and `#exe` blocks. The audit uses the same include

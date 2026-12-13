@@ -7,6 +7,7 @@ import errno
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -71,6 +72,31 @@ class CupidCToolchainContractPlanTests(
                     run.return_value = result
                     cupidc_toolchain_contracts._publish_prepared_sdk(
                         root, publication, output, verifier, behavior, report)
+
+    def test_windows_publisher_uses_a_successful_local_build_after_seed_validation(self):
+        sdk = cupidc_toolchain_contracts
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            seeds = root / "bootstrap/seeds"
+            shutil.copytree(Path(__file__).resolve().parents[1] / "bootstrap/seeds", seeds)
+            release = sdk._capture_behavior_request(
+                root, seeds / "i386-linux/manifest.json", seeds / "release.json"
+            )
+            built = root / "build/host-i386-windows/cupidbuild.exe"
+            built.parent.mkdir(parents=True)
+            built.write_bytes(b"old publisher")
+            with mock.patch.object(subprocess, "run") as build:
+                build.return_value = subprocess.CompletedProcess([], 1, "", "bad build")
+                with self.assertRaisesRegex(sdk.ContractError, "bad build"):
+                    sdk._freeze_windows_sdk_publisher(root, root, release)
+                self.assertFalse((root / "publish-sdk.exe").exists())
+                self.assertEqual(build.call_args.kwargs["cwd"], root)
+                self.assertIn("publisher", build.call_args.args[0])
+                built.write_bytes(b"current publisher")
+                build.return_value = subprocess.CompletedProcess([], 0, "", "")
+                frozen = sdk._freeze_windows_sdk_publisher(root, root, release)
+                built.write_bytes(b"subsequent build")
+                self.assertEqual(frozen.read_bytes(), b"current publisher")
 
     def test_mounted_sdk_falls_back_only_when_the_windows_tool_cannot_start(self):
         root = Path("source checkout").resolve()
@@ -338,6 +364,9 @@ class CupidCToolchainContractPlanTests(
         report = json.loads(manifest.read_text(encoding="ascii"))
         report["input_count"] = len(inputs)
         report["inputs"] = inputs
+        for name, source in cupidc_toolchain_contracts.CONTRACT_MODULES.items():
+            if source in inputs:
+                report["object_comparisons"][name] = inputs[source]
         manifest.write_text(
             json.dumps(report, indent=2, sort_keys=True) + "\n",
             encoding="ascii",
@@ -371,6 +400,8 @@ class CupidCToolchainContractPlanTests(
             "toolchain/path_encoding.h",
             "toolchain/native_utf8.h",
             "toolchain/tests/hosted_i386_runtime_contract.cc",
+            *cupidc_toolchain_contracts.CONTRACT_MODULES.values(),
+            *cupidc_toolchain_contracts.CONTRACT_MODULE_HEADERS,
         } | set(cupidc_toolchain_contracts.CONTRACT_CONTROL_INPUTS) | set(
             cupidc_toolchain_contracts.WINDOWS_RUNTIME_INPUTS
         ) | set(
@@ -588,6 +619,8 @@ class CupidCToolchainContractPlanTests(
                 for label in ("stage-three", "stage-four"):
                     output = source_root / f"contract-{label}"
                     (output / "as_elf.o").touch()
+                    for role in cupidc_toolchain_contracts.CONTRACT_MODULES:
+                        (output / f"{role}-contract.o").touch()
                     for plan in cupidc_toolchain_contracts.CONTRACT_PLANS:
                         (output / f"{plan.name}-contract.o").touch()
                         (output / plan.artifact).touch()
@@ -611,7 +644,7 @@ class CupidCToolchainContractPlanTests(
             self.assertEqual(checked_bundle, (bundle, bundle_digest))
             for label, (objects, executables) in zip(("stage-three", "stage-four"), (stage_three, stage_four)):
                 self.assertEqual(set(executables), roles)
-                self.assertEqual(set(objects), roles | {"as_elf"})
+                self.assertEqual(set(objects), roles | {"as_elf", *cupidc_toolchain_contracts.CONTRACT_MODULES})
                 self.assertEqual(executables["runtime"].parent, source_root / f"contract-{label}")
             validate_object.assert_has_calls(
                 [mock.call(path) for objects, _ in (stage_three, stage_four) for path in objects.values()],
@@ -686,7 +719,7 @@ class CupidCToolchainContractPlanTests(
                 {
                     plan.source
                     for plan in cupidc_toolchain_contracts.CONTRACT_PLANS
-                },
+                } | set(cupidc_toolchain_contracts.CONTRACT_MODULES.values()),
             )
             self.assertEqual(
                 runner.contract_compile_timeouts[heavy_source], 1800
@@ -754,7 +787,7 @@ class CupidCToolchainContractPlanTests(
             objects, executables = results[0]
             expected_names = EXPECTED_CONTRACTS | {"runtime"}
             self.assertEqual(set(executables), expected_names)
-            self.assertEqual(set(objects), expected_names | {"as_elf"})
+            self.assertEqual(set(objects), expected_names | {"as_elf", *cupidc_toolchain_contracts.CONTRACT_MODULES})
             self.assertGreaterEqual(runner.max_active_normal_compiles, 8)
             self.assertFalse(runner.heavy_compile_overlapped)
             self.assertTrue(runner.heavy_started_after_normal_cohort)
@@ -917,7 +950,7 @@ class CupidCToolchainContractPlanTests(
             cupidc_toolchain_contracts._contract_input_paths(root),
         )
 
-        self.assertEqual(len(inputs), 125)
+        self.assertEqual(len(inputs), 128)
         self.assertIn("toolchain/cupidbuild_jpeg.h", inputs)
         self.assertIn("toolchain/tests/cupidld_pe32_cases.inc", inputs)
         self.assertTrue(

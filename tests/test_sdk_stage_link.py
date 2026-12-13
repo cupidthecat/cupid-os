@@ -20,7 +20,7 @@ from tools.bootstrap_toolchain import (
     _build_windows_stage, _windows_build_plan, _windows_generation_request, _windows_plan_configuration,
 )
 from tools.cupidc_toolchain_contracts import (
-    CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES, ContractError,
+    CONTRACT_MODULES, CONTRACT_PLANS, CONTRACT_QUOTED_INCLUDE_ROOTS, GNU_CONTRACT_SOURCES, ContractError,
     KERNEL_LANG_SOURCES, MANIFEST_AUTHOR_SOURCE, SDK_STAGE_LINK_SOURCE, TARGET_ENTRY, TOOL_PUBLIC_NAMES,
     _append_author_bytes, _append_author_observations, _append_author_pairs,
     _append_author_seed_reference, _append_author_tail, _capture_stage_pairs,
@@ -41,7 +41,7 @@ LINKER = "cupidld.exe" if os.name == "nt" else "cupidld.elf"
 COMPILER = "cupidc.exe" if os.name == "nt" else "cupidc.elf"
 DEPENDENCY_OBJECTS = (
     {name + ".o" for plan in CONTRACT_PLANS for name in plan.link_objects}
-    - {"as_elf.o", "contract.o"}
+    - {"as_elf.o", "contract.o", *(name + ".o" for name in CONTRACT_MODULES)}
 )
 CONTRACT_IMAGES = tuple((plan.name, plan.artifact) for plan in CONTRACT_PLANS) + (
     ("runtime", "cupidc-runtime-contract.elf"),
@@ -358,6 +358,7 @@ class SdkStagePlanTests(unittest.TestCase):
             table,
         )
         plans = [(plan.name, plan.source, plan.compile_timeout) for plan in CONTRACT_PLANS]
+        plans.extend((role, path, 900) for role, path in CONTRACT_MODULES.items())
         plans.extend((
             ("as_elf", "kernel/lang/as_elf.cc", 360),
             ("runtime", "toolchain/tests/hosted_i386_runtime_contract.cc", 360),
@@ -1047,6 +1048,7 @@ class SdkStageBuildTests(unittest.TestCase):
         runtime = "toolchain/tests/hosted_i386_runtime_contract.cc"
         sources = [shared, runtime]
         sources.extend(plan.source for plan in CONTRACT_PLANS)
+        sources.extend(CONTRACT_MODULES.values())
         inputs = []
         for logical in sources:
             if logical == omit:
@@ -1054,6 +1056,8 @@ class SdkStageBuildTests(unittest.TestCase):
             path = root / logical
             path.parent.mkdir(parents=True, exist_ok=True)
             function = "shared_fixture" if logical == shared else "main"
+            if logical in CONTRACT_MODULES.values():
+                function = Path(logical).stem
             source = runtime_source if logical == runtime and runtime_source is not None else (
                 f"int {function}(void) {{ return 0; }}\n"
             )
@@ -1118,6 +1122,7 @@ class SdkStageBuildTests(unittest.TestCase):
         result = self.run_cohort(request_digest)
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         expected = {"as_elf.o", *(f"{role}-contract.o" for role, _ in CONTRACT_IMAGES),
+                    *(f"{role}-contract.o" for role in CONTRACT_MODULES),
                     *(name for _, name in CONTRACT_IMAGES)}
         self.assertEqual({file.name for file in stage_three.iterdir()}, expected)
         self.assertEqual({file.name for file in stage_four.iterdir()}, expected)
@@ -1239,7 +1244,8 @@ class SdkStageBuildTests(unittest.TestCase):
         result = self.run_build(bundle, digest, "2")
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
         self.assertEqual((shared.read_bytes(), shared.stat().st_mtime_ns), original)
-        objects = {shared.name, *(f"{role}-contract.o" for role, _ in CONTRACT_IMAGES)}
+        objects = {shared.name, *(f"{role}-contract.o" for role, _ in CONTRACT_IMAGES),
+                   *(f"{role}-contract.o" for role in CONTRACT_MODULES)}
         images = {name for _, name in CONTRACT_IMAGES}
         self.assertEqual({path.name for path in self.contracts.iterdir()}, objects | images)
         for name in objects:
@@ -1341,6 +1347,19 @@ class SdkStageLinkTests(unittest.TestCase):
                 output = self.contracts / name
                 _validate_static_i386_elf(output, TARGET_ENTRY)
                 self.assertEqual(output.read_bytes(), (self.reference / name).read_bytes())
+
+    def test_disassembler_requires_both_module_objects(self):
+        self.copy_inputs(all_roles=True)
+        for module in CONTRACT_MODULES:
+            with self.subTest(module=module):
+                path = self.contracts / f"{module}-contract.o"
+                path.unlink()
+                result = self.run_worker("cupiddis")
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(path.name, result.stderr)
+                self.assertFalse((self.contracts / "cupiddis-contract.elf").exists())
+                shutil.copyfile(self.reference / path.name, path)
+        self.assert_success(self.run_worker("cupiddis"))
 
     def test_missing_shared_input_keeps_previous_image_and_allows_recovery(self):
         self.copy_inputs()

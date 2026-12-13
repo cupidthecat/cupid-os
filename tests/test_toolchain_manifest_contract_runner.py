@@ -82,7 +82,7 @@ def _write_publication(root: Path):
 
 def _rewrite_with_live_closure(
     output: Path, manifest, *, windows_user_link_aliases=False, windows_long_paths=False,
-    include_sdk_verifier=False, include_sdk_link_worker=False,
+    include_sdk_verifier=False, include_sdk_link_worker=False, split=True,
 ):
     root = REPO_ROOT.resolve()
     contract_inputs = (
@@ -99,6 +99,15 @@ def _rewrite_with_live_closure(
             toolchain_manifest_contract.cupidc_toolchain_contracts
             ._snapshot_contract_inputs(root, (root / SDK_LINK_WORKER_INPUT,))
         )
+    sdk = toolchain_manifest_contract.cupidc_toolchain_contracts
+    if split:
+        for name, source in sdk.CONTRACT_MODULES.items():
+            manifest["object_comparisons"][name] = manifest["inputs"][source]
+    else:
+        for source in (*sdk.CONTRACT_MODULES.values(), *sdk.CONTRACT_MODULE_HEADERS):
+            del manifest["inputs"][source]
+        for name in sdk.CONTRACT_MODULES:
+            manifest["object_comparisons"].pop(name, None)
     manifest["input_count"] = len(manifest["inputs"])
     seed_path = root / "bootstrap/seeds/i386-linux/manifest.json"
     seed = bootstrap_toolchain.verify_seed_inputs(seed_path)
@@ -751,7 +760,7 @@ class ToolchainManifestContractRunnerTests(unittest.TestCase):
                         )
         expected = _expected_report()
         expected["bootstrap_source_input_count"] = manifest["bootstrap"]["source_inputs"]["count"]
-        expected["input_count"] = 126 if link_worker else 125
+        expected["input_count"] = 129 if link_worker else 128
         self.assertEqual(report, expected)
 
     def test_checked_seed_build_runs_the_manifest_contract(self):
@@ -1196,10 +1205,10 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
             shutil.copyfile(REPO_ROOT / path, target)
 
     def capture_fixture(self, *, aliases=False, long_paths=False, include_sdk_verifier=False,
-                        include_sdk_link_worker=False):
+                        include_sdk_link_worker=False, split=True):
         _rewrite_with_live_closure(self.output, self.manifest, windows_user_link_aliases=aliases,
                                    windows_long_paths=long_paths, include_sdk_verifier=include_sdk_verifier,
-                                   include_sdk_link_worker=include_sdk_link_worker)
+                                   include_sdk_link_worker=include_sdk_link_worker, split=split)
         self.copy_files(set(self.manifest["inputs"]) | set(self.manifest["bootstrap"]["source_inputs"]["files"]))
 
     def check_live(self, output="sdk", release=None):
@@ -1231,6 +1240,9 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         )
 
     def sdk_publication_paths(self):
+        if not self.uses_cupidbuild:
+            # The checked PE and ELF seed publishers predate split contracts.
+            self.capture_fixture(split=False)
         parent = self.root / "SDK publication"
         candidate = parent / ".cupidc-contracts-build-fixture" / "publication"
         output = parent / "cupidc-contracts"
@@ -1288,7 +1300,7 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         expected = _expected_report()
         expected.update(bootstrap_source_input_count=self.manifest["bootstrap"]["source_inputs"]["count"],
-                        input_count=125)
+                        input_count=128)
         self.assertEqual(result.stdout, json.dumps(expected, separators=(",", ":"), sort_keys=True) + "\n")
 
     def test_cupidbuild_rejects_invalid_sdk_arguments(self):
@@ -1338,7 +1350,7 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
         self.capture_fixture(include_sdk_verifier=True, include_sdk_link_worker=True)
         result = self.check_live()
         self.assertEqual((result.returncode, result.stderr), (0, ""))
-        self.assertEqual(json.loads(result.stdout)["input_count"], 126)
+        self.assertEqual(json.loads(result.stdout)["input_count"], 129)
         REAL_VERIFY_PUBLICATION_INPUTS(self.root, self.manifest)
         source = self.root / SDK_LINK_WORKER_INPUT
         payload = source.read_bytes()
@@ -1351,6 +1363,36 @@ class ToolchainManifestLiveObserverTests(unittest.TestCase):
             "published contract inputs differ",
         ):
             REAL_VERIFY_PUBLICATION_INPUTS(self.root, self.manifest)
+
+    def test_accepts_pre_split_comparisons_with_their_original_inputs(self):
+        for worker in (False, True):
+            with self.subTest(worker=worker):
+                self.capture_fixture(include_sdk_verifier=worker, include_sdk_link_worker=worker, split=False)
+                result = self.check_live()
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertEqual(json.loads(result.stdout)["input_count"], 126 if worker else 125)
+
+    def test_rejects_an_unlisted_disassembler_header(self):
+        header = self.root / "toolchain/tests/cupiddis/extra.h"
+        header.write_bytes(b"/* unlisted */\n")
+        result = self.check_live()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("input membership", result.stderr)
+
+    def test_rejects_missing_disassembler_comparisons(self):
+        sdk = toolchain_manifest_contract.cupidc_toolchain_contracts
+        objects = self.manifest["object_comparisons"]
+        for omitted in (("cupiddis-images",), ("cupiddis-raw",), tuple(sdk.CONTRACT_MODULES)):
+            with self.subTest(omitted=omitted):
+                self.manifest["object_comparisons"] = {
+                    name: record for name, record in objects.items() if name not in omitted
+                }
+                (self.output / "manifest.json").write_text(json.dumps(self.manifest), encoding="ascii")
+                result = self.check_live()
+                self.assertEqual((result.returncode, result.stdout), (1, ""))
+                self.assertIn("comparison", result.stderr)
+                with self.assertRaisesRegex(sdk.ContractError, "object comparison"):
+                    sdk.verify_publication(self.output)
 
     def test_rejects_a_missing_sdk_link_worker_binding(self):
         self.capture_fixture(include_sdk_verifier=True, include_sdk_link_worker=True)

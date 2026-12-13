@@ -265,7 +265,7 @@ static int link_jobs(const link_t *jobs, size_t count) {
     return 1;
 }
 
-/* Source discovery is closed over the three directories with wildcard inputs.
+/* Source discovery is closed over the directories with wildcard inputs.
  * Reject a new header until it has a declared role in the shared SDK profile. */
 static int headers(const char *directory, int tests) {
     cupidbuild_host_observer_t *observer = NULL;
@@ -294,7 +294,7 @@ done:
 
 static int inventory(int sdk) {
     return headers("toolchain", 0) && headers("toolchain/hosted/i386-linux/include", 0) &&
-           (!sdk || headers("toolchain/tests", 1));
+           (!sdk || (headers("toolchain/tests", 1) && headers("toolchain/tests/cupiddis", 1)));
 }
 /* The author hashes canonical, path-sorted JSON with no whitespace. */
 static int snapshot(char *digest) {
@@ -438,7 +438,7 @@ static int bootstrap(const char *output, int sdk) {
 int main(int argc, char **argv) {
     int ok;
     int build = argc == 5 && !strcmp(argv[1], "build-receipt");
-    if (argc < 3 || argc > 5) return 2;
+    if (argc < 3 || argc > 6) return 2;
     root = argv[2];
     ok = cupidbuild_host_observer_open_source_quota(root, 4096, &checkout) && verify();
     if (ok) {
@@ -466,8 +466,8 @@ int main(int argc, char **argv) {
         }
         else if (argc == 4 && !strcmp(argv[1], "compare")) ok = compare(argv[3]);
 #ifndef _WIN32
-        else if (argc == 4 && !strcmp(argv[1], "sdk")) ok = sdk(argv[3], NULL);
-        else if (argc == 5 && !strcmp(argv[1], "stage-sdk")) ok = sdk(argv[3], argv[4]);
+        else if ((argc == 4 || argc == 5) && !strcmp(argv[1], "sdk")) ok = sdk(argv[3], NULL, argv[4]);
+        else if ((argc == 5 || argc == 6) && !strcmp(argv[1], "stage-sdk")) ok = sdk(argv[3], argv[4], argv[5]);
 #endif
         else ok = argc == 3 && !strcmp(argv[1], "verify");
     }
