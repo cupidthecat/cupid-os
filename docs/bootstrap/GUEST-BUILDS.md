@@ -13,10 +13,11 @@ CupidBuild at `/disk/b` reads `cupidbuild.job` in the current directory.
 
 ## Build a bootable release
 
-To use the faster compiler on an existing work disk, rebuild the tools
-from the updated sources and run the rebuilt CupidBuild. The installed
-`/disk/b` contains its own compiler. Updating the source alone leaves
-that executable unchanged. See [build performance](BUILD-PERFORMANCE.md).
+On a fresh work disk, `/disk/b` is the CupidBuild executable supplied
+during preparation. On an existing work disk with updated sources,
+[rebuild the tools](#rebuild-the-tools) and run the rebuilt CupidBuild
+to use the faster compiler. The timings are in
+[build performance](BUILD-PERFORMANCE.md).
 
 After editing a file such as `/home/project/kernel/fs/ramfs.cc`, save it
 and run these commands in Terminal.
@@ -43,6 +44,17 @@ a populated FAT16 volume. Keep both lines for the normal release.
 Wait for `[cupidbuild-guest] build complete` on the serial console and
 for the command to finish. The running kernel stays in memory. [Boot the
 new disk](#boot-the-result) to try the change.
+
+You can run the same plan from the serial shell on a build-only VM.
+Boot the prepared work disk with one CPU and use the same `cd` and
+`exec` commands at the serial prompt.
+
+```sh
+qemu-system-i386 -cpu max -smp 1 -m 512M -boot c \
+  -drive file=build/guest-engine/checkout.img,format=raw,if=ide \
+  -display none -serial stdio -monitor none \
+  -fw_cfg name=opt/com.github.cupidthecat.cupidos/headless,string=1
+```
 
 ## Check a kernel change
 

@@ -13,6 +13,7 @@
 #define CFRONT_U32_MAX 0xffffffffu
 #define CFRONT_NONE 0xffffffffu
 #define CFRONT_GNU_DEFAULT_ALIGNMENT 16u
+#define CFRONT_BINDING_BUCKETS 1024u
 
 typedef struct {
     ctool_buffer_t *storage;
@@ -256,6 +257,17 @@ typedef enum {
 } cfront_cupid_type_t;
 
 typedef struct {
+    ctool_u32 bucket;
+    ctool_u32 previous;
+} cfront_binding_link_t;
+
+typedef enum {
+    CFRONT_BINDING_ANY,
+    CFRONT_BINDING_FILE,
+    CFRONT_BINDING_EXTERNAL
+} cfront_binding_search_t;
+
+typedef struct {
     ctool_job_t *job;
     const ctool_c_pp_result_t *tape;
     const ctool_c_parse_request_t *request;
@@ -265,6 +277,9 @@ typedef struct {
     cfront_vector_t parameter_types;
     cfront_vector_t parameters;
     cfront_vector_t bindings;
+    cfront_vector_t binding_links;
+    /* One-based binding indices. Zero ends a chain. */
+    ctool_u32 binding_heads[CFRONT_BINDING_BUCKETS];
     cfront_vector_t tags;
     cfront_vector_t declarators;
     cfront_vector_t pointer_specs;
@@ -612,6 +627,7 @@ static void cfront_close_scratch(cfront_context_t *context) {
     cfront_vector_close(&context->pointer_specs);
     cfront_vector_close(&context->declarators);
     cfront_vector_close(&context->tags);
+    cfront_vector_close(&context->binding_links);
     cfront_vector_close(&context->bindings);
     cfront_vector_close(&context->parameters);
     cfront_vector_close(&context->parameter_types);
@@ -629,6 +645,7 @@ static ctool_status_t cfront_open_scratch(cfront_context_t *context) {
     CFRONT_OPEN_VECTOR(parameter_types, ctool_u32)
     CFRONT_OPEN_VECTOR(parameters, ctool_c_parameter_t)
     CFRONT_OPEN_VECTOR(bindings, ctool_c_binding_t)
+    CFRONT_OPEN_VECTOR(binding_links, cfront_binding_link_t)
     CFRONT_OPEN_VECTOR(tags, ctool_c_tag_t)
     CFRONT_OPEN_VECTOR(declarators, cfront_declarator_t)
     CFRONT_OPEN_VECTOR(pointer_specs, cfront_pointer_spec_t)
@@ -1267,11 +1284,14 @@ static ctool_status_t cfront_block_binding_get(const cfront_context_t *context, 
     return cfront_vector_get(&context->block_bindings, index, binding_out);
 }
 
-static ctool_bool cfront_find_active_block_binding(const cfront_context_t *context,
-                                                   ctool_string_t name,
-                                                   ctool_c_block_binding_t *binding_out,
-                                                   ctool_u32 *index_out) {
+static ctool_bool cfront_find_block_binding(const cfront_context_t *context, ctool_u32 first,
+                                            ctool_string_t name,
+                                            ctool_c_block_binding_t *binding_out,
+                                            ctool_u32 *index_out) {
     ctool_u32 active = context->active_block_binding_indices.count;
+    ctool_bytes_t indices = ctool_buffer_view(context->active_block_binding_indices.storage);
+    ctool_bytes_t bindings = ctool_buffer_view(context->block_bindings.storage);
+    ctool_u32 stride = (ctool_u32)sizeof(ctool_c_block_binding_t);
     if (context->has_pending_block_binding == CTOOL_TRUE &&
         cfront_string_equal(context->pending_block_binding.name, name) == CTOOL_TRUE) {
         if (binding_out != (ctool_c_block_binding_t *)0) {
@@ -1282,17 +1302,26 @@ static ctool_bool cfront_find_active_block_binding(const cfront_context_t *conte
         }
         return CTOOL_TRUE;
     }
-    while (active != 0u) {
-        ctool_c_block_binding_t binding;
+    if (active > indices.size / (ctool_u32)sizeof(ctool_u32) ||
+        context->block_bindings.count > bindings.size / stride) {
+        return CTOOL_FALSE;
+    }
+    while (active > first) {
+        ctool_string_t candidate;
         ctool_u32 index;
+        const ctool_u8 *record;
         active--;
-        if (cfront_vector_get(&context->active_block_binding_indices, active, &index) != CTOOL_OK ||
-            cfront_block_binding_get(context, index, &binding) != CTOOL_OK) {
+        cfront_copy(&index, indices.data + active * (ctool_u32)sizeof(index),
+                    (ctool_u32)sizeof(index));
+        if (index >= context->block_bindings.count) {
             return CTOOL_FALSE;
         }
-        if (cfront_string_equal(binding.name, name) == CTOOL_TRUE) {
+        record = bindings.data + index * stride;
+        /* The name is the first field. Only a match needs the whole record. */
+        cfront_copy(&candidate, record, (ctool_u32)sizeof(candidate));
+        if (cfront_string_equal(candidate, name) == CTOOL_TRUE) {
             if (binding_out != (ctool_c_block_binding_t *)0) {
-                *binding_out = binding;
+                cfront_copy(binding_out, record, stride);
             }
             if (index_out != (ctool_u32 *)0) {
                 *index_out = index;
@@ -1301,6 +1330,13 @@ static ctool_bool cfront_find_active_block_binding(const cfront_context_t *conte
         }
     }
     return CTOOL_FALSE;
+}
+
+static ctool_bool cfront_find_active_block_binding(const cfront_context_t *context,
+                                                   ctool_string_t name,
+                                                   ctool_c_block_binding_t *binding_out,
+                                                   ctool_u32 *index_out) {
+    return cfront_find_block_binding(context, 0u, name, binding_out, index_out);
 }
 
 static ctool_bool cfront_find_active_parameter(const cfront_context_t *context, ctool_string_t name,
@@ -1328,35 +1364,88 @@ static ctool_bool cfront_prototype_name_exists_from(const cfront_context_t *cont
     return cfront_prototype_name_exists_range(context, first, context->prototype_names.count, name);
 }
 
-/* Read the leading name from each record without imposing alignment on
- * byte storage. No binding writes occur during the reverse scope walk. */
-static ctool_bool cfront_lookup_binding(const cfront_context_t *context, ctool_u32 first,
-                                        ctool_u32 end, ctool_string_t name, ctool_bool file_only,
-                                        ctool_c_binding_t *binding_out, ctool_u32 *index_out) {
-    ctool_bytes_t bytes = ctool_buffer_view(context->bindings.storage);
-    ctool_u32 stride = (ctool_u32)sizeof(ctool_c_binding_t);
-    if (end > context->bindings.count || end > bytes.size / stride) {
-        return CTOOL_FALSE;
+static ctool_u32 cfront_binding_bucket(ctool_string_t name) {
+    ctool_u32 hash = 2166136261u;
+    for (ctool_u32 i = 0u; i < name.size; i++) {
+        hash = (hash ^ (ctool_u8)name.data[i]) * 16777619u;
     }
-    while (end > first) {
-        ctool_string_t candidate;
+    return hash & (CFRONT_BINDING_BUCKETS - 1u);
+}
+
+static ctool_status_t cfront_store_binding(cfront_context_t *context,
+                                           const ctool_c_binding_t *binding,
+                                           ctool_u32 *index_out) {
+    ctool_u32 bucket = cfront_binding_bucket(binding->name);
+    cfront_binding_link_t link = {bucket, context->binding_heads[bucket]};
+    ctool_u32 mark = context->bindings.count;
+    ctool_status_t status = cfront_vector_append(&context->binding_links, &link, (ctool_u32 *)0);
+    if (status != CTOOL_OK) {
+        return status;
+    }
+    status = cfront_vector_append(&context->bindings, binding, index_out);
+    if (status == CTOOL_OK) {
+        context->binding_heads[bucket] = context->bindings.count;
+    } else {
+        (void)cfront_vector_rewind(&context->binding_links, mark);
+    }
+    return status;
+}
+
+/* Prototype bindings and provisional enumerators can leave the vector.
+ * Unlink them newest first so each bucket regains its earlier head. */
+static ctool_status_t cfront_rewind_bindings(cfront_context_t *context, ctool_u32 count) {
+    ctool_status_t status = cfront_vector_rewind(&context->bindings, count);
+    if (status != CTOOL_OK) {
+        return status;
+    }
+    for (ctool_u32 index = context->binding_links.count; index > count; index--) {
+        cfront_binding_link_t link;
+        status = cfront_vector_get(&context->binding_links, index - 1u, &link);
+        if (status != CTOOL_OK) {
+            return status;
+        }
+        context->binding_heads[link.bucket] = link.previous;
+    }
+    return cfront_vector_rewind(&context->binding_links, count);
+}
+
+/* Bucket chains retain reverse declaration order. Test names for equality
+ * before accepting a declaration so collisions cannot affect scope. */
+static ctool_bool cfront_lookup_binding(const cfront_context_t *context, ctool_u32 first,
+                                        ctool_u32 end, ctool_string_t name,
+                                        cfront_binding_search_t search,
+                                        ctool_c_binding_t *binding_out, ctool_u32 *index_out) {
+    ctool_u32 cursor = context->binding_heads[cfront_binding_bucket(name)];
+    while (cursor > first) {
         ctool_c_binding_t binding;
-        const ctool_u8 *record;
-        end--;
-        record = bytes.data + end * stride;
-        cfront_copy(&candidate, record, (ctool_u32)sizeof(candidate));
-        if (cfront_string_equal(candidate, name) != CTOOL_TRUE) {
+        cfront_binding_link_t link;
+        ctool_u32 index = cursor - 1u;
+        if (cfront_vector_get(&context->binding_links, index, &link) != CTOOL_OK) {
+            return CTOOL_FALSE;
+        }
+        cursor = link.previous;
+        if (index >= end) {
             continue;
         }
-        cfront_copy(&binding, record, stride);
-        if (file_only && binding.file_scope_visible != CTOOL_TRUE) {
+        if (cfront_binding_get(context, index, &binding) != CTOOL_OK) {
+            return CTOOL_FALSE;
+        }
+        if (cfront_string_equal(binding.name, name) != CTOOL_TRUE) {
+            continue;
+        }
+        if (search == CFRONT_BINDING_FILE && binding.file_scope_visible != CTOOL_TRUE) {
+            continue;
+        }
+        if (search == CFRONT_BINDING_EXTERNAL &&
+            (binding.linkage != CTOOL_C_LINKAGE_EXTERNAL ||
+             (binding.kind != CTOOL_C_BINDING_OBJECT && binding.kind != CTOOL_C_BINDING_FUNCTION))) {
             continue;
         }
         if (binding_out != (ctool_c_binding_t *)0) {
             *binding_out = binding;
         }
         if (index_out != (ctool_u32 *)0) {
-            *index_out = end;
+            *index_out = index;
         }
         return CTOOL_TRUE;
     }
@@ -1366,13 +1455,15 @@ static ctool_bool cfront_lookup_binding(const cfront_context_t *context, ctool_u
 static ctool_bool cfront_find_binding_range(const cfront_context_t *context, ctool_u32 first,
                                             ctool_u32 end, ctool_string_t name,
                                             ctool_c_binding_t *binding_out) {
-    return cfront_lookup_binding(context, first, end, name, CTOOL_FALSE, binding_out, (ctool_u32 *)0);
+    return cfront_lookup_binding(context, first, end, name, CFRONT_BINDING_ANY,
+                                 binding_out, (ctool_u32 *)0);
 }
 
 static ctool_bool cfront_find_file_binding_range(const cfront_context_t *context, ctool_u32 first,
                                                  ctool_u32 end, ctool_string_t name,
                                                  ctool_c_binding_t *binding_out) {
-    return cfront_lookup_binding(context, first, end, name, CTOOL_TRUE, binding_out, (ctool_u32 *)0);
+    return cfront_lookup_binding(context, first, end, name, CFRONT_BINDING_FILE,
+                                 binding_out, (ctool_u32 *)0);
 }
 
 static ctool_bool cfront_find_binding_from(const cfront_context_t *context, ctool_u32 first,
@@ -2589,7 +2680,7 @@ static ctool_bool cfront_find_file_binding_index(const cfront_context_t *context
                                                  ctool_string_t name,
                                                  ctool_c_binding_t *binding_out,
                                                  ctool_u32 *index_out) {
-    return cfront_lookup_binding(context, 0u, context->bindings.count, name, CTOOL_TRUE,
+    return cfront_lookup_binding(context, 0u, context->bindings.count, name, CFRONT_BINDING_FILE,
                                  binding_out, index_out);
 }
 
@@ -2626,26 +2717,8 @@ static ctool_bool cfront_find_external_linkage_binding_index(const cfront_contex
                                                              ctool_string_t name,
                                                              ctool_c_binding_t *binding_out,
                                                              ctool_u32 *index_out) {
-    ctool_u32 index = context->bindings.count;
-    while (index != 0u) {
-        ctool_c_binding_t binding;
-        index--;
-        if (cfront_binding_get(context, index, &binding) != CTOOL_OK) {
-            return CTOOL_FALSE;
-        }
-        if ((binding.kind == CTOOL_C_BINDING_OBJECT || binding.kind == CTOOL_C_BINDING_FUNCTION) &&
-            binding.linkage == CTOOL_C_LINKAGE_EXTERNAL &&
-            cfront_string_equal(binding.name, name) == CTOOL_TRUE) {
-            if (binding_out != (ctool_c_binding_t *)0) {
-                *binding_out = binding;
-            }
-            if (index_out != (ctool_u32 *)0) {
-                *index_out = index;
-            }
-            return CTOOL_TRUE;
-        }
-    }
-    return CTOOL_FALSE;
+    return cfront_lookup_binding(context, 0u, context->bindings.count, name, CFRONT_BINDING_EXTERNAL,
+                                 binding_out, index_out);
 }
 
 static ctool_status_t cfront_append_binding(cfront_context_t *context, ctool_c_binding_kind_t kind,
@@ -2864,7 +2937,7 @@ static ctool_status_t cfront_append_binding(cfront_context_t *context, ctool_c_b
     }
     binding.integer_bits = integer_bits;
     binding.integer_unsigned = integer_unsigned;
-    return cfront_vector_append(&context->bindings, &binding, binding_out);
+    return cfront_store_binding(context, &binding, binding_out);
 }
 
 static ctool_bool cfront_find_tag_from(const cfront_context_t *context, ctool_u32 first,
@@ -5306,7 +5379,7 @@ static ctool_status_t cfront_parse_function_suffix(cfront_context_t *context, ct
         rewind_status = cfront_vector_rewind(&context->tags, tag_mark);
     }
     if (rewind_status == CTOOL_OK) {
-        rewind_status = cfront_vector_rewind(&context->bindings, binding_mark);
+        rewind_status = cfront_rewind_bindings(context, binding_mark);
     }
     if (rewind_status == CTOOL_OK) {
         rewind_status =
@@ -6610,7 +6683,6 @@ static ctool_status_t cfront_leave_block_scope(cfront_context_t *context) {
 static ctool_bool cfront_current_block_name_exists(const cfront_context_t *context,
                                                    ctool_string_t name) {
     cfront_block_scope_mark_t mark;
-    ctool_u32 active;
     if (context->has_pending_block_binding == CTOOL_TRUE &&
         cfront_string_equal(context->pending_block_binding.name, name) == CTOOL_TRUE) {
         return CTOOL_TRUE;
@@ -6620,20 +6692,8 @@ static ctool_bool cfront_current_block_name_exists(const cfront_context_t *conte
                           &mark) != CTOOL_OK) {
         return CTOOL_FALSE;
     }
-    active = context->active_block_binding_indices.count;
-    while (active > mark.binding_mark) {
-        ctool_u32 index;
-        ctool_c_block_binding_t binding;
-        active--;
-        if (cfront_vector_get(&context->active_block_binding_indices, active, &index) != CTOOL_OK ||
-            cfront_block_binding_get(context, index, &binding) != CTOOL_OK) {
-            return CTOOL_FALSE;
-        }
-        if (cfront_string_equal(binding.name, name) == CTOOL_TRUE) {
-            return CTOOL_TRUE;
-        }
-    }
-    return CTOOL_FALSE;
+    return cfront_find_block_binding(context, mark.binding_mark, name,
+                                     (ctool_c_block_binding_t *)0, (ctool_u32 *)0);
 }
 
 static ctool_status_t cfront_validate_new_block_binding_name(cfront_context_t *context,
@@ -21606,7 +21666,7 @@ static ctool_status_t cfront_enum_type(cfront_context_t *context, ctool_u32 *typ
                         return cfront_storage_failure(context, status);
                     }
                 }
-                status = cfront_vector_rewind(&context->bindings, binding_mark);
+                status = cfront_rewind_bindings(context, binding_mark);
                 if (status != CTOOL_OK) {
                     return cfront_emit_failure(context, CTOOL_ERR_INTERNAL,
                                                CTOOL_C_PARSE_DIAG_INTERNAL, keyword,
@@ -21619,7 +21679,7 @@ static ctool_status_t cfront_enum_type(cfront_context_t *context, ctool_u32 *typ
                         cfront_vector_get(&context->enum_binding_copies, binding_index, &binding);
                     if (status == CTOOL_OK) {
                         binding.type = final_identifier_type;
-                        status = cfront_vector_append(&context->bindings, &binding, (ctool_u32 *)0);
+                        status = cfront_store_binding(context, &binding, (ctool_u32 *)0);
                     }
                     if (status != CTOOL_OK) {
                         return cfront_storage_failure(context, status);

@@ -76,6 +76,50 @@ the seed and preserved it when the next job named a missing file.
 The host's Windows hardware accelerator failed initialization. The guest
 test used software emulation.
 
+The frontend now indexes ordinary bindings by name. It preserves
+reverse declaration order and prototype scope rules while limiting
+lookups to the corresponding bucket. Local lookup reads the name before
+copying the complete record. See [ADR 0558](../adr/0558-index-cupidc-bindings-by-name.md).
+
+The prior worker and the indexed worker compiled the same
+`kernel/lang/cupidc.cc` in 34.3 s and 27.0 s in a paired run through the
+Linux guest adapter. With two matching headless QEMU TCG guests running
+side by side, the compile and object write took 305.9 s and 264.3 s.
+Both produced the same 287,748-byte object with SHA-256
+`7e463667a24de4d2ac23fa33d3c56f4a09e896b88ffd1e8b308cd225ca4ca702`.
+The first QEMU observations taken separately amid other builds were
+288.3 s and 311.5 s, so the timing varies with host load.
+The Linux hosted bootstrap took 245.8 s and reproduced its final
+46 objects and six tools across both stages. The 252 frontend and graph
+tests passed.
+
+An experimental worker with an eight-byte unrolled frontend copy loop
+took 256.5 s in a separate QEMU run and emitted the same object. The
+difference from 264.3 s is small compared with the run-to-run variation,
+so the production frontend keeps the simple copy loop.
+
+In the full headless release build, `kernel/lang/cupidc.cc` took
+303.3 s between the preceding object and its own completed write.
+The 21-minute interval in the December 5 log was recorded on an older
+revision under desktop QEMU. Use the matched headless pair to estimate
+the effect of the binding changes alone.
+
+The complete release build took 1 h 0 min 28.5 s from `exec /disk/b`
+to CupidBuild's completion marker. The run used one emulated CPU,
+`-cpu max`, 512 MiB of RAM and the headless serial shell. CupidC
+compiled 242 pass-one sources. Together with assembly and embedded
+assets they supplied all 433 pass-one objects. The build then generated
+the symbol source and object, linked again and published the disk.
+
+The 200 MiB image included the checked ISO fixture and no WAD. All
+seven products matched their hosted references byte for byte, including
+both ELF links, the raw kernel, the bootloader and the entire disk.
+The exported disk booted to the headless shell in a fresh QEMU process.
+The disk SHA-256 was
+`815146846efd5d701403338e9834fc7f3008943ac94512a284fda9ca017dcca5`.
+The historical 2 h 38 min build used an older checkout, a desktop
+session and a different release configuration.
+
 The earlier file headers changed embedded source lengths and line
 numbers. The initial release and local builds both stopped on the old
 size policy. Both links and the raw kernel matched between builds.
