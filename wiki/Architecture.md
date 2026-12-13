@@ -213,7 +213,7 @@ core     → (nothing)
 | Process Mgr | `process.cc/h`, `src/kernel/scheduler/context_switch.asm` | Scheduler, context switching |
 | GUI | `gui.cc/h`, `desktop.cc/h`, `graphics.cc/h`, `font_8x8.cc/h` | Window manager, desktop |
 | Terminal | `terminal_app.cc/h` | GUI terminal application |
-| Notepad | `src/apps/bin/notepad.cc` | Text editor application (VFS file dialog) |
+| Notepad | `src/apps/bin/notepad.cc` | Editor and file dialogs. The three `notepad_*.h` headers handle edits, drawing and CTXT actions. |
 | Clipboard | `clipboard.cc/h` | System clipboard |
 | Calendar | `calendar.cc/h` | Calendar math, time/date formatting, popup state |
 

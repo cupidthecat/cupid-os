@@ -127,8 +127,8 @@ that file after a change, then review the diff.
 | `kernel/core/scheduler.cc`, `scheduler.h` | `src/kernel/scheduler/legacy/` | The archived queues stay together. The active scheduler lives in `src/kernel/core/process/process.cc`. |
 | `kernel/gui/notepad.cc`, `terminal_ansi.cc` | `src/kernel/gui/legacy/` | The desktop uses `src/apps/bin/notepad.cc` and the terminal uses `src/kernel/gui/terminal/ansi.cc`. The two old headers still have active callers under `src/kernel/`. |
 | `kernel/lang/cupidc_runtime.cc`, `cupidc_runtime.h` | `src/kernel/lang/runtime/` | Unlinked array and hash table draft. |
-| `bin/*.cc`, `bin/*.h` | `src/apps/bin/` | 107 programs, the shared `ctxt.cc` include and four runtime headers. |
-| `bin/browser/*.cc`, `bin/browser/*.h` | `src/apps/bin/browser/` | 24 browser fragments and three generated CSS headers. |
+| `bin/*.cc`, `bin/*.h` | `src/apps/bin/` | 107 programs, the shared `ctxt.cc` include and seven runtime headers. |
+| `bin/browser/*.cc`, `bin/browser/*.h` | `src/apps/bin/browser/` | 26 browser fragments and three generated CSS headers. |
 | `bin/build.cup` | `src/apps/legacy/build.cup` | Historical script for compiling a short list of programs. |
 | `bin/legacy/*.cc` | `src/apps/legacy/*.cc` | Seven archived sources retain their filenames. |
 | `bin/old_cc2.cc`, `bin/old_cc2_single.cc` | `src/apps/legacy/old_cc2.cc`, `src/apps/legacy/old_cc2_single.cc` | The archived compiler and its fixture no longer need special exclusions from the app list. |
@@ -202,7 +202,7 @@ uses the top-level contracts listed in `bootstrap/host/inputs.inc`.
 
 ## Review queue on December 13, 2026
 
-The audit lists 18 active project files with at least 2,000 lines.
+The audit lists 16 active project files with at least 2,000 lines.
 Start with the largest contracts and the two parsers. Keep shared state
 with its owner and split at a callable interface.
 
@@ -212,7 +212,15 @@ with its owner and split at a callable interface.
 | Compiler in `toolchain/cupidc` | `cupidc_frontend.cc`, `cupidc_emit.cc`, `cupidc_ir.cc`, `cupidc_pp.cc` |
 | Assembly, inspection and linking in `toolchain` | `cupidasm.cc`, `cupiddis.cc`, `x86.cc`, `cupidld.cc` |
 | Language and shell in `src/kernel/lang` | `cupidc_parse.cc`, `shell.cc`, `cupidc.cc` |
-| Apps | `src/apps/bin/browser/js_interp.cc`, `src/apps/bin/notepad.cc` |
+
+In the browser, `js_values.cc` converts and compares values.
+`js_interp.cc` manages the value stack, scopes and evaluation.
+`js_selftest.cc` runs the checks behind `browser --selftest`.
+
+Notepad keeps the event loop and dialogs in `notepad.cc`. The editor
+includes `notepad_document.h` for edits and undo, `notepad_view.h` for
+drawing and scrolling, and `notepad_ctxt.h` for links and the console.
+CupidC compiles each application with its includes in one unit.
 
 The desktop handles input and caches the workspace. In `gui/widgets`,
 `gui_widgets.cc` draws the background dialog and `gui_themes.cc` saves
@@ -280,7 +288,7 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The header scan passes for all 739 project files. The review used
+The header scan passes for all 744 project files. The review used
 #44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
 The scan checks structure. Read the code to check what a header says.
 The inventory skips 186 imported files and four generated files.

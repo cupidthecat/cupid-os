@@ -425,8 +425,9 @@ The table includes the 46 effects, bitmap-font, transform, GUI, and theme
 bindings that were missing for `gfxgui_test.cc`. Three accessors return
 pointers to the built-in constant themes. The remaining entries call linked
 kernel implementations directly. The guest AOT check compiles all 107
-embedded programs. Notepad includes `ctxt.cc` and the browser includes
-its 24 fragments. The same check runs the embedded top-level, class,
+embedded programs. Notepad includes `ctxt.cc` and three headers for the
+document, view and CTXT actions. The browser includes 26 fragments.
+The same check runs the embedded top-level, class,
 `#exe`, allocation, and `reg` and `noreg` demos through the JIT and
 checks their results.
 The fixed guest frontier runs the graphics test as

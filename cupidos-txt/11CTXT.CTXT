@@ -14,16 +14,13 @@ Verified against source on: 2026-07-30
 >rule
 
 >h2 What This Is
-.CTXT files are plain text. Notepad render mode (src/apps/bin/notepad.cc) treats
-them as a bounded, TempleOS-inspired DolDoc surface. Documents can contain
-executable CupidC, clickable actions, sprites, and collapsible widgets without
-leaving the manual.
-
-This is not full TempleOS $...$ syntax. It is a source-readable subset built
-on top of CupidOS's existing .CTXT pipeline.
+Press F2 in Notepad to switch between the plain text and rendered page.
+A page can run CupidC, open links, display sprites and fold sections.
+To see how actions work, open /bin/notepad_ctxt.h. The console shows
+the result of each command.
 
 >box
-Press F2 in Notepad to switch between source and rendered view.
+Open /bin/ctxt.cc to see how Notepad reads the markup.
 Widgets, sprites, links, and executable code work in rendered view.
 >endbox
 

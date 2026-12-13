@@ -39015,6 +39015,9 @@
           "src/apps/bin/wget.o",
           "src/apps/bin/yield.o",
           "src/apps/bin/fat16.h.o",
+          "src/apps/bin/notepad_ctxt.h.o",
+          "src/apps/bin/notepad_document.h.o",
+          "src/apps/bin/notepad_view.h.o",
           "src/apps/bin/shell.h.o",
           "src/apps/bin/ssh_channel.h.o",
           "src/apps/bin/textfile.h.o",
@@ -39027,6 +39030,8 @@
           "src/apps/bin/browser/js_interp.o",
           "src/apps/bin/browser/js_lex.o",
           "src/apps/bin/browser/js_parse.o",
+          "src/apps/bin/browser/js_selftest.o",
+          "src/apps/bin/browser/js_values.o",
           "src/apps/bin/browser/layout.o",
           "src/apps/bin/browser/main.o",
           "src/apps/bin/browser/nav.o",
@@ -39481,6 +39486,9 @@
           "src/apps/bin/wget.o",
           "src/apps/bin/yield.o",
           "src/apps/bin/fat16.h.o",
+          "src/apps/bin/notepad_ctxt.h.o",
+          "src/apps/bin/notepad_document.h.o",
+          "src/apps/bin/notepad_view.h.o",
           "src/apps/bin/shell.h.o",
           "src/apps/bin/ssh_channel.h.o",
           "src/apps/bin/textfile.h.o",
@@ -39493,6 +39501,8 @@
           "src/apps/bin/browser/js_interp.o",
           "src/apps/bin/browser/js_lex.o",
           "src/apps/bin/browser/js_parse.o",
+          "src/apps/bin/browser/js_selftest.o",
+          "src/apps/bin/browser/js_values.o",
           "src/apps/bin/browser/layout.o",
           "src/apps/bin/browser/main.o",
           "src/apps/bin/browser/nav.o",
@@ -39941,6 +39951,9 @@
           "src/apps/bin/wget.o",
           "src/apps/bin/yield.o",
           "src/apps/bin/fat16.h.o",
+          "src/apps/bin/notepad_ctxt.h.o",
+          "src/apps/bin/notepad_document.h.o",
+          "src/apps/bin/notepad_view.h.o",
           "src/apps/bin/shell.h.o",
           "src/apps/bin/ssh_channel.h.o",
           "src/apps/bin/textfile.h.o",
@@ -39953,6 +39966,8 @@
           "src/apps/bin/browser/js_interp.o",
           "src/apps/bin/browser/js_lex.o",
           "src/apps/bin/browser/js_parse.o",
+          "src/apps/bin/browser/js_selftest.o",
+          "src/apps/bin/browser/js_values.o",
           "src/apps/bin/browser/layout.o",
           "src/apps/bin/browser/main.o",
           "src/apps/bin/browser/nav.o",
@@ -42617,6 +42632,9 @@
           "src/apps/bin/wget.cc",
           "src/apps/bin/yield.cc",
           "src/apps/bin/fat16.h",
+          "src/apps/bin/notepad_ctxt.h",
+          "src/apps/bin/notepad_document.h",
+          "src/apps/bin/notepad_view.h",
           "src/apps/bin/shell.h",
           "src/apps/bin/ssh_channel.h",
           "src/apps/bin/textfile.h",
@@ -42629,6 +42647,8 @@
           "src/apps/bin/browser/js_interp.cc",
           "src/apps/bin/browser/js_lex.cc",
           "src/apps/bin/browser/js_parse.cc",
+          "src/apps/bin/browser/js_selftest.cc",
+          "src/apps/bin/browser/js_values.cc",
           "src/apps/bin/browser/layout.cc",
           "src/apps/bin/browser/main.cc",
           "src/apps/bin/browser/nav.cc",
@@ -43276,6 +43296,52 @@
         ],
         "operation": "wrap_text_as_elf32_relocatable",
         "output": "src/apps/bin/browser/js_parse.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< --identity bin/browser/$*.cc -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "src/apps/bin/browser/js_selftest.cc",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "src/apps/bin/browser/js_selftest.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< --identity bin/browser/$*.cc -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "src/apps/bin/browser/js_values.cc",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "src/apps/bin/browser/js_values.o",
         "recipe": [
           "$(CUPIDOBJ) wrap-text $< --identity bin/browser/$*.cc -o $@"
         ],
@@ -45333,6 +45399,75 @@
       },
       {
         "inputs": [
+          "src/apps/bin/notepad_ctxt.h",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "src/apps/bin/notepad_ctxt.h.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< --identity bin/$*.h -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "src/apps/bin/notepad_document.h",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "src/apps/bin/notepad_document.h.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< --identity bin/$*.h -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "src/apps/bin/notepad_view.h",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "src/apps/bin/notepad_view.h.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< --identity bin/$*.h -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
           "src/apps/bin/oracle.cc",
           "Makefile",
           "bootstrap/seeds/i386-windows/manifest.json",
@@ -46613,8 +46748,8 @@
       "toolchain_startup_sources": 12
     },
     "bootstrap_artifact_coverage": {
-      "declared_artifacts": 441,
-      "linked_objects": 434,
+      "declared_artifacts": 446,
+      "linked_objects": 439,
       "missing_link_inputs": [],
       "status": "pass"
     },
@@ -50802,12 +50937,12 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 362,
-      "direct_quoted_occurrences": 2393,
-      "include_occurrences": 2755,
+      "direct_quoted_occurrences": 2398,
+      "include_occurrences": 2760,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 2755,
+      "ordinary_marker_occurrences": 2760,
       "pp_token_operand_occurrences": 0,
-      "source_files": 804,
+      "source_files": 809,
       "status": "pass"
     },
     "c_preprocessor_line_directives": {
@@ -50820,7 +50955,7 @@
       "numeric_marker_occurrences": 0,
       "ordinary_marker_occurrences": 0,
       "pp_token_line_occurrences": 0,
-      "source_files": 804,
+      "source_files": 809,
       "status": "pass"
     },
     "c_preprocessor_pragmas": {
@@ -50907,9 +51042,9 @@
       "deferred_external_header_units": 0,
       "deferred_hermetic_units": 0,
       "deferred_hosted_translation_units": 0,
-      "delivered_non_root_headers": 4,
+      "delivered_non_root_headers": 7,
       "generated_translation_units": 4,
-      "include_only_fragments": 24,
+      "include_only_fragments": 26,
       "profiles": [
         {
           "compatibility_pointer_conversions": false,
@@ -51666,24 +51801,24 @@
     "c_source_ownership": {
       "active": [],
       "active_tracked_c_sources": 0,
-      "active_tracked_cupid_c_sources": 439,
+      "active_tracked_cupid_c_sources": 441,
       "cupid_c_ownership_evidence": {
         "checked_cupidc_compile": 250,
         "checked_cupidc_contract": 57,
-        "explicit_runtime_delivery_policy": 132
+        "explicit_runtime_delivery_policy": 134
       },
       "cupidc_owned_tracked_c_sources": 0,
       "policy": {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
         "residual_c_sources": 0,
-        "runtime_delivery_sources": 132,
-        "sha256": "0243d380bbfa836ca7bae5caa9bd749747697523a85a44cde67a7d048e87b5c8",
+        "runtime_delivery_sources": 134,
+        "sha256": "d3bb97fa03d363144375e157edc3b8e7b8d1c681136dd302ba941d8b95896d39",
         "unreachable_cupid_c_sources": 100
       },
-      "proven_cupidc_owned_tracked_cupid_c_sources": 439,
+      "proven_cupidc_owned_tracked_cupid_c_sources": 441,
       "status": "pass",
       "tracked_c_sources": 0,
-      "tracked_cupid_c_sources": 539,
+      "tracked_cupid_c_sources": 541,
       "unreachable": [],
       "unreachable_cupid_c": [
         {
@@ -56637,6 +56772,8 @@
         "src/apps/bin/kill.cc",
         "src/apps/bin/mkdir.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/paint.cc",
         "src/apps/bin/rm.cc",
         "src/apps/bin/rmdir.cc",
@@ -57393,6 +57530,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/nav.cc",
         "src/apps/bin/browser/net.cc",
@@ -57448,6 +57587,9 @@
         "src/apps/bin/memdump.cc",
         "src/apps/bin/mkdir.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/paint.cc",
         "src/apps/bin/printc.cc",
         "src/apps/bin/rm.cc",
@@ -57779,6 +57921,7 @@
         "src/apps/bin/browser/input.cc",
         "src/apps/bin/browser/js_dom.cc",
         "src/apps/bin/browser/js_interp.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/nav.cc",
         "src/apps/bin/browser/net.cc",
@@ -58227,6 +58370,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/nav.cc",
@@ -58305,6 +58450,9 @@
         "src/apps/bin/mount.cc",
         "src/apps/bin/mv.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/oracle.cc",
         "src/apps/bin/paint.cc",
         "src/apps/bin/printc.cc",
@@ -58683,6 +58831,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/nav.cc",
@@ -58746,6 +58896,9 @@
         "src/apps/bin/mount.cc",
         "src/apps/bin/mv.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/oracle.cc",
         "src/apps/bin/paint.cc",
         "src/apps/bin/printc.cc",
@@ -59162,6 +59315,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/nav.cc",
@@ -59211,6 +59366,9 @@
         "src/apps/bin/mount.cc",
         "src/apps/bin/mv.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/oracle.cc",
         "src/apps/bin/paint.cc",
         "src/apps/bin/printc.cc",
@@ -62876,7 +63034,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 2755
+      "occurrences": 2760
     },
     {
       "category": "preprocessor",
@@ -64479,6 +64637,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/nav.cc",
@@ -64537,6 +64697,9 @@
         "src/apps/bin/mount.cc",
         "src/apps/bin/mv.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/oracle.cc",
         "src/apps/bin/paint.cc",
         "src/apps/bin/printc.cc",
@@ -64739,6 +64902,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/feature12_float.cc",
         "src/apps/bin/feature13_derived_aot.cc",
@@ -65367,6 +65532,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/nav.cc",
@@ -65432,6 +65599,9 @@
         "src/apps/bin/mount.cc",
         "src/apps/bin/mv.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/oracle.cc",
         "src/apps/bin/paint.cc",
         "src/apps/bin/printc.cc",
@@ -66666,6 +66836,8 @@
         "src/apps/bin/browser/font_face.cc",
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/paint.cc",
@@ -67221,6 +67393,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/nav.cc",
@@ -67300,6 +67474,9 @@
         "src/apps/bin/mount.cc",
         "src/apps/bin/mv.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/oracle.cc",
         "src/apps/bin/paint.cc",
         "src/apps/bin/printc.cc",
@@ -67490,23 +67667,26 @@
         },
         {
           "line": 1,
-          "path": "src/apps/bin/shell.h",
-          "text": "wrap_text_as_elf32_relocatable -> src/apps/bin/shell.h.o"
+          "path": "src/apps/bin/notepad_ctxt.h",
+          "text": "wrap_text_as_elf32_relocatable -> src/apps/bin/notepad_ctxt.h.o"
         },
         {
           "line": 1,
-          "path": "src/apps/bin/ssh_channel.h",
-          "text": "wrap_text_as_elf32_relocatable -> src/apps/bin/ssh_channel.h.o"
+          "path": "src/apps/bin/notepad_document.h",
+          "text": "wrap_text_as_elf32_relocatable -> src/apps/bin/notepad_document.h.o"
         }
       ],
       "files": [
         "src/apps/bin/fat16.h",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
         "src/apps/bin/shell.h",
         "src/apps/bin/ssh_channel.h",
         "src/apps/bin/textfile.h"
       ],
       "id": "cupid_c.delivery.embedded_header",
-      "occurrences": 4
+      "occurrences": 7
     },
     {
       "category": "delivery",
@@ -67543,6 +67723,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/nav.cc",
@@ -67662,7 +67844,7 @@
         "src/apps/bin/yield.cc"
       ],
       "id": "cupid_c.delivery.embedded_source",
-      "occurrences": 132
+      "occurrences": 134
     },
     {
       "category": "directive",
@@ -68413,7 +68595,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "1ca77305576e51853ec91b87ebc72e4160a38d39a26a1ccf9189b5179249f1cb",
+    "active_source_digest": "1df9487d84ca27c85efc7655e86058ed8f7d912bab186a6fda2744d186d86931",
     "control_files": [
       {
         "path": "Makefile",
@@ -68429,7 +68611,7 @@
       },
       {
         "path": "docs/bootstrap/c-source-suffix-ownership.json",
-        "sha256": "0243d380bbfa836ca7bae5caa9bd749747697523a85a44cde67a7d048e87b5c8"
+        "sha256": "d3bb97fa03d363144375e157edc3b8e7b8d1c681136dd302ba941d8b95896d39"
       },
       {
         "path": "tools/cupidc_kernel_compile.py",
@@ -68502,7 +68684,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "bc2c2b593ee9e08646348a676bb3239d28c7da8be91004860ed05ac13e2e15bb"
+      "sha256": "b22051cfb30f4fbf2bb2d623d1130a91de4be5170ff7580d4fd1d5b0da22a033"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -68954,7 +69136,7 @@
           "drivers/pci.h",
           "drivers/pit.cc"
         ],
-        "source_count": 767,
+        "source_count": 772,
         "title": "Implement freestanding C11 type, initializer, and cdecl semantics"
       },
       {
@@ -69065,7 +69247,7 @@
           "drivers/timer.cc",
           "drivers/vga.cc"
         ],
-        "source_count": 386,
+        "source_count": 391,
         "title": "Scale Cupid mode across embedded programs and browser fragments"
       }
     ],
@@ -69217,7 +69399,7 @@
           "demos/jcc_aliases.asm",
           "demos/loop.asm"
         ],
-        "source_count": 158
+        "source_count": 163
       }
     ]
   },
@@ -89308,6 +89490,8 @@
         "src/apps/bin/browser/js_interp.cc",
         "src/apps/bin/browser/js_lex.cc",
         "src/apps/bin/browser/js_parse.cc",
+        "src/apps/bin/browser/js_selftest.cc",
+        "src/apps/bin/browser/js_values.cc",
         "src/apps/bin/browser/layout.cc",
         "src/apps/bin/browser/main.cc",
         "src/apps/bin/browser/nav.cc",
@@ -89325,12 +89509,12 @@
         "src/apps/bin/browser/woff2.cc"
       ],
       "language": "cupid_c",
-      "lines": 48,
+      "lines": 50,
       "origin": "tracked",
       "path": "src/apps/bin/browser.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "127e8832c906e7366d2e8ec4677271616a5fddb06129042496d8c19d7aadde30"
+      "sha256": "b1458e8520a202675829b751db295a2235dfd4c29360ebf6f436c2d537821c56"
     },
     {
       "build_owners": [
@@ -89549,12 +89733,12 @@
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 2828,
+      "lines": 1501,
       "origin": "tracked",
       "path": "src/apps/bin/browser/js_interp.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "9ae9fe2d33b1ddac5d651b6c3e59171cd49bc05a65934228c9cef10f2d5e0de1"
+      "sha256": "31d04cdc29e7a5535e581f28f0fda1a8c79e50bd83a8ccbebba3fc83c8c92da1"
     },
     {
       "build_owners": [
@@ -89618,6 +89802,67 @@
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
       "sha256": "d93ca58bb744559a62dfadeb8d10d20c7da6c21c5e7e339b3f0d3aaa461924c0"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "cupid_c_browser_fragment",
+      "features": [
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.type.char",
+        "c.type.double",
+        "c.type.int",
+        "c.type.unsigned",
+        "c.type.void",
+        "cupid_c.delivery.embedded_source"
+      ],
+      "includes": [],
+      "language": "cupid_c",
+      "lines": 728,
+      "origin": "tracked",
+      "path": "src/apps/bin/browser/js_selftest.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "1fb737f5aba226589ff9e6eb1a3ed05bfe253bc066572e880d6b81a947b0182d"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "cupid_c_browser_fragment",
+      "features": [
+        "c.control.else",
+        "c.control.for",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.type.char",
+        "c.type.double",
+        "c.type.int",
+        "c.type.unsigned",
+        "c.type.void",
+        "cupid_c.delivery.embedded_source"
+      ],
+      "includes": [],
+      "language": "cupid_c",
+      "lines": 611,
+      "origin": "tracked",
+      "path": "src/apps/bin/browser/js_values.cc",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "094cb87000c8b8af0f478bdf1e0b914d34aa57de93e04406ebf78bd5019456f9"
     },
     {
       "build_owners": [
@@ -92176,15 +92421,105 @@
         "cupid_c.delivery.embedded_source"
       ],
       "includes": [
-        "src/apps/bin/ctxt.cc"
+        "src/apps/bin/ctxt.cc",
+        "src/apps/bin/notepad_ctxt.h",
+        "src/apps/bin/notepad_document.h",
+        "src/apps/bin/notepad_view.h",
+        "src/apps/bin/textfile.h"
       ],
       "language": "cupid_c",
-      "lines": 2716,
+      "lines": 1192,
       "origin": "tracked",
       "path": "src/apps/bin/notepad.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8d939e357b32d40b0c845e58d26b2860184e302f20d28a85ea631f2470ea49ec"
+      "sha256": "4cc3fd41609a0d41aa5a1282a8d851614c2d9cad2447aa9622baa84b2c1cdfbf"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "cupid_c_runtime_header",
+      "features": [
+        "c.control.break",
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.type.char",
+        "c.type.int",
+        "c.type.void",
+        "cupid_c.delivery.embedded_header"
+      ],
+      "includes": [],
+      "language": "c_header",
+      "lines": 484,
+      "origin": "tracked",
+      "path": "src/apps/bin/notepad_ctxt.h",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "f568d86a3715384d87b790e9106b20ff8288d9a3fef5794bfc23006499fb7279"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "cupid_c_runtime_header",
+      "features": [
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.type.char",
+        "c.type.int",
+        "c.type.void",
+        "cupid_c.delivery.embedded_header"
+      ],
+      "includes": [],
+      "language": "c_header",
+      "lines": 352,
+      "origin": "tracked",
+      "path": "src/apps/bin/notepad_document.h",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "32bb0c761c29b460fb87333175f0ec175dcda07dad0589eabc4f9680a7f089a1"
+    },
+    {
+      "build_owners": [
+        "cupid_builder",
+        "cupid_object"
+      ],
+      "builds": [
+        "."
+      ],
+      "cohort": "cupid_c_runtime_header",
+      "features": [
+        "c.control.break",
+        "c.control.else",
+        "c.control.if",
+        "c.control.return",
+        "c.control.while",
+        "c.type.char",
+        "c.type.int",
+        "c.type.void",
+        "cupid_c.delivery.embedded_header"
+      ],
+      "includes": [],
+      "language": "c_header",
+      "lines": 710,
+      "origin": "tracked",
+      "path": "src/apps/bin/notepad_view.h",
+      "reachability": "direct_build_input",
+      "runtime_owner": "CupidC",
+      "sha256": "1b88327544e106238727edb2885ad68482f26950e448377b77b1208bd6354434"
     },
     {
       "build_owners": [
@@ -99333,7 +99668,7 @@
       "path": "toolchain/tests/cupidc_pp_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "be6181b664783e8a0509343cd6a23f96bbfe547c07807ec5e734129d97d33d3b"
+      "sha256": "13c424237266c12458208ef9a8acec13c1ca6452a0088155457dda5bfc48eb3c"
     },
     {
       "build_owners": [
@@ -100224,9 +100559,9 @@
     }
   ],
   "summary": {
-    "active_sources": 849,
+    "active_sources": 854,
     "features": 266,
-    "transforms": 457,
+    "transforms": 462,
     "unreachable_sources": 112
   },
   "supplemental_builds": [

@@ -139,6 +139,8 @@ src/apps/bin/browser/js_dom.cc
 src/apps/bin/browser/js_interp.cc
 src/apps/bin/browser/js_lex.cc
 src/apps/bin/browser/js_parse.cc
+src/apps/bin/browser/js_selftest.cc
+src/apps/bin/browser/js_values.cc
 src/apps/bin/browser/layout.cc
 src/apps/bin/browser/main.cc
 src/apps/bin/browser/nav.cc
@@ -229,6 +231,9 @@ src/apps/bin/mkdir.cc
 src/apps/bin/mount.cc
 src/apps/bin/mv.cc
 src/apps/bin/notepad.cc
+src/apps/bin/notepad_ctxt.h
+src/apps/bin/notepad_document.h
+src/apps/bin/notepad_view.h
 src/apps/bin/oracle.cc
 src/apps/bin/paint.cc
 src/apps/bin/printc.cc

@@ -567,13 +567,21 @@ class CompilerProfileCases:
             if (match := deferred_pattern.fullmatch(line)) is not None
         ]
 
-        self.assertEqual(len(include_only), 24)
+        self.assertEqual(len(include_only), 26)
         self.assertTrue(
             all(owner == "/src/apps/bin/browser.cc" for _, owner in include_only)
         )
         self.assertEqual(
             [path for path, _ in non_roots],
-            ["/src/apps/bin/fat16.h", "/src/apps/bin/shell.h", "/src/apps/bin/ssh_channel.h", "/src/apps/bin/textfile.h"],
+            [
+                "/src/apps/bin/fat16.h",
+                "/src/apps/bin/notepad_ctxt.h",
+                "/src/apps/bin/notepad_document.h",
+                "/src/apps/bin/notepad_view.h",
+                "/src/apps/bin/shell.h",
+                "/src/apps/bin/ssh_channel.h",
+                "/src/apps/bin/textfile.h",
+            ],
         )
         self.assertEqual(deferred, [])
         self.assertTrue(all(reason for _, reason in [*non_roots, *deferred]))
@@ -740,8 +748,8 @@ class CompilerProfileCases:
                     "tracked_translation_units": 429,
                     "generated_translation_units": 4,
                     "total_translation_units": 433,
-                    "include_only_fragments": 24,
-                    "delivered_non_root_headers": 4,
+                    "include_only_fragments": 26,
+                    "delivered_non_root_headers": 7,
                     "deferred_hosted_translation_units": 0,
                     "deferred_external_header_units": 0,
                     "deferred_hermetic_units": 0,
@@ -828,9 +836,9 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 849,
+                    "active_sources": 854,
                     "features": 266,
-                    "transforms": 457,
+                    "transforms": 462,
                     "unreachable_sources": 112,
                 },
             )
@@ -1438,8 +1446,8 @@ class CompilerProfileCases:
                 {
                     "cupid_c_compiler": 247,
                     "cupid_assembler": 7,
-                    "cupid_builder": 457,
-                    "cupid_object": 196,
+                    "cupid_builder": 462,
+                    "cupid_object": 201,
                     "cupid_linker": 6,
                     "cupid_disassembler": 11,
                     "cupid_c_contract": 1,
@@ -1733,6 +1741,21 @@ class CompilerProfileCases:
                 "429 tracked + 4 generated",
                 summary.read_text(encoding="utf-8"),
             )
+            for owner, fragment in (
+                ("browser.cc", "browser/js_values.cc"),
+                ("browser.cc", "browser/js_selftest.cc"),
+                ("notepad.cc", "notepad_ctxt.h"),
+                ("notepad.cc", "notepad_document.h"),
+                ("notepad.cc", "notepad_view.h"),
+            ):
+                with self.subTest(owner=owner, fragment=fragment):
+                    includes = source_by_path[f"src/apps/bin/{owner}"]["includes"]
+                    path = f"src/apps/bin/{fragment}"
+                    index = includes.index(path)
+                    includes.pop(index)
+                    with self.assertRaisesRegex(module.AuditError, "lost includes"):
+                        module._c_preprocessor_active_cases_manifest(audit_payload)
+                    includes.insert(index, path)
             audit_payload["build"]["transforms"].append(
                 {
                     "output": "src/apps/bin/new.h.o",

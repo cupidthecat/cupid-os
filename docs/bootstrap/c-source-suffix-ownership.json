@@ -16,6 +16,8 @@
     "src/apps/bin/browser/js_interp.cc",
     "src/apps/bin/browser/js_lex.cc",
     "src/apps/bin/browser/js_parse.cc",
+    "src/apps/bin/browser/js_selftest.cc",
+    "src/apps/bin/browser/js_values.cc",
     "src/apps/bin/browser/layout.cc",
     "src/apps/bin/browser/main.cc",
     "src/apps/bin/browser/nav.cc",

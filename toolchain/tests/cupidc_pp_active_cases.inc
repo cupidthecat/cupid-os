@@ -596,6 +596,8 @@ CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/js_dom.cc", "/src/apps/bin/browser
 CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/js_interp.cc", "/src/apps/bin/browser.cc")
 CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/js_lex.cc", "/src/apps/bin/browser.cc")
 CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/js_parse.cc", "/src/apps/bin/browser.cc")
+CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/js_selftest.cc", "/src/apps/bin/browser.cc")
+CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/js_values.cc", "/src/apps/bin/browser.cc")
 CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/layout.cc", "/src/apps/bin/browser.cc")
 CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/main.cc", "/src/apps/bin/browser.cc")
 CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/nav.cc", "/src/apps/bin/browser.cc")
@@ -613,6 +615,9 @@ CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/woff.cc", "/src/apps/bin/browser.c
 CUPIDC_PP_INCLUDE_ONLY("/src/apps/bin/browser/woff2.cc", "/src/apps/bin/browser.cc")
 
 CUPIDC_PP_NON_ROOT("/src/apps/bin/fat16.h", "delivered header requires a translation-unit owner context")
+CUPIDC_PP_NON_ROOT("/src/apps/bin/notepad_ctxt.h", "delivered header requires a translation-unit owner context")
+CUPIDC_PP_NON_ROOT("/src/apps/bin/notepad_document.h", "delivered header requires a translation-unit owner context")
+CUPIDC_PP_NON_ROOT("/src/apps/bin/notepad_view.h", "delivered header requires a translation-unit owner context")
 CUPIDC_PP_NON_ROOT("/src/apps/bin/shell.h", "delivered header requires a translation-unit owner context")
 CUPIDC_PP_NON_ROOT("/src/apps/bin/ssh_channel.h", "delivered header requires a translation-unit owner context")
 CUPIDC_PP_NON_ROOT("/src/apps/bin/textfile.h", "delivered header requires a translation-unit owner context")

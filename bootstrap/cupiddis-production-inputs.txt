@@ -268,6 +268,9 @@ src/apps/bin/wc.o
 src/apps/bin/wget.o
 src/apps/bin/yield.o
 src/apps/bin/fat16.h.o
+src/apps/bin/notepad_ctxt.h.o
+src/apps/bin/notepad_document.h.o
+src/apps/bin/notepad_view.h.o
 src/apps/bin/shell.h.o
 src/apps/bin/ssh_channel.h.o
 src/apps/bin/textfile.h.o
@@ -280,6 +283,8 @@ src/apps/bin/browser/js_dom.o
 src/apps/bin/browser/js_interp.o
 src/apps/bin/browser/js_lex.o
 src/apps/bin/browser/js_parse.o
+src/apps/bin/browser/js_selftest.o
+src/apps/bin/browser/js_values.o
 src/apps/bin/browser/layout.o
 src/apps/bin/browser/main.o
 src/apps/bin/browser/nav.o

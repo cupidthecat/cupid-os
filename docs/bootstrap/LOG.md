@@ -1,5 +1,32 @@
 # Bootstrapping log
 
+## 2026-12-13 - Split the browser interpreter and Notepad (#37)
+
+The browser now keeps JavaScript conversions and comparisons in
+`js_values.cc` and its self-test in `js_selftest.cc`. That leaves
+1,501 lines in `js_interp.cc`. Notepad's document, view and CTXT
+headers leave 1,192 lines in `notepad.cc`. Each app still compiles
+as one unit. All 151 function bodies matched the previous revision.
+
+The kernel layout and editable guest checkout include all five files.
+The audit rejects a missing include in either app. The three Notepad
+headers depend on editor state, so the standalone header test checks
+their diagnostics. In a four-CPU QEMU guest, CupidC compiled both apps
+to ELF. The browser passed all 26 checks. Notepad opened a copy of its
+own source, undid an edit and saved a new one. All 29,934 bytes matched.
+
+The first image build stopped at the size check. After the new files
+and manual edits, the kernel grew by 2,308 bytes to 9,312,292. Both
+hosts passed all 16 exact size checks. Windows and Linux produced
+identical bootloaders, kernel links, flat kernels and 200 MiB disks.
+A fresh ISO build and the FAT copy at `/hello.iso` matched all 61,440
+tracked bytes.
+
+The changed link list invalidated the previous build receipt. On
+Windows, `make` took 5 minutes 32 seconds with no reusable objects.
+A second run verified 431 objects and the same disk in 8.5 seconds.
+The final IR and build graph run passed all 239 tests.
+
 ## 2026-12-13 - Keep temporary assembly out of the staged source audit (#37)
 
 During a Windows build, the audit counted a private copy of

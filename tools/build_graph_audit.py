@@ -60,7 +60,7 @@ SOURCE_SUFFIX_OWNERSHIP_POLICY = (
     "docs/bootstrap/c-source-suffix-ownership.json"
 )
 SOURCE_SUFFIX_OWNERSHIP_SCHEMA = "cupid.c-source-suffix-ownership.v1"
-BROWSER_FRAGMENT_COUNT = 24
+BROWSER_FRAGMENT_COUNT = 26
 # Keep the checked graph independent of the host running the audit. The
 # Windows branch stays canonical so platform-specific declarations remain
 # visible, while the C locale keeps Make wildcard ordering stable. Direct
@@ -1301,6 +1301,9 @@ _C_PP_GENERATED_KERNEL_CASES = (
 )
 _C_PP_NON_ROOT_HEADERS = (
     "/src/apps/bin/fat16.h",
+    "/src/apps/bin/notepad_ctxt.h",
+    "/src/apps/bin/notepad_document.h",
+    "/src/apps/bin/notepad_view.h",
     "/src/apps/bin/shell.h",
     "/src/apps/bin/ssh_channel.h",
     "/src/apps/bin/textfile.h",
@@ -9503,16 +9506,19 @@ def _c_preprocessor_active_cases_manifest(
             f"CupidC active preprocessing expected {BROWSER_FRAGMENT_COUNT} "
             f"distinct browser include-only fragments; found {len(include_only)}"
         )
-    browser = source_entries.get("src/apps/bin/browser.cc")
-    browser_includes = set(browser.get("includes", [])) if browser else set()
-    unresolved_fragments = sorted(
-        path[1:] for path in include_only if path[1:] not in browser_includes
-    )
-    if unresolved_fragments:
-        raise AuditError(
-            f"CupidC browser fragments lost /src/apps/bin/browser.cc ownership: "
-            f"{unresolved_fragments!r}"
-        )
+    owners = {
+        "src/apps/bin/browser.cc": {path[1:] for path in include_only},
+        "src/apps/bin/notepad.cc": {
+            "src/apps/bin/ctxt.cc",
+            "src/apps/bin/textfile.h",
+            *(path[1:] for path in non_roots if path.startswith("/src/apps/bin/notepad_")),
+        },
+    }
+    for owner, required in owners.items():
+        includes = source_entries.get(owner, {}).get("includes", [])
+        missing = sorted(required.difference(includes))
+        if missing:
+            raise AuditError(f"CupidC /{owner} lost includes: {missing!r}")
 
     include_roots, macros, forced_includes = (
         _c_preprocessor_profile_configuration()

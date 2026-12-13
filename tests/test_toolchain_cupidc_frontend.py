@@ -410,7 +410,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             item for item in audit["features"] if item["id"] == "c.control.while"
         )
         self.assertEqual(feature["occurrences"], 3085)
-        self.assertEqual(len(feature["files"]), 324)
+        self.assertEqual(len(feature["files"]), 329)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_do_statement_inventory_is_drift_gated(self):
@@ -438,9 +438,9 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
         self.assertEqual(features["c.control.if"]["occurrences"], 46200)
-        self.assertEqual(len(features["c.control.if"]["files"]), 442)
+        self.assertEqual(len(features["c.control.if"]["files"]), 447)
         self.assertEqual(features["c.control.else"]["occurrences"], 5887)
-        self.assertEqual(len(features["c.control.else"]["files"]), 341)
+        self.assertEqual(len(features["c.control.else"]["files"]), 346)
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.if"]["files"])
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.else"]["files"])
 
@@ -501,7 +501,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             and not source["path"].startswith("kernel/doom/")
             and source["path"] not in excluded
         )
-        self.assertEqual(len(headers), 193)
+        self.assertEqual(len(headers), 196)
         # Keep standalone coverage for declarations outside the kernel include roots.
         extra_headers = {
             "src/kernel/cpu/simd_intrin.h": "host_fixture",
@@ -512,6 +512,10 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertEqual({name: roles[name] for name in extra_headers}, extra_headers)
         headers.extend("/" + name for name in extra_headers)
         failures = {
+            # These fragments need the window and document state declared in notepad.cc.
+            "/src/apps/bin/notepad_ctxt.h": ("/src/apps/bin/notepad_ctxt.h", 17, 5, "0x0b000010"),
+            "/src/apps/bin/notepad_document.h": ("/src/apps/bin/notepad_document.h", 9, 5, "0x0b000010"),
+            "/src/apps/bin/notepad_view.h": ("/src/apps/bin/notepad_view.h", 9, 5, "0x0b000010"),
             "/src/apps/bin/textfile.h": ("/src/apps/bin/textfile.h", 14, 9, "0x0b000010"),
             "/src/apps/bin/ssh_channel.h": ("/src/apps/bin/ssh_channel.h", 17, 16, "0x0b000010"),
             "/toolchain/cupidbuild_jpeg.h": ("/toolchain/cupidbuild_jpeg.h", 68, 78, "0x0b000003"),
@@ -540,9 +544,9 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
                 "0x0b000003",
             ),
         }
-        self.assertEqual(len(headers), 196)
+        self.assertEqual(len(headers), 199)
         self.assertIn("/toolchain/tests/cupidc_source_spelling_fixture.h", headers)
-        self.assertEqual(len(failures), 8)
+        self.assertEqual(len(failures), 11)
         expected_lines = []
         for header in headers:
             if header not in failures:
@@ -552,7 +556,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
             expected_lines.append(
                 f"FAIL\t{header}\tinput\t{code}\t{path}\t{line}\t{column}"
             )
-        expected_lines.append("header-sweep: ok 188 8")
+        expected_lines.append("header-sweep: ok 188 11")
         result = subprocess.run(
             [
                 str(self.contract_path),

@@ -4,12 +4,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-INTERPRETER_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "js_interp.cc"
-LEXER_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "js_lex.cc"
-MAIN_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "main.cc"
-JS_PARSER_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "js_parse.cc"
-HTML_PARSER_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "parser.cc"
-DOM_PATH = REPO_ROOT / "src/apps/bin" / "browser" / "js_dom.cc"
+BROWSER = REPO_ROOT / "src/apps/bin/browser"
 
 
 def _compact(source):
@@ -17,14 +12,20 @@ def _compact(source):
 
 
 class BrowserCupidCNumberTests(unittest.TestCase):
-    def setUp(self):
-        self.interpreter = INTERPRETER_PATH.read_text(encoding="utf-8")
-        self.lexer = LEXER_PATH.read_text(encoding="utf-8")
-        self.main = MAIN_PATH.read_text(encoding="utf-8")
-        self.parser = JS_PARSER_PATH.read_text(encoding="utf-8")
-        self.html_parser = HTML_PARSER_PATH.read_text(encoding="utf-8")
-        self.dom = DOM_PATH.read_text(encoding="utf-8")
-        self.compact_interpreter = _compact(self.interpreter)
+    @classmethod
+    def setUpClass(cls):
+        def source(name):
+            return (BROWSER / name).read_text(encoding="utf-8")
+
+        cls.interpreter = "\n".join(
+            source(name) for name in ("js_values.cc", "js_interp.cc", "js_selftest.cc")
+        )
+        cls.lexer = source("js_lex.cc")
+        cls.main = source("main.cc")
+        cls.parser = source("js_parse.cc")
+        cls.html_parser = source("parser.cc")
+        cls.dom = source("js_dom.cc")
+        cls.compact_interpreter = _compact(cls.interpreter)
 
     def test_number_truth_keeps_tiny_values_and_rejects_nan(self):
         self.assertIn(
