@@ -6,8 +6,30 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import re
 
 Function = ast.FunctionDef | ast.AsyncFunctionDef
+
+
+class SourceText:
+    """Index one parsed Python file by line and UTF-8 byte column."""
+
+    def __init__(self, text: str):
+        self.text = text
+        self._data = text.encode("utf-8")
+        # Python treats CR, LF and CRLF as newlines. A form feed is whitespace.
+        self._starts = [0]
+        self._starts.extend(m.end() for m in re.finditer(rb"\r\n?|\n", self._data))
+
+    def segment(self, node: ast.AST) -> str | None:
+        if (
+            getattr(node, "end_lineno", None) is None
+            or getattr(node, "end_col_offset", None) is None
+        ):
+            return None
+        start = self._starts[node.lineno - 1] + node.col_offset
+        end = self._starts[node.end_lineno - 1] + node.end_col_offset
+        return self._data[start:end].decode("utf-8")
 
 
 def stable_shape(value: object) -> str:

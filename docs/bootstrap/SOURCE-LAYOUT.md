@@ -526,12 +526,15 @@ and keeps examples with their original line numbers. The audit driver records
 the scanner's hash with the other build controls. The scanner matches C
 punctuators longest first, so `>>=` stays one token.
 
+`tools/build_graph_fixed_point.py` checks the source lists, link order
+and bootstrap stages. `tools/build_graph_behavior.py` checks the commands
+and results for successive tool generations. Both use a UTF-8 line index
+in `tools/build_graph_ast.py` to read the bootstrap script. The audit
+driver now has 6,627 lines.
+
 `tools/build_graph_pe32.py` checks the Windows runtime and CupidLD
-sources for the fixed-point audit. Each C source keeps its masked text
-for all function lookups. The Python checks for those images live in
-`tools/build_graph_windows.py`. They cover the stage commands, the PE32
-reader, execution on Windows and failed links. Moving them out of
-`tools/build_graph_audit.py` reduced the driver from 11,545 lines to 9,668.
+sources. `tools/build_graph_windows.py` checks the stage commands,
+the independent PE32 reader, Windows execution and failed links.
 
 The SDK audit compares each compile and link table in
 `toolchain/hosted/sdk_stage_link.cc` with the plans in

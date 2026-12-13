@@ -6,11 +6,18 @@ from __future__ import annotations
 
 import bisect
 import collections
+import hashlib
 import os
 import re
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+
+
+def source_digest(path: Path) -> str:
+    """Hash source/control text under the repository's canonical LF policy."""
+    content = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return hashlib.sha256(content).hexdigest()
 
 
 class AuditError(RuntimeError):

@@ -1454,7 +1454,9 @@ tools/bootstrap_toolchain.py
 tools/bootstrap_user_abi.py
 tools/build_graph_ast.py
 tools/build_graph_audit.py
+tools/build_graph_behavior.py
 tools/build_graph_features.py
+tools/build_graph_fixed_point.py
 tools/build_graph_kernel_inputs.py
 tools/build_graph_make.py
 tools/build_graph_pe32.py

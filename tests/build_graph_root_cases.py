@@ -473,6 +473,19 @@ class RootGraphCases:
         ):
             module._toolchain_contract_cupidasm_ownership_inputs([model])
 
+    def test_indexed_source_matches_ast_byte_columns_and_line_endings(self):
+        module = _load_audit_module()
+        for ending in ("\n", "\r", "\r\n"):
+            text = ending.join((
+                "name = '\u00e9'; value = call(",
+                "    \f'name', '\U0001f431',",
+                ")  # trailing text",
+            ))
+            source = module.python_ast.SourceText(text)
+            for node in ast.walk(ast.parse(text)):
+                with self.subTest(ending=ending, node=type(node).__name__):
+                    self.assertEqual(source.segment(node), ast.get_source_segment(text, node))
+
     def test_ast_shape_omits_empty_interpreter_specific_fields(self):
         module = _load_audit_module()
         function = ast.parse("def probe():\n    return 1\n").body[0]

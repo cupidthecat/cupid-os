@@ -1,5 +1,24 @@
 # Bootstrapping log
 
+## 2026-12-13 - Separate the fixed-point checks from the build graph (#37)
+
+`build_graph_fixed_point.py` checks the source lists, link order and
+bootstrap stages. `build_graph_behavior.py` checks the commands and
+results used to compare successive tool generations. The audit records
+both modules as inputs. Its driver went from 9,688 lines to 6,627.
+
+One run asked Python for 35 source excerpts. The audit now looks up 32
+of them in a single UTF-8 line index. Six runs per version on Linux gave
+median CPU times of 0.924 and 0.762 seconds for the fixed-point check.
+The reports matched. The full audit changed only its own file hashes and
+module list. All 178 build graph and bootstrap behavior tests passed.
+
+Windows and Linux generated identical audit files. Both new modules
+appear in the editable guest checkout. The 62 guest source plan tests
+passed on Linux. Windows skipped the Linux startup check. A warm Windows
+build verified all 431 objects, the kernel and the disk in 8.6 seconds.
+The 200 MiB disk matched the clean Linux release byte for byte.
+
 ## 2026-12-13 - Share the shell compiler's i386 encoders (#37)
 
 `cupidc_parse.cc` selects operand types. The separately compiled
