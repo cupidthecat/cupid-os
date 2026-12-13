@@ -1582,6 +1582,10 @@ When a REPL submission fails, the shell can restore earlier definitions
 without changing another session. See the [parser files](../src/kernel/lang/cupidc/parser)
 for calls, callbacks, assignments and inline assembly.
 
+An anonymous record has its own layout. In
+`typedef struct { int x; int y; } Point;`, the name `Point` is an alias.
+The declaration leaves the tag `struct Point` available for a separate type.
+
 ### Lexer
 
 The lexer (`cupidc_lex.cc`) recognizes a broader set than the short list below; these are representative groups:

@@ -262,17 +262,13 @@ static int cc_find_struct(cc_state_t *cc, const char *name) {
     return -1;
 }
 
-int cc_get_or_add_struct_tag(cc_state_t *cc, const char *name) {
-    int si = cc_find_struct(cc, name);
-    if (si >= 0)
-        return si;
-
+static int cc_add_struct(cc_state_t *cc, const char *name) {
     if (cc->struct_count >= CC_MAX_STRUCTS) {
         cc_error(cc, "too many struct definitions");
         return -1;
     }
 
-    si = cc->struct_count++;
+    int si = cc->struct_count++;
     cc_struct_def_t *sd = &cc->structs[si];
     memset(sd, 0, sizeof(*sd));
     int i = 0;
@@ -284,6 +280,11 @@ int cc_get_or_add_struct_tag(cc_state_t *cc, const char *name) {
     sd->align = 4;
     sd->is_complete = 0;
     return si;
+}
+
+int cc_get_or_add_struct_tag(cc_state_t *cc, const char *name) {
+    int si = cc_find_struct(cc, name);
+    return si >= 0 ? si : cc_add_struct(cc, name);
 }
 
 int cc_struct_is_complete(cc_state_t *cc, int struct_index) {
@@ -316,9 +317,6 @@ void cc_make_method_symbol(char *out, const char *class_name, const char *method
     }
     out[j] = '\0';
 }
-
-/* Forward declarations needed by the struct-body path inside cc_parse_type.
- * The helpers are defined further down. */
 
 int cc_checked_record_field_layout(cc_state_t *cc, int32_t current_size, int32_t field_size,
                                    int32_t field_align, int32_t *field_offset, int32_t *next_size) {
@@ -660,39 +658,10 @@ cc_type_t cc_parse_type(cc_state_t *cc) {
         }
         case CC_TOK_STRUCT: {
             cc_token_t name_tok = cc_next(cc);
-            /* Anonymous struct: `struct { fields }` - typically used inside
-             * `typedef struct { ... } Name;`. Generate a synthetic tag and
-             * parse the body inline so the alias machinery sees a complete
-             * TYPE_STRUCT. Each anon struct gets a unique name via a static
-             * counter so multiple anonymous structs don't collide.*/
             if (name_tok.type == CC_TOK_LBRACE) {
-                static int anon_counter = 0;
-                char anon_name[32];
-                const char *prefix = "__anon_struct_";
-                int ai = 0;
-                while (prefix[ai] && ai < 24) {
-                    anon_name[ai] = prefix[ai];
-                    ai++;
-                }
-                int n_local = anon_counter++;
-                char digits[12];
-                int dn = 0;
-                if (n_local == 0)
-                    digits[dn++] = '0';
-                else {
-                    char rev[12];
-                    int rn = 0;
-                    while (n_local > 0 && rn < 11) {
-                        rev[rn++] = (char)('0' + (n_local % 10));
-                        n_local /= 10;
-                    }
-                    while (rn > 0)
-                        digits[dn++] = rev[--rn];
-                }
-                for (int k = 0; k < dn && ai < 31; k++)
-                    anon_name[ai++] = digits[k];
-                anon_name[ai] = 0;
-                int si = cc_get_or_add_struct_tag(cc, anon_name);
+                /* The table index identifies the type. This display name cannot
+                 * be a source identifier, even in a method lookup. */
+                int si = cc_add_struct(cc, "<anonymous>");
                 if (si < 0)
                     return TYPE_INT;
                 if (!cc_parse_struct_body(cc, si))

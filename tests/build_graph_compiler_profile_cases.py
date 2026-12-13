@@ -841,7 +841,7 @@ class CompilerProfileCases:
                     "active_sources": 922,
                     "features": 266,
                     "transforms": 481,
-                    "unreachable_sources": 112,
+                    "unreachable_sources": 111,
                 },
             )
             features = {

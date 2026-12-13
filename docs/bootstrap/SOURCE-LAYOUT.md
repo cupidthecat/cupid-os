@@ -316,6 +316,15 @@ Cupid OS rebuilt all 15 parser objects byte for byte. The shell tests
 covered redirection and called both binding modules from the JIT, an
 ELF file and the REPL.
 
+Anonymous structs now get a fresh table slot without reserving a name
+in the program. The old counter could cause a redefinition error when
+a file declared `struct __anon_struct_0`. Both declaration orders now
+work in the JIT and in saved programs. A separate test checks that the
+anonymous declaration leaves an undeclared tag incomplete. The type
+parser object fell from 33,768 to 32,732 bytes. The guest reproduced
+the smaller object from source. In QEMU the JIT and the saved ELF both
+printed `844` for an eight-byte typedef and two four-byte tags.
+
 `cupidc_elf.cc` handles arithmetic, data layout, forward references and
 jump fixups. JIT and AOT use the same instructions. Only AOT writes an ELF
 file.
@@ -335,7 +344,7 @@ interface in `shell_internal.h`. Callers still use `shell.h`.
 
 The release seeds predate the shell and compiler input lists. Make builds
 CupidBuild from the checkout with the checked tools, then uses it for
-six `compile-kernel` jobs. The compiler still comes from the seed.
+21 `compile-kernel` jobs. The compiler still comes from the seed.
 The host and installed guest both link `shell.o`, `shell_builtins.o` and
 `shell_dispatch.o` in that order.
 
@@ -381,7 +390,7 @@ and NASM. The Windows test helper `windows_i386_stack.S` uses Clang
 with AT&T syntax, so its comments start with `#`. See
 [`ata.h`](../../src/drivers/ata/ata.h) and [`boot.asm`](../../src/boot/boot.asm).
 
-The header scan passes for all 812 project files. The review used
+The header scan passes for all 811 project files. The review used
 #44 as its baseline and covered 351 `.cc` files and 157 `.h` files.
 The scan checks structure. Read the code to check what a header says.
 The inventory skips 186 imported files and four generated files.

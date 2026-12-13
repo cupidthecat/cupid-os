@@ -514,6 +514,47 @@ class Language1Cases:
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_anonymous_structs_keep_distinct_layouts_and_leave_tags_available(self):
+        for source in (
+            """
+            struct __anon_struct_0 { int value; };
+            typedef struct { int x; int y; } Pair;
+            typedef struct { Pair pair; int z; } Triple;
+            """,
+            """
+            typedef struct { int x; int y; } Pair;
+            struct __anon_struct_0 { int value; };
+            typedef struct { Pair pair; int z; } Triple;
+            """,
+        ):
+            program = source + """
+                int main() {
+                    struct __anon_struct_0 first;
+                    Pair second;
+                    Triple third;
+                    first.value = 17;
+                    second.y = 23;
+                    third.z = 31;
+                    return sizeof(first) != 4 || sizeof(second) != 8 ||
+                           sizeof(third) != 12 || first.value + second.y + third.z != 71;
+                }
+            """
+            for aot in (False, True):
+                with self.subTest(aot=aot, declarations=source):
+                    result = self._compile_and_run(program, aot=aot)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_anonymous_struct_does_not_define_a_source_tag(self):
+        source = """
+            typedef struct { int value; } Value;
+            int main() { struct __anon_struct_0 unrelated; return 0; }
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            for aot in (False, True):
+                result, _, _ = self._compile(Path(folder), source, aot=aot)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("incomplete", result.stderr)
+
     def test_multiple_typedef_aliases_report_capacity_and_allow_recovery(self):
         aliases = ", ".join(f"Alias{index}" for index in range(17))
         failing_source = f"typedef int {aliases};"

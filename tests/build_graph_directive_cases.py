@@ -346,7 +346,7 @@ class DirectiveInventoryCases:
             "weak": 5,
             "used": 18,
             "noinline": 18,
-            "unused": 5,
+            "unused": 1,
             "naked": 3,
             "target": 1,
         }
@@ -355,8 +355,8 @@ class DirectiveInventoryCases:
             feature = features[f"c.extension.attribute.{name}"]
             self.assertEqual(feature["occurrences"], occurrences)
             attribute_files.update(feature["files"])
-        self.assertEqual(sum(expected.values()), 104)
-        self.assertEqual(len(attribute_files), 33)
+        self.assertEqual(sum(expected.values()), 100)
+        self.assertEqual(len(attribute_files), 32)
         for name in ("aligned", "section", "weak"):
             self.assertIn(
                 "kernel/cpu/ksyms.cc",
@@ -1066,7 +1066,7 @@ class DirectiveInventoryCases:
                 ACTIVE_BUILD_MANIFEST.read_text(encoding="utf-8")
             )
             contract = generated["contracts"]["c_preprocessor_line_directives"]
-            self.assertEqual(contract["source_files"], 852)
+            self.assertEqual(contract["source_files"], 877)
             self.assertEqual(contract["named_line_occurrences"], 0)
             self.assertEqual(contract["direct_line_occurrences"], 0)
             self.assertEqual(contract["pp_token_line_occurrences"], 0)

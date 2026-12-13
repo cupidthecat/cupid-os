@@ -437,12 +437,12 @@ class BuildPublicationCases:
             for transform in audit["build"]["transforms"]
             if transform["output"].endswith(".o")
         }
-        self.assertEqual(len(object_outputs), 439)
+        self.assertEqual(len(object_outputs), 457)
         validated_code_inputs = object_outputs | {
             "kernel/kernel.elf.pass1",
             "kernel/kernel.elf",
         }
-        self.assertEqual(len(validated_code_inputs), 441)
+        self.assertEqual(len(validated_code_inputs), 459)
         declared_code_inputs = commands["CUPIDDIS_PRODUCTION_INPUTS"].split()
         input_manifest = commands["CUPIDDIS_PRODUCTION_INPUT_MANIFEST"]
         manifest_code_inputs = (
@@ -450,11 +450,11 @@ class BuildPublicationCases:
             .read_text(encoding="utf-8")
             .splitlines()
         )
-        self.assertEqual(len(declared_code_inputs), 441)
-        self.assertEqual(len(set(declared_code_inputs)), 441)
+        self.assertEqual(len(declared_code_inputs), 459)
+        self.assertEqual(len(set(declared_code_inputs)), 459)
         self.assertEqual(manifest_code_inputs, declared_code_inputs)
-        self.assertEqual(len(manifest_code_inputs), 441)
-        self.assertEqual(len(set(manifest_code_inputs)), 441)
+        self.assertEqual(len(manifest_code_inputs), 459)
+        self.assertEqual(len(set(manifest_code_inputs)), 459)
         self.assertEqual(set(declared_code_inputs), validated_code_inputs)
         validation_command = " ".join(
             (
@@ -651,7 +651,7 @@ class BuildPublicationCases:
         )
         expected_counts = {
             "cupid_assembler": 6,
-            "cupid_builder": 453,
+            "cupid_builder": 471,
             "cupid_object": 201,
             "cupid_linker": 2,
             "cupid_disassembler": 8,
@@ -698,7 +698,7 @@ class BuildPublicationCases:
             for transform in audit["build"]["transforms"]
             if cupid_tools.intersection(transform["tools"])
         ]
-        python_only = sorted(
+        other_steps = sorted(
             (
                 transform
                 for transform in audit["build"]["transforms"]
@@ -707,8 +707,14 @@ class BuildPublicationCases:
             key=lambda transform: transform["output"],
         )
         self.assertEqual(
-            [transform["output"] for transform in python_only],
-            [],
+            other_steps,
+            [{
+                "output": "kernel-publisher",
+                "inputs": [],
+                "operation": "recursive_make",
+                "recipe": ["$(MAKE) -f bootstrap/host/Makefile publisher"],
+                "tools": ["make"],
+            }],
         )
         size_contract = next(
             transform
@@ -746,11 +752,11 @@ class BuildPublicationCases:
                 "bootstrap/seeds/release.json",
             }.issubset(size_contract["inputs"])
         )
-        self.assertEqual(len(cupid_owned), 453)
+        self.assertEqual(len(cupid_owned), 471)
         self.assertFalse(
             any(
                 transform["operation"] == "recursive_make"
-                for transform in audit["build"]["transforms"]
+                for transform in cupid_owned
             )
         )
 

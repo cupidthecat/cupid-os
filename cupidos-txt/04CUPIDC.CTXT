@@ -453,6 +453,11 @@ Open cupidc_parse.cc to follow a whole program or one REPL line.
 In parser/, start with cupidc_statements.cc for control flow or
 cupidc_expressions.cc for operators. Each session keeps its own
 symbols and restores earlier definitions when a submission fails.
+
+    typedef struct { int x; int y; } Point;
+This defines Point as an alias for an anonymous struct. It leaves the
+tag struct Point available for a separate type.
+
 The lexer reports where an unfinished string, character literal or
 block comment starts.
 
