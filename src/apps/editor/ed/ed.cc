@@ -12,7 +12,7 @@
  * its command loop.
  */
 
-#include "/bin/textfile.h"
+#include "/lib/cupidc/include/textfile.h"
 
 // Constants
 enum {

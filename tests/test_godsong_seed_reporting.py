@@ -1,9 +1,10 @@
 from pathlib import Path
+from tools.checkout_paths import build_input
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "src/apps/bin" / "godsong.cc"
+SOURCE = build_input(ROOT, "src/apps/bin/godsong.cc")
 
 
 class GodsongSeedReportingTests(unittest.TestCase):

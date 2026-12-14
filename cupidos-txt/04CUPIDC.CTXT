@@ -82,7 +82,7 @@ comparisons, assignments and calls. Conversion back to an integer
 truncates toward zero. Wide constant expressions work in bounds,
 enumerators, static integer arrays, file-scope scalar initializers and
 case labels. A switch compares both words of a wide selector.
-Run feature24_widetypes to check both paths.
+Run cc /demos/cupidc/feature24_widetypes.cc to check both paths.
 
 Assigning float or double to an integer truncates toward zero. This works
 for scalar initializers and for stores through pointers, fields and indices.
@@ -998,7 +998,7 @@ normal libm.cc recipe uses the checked CupidC wrapper with a frozen closure of
 kernel/core/types.h and kernel/cpu/libm.h. The source remains 43,736 bytes and
 has SHA-256
 baffe801c7573b8500c60251298a753f60732608d58443178be8ce9ab809ef93.
-The guest gate runs /bin/feature15_libm.cc and requires the seven-case x87
+The guest gate runs /demos/cupidc/feature15_libm.cc and requires the seven-case x87
 summary, all 29 checks, and PASS feature15_libm. ADR 0209 records the
 runtime-tested numerical correction.
 
@@ -2101,7 +2101,7 @@ Accepted for source compatibility:
 
 Generated code still targets CupidOS's 32-bit flat kernel ABI. Use explicit
 bindings for data that truly needs wider or protocol-specific handling.
->button Run Wide Types Test | shell:feature24_widetypes
+>button Run Wide Types Test | shell:cc /demos/cupidc/feature24_widetypes.cc
 >endtree
 
 >h2 Floating Point
@@ -2388,7 +2388,7 @@ initializers, and persistent REPL declarations share this behavior. An
 overlong token or data-section exhaustion produces an error instead of a
 truncated string.
 
-See src/apps/bin/feature12_float.cc through src/apps/bin/feature16_asm_fpu.cc.
+See src/apps/demos/cupidc/feature12_float.cc through src/apps/bin/feature16_asm_fpu.cc.
 feature13_double checks decimal payloads, typed floating matrices, pointers,
 record fields, pointer, index, and member updates with one destination
 evaluation, row-sized unevaluated sizeof, scalar calls, and libm.
@@ -2495,7 +2495,7 @@ Available for GUI app and desktop-oriented workflows:
 The complete 46-name gfxgui cohort exposes effects, bitmap-font assets,
 affine transforms, GUI module initialization, and themes. All 107 runnable
 top-level programs pass private AOT compilation. The fixed runtime gate runs
-/gfxgui_test and /bin/gfxgui_test.cc, then exercises nested ownership through
+/gfxgui_test and /demos/graphics/gfxgui_test.cc, then exercises nested ownership through
 voluntary exit and remote kill. The old generation's request must skip the
 reused PID before the replacement's helper kills it; a final /gfxgui_test
 reuses that PID. It requires setup, frame 0, frame 240, cleanup, lifecycle

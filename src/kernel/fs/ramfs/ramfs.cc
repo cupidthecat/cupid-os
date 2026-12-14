@@ -616,10 +616,59 @@ vfs_fs_ops_t *ramfs_get_ops(void) {
 /*  *  Public helper: add pre-populated file
  **/
 
+/* The checked CupidObj tables use bin/ names for both programs and their
+ * support files. Translate those names when populating RamFS. */
+static const char *embedded_bin_directory(const char *name) {
+    if (strcmp(name, "ctxt.cc") == 0 || strncmp(name, "notepad_", 8) == 0)
+        return "lib/cupidc/notepad/";
+    if (strcmp(name, "ssh_channel.h") == 0)
+        return "lib/cupidc/ssh/";
+
+    const char *extension = strrchr(name, '.');
+    if (extension && strcmp(extension, ".h") == 0)
+        return "lib/cupidc/include/";
+
+    if ((strncmp(name, "feature", 7) == 0 && name[7] >= '0' && name[7] <= '9') ||
+        (strncmp(name, "cupidc_test", 11) == 0 && name[11] >= '0' && name[11] <= '9') ||
+        strcmp(name, "dglibc_test.cc") == 0 || strcmp(name, "test.cc") == 0 ||
+        strcmp(name, "test_fpaug.cc") == 0 || strcmp(name, "test_print.cc") == 0)
+        return "demos/cupidc/";
+
+    if (strcmp(name, "bmptest.cc") == 0 || strcmp(name, "gfxtest.cc") == 0 ||
+        strcmp(name, "gfxgui_test.cc") == 0 || strcmp(name, "gfxhandoff_exit.cc") == 0 ||
+        strcmp(name, "gfxhandoff_kill.cc") == 0)
+        return "demos/graphics/";
+
+    if (strcmp(name, "kbdsub_test.cc") == 0)
+        return "demos/input/";
+    return NULL;
+}
+
 int ramfs_add_file(void *fs_private, const char *path, const void *data, uint32_t size) {
     ramfs_t *fs = (ramfs_t *)fs_private;
     if (!fs || !path)
         return VFS_EINVAL;
+
+    char installed_path[VFS_MAX_PATH];
+    if (strncmp(path, "bin/", 4) == 0) {
+        const char *name = path + 4;
+        const char *directory;
+        if (strncmp(name, "browser/", 8) == 0) {
+            name += 8;
+            directory = "lib/cupidc/browser/";
+        } else {
+            directory = embedded_bin_directory(name);
+        }
+        if (directory) {
+            size_t prefix_length = strlen(directory);
+            size_t name_length = strlen(name);
+            if (prefix_length + name_length >= sizeof(installed_path))
+                return VFS_EINVAL;
+            memcpy(installed_path, directory, prefix_length);
+            memcpy(installed_path + prefix_length, name, name_length + 1);
+            path = installed_path;
+        }
+    }
 
     const char *fname = NULL;
     ramfs_node_t *parent = ramfs_mkdirs(fs->root, path, &fname);

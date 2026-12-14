@@ -5,7 +5,7 @@
  * The demo calls a selection function to check which operand supplies the
  * result.
  */
-// Run with: cupidc /bin/feature11_ternary.cc
+// Run with: cupidc /demos/cupidc/feature11_ternary.cc
 
 int pick(int cond, int a, int b) {
     return cond ? a : b;

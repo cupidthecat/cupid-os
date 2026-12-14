@@ -176,7 +176,7 @@ static const active_row_t active_rows[] = {
 };
 
 static const active_expected_profile_t active_expected_profiles[] = {
-    {"KERNEL_I386", CTOOL_C_PP_MODE_C11, CTOOL_TRUE, CTOOL_FALSE, CTOOL_FALSE, CTOOL_FALSE, 174u,
+    {"KERNEL_I386", CTOOL_C_PP_MODE_C11, CTOOL_TRUE, CTOOL_FALSE, CTOOL_FALSE, CTOOL_FALSE, 187u,
      18u, 8u, 0u},
     {"DOOM_COMPAT_I386", CTOOL_C_PP_MODE_C11, CTOOL_TRUE, CTOOL_FALSE, CTOOL_TRUE, CTOOL_TRUE, 3u,
      20u, 7u, 0u},
@@ -187,13 +187,13 @@ static const active_expected_profile_t active_expected_profiles[] = {
     {"FREESTANDING_I386", CTOOL_C_PP_MODE_C11, CTOOL_FALSE, CTOOL_FALSE, CTOOL_FALSE, CTOOL_FALSE,
      1u, 0u, 1u, 0u},
     {"CUPID_RUNTIME", CTOOL_C_PP_MODE_CUPID, CTOOL_FALSE, CTOOL_FALSE, CTOOL_FALSE, CTOOL_FALSE,
-     108u, 0u, 0u, 0u},
+     107u, 0u, 0u, 0u},
     {"HOSTED_TOOLCHAIN_64", CTOOL_C_PP_MODE_C11, CTOOL_FALSE, CTOOL_TRUE, CTOOL_FALSE, CTOOL_FALSE,
      0u, 1u, 1u, 0u},
     {"HOSTED_KERNEL_BRIDGE_64", CTOOL_C_PP_MODE_C11, CTOOL_FALSE, CTOOL_TRUE, CTOOL_FALSE,
      CTOOL_FALSE, 0u, 2u, 1u, 0u},
     {"HOSTED_I386_LINUX", CTOOL_C_PP_MODE_C11, CTOOL_FALSE, CTOOL_TRUE, CTOOL_FALSE, CTOOL_FALSE,
-     96u, 2u, 1u, 0u},
+     156u, 2u, 1u, 0u},
     {"HOSTED_I386_WINDOWS", CTOOL_C_PP_MODE_C11, CTOOL_FALSE, CTOOL_TRUE, CTOOL_FALSE, CTOOL_FALSE,
      9u, 2u, 2u, 0u},
     {"HOSTED_I386_KERNEL_BRIDGE", CTOOL_C_PP_MODE_C11, CTOOL_FALSE, CTOOL_TRUE, CTOOL_FALSE,
@@ -547,7 +547,7 @@ static int validate_active_manifest(const char *mode) {
 
     if (profile_count !=
             (ctool_u32)(sizeof(active_expected_profiles) / sizeof(active_expected_profiles[0])) ||
-        kind_counts[ACTIVE_ROW_PROFILE] != 16u || kind_counts[ACTIVE_ROW_CASE] != 483u ||
+        kind_counts[ACTIVE_ROW_PROFILE] != 16u || kind_counts[ACTIVE_ROW_CASE] != 555u ||
         kind_counts[ACTIVE_ROW_GENERATED_CASE] != 4u ||
         kind_counts[ACTIVE_ROW_INCLUDE_ONLY] != 26u || kind_counts[ACTIVE_ROW_NON_ROOT] != 7u ||
         kind_counts[ACTIVE_ROW_DEFERRED_HOSTED] != 0u) {
@@ -675,6 +675,39 @@ static int active_token_is_valid(const ctool_c_pp_token_t *token, ctool_c_pp_mod
     return 1;
 }
 
+/* Resolve installed includes against the checked app source tree. */
+static ctool_string_t active_app_input(ctool_string_t path, char *buffer, size_t capacity) {
+    static const char *const directories[] = {
+        "/lib/cupidc/browser/", "/lib/cupidc/include/", "/lib/cupidc/notepad/", "/lib/cupidc/ssh/"
+    };
+    for (size_t i = 0; i < sizeof(directories) / sizeof(directories[0]); i++) {
+        size_t length = strlen(directories[i]);
+        if (path.size <= length || strncmp(path.data, directories[i], length) != 0)
+            continue;
+        int written = snprintf(buffer, capacity, "%s%s", i == 0 ? "/bin/browser/" : "/bin/",
+                               path.data + length);
+        if (written < 0 || (size_t)written >= capacity)
+            return (ctool_string_t){NULL, 0u};
+        return ctool_string(buffer);
+    }
+    return path;
+}
+
+static ctool_status_t active_app_size(void *context, ctool_string_t path, ctool_u32 *size) {
+    char buffer[512];
+    ctool_job_config_t config = ctool_host_job_config((ctool_host_adapter_t *)context, ctool_default_limits());
+    path = active_app_input(path, buffer, sizeof(buffer));
+    return path.data ? config.files.file_size(context, path, size) : CTOOL_ERR_LIMIT;
+}
+
+static ctool_status_t active_app_read(void *context, ctool_string_t path, ctool_u8 *bytes,
+                                      ctool_u32 size) {
+    char buffer[512];
+    ctool_job_config_t config = ctool_host_job_config((ctool_host_adapter_t *)context, ctool_default_limits());
+    path = active_app_input(path, buffer, sizeof(buffer));
+    return path.data ? config.files.read_exact(context, path, bytes, size) : CTOOL_ERR_LIMIT;
+}
+
 static int run_one_active_case(const char *mode, const char *host_root, const char *profile_name,
                                const char *logical_path) {
     ctool_c_pp_include_root_t include_roots[sizeof(active_rows) / sizeof(active_rows[0])];
@@ -695,7 +728,7 @@ static int run_one_active_case(const char *mode, const char *host_root, const ch
                              forced_includes) != 0) {
         return 1;
     }
-    /* Applications resolve absolute includes against the installed /bin tree. */
+    /* Select the staged app tree for the hosted runtime profile. */
     char app_root[4096];
     if (request.mode == CTOOL_C_PP_MODE_CUPID) {
         int length = snprintf(app_root, sizeof(app_root), "%s/src/apps", host_root);
@@ -713,6 +746,10 @@ static int run_one_active_case(const char *mode, const char *host_root, const ch
         return 1;
     }
     config = ctool_host_job_config(&adapter, limits);
+    if (request.mode == CTOOL_C_PP_MODE_CUPID) {
+        config.files.file_size = active_app_size;
+        config.files.read_exact = active_app_read;
+    }
     status = ctool_job_open(&config, &job);
     if (status != CTOOL_OK) {
         (void)fprintf(stderr, "%s: %s %s: %s (job open)\n", mode, profile_name, logical_path,
@@ -756,7 +793,7 @@ static int run_one_active_case(const char *mode, const char *host_root, const ch
 }
 
 static int run_active_corpus(const char *mode, const char *host_root, ctool_bool generated) {
-    ctool_u32 expected_count = generated == CTOOL_TRUE ? 4u : 483u;
+    ctool_u32 expected_count = generated == CTOOL_TRUE ? 4u : 555u;
     ctool_u32 executed_count = 0u;
     ctool_u32 row_index;
 

@@ -15,6 +15,7 @@ bootstrap/seeds/i386-windows/cupiddis.exe
 bootstrap/seeds/i386-windows/cupidld.exe
 bootstrap/seeds/i386-windows/cupidobj.exe
 docs/bootstrap/ACTIVE-SOURCE-AUDIT.md
+docs/bootstrap/INSTALLED-BIN-INVENTORY.md
 docs/bootstrap/audits/active-build.json
 docs/bootstrap/c-source-suffix-ownership.json
 god/Psalms.DD

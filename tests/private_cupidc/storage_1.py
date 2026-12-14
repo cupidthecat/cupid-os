@@ -3,6 +3,7 @@
 
 """Private compiler storage execution cases."""
 
+from tools.checkout_paths import build_input
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Storage1Cases:
@@ -175,7 +176,7 @@ class Storage1Cases:
                     self.assertIn("indexed field requires an object pointer", result.stdout + result.stderr)
 
     def test_installed_pointer_difference_demo_runs_in_jit_and_aot(self):
-        source = (REPO_ROOT / "src/apps/bin/feature23_full_access.cc").read_text(
+        source = (build_input(REPO_ROOT, "src/apps/bin/feature23_full_access.cc")).read_text(
             encoding="utf-8")
         start = source.index("I32 feature23_pointer_difference_probe() {")
         end = source.index("\nI32 feature23_initializer_probe()", start)

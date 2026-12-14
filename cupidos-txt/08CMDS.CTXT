@@ -244,9 +244,7 @@ Shipped GUI/app-side commands and demos:
 - browser
 - fontswitch
 - gfxdemo
-- gfxtest
-- gfxgui_test
-- bmptest
+- Graphics demos live in /demos/graphics. Run cc with the full path.
 - bgstudio
 - ctxt
 
@@ -302,6 +300,8 @@ TempleOS-inspired commands:
 >h2 Compiler and Feature Demos
 >tree open Compiler and Feature Demos
 Compiler/language test programs currently embedded in /bin:
+Run these examples with cc /demos/cupidc/<name>.cc.
+
 - cupidc_test1 .. cupidc_test5
 - feature1_types
 - feature2_top_level
@@ -330,7 +330,7 @@ Compiler/language test programs currently embedded in /bin:
 - feature24_widetypes      (CupidC C-compat types/control flow)
 - fp_drill                 (FPU exception drill; reboots kernel!)
 - dglibc_test             jump/exit, VFS, cache, FAT, and batched HomeFS checks
-- kbdsub_test
+- cc /demos/input/kbdsub_test.cc
 - test
 - test_fpaug
 - test_print

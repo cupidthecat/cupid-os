@@ -212,7 +212,6 @@ src/apps/bin/cupidfetch.o
 src/apps/bin/curl.o
 src/apps/bin/date.o
 src/apps/bin/dglibc_test.o
-src/apps/bin/doom.o
 src/apps/bin/echo.o
 src/apps/bin/ed.o
 src/apps/bin/feature10_repl.o

@@ -30,7 +30,9 @@ def source_role(path: str) -> str | None:
     if name.parts[0] in {"TempleOS", "third_party"} or name.suffix.lower() not in SOURCE_TYPES:
         return None
     logical = path.removeprefix("src/") if path.startswith("src/kernel/") else path
-    if logical in GENERATED:
+    if logical in GENERATED or (
+        name.parent.as_posix() == "src/apps/browser/style" and name.name.startswith("gen_")
+    ):
         return "generated"
     if PurePosixPath(logical).parent.as_posix() == "kernel/doom/src" or logical in AUDIO_IMPORTS:
         return "vendored"

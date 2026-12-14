@@ -269,7 +269,7 @@ adds 558 text bytes and 18 PC-relative call relocations. Corrected
 src/kernel/cpu/floating_point/libm.cc emits a deterministic 16,164-byte ELF32 object through
 the checked production wrapper. The wrapper freezes src/kernel/core/types.h and
 src/kernel/cpu/floating_point/libm.h with the source. The guest smoke runs
-/bin/feature15_libm.cc and requires the seven-case x87 summary, all 29 checks,
+/demos/cupidc/feature15_libm.cc and requires the seven-case x87 summary, all 29 checks,
 and PASS feature15_libm. ADR 0209 records the numerical correction.
 
 Runtime float, double, and automatic long double values work with unary !,
@@ -307,7 +307,7 @@ ADR 0349 records exact source-head hexadecimal floating literals.
 
 Private comparison and truth sequences use SETNP for an ordered guard and SETP
 for an unordered guard. Checked-seed CupidDis recognizes both byte
-predicates, so `dis /bin/test_fpaug.cc` stays aligned through the Boolean merge
+predicates, so `dis /demos/cupidc/test_fpaug.cc` stays aligned through the Boolean merge
 and normalization instructions. The guest executes those bounded parity checks
 before running the full feature-13 comparison and truth program. The checked
 seed and source head carry 604 rows, 249 mnemonics, and fingerprint 55A8970F,
@@ -579,21 +579,21 @@ Register tokens: XMM0-7 and ST0-7.
 >h2 Testing
 >tree open Testing
 Test programs:
-  `src/apps/bin/feature12_float.cc`    scalar float arithmetic, casts, element access.
-  `src/apps/bin/feature13_double.cc`   decimal payloads, typed lvalues, calls, and libm.
-  `src/apps/bin/feature13_derived_aot.cc`
+  `src/apps/demos/cupidc/feature12_float.cc`    scalar float arithmetic, casts, element access.
+  `src/apps/demos/cupidc/feature13_double.cc`   decimal payloads, typed lvalues, calls, and libm.
+  `src/apps/demos/cupidc/feature13_derived_aot.cc`
                               external AOT proof for derived floating updates.
-  `src/apps/bin/feature14_simd.cc`     packed operators, arrays, matrices, cubes, NaNs,
+  `src/apps/demos/cupidc/feature14_simd.cc`     packed operators, arrays, matrices, cubes, NaNs,
                               fixed vector calls, and intrinsics.
-  `src/apps/bin/feature15_libm.cc`     29 fixed checks, including seven x87 range paths.
-  `src/apps/bin/feature16_asm_fpu.cc`  CupidC inline asm using SSE + x87.
-  `src/apps/bin/fp_drill.cc`           manual #XF provocation (panics kernel).
+  `src/apps/demos/cupidc/feature15_libm.cc`     29 fixed checks, including seven x87 range paths.
+  `src/apps/demos/cupidc/feature16_asm_fpu.cc`  CupidC inline asm using SSE + x87.
+  `src/apps/commands/diagnostics/fp_drill.cc`           manual #XF provocation (panics kernel).
   `demos/fpu_kernel.asm`      CupidASM FPU state + scalar + packed + x87.
   `demos/simd_blur.asm`       SIMD box blur via MOVUPS/ADDPS/MULPS.
 
 Interactive: boot QEMU graphical, type the command in the shell.
 
-[Run float feature test](shell:cc /bin/feature12_float.cc)
+[Run float feature test](shell:cc /demos/cupidc/feature12_float.cc)
 >endtree
 
 >h2 Stress Test
@@ -619,11 +619,11 @@ Running `fp_drill` requires a kernel reboot afterward.
 >box
 How to verify P1 FPU/SSE:
 
-cc /bin/feature12_float.cc
+cc /demos/cupidc/feature12_float.cc
 
 Expected output: PASS
 
-[Run now](shell:cc /bin/feature12_float.cc)
+[Run now](shell:cc /demos/cupidc/feature12_float.cc)
 >endbox
 
 >rule

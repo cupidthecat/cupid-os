@@ -167,9 +167,19 @@ def _user_inputs(*, include_native_tools: bool = False) -> tuple[str, ...]:
 
 
 def _generator_inputs(root: Path) -> dict[str, tuple[str, ...]]:
-    bin_sources = _relative_files(root, "src/apps/bin/*.cc")
-    bin_headers = _relative_files(root, "src/apps/bin/*.h")
-    browser_sources = _relative_files(root, "src/apps/bin/browser/*.cc")
+    manifest = root / "bootstrap/host/source-paths.txt"
+    if manifest.is_file():
+        members = sorted(line.split()[0] for line in manifest.read_text(encoding="ascii").splitlines()
+                         if line.startswith("src/apps/bin/"))
+        direct = [path for path in members if path.count("/") == 3]
+        bin_sources = tuple(path for path in direct if path.endswith(".cc"))
+        bin_headers = tuple(path for path in direct if path.endswith(".h"))
+        browser_sources = tuple(path for path in members
+                                if path.startswith("src/apps/bin/browser/") and path.endswith(".cc"))
+    else:
+        bin_sources = _relative_files(root, "src/apps/bin/*.cc")
+        bin_headers = _relative_files(root, "src/apps/bin/*.h")
+        browser_sources = _relative_files(root, "src/apps/bin/browser/*.cc")
     docs = _relative_files(root, "cupidos-txt/*.CTXT")
     top_level_assets = tuple(
         path
@@ -194,6 +204,8 @@ def _generated_inputs(
     generator_paths = {
         path for paths in generator_inputs.values() for path in paths
     }
+    if (root / "bootstrap/host/source-paths.txt").is_file():
+        generator_paths.add("bootstrap/host/source-paths.txt")
     return tuple(
         sorted(
             {

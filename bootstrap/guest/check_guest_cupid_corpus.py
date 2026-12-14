@@ -9,40 +9,41 @@ import tempfile
 
 from check_guest_runtime import BUILD, ROOT, create_disk, run
 from tools.build_graph_preprocessor import include_directives
+from tools.checkout_paths import build_input, in_checkout, path_map
 
 
-AOT_START = re.compile(r"^\[cupidc\] AOT compile: (/bin/[^ ]+) -> (/tmp/p[0-9]+[.]elf)$", re.M)
+AOT_START = re.compile(r"^\[cupidc\] AOT compile: (/(?:bin|demos/[^ /]+)/[^ ]+) -> (/tmp/p[0-9]+[.]elf)$", re.M)
 AOT_WRITTEN = re.compile(r"^\[cupidc\] Wrote ELF: (/tmp/p[0-9]+[.]elf) ", re.M)
 SUMMARY = re.compile(r"^\[cupid-corpus\] checked=([0-9]+) valid=([0-9]+)$", re.M)
 INVALID = re.compile(r"^\[cupid-corpus\] invalid output index=([0-9]+)$", re.M)
 MAX_SEQUENCE = 64  # Matches the CupidScript sequence limit in kernel/lang/cupidscript.h.
 SHARED_EXTENSION_RESULTS = (
-    ("/bin/feature14_simd.cc", r"^PASS feature14_simd\r?$"),
-    ("/bin/feature16_asm_fpu.cc", r"^PASS feature16_asm_fpu\r?$"),
-    ("/bin/feature24_widetypes.cc", r"^PASS feature24_widetypes\r?$"),
+    ("/demos/cupidc/feature14_simd.cc", r"^PASS feature14_simd\r?$"),
+    ("/demos/cupidc/feature16_asm_fpu.cc", r"^PASS feature16_asm_fpu\r?$"),
+    ("/demos/cupidc/feature24_widetypes.cc", r"^PASS feature24_widetypes\r?$"),
 )
-FLOAT_RESULT = ("/bin/feature12_float.cc", r"^PASS feature12_float\r?$")
-DOUBLE_RESULT = ("/bin/feature13_double.cc", r"^PASS feature13_double\r?$")
+FLOAT_RESULT = ("/demos/cupidc/feature12_float.cc", r"^PASS feature12_float\r?$")
+DOUBLE_RESULT = ("/demos/cupidc/feature13_double.cc", r"^PASS feature13_double\r?$")
 TOP_LEVEL_RESULT = (
-    "/bin/feature2_top_level.cc", r"\[print_int\] num=42 .*?\[print_int\] num=42 ",
+    "/demos/cupidc/feature2_top_level.cc", r"\[print_int\] num=42 .*?\[print_int\] num=42 ",
 )
-CLASS_RESULT = ("/bin/feature3_class.cc", r"\[print_int\] num=25 ")
-ALLOCATION_RESULT = ("/bin/feature7_new_del.cc", r"^feature7_new_del: PASS\r?$")
-REGISTER_HINT_RESULT = ("/bin/feature8_reg_noreg.cc", r"\[print_int\] num=42 ")
+CLASS_RESULT = ("/demos/cupidc/feature3_class.cc", r"\[print_int\] num=25 ")
+ALLOCATION_RESULT = ("/demos/cupidc/feature7_new_del.cc", r"^feature7_new_del: PASS\r?$")
+REGISTER_HINT_RESULT = ("/demos/cupidc/feature8_reg_noreg.cc", r"\[print_int\] num=42 ")
 JIT_EXTENSION_RESULTS = (
     TOP_LEVEL_RESULT,
     CLASS_RESULT,
-    ("/bin/feature6_exe.cc", r"\[print_int\] num=42 "),
+    ("/demos/cupidc/feature6_exe.cc", r"\[print_int\] num=42 "),
     ALLOCATION_RESULT,
     REGISTER_HINT_RESULT,
     FLOAT_RESULT,
     DOUBLE_RESULT,
-    ("/bin/feature25.cc", r"^\[feature25\] PASS .*\r?$"),
+    ("/demos/cupidc/feature25.cc", r"^\[feature25\] PASS .*\r?$"),
     *SHARED_EXTENSION_RESULTS,
 )
 AOT_EXTENSION_RESULTS = (
     FLOAT_RESULT,
-    ("/bin/feature13_derived_aot.cc", r"^\[feature13-derived-aot\] PASS score=41 once=2 zero=0x80000000\r?$"),
+    ("/demos/cupidc/feature13_derived_aot.cc", r"^\[feature13-derived-aot\] PASS score=41 once=2 zero=0x80000000\r?$"),
     DOUBLE_RESULT,
     *SHARED_EXTENSION_RESULTS,
     TOP_LEVEL_RESULT,
@@ -71,23 +72,44 @@ def embedded_sources(root: Path) -> tuple[str, ...]:
     if (not required.issubset(sources) or len(set(sources)) != len(sources) or len(sources) > 1000
             or any(not re.fullmatch(r"bin/[A-Za-z0-9_]+[.]cc", source) for source in sources)):
         raise ValueError("Make reported an invalid embedded CupidC source list")
-    notepad = root / "src/apps/bin/notepad.cc"
+    notepad = build_input(root, "src/apps/bin/notepad.cc")
     includes = include_directives(notepad.read_text(encoding="utf-8"), "bin/notepad.cc")
-    if not any(include.spelling == "ctxt.cc" for include in includes):
+    if not any(include.spelling == "/lib/cupidc/notepad/ctxt.cc" for include in includes):
         raise ValueError("Notepad must compile the embedded ctxt.cc fragment")
-    return tuple("/" + source for source in sources if source != "bin/ctxt.cc")
+    return tuple(installed_program(source.removeprefix("bin/"))
+                 for source in sources if source != "bin/ctxt.cc")
+
+
+def installed_program(name: str) -> str:
+    """Resolve the executable members of the checked install table."""
+    if re.match(r"(?:feature|cupidc_test)[0-9]", name) or name in {
+        "dglibc_test.cc", "test.cc", "test_fpaug.cc", "test_print.cc",
+    }:
+        return f"/demos/cupidc/{name}"
+    if name in {"bmptest.cc", "gfxgui_test.cc", "gfxhandoff_exit.cc", "gfxhandoff_kill.cc", "gfxtest.cc"}:
+        return f"/demos/graphics/{name}"
+    if name == "kbdsub_test.cc":
+        return f"/demos/input/{name}"
+    return f"/bin/{name}"
 
 
 def browser_fragment_count(root: Path) -> int:
-    expected = set((root / "src/apps/bin/browser").glob("*.cc"))
+    prefix = "src/apps/bin/browser/"
+    expected = ({root / source for name, source in path_map(root).items()
+                 if name.startswith(prefix) and name.endswith(".cc")}
+                if in_checkout(root) else set((root / prefix).glob("*.cc")))
     included = set()
-    pending = [root / "src/apps/bin/browser.cc"]
+    pending = [build_input(root, "src/apps/bin/browser.cc")]
     while pending:
         owner = pending.pop()
         for include in include_directives(owner.read_text(encoding="utf-8"), owner.relative_to(root).as_posix()):
             if include.spelling is None:
                 continue
-            path = (owner.parent / include.spelling).resolve()
+            spelling = include.spelling
+            if spelling.startswith("/lib/cupidc/browser/"):
+                path = build_input(root, prefix + spelling.removeprefix("/lib/cupidc/browser/"))
+            else:
+                path = (owner.parent / spelling).resolve()
             if path in expected and path not in included:
                 included.add(path)
                 pending.append(path)

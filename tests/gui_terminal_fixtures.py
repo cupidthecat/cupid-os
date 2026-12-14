@@ -4,14 +4,14 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-from tools.checkout_paths import iso_fixture_root
+from tools.checkout_paths import build_input, iso_fixture_root
 from tools import gui_terminal_contracts
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 JPEG_FIXTURE = iso_fixture_root(REPO_ROOT) / "fixtures" / "jpeg_baseline_8x8.jpg"
-GFXGUI_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxgui_test.cc"
-FEATURE7_SOURCE = REPO_ROOT / "src/apps/bin" / "feature7_new_del.cc"
+GFXGUI_SOURCE = build_input(REPO_ROOT, "src/apps/bin/gfxgui_test.cc")
+FEATURE7_SOURCE = build_input(REPO_ROOT, "src/apps/bin/feature7_new_del.cc")
 
 
 def _smp_runtime_log():
@@ -88,7 +88,7 @@ def _frontier_command_outputs():
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/kbdsub_test.cc\n"
+            "[cupidc] JIT compile: /demos/input/kbdsub_test.cc\n"
             "[kbdsub] waiting for USB Shift make/break\n"
             "[PASS] kbdsub: subscribe/unsubscribe round-trip\n"
             "[cupidc] JIT execution complete\n"
@@ -113,18 +113,18 @@ def _frontier_command_outputs():
             "01100215:  0F B6 C0  movzx eax, al\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/test_fpaug.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/test_fpaug.cc\n"
             "[test_fpaug-parity] PASS equal=1 unequal=1 truth=1\n"
             "PASS test_fpaug\n"
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/feature7_new_del.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature7_new_del.cc\n"
             "feature7_new_del: PASS\n"
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/feature13_double.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature13_double.cc\n"
             "[cupidc] error (line 1): "
             "unary sign requires an arithmetic scalar operand\n"
             "[feature13-unary] PASS float=-15 double=-9 "
@@ -147,7 +147,7 @@ def _frontier_command_outputs():
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] AOT compile: /bin/feature13_derived_aot.cc -> "
+            "[cupidc] AOT compile: /demos/cupidc/feature13_derived_aot.cc -> "
             "/feature13_derived_aot\n"
             "Compiled: 8192 bytes code, 256 bytes data\n"
             "[cupidc] Wrote ELF: /feature13_derived_aot "
@@ -163,7 +163,7 @@ def _frontier_command_outputs():
             '[PROCESS] PID 11 "/feature13_derived_aot" exiting\n'
         ),
         (
-            "[cupidc] JIT compile: /bin/feature14_simd.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature14_simd.cc\n"
             "[feature14-operator] PASS float=4 double=4\n"
             "[feature14-array] PASS global=2 local=2 static=2 "
             "sizeof=16 index=1\n"
@@ -196,14 +196,14 @@ def _frontier_command_outputs():
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/feature15_libm.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature15_libm.cc\n"
             "[feature15-x87] 7 range checks, 0 failed\n"
             "[feature15] 29 checks total, 0 failed\n"
             "PASS feature15_libm\n"
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/feature17_iso.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature17_iso.cc\n"
             "PASS feature17_readdir names=6 "
             "long=long_named_file.txt\n"
             "PASS jpeg_decode_mem baseline 8x8 gray128\n"
@@ -215,13 +215,13 @@ def _frontier_command_outputs():
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/feature18_swap.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature18_swap.cc\n"
             "PASS feature18_binding sizes=1 handles=5 bytes=8\n"
             "PASS feature18_swap\n"
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/feature23_full_access.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature23_full_access.cc\n"
             "PASS feature23_binding bindings=20 slots=4 unsigned=4 peer=1 halfwords=8 guards=2\n"
             "PASS feature23_initializers arrays=5 calls=2\n"
             "PASS feature23_halfword_types strides=2 rows=3 broadcasts=4 casts=2\n"
@@ -229,7 +229,7 @@ def _frontier_command_outputs():
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] AOT compile: /bin/feature23_full_access.cc -> /feature23_binding_aot\n"
+            "[cupidc] AOT compile: /demos/cupidc/feature23_full_access.cc -> /feature23_binding_aot\n"
             "[cupidc] Wrote ELF: /feature23_binding_aot "
             "(4096 bytes code, 512 bytes data, entry=0x01100000, total=12288 bytes)\n"
         ),
@@ -242,7 +242,7 @@ def _frontier_command_outputs():
             '[PROCESS] PID 17 "/feature23_binding_aot" exiting\n'
         ),
         (
-            "[cupidc] AOT compile: /bin/gfxgui_test.cc -> "
+            "[cupidc] AOT compile: /demos/graphics/gfxgui_test.cc -> "
             "/gfxgui_test\n"
             "Compiled: 4096 bytes code, 512 bytes data\n"
             "[cupidc] Wrote ELF: /gfxgui_test "
@@ -251,7 +251,7 @@ def _frontier_command_outputs():
             "Written to /gfxgui_test\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/gfxgui_test.cc\n"
+            "[cupidc] JIT compile: /demos/graphics/gfxgui_test.cc\n"
             "[gfxgui_test] init\n"
             "[gfxgui_test] assets ready\n"
             "[gfxgui_test] fullscreen\n"
@@ -265,7 +265,7 @@ def _frontier_command_outputs():
             "[cupidc] JIT execution complete\n"
         ),
         (
-            "[cupidc] AOT compile: /bin/gfxhandoff_exit.cc -> "
+            "[cupidc] AOT compile: /demos/graphics/gfxhandoff_exit.cc -> "
             "/gfxhandoff_exit\n"
             "Compiled: 1024 bytes code, 64 bytes data\n"
             "[cupidc] Wrote ELF: /gfxhandoff_exit "
@@ -274,7 +274,7 @@ def _frontier_command_outputs():
             "Written to /gfxhandoff_exit\n"
         ),
         (
-            "[cupidc] AOT compile: /bin/gfxhandoff_kill.cc -> "
+            "[cupidc] AOT compile: /demos/graphics/gfxhandoff_kill.cc -> "
             "/gfxhandoff_kill\n"
             "Compiled: 1024 bytes code, 64 bytes data\n"
             "[cupidc] Wrote ELF: /gfxhandoff_kill "
@@ -310,7 +310,7 @@ def _frontier_command_outputs():
             "[gfxgui_test] done\n"
         ),
         (
-            "[cupidc] JIT compile: /bin/dglibc_test.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/dglibc_test.cc\n"
             "[PASS] dglibc snprintf\n"
             "[PASS] dglibc malloc/free\n"
             "[PASS] dglibc setjmp/longjmp and exit envelope\n"

@@ -2,6 +2,7 @@
 #  @brief Check integer updates, halfword layout and parameter conversions.
 
 import tempfile
+from tools.checkout_paths import build_input
 from pathlib import Path
 
 from .harness import REPO_ROOT
@@ -155,7 +156,7 @@ class IntegerStorageCases:
                     self.assertIn('modifiable scalar lvalue', result.stdout + result.stderr)
 
     def test_installed_integer_update_demo_runs_in_jit_and_aot(self):
-        source = (REPO_ROOT / "src/apps/bin/feature23_full_access.cc").read_text(
+        source = (build_input(REPO_ROOT, "src/apps/bin/feature23_full_access.cc")).read_text(
             encoding="utf-8")
         start = source.index("I32 feature23_integer_update_probe() {")
         end = source.index("I32 feature23_pointer_difference_probe()", start)

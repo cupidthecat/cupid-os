@@ -22,7 +22,9 @@ tool path with its editable checkout path. [Source path list](../../bootstrap/ho
 | `src/kernel/network`, `crypto`, `tls` | Network protocols, cryptography and secure connections. |
 | `src/kernel/doom` | OS integration and raster assembly. Imported code stays in `src` with local headers under `src/include_stubs`. |
 | `src/drivers` | One directory per device or bus. AC97 lives under `audio/ac97`. USB controllers and devices share `usb`. |
-| `src/apps/bin` | Programs, runtime headers and browser components. `src/apps/legacy` holds archived programs. |
+| `src/apps/<app>` | Browser, Paint, Terminal, File Manager, Background Studio, and the editors. Private implementation files live with their app. |
+| `src/apps/commands` | Shell commands grouped by files, text, network, system, terminal, audio, graphics, diagnostics, and scripting. |
+| `src/apps/demos`, `src/apps/include` | CupidC examples and API headers. `src/apps/legacy` holds archived programs. |
 | `src/user`, `demos` | User API, ELF examples and jobs, and assembly examples. |
 | `toolchain/<tool>`, `toolchain/shared` | Tool entry points and implementations, common object formats and the ABI. Guest workers live under their owner's `guest` directory. |
 | `toolchain/cupidbuild` | `host` owns file transactions, `source` stages inputs, `iso` publishes fixtures and `disk` prepares disk images. |
@@ -31,6 +33,17 @@ tool path with its editable checkout path. [Source path list](../../bootstrap/ho
 | `src/assets/home`, `src/assets/fonts` | Sample images, embedded fonts and the Liberation license. |
 | `toolchain/tests`, `tests` | Tool contracts, OS integration checks and fixtures. |
 | `tools`, `docs/bootstrap/prototypes` | Host checks and experiments. |
+
+The Browser has folders for navigation, document parsing, styles, fonts,
+graphics, and JavaScript. Ed and Notepad share the text loader under
+`src/apps/editor/shared`. The SSH client keeps its channel implementation
+in `src/apps/commands/network/ssh`.
+
+The [source path list](../../bootstrap/host/source-paths.txt) records all
+143 app moves. Its first column is the checked build path and its second
+column is the checkout path. Host builds stage the first name and the
+guest maps it back to the editable source. The
+[installed inventory](INSTALLED-BIN-INVENTORY.md) records runtime paths.
 
 ## Bundled files
 

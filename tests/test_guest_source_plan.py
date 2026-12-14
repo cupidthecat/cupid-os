@@ -339,7 +339,7 @@ class GuestToolchainReferenceTests(unittest.TestCase):
                 toolchain_project.check(root, root, "qemu", 30, save_first_generation=snapshot)
 
             self.assertEqual(snapshot.read_bytes(), completed.read_bytes())
-            self.assertEqual(len(product_paths), 35)
+            self.assertEqual(len(product_paths), 95)
             self.assertIn("exec /disk/b", calls["run"].call_args.args)
             self.assertNotIn("cc /disk/save.cc", calls["run"].call_args.args)
 
@@ -385,7 +385,7 @@ class GuestCupidCorpusTests(unittest.TestCase):
             root = Path(directory)
             (root / "src/apps/bin").mkdir(parents=True)
             notepad = root / "src/apps/bin/notepad.cc"
-            notepad.write_text('#include "ctxt.cc"\n', encoding="ascii")
+            notepad.write_text('#include "/lib/cupidc/notepad/ctxt.cc"\n', encoding="ascii")
             output = "BIN_CC_SRCS=bin/browser.cc bin/ctxt.cc bin/mv.cc bin/notepad.cc\n"
             with patch.object(cupid_corpus.subprocess, "check_output", return_value=output):
                 self.assertEqual(cupid_corpus.embedded_sources(root), ("/bin/browser.cc", "/bin/mv.cc", "/bin/notepad.cc"))
@@ -411,21 +411,21 @@ class GuestCupidCorpusTests(unittest.TestCase):
             cupid_corpus.jit_extension_commands(tuple(source for source in sources if "reg_noreg" not in source))
         patterns = {source: re.compile(pattern, re.M | re.S)
                     for source, pattern in zip(sources, setup[3::4], strict=True)}
-        top_level = patterns["/bin/feature2_top_level.cc"]
-        allocation = patterns["/bin/feature7_new_del.cc"]
+        top_level = patterns["/demos/cupidc/feature2_top_level.cc"]
+        allocation = patterns["/demos/cupidc/feature7_new_del.cc"]
         begin = f"[cupidc] JIT compile: {sources[0]}\n"
         end = "[cupidc] JIT execution complete\n"
         answer = "[print_int] num=42 (hex)\n"
         allocation_begin = f"[cupidc] JIT compile: {sources[3]}\n"
-        simd_begin = "[cupidc] JIT compile: /bin/feature14_simd.cc\n"
-        wide_begin = "[cupidc] JIT compile: /bin/feature24_widetypes.cc\n"
-        wide_pattern = patterns["/bin/feature24_widetypes.cc"]
+        simd_begin = "[cupidc] JIT compile: /demos/cupidc/feature14_simd.cc\n"
+        wide_begin = "[cupidc] JIT compile: /demos/cupidc/feature24_widetypes.cc\n"
+        wide_pattern = patterns["/demos/cupidc/feature24_widetypes.cc"]
         for failure, success, pattern in (
             (begin + answer + end, begin + answer + answer + end, top_level),
             (allocation_begin + "feature7_new_del: FAIL\n" + end,
              allocation_begin + "feature7_new_del: PASS\n" + end, allocation),
             (simd_begin + "PASS feature13_double\n" + end,
-             simd_begin + "PASS feature14_simd\n" + end, patterns["/bin/feature14_simd.cc"]),
+             simd_begin + "PASS feature14_simd\n" + end, patterns["/demos/cupidc/feature14_simd.cc"]),
             (wide_begin + "FAIL feature24_widetypes\n" + end,
              wide_begin + "PASS feature24_widetypes\n" + end, wide_pattern),
         ):
@@ -434,11 +434,11 @@ class GuestCupidCorpusTests(unittest.TestCase):
             self.assertRegex(success.replace("\n", "\r\n"), pattern)
 
     def test_aot_extension_commands_require_the_saved_demo_result_and_exit(self):
-        sources = ("/bin/browser.cc", "/bin/feature16_asm_fpu.cc", "/bin/feature12_float.cc",
-                   "/bin/feature13_derived_aot.cc", "/bin/feature14_simd.cc",
-                   "/bin/feature13_double.cc", "/bin/feature24_widetypes.cc",
-                   "/bin/feature2_top_level.cc", "/bin/feature3_class.cc",
-                   "/bin/feature7_new_del.cc", "/bin/feature8_reg_noreg.cc")
+        sources = ("/bin/browser.cc", "/demos/cupidc/feature16_asm_fpu.cc", "/demos/cupidc/feature12_float.cc",
+                   "/demos/cupidc/feature13_derived_aot.cc", "/demos/cupidc/feature14_simd.cc",
+                   "/demos/cupidc/feature13_double.cc", "/demos/cupidc/feature24_widetypes.cc",
+                   "/demos/cupidc/feature2_top_level.cc", "/demos/cupidc/feature3_class.cc",
+                   "/demos/cupidc/feature7_new_del.cc", "/demos/cupidc/feature8_reg_noreg.cc")
         setup = cupid_corpus.aot_extension_commands(sources)
         self.assertEqual(setup[1::4], ["exec /tmp/p002.elf", "exec /tmp/p003.elf",
                                       "exec /tmp/p005.elf", "exec /tmp/p004.elf",
@@ -446,7 +446,7 @@ class GuestCupidCorpusTests(unittest.TestCase):
                                       "exec /tmp/p007.elf", "exec /tmp/p008.elf",
                                       "exec /tmp/p009.elf", "exec /tmp/p010.elf"])
         with self.assertRaisesRegex(ValueError, "feature12_float.cc"):
-            cupid_corpus.aot_extension_commands(tuple(source for source in sources if source != "/bin/feature12_float.cc"))
+            cupid_corpus.aot_extension_commands(tuple(source for source in sources if source != "/demos/cupidc/feature12_float.cc"))
         patterns = {command.removeprefix("exec "): re.compile(pattern, re.M | re.S)
                     for command, pattern in zip(setup[1::4], setup[3::4], strict=True)}
         double_result = patterns["/tmp/p003.elf"]

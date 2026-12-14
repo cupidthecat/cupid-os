@@ -335,7 +335,7 @@ Two complete compiles of corrected `src/kernel/cpu/floating_point/libm.cc` produ
 
 The normal `src/kernel/cpu/floating_point/libm.cc` recipe now uses the checked CupidC wrapper.
 Its frozen closure contains `src/kernel/core/types.h` and `src/kernel/cpu/floating_point/libm.h`.
-The guest smoke runs `/bin/feature15_libm.cc` and requires seven x87 range
+The guest smoke runs `/demos/cupidc/feature15_libm.cc` and requires seven x87 range
 checks, all 29 checks, both zero-failure summaries, and `PASS feature15_libm`.
 Fresh four-CPU e1000 and RTL8139 runs pass that gate in 235.259 and 232.832
 seconds, respectively.
@@ -374,7 +374,7 @@ in-kernel compiler.
 
 Private comparisons and truth tests merge the parity flag with `SETNP` or
 `SETP`. Checked-seed CupidDis recognizes both byte predicates, so
-`dis /bin/test_fpaug.cc` stays aligned through the following Boolean merge and
+`dis /demos/cupidc/test_fpaug.cc` stays aligned through the following Boolean merge and
 `MOVZX`. The guest then executes those bounded parity checks before running the
 full feature-13 comparison and truth program. ADR 0259 records the shared
 instruction boundary, and ADR 0265 records checked-seed carriage.
@@ -665,15 +665,15 @@ FUCOMIP, FSIN, FPATAN, F2XM1, FYL2X, etc.). XMM0-7 and ST0-7 register tokens.
 
 ## Testing
 
-- `src/apps/bin/feature12_float.cc` - scalar float arithmetic, casts, element access.
-- `src/apps/bin/feature13_double.cc` - exact decimal payloads, typed lvalues, calls, and transcendentals.
-- `src/apps/bin/feature13_derived_aot.cc` - external AOT proof for pointer, index, and
+- `src/apps/demos/cupidc/feature12_float.cc` - scalar float arithmetic, casts, element access.
+- `src/apps/demos/cupidc/feature13_double.cc` - exact decimal payloads, typed lvalues, calls, and transcendentals.
+- `src/apps/demos/cupidc/feature13_derived_aot.cc` - external AOT proof for pointer, index, and
   indexed-record floating updates, including one evaluation per designator.
-- `src/apps/bin/feature14_simd.cc` - packed operators, one-dimensional arrays, matrices,
+- `src/apps/demos/cupidc/feature14_simd.cc` - packed operators, one-dimensional arrays, matrices,
   cubes, NaN behavior, and intrinsics.
-- `src/apps/bin/feature15_libm.cc` - 29 fixed-reference checks, including seven x87 range paths.
-- `src/apps/bin/feature16_asm_fpu.cc` - CupidC inline asm using SSE + x87.
-- `src/apps/bin/fp_drill.cc` - manual #XF provocation (panics kernel).
+- `src/apps/demos/cupidc/feature15_libm.cc` - 29 fixed-reference checks, including seven x87 range paths.
+- `src/apps/demos/cupidc/feature16_asm_fpu.cc` - CupidC inline asm using SSE + x87.
+- `src/apps/commands/diagnostics/fp_drill.cc` - manual #XF provocation (panics kernel).
 - `demos/fpu_kernel.asm` - CupidASM FPU state + scalar + packed + x87.
 - `demos/simd_blur.asm` - SIMD box blur via MOVUPS/ADDPS/MULPS.
 

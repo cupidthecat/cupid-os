@@ -3,6 +3,7 @@
 
 """Private compiler simd execution cases."""
 
+from tools.checkout_paths import build_input
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Simd1Cases:
@@ -507,7 +508,7 @@ class Simd1Cases:
 
     def test_feature14_source_executes_through_the_private_simd_path(self):
         result = self._compile_and_run(
-            (REPO_ROOT / "src/apps/bin" / "feature14_simd.cc").read_text(
+            (build_input(REPO_ROOT, "src/apps/bin/feature14_simd.cc")).read_text(
                 encoding="utf-8"
             )
         )

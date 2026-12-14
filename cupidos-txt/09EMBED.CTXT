@@ -40,63 +40,28 @@ The source remains readable as text. Rendered view adds working buttons,
 runnable CupidC, action links, trees, and inline BMP, PNG, or JPEG widgets.
 >endtree
 
->h2 Makefile Auto-Discovery
->tree open Makefile Auto-Discovery
-The Makefile auto-discovers and embeds these source sets:
+>h2 Build Inputs
+>tree open Build Inputs
+The build embeds these files in the kernel:
 
-  src/apps/bin/*.cc     -> kernel/util/bin_programs_gen.cc  -> /bin/*.cc in ramfs
-  src/apps/bin/*.h      -> kernel/util/bin_programs_gen.cc  -> /bin/*.h in ramfs
-  src/apps/bin/browser/*.cc -> kernel/util/bin_programs_gen.cc -> /bin/browser/*.cc
+  Commands and apps under src/apps install in /bin.
+  Browser, editor and SSH support files install in /lib/cupidc.
+  CupidC examples install under /demos.
   cupidos-txt/*.CTXT -> kernel/util/docs_programs_gen.cc -> /docs/*.ctxt
   *.bmp/*.png/*.jpg/*.jpeg -> kernel/util/docs_programs_gen.cc -> /home/<same name>
   demos/*.asm  -> kernel/util/demos_programs_gen.cc -> /demos/*.asm in ramfs
-  god/*.DD     -> wrapped by CupidObj         -> /god/*.DD in image
+  god/*.DD     -> wrapped by CupidObj         -> /god/*.DD in RamFS
 
 CupidObj uses its text wrapper for every source set above. CRLF pairs become
 LF in the wrapped object, while lone carriage returns stay intact. This keeps
 the installed files and kernel layout stable across Windows and Linux
 checkouts. Images, fonts, and other binary inputs still use byte-exact wrap.
 
-CupidObj also understands the three generated installation-table formats.
-Its install-source command validates bin, docs, home-asset, browser, header,
-and demo path groups before it writes a .cc table. Repeated generation is
-byte-identical, and a failed request leaves the previous table intact. The
-checked seed applies one overflow-safe limit of 512 paths across every group
-before it dispatches a mode. It also keeps caller order when home assets mix
-extensions.
-Before writing a table, CupidObj compares the complete wrapped symbol for
-every entry. Distinct paths that collapse to one linked symbol are rejected.
-The exact same BMP may appear once in the docs list and once in the home list
-because both entries use the same wrapped object.
-The Python oracle follows the same order. The command is self-hosted and
-present in the checked toolchain seed. The current image build runs checked
-CupidObj for all three tables. Its active inventories remain within the limit
-and keep the same bytes. The recipes depend on the complete checked-seed trust
-unit. At the preceding v1 checkpoint, the Windows execution seed supplied the
-375,808-byte CupidObj image with SHA-256
-079bc115e74772e6224e4da164115cc5696e357cca0cb1a0583985b88381cb79.
-The active Windows v2 execution seed supplies a 375,808-byte image with SHA-256
-b6f6a5b66f8e2bcb4b779a16428d7b77a956113c5ca301344537b35839611572.
-The Python generator remains a byte-parity oracle but no longer owns these
-production sources. ADR 0204 records the transfer, and ADR 0206 records the
-first seed with the linked-symbol collision checks. ADR 0258 records the
-preceding checked seed. ADRs 0280, 0281, and 0292 preserve the preceding
-promotions. ADR 0312 records the preceding local-target seed, ADR 0318 records
-the preceding linked-image seeds, ADR 0323 records the preceding code-anchor
-seeds, ADR 0336 records the parent pair, and ADR 0353 records the paired v2
-contract. ADR 0367 records the preceding pair, and ADR 0370 records the active pair.
-
-Make runs the generators and file wrappers through the checked CupidBuild
-runner. It checks the six seed tools around each CupidObj call. Only
-installed programs live directly in src/apps/bin/. Archived programs and the old
-cc2 fixtures live under src/apps/legacy/ and stay off the install list.
-
-  BIN_CC_INPUTS := $(sort $(wildcard src/apps/bin/*.cc))
-  BROWSER_SUB_INPUTS := $(sort $(wildcard src/apps/bin/browser/*.cc))
-  DOC_CTXT_SRCS := $(wildcard cupidos-txt/*.CTXT)
-  HOME_ASSET_SRCS := $(HOME_BMP_SRCS) $(HOME_PNG_SRCS) $(HOME_JPG_SRCS) $(HOME_JPEG_SRCS)
-  DEMO_ASM_SRCS := $(wildcard demos/*.asm)
-  GOD_DD_SRCS   := $(wildcard god/*.DD)
+CupidObj generates the app, manual and demo installation tables. The app
+source map is bootstrap/host/source-paths.txt. Its first column gives the
+checked build name and its second gives the editable path. Make uses that
+list to select app sources. The kernel assigns their installed paths.
+See 02FILESYS.CTXT for the directory layout.
 
 The next build finds new .CTXT files in cupidos-txt/ through
 docs_programs_gen.cc. It also embeds new top-level .bmp, .png, .jpg, and .jpeg
@@ -115,8 +80,8 @@ native SOF0/SOF1 check before guarded publication. Both active seeds carry the
 command. ADR 0368 records the production handoff.
 
 Make strips src/apps/ from the installation names. For example,
-src/apps/bin/ls.cc becomes /bin/ls.cc when the kernel boots. On the
-editable work disk, edit /home/project/src/apps/bin/ls.cc to change
+src/apps/commands/files/ls.cc becomes /bin/ls.cc when the kernel boots. On the
+editable work disk, edit /home/project/src/apps/commands/files/ls.cc to change
 the source for the next rebuild.
 
 The god/*.DD files are wrapped by CupidObj pattern rules; they are available at
@@ -180,7 +145,7 @@ Tradeoff:
 >h2 Method C: Auto-Install Docs And Images At Boot (Advanced)
 >tree open Method C: Auto-Install Docs And Images At Boot
 Pattern is already implemented for:
-- /bin programs (src/apps/bin/*.cc)
+- /bin commands and apps (src/apps)
 - /docs pages (cupidos-txt/*.CTXT)
 - /demos asm sources (demos/*.asm)
 - /docs/image.bmp sprite assets

@@ -107,13 +107,7 @@ static volatile bool need_reschedule = false;
 extern uint32_t _kernel_end;
 extern uint32_t _bss_start; /* Linker symbol: page-aligned start of BSS */
 
-/* The Makefile auto-discovers .cc files under src/apps/bin and generates
- * kernel/util/bin_programs_gen.cc with all extern symbols and an
- * install_bin_programs() function.  To add a new CupidC program:
- *   1. Create src/apps/bin/<name>.cc
- *   2. Run make
- * That's it - everything else is automatic.
- */
+/* CupidObj generates these tables for both host and guest builds. */
 extern void install_bin_programs(void *fs_private);
 extern void install_docs_programs(void *fs_private);
 extern void install_demo_programs(void *fs_private);
@@ -785,37 +779,6 @@ void kmain(void) {
                 }
             }
 
-            /* Populate /bin with built-in application stubs.
-             * Each stub contains a description so ls shows distinct sizes.*/
-            static const struct {
-                const char *name;
-                const char *desc;
-            } bin_apps[] = {{"terminal", "CupidOS GUI terminal emulator"},
-                            {"notepad", "CupidOS GUI text editor (Notepad)"},
-                            {"cupid", "CupidScript interpreter (.cup files)"},
-                            {"shell", "CupidOS interactive shell"},
-                            {"exec", "Execute an ELF or CUPD binary"},
-                            {NULL, NULL}};
-
-            for (int bi = 0; bin_apps[bi].name; bi++) {
-                char bpath[64];
-                int bp = 0;
-                const char *pfx = "bin/";
-                while (*pfx)
-                    bpath[bp++] = *pfx++;
-                const char *bn = bin_apps[bi].name;
-                while (*bn && bp < 62)
-                    bpath[bp++] = *bn++;
-                bpath[bp] = '\0';
-                ramfs_add_file(root_mnt->fs_private, bpath, bin_apps[bi].desc,
-                               (uint32_t)strlen(bin_apps[bi].desc));
-            }
-            KINFO("Populated /bin with built-in stubs");
-
-            /* Embedded CupidC programs
-             * Auto-installed from all .cc files under src/apps/bin via generated code.
-             * To add a new program: just create src/apps/bin/<name>.cc
-             */
             install_bin_programs(root_mnt->fs_private);
             KINFO("Installed embedded CupidC programs");
 

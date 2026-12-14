@@ -1,6 +1,7 @@
 """Execute the installed help reader against its compact and formatted metadata."""
 
 from pathlib import Path
+from tools.checkout_paths import build_input
 import os
 import shutil
 import subprocess
@@ -44,7 +45,7 @@ class HelpMetadataTests(unittest.TestCase):
         cls.addClassCleanup(temporary.cleanup)
         directory = Path(temporary.name)
         source = directory / "reader.c"
-        reader = (ROOT / "src/apps/bin/help.cc").read_text(encoding="utf-8").split(
+        reader = (build_input(ROOT, "src/apps/bin/help.cc")).read_text(encoding="utf-8").split(
             "void show_cmd_help(", 1)[0]
         source.write_text(HARNESS.replace("READER", reader), encoding="utf-8")
         cls.program = directory / ("reader.exe" if os.name == "nt" else "reader")

@@ -615,8 +615,8 @@ Example:
   U32 large = 100000;
   large + medium + small;
 
-Demo: src/apps/bin/feature1_types.cc
-[Run feature1_types](shell:feature1_types)
+Demo: src/apps/demos/cupidc/feature1_types.cc
+[Run feature1_types](shell:cc /demos/cupidc/feature1_types.cc)
 >endtree
 
 >h2 Feature 2: Top-Level Execution
@@ -632,8 +632,8 @@ and:
 
 If both exist, top-level statements run and then main() is called.
 
-Demo: src/apps/bin/feature2_top_level.cc
-[Run feature2_top_level](shell:feature2_top_level)
+Demo: src/apps/demos/cupidc/feature2_top_level.cc
+[Run feature2_top_level](shell:cc /demos/cupidc/feature2_top_level.cc)
 >endtree
 
 >h2 Feature 3: class Syntax + Methods
@@ -658,8 +658,8 @@ Example:
   p.y = 4;
   p.Sum();
 
-Demo: src/apps/bin/feature3_class.cc
-[Run feature3_class](shell:feature3_class)
+Demo: src/apps/demos/cupidc/feature3_class.cc
+[Run feature3_class](shell:cc /demos/cupidc/feature3_class.cc)
 >endtree
 
 >h2 Feature 4: Forward Function Calls
@@ -671,8 +671,8 @@ Example style:
   U32 A() { return B(); }
   U32 B() { return 42; }
 
-Demo: src/apps/bin/feature4_forward_calls.cc
-[Run feature4_forward_calls](shell:feature4_forward_calls)
+Demo: src/apps/demos/cupidc/feature4_forward_calls.cc
+[Run feature4_forward_calls](shell:cc /demos/cupidc/feature4_forward_calls.cc)
 >endtree
 
 >h2 Doom Compatibility
@@ -744,8 +744,8 @@ Format support includes practical console cases used by CupidC demos:
 
 With P1 FPU support, printf also handles %f, %e, %g.
 
-Demo: src/apps/bin/feature5_print_builtin.cc
-[Run feature5_print_builtin](shell:feature5_print_builtin)
+Demo: src/apps/demos/cupidc/feature5_print_builtin.cc
+[Run feature5_print_builtin](shell:cc /demos/cupidc/feature5_print_builtin.cc)
 >endtree
 
 >h2 Feature 6: #exe Blocks
@@ -758,8 +758,8 @@ The opening and closing braces must be in the same file.
 Each #ifdef or #ifndef also ends in the file where it starts.
 A header can read and define macros shared with the rest of the program.
 
-Demo: src/apps/bin/feature6_exe.cc
-[Run feature6_exe](shell:feature6_exe)
+Demo: src/apps/demos/cupidc/feature6_exe.cc
+[Run feature6_exe](shell:cc /demos/cupidc/feature6_exe.cc)
 >endtree
 
 >h2 Feature 7: new / del
@@ -773,8 +773,8 @@ Lowering behavior:
 - new: kmalloc + zero-init
 - del: kfree + pointer reset to null
 
-Demo: src/apps/bin/feature7_new_del.cc
-[Run feature7_new_del](shell:feature7_new_del)
+Demo: src/apps/demos/cupidc/feature7_new_del.cc
+[Run feature7_new_del](shell:cc /demos/cupidc/feature7_new_del.cc)
 >endtree
 
 >h2 Feature 8: reg / noreg
@@ -784,8 +784,8 @@ reg and noreg are accepted as storage hints.
 The parser accepts both keywords as semantic no-op hints in the current
 compiler backend.
 
-Demo: src/apps/bin/feature8_reg_noreg.cc
-[Run feature8_reg_noreg](shell:feature8_reg_noreg)
+Demo: src/apps/demos/cupidc/feature8_reg_noreg.cc
+[Run feature8_reg_noreg](shell:cc /demos/cupidc/feature8_reg_noreg.cc)
 >endtree
 
 >h2 Feature 9: Absolute Addressing Sugar
@@ -795,8 +795,8 @@ Literal-to-pointer style is supported for systems-style memory access.
 Typical pattern:
   U8 *v = (U8*)0xB8000;
 
-Demo: src/apps/bin/feature9_abs_addr.cc
-[Run feature9_abs_addr](shell:feature9_abs_addr)
+Demo: src/apps/demos/cupidc/feature9_abs_addr.cc
+[Run feature9_abs_addr](shell:cc /demos/cupidc/feature9_abs_addr.cc)
 >endtree
 
 >h2 Feature 10: TempleOS-Style Shell REPL
@@ -826,8 +826,8 @@ Compatibility commands:
   cc /path/to/file.cc
   cupidc /path/to/file.cc
 
-Demo: src/apps/bin/feature10_repl.cc
-[Run feature10_repl](shell:feature10_repl)
+Demo: src/apps/demos/cupidc/feature10_repl.cc
+[Run feature10_repl](shell:cc /demos/cupidc/feature10_repl.cc)
 >endtree
 
 >h2 Feature 11: Ternary Operator
@@ -839,8 +839,8 @@ Example:
   U32 x = 5;
   U32 result = (x > 3) ? 100 : 0;
 
-Demo: src/apps/bin/feature11_ternary.cc
-[Run feature11_ternary](shell:feature11_ternary)
+Demo: src/apps/demos/cupidc/feature11_ternary.cc
+[Run feature11_ternary](shell:cc /demos/cupidc/feature11_ternary.cc)
 >endtree
 
 >h2 Features 12-16: Float / Double / SIMD / libm / FPU ASM
@@ -1081,7 +1081,7 @@ slot before the call. Represented pointer categories and integer null forms can
 fill a pointer slot. A represented object pointer can fill a fixed int or
 unsigned int slot as one unchanged i386 word. Narrow and floating destinations
 remain rejected, and the existing represented pointer-category rule is
-unchanged. The unchanged /bin/ctxt.cc call to ctxt_parse_action reaches this
+unchanged. The unchanged /lib/cupidc/notepad/ctxt.cc call to ctxt_parse_action reaches this
 coercion boundary. That file is an include fragment. /bin/notepad.cc includes
 it completely and passes private AOT compilation. A parsed variadic tail widens float to double and promotes
 char to int. Calls without fixed parameter metadata keep their source-width
@@ -1166,11 +1166,11 @@ float(float). Integer arguments convert before the call, and a float widens for
 a declared double parameter. Arity and type failures leave the compiler ready
 for a later valid program.
 
-[Run feature12_float](shell:feature12_float)
-[Run feature13_double](shell:feature13_double)
-[Run feature14_simd](shell:feature14_simd)
-[Run feature15_libm](shell:feature15_libm)
-[Run feature16_asm_fpu](shell:feature16_asm_fpu)
+[Run feature12_float](shell:cc /demos/cupidc/feature12_float.cc)
+[Run feature13_double](shell:cc /demos/cupidc/feature13_double.cc)
+[Run feature14_simd](shell:cc /demos/cupidc/feature14_simd.cc)
+[Run feature15_libm](shell:cc /demos/cupidc/feature15_libm.cc)
+[Run feature16_asm_fpu](shell:cc /demos/cupidc/feature16_asm_fpu.cc)
 [Open FPU/SSE guide](open:14FPU-SSE.CTXT)
 >endtree
 
@@ -1181,10 +1181,10 @@ for a later valid program.
 - Feature 19: USB enumeration smoke test
 - Feature 20: SMP atomic stress (requires boot with make run-smp, 4 CPUs)
 
-[Run feature17_iso](shell:feature17_iso)
-[Run feature18_swap](shell:feature18_swap)
-[Run feature19_usb](shell:feature19_usb)
-[Run feature20_smp](shell:feature20_smp)
+[Run feature17_iso](shell:cc /demos/cupidc/feature17_iso.cc)
+[Run feature18_swap](shell:cc /demos/cupidc/feature18_swap.cc)
+[Run feature19_usb](shell:cc /demos/cupidc/feature19_usb.cc)
+[Run feature20_smp](shell:cc /demos/cupidc/feature20_smp.cc)
 >endtree
 
 >h2 Features 21-24: Networking and C Compatibility
@@ -1196,13 +1196,13 @@ for a later valid program.
   enum/array constant expressions
 
 Useful commands:
-  feature21_net
-  feature22_net_server
-  feature23_full_access
-  feature24_widetypes
+  cc /demos/cupidc/feature21_net.cc
+  cc /demos/cupidc/feature22_net_server.cc
+  cc /demos/cupidc/feature23_full_access.cc
+  cc /demos/cupidc/feature24_widetypes.cc
 
-[Run feature21_net](shell:feature21_net)
-[Run feature24_widetypes](shell:feature24_widetypes)
+[Run feature21_net](shell:cc /demos/cupidc/feature21_net.cc)
+[Run feature24_widetypes](shell:cc /demos/cupidc/feature24_widetypes.cc)
 [Open Networking guide](open:18NET.CTXT)
 >endtree
 
@@ -1553,7 +1553,7 @@ incompatible rows and erased void * referents produce an error. Both pointers
 must belong to the same array, allowing its one-past position, and the result
 must fit a signed word.
 
-Run feature23_full_access to check signed halfword, word, double and row
+Run cc /demos/cupidc/feature23_full_access.cc to check signed halfword, word, double and row
 distances in the installed demo. It prints PASS feature23_pointer_difference
 when the forward, reverse and row checks pass.
 

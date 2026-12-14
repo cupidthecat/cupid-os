@@ -3,6 +3,7 @@
 import hashlib
 import re
 import unittest
+from tools.checkout_paths import build_input
 
 from tests.checkout import source_file
 from tests.c_source_spelling import _c_spelling_ranges, c_block, c_literal_text
@@ -27,26 +28,26 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             [command.text for command in commands],
             [
                 "ls",
-                "/bin/kbdsub_test.cc",
+                "/demos/input/kbdsub_test.cc",
                 "/bin/date.cc +epoch",
                 "as /demos/syscall_vfs_extended_demo.asm",
-                "dis /bin/test_fpaug.cc",
-                "/bin/test_fpaug.cc",
-                "/bin/feature7_new_del.cc",
-                "/bin/feature13_double.cc",
-                "ccc /bin/feature13_derived_aot.cc -o /feature13_derived_aot",
+                "dis /demos/cupidc/test_fpaug.cc",
+                "/demos/cupidc/test_fpaug.cc",
+                "/demos/cupidc/feature7_new_del.cc",
+                "/demos/cupidc/feature13_double.cc",
+                "ccc /demos/cupidc/feature13_derived_aot.cc -o /feature13_derived_aot",
                 "exec /feature13_derived_aot",
-                "/bin/feature14_simd.cc",
-                "/bin/feature15_libm.cc",
-                "/bin/feature17_iso.cc",
-                "/bin/feature18_swap.cc",
-                "/bin/feature23_full_access.cc",
-                "ccc /bin/feature23_full_access.cc -o /feature23_binding_aot",
+                "/demos/cupidc/feature14_simd.cc",
+                "/demos/cupidc/feature15_libm.cc",
+                "/demos/cupidc/feature17_iso.cc",
+                "/demos/cupidc/feature18_swap.cc",
+                "/demos/cupidc/feature23_full_access.cc",
+                "ccc /demos/cupidc/feature23_full_access.cc -o /feature23_binding_aot",
                 "exec /feature23_binding_aot",
-                "ccc /bin/gfxgui_test.cc -o /gfxgui_test",
-                "/bin/gfxgui_test.cc",
-                "ccc /bin/gfxhandoff_exit.cc -o /gfxhandoff_exit",
-                "ccc /bin/gfxhandoff_kill.cc -o /gfxhandoff_kill",
+                "ccc /demos/graphics/gfxgui_test.cc -o /gfxgui_test",
+                "/demos/graphics/gfxgui_test.cc",
+                "ccc /demos/graphics/gfxhandoff_exit.cc -o /gfxhandoff_exit",
+                "ccc /demos/graphics/gfxhandoff_kill.cc -o /gfxhandoff_kill",
                 "exec /gfxhandoff_exit",
                 "exec /gfxhandoff_kill {pid}",
                 "exec /gfxgui_test",
@@ -66,9 +67,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         self.assertGreater(len(commands[-1].followup_keys), 5)
         self.assertEqual(commands[1].followup_keys, ("shift",))
         self.assertEqual(commands[1].followup_settle_seconds, 0.0)
-        feature7_command = _frontier_command("/bin/feature7_new_del.cc")
+        feature7_command = _frontier_command("/demos/cupidc/feature7_new_del.cc")
         self.assertIn(
-            r"\[cupidc\] JIT compile: /bin/feature7_new_del\.cc",
+            r"\[cupidc\] JIT compile: /demos/cupidc/feature7_new_del\.cc",
             feature7_command.expected_pattern,
         )
         self.assertIn(
@@ -214,8 +215,8 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         self.assertNotIn("dis_elf(rpath, shell_print);", source)
 
     def test_fpaug_disassembly_requires_canonical_parity_setcc(self):
-        command = _frontier_command("dis /bin/test_fpaug.cc")
-        sample = _frontier_command_output("dis /bin/test_fpaug.cc")
+        command = _frontier_command("dis /demos/cupidc/test_fpaug.cc")
+        sample = _frontier_command_output("dis /demos/cupidc/test_fpaug.cc")
 
         self.assertIsNotNone(
             re.search(command.expected_pattern, sample, re.S | re.M)
@@ -230,7 +231,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                     )
                 )
 
-        source = (REPO_ROOT / "src/apps/bin" / "test_fpaug.cc").read_text(
+        source = (build_input(REPO_ROOT, "src/apps/bin/test_fpaug.cc")).read_text(
             encoding="utf-8"
         )
         self.assertLess(len(source.encode("utf-8")), 4096)
@@ -243,8 +244,8 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 self.assertIn(spelling, source)
 
     def test_fpaug_runtime_requires_parity_semantics(self):
-        command = _frontier_command("/bin/test_fpaug.cc")
-        sample = _frontier_command_output("/bin/test_fpaug.cc")
+        command = _frontier_command("/demos/cupidc/test_fpaug.cc")
+        sample = _frontier_command_output("/demos/cupidc/test_fpaug.cc")
 
         self.assertIsNotNone(
             re.search(command.expected_pattern, sample, re.S | re.M)
@@ -259,7 +260,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
     def test_godsong_publishes_readiness_at_the_first_popup_boundary(self):
-        source = (REPO_ROOT / "src/apps/bin" / "godsong.cc").read_text(
+        source = (build_input(REPO_ROOT, "src/apps/bin/godsong.cc")).read_text(
             encoding="utf-8"
         )
 
@@ -276,7 +277,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_gfxgui_frontier_requires_aot_and_runtime_evidence(self):
         aot = _frontier_command(
-            "ccc /bin/gfxgui_test.cc -o /gfxgui_test"
+            "ccc /demos/graphics/gfxgui_test.cc -o /gfxgui_test"
         )
         aot_output = _frontier_command_output(aot.text)
         self.assertIsNotNone(
@@ -290,7 +291,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             )
         )
         for marker in (
-            "[cupidc] AOT compile: /bin/gfxgui_test.cc",
+            "[cupidc] AOT compile: /demos/graphics/gfxgui_test.cc",
             "[cupidc] Wrote ELF: /gfxgui_test",
         ):
             with self.subTest(command="AOT", marker=marker):
@@ -302,7 +303,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                     )
                 )
 
-        runtime = _frontier_command("/bin/gfxgui_test.cc")
+        runtime = _frontier_command("/demos/graphics/gfxgui_test.cc")
         runtime_output = _frontier_command_output(runtime.text)
         self.assertIsNotNone(
             re.search(
@@ -348,9 +349,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_gfxgui_frontier_uses_a_workload_specific_timeout(self):
         aot = _frontier_command(
-            "ccc /bin/gfxgui_test.cc -o /gfxgui_test"
+            "ccc /demos/graphics/gfxgui_test.cc -o /gfxgui_test"
         )
-        runtime = _frontier_command("/bin/gfxgui_test.cc")
+        runtime = _frontier_command("/demos/graphics/gfxgui_test.cc")
         external = _frontier_command("exec /gfxgui_test")
         self.assertEqual(aot.timeout_seconds, 180.0)
         self.assertEqual(runtime.timeout_seconds, 300.0)
@@ -603,9 +604,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
     def test_unary_command_requires_value_type_error_and_recovery_evidence(
         self,
     ):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature13_double.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         for fragment in (
             (
                 "[cupidc] error (line 1): "
@@ -647,16 +648,16 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             (
                 r"^"
                 + re.escape(
-                    "[cupidc] JIT compile: /bin/feature13_double.cc"
+                    "[cupidc] JIT compile: /demos/cupidc/feature13_double.cc"
                 )
                 + r"\r?$"
             ),
         )
 
     def test_feature14_requires_operator_array_matrix_minmax_and_nan_evidence(self):
-        command = _frontier_command("/bin/feature14_simd.cc")
+        command = _frontier_command("/demos/cupidc/feature14_simd.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature14_simd.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature14_simd.cc")
 
         for fragment in (
             "[feature14-operator] PASS float=4 double=4\n",
@@ -748,7 +749,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             )
 
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature14_simd.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature14_simd.cc")
         ).read_text(encoding="utf-8")
         for spelling in (
             "float4 feature14_global_floats[3]",
@@ -845,7 +846,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 self.assertTrue(_c_spelling_ranges(source, spelling), spelling)
 
     def test_feature14_raw_callback_failure_cannot_hide_behind_pass_evidence(self):
-        sample = _frontier_command_output("/bin/feature14_simd.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature14_simd.cc")
         poisoned = sample.replace(
             "[feature14-callback-raw] PASS",
             "[feature14-callback-raw] FAIL\n[feature14-callback-raw] PASS",
@@ -858,7 +859,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
     def test_feature14_nested_callback_failure_cannot_hide_behind_pass_evidence(self):
-        sample = _frontier_command_output("/bin/feature14_simd.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature14_simd.cc")
         poisoned = sample.replace(
             "[feature14-callback-nested] PASS",
             "[feature14-callback-nested] FAIL\n"
@@ -872,7 +873,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
     def test_feature14_callback_binding_failure_cannot_hide_behind_pass_evidence(self):
-        sample = _frontier_command_output("/bin/feature14_simd.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature14_simd.cc")
         poisoned = sample.replace(
             "[feature14-callback-binding] PASS",
             "[feature14-callback-binding] FAIL\n"
@@ -886,8 +887,8 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
     def test_feature14_nested_callback_evidence_keeps_callback_order(self):
-        command = _frontier_command("/bin/feature14_simd.cc")
-        sample = _frontier_command_output("/bin/feature14_simd.cc")
+        command = _frontier_command("/demos/cupidc/feature14_simd.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature14_simd.cc")
         automatic_array = (
             "[feature14-callback-raw-automatic-array] PASS zeroed=4 "
             "initialized=2 assigned=1 copied=2 later=1 calls=4\n"
@@ -906,9 +907,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
     def test_feature13_requires_all_scalar_comparison_evidence(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature13_double.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         marker = (
             "[feature13-compare] PASS ordered=6 mixed=4 "
             "zero=2 unordered=6\n"
@@ -927,7 +928,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")
         ).read_text(encoding="utf-8")
         for expression in (
             "1.0 == 1.0",
@@ -944,9 +945,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 self.assertIn(expression, source)
 
     def test_feature13_requires_all_scalar_truth_evidence(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature13_double.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         marker = (
             "[feature13-truth] PASS zero=2 nonzero=3 "
             "control=255 nan=1\n"
@@ -965,7 +966,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")
         ).read_text(encoding="utf-8")
         for expression in (
             "!truth_zero",
@@ -982,9 +983,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 self.assertIn(expression, source)
 
     def test_feature13_requires_all_scalar_update_evidence(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature13_double.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         marker = (
             "[feature13-update] PASS local=48 global=40 "
             "for=3 zero=0x80000000 nan=2\n"
@@ -1003,7 +1004,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")
         ).read_text(encoding="utf-8")
         for expression in (
             "update_float_old = (update_float)++",
@@ -1024,9 +1025,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 self.assertIn(expression, source)
 
     def test_feature13_requires_typed_floating_lvalue_evidence(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature13_double.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         marker = (
             "[feature13-lvalue] PASS array=42 pointer=13 "
             "record=26 sizes=56 unevaluated=1\n"
@@ -1045,7 +1046,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")
         ).read_text(encoding="utf-8")
         for expression in (
             "float feature13_lvalue_global[2][3]",
@@ -1062,10 +1063,10 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 self.assertIn(expression, source)
 
     def test_feature13_requires_indirect_floating_update_evidence(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")
         ).read_text(encoding="utf-8")
 
         self.assertIn(r"\[feature13-indirect-update\] PASS", expected)
@@ -1084,7 +1085,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_feature13_requires_aot_and_external_update_evidence(self):
         aot = _frontier_command(
-            "ccc /bin/feature13_derived_aot.cc -o /feature13_derived_aot"
+            "ccc /demos/cupidc/feature13_derived_aot.cc -o /feature13_derived_aot"
         )
         aot_output = _frontier_command_output(aot.text)
         external = _frontier_command("exec /feature13_derived_aot")
@@ -1129,9 +1130,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
     def test_feature13_requires_unsigned_word_runtime_evidence(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature13_double.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         marker = (
             "[feature13-unsigned] PASS conversions=4 "
             "remainders=2 once=1\n"
@@ -1154,7 +1155,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             )
 
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")
         ).read_text(encoding="utf-8")
         for expression in (
             "float unsigned_float_below = 2147483520.0f",
@@ -1175,9 +1176,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 self.assertIn(expression, source)
 
     def test_feature13_requires_mixed_width_user_call_evidence(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature13_double.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         marker = "[feature13-call] PASS checks=10\n"
 
         self.assertIsNone(
@@ -1193,7 +1194,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")
         ).read_text(encoding="utf-8")
         self.assertRegex(
             source,
@@ -1210,9 +1211,9 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         self.assertNotIn("calling-convention edge cases", source)
 
     def test_feature13_requires_exact_decimal_literal_evidence(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         expected = command.expected_pattern
-        sample = _frontier_command_output("/bin/feature13_double.cc")
+        sample = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         marker = "[feature13-literal] PASS double=2 float=2 edge=3\n"
 
         self.assertIsNone(
@@ -1228,7 +1229,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         )
 
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature13_double.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")
         ).read_text(encoding="utf-8")
         for literal in (
             "double literal_double = 0.75",
@@ -1244,7 +1245,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_libm_command_requires_total_and_pass_markers(self):
         expected = _frontier_command(
-            "/bin/feature15_libm.cc"
+            "/demos/cupidc/feature15_libm.cc"
         ).expected_pattern
         for marker in (
             "[feature15-x87] 7 range checks, 0 failed\n",
@@ -1253,7 +1254,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         ):
             with self.subTest(marker=marker):
                 output = _frontier_command_output(
-                    "/bin/feature15_libm.cc"
+                    "/demos/cupidc/feature15_libm.cc"
                 ).replace(marker, "")
                 self.assertIsNone(
                     re.search(expected, output, re.S | re.M)
@@ -1265,7 +1266,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_libm_guest_source_calls_the_production_math_path(self):
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature15_libm.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature15_libm.cc")
         ).read_text(encoding="utf-8")
 
         for function in (
@@ -1336,7 +1337,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_network_jit_and_aot_commands_require_the_native_binding_probe(self):
         marker = "PASS feature23_binding bindings=20 slots=4 unsigned=4 peer=1 halfwords=8 guards=2"
-        for command in ("/bin/feature23_full_access.cc", "exec /feature23_binding_aot"):
+        for command in ("/demos/cupidc/feature23_full_access.cc", "exec /feature23_binding_aot"):
             with self.subTest(command=command):
                 expected = _frontier_command(command).expected_pattern
                 sample = _frontier_command_output(command)
@@ -1345,7 +1346,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
                 self.assertIsNone(re.search(expected, sample.replace("bindings=20", "bindings=19"), re.S | re.M))
 
     def test_network_guest_requires_halfword_and_neighbor_guard_counts(self):
-        for command in ("/bin/feature23_full_access.cc", "exec /feature23_binding_aot"):
+        for command in ("/demos/cupidc/feature23_full_access.cc", "exec /feature23_binding_aot"):
             with self.subTest(command=command):
                 expected = _frontier_command(command).expected_pattern
                 sample = _frontier_command_output(command)
@@ -1354,7 +1355,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_network_guest_requires_static_integer_initializer_evidence(self):
         marker = "PASS feature23_initializers arrays=5 calls=2"
-        for command in ("/bin/feature23_full_access.cc", "exec /feature23_binding_aot"):
+        for command in ("/demos/cupidc/feature23_full_access.cc", "exec /feature23_binding_aot"):
             with self.subTest(command=command):
                 expected = _frontier_command(command).expected_pattern
                 sample = _frontier_command_output(command)
@@ -1371,7 +1372,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
             marker.replace("broadcasts=4", "broadcasts=3"),
             marker.replace("casts=2", "casts=1"),
         )
-        for command in ("/bin/feature23_full_access.cc", "exec /feature23_binding_aot"):
+        for command in ("/demos/cupidc/feature23_full_access.cc", "exec /feature23_binding_aot"):
             with self.subTest(command=command):
                 expected = _frontier_command(command).expected_pattern
                 sample = _frontier_command_output(command)
@@ -1381,8 +1382,8 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_storage_commands_require_each_native_binding_probe(self):
         cases = (
-            ("/bin/feature17_iso.cc", "PASS feature17_binding calls=9 bytes=8"),
-            ("/bin/feature18_swap.cc", "PASS feature18_binding sizes=1 handles=5 bytes=8"),
+            ("/demos/cupidc/feature17_iso.cc", "PASS feature17_binding calls=9 bytes=8"),
+            ("/demos/cupidc/feature18_swap.cc", "PASS feature18_binding sizes=1 handles=5 bytes=8"),
         )
         for command, marker in cases:
             with self.subTest(command=command):
@@ -1401,7 +1402,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_iso_command_requires_jpeg_glyph_and_ramfs_markers(self):
         expected = _frontier_command(
-            "/bin/feature17_iso.cc"
+            "/demos/cupidc/feature17_iso.cc"
         ).expected_pattern
         for marker in (
             "PASS jpeg_decode_mem baseline 8x8 gray128\n",
@@ -1413,13 +1414,13 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         ):
             with self.subTest(marker=marker):
                 output = _frontier_command_output(
-                    "/bin/feature17_iso.cc"
+                    "/demos/cupidc/feature17_iso.cc"
                 ).replace(marker, "")
                 self.assertIsNone(
                     re.search(expected, output, re.S | re.M)
                 )
         mismatched_cache = _frontier_command_output(
-            "/bin/feature17_iso.cc"
+            "/demos/cupidc/feature17_iso.cc"
         ).replace(
             "width=22 cache=22",
             "width=22 cache=23",
@@ -1438,7 +1439,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_iso_guest_source_calls_the_production_glyph_path(self):
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature17_iso.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature17_iso.cc")
         ).read_text(encoding="utf-8")
 
         self.assertIn(
@@ -1456,7 +1457,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
 
     def test_iso_guest_source_checks_readdir_rock_ridge_names(self):
         source = (
-            REPO_ROOT / "src/apps/bin" / "feature17_iso.cc"
+            build_input(REPO_ROOT, "src/apps/bin/feature17_iso.cc")
         ).read_text(encoding="utf-8")
 
         self.assertIn("int check_directory_names()", source)
@@ -1474,7 +1475,7 @@ class FrontierProgramEvidenceTests(unittest.TestCase):
         command = next(
             entry
             for entry in gui_terminal_contracts.FRONTIER_RUNTIME_COMMANDS
-            if entry.text == "/bin/feature17_iso.cc"
+            if entry.text == "/demos/cupidc/feature17_iso.cc"
         )
         self.assertIn(
             "PASS feature17_readdir names=6",

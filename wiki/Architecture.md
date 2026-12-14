@@ -123,9 +123,9 @@ promotion and adoption.
 The bootloader lives in `src/boot`. The kernel uses assembly under
 `src/kernel` for interrupt entry, context switches, processor startup
 and Doom drawing. The running scheduler lives in `src/kernel/core/process/process.cc`.
-Bundled programs live in `src/apps/bin`. The browser includes its
-components from `src/apps/bin/browser`. At boot the kernel installs
-these files under `/bin`. Directories named `legacy` hold earlier implementations.
+Bundled apps have their own folders in `src/apps`. Shell commands live
+in `src/apps/commands` by purpose. Boot installs commands in `/bin`,
+support files in `/lib/cupidc`, and examples in `/demos`.
 
 The source tree groups hardware drivers by device. The kernel calls
 the block layer in `src/kernel/fs/block` and the virtual filesystem in
@@ -213,7 +213,7 @@ core     → (nothing)
 | Process Mgr | `process.cc/h`, `src/kernel/scheduler/context_switch.asm` | Scheduler, context switching |
 | GUI | `gui.cc/h`, `desktop.cc/h`, `graphics.cc/h`, `font_8x8.cc/h` | Window manager, desktop |
 | Terminal | `terminal_app.cc/h` | GUI terminal application |
-| Notepad | `src/apps/bin/notepad.cc` | Editor and file dialogs. The three `notepad_*.h` headers handle edits, drawing and CTXT actions. |
+| Notepad | `src/apps/editor/notepad/notepad.cc` | Editor and file dialogs. The three `notepad_*.h` headers handle edits, drawing and CTXT actions. |
 | Clipboard | `clipboard.cc/h` | System clipboard |
 | Calendar | `calendar.cc/h` | Calendar math, time/date formatting, popup state |
 

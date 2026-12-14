@@ -655,7 +655,7 @@ An atomic increment stress test:
 ```c
 // One thread performs 100000 atomic increments.
 // Expected final value: 100000.
-feature20_smp
+cc /demos/cupidc/feature20_smp.cc
 ```
 
 Run it and verify the final counter value matches 100000.

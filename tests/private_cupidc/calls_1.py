@@ -3,6 +3,7 @@
 
 """Private compiler calls execution cases."""
 
+from tools.checkout_paths import build_input
 from .harness import (Path, REPO_ROOT, tempfile)
 
 class Calls1Cases:
@@ -254,7 +255,7 @@ class Calls1Cases:
         ) as temporary:
             result, _code, _data = self._compile(
                 Path(temporary),
-                (REPO_ROOT / "src/apps/bin" / "feature13_double.cc").read_text(
+                (build_input(REPO_ROOT, "src/apps/bin/feature13_double.cc")).read_text(
                     encoding="utf-8"
                 ),
             )

@@ -48,8 +48,8 @@ src/kernel/network/services/dhcp.h   / dhcp.cc       DHCP four-way handshake + s
 src/kernel/network/services/dns.h    / dns.cc        UDP/53 A-record resolver + 16-entry cache
 drivers/rtl8139.h / rtl8139.cc   Realtek 8139 PCI NIC driver (~300 LOC)
 drivers/e1000.h   / e1000.cc     Intel 82540EM PCI NIC driver (~500 LOC)
-src/apps/bin/feature21_net.cc           TCP client smoke test (DNS + connect + HTTP GET)
-src/apps/bin/feature22_net_server.cc    TCP server smoke test (listen/accept/echo)
+src/apps/demos/cupidc/feature21_net.cc           TCP client smoke test (DNS + connect + HTTP GET)
+src/apps/demos/cupidc/feature22_net_server.cc    TCP server smoke test (listen/accept/echo)
 ```
 
 ---
@@ -928,7 +928,7 @@ Ports are network byte order - pass `htons(80)` to `bind`/`connect`.
 ### Feature test: `feature21_net` (TCP client)
 
 ```c
-// src/apps/bin/feature21_net.cc - DNS resolve + TCP connect + HTTP GET
+// src/apps/demos/cupidc/feature21_net.cc - DNS resolve + TCP connect + HTTP GET
 U0 Main() {
     U32 ip = 0;
     if (dns_resolve("example.com", &ip) != 0) {
@@ -955,7 +955,7 @@ Main();
 ### Feature test: `feature22_net_server` (TCP server)
 
 ```c
-// src/apps/bin/feature22_net_server.cc - listen on port 80, serve one request
+// src/apps/demos/cupidc/feature22_net_server.cc - listen on port 80, serve one request
 U0 Main() {
     I32 fd = socket(2);
     bind(fd, 0, htons(80));
@@ -1045,7 +1045,7 @@ as `curl`/`wget`, then use terminal or render-pipeline helpers on top:
 
 The Browser reads CSS values in `style.cc`, applies declarations in
 `style_properties.cc`, and resolves selector matches and inheritance in
-`style_cascade.cc`. These files are installed under `/bin/browser/`.
+`style_cascade.cc`. These files are installed under `/lib/cupidc/browser/`.
 
 `browser --selftest` runs the JavaScript lexer and binary64 interpreter without
 opening a window or making a network request. Its 26 result fields cover
@@ -1111,8 +1111,8 @@ qemu-system-i386 $(QEMU_COMMON) \
 1. `make run-net` - boots with RTL8139 + port forward
 2. Wait for serial to show `net: if=rtl8139 ip=10.0.2.15` (DHCP or fallback)
 3. In guest shell: `ifconfig` - verify IP, gateway, DNS
-4. In guest shell: `feature21_net` - expected output: `[feature21] PASS (N bytes)`
-5. In guest shell: `feature22_net_server` - guest prints `[feature22] listening on port 80`
+4. In guest shell: `cc /demos/cupidc/feature21_net.cc` - expected output: `[feature21] PASS (N bytes)`
+5. In guest shell: `cc /demos/cupidc/feature22_net_server.cc` - guest prints `[feature22] listening on port 80`
 6. On host: `curl http://localhost:8080/` - expected response: `Hello CupidOS`
 7. Guest prints: `[feature22] PASS served N bytes in`
 
@@ -1156,8 +1156,8 @@ What it verifies, per NIC:
 | `dhcp` | `ifconfig` post-boot reports the SLIRP-issued IP (10.0.2.15) |
 | `ping_gw` | `ping 10.0.2.2 2` returns `recv=2` |
 | `arp` | After ping, gateway entry is in the cache |
-| `tcp_client` | `/bin/feature21_net.cc` prints `[feature21] PASS` |
-| `tcp_server` | `/bin/feature22_net_server.cc` accepts a host socket at `127.0.0.1:18080` and returns `Hello CupidOS` |
+| `tcp_client` | `/demos/cupidc/feature21_net.cc` prints `[feature21] PASS` |
+| `tcp_server` | `/demos/cupidc/feature22_net_server.cc` accepts a host socket at `127.0.0.1:18080` and returns `Hello CupidOS` |
 
 After the live tests, `tools/net_pcap.py` re-validates the captured
 frames at the wire level. It requires reversed ARP addresses, one ordered
@@ -1231,13 +1231,13 @@ manual inspection if anything looks odd.
 | `src/drivers/rtl8139/rtl8139.cc` | PCI probe, init, RX drain, send, IRQ handler, ~300 LOC |
 | `drivers/e1000.h` | E1000 register offsets, `e1000_probe` declaration |
 | `src/drivers/e1000/e1000.cc` | PCI probe, MMIO map, RX/TX ring init, IRQ handler, ~500 LOC |
-| `src/apps/bin/feature21_net.cc` | TCP client smoke test: DNS + connect + HTTP GET |
-| `src/apps/bin/feature22_net_server.cc` | TCP server smoke test: listen + accept + echo |
-| `src/apps/bin/feature23_full_access.cc` | Phase 5 binding sanity (net info, ARP/ICMP/UDP, PCI, blkdev, BKL) |
-| `src/apps/bin/curl.cc` | HTTP/1.0 client (GET/POST, -o/-i/-s/-X/-d/-H), CupidC |
-| `src/apps/bin/wget.cc` | HTTP/1.0 downloader (auto-named or -O, status report), CupidC |
-| `src/apps/bin/browser.cc`, `src/apps/bin/browser/*.cc` | Graphical HTTP/HTTPS browser stack |
-| `src/apps/bin/ssh.cc` | SSH-2 client |
-| `src/apps/bin/telnet.cc` | Telnet client |
+| `src/apps/demos/cupidc/feature21_net.cc` | TCP client smoke test: DNS + connect + HTTP GET |
+| `src/apps/demos/cupidc/feature22_net_server.cc` | TCP server smoke test: listen + accept + echo |
+| `src/apps/demos/cupidc/feature23_full_access.cc` | Phase 5 binding sanity (net info, ARP/ICMP/UDP, PCI, blkdev, BKL) |
+| `src/apps/commands/network/curl.cc` | HTTP/1.0 client (GET/POST, -o/-i/-s/-X/-d/-H), CupidC |
+| `src/apps/commands/network/wget.cc` | HTTP/1.0 downloader (auto-named or -O, status report), CupidC |
+| `src/apps/browser/browser.cc`, `src/apps/browser/` | Graphical HTTP/HTTPS browser stack |
+| `src/apps/commands/network/ssh/ssh.cc` | SSH-2 client |
+| `src/apps/commands/network/telnet.cc` | Telnet client |
 | `src/kernel/network/services/sshd.cc` | SSH server |
 | `src/kernel/lang/shell/ssh_io.cc` | GUI terminal byte I/O, hidden input, VT/xterm key translation |

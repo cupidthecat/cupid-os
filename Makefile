@@ -165,25 +165,23 @@ CFLAGS_DOOM_TREE := $(CFLAGS_DOOM) \
                -DDOOM_PORT_CUPIDOS=1
 # Optimisation flags for rendering/computation-only files (no hw I/O or IRQs)
 OPT=-O2
-# Keep checkout paths for dependencies and installed names for CupidObj.
-BIN_CC_INPUTS := $(sort $(wildcard src/apps/bin/*.cc))
+# Use the app source map to ignore files left behind in an older seed workspace.
+APP_SOURCE_MAP := bootstrap/host/source-paths.txt
+APP_SEED_SOURCES := $(filter src/apps/bin/%,$(file <$(APP_SOURCE_MAP)))
+BROWSER_SUB_INPUTS := $(sort $(filter src/apps/bin/browser/%.cc,$(APP_SEED_SOURCES)))
+BIN_CC_INPUTS := $(sort $(filter-out $(BROWSER_SUB_INPUTS),$(filter %.cc,$(APP_SEED_SOURCES))))
 BIN_CC_SRCS := $(BIN_CC_INPUTS:src/apps/%=%)
 $(info BIN_CC_SRCS=$(BIN_CC_SRCS))
 BIN_CC_OBJS := $(BIN_CC_INPUTS:.cc=.o)
 BIN_CC_NAMES := $(notdir $(basename $(BIN_CC_SRCS)))
 
-# Auto-discover embeddable headers used by CupidC demos/programs
-BIN_HDR_INPUTS := $(sort $(wildcard src/apps/bin/*.h))
+BIN_HDR_INPUTS := $(sort $(filter %.h,$(filter-out src/apps/bin/browser/%,$(APP_SEED_SOURCES))))
 BIN_HDR_SRCS := $(BIN_HDR_INPUTS:src/apps/%=%)
 $(info BIN_HDR_SRCS=$(BIN_HDR_SRCS))
 BIN_HDR_OBJS := $(BIN_HDR_INPUTS:.h=.h.o)
 BIN_HDR_NAMES := $(notdir $(basename $(BIN_HDR_SRCS)))
 
-# Auto-discover browser library sub-files (src/apps/bin/browser/*.cc).
-# These are #include'd by src/apps/bin/browser.cc and embedded in ramfs at
-# /bin/browser/<n>.cc so the CupidC preprocessor can resolve them
-# at JIT time. They are NOT runnable programs (not added to BIN_CC_NAMES).
-BROWSER_SUB_INPUTS := $(sort $(wildcard src/apps/bin/browser/*.cc))
+# Browser fragments install in /lib/cupidc/browser for the guest preprocessor.
 BROWSER_SUB_SRCS := $(BROWSER_SUB_INPUTS:src/apps/%=%)
 $(info BROWSER_SUB_SRCS=$(BROWSER_SUB_SRCS))
 BROWSER_SUB_OBJS := $(BROWSER_SUB_INPUTS:.cc=.o)
@@ -2212,12 +2210,12 @@ $(CUPIDLD_BUILD): $(CUPIDLD_SOURCES) | $(CUPIDOBJ_BUILD)
 $(CUPIDDIS_BUILD): $(CUPIDDIS_SOURCES) | $(CUPIDLD_BUILD)
 	$(MAKE) -C toolchain $(patsubst toolchain/%,%,$@)
 
-# Generate the installation table for the apps under src/apps/bin/.
+# Generate the installation table using the checked app input names.
 # This generates extern declarations + install function automatically.
-# Adding src/apps/bin/<name>.cc embeds it automatically. Refresh the checked source
+# Add new app sources to the source map and refresh the checked source
 # census, strict-disassembly manifest, tests, and program documentation too.
 kernel/util/bin_programs_gen.cc: $(BIN_CC_INPUTS) $(BIN_HDR_INPUTS) \
-	$(BROWSER_SUB_INPUTS) $(CUPIDOBJ_INPUTS)
+	$(BROWSER_SUB_INPUTS) $(APP_SOURCE_MAP) $(CUPIDOBJ_INPUTS)
 	$(CUPIDOBJ_APPS) install-source bin --bin $(BIN_CC_SRCS) --headers $(BIN_HDR_SRCS) --browser $(BROWSER_SUB_SRCS) -o "$(CURDIR)/$@"
 
 kernel/util/bin_programs_gen.o: kernel/util/bin_programs_gen.cc \
@@ -2267,8 +2265,7 @@ src/apps/bin/%.o: src/apps/bin/%.cc $(CUPIDOBJ_INPUTS)
 	$(CUPIDOBJ) wrap-text $< --identity bin/$*.cc -o $@
 
 # Pattern rule: embed any src/apps/bin/browser/*.cc library file with CupidObj.
-# These live in ramfs at /bin/browser/<n>.cc and are #include'd by
-# src/apps/bin/browser.cc at JIT time. They are NOT in BIN_CC_NAMES.
+# These fragments install under /lib/cupidc/browser and load with browser.cc.
 src/apps/bin/browser/%.o: src/apps/bin/browser/%.cc $(CUPIDOBJ_INPUTS)
 	$(CUPIDOBJ) wrap-text $< --identity bin/browser/$*.cc -o $@
 

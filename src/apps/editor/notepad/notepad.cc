@@ -13,8 +13,8 @@
  * state.
  */
 
-#include "textfile.h"
-#include "ctxt.cc"
+#include "/lib/cupidc/include/textfile.h"
+#include "/lib/cupidc/notepad/ctxt.cc"
 
 int win;
 
@@ -399,9 +399,9 @@ void current_dialog_name(char *out, int max) {
     np_strcpy(out, "untitled.txt", max);
 }
 
-#include "notepad_ctxt.h"
-#include "notepad_document.h"
-#include "notepad_view.h"
+#include "/lib/cupidc/notepad/notepad_ctxt.h"
+#include "/lib/cupidc/notepad/notepad_document.h"
+#include "/lib/cupidc/notepad/notepad_view.h"
 
 void do_open() {
     char start[512];

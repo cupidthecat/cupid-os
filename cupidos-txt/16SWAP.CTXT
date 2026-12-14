@@ -127,11 +127,11 @@ ordinary kernel memory access unchanged.
 
 >h2 Testing
 >tree open Testing
-`bin/feature18_swap.cc` tests per-class round trips, disk-cap exhaustion,
+`/demos/cupidc/feature18_swap.cc` tests per-class round trips, disk-cap exhaustion,
 nested-pin reference counts, and harmless invalid-handle operations.
 
 swapinit
-feature18_swap
+cc /demos/cupidc/feature18_swap.cc
 
 Expected output: `PASS feature18_swap`.
 
@@ -143,12 +143,12 @@ Expected output: `PASS feature18_swap`.
 How to verify P3 Swap:
 
 swapinit
-feature18_swap
+cc /demos/cupidc/feature18_swap.cc
 
 Expected output: PASS feature18_swap
 
 [Run swapinit](shell:swapinit)
-[Run feature18_swap](shell:feature18_swap)
+[Run feature18_swap](shell:cc /demos/cupidc/feature18_swap.cc)
 >endbox
 
 >rule

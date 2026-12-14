@@ -747,7 +747,7 @@ class CompilerProfileCases:
                 },
                 {
                     "status": "pass",
-                    "tracked_translation_units": 556,
+                    "tracked_translation_units": 555,
                     "generated_translation_units": 4,
                     "total_translation_units": 560,
                     "include_only_fragments": 26,
@@ -772,7 +772,7 @@ class CompilerProfileCases:
                     ("DOOM_TREE_I386", 80, 0),
                     ("USER_I386", 3, 0),
                     ("FREESTANDING_I386", 1, 0),
-                    ("CUPID_RUNTIME", 108, 0),
+                    ("CUPID_RUNTIME", 107, 0),
                     ("HOSTED_TOOLCHAIN_64", 0, 0),
                     ("HOSTED_KERNEL_BRIDGE_64", 0, 0),
                     ("HOSTED_I386_LINUX", 156, 0),
@@ -1732,7 +1732,7 @@ class CompilerProfileCases:
             )
             self.assertIn(
                 "`c_preprocessor_translation_units` | `pass` | "
-                "556 tracked + 4 generated",
+                "555 tracked + 4 generated",
                 summary.read_text(encoding="utf-8"),
             )
             for owner, fragment in (

@@ -1,10 +1,10 @@
 import re
 import unittest
 from pathlib import Path
+from tools.checkout_paths import build_input
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-BROWSER = REPO_ROOT / "src/apps/bin/browser"
 
 
 def _compact(source):
@@ -15,7 +15,7 @@ class BrowserCupidCNumberTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         def source(name):
-            return (BROWSER / name).read_text(encoding="utf-8")
+            return build_input(REPO_ROOT, f"src/apps/bin/browser/{name}").read_text(encoding="utf-8")
 
         cls.interpreter = "\n".join(
             source(name) for name in ("js_values.cc", "js_interp.cc", "js_selftest.cc")

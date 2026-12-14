@@ -487,7 +487,7 @@ def test_arp(q: QemuNet) -> TestResult:
 
 
 def test_tcp_client(q: QemuNet) -> TestResult:
-    out = q.shell("/bin/feature21_net.cc", timeout=60)
+    out = q.shell("/demos/cupidc/feature21_net.cc", timeout=60)
     if "[feature21] PASS" in out:
         return TestResult("tcp_client", True, "feature21 PASS")
     return TestResult("tcp_client", False, out[:400])
@@ -496,7 +496,7 @@ def test_tcp_client(q: QemuNet) -> TestResult:
 def test_tcp_server(q: QemuNet) -> TestResult:
     # Launch server in foreground; it blocks on accept. We send the command,
     # then connect from the host, then wait for the server's PASS line.
-    q.send_no_wait("/bin/feature22_net_server.cc")
+    q.send_no_wait("/demos/cupidc/feature22_net_server.cc")
     # Wait for "[feature22] listening on port 80"
     try:
         q.collect_until(b"[feature22] listening", timeout=15)

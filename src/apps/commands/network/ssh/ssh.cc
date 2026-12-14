@@ -1388,7 +1388,7 @@ int do_userauth(char *user) {
     return -1;
 }
 
-#include "ssh_channel.h"
+#include "/lib/cupidc/ssh/ssh_channel.h"
 
 /* argument + IP parsing */
 

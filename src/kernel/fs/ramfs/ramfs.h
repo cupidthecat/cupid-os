@@ -21,7 +21,8 @@ vfs_fs_ops_t *ramfs_get_ops(void);
 
 /* Add a pre-populated file to a mounted ramfs instance.
  * `fs_private` is the ramfs instance from mount.
- * Data is copied into the ramfs, caller retains ownership of original.*/
+ * CupidObj's bin/ inputs are installed according to their runtime role.
+ * The caller keeps ownership of the original bytes. */
 int ramfs_add_file(void *fs_private, const char *path,
                    const void *data, uint32_t size);
 

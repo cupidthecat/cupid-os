@@ -1,5 +1,6 @@
 import re
 import unittest
+from tools.checkout_paths import build_input
 from pathlib import Path
 
 from tests.checkout import source_file
@@ -28,7 +29,7 @@ class KeyboardSubscriberIsolationTests(unittest.TestCase):
         self.assertIn("fire_subscriber(raw_scancode);", injected.group(0))
 
     def test_guest_smoke_waits_for_real_modifier_input(self):
-        program = (ROOT / "src/apps/bin" / "kbdsub_test.cc").read_text(
+        program = (build_input(ROOT, "src/apps/bin/kbdsub_test.cc")).read_text(
             encoding="utf-8"
         )
         driver = source_file(ROOT, "src/drivers/keyboard/keyboard.cc").read_text(

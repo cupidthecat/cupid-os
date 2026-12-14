@@ -32,6 +32,8 @@ wiki/CupidC-2D-Graphics-Library.md -text whitespace=cr-at-eol
 wiki/Debugging.md -text whitespace=cr-at-eol
 wiki/Disk-Setup.md -text whitespace=cr-at-eol
 wiki/Desktop-Environment.md -text whitespace=cr-at-eol
+wiki/Filesystem.md -text whitespace=cr-at-eol
+wiki/User-Programs.md -text whitespace=cr-at-eol
 
 # Preserve the reviewed SIMD source bytes across the ownership rename.
 src/kernel/cpu/floating_point/simd.cc -text

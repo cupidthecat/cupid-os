@@ -164,10 +164,10 @@ Check:
 >tree open Lab
 Exercise floating-point and SIMD features (P1).
 
->button feature12_float | shell:feature12_float
->button feature13_double | shell:feature13_double
->button feature14_simd | shell:feature14_simd
->button feature15_libm | shell:feature15_libm
+>button feature12_float | shell:cc /demos/cupidc/feature12_float.cc
+>button feature13_double | shell:cc /demos/cupidc/feature13_double.cc
+>button feature14_simd | shell:cc /demos/cupidc/feature14_simd.cc
+>button feature15_libm | shell:cc /demos/cupidc/feature15_libm.cc
 
 Expected output: each prints PASS.
 
@@ -188,7 +188,7 @@ Then in the shell:
   umount /iso
 
 Or run the smoke test:
->button feature17_iso | shell:feature17_iso
+>button feature17_iso | shell:cc /demos/cupidc/feature17_iso.cc
 
 Goal:
 - Verify loop-device ISO9660 read-only mount.
@@ -199,7 +199,7 @@ Goal:
 Exercise opt-in disk-backed swap (P3).
 
 >button swapinit | shell:swapinit
->button feature18_swap | shell:feature18_swap
+>button feature18_swap | shell:cc /demos/cupidc/feature18_swap.cc
 
 Expected output: PASS feature18_swap.
 
@@ -213,7 +213,7 @@ Verify multi-CPU startup (P5). Boot with: make run-smp (4 CPUs).
 
 >button smp | shell:smp
 >button smp info | shell:smp info
->button feature20_smp | shell:feature20_smp
+>button feature20_smp | shell:cc /demos/cupidc/feature20_smp.cc
 
 Expected: all CPUs listed as online; feature20_smp final counter = 40000.
 

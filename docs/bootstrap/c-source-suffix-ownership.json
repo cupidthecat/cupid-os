@@ -49,7 +49,6 @@
     "src/apps/bin/curl.cc",
     "src/apps/bin/date.cc",
     "src/apps/bin/dglibc_test.cc",
-    "src/apps/bin/doom.cc",
     "src/apps/bin/echo.cc",
     "src/apps/bin/ed.cc",
     "src/apps/bin/feature10_repl.cc",

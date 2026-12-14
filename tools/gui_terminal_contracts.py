@@ -91,7 +91,7 @@ UNARY_TYPE_DIAGNOSTIC_PATTERN = (
     r"^" + re.escape(UNARY_TYPE_DIAGNOSTIC_LITERAL) + r"\r?\n"
 )
 FEATURE13_COMPILE_LITERAL = (
-    "[cupidc] JIT compile: /bin/feature13_double.cc"
+    "[cupidc] JIT compile: /demos/cupidc/feature13_double.cc"
 )
 FEATURE13_COMPILE_PATTERN = (
     r"^" + re.escape(FEATURE13_COMPILE_LITERAL) + r"\r?$"
@@ -124,9 +124,9 @@ FRONTIER_RUNTIME_COMMANDS = (
         ),
     ),
     TerminalCommand(
-        "/bin/kbdsub_test.cc",
+        "/demos/input/kbdsub_test.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/kbdsub_test\.cc"
+            r"\[cupidc\] JIT compile: /demos/input/kbdsub_test\.cc"
             r".*?\[PASS\] kbdsub: subscribe/unsubscribe round-trip"
             rf".*?{CUPIDC_COMPLETION_PATTERN}"
         ),
@@ -154,7 +154,7 @@ FRONTIER_RUNTIME_COMMANDS = (
         ),
     ),
     TerminalCommand(
-        "dis /bin/test_fpaug.cc",
+        "dis /demos/cupidc/test_fpaug.cc",
         (
             r"0F 9B C2  setnp dl"
             r".*?20 D0  and al, dl"
@@ -164,23 +164,23 @@ FRONTIER_RUNTIME_COMMANDS = (
         ),
     ),
     TerminalCommand(
-        "/bin/test_fpaug.cc",
+        "/demos/cupidc/test_fpaug.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/test_fpaug\.cc"
+            r"\[cupidc\] JIT compile: /demos/cupidc/test_fpaug\.cc"
             r".*?\[test_fpaug-parity\] PASS equal=1 unequal=1 truth=1"
             rf".*?PASS test_fpaug.*?{CUPIDC_COMPLETION_PATTERN}"
         ),
     ),
     TerminalCommand(
-        "/bin/feature7_new_del.cc",
+        "/demos/cupidc/feature7_new_del.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/feature7_new_del\.cc"
+            r"\[cupidc\] JIT compile: /demos/cupidc/feature7_new_del\.cc"
             r".*?feature7_new_del: PASS"
             rf".*?{CUPIDC_COMPLETION_PATTERN}"
         ),
     ),
     TerminalCommand(
-        "/bin/feature13_double.cc",
+        "/demos/cupidc/feature13_double.cc",
         (
             FEATURE13_COMPILE_PATTERN
             + rf".*?{UNARY_TYPE_DIAGNOSTIC_PATTERN}"
@@ -207,9 +207,9 @@ FRONTIER_RUNTIME_COMMANDS = (
         allowed_failure_context_pattern=FEATURE13_COMPILE_PATTERN,
     ),
     TerminalCommand(
-        "ccc /bin/feature13_derived_aot.cc -o /feature13_derived_aot",
+        "ccc /demos/cupidc/feature13_derived_aot.cc -o /feature13_derived_aot",
         (
-            r"\[cupidc\] AOT compile: /bin/feature13_derived_aot\.cc -> "
+            r"\[cupidc\] AOT compile: /demos/cupidc/feature13_derived_aot\.cc -> "
             r"/feature13_derived_aot"
             r".*?\[cupidc\] Wrote ELF: /feature13_derived_aot "
             r"\([1-9][0-9]* bytes code, [0-9]+ bytes data, "
@@ -231,9 +231,9 @@ FRONTIER_RUNTIME_COMMANDS = (
         timeout_seconds=180.0,
     ),
     TerminalCommand(
-        "/bin/feature14_simd.cc",
+        "/demos/cupidc/feature14_simd.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/feature14_simd\.cc"
+            r"\[cupidc\] JIT compile: /demos/cupidc/feature14_simd\.cc"
             r".*?\[feature14-operator\] PASS float=4 double=4"
             r".*?\[feature14-array\] PASS global=2 local=2 "
             r"static=2 sizeof=16 index=1"
@@ -269,18 +269,18 @@ FRONTIER_RUNTIME_COMMANDS = (
         ),
     ),
     TerminalCommand(
-        "/bin/feature15_libm.cc",
+        "/demos/cupidc/feature15_libm.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/feature15_libm\.cc"
+            r"\[cupidc\] JIT compile: /demos/cupidc/feature15_libm\.cc"
             r".*?\[feature15-x87\] 7 range checks, 0 failed"
             r".*?\[feature15\] 29 checks total, 0 failed"
             rf".*?PASS feature15_libm.*?{CUPIDC_COMPLETION_PATTERN}"
         ),
     ),
     TerminalCommand(
-        "/bin/feature17_iso.cc",
+        "/demos/cupidc/feature17_iso.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/feature17_iso\.cc"
+            r"\[cupidc\] JIT compile: /demos/cupidc/feature17_iso\.cc"
             r".*?PASS feature17_readdir names=6 "
             r"long=long_named_file\.txt"
             r".*?PASS jpeg_decode_mem baseline 8x8 gray128"
@@ -293,17 +293,17 @@ FRONTIER_RUNTIME_COMMANDS = (
         ),
     ),
     TerminalCommand(
-        "/bin/feature18_swap.cc",
+        "/demos/cupidc/feature18_swap.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/feature18_swap\.cc"
+            r"\[cupidc\] JIT compile: /demos/cupidc/feature18_swap\.cc"
             r".*?PASS feature18_binding sizes=1 handles=5 bytes=8"
             rf".*?PASS feature18_swap.*?{CUPIDC_COMPLETION_PATTERN}"
         ),
     ),
     TerminalCommand(
-        "/bin/feature23_full_access.cc",
+        "/demos/cupidc/feature23_full_access.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/feature23_full_access\.cc"
+            r"\[cupidc\] JIT compile: /demos/cupidc/feature23_full_access\.cc"
             r".*?PASS feature23_binding bindings=20 slots=4 unsigned=4 peer=1 halfwords=8 guards=2"
             r".*?PASS feature23_initializers arrays=5 calls=2"
             r".*?PASS feature23_halfword_types strides=2 rows=3 broadcasts=4 casts=2"
@@ -312,9 +312,9 @@ FRONTIER_RUNTIME_COMMANDS = (
         ),
     ),
     TerminalCommand(
-        "ccc /bin/feature23_full_access.cc -o /feature23_binding_aot",
+        "ccc /demos/cupidc/feature23_full_access.cc -o /feature23_binding_aot",
         (
-            r"\[cupidc\] AOT compile: /bin/feature23_full_access\.cc -> "
+            r"\[cupidc\] AOT compile: /demos/cupidc/feature23_full_access\.cc -> "
             r"/feature23_binding_aot"
             r".*?\[cupidc\] Wrote ELF: /feature23_binding_aot "
             r"\([1-9][0-9]* bytes code, [0-9]+ bytes data, "
@@ -335,9 +335,9 @@ FRONTIER_RUNTIME_COMMANDS = (
         timeout_seconds=180.0,
     ),
     TerminalCommand(
-        "ccc /bin/gfxgui_test.cc -o /gfxgui_test",
+        "ccc /demos/graphics/gfxgui_test.cc -o /gfxgui_test",
         (
-            r"\[cupidc\] AOT compile: /bin/gfxgui_test\.cc -> "
+            r"\[cupidc\] AOT compile: /demos/graphics/gfxgui_test\.cc -> "
             r"/gfxgui_test"
             r".*?\[cupidc\] Wrote ELF: /gfxgui_test "
             r"\([1-9][0-9]* bytes code, [0-9]+ bytes data, "
@@ -347,9 +347,9 @@ FRONTIER_RUNTIME_COMMANDS = (
         timeout_seconds=180.0,
     ),
     TerminalCommand(
-        "/bin/gfxgui_test.cc",
+        "/demos/graphics/gfxgui_test.cc",
         (
-            r"\[cupidc\] JIT compile: /bin/gfxgui_test\.cc"
+            r"\[cupidc\] JIT compile: /demos/graphics/gfxgui_test\.cc"
             r".*?\[gfxgui_test\] init"
             r".*?\[gfxgui_test\] assets ready"
             r".*?\[gfxgui_test\] fullscreen"
@@ -364,9 +364,9 @@ FRONTIER_RUNTIME_COMMANDS = (
         timeout_seconds=300.0,
     ),
     TerminalCommand(
-        "ccc /bin/gfxhandoff_exit.cc -o /gfxhandoff_exit",
+        "ccc /demos/graphics/gfxhandoff_exit.cc -o /gfxhandoff_exit",
         (
-            r"\[cupidc\] AOT compile: /bin/gfxhandoff_exit\.cc -> "
+            r"\[cupidc\] AOT compile: /demos/graphics/gfxhandoff_exit\.cc -> "
             r"/gfxhandoff_exit"
             r".*?\[cupidc\] Wrote ELF: /gfxhandoff_exit "
             r"\([1-9][0-9]* bytes code, [0-9]+ bytes data, "
@@ -376,9 +376,9 @@ FRONTIER_RUNTIME_COMMANDS = (
         timeout_seconds=180.0,
     ),
     TerminalCommand(
-        "ccc /bin/gfxhandoff_kill.cc -o /gfxhandoff_kill",
+        "ccc /demos/graphics/gfxhandoff_kill.cc -o /gfxhandoff_kill",
         (
-            r"\[cupidc\] AOT compile: /bin/gfxhandoff_kill\.cc -> "
+            r"\[cupidc\] AOT compile: /demos/graphics/gfxhandoff_kill\.cc -> "
             r"/gfxhandoff_kill"
             r".*?\[cupidc\] Wrote ELF: /gfxhandoff_kill "
             r"\([1-9][0-9]* bytes code, [0-9]+ bytes data, "
@@ -433,7 +433,7 @@ FRONTIER_RUNTIME_COMMANDS = (
     TerminalCommand(
         "dglibc_test",
         (
-            r"\[cupidc\] JIT compile: /bin/dglibc_test\.cc"
+            r"\[cupidc\] JIT compile: /demos/cupidc/dglibc_test\.cc"
             r".*?\[PASS\] dglibc snprintf"
             r".*?\[PASS\] dglibc malloc/free"
             r".*?\[PASS\] dglibc setjmp/longjmp and exit envelope"

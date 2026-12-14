@@ -6,6 +6,12 @@ Cupid OS is an operating-system project pursuing a self-hosting toolchain. This 
 
 ### System and source
 
+**Installed path**:
+The pathname used by Cupid OS at runtime. Commands live in `/bin`,
+private CupidC sources in `/lib/cupidc`, and examples in `/demos`.
+The checkout path is where contributors edit the source. The checked
+build path is the name tools use to package it.
+
 **Compiler-first stage**:
 A hosted reconstruction that builds and validates the current CupidC before
 using it to compile its peer tools. Its compiler prerequisites still use the

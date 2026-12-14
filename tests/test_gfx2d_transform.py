@@ -5,13 +5,14 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from tools.checkout_paths import build_input
 
 from tests.checkout import include_flags, source_file
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TRANSFORM_SOURCE = source_file(REPO_ROOT, "src/kernel/gfx/drawing/gfx2d_transform.cc")
-GFXGUI_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxgui_test.cc"
+GFXGUI_SOURCE = build_input(REPO_ROOT, "src/apps/bin/gfxgui_test.cc")
 FP_SHIFT = 16
 FP_ONE = 1 << FP_SHIFT
 

@@ -40,8 +40,8 @@ Kernel network files:
   src/kernel/network/services/dns.h    / dns.cc     UDP/53 A-record resolver + cache
   drivers/rtl8139.h / rtl8139.cc       Realtek 8139 PCI NIC driver
   drivers/e1000.h   / e1000.cc         Intel 82540EM PCI NIC driver
-  bin/feature21_net.cc            TCP client smoke test (DNS + connect + HTTP GET)
-  bin/feature22_net_server.cc     TCP server smoke test (listen/accept/echo)
+  /demos/cupidc/feature21_net.cc            TCP client smoke test (DNS + connect + HTTP GET)
+  /demos/cupidc/feature22_net_server.cc     TCP server smoke test (listen/accept/echo)
 >endtree
 
 >h2 Architecture
@@ -733,7 +733,7 @@ Block devices, drivers, PCI, SMP, paging:
 
 >h3 feature21_net (TCP client)
 
-  [Run feature21_net](shell:feature21_net)
+  [Run feature21_net](shell:cc /demos/cupidc/feature21_net.cc)
 
   U0 Main() {
       U32 ip = 0;
@@ -758,7 +758,7 @@ Block devices, drivers, PCI, SMP, paging:
 
 >h3 feature22_net_server (TCP server)
 
-  [Run feature22_net_server](shell:feature22_net_server)
+  [Run feature22_net_server](shell:cc /demos/cupidc/feature22_net_server.cc)
 
   U0 Main() {
       I32 fd = socket(2);
@@ -810,7 +810,7 @@ Network apps on this branch:
             native identity, array-limit, bounded-pool, stack-balance,
             finite-format, and recovery checks without a window or network
 
-Browser style sources live in /bin/browser/. style.cc parses CSS values,
+Browser style sources live in /lib/cupidc/browser/. style.cc parses CSS values,
 style_properties.cc applies declarations, and style_cascade.cc resolves
 selector matches and inheritance.
 
@@ -864,8 +864,8 @@ Boots with Intel E1000 NIC (no port forward).
   1. make run-net
   2. Wait for: net: if=rtl8139 ip=10.0.2.15
   3. In the guest shell, run ifconfig, then verify IP/gw/dns.
-  4. In the guest shell, run feature21_net, then expect [feature21] PASS (N bytes).
-  5. In the guest shell, run feature22_net_server, then expect "listening on port 80".
+  4. In the guest shell, run cc /demos/cupidc/feature21_net.cc, then expect [feature21] PASS (N bytes).
+  5. In the guest shell, run cc /demos/cupidc/feature22_net_server.cc, then expect "listening on port 80".
   6. On the host, run curl http://localhost:8080/, then expect "Hello CupidOS".
   7. Guest prints: [feature22] PASS served N bytes in
 
@@ -971,9 +971,9 @@ These constraints define the Tier 4 scope.
   src/drivers/rtl8139/rtl8139.cc          PCI probe, init, RX drain, send, IRQ handler, ~300 LOC
   drivers/e1000.h            E1000 register offsets, e1000_probe declaration
   src/drivers/e1000/e1000.cc            PCI probe, MMIO map, RX/TX ring init, IRQ handler, ~500 LOC
-  bin/feature21_net.cc          TCP client smoke test
-  bin/feature22_net_server.cc   TCP server smoke test
-  bin/feature23_full_access.cc  Phase 5 binding sanity (net info,
+  /demos/cupidc/feature21_net.cc          TCP client smoke test
+  /demos/cupidc/feature22_net_server.cc   TCP server smoke test
+  /demos/cupidc/feature23_full_access.cc  Phase 5 binding sanity (net info,
                                 ARP/ICMP/UDP, PCI, blkdev, BKL)
   bin/ssh.cc                    SSH-2 client
   bin/telnet.cc                 Telnet client

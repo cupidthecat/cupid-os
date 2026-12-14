@@ -555,7 +555,7 @@ within a few hundred milliseconds.
 
 >h3 feature20_smp atomic stress test
 
-  [Run feature20_smp](shell:feature20_smp)
+  [Run feature20_smp](shell:cc /demos/cupidc/feature20_smp.cc)
 
 One thread performs 100000 atomic increments.
 Expected final value: 100000.

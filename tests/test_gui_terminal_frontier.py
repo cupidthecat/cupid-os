@@ -97,7 +97,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
             log = Path(temporary) / "serial.log"
             log.write_text(
                 _frontier_runtime_log()
-                + _frontier_command_output("/bin/feature13_double.cc"),
+                + _frontier_command_output("/demos/cupidc/feature13_double.cc"),
                 encoding="utf-8",
             )
             monitor = ReplugMonitorSocket(log)
@@ -236,7 +236,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                 gui_terminal_smoke.wait_frontier_command(
                     process,
                     log,
-                    _frontier_command("/bin/gfxgui_test.cc"),
+                    _frontier_command("/demos/graphics/gfxgui_test.cc"),
                     start_offset=0,
                     timeout=0.1,
                 )
@@ -287,7 +287,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                 gui_terminal_smoke.wait_frontier_command(
                     process,
                     log,
-                    _frontier_command("/bin/gfxgui_test.cc"),
+                    _frontier_command("/demos/graphics/gfxgui_test.cc"),
                     start_offset=0,
                     timeout=0.1,
                 )
@@ -358,8 +358,8 @@ class FrontierRuntimeContractTests(unittest.TestCase):
         self.assertEqual(data[:cursor], (stale + marker + ending).rstrip())
 
     def test_unary_command_allows_only_its_expected_compiler_error(self):
-        command = _frontier_command("/bin/feature13_double.cc")
-        output = _frontier_command_output("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         with tempfile.TemporaryDirectory() as temporary:
             log = Path(temporary) / "serial.log"
             log.write_text(
@@ -400,8 +400,8 @@ class FrontierRuntimeContractTests(unittest.TestCase):
     def test_unary_command_rejects_its_diagnostic_before_compile_context(
         self,
     ):
-        command = _frontier_command("/bin/feature13_double.cc")
-        output = _frontier_command_output("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         diagnostic = (
             "[cupidc] error (line 1): "
             "unary sign requires an arithmetic scalar operand\n"
@@ -428,8 +428,8 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                 )
 
     def test_unary_command_rejects_a_second_copy_of_its_diagnostic(self):
-        command = _frontier_command("/bin/feature13_double.cc")
-        output = _frontier_command_output("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         diagnostic = (
             "[cupidc] error (line 1): "
             "unary sign requires an arithmetic scalar operand\n"
@@ -453,9 +453,9 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                 )
 
     def test_unary_command_accepts_each_trailing_diagnostic_prefix(self):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         context = (
-            "[cupidc] JIT compile: /bin/feature13_double.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature13_double.cc\n"
         )
         diagnostic = (
             "[cupidc] error (line 1): "
@@ -483,9 +483,9 @@ class FrontierRuntimeContractTests(unittest.TestCase):
     def test_unary_command_does_not_mask_an_embedded_partial_diagnostic(
         self,
     ):
-        command = _frontier_command("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
         data = (
-            "[cupidc] JIT compile: /bin/feature13_double.cc\n"
+            "[cupidc] JIT compile: /demos/cupidc/feature13_double.cc\n"
             "junk[cupidc] error (line 1): unary sign requires"
         )
 
@@ -499,8 +499,8 @@ class FrontierRuntimeContractTests(unittest.TestCase):
         )
 
     def test_unary_command_rejects_an_embedded_complete_diagnostic(self):
-        command = _frontier_command("/bin/feature13_double.cc")
-        output = _frontier_command_output("/bin/feature13_double.cc")
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         diagnostic = (
             "[cupidc] error (line 1): "
             "unary sign requires an arithmetic scalar operand\n"
@@ -527,9 +527,9 @@ class FrontierRuntimeContractTests(unittest.TestCase):
                 )
 
     def test_unary_command_rejects_an_embedded_compile_context(self):
-        command = _frontier_command("/bin/feature13_double.cc")
-        output = _frontier_command_output("/bin/feature13_double.cc")
-        context = "[cupidc] JIT compile: /bin/feature13_double.cc"
+        command = _frontier_command("/demos/cupidc/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
+        context = "[cupidc] JIT compile: /demos/cupidc/feature13_double.cc"
         malformed_contexts = (
             ("leading text", "junk" + context),
             ("trailing text", context + "junk"),
@@ -782,7 +782,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
     def test_complete_frontier_allows_only_the_expected_unary_diagnostic(
         self,
     ):
-        output = _frontier_command_output("/bin/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         data = _frontier_runtime_log() + output
         gui_terminal_smoke.validate_frontier_runtime_log(data)
 
@@ -800,7 +800,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
     def test_complete_frontier_rejects_a_stale_unary_diagnostic(
         self,
     ):
-        output = _frontier_command_output("/bin/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         diagnostic = (
             "[cupidc] error (line 1): "
             "unary sign requires an arithmetic scalar operand\n"
@@ -820,7 +820,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
     def test_complete_frontier_rejects_a_duplicate_unary_diagnostic(
         self,
     ):
-        output = _frontier_command_output("/bin/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         diagnostic = (
             "[cupidc] error (line 1): "
             "unary sign requires an arithmetic scalar operand\n"
@@ -836,7 +836,7 @@ class FrontierRuntimeContractTests(unittest.TestCase):
     def test_complete_frontier_rejects_an_embedded_unary_diagnostic(
         self,
     ):
-        output = _frontier_command_output("/bin/feature13_double.cc")
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
         diagnostic = (
             "[cupidc] error (line 1): "
             "unary sign requires an arithmetic scalar operand\n"
@@ -855,8 +855,8 @@ class FrontierRuntimeContractTests(unittest.TestCase):
     def test_complete_frontier_rejects_an_embedded_compile_context(
         self,
     ):
-        output = _frontier_command_output("/bin/feature13_double.cc")
-        context = "[cupidc] JIT compile: /bin/feature13_double.cc"
+        output = _frontier_command_output("/demos/cupidc/feature13_double.cc")
+        context = "[cupidc] JIT compile: /demos/cupidc/feature13_double.cc"
         malformed_contexts = (
             ("leading text", "junk" + context),
             ("trailing text", context + "junk"),

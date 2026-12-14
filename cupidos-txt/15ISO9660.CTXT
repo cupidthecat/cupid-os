@@ -131,7 +131,7 @@ Source files:
   fixtures.manifest lists the files and directories under fixtures/.
   Compare build/seed/test_iso/hello.iso with tests/fixtures/iso9660/hello.iso.
   `make sync-iso`           rebuilds hello.iso and syncs into the FAT partition.
-  `bin/feature17_iso.cc`    checks all 6 root names, reads, and mount reuse.
+  `/demos/cupidc/feature17_iso.cc`    checks all 6 root names, reads, and mount reuse.
 
 The CupidObj tests compare the command output with the complete
 61,440-byte tracked image, reverse the typed input order, and check useful
@@ -148,9 +148,9 @@ and rechecks live source, manifest, and destination state before replacement.
 NASM treats `$` differently inside this TIMES statement, so this source is not
 used as a NASM byte-parity fixture.
 
-Run `feature17_iso` from the shell; expect `PASS feature17_iso`.
+Run cc /demos/cupidc/feature17_iso.cc from the shell; expect `PASS feature17_iso`.
 
-[Run ISO feature test](shell:cc /bin/feature17_iso.cc)
+[Run ISO feature test](shell:cc /demos/cupidc/feature17_iso.cc)
 >endtree
 
 >h2 Verification

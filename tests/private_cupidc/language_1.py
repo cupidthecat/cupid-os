@@ -3,6 +3,7 @@
 
 """Private compiler language execution cases."""
 
+from tools.checkout_paths import build_input
 from .harness import (
     Path,
     REPO_ROOT,
@@ -830,7 +831,7 @@ class Language1Cases:
     def test_feature13_derived_aot_source_executes_through_the_elf_path(self):
         result = self._compile_and_run(
             (
-                REPO_ROOT / "src/apps/bin" / "feature13_derived_aot.cc"
+                build_input(REPO_ROOT, "src/apps/bin/feature13_derived_aot.cc")
             ).read_text(encoding="utf-8"),
             aot=True,
         )

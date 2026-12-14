@@ -226,7 +226,7 @@ class SeedDeliveryCases:
                 "DOOM_TREE_I386": 80,
                 "USER_I386": 3,
                 "FREESTANDING_I386": 1,
-                "CUPID_RUNTIME": 108,
+                "CUPID_RUNTIME": 107,
                 "HOSTED_TOOLCHAIN_64": 0,
                 "HOSTED_KERNEL_BRIDGE_64": 0,
                 "HOSTED_I386_LINUX": 156,
@@ -239,7 +239,7 @@ class SeedDeliveryCases:
                 "HOSTED_I386_WINDOWS_UTF8_GNU": 1,
             },
         )
-        self.assertEqual(len(active), 556)
+        self.assertEqual(len(active), 555)
         for expected in (
             ("KERNEL_I386", "/kernel/core/kernel.cc"),
             ("KERNEL_I386", "/kernel/audio/memio.cc"),
@@ -1400,7 +1400,7 @@ class SeedDeliveryCases:
                     and path.endswith(".cc")
                 }
             ),
-            108,
+            107,
         )
         checked_inputs = [
             "Makefile",

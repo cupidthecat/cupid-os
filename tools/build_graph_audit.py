@@ -1376,7 +1376,7 @@ _C_PP_ACTIVE_COUNTS = {
     "DOOM_TREE_I386": 80,
     "USER_I386": 3,
     "FREESTANDING_I386": 1,
-    "CUPID_RUNTIME": 108,
+    "CUPID_RUNTIME": 107,
     "HOSTED_TOOLCHAIN_64": 0,
     "HOSTED_KERNEL_BRIDGE_64": 0,
     "HOSTED_I386_LINUX": 156,
@@ -2535,6 +2535,13 @@ def _resolve_include(
     kind: str,
     include_paths: list[str],
 ) -> str | None:
+    if include.startswith("/lib/cupidc/") and source_path.is_relative_to(root / "src/apps/bin"):
+        subdir, _, name = include.removeprefix("/lib/cupidc/").partition("/")
+        if subdir in {"browser", "include", "notepad", "ssh"} and name and "/" not in name:
+            relative = "src/apps/bin/" + ("browser/" if subdir == "browser" else "") + name
+            if (root / relative).is_file() and _language(relative) is not None:
+                return relative
+        return None
     search_roots: list[Path] = []
     if kind in {"quoted", "assembly"}:
         search_roots.append(source_path.parent)
@@ -6230,6 +6237,8 @@ def _validate_cupidobj_install_source_delivery(
         "Makefile",
         *WINDOWS_PRODUCTION_SEED_INPUTS,
     }
+    if output == "kernel/util/bin_programs_gen.cc":
+        required_inputs.add("bootstrap/host/source-paths.txt")
     missing_inputs = sorted(required_inputs - set(inputs))
     if missing_inputs:
         raise AuditError(
@@ -6263,7 +6272,7 @@ def _validate_cupidobj_install_source_delivery(
         }
         expected_headers = {path.lstrip("/") for path in _C_PP_NON_ROOT_HEADERS}
         content_valid = (
-            len(programs) == 108
+            len(programs) == _C_PP_ACTIVE_COUNTS["CUPID_RUNTIME"]
             and headers == expected_headers
             and len(browser) == BROWSER_FRAGMENT_COUNT
             and content_set == programs | headers | browser

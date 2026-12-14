@@ -104,6 +104,16 @@ int show_help_lines(char *path, int summary_only) {
 }
 
 void show_cmd_help(char *cmd) {
+    if (strcmp(cmd, "doom") == 0 || strcmp(cmd, "doom.cc") == 0) {
+        println("doom [-iwad <path>] - Run Doom");
+        println("Place WAD files in /disk/wads or /home/doom.");
+        return;
+    }
+    if (strlen(cmd) > 114) {
+        println("help: command name too long");
+        return;
+    }
+
     // Build path: /bin/<cmd>.cc
     char path[128];
     int pi = 0;
@@ -238,7 +248,7 @@ void main() {
     println("");
     list_dir_programs("/home/bin", "User programs (/home/bin):");
     println("");
-    println("Shell built-ins: jobs");
+    println("Shell built-ins include jobs, exec, and doom.");
     println("Scripting: cupid <file.cup>");
     println("Compiler: cupidc <file.cc>, ccc <file.cc> -o <out>");
     println("");

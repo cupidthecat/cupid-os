@@ -31,7 +31,7 @@ exec /disk/b
 exec build/hello.elf
 ```
 
-Edit programs such as Paint under `/home/project/src/apps/bin`.
+Edit Paint at `/home/project/src/apps/paint/paint.cc`.
 Run `exec /disk/b` from `/home/project` to rebuild the OS with those edits.
 The running desktop uses the programs installed at boot. See
 [guest builds](docs/bootstrap/GUEST-BUILDS.md) for the toolchain and boot steps.
@@ -62,6 +62,7 @@ compile in parallel when you [build the SDK](docs/bootstrap/HOST-BUILDS.md#build
 - [Cupid Toolchain reference](wiki/Cupid-Toolchain-Reference.md)
 - [CupidC language reference](wiki/CupidC-Language-Reference.md)
 - [CupidASM assembler](wiki/CupidASM-Assembler.md)
+- [Installed filesystem layout](wiki/Filesystem.md#shipped-files)
 - [Bootstrap capabilities and validation](docs/bootstrap/README.md)
 - [Freestanding CupidC build and replay](docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md)
 - [Source map for the kernel, apps and tools](docs/bootstrap/SOURCE-LAYOUT.md)

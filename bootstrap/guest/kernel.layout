@@ -23,7 +23,6 @@ bin
 /bin/curl.cc
 /bin/date.cc
 /bin/dglibc_test.cc
-/bin/doom.cc
 /bin/echo.cc
 /bin/ed.cc
 /bin/feature10_repl.cc
@@ -502,7 +501,6 @@ wrap-text /src/apps/bin/cupidfetch.cc
 wrap-text /src/apps/bin/curl.cc
 wrap-text /src/apps/bin/date.cc
 wrap-text /src/apps/bin/dglibc_test.cc
-wrap-text /src/apps/bin/doom.cc
 wrap-text /src/apps/bin/echo.cc
 wrap-text /src/apps/bin/ed.cc
 wrap-text /src/apps/bin/feature10_repl.cc

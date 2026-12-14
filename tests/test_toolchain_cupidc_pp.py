@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools.checkout_paths import guest_project_root
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TOOLCHAIN_ROOT = REPO_ROOT / "toolchain"
@@ -179,7 +181,7 @@ class ToolchainCupidCPreprocessorContractTests(unittest.TestCase):
         self.run_contract("include-macro-scale")
 
     def test_every_tracked_active_root_preprocesses_with_its_build_profile(self):
-        self.run_contract("active-corpus", REPO_ROOT)
+        self.run_contract("active-corpus", guest_project_root(REPO_ROOT))
 
     def test_directive_failures_are_useful_and_transactional(self):
         self.run_contract("directive-errors")

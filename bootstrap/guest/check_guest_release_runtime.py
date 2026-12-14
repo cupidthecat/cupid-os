@@ -7,6 +7,7 @@ import argparse
 from functools import partial
 import hashlib
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import time
@@ -40,13 +41,63 @@ DOOM_MENU_TITLES = {
 }
 
 
+def installed_layout_source(root: Path) -> str:
+    inventory = (root / "docs/bootstrap/INSTALLED-BIN-INVENTORY.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| `(/bin/[^ `]+)` \| .+? \| (?:Table|Boot) \| (.+?) \|$", inventory, re.M)
+    original = {old for old, _ in rows}
+    installed = {dest.strip("`") for _, dest in rows if dest.startswith("`/")}
+    if not rows or len(original) != len(rows) or len(installed) != sum(dest.startswith("`/") for _, dest in rows):
+        raise ValueError("Invalid installed bin inventory")
+    checks = [f'    errors += file_check("{path}", 1);' for path in sorted(installed)]
+    checks.extend(f'    errors += file_check("{path}", 0);' for path in sorted(original - installed))
+    checks.append('    errors += file_check("/bin/browser", 0);')
+    count = sum(path.startswith("/bin/") for path in installed)
+    return r"""
+int file_check(char *path, int expected) {
+    char info[8];
+    int found = vfs_stat(path, info) >= 0;
+    if (found != expected || (found && info[4] != 0)) {
+        serial_printf("[installed-layout] unexpected file state: %s\n", path);
+        return 1;
+    }
+    return 0;
+}
+
+void main() {
+    int errors = 0;
+    int count = 0;
+    int fd = vfs_open("/bin", 0);
+    if (fd < 0)
+        return;
+    char entry[136];
+    while (vfs_readdir(fd, entry) > 0) {
+        count++;
+        if (entry[132] != 0)
+            errors++;
+    }
+    vfs_close(fd);
+""" + "\n".join(checks) + f"""
+    if (count == {count} && errors == 0)
+        serial_printf("[installed-layout] PASS %d commands\\n", count);
+    else
+        serial_printf("[installed-layout] FAIL %d commands, %d errors\\n", count, errors);
+}}
+"""
+
+
 def check_programs(image: Path, smoke: tuple[str, ...], logs: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="cupid-release-programs-") as directory:
         scratch = Path(directory)
         copy = scratch / "programs.img"
         shutil.copyfile(image, copy)
+        probe = scratch / "layout.cc"
+        probe.write_text(installed_layout_source(ROOT), encoding="ascii")
+        run("tools/hostbuild.py", "stage", "--image", str(copy), "--fat-start-lba",
+            str(FAT_START_LBA), f"{probe}:/layout.cc")
         run(*smoke, "--image", str(copy), "--log", str(logs / "release-programs.log"),
-            "--setup-command", "ls", "--setup-success-pattern", LS,
+            "--setup-command", "ls /bin", "--setup-success-pattern", LS,
+            "--setup-command", "cc /disk/layout.cc",
+            "--setup-success-pattern", r"\[installed-layout\] PASS [1-9][0-9]* commands",
             *MOUNT_ISO,
             "--setup-command", f"cp /iso/readme.txt /home/{ISO_OUTPUT}",
             "--setup-success-pattern", r"\[terminal\] command complete",

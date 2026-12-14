@@ -7,6 +7,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from tools.checkout_paths import build_input
 from tests.checkout import include_flags, source_file
 from tests.c_source_spelling import _c_spelling_ranges, c_block
 
@@ -28,12 +29,12 @@ PROCESS_SOURCE = source_file(REPO_ROOT, "src/kernel/core/process/process.cc")
 KERNEL_SOURCE = source_file(REPO_ROOT, "src/kernel/core/kernel.cc")
 CUPIDC_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/cupidc/bindings/cupidc_desktop.cc")
 ASM_SOURCE = source_file(REPO_ROOT, "src/kernel/lang/assembly/as.cc")
-GFXGUI_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxgui_test.cc"
-EXIT_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxhandoff_exit.cc"
-KILL_SOURCE = REPO_ROOT / "src/apps/bin" / "gfxhandoff_kill.cc"
-BMPTEST_SOURCE = REPO_ROOT / "src/apps/bin" / "bmptest.cc"
+GFXGUI_SOURCE = build_input(REPO_ROOT, "src/apps/bin/gfxgui_test.cc")
+EXIT_SOURCE = build_input(REPO_ROOT, "src/apps/bin/gfxhandoff_exit.cc")
+KILL_SOURCE = build_input(REPO_ROOT, "src/apps/bin/gfxhandoff_kill.cc")
+BMPTEST_SOURCE = build_input(REPO_ROOT, "src/apps/bin/bmptest.cc")
 DOOM_SOURCE = source_file(REPO_ROOT, "src/kernel/doom/doomgeneric_cupidos.cc")
-PAINT_SOURCE = REPO_ROOT / "src/apps/bin" / "paint.cc"
+PAINT_SOURCE = build_input(REPO_ROOT, "src/apps/bin/paint.cc")
 PARITY_GFX2D_SOURCE = REPO_ROOT / "demos" / "parity_gfx2d.asm"
 SMOKE_CONTRACT = REPO_ROOT / "tools" / "gui_terminal_contracts.py"
 
@@ -1029,11 +1030,11 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
         self.assertIn("exit();", source)
         self.assertNotIn("gfx2d_fullscreen_exit();", source)
         self.assertIn(
-            '"ccc /bin/gfxhandoff_exit.cc -o /gfxhandoff_exit",', smoke
+            '"ccc /demos/graphics/gfxhandoff_exit.cc -o /gfxhandoff_exit",', smoke
         )
         self.assertIn('"exec /gfxhandoff_exit",', smoke)
         self.assertNotIn('        "/gfxhandoff_exit",', smoke)
-        self.assertNotIn('"/bin/gfxhandoff_exit.cc",', smoke)
+        self.assertNotIn('"/demos/graphics/gfxhandoff_exit.cc",', smoke)
         self.assertIn(r"\[elf\] Loaded /gfxhandoff_exit as PID", smoke)
         self.assertIn(r"\[gfxhandoff_exit\] nested owner exiting", smoke)
         self.assertEqual(kill_source.count("gfx2d_fullscreen_enter();"), 2)
@@ -1063,7 +1064,7 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
         self.assertIn("Delayed kill skipped stale PID", expected_kill)
         self.assertNotIn("gfx2d_fullscreen_exit();", kill_source)
         self.assertIn(
-            '"ccc /bin/gfxhandoff_kill.cc -o /gfxhandoff_kill",', smoke
+            '"ccc /demos/graphics/gfxhandoff_kill.cc -o /gfxhandoff_kill",', smoke
         )
         self.assertIn('"exec /gfxhandoff_kill {pid}",', smoke)
         self.assertNotIn('"kill {pid}",', smoke)
@@ -1075,7 +1076,7 @@ class Gfx2DFullscreenHandoffContractTests(unittest.TestCase):
         self.assertIn('"exec /gfxgui_test",', smoke)
         self.assertNotIn('        "/gfxgui_test",', smoke)
         self.assertLess(
-            smoke.index('"ccc /bin/gfxhandoff_kill.cc -o /gfxhandoff_kill",'),
+            smoke.index('"ccc /demos/graphics/gfxhandoff_kill.cc -o /gfxhandoff_kill",'),
             smoke.index('"exec /gfxhandoff_exit",'),
         )
         self.assertLess(

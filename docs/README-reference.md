@@ -2381,9 +2381,9 @@ Recent subsystem work is summarized below. Detailed pages live under `wiki/`, an
   dependency.
 - The TCP/IP stack supports RTL8139 and E1000 devices, ARP, IPv4, ICMP, UDP, a client and server subset of RFC 793 TCP, DHCP with static fallback, DNS with a 16-entry TTL cache, and a 32-slot BSD socket table shared by the shell and CupidC. TCP uses per-socket stop-and-wait retransmission with exponential backoff, advertises the actual receive-buffer space, and collects abandoned half-open connections. IPv4 fragments outgoing packets and keeps four reassembly slots for datagrams up to about 64 KB.
 - The in-tree TLS 1.2 and 1.3 client implements ChaCha20-Poly1305 and AES-128-GCM records, X25519 and P-256 ECDHE, ECDSA-P256, RSA-PKCS1v15 and RSA-PSS verification, HKDF, SHA-256, HMAC, ASN.1/DER parsing, and X.509 v3 parsing with hostname, time, and best-effort chain checks against an embedded Mozilla CA bundle. The chain checker is still lenient when it cannot find a root or implement a signature algorithm. A boot self-test runs RFC vectors. `curl`, `wget`, and the shell browser use this implementation for HTTPS.
-- `src/apps/bin/curl.cc` and `src/apps/bin/wget.cc` are CupidC clients built on the socket and TLS bindings. `curl` supports GET, POST, `-o`, `-i`, `-s`, `-X`, `-d`, and `-H`, with HTTP-to-HTTP redirects capped at five hops. `wget` supports `-O` and `-q`, derives its output filename, and reports the response status and saved byte count.
-- `src/apps/bin/ssh.cc` is an SSH-2 client with Curve25519 key exchange, ChaCha20-Poly1305 transport, Ed25519, RSA-SHA2, and ECDSA-P256 host-key verification, password and keyboard-interactive authentication, PTY shells, and remote execution. `src/apps/bin/telnet.cc` handles IAC negotiation, TTYPE, NAWS, Ctrl-] commands, and CRLF-safe interactive sessions. `kernel/lang/ssh_io.cc` connects both clients to the GUI terminal and handles hidden passwords, VT/xterm keys, resize events, and ANSI output.
-- `src/apps/bin/browser.cc` includes 26 files from `src/apps/bin/browser/`. JavaScript conversions live in `js_values.cc`, evaluation in `js_interp.cc` and the checks for `browser --selftest` in `js_selftest.cc`. It has an HTML5 tokenizer and tree builder, a CSS lexer with user-agent and author cascades, specificity, variables and `calc`, external stylesheets, `@font-face`, WOFF1 support, WOFF2 fallback handling, a render-tree builder, block and inline formatting, clipping, rounded corners, box shadows, and a painter that walks the render tree. The UI supports HTTP and HTTPS, Ctrl-L for the address bar, Backspace history, link navigation, GET forms, checkboxes, text inputs, and `about:dump`. Its JavaScript number lane uses binary64 values for decimal, hexadecimal, binary, and octal literals, accepts valid numeric separators, trims the ECMAScript whitespace set during primitive string-to-number conversion, and implements primitive loose and strict equality, UTF-16 string relations, IEEE remainder, `%=` and string `+=`. Concatenation uses the remaining 64 KiB string pool instead of a fixed 511-byte result and reports pool exhaustion without changing the target. Assignment resolves a binding, member receiver, or computed key once and writes back through that saved reference. Bindings carry their owning scope, so nested right-side calls cannot expose their parameters and locals or steal a caller's later declaration. Checked value pushes unwind a failed expression, call, initializer, or return to its entry depth. String interning never publishes a partial token, binding, property, DOM value, or global, and a failed global install blocks queued scripts. Native function IDs survive user-function arguments and returns. Canonical array writes grow the unsigned `length` lane through index 4,294,967,294; direct length assignment fails explicitly, while 4,294,967,295 remains an ordinary property key. Finite formatting handles large plain and small scientific values without a signed 32-bit narrowing. The asset-free `browser --selftest` reports 26 computed checks plus ten malformed-input diagnostics and a recovery result; it covers receiver replacement, advancing keys, interleaved scopes, native round trips, array limits, full string and value stacks, failed-call non-entry, and a 1,100-write balance loop. ADR 0210 records the first binary64 boundary; ADR 0218 records the expanded primitive semantics and the private adjacent-string support needed by the active test; ADR 0221 records the unsigned length correction.
+- `src/apps/commands/network/curl.cc` and `src/apps/commands/network/wget.cc` are CupidC clients built on the socket and TLS bindings. `curl` supports GET, POST, `-o`, `-i`, `-s`, `-X`, `-d`, and `-H`, with HTTP-to-HTTP redirects capped at five hops. `wget` supports `-O` and `-q`, derives its output filename, and reports the response status and saved byte count.
+- `src/apps/commands/network/ssh/ssh.cc` is an SSH-2 client with Curve25519 key exchange, ChaCha20-Poly1305 transport, Ed25519, RSA-SHA2, and ECDSA-P256 host-key verification, password and keyboard-interactive authentication, PTY shells, and remote execution. `src/apps/commands/network/telnet.cc` handles IAC negotiation, TTYPE, NAWS, Ctrl-] commands, and CRLF-safe interactive sessions. `kernel/lang/ssh_io.cc` connects both clients to the GUI terminal and handles hidden passwords, VT/xterm keys, resize events, and ANSI output.
+- `src/apps/browser/browser.cc` includes 26 modules from `src/apps/browser/`. JavaScript conversions live in `js_values.cc`, evaluation in `js_interp.cc` and the checks for `browser --selftest` in `js_selftest.cc`. It has an HTML5 tokenizer and tree builder, a CSS lexer with user-agent and author cascades, specificity, variables and `calc`, external stylesheets, `@font-face`, WOFF1 support, WOFF2 fallback handling, a render-tree builder, block and inline formatting, clipping, rounded corners, box shadows, and a painter that walks the render tree. The UI supports HTTP and HTTPS, Ctrl-L for the address bar, Backspace history, link navigation, GET forms, checkboxes, text inputs, and `about:dump`. Its JavaScript number lane uses binary64 values for decimal, hexadecimal, binary, and octal literals, accepts valid numeric separators, trims the ECMAScript whitespace set during primitive string-to-number conversion, and implements primitive loose and strict equality, UTF-16 string relations, IEEE remainder, `%=` and string `+=`. Concatenation uses the remaining 64 KiB string pool instead of a fixed 511-byte result and reports pool exhaustion without changing the target. Assignment resolves a binding, member receiver, or computed key once and writes back through that saved reference. Bindings carry their owning scope, so nested right-side calls cannot expose their parameters and locals or steal a caller's later declaration. Checked value pushes unwind a failed expression, call, initializer, or return to its entry depth. String interning never publishes a partial token, binding, property, DOM value, or global, and a failed global install blocks queued scripts. Native function IDs survive user-function arguments and returns. Canonical array writes grow the unsigned `length` lane through index 4,294,967,294; direct length assignment fails explicitly, while 4,294,967,295 remains an ordinary property key. Finite formatting handles large plain and small scientific values without a signed 32-bit narrowing. The asset-free `browser --selftest` reports 26 computed checks plus ten malformed-input diagnostics and a recovery result; it covers receiver replacement, advancing keys, interleaved scopes, native round trips, array limits, full string and value stacks, failed-call non-entry, and a 1,100-write balance loop. ADR 0210 records the first binary64 boundary; ADR 0218 records the expanded primitive semantics and the private adjacent-string support needed by the active test; ADR 0221 records the unsigned length correction.
 - `kernel/gfx/fontsys.cc` registers the bundled Liberation fonts, rasterizes UTF-8 text, stores the default in `/etc/font.conf`, exposes CupidC bindings, and supplies text to the browser and `fontswitch`.
 - `kernel/audio/ac97.cc` drives the PCI AC97 codec with a 32-entry BDL ring and IOC refills. `kernel/audio/mixer.cc` provides 16 signed 16-bit slots for PCM and streamed sources. The repository also carries the LGPL-2.1 Nuked-OPL3 emulator, the GPL-2 chocolate-doom MUS-to-MIDI converter, and an 18-voice dispatcher in `kernel/audio/midiopl.cc`. The dispatcher loads GENMIDI patches and handles the percussion bank, two-voice patches, pan, sustain, master-volume re-leveling, and single-pass resampling. `audiotest all` runs the sine, sweep, pan, OPL, and AC97-routed OPL checks.
 - The vendored doomgeneric core lives under `kernel/doom/src/` with BSD and GPL-2 components. The platform shim sends `DG_DrawFrame` to the VBE back buffer, connects `DG_GetKey` to the raw-scancode subscriber ring, and implements `DG_SleepMs` and `DG_GetTicksMs` with the PIT. `dglibc` supplies the required heap, string, stdio, formatting, checked conversion, and nonlocal-exit routines. Sound effects go straight to the mixer, while music passes from MUS to MIDI, `midiopl`, Nuked-OPL3, and mixer slot 8. The shell command `doom` finds Freedoom WADs under `/disk/wads/`; `doom -iwad <path>` selects another IWAD. Savegames and `default.cfg` use temporary files and native VFS rename beneath `/home/doom/`. HomeFS reserves its FAT container, rejects corrupt or duplicate mounts, and can batch related mutations behind one checked publish. FAT16 publishes replacement and deletion state before releasing old storage, while failed cache reads leave the victim's identity intact. The asset-free `dglibc_test` exercises repeated quit and error sessions plus VFS, cache, FAT, and HomeFS failure boundaries. A staged WAD is still required for gameplay and menu-driven save/load proof.
@@ -2435,7 +2435,7 @@ adds the source-driven object-address case. A fixed private `int` or
 `unsigned int` parameter can receive one represented object pointer word
 without changing its bits. Narrow and floating parameter types remain
 rejected, and the existing represented pointer-category rule is unchanged.
-The unchanged `/bin/ctxt.cc` call reaches this coercion boundary. The file is
+Notepad's CTXT parser exercises this coercion boundary. The file is
 an include fragment, and `/bin/notepad.cc` includes it completely and passes
 private AOT compilation.
 
@@ -4277,8 +4277,8 @@ cupid-os/
   drivers/               hardware drivers: ATA, keyboard, mouse,
                          PIT, RTC, serial, speaker, timer, VGA,
                          PCI, RTL8139, E1000
-  src/apps/bin/          107 runnable CupidC programs, one shared include,
-                         seven runtime headers and 26 browser fragments
+  src/apps/              Bundled apps, command families, CupidC demos,
+                         and the headers shared by those programs
   demos/                 22 CupidASM demo/include programs
   user/                  example ELF user programs + cupid.h
   wiki/                  documentation (28 Markdown files)
@@ -4423,12 +4423,12 @@ Themes include Windows95, Pastel Dream, Dark Mode, High Contrast, Retro Amber, T
 
 | File | What it does |
 |------|-------------|
-| `src/apps/bin/notepad.cc` | Editor and dialogs. The three `notepad_*.h` headers manage the document, view and CTXT actions. |
+| `src/apps/editor/notepad/notepad.cc` | Editor and dialogs. The three `notepad_*.h` headers manage the document, view and CTXT actions. |
 | `terminal_app.cc/.h` | GUI terminal window: scrolling text buffer, PS/2 input, ANSI color support |
 | `ansi.cc/.h` | ANSI escape sequence parser: colors, cursor positioning, screen clear |
 | `calendar.cc/.h` | Date/time math, RTC integration, taskbar clock, calendar popup |
 | `clipboard.cc/.h` | System clipboard, shared across Notepad and Terminal |
-| `ed.cc/.h` | Kernel line editor, separate from the `src/apps/bin/ed.cc` program |
+| `ed.cc/.h` | Kernel line editor, separate from the `src/apps/editor/ed/ed.cc` program |
 
 ### Compilers and languages
 
@@ -4562,11 +4562,10 @@ Type a `.cc`, `.asm` or `.cup` filename to run it with CupidC, CupidASM or Cupid
 
 ## Built-in programs (/bin)
 
-RamFS contains 108 top-level CupidC inputs. Of those, 107 are runnable
-programs. `ctxt.cc` is the shared include used by Notepad and does not define
-an entry point. RamFS also contains 24 support modules under
-`/bin/browser/*.cc`, which `browser.cc` includes rather than launching as
-separate programs.
+RamFS installs 65 commands and apps under `/bin`. Examples live under
+`/demos` and private CupidC sources under `/lib/cupidc`. The
+[installed bin inventory](bootstrap/INSTALLED-BIN-INVENTORY.md) lists the
+old and current paths.
 
 | Category | Programs |
 |----------|---------|
@@ -4575,8 +4574,8 @@ separate programs.
 | Process/system | date, kill, ps, reboot, spawn, sysinfo, time, yield |
 | Introspection/debug | cachestats, crashtest, logdump, loglevel, registers, stacktrace |
 | Memory tools | memcheck, memdump, memleak, memstats |
-| GUI/graphics apps | bgstudio, bmptest, browser, fm, fontswitch, gfxdemo, gfxgui_test, gfxhandoff_exit, gfxhandoff_kill, gfxtest, notepad, paint, terminal |
-| Audio/speech/media | audiotest, doom, godsong, godspeak, volume |
+| GUI/graphics apps | bgstudio, browser, fm, fontswitch, gfxdemo, notepad, paint, terminal |
+| Audio and speech | audiotest, godsong, godspeak, volume |
 | CupidC language tests | cupidc_test1-5, feature1_types, feature2_top_level, feature3_class, feature4_forward_calls, feature5_print_builtin, feature6_exe, feature7_new_del, feature8_reg_noreg, feature9_abs_addr, feature10_repl, feature11_ternary |
 | FPU/SSE/libm tests | feature12_float, feature13_double, feature13_derived_aot, feature14_simd, feature15_libm, feature16_asm_fpu, fp_drill |
 | Subsystem smoke tests | feature17_iso (ISO9660), feature18_swap (swap), feature19_usb (USB), feature20_smp (SMP), feature21_net (TCP client), feature22_net_server (TCP server), feature23_full_access, feature24_widetypes, feature25 |
@@ -4675,7 +4674,10 @@ Changes made in the 2026-02-16 optimization pass:
 2. Add the source file to the object list in the Makefile
 3. Run `make`
 
-New CupidC programs go in src/apps/bin/ and are automatically embedded in RamFS at build time. New assembly demos go in demos/. CupidObj stores these text files with LF line endings even when a checkout uses CRLF. CupidScript files use the .cup extension and can be placed anywhere on the VFS.
+Add bundled commands to the matching folder under `src/apps/commands` and
+register them in the source map. Assembly demos live in `demos/`. CupidObj
+normalizes CRLF to LF when wrapping these text files. CupidScript files use
+the `.cup` extension and can run from any mounted filesystem.
 
 ---
 

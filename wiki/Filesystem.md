@@ -80,11 +80,34 @@ The VFS implementation is in `src/kernel/fs/vfs/vfs.cc/h`. The shell, Notepad, a
 | `/bin` | RamFS | System programs (subdirectory of root) |
 | `/tmp` | RamFS | Temporary files (subdirectory of root) |
 
-### Directory Hierarchy
+### Shipped files
+
+| Path | What lives there |
+| --- | --- |
+| `/bin` | Commands and apps. Run `ls`, `ed`, `paint`, or `notepad` from Terminal. |
+| `/lib/cupidc` | Private Browser, Notepad, and SSH sources, plus shared headers in `include`. |
+| `/demos` | Assembly examples and CupidC demos grouped under `cupidc`, `graphics`, and `input`. |
+| `/docs` | CTXT manuals and the image used by their examples. |
+| `/home` | Documents, sample images, user commands in `bin`, and settings. Editable images include the checkout in `project`. |
+| `/home/doom` | Doom settings, saves, and user-supplied WADs. |
+| `/disk/wads` | WADs staged when the image is built. |
+| `/disk/b` | CupidBuild worker on an editable image. |
+| `/tmp` | Scratch files. RamFS discards them at reboot. |
+
+For scripts copied from older images, replace `/bin/feature*.cc` and
+`/bin/cupidc_test*.cc` with the same filenames under `/demos/cupidc`.
+The bundled commands keep their names. Run `doom` through the shell.
+For the full migration list see the
+[installed bin inventory](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/INSTALLED-BIN-INVENTORY.md).
+
+### Directory hierarchy
 
 ```
 /                        (RamFS root)
-├── bin/                 (system programs - future)
+├── bin/                 (commands and apps)
+├── lib/                 (private app files and headers)
+├── demos/               (examples)
+├── docs/                (manuals)
 ├── tmp/                 (temporary files)
 ├── disk/                (raw FAT16 partition)
 │   └── HOMEFS.SYS       (homefs backing container)
