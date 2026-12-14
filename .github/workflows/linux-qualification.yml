@@ -1,0 +1,103 @@
+name: Qualify Cupid OS on native Linux
+
+on:
+  push:
+    branches: [bootstrap/qualify-42]
+    paths: ['.github/workflows/linux-qualification.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      PYTHONPATH: .
+      WAD: third_party/freedoom/0.13.0/freedoom1.wad
+      RELEASE: build/seed/cupidos.img
+      LOGS: build/qualification
+    steps:
+      - name: Check out the release sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: true
+
+      - name: Install and identify the host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso
+          mkdir -p "$LOGS"
+          {
+            git rev-parse HEAD
+            uname -a
+            cat /etc/os-release
+            python3 --version
+            make --version
+            qemu-system-i386 --version
+          } | tee "$LOGS/host.txt"
+
+      - name: Build the release with checked Cupid tools
+        id: release
+        run: |
+          guard="$RUNNER_TEMP/cupid-host-tool-guard"
+          mkdir "$guard"
+          cat > "$guard/blocked" <<'SH'
+          #!/bin/sh
+          printf 'Unexpected host tool: %s\n' "$0" >&2
+          exit 86
+          SH
+          chmod +x "$guard/blocked"
+          for tool in cc gcc clang nasm as ld ar objcopy objdump; do
+            ln -s blocked "$guard/$tool"
+          done
+          python3 -m unittest tests.test_freedoom_fixture
+          PATH="$guard:$PATH" make -j4 all WAD_SRCS="$WAD" >"$LOGS/build.log" 2>&1 || {
+            tail -50 "$LOGS/build.log"
+            exit 1
+          }
+          sha256sum "$WAD" "$RELEASE" cupidos.img build/seed/kernel/kernel.bin | tee "$LOGS/sha256.txt"
+
+      - name: Rebuild the hosted SDK and check the build contract
+        if: ${{ !cancelled() }}
+        run: |
+          make bootstrap-from-seed CUPID_BOOTSTRAP_JOBS=3 >"$LOGS/sdk.log" 2>&1 || {
+            tail -50 "$LOGS/sdk.log"
+            exit 1
+          }
+          make verify-bootstrap-seed check-bootstrap-audit check-bootstrap-host-comparison
+          python3 bootstrap/guest/check_guest_source_plan.py --check-project-layout
+          make -C bootstrap/guest check-source-iso
+
+      - name: Check the installed commands and the ISO
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: python3 bootstrap/guest/check_guest_release_runtime.py "$RELEASE" --programs-only --key-pause 1.8 --timeout 300 --logs "$LOGS"
+
+      - name: Edit and save a file in Notepad
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: python3 bootstrap/guest/check_guest_release_runtime.py "$RELEASE" --notepad-only --key-pause 1.8 --timeout 600 --logs "$LOGS"
+
+      - name: Run the three linked user programs
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: make -j4 test-user-cupidc-runtime WAD_SRCS="$GITHUB_WORKSPACE/$WAD"
+
+      - name: Check interactive Freedoom and AC97 output
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: python3 bootstrap/guest/check_guest_release_runtime.py "$RELEASE" --doom-interactive --capture-ac97 "$LOGS/doom.wav" --key-pause 1.8 --timeout 900 --logs "$LOGS"
+
+      - name: Run the full Freedoom timedemo
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: python3 bootstrap/guest/check_guest_release_runtime.py "$RELEASE" --doom-only --key-pause 1.8 --timeout 5400 --logs "$LOGS"
+
+      - name: Keep the qualification records
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-linux-qualification
+          path: |
+            build/qualification/*.log
+            build/qualification/*.txt
+            build/seed/tests/user-cupidc-runtime*.log
+          retention-days: 30
