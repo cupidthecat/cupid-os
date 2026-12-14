@@ -67,9 +67,10 @@ dis /home/project/src/user/build/hello.elf
 
 For shell compilation and assembly, try `cc /bin/ls.cc` and
 `as /demos/hello.asm`. Use `ccc /bin/pwd.cc -o /home/pwd.elf` to save
-a shell-compiled executable. The shell's JIT and external execution
-share a reserved region. If it is busy, let the running program exit
-before starting another compiler task.
+a shell-compiled executable. Saved CupidC programs and the REPL
+have separate regions. A saved program can call the REPL. A second
+load in the same leased region has to wait for cleanup.
+[ELF memory model](ELF-Programs#memory-model)
 
 In Notepad, press Ctrl+O, go to `/docs`, and open `19BUILD.ctxt`.
 [Build the kernel and tools inside Cupid OS](Rebuild-Cupid-OS)

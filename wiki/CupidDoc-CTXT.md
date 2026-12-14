@@ -12,6 +12,10 @@ design references:
 - `TempleOS/Demo/DolDoc/ClickCallBack.HC`
 - `TempleOS/Demo/DolDoc/MenuSprite.HC`
 
+The [release checklist](Release-checks#add-a-manual-without-losing-it-on-the-work-disk)
+covers the host build, guest layout and installed copy of a new page.
+Open `/docs/00INDEX.ctxt` in Notepad to browse the manuals offline.
+
 ## What is implemented
 
 - Rendered `.ctxt` pages support headings, boxes, inline styles, and file links.

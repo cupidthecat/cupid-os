@@ -27,7 +27,26 @@
 - [CupidDis](CupidDis)
 - [CupidObj](CupidObj)
 - [CTool](CTool)
-- [Bootstrap history](Bootstrap-history)
+- [Build terms](Build-terms)
+- [Publication recovery](Publication-recovery)
+- [Build performance](Build-performance)
+- [Work disks](Work-disks)
+- [Release checks](Release-checks)
+
+**Design decisions**
+- [Decision guide](Bootstrap-history)
+- [Verification notes](Verification-notes)
+- [Compiler internals](Compiler-design)
+- [Language and ABI](Compiler-profiles)
+- [Kernel port](Porting-the-kernel)
+- [Runtime and assets](Runtime-and-assets)
+- [Checking machine code](Checking-machine-code)
+- [Seeds and releases](Seed-and-release)
+- [Disk publication](Disk-publication)
+- [Guest workers](Guest-workers)
+- [Runtime behavior](Runtime-behavior)
+
+**Programming**
 - [CupidC 2D Graphics Library](CupidC-2D-Graphics-Library)
 - [CupidASM Assembler](CupidASM-Assembler)
 - [Floating Point](Floating-Point)

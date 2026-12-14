@@ -452,176 +452,27 @@ or truncated instruction. A failure names the input and reports known,
 unknown, invalid, and truncated counts. CupidDis continues through later
 inputs so one run reports the whole failing set. Declared raw data and
 non-executable ELF regions do not count. Ordinary rendering still accepts one
-file and keeps its existing output. The normal kernel path runs strict
-validation and flat extraction against one frozen cohort of all 429 audited
-root object outputs plus the pass-one and final kernel ELFs. Its 9,076-byte manifest lists those 431 unique
-paths in graph order and has SHA-256
-`4f1936423ae06418fc2f75603c29a91997608fe82f48c323321523aed25a2ab0`.
-An immutable first-opcode index preserves exhaustive selection, and the
-checked 128 KiB throughput contract passes within 30 seconds. ADR 0262 records
-the command, ADR 0266 records indexed decoding, and ADR 0265 records seed
-carriage and production adoption.
+file and keeps its existing output. The kernel build checks the objects and both linked ELFs in
+`bootstrap/cupiddis-production-inputs.txt` before flattening. Consult that
+manifest for the exact order used by the build.
 
-Source-head and checked-seed CupidDis extend the object form of this policy. A relocation in
-an executable section must begin at a decoded four-byte operand field.
-`R_386_PC32` requires a relative field, and `R_386_32` requires a
-non-relative field. The typed report counts total and unmatched executable
-relocations. Data-section relocations remain outside the code policy. The
-checked Linux and Windows seeds carry this rule, so the normal object
-transactions reject unmatched executable relocations before publication. ADR
-0290 records the relocation boundary, and ADR 0292 records the seed promotion.
-
-An earlier poisoned-host normal `make -j2` passed in 1,057.969 seconds and ran
-the separate strict gate before CupidObj flattened the kernel. It produced a 9,162,816-byte
-final ELF with SHA-256
-`a0b57cd886369762b65d657bb3f2915ada8f30b52102535add89466eaf4f5976` and an
-8,946,332-byte raw kernel with SHA-256
-`4f5f2591d01bcc4007773844e9bfb8112a16dd17fbd178014cc2056fefaab67d`.
-At that handoff checkpoint, hostbuild froze the selected seed manifest and all
-five artifacts, the 431-entry input manifest and cohort, and the existing
-`kernel.bin` boundary. Checked CupidDis validated the private cohort before
-checked CupidObj flattened the frozen final ELF. Hostbuild rechecked live trust
-inputs and the output before parent-relative atomic publication. Every failure
-preserved the prior raw kernel. The transaction passed with exit 0 in 187.054
-seconds and published the same 8,946,332-byte raw kernel and SHA-256. The
-focused hostbuild suites each passed 31 tests on Windows and in WSL;
-platform-specific cases were skipped on the opposite host. Moving private
-flatten extraction onto the shared pinned-path helper remains deferred
-maintenance.
-The next 2026-08-13 poisoned-host checkpoint completed through the checked
-native Windows execution seed. Its first invocation stopped at the 602.5-second
-command limit; the resumed build finished in 968.5 seconds, for 1,571.0 seconds
-of cumulative work. These artifacts superseded the earlier identities above
-when the checkpoint was recorded.
-The 2,560-byte `boot.bin` has SHA-256
-`46cc9778da2b5cc5e8f04d7cc4b07243c3e07d466626ad84fb813dc6fef3a0d3`.
-The 9,056,612-byte pass-one ELF has SHA-256
-`e2f63b5cd9c4e2769b9d6bc893ab5cf778951b97aec954ece6cbac0cc429e92a`,
-the 9,179,492-byte final ELF has SHA-256
-`1bc06263dbf9849e6d2c594b6fb4be2a3f3b673c91f69d23a2d2e639b1f64776`,
-and the 8,962,776-byte raw kernel has SHA-256
-`3170aa71eafa656b1f6e23c918f1f472860f513c9c5cd0376d7d4f5f8a7d891c`.
-The exact-size prerequisite accepted all nine artifacts before publishing the
-209,715,200-byte image with SHA-256
-`3b5dd6523a90d6ed0543a6ab2464892f3289b876654f9869f88db0901940b91e`.
-A four-vCPU RTL8139 frontier passed from this image in 820.7 seconds. Private
-CupidC emitted both feature-13 derived-update markers, compiled and loaded the
-dedicated external ELF as PID 4, and reported that same PID exiting. The full
-SMP, framebuffer, audio, USB detach/replug, and survival checks passed. The
-completed dual-NIC checkpoint immediately before this
-rebuild used image SHA-256
-`326844ca58c1f864a6b9a2480dfaeb5ed71ec3df22cdb46da17a6bb356e7e726`.
-
-The guarded 2026-08-14 production checkpoint includes in-kernel CupidLD and
-the guarded normal boot edge. A poisoned-host normal build passed in 674.693 seconds
-after CupidDis accepted all 431 inputs. The pass-one ELF is 9,211,340 bytes,
-the final ELF is 9,334,220 bytes, and the raw kernel is 9,114,084 bytes. Their
-SHA-256 values are
-`2a6f5deafb580b30254483179d6dade9ed4ed7b17b39f9368137b1ff14932263`,
-`bc855462c1f8f42e34d94a974443f7c6e565d60b1913e3b6f33b3e6e375f3ed6`, and
-`8b5d73e74538ce11c1fb074f88b3852d690038aa5cb3a8de3ce222e9df88cade`.
-The 209,715,200-byte image has SHA-256
-`813c9b0c78f795c1ac9fcff59b9c4111a958a07eb1e3943dc7af60c536521110`.
-A private four-vCPU QEMU boot reached JIT completion in 49.257 seconds.
-The definitive four-vCPU E1000 and RTL8139 boot frontiers remain pre-freeze
-runtime evidence. They passed
-with exits 0 in 794.034 and 758.667 seconds. Both passed SMP, frontier,
-framebuffer, AC97, and PC speaker checks without changing the source image.
+In an executable section each relocation must start at a decoded four-byte
+operand. Use `R_386_PC32` for a relative field and `R_386_32` for a
+non-relative field. Data relocations have separate checks.
+[Checking machine code](Checking-machine-code) explains how to spot a
+relocation on the wrong byte.
 
 ### Hosted i386 commands
 
-Current Windows producer plans carry the observer callback adapter in
-`toolchain/hosted/i386-windows/observer_thread.asm` and its CreateThread
-imports. The adapter uses a three-word descriptor and publishes completion
-after the callback returns and its final descriptor access finishes.
-Current source capture and publication checks require the selected adapter.
-Historical installed profiles retain their exact inventories. Checked
-stage-two builds pass on both hosts; complete producer and replacement-tool
-acceptance remain open. See [source-owner integration](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/SOURCE-OWNER-INTEGRATION.md).
+CupidASM assembles the platform startup objects. Linux uses the repository
+runtime and an `int 0x80` boundary. Windows calls imported procedures
+through slots in the import address table.
 
-Source head also offers an opt-in hosted heap threading mode. A caller enables
-it through `<cupid_runtime.h>` before creating concurrent allocation users.
-The four allocation functions then serialize shared metadata. Streams and
-other runtime state retain their existing contracts. This does not change the
-installed bootstrap seeds; see [the record](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/HOSTED-HEAP-THREADS.md).
-The Windows callback fixture publishes completion after callback return and
-the final descriptor read. Its failure controls retain caller-owned storage
-when a wait fails; see [worker completion](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/WORKER-COMPLETION.md).
-The private source-owner candidate passes its full API, lifetime and capacity
-selections; [qualification](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/SOURCE-OWNER-WORKERS.md) remains
-separate from adopting the native image command.
-
-CupidC emits the unchanged C source closures for CupidC, CupidASM, CupidDis,
-CupidLD, and CupidObj under the checked four-byte i386 Linux ABI. CupidASM
-assembles the repository `_start` and `int 0x80` system-call boundary. CupidLD
-then links five deterministic static i386 commands without unresolved symbols.
-
-The repository runtime supplies the checked file, heap, memory, string,
-`errno`, `getcwd`, and formatted-output calls required by those commands. It
-has unbuffered streams and single-threaded process state. Each closure object
-is emitted twice before the repeated links. A sixth generated executable
-checks allocation, tail release, files, seeks, errors, arguments, memory
-comparison, and strings. WSL checks the sibling commands against the native
-tools for raw and ELF32 assembly, include resolution, raw disassembly with mode
-changes, fixed-address linking, object wrapping, and missing files. Successful
-output matches byte for byte or as text. Invalid assembly and malformed linker
-input follow the same failure behavior and diagnostics.
-
-At the pre-stack-probe checkpoint, the five static tools crossed one complete
-stage boundary under WSL. Generation-one CupidC, CupidASM, and CupidLD built all
-19 C objects, startup, and the five stage-two images. Stage-two CupidC,
-CupidASM, and CupidLD repeated the build for stage three. Every object and
-linked CupidC, CupidASM, CupidDis, CupidLD, and CupidObj image matched byte for
-byte. The two stages also agreed
-on raw and ELF32 assembly, disassembly, symbol listing, fixed-address and
-scripted linking, binary and canonical-text wrapping, executable flattening,
-help, and useful failures.
-
-The checked i386 Linux seed at that checkpoint included CupidASM and bound it
-to the complete toolchain build plan. The bootstrap copied all 50 source inputs
-into a private root. Checked CupidASM assembled stage-two startup there, and
-the stage-two assembler produced the byte-identical stage-three startup below
-the same root. The private and live closures were checked after each stage and
-after behavior tests. Startup objects and the rest of the fixed-point evidence
-were published together only after the full gate passed. See
-[Toolchain Bootstrap](Toolchain-Bootstrap) for the manifest and staged build.
-An independent poisoned-host reproof passed in 766.9 seconds. All five seed
-images matched stage two, and stage two matched stage three across all nineteen
-C objects, startup, five tools, and the 5/18/16 behavior matrix.
-Normal Cupid OS C roots and Toolchain contracts now use checked CupidC.
-A host compiler remains only for explicit native oracles and hosted
-development commands.
-
-Checked-seed CupidASM also assembles the repository Windows entry. An imported
-call such as `call dword [__imp_WriteFile]` emits `FF 15` with one known,
-zero-addend `R_386_32` relocation. CupidLD binds that operand to its IAT cell.
-A direct call emits `R_386_PC32` and fails at link time. An absolute import
-reference with a nonzero addend also fails, so an input cannot address past
-the IAT cell. Both rebuilt assemblers produce identical Windows startup
-objects. Source head also assembles the native tool entry and twelve shared
-cdecl API bridges through both stages, plus four publication bridges for
-CupidLD. Those startup objects match, and CupidLD links all five native tool
-closures. Windows runs help plus a useful success and failure path for each
-tool. CupidDis also checks quoted raw-input parity, while CupidLD checks exact
-output, candidate collision, failure diagnostics, and cleanup. Those PE images
-formed the preceding checked Windows execution seed used by output-bearing
-production recipes. The Linux seed remains the build-plan root. The native
-driver pairs both
-manifests and builds native stages two through four. It compares stages three
-and four. At the preceding v1 checkpoint, Windows and Linux passed the complete
-final-pair artifact and behavior gates on one frozen uncommitted source
-snapshot. Linux later passed its clean proof, promoted stage four, and passed a
-1,473.9-second reproof from the new seed. Native Windows then passed its clean
-proof in 1,253.4 seconds, promoted the 438,784-byte CupidASM image with SHA-256
-`c54bb09f1eb317a23d1680da25c78a5a439bde44654ae8b908ddca11fd7e56d6`,
-and passed a 1,061.3-second reproof with every initial seed comparison true.
-ADR 0268 records the shared runtime, ADR 0269 records CupidLD publication, ADR
-0272 records checked carriage and production selection, and ADRs 0278 and 0279
-record native reconstruction and convergence. ADRs 0280, 0281, and 0292
-record preceding Linux and Windows promotions. ADR 0318 records the preceding
-linked-image promotion, ADR 0323 records the preceding code-anchor promotion,
-and ADR 0336 records the parent v1 promotion. ADR 0353 records the paired v2
-contract, and ADR 0367 records the preceding promotion, and ADR 0370 records the active promotion.
+For example, `call dword [__imp_WriteFile]` emits `FF 15` followed by
+an absolute address with a zero-addend `R_386_32` relocation. CupidLD
+binds the operand to the import slot. A direct call produces a relative
+relocation and fails at link time. An absolute reference with an offset
+into the slot also fails. See [Link a Windows program](CupidLD#link-a-windows-program).
 
 ### Function Example
 
@@ -1438,7 +1289,7 @@ mov eax, [label]         ; absolute address (label)
 | JIT Code | `0x01A00000` | 1 MB |
 | JIT Data | `0x01B00000` | 1 MB |
 
-JIT code and data are separate from CupidC's JIT region (`0x01100000`-`0x01A00000`). Both can coexist.
+JIT code and data are separate from CupidC's JIT region (`0x02200000` up to `0x02B00000`, exclusive). Both can coexist.
 
 ---
 
@@ -1647,98 +1498,16 @@ main:
 - Labels may be referenced before their definitions. CupidASM patches these forward references after parsing.
 - Mnemonics and register names are case-insensitive, so `MOV EAX, 1` is valid.
 
-## Current checked proof
+## Verify an assembly change
 
-The earlier 2026-08-14 integration guarded both production ELF32 assembly objects with
-private validation and CupidDis inspection. Raw source now rejects duplicate
-origins and section switches with stable diagnostics, and every active demo
-assembles with implicit externs disabled. The normal image build passed in
-625.8 seconds with the host code-generation commands poisoned. A private
-four-vCPU guest assembled and ran `/demos/hello.asm` through CupidASM as part
-of a 60.5-second parallel smoke pair.
+Check an example that should assemble and a near miss that should
+fail. For raw code, save and inspect the matching range map. For
+objects, inspect the symbols and relocations before and after the
+link. Boot a private copy for changes to the boot chain or SMP startup.
 
-The preceding poisoned-host `make -j4 all` checkpoint passed in 684.260
-seconds with all fourteen exact policy artifacts accepted. CupidASM produced
-the 2,560-byte `boot/boot.bin`, SHA-256
-`46cc9778da2b5cc5e8f04d7cc4b07243c3e07d466626ad84fb813dc6fef3a0d3`,
-and the 4,096-byte `kernel/smp_trampoline.bin`, SHA-256
-`b738ebb68f28b9b07e330761f4e9a7898f0424ab0a3835cd6079ae7d4a189e90`.
-A private four-vCPU `max`/e1000 smoke of the resulting image passed in 64.601
-seconds, reached the full JIT completion marker, and found no reject marker.
-The source image was unchanged. Its 33,219-byte log has SHA-256
-`e39a1905002c2baa483c65eb6e763f4f62907c22f8954873dbb20f4ba5a53e93`.
-
-The earlier v1 Linux CupidASM image was 462,600 bytes with SHA-256
-`a6c2f07e722fb4b5152326773a240722d1065785c1110d65c593445b0e88dc80`.
-Its 5,573-byte seed manifest had SHA-256
-`b6e34a2e18dd18aba91c6358116eafde39953566efeadb224575ac8c13ab2c1b`.
-The earlier v1 Windows CupidASM image was 444,928 bytes with SHA-256
-`5c21d79b1822831e5d81359fa2b31d85b731ead5a88c6596ced38585e64b87cb`.
-Its 2,118-byte manifest had SHA-256
-`751e1d7787a4be08e4e86814bbb7473979fe2eb8a3292baed0241967f772eaef`.
-Both bound revision `a17c9465911da41d59b7ada71733d36c39faa5ea` and exact
-50-input snapshot
-`46c5335c80d822dd5085ee22077486ea647e5396482d42454847c87e4222aa67`.
-The Windows manifest named the Linux manifest as its parent. The 2026-08-14
-build and smoke evidence above predates this promotion; the later poisoned
-build and e1000 smoke followed it. The pre-documentation artifact gate then
-passed in 651.3 seconds and accepted all fourteen exact paths.
-
-The integrated fully poisoned build first reached the exact-size gate with
-three rebuilt kernel outputs. The artifact group passed all 46 tests in 4.160
-seconds, with four expected Windows skips. After the pass-one ELF, final ELF,
-and raw kernel policy rows were updated, the repeated build passed in 874.531
-seconds with all fourteen artifacts accepted, existing FAT contents preserved,
-and `hello.iso` staged. CupidASM's outputs
-remained the 2,560-byte boot image with SHA-256
-`46cc9778da2b5cc5e8f04d7cc4b07243c3e07d466626ad84fb813dc6fef3a0d3`
-and the 4,096-byte SMP trampoline with SHA-256
-`b738ebb68f28b9b07e330761f4e9a7898f0424ab0a3835cd6079ae7d4a189e90`.
-
-The integrated strong full private frontier smoke passed in 883.513 seconds
-with e1000, four `max` vCPUs, SMP and frontier checks, and the private USB
-fixture. The 640-by-480 framebuffer changed 89,630 pixels. AC97 produced
-36,877,878 stereo 44.1 kHz frames with a peak of 25,600, and the PC speaker
-produced 76,251 stereo 44.1 kHz frames with a peak of 29,912. The expected
-direct-call, named-callback, typedef-callback, global-callback,
-automatic-callback, and overall feature14 PASS markers each appeared once and
-in order. The feature run then printed a clean JIT completion. The 161,418-byte
-log has SHA-256
-`bc30f5083b96a36362bec5975c0a88437c4f23515de329328bb03d8f6c3e9326`.
-The source image was unchanged at SHA-256
-`31b25b6881419b1bb8a04b2b3765323b21c5706ac114af1a07b514dcdcd07ea3`.
-ADR 0318 records the seed identities.
-
-## Earlier six-tool seed
-
-The Linux and Windows manifests at ADR 0370 carried CupidASM as a producer and
-CupidBuild as both a checked tool and the coordinator for four guarded assembly
-publications, the typed JPEG publication, and 186 ordinary CupidObj recipes.
-Both list six images and bind revision
-`0232cb57aad5d6bdfd7bd77499762514b2f0ebfd`, the 59-input snapshot
-`0b591a0bef928186641b3aa1fb98c1e145e6c4905c8b6cb87c34a1ace4bc87d2`,
-and their exact build plans.
-
-The Linux plan has SHA-256
-`52dd857bcb74e079e7e2eec45eaa90a0a0838ad2f4e817bebc35c9904efbecbd`.
-Its 6,602-byte manifest has SHA-256
-`470fcd1b8b1a1506f26d3dd33d51f55d6896571aacb7329b792d4612f9434781`.
-The Windows native plan has SHA-256
-`f9dce66230a693de9d9d0e60127a4a6c44ea465989f381c995086bfe723cff14`.
-Its 2,852-byte manifest has SHA-256
-`e7e65908eb03eec43e44e2946b395723b164f5701d980aae8ffaaf1006c3d7e4`
-and pairs to the exact Linux manifest bytes.
-
-Linux and native Windows candidate proof passed. Linux covers 27 failure, six
-help, and 34 success groups; Windows covers 16 failure, six help, and 21
-success groups. Promoted-seed self-consumption also passed on both platforms,
-with all six initial tool images equal to stage two. ADR 0353 records the v2
-contract, ADR 0357 records the raw recipe transfer, ADR 0361 records the
-checked runner, ADR 0367 records the preceding pair, and ADR 0370 records the
-pair used for these tests. [CupidBuild](CupidBuild) now runs the rebuild.
-
-The current [host rebuild](Toolchain-Bootstrap) uses 144 source files.
-CupidBuild compares all objects and six executable files on each host.
+[Release checks](Release-checks) covers the production build.
+[Bootstrap history](Bootstrap-history) links the original tests and seed
+measurements.
 
 ## Definition conditionals
 

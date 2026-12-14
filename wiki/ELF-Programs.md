@@ -993,11 +993,12 @@ The loader checks all of the following before loading:
 | Entry/load range | Loads wholly inside one arena; entry in file-backed `PF_X` bytes | Prevent cross-region overwrite and non-code entry |
 | Link address | `0x01C00000` | Fixed base used by `src/user/Makefile` |
 
-The loader also preserves CupidC's `0x01100000..0x01A00000` and CupidASM's
-`0x01A00000..0x01C00000` fixed AOT ranges. An image must fit wholly inside
-exactly one of these three arenas, and its entry must be inside the
-file-backed (`p_filesz`) bytes of a `PF_X` `PT_LOAD`. The legacy Cupid ranges are permanent shared runtime regions; the
-exclusive lease applies only to ordinary external images.
+The loader checks saved CupidC and CupidASM programs, ordinary external
+programs and standalone compiler workers against their respective
+[fixed ranges](#memory-model). All segments must fit one range. The
+entry must fall inside the file-backed bytes of an executable load
+segment. A saved program holds its lease until the scheduler reaps it.
+The separate shell CupidC JIT region lets a saved program call the REPL.
 
 ### Memory Lifecycle
 
