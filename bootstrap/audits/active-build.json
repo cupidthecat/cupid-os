@@ -60190,7 +60190,7 @@
         "toolchain/x86_decode.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2220
+      "occurrences": 2230
     },
     {
       "category": "control",
@@ -60281,6 +60281,7 @@
         "kernel/network/ip.cc",
         "src/apps/bin/feature24_widetypes.cc",
         "src/apps/bin/feature25.cc",
+        "src/apps/bin/fm.cc",
         "toolchain/ctool.cc",
         "toolchain/cupidasm_expr.cc",
         "toolchain/cupidasm_layout.cc",
@@ -60315,7 +60316,7 @@
         "toolchain/x86_encode.cc"
       ],
       "id": "c.control.case",
-      "occurrences": 1829
+      "occurrences": 1837
     },
     {
       "category": "control",
@@ -60578,7 +60579,7 @@
         "toolchain/x86_encode.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1358
+      "occurrences": 1355
     },
     {
       "category": "control",
@@ -61250,7 +61251,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5875
+      "occurrences": 5879
     },
     {
       "category": "control",
@@ -61508,6 +61509,7 @@
         "src/apps/bin/browser/woff.cc",
         "src/apps/bin/feature13_double.cc",
         "src/apps/bin/feature25.cc",
+        "src/apps/bin/fm.cc",
         "src/apps/bin/gfxgui_test.cc",
         "toolchain/artifact_size_policy.cc",
         "toolchain/contract_parse_internal.cc",
@@ -61688,7 +61690,7 @@
         "toolchain/x86_encode.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5043
+      "occurrences": 5050
     },
     {
       "category": "control",
@@ -62382,7 +62384,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46227
+      "occurrences": 46236
     },
     {
       "category": "control",
@@ -62939,7 +62941,7 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28913
+      "occurrences": 28937
     },
     {
       "category": "control",
@@ -63030,6 +63032,7 @@
         "kernel/network/ip.cc",
         "src/apps/bin/feature24_widetypes.cc",
         "src/apps/bin/feature25.cc",
+        "src/apps/bin/fm.cc",
         "toolchain/ctool.cc",
         "toolchain/cupidasm_expr.cc",
         "toolchain/cupidasm_layout.cc",
@@ -63064,7 +63067,7 @@
         "toolchain/x86_encode.cc"
       ],
       "id": "c.control.switch",
-      "occurrences": 242
+      "occurrences": 243
     },
     {
       "category": "control",
@@ -63504,7 +63507,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3078
+      "occurrences": 3073
     },
     {
       "category": "declaration",
@@ -64131,6 +64134,7 @@
         "src/apps/bin/feature14_simd.cc",
         "src/apps/bin/feature23_full_access.cc",
         "src/apps/bin/feature24_widetypes.cc",
+        "src/apps/bin/fm.cc",
         "toolchain/artifact_size_policy.cc",
         "toolchain/ctool.cc",
         "toolchain/cupidasm.cc",
@@ -64300,7 +64304,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6931
+      "occurrences": 6934
     },
     {
       "category": "extension",
@@ -65295,6 +65299,7 @@
         "src/apps/bin/cupidc_test2.cc",
         "src/apps/bin/cupidc_test5.cc",
         "src/apps/bin/fat16.h",
+        "src/apps/bin/fm.cc",
         "src/apps/bin/godsong.cc",
         "src/apps/bin/godspeak.cc",
         "src/apps/bin/mv.cc",
@@ -65445,7 +65450,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3651
+      "occurrences": 3655
     },
     {
       "category": "preprocessor",
@@ -69580,7 +69585,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13381
+      "occurrences": 13379
     },
     {
       "category": "type",
@@ -70545,7 +70550,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 27198
+      "occurrences": 27214
     },
     {
       "category": "type",
@@ -71171,7 +71176,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1249
+      "occurrences": 1252
     },
     {
       "category": "type",
@@ -72649,7 +72654,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16175
+      "occurrences": 16180
     },
     {
       "category": "declaration",
@@ -73672,7 +73677,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "b6cc40ed5286c12cf38cce691eb53b5da216d94d9e07f24b2f9a981603340867",
+    "active_source_digest": "9e2b2ce9348e968cc0a39d8f8e5f00a6625bb1280d76b7592f10aedb23231fcc",
     "control_files": [
       {
         "path": "Makefile",
@@ -74175,7 +74180,7 @@
           "drivers/pci.h",
           "drivers/pit.cc"
         ],
-        "source_count": 790,
+        "source_count": 791,
         "title": "Implement the active C and Cupid C preprocessing contract"
       },
       {
@@ -97781,11 +97786,16 @@
       "cohort": "cupid_c_program",
       "features": [
         "c.control.break",
+        "c.control.case",
         "c.control.continue",
         "c.control.else",
+        "c.control.for",
         "c.control.if",
         "c.control.return",
+        "c.control.switch",
         "c.control.while",
+        "c.expression.sizeof",
+        "c.preprocessor.define",
         "c.type.char",
         "c.type.int",
         "c.type.struct",
@@ -97794,12 +97804,12 @@
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 978,
+      "lines": 1004,
       "origin": "tracked",
       "path": "src/apps/bin/fm.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f93bfd7d48535c63558fd3672a78bea9fc2142585a245be6828b51ffe3b87fd4"
+      "sha256": "4ef86291a557bc127447c599b9446f36ae3673f4ff356cf30095c027cd6ad33e"
     },
     {
       "build_owners": [
