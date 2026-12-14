@@ -13,7 +13,7 @@ and run in ring 0.
 On Ubuntu or Debian:
 
 ```sh
-sudo apt-get install make qemu-system-x86
+sudo apt-get install make python3 qemu-system-x86
 make
 make run
 ```
@@ -37,6 +37,14 @@ the first editable work disk or run the host tests.
 | [User Programs](User-Programs) | Source programs and deployment |
 | [ELF Programs](ELF-Programs) | External executables and the syscall ABI |
 
+## How the system works
+
+- [Decision guide](Bootstrap-history) groups the original engineering records by topic.
+- [Compiler profiles](Compiler-profiles) explains which compiler runs and how arguments cross a call.
+- [Guest workers](Guest-workers) and [work disks](Work-disks) cover jobs and carrying edits forward.
+- [Runtime behavior](Runtime-behavior) explains saves, program loading and device retries.
+- [Release checks](Release-checks) and [build performance](Build-performance) cover verification and reuse.
+
 ## Use the system
 
 - [Shell Commands](Shell-Commands), [CupidScript](CupidScript) and [Ed](Ed-Editor).
@@ -45,6 +53,5 @@ the first editable work disk or run the host tests.
 - [Filesystems](Filesystem), [disk setup](Disk-Setup), [ISO9660](ISO9660) and [USB](USB).
 - [Networking](Networking), [SMP](SMP), [processes](Process-Management) and [debugging](Debugging).
 
-[Earlier bootstrap notes](Bootstrap-history) retain the preceding measurements
-and verification history. Cupid OS is released under GPLv3. TempleOS is
+Cupid OS is released under GPLv3. TempleOS is
 reference material and is excluded from Cupid OS builds.

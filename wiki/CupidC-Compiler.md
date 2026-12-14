@@ -1745,8 +1745,8 @@ Symbols are stored in a 4,096-entry flat array and searched backward so that loc
 
 ```
 JIT Mode:
-  0x01100000 - 0x011FFFFF  Code region (1 MB)
-  0x01200000 - 0x019FFFFF  Data region (8 MB strings/globals)
+  0x02200000 - 0x022FFFFF  Code region (1 MB)
+  0x02300000 - 0x02AFFFFF  Data region (8 MB strings/globals)
 
 AOT Mode:
   0x01100000 - 0x011FFFFF  Code segment

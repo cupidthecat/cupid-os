@@ -200,7 +200,7 @@ For a local project, use `stage disk-assets`. Source paths may be relative
 to the project or absolute VFS paths. Keep large source assets on the
 working FAT16 volume and name them under `/disk` to leave HomeFS memory
 available for the checkout and its builds.
-[Guest disk job and boot checks](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#save-a-complete-disk-image)
+[Guest disk job and boot checks](Work-disks)
 
 ## Prepare a source work disk
 
@@ -214,12 +214,12 @@ to its own `build` directory. To rebuild the toolchain itself, run
 CupidObj and CupidBuild. Use the new `cupidbuild.elf` from a project
 directory to build it with the tools you just compiled.
 From `/home/project`, that executable builds the kernel and release disk.
-[Prepare and boot the work disk](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
+[Prepare and boot the work disk](Work-disks)
 
 Once the guest has built the tools and kernel, it can publish another
 editable work disk at `/home/project/build/work.img`. Export and verify
 the release before freeing its HomeFS copy. The fixed-point checker can
-compare the release with a hosted image. [Publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
+compare the release with a hosted image. [Publish the next work disk](Work-disks)
 
 The host QEMU check can save the first tool generation as a verified HomeFS
 snapshot. Use it to run the second generation in a separate boot.
@@ -238,7 +238,7 @@ The release built from the installed source tree passed that check on
 four CPUs under Windows and WSL. [Release results](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREEDOOM-RUNTIME.md#full-installed-tree-release-2026-12-02)
 
 ```sh
-python3 bootstrap/guest/check_guest_release_runtime.py build/guest-engine/checked-release.img
+PYTHONPATH=. python3 bootstrap/guest/check_guest_release_runtime.py build/seed/cupidos.img
 ```
 
 Use `--notepad-source toolchain/cupidc/cupidc_frontend.cc` to check a full
@@ -254,6 +254,9 @@ then use the saved image on another host.
 [Replay and export commands](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
 
 ## When a command fails
+
+[Publication recovery](Publication-recovery) explains how to handle
+interrupted replacements, failed checks and leftover candidates.
 
 Read the first diagnostic and keep the last verified output.
 

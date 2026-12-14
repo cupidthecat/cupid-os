@@ -96,12 +96,16 @@ promotion and adoption.
 0x00F00000 ├──────────────────────────┤
            │ Kernel stack             │ 2MB, grows down
 0x01100000 ├──────────────────────────┤
-           │ CupidC JIT/AOT           │ 1MB code + 8MB data
+           │ Saved CupidC ELF         │ 1MB code + 8MB data
 0x01A00000 ├──────────────────────────┤
            │ CupidASM JIT/AOT         │ 1MB code + 1MB data
 0x01C00000 ├──────────────────────────┤
            │ External ELF arena       │ 2MB, permanent reservation/exclusive lease
 0x01E00000 ├──────────────────────────┤
+           │ Compiler worker          │ 4 MiB
+0x02200000 ├──────────────────────────┤
+           │ CupidC JIT and REPL      │ 1 MiB code + 8 MiB data
+0x02B00000 ├──────────────────────────┤
            │ Heap/pages/process stacks│ PMM + kmalloc arena
 0x20000000 ├──────────────────────────┤
            │ End of managed memory    │ 512MB total
