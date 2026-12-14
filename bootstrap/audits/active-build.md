@@ -31,7 +31,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `boot_assembly` | 1 | 303 |
 | `cupid_asm_demo` | 22 | 1559 |
 | `cupid_c_browser_fragment` | 26 | 19579 |
-| `cupid_c_program` | 107 | 21697 |
+| `cupid_c_program` | 107 | 21717 |
 | `cupid_c_runtime_header` | 7 | 2304 |
 | `cupidasm` | 7 | 6200 |
 | `cupidc` | 29 | 20807 |
@@ -100,7 +100,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1849 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98774 |
+| `c.control` | 12 | 98776 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3951 |
 | `c.expression` | 2 | 6974 |
@@ -109,7 +109,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `c.preprocessor` | 18 | 9606 |
 | `c.qualifier` | 2 | 20569 |
 | `c.storage` | 4 | 10488 |
-| `c.type` | 15 | 67173 |
+| `c.type` | 15 | 67178 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 140 |
 | `cupid_c.directive` | 1 | 1 |

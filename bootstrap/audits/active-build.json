@@ -62384,7 +62384,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46236
+      "occurrences": 46238
     },
     {
       "category": "control",
@@ -70550,7 +70550,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 27214
+      "occurrences": 27219
     },
     {
       "category": "type",
@@ -73677,7 +73677,7 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "9e2b2ce9348e968cc0a39d8f8e5f00a6625bb1280d76b7592f10aedb23231fcc",
+    "active_source_digest": "5f3add38aed4edeeb9772cbbbb1f8f8deda8e9c5f9c60acc86e6c22f0aa9c989",
     "control_files": [
       {
         "path": "Makefile",
@@ -97804,12 +97804,12 @@
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 1004,
+      "lines": 1024,
       "origin": "tracked",
       "path": "src/apps/bin/fm.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "4ef86291a557bc127447c599b9446f36ae3673f4ff356cf30095c027cd6ad33e"
+      "sha256": "f0b4647d679605539aaa510207e9f90f49991bb31de8fc31e9fc43323ba50dcf"
     },
     {
       "build_owners": [

@@ -16,7 +16,7 @@ PROGRAM = r"""
 
 static int frame, paint_busy, painting, mouse_y_pos, view_height = 330;
 static int dialogs, dialog_during_paint, folders_created, unlinks, messages;
-static int read_index;
+static int read_index, idle, presents;
 
 char *get_cwd(void) { return "/home"; }
 int vfs_open(const char *path, int flags) {
@@ -68,11 +68,11 @@ int gui_win_begin_paint(int id) {
     return 0;
 }
 void gui_win_end_paint(int id) { painting = 0; }
-void gui_win_present(int id) {}
+void gui_win_present(int id) { presents++; }
 void gui_win_close(int id) {}
 int mouse_x(void) { return 130; }
 int mouse_y(void) { return 70 + mouse_y_pos; }
-int mouse_buttons(void) { return frame == 1 ? 1 : 0; }
+int mouse_buttons(void) { return !idle && frame == 1 ? 1 : 0; }
 int mouse_scroll(void) { return 0; }
 int uptime_ms(void) { return frame * 100; }
 void yield(void) { frame++; }
@@ -128,6 +128,12 @@ int main(int argc, char **argv) {
         cupid_fm_main();
         return files[0].selected || !files[1].selected;
     }
+    if (strcmp(scenario, "idle") == 0) {
+        idle = 1;
+        mouse_y_pos = 12;
+        cupid_fm_main();
+        return presents != 1;
+    }
     paint_busy = strcmp(scenario, "busy-paint") == 0;
     mouse_y_pos = 12;
     cupid_fm_main();
@@ -147,6 +153,6 @@ class FileManagerInputTests(unittest.TestCase):
                 input=PROGRAM.encode(), check=True, timeout=30,
             )
             for scenario in ("busy-paint", "modal", "list-row", "partial-row",
-                             "cut-folder", "failed-move", "long-path"):
+                             "cut-folder", "failed-move", "long-path", "idle"):
                 with self.subTest(scenario=scenario):
                     subprocess.run([str(program), scenario], check=True, timeout=5)

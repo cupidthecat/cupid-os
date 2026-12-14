@@ -940,9 +940,12 @@ void main() {
     }
 
     int prev_buttons = mouse_buttons();
+    int previous_hover = -1;
+    int redraw = 1;
 
     while (gui_win_is_open(win) && !should_close) {
         if (!gui_win_can_draw(win)) {
+            redraw = 1;
             yield();
             continue;
         }
@@ -951,15 +954,21 @@ void main() {
         int screen_y = gui_win_content_y(win);
         int cw = gui_win_content_w(win);
         int ch = gui_win_content_h(win);
-        list_x = 0;
-        list_y = FM_TOOLBAR_H + FM_ADDR_H;
-        list_w = cw - FM_SCROLLBAR_W;
-        list_h = ch - list_y - FM_STATUSBAR_H;
-        fm_scroll_by(0);
+        int width = cw - FM_SCROLLBAR_W;
+        int height = ch - FM_TOOLBAR_H - FM_ADDR_H - FM_STATUSBAR_H;
+        if (list_w != width || list_h != height) {
+            list_x = 0;
+            list_y = FM_TOOLBAR_H + FM_ADDR_H;
+            list_w = width;
+            list_h = height;
+            fm_scroll_by(0);
+            redraw = 1;
+        }
 
         int key = gui_win_poll_key(win);
         while (key != -1 && !should_close) {
             fm_handle_key(key);
+            redraw = 1;
             key = gui_win_poll_key(win);
         }
         if (should_close)
@@ -973,6 +982,11 @@ void main() {
         int lmx = mx - screen_x;
         int lmy = my - screen_y;
         int in_content = lmx >= 0 && lmx < cw && lmy >= 0 && lmy < ch;
+        int hover = in_content ? fm_toolbar_hit(lmx, lmy) : -1;
+        if (hover != previous_hover) {
+            previous_hover = hover;
+            redraw = 1;
+        }
 
         /* Handle commands before painting so dialogs can draw to the desktop. */
         if (in_content) {
@@ -980,19 +994,25 @@ void main() {
                 fm_handle_left_click(lmx, lmy);
             else if (pressed & 2)
                 fm_handle_right_click(lmx, lmy, mx, my);
-            if (pressed & 3)
+            if (pressed & 3) {
                 prev_buttons = mouse_buttons();
+                redraw = 1;
+            }
             int wheel = mouse_scroll();
-            if (wheel && fm_visible_rows() > 0)
+            if (wheel && fm_visible_rows() > 0) {
                 fm_scroll_by(wheel * 3);
+                redraw = 1;
+            }
         } else if (pressed & 3) {
             dbl_click_idx = -1;
         }
 
-        if (gui_win_begin_paint(win) == 0) {
+        /* Keep polling input without presenting an unchanged window. */
+        if (redraw && gui_win_begin_paint(win) == 0) {
             fm_render(0, 0, cw, ch, lmx, lmy);
             gui_win_end_paint(win);
             gui_win_present(win);
+            redraw = 0;
         }
         yield();
     }
