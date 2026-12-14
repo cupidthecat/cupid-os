@@ -332,7 +332,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.run_contract("function-specifiers")
 
     def test_active_inline_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         feature = next(
             item for item in audit["features"] if item["id"] == "c.storage.inline"
@@ -367,7 +367,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         )
 
     def test_active_static_assert_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         feature = next(
             item
@@ -393,7 +393,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         )
 
     def test_active_return_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.return"
@@ -402,7 +402,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_for_statement_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.for"
@@ -411,7 +411,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_while_statement_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.while"
@@ -421,7 +421,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", feature["files"])
 
     def test_active_do_statement_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.do"
@@ -430,7 +430,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertEqual(len(feature["files"]), 62)
 
     def test_active_switch_label_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
         self.assertEqual(features["c.control.switch"]["occurrences"], 242)
@@ -441,7 +441,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertEqual(len(features["c.control.default"]["files"]), 72)
 
     def test_active_if_else_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         features = {item["id"]: item for item in audit["features"]}
         self.assertEqual(features["c.control.if"]["occurrences"], 46203)
@@ -452,7 +452,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertIn("toolchain/tests/cupidc_source_spelling_fixture.h", features["c.control.else"]["files"])
 
     def test_active_goto_inventory_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         feature = next(
             item for item in audit["features"] if item["id"] == "c.control.goto"
@@ -461,7 +461,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
         self.assertEqual(len(feature["files"]), 84)
 
     def test_active_implementation_fragments_have_a_compiled_owner(self):
-        audit = json.loads((REPO_ROOT / "docs/bootstrap/audits/active-build.json").read_bytes())
+        audit = json.loads((REPO_ROOT / "bootstrap/audits/active-build.json").read_bytes())
         fragments = {
             source["path"] for source in audit["sources"]
             if source["language"] == "c_header" and source["path"].endswith(".inc")
@@ -480,7 +480,7 @@ class ToolchainCupidCFrontendContractTests(unittest.TestCase):
                     self.assertIn(f'#include "{Path(path).name}"', source)
 
     def test_active_non_doom_header_frontier_is_drift_gated(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         active = {source["path"] for source in audit["sources"]}
         self.assertTrue(set(HOST_BUILD_HEADERS + GUEST_BUILD_HEADERS) <= active)

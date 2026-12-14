@@ -223,7 +223,7 @@ def main() -> None:
         for old, new in pending_moves(paths, checkout_names):
             print(f"{old} -> {new}")
         return
-    audit = json.loads((ROOT / "docs/bootstrap/audits/active-build.json").read_bytes())
+    audit = json.loads((ROOT / "bootstrap/audits/active-build.json").read_bytes())
     dirs, headers, large, problems = inventory(
         ROOT, paths, {destination(row["path"], checkout_names) for row in audit["sources"]}, checkout_names
     )

@@ -11,7 +11,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 AUDIT_TOOL = REPO_ROOT / "tools" / "build_graph_audit.py"
 ACTIVE_BUILD_MANIFEST = (
-    REPO_ROOT / "docs" / "bootstrap" / "audits" / "active-build.json"
+    REPO_ROOT / "bootstrap" / "audits" / "active-build.json"
 )
 CONDITIONAL_MANIFEST = (
     REPO_ROOT / "toolchain" / "tests" / "cupidc_pp_conditional_cases.inc"
@@ -72,7 +72,7 @@ def _write_source_suffix_policy(
         "unreachable_cupid_c_sources": unreachable_cupid_c_sources or {},
     }
     _write(
-        root / "docs" / "bootstrap" / "c-source-suffix-ownership.json",
+        root / "bootstrap" / "audits" / "c-source-suffix-ownership.json",
         json.dumps(payload, indent=2, sort_keys=True) + "\n",
     )
 

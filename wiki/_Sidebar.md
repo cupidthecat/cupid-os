@@ -5,6 +5,7 @@
 - [Real Hardware](Real-Hardware)
 - [Disk Setup](Disk-Setup)
 - [Architecture](Architecture)
+- [Source layout](Source-Layout)
 - [Debugging](Debugging)
 
 **Shell & Scripting**
@@ -19,6 +20,8 @@
 - [CupidC Language Reference](CupidC-Language-Reference)
 - [Toolchain reference](Cupid-Toolchain-Reference)
 - [Toolchain Bootstrap](Toolchain-Bootstrap)
+- [Host builds](Host-Builds)
+- [Guest builds](Rebuild-Cupid-OS)
 - [CupidBuild](CupidBuild)
 - [CupidLD](CupidLD)
 - [CupidDis](CupidDis)
@@ -44,6 +47,8 @@
 
 **Filesystems**
 - [Filesystem](Filesystem)
+- [Installed commands](Installed-Commands)
+- [Doom runtime](Doom-Runtime)
 - [ISO9660](ISO9660)
 
 **Hardware**
