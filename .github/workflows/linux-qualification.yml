@@ -81,7 +81,7 @@ jobs:
 
       - name: Run the three linked user programs
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
-        run: make -j4 test-user-cupidc-runtime WAD_SRCS="$GITHUB_WORKSPACE/$WAD"
+        run: make -j4 -C build/seed test-user-cupidc-runtime OS_IMAGE=build/qualification-user.img WAD_SRCS="$GITHUB_WORKSPACE/$WAD"
 
       - name: Check interactive Freedoom and AC97 output
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
@@ -90,6 +90,10 @@ jobs:
       - name: Run the full Freedoom timedemo
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         run: python3 bootstrap/guest/check_guest_release_runtime.py "$RELEASE" --doom-only --key-pause 1.8 --timeout 5400 --logs "$LOGS"
+
+      - name: Verify the release bytes survived runtime checks
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: sha256sum -c "$LOGS/sha256.txt"
 
       - name: Keep the qualification records
         if: ${{ always() }}
