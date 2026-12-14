@@ -48,5 +48,5 @@ available for the gameplay, input, audio, save/load, and reboot-persistence
 work tracked by the Doom compatibility issue. Its presence alone is not
 runtime evidence for those behaviors.
 
-See [the runtime handoff](../../../docs/bootstrap/FREEDOOM-RUNTIME.md) for the
+See [the runtime handoff](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREEDOOM-RUNTIME.md) for the
 first build and boot commands and the evidence still required.

@@ -41,7 +41,7 @@ void main() {
 Inside Cupid OS, save the example as `/home/bin/hello.cc`. Run `hello`
 from Terminal. For a bundled command, put the source in the matching
 `src/apps/commands` folder and add its build name to the source map.
-When adding a file to the checkout, refresh the [source inventory](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/SOURCE-LAYOUT.md)
+When adding a file to the checkout, refresh the [source inventory](Source-Layout)
 and the guest build layout before making a new work disk.
 
 #### Runtime installation in homefs

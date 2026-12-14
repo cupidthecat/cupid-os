@@ -21,7 +21,7 @@ class CupidBuildKernelProductionTests(unittest.TestCase):
             KERNEL_INPUT_CLOSURES,
             oracle.FROZEN_KERNEL_INPUT_CLOSURES,
         )
-        self.assertEqual(len(KERNEL_INPUT_CLOSURES), 175)
+        self.assertEqual(len(KERNEL_INPUT_CLOSURES), 188)
 
     def test_delivery_contract_rejects_recipe_and_input_changes(self):
         seed = ["seed/manifest.json"] + [
@@ -126,7 +126,7 @@ class CupidBuildKernelProductionTests(unittest.TestCase):
                 self.assertNotIn(poison, result.stdout + result.stderr)
                 commands = [line for line in result.stdout.replace("\\\n", " ").splitlines()
                             if " compile-kernel " in line]
-                self.assertEqual(len(commands), 175)
+                self.assertEqual(len(commands), 188)
                 for source in oracle.FROZEN_KERNEL_INPUT_CLOSURES:
                     command = next(line for line in commands if f"--source {source} " in line)
                     self.assertIn(f"cupidbuild.{suffix} compile-kernel", command)

@@ -138,11 +138,26 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
 
     def test_guest_checkout_includes_every_tracked_production_source(self):
         root = GUEST_TOOLS.parents[1]
-        audit = json.loads((root / "docs/bootstrap/audits/active-build.json").read_bytes())
+        audit = json.loads((root / "bootstrap/audits/active-build.json").read_bytes())
         active = {Path(row["path"]) for row in audit["sources"] if row["origin"] == "tracked"}
         self.assertTrue(active)
         names = guest_plan.checkout_names(root)
         self.assertEqual({names.get(p, p) for p in active} - guest_plan.checkout_source_paths(root), set())
+
+    def test_manual_index_and_guest_sources_cover_the_shipped_pages(self):
+        root = GUEST_TOOLS.parents[1]
+        manuals = root / "cupidos-txt"
+        index = manuals / "00INDEX.CTXT"
+        pages = {path.name for path in manuals.glob("*.CTXT")}
+        indexed = set(re.findall(r"open:([\w-]+[.]CTXT)\b", index.read_text(encoding="utf-8")))
+        self.assertEqual(indexed | {index.name}, pages)
+        inventory = guest_plan.checkout_source_paths(root)
+        for name in sorted(pages):
+            with self.subTest(page=name):
+                self.assertIn(Path("cupidos-txt") / name, inventory)
+                text = (manuals / name).read_text(encoding="utf-8")
+                for link in re.findall(r"open:([\w-]+[.]CTXT)\b", text, re.IGNORECASE):
+                    self.assertIn(link.upper(), pages)
 
     def test_work_disk_has_one_editable_copy_per_source(self):
         root = GUEST_TOOLS.parents[1]

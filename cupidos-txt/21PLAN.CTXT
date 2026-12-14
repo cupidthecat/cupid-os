@@ -1,0 +1,96 @@
+>h1 Write a CupidBuild plan
+
+This example assembles the kernel interrupt stubs and saves a report
+without rebuilding the disk. Start on the editable work disk. Use a
+fresh directory so the example leaves your project plan alone.
+
+>h2 Make a directory
+
+  mkdir /home/parts
+  cd /home/parts
+
+Start ed with no filename. Enter each block in a new ed session. The
+first line starts text entry. The dot ends it and wq saves and exits.
+
+>h2 Name the jobs
+
+  a
+  assemble
+  isr.job
+  disassemble
+  inspect.job
+  .
+  wq /home/parts/cupidbuild.job
+
+CupidBuild reads pairs of lines. The first names the operation and the
+second names the request file. Keep one field per line. Use LF endings
+and leave out blank lines and indentation.
+
+>h2 Assemble an object
+
+  a
+  /home/project/src/kernel/cpu/isr.asm
+  /home/parts/isr.o
+  .
+  wq /home/parts/isr.job
+
+>h2 Inspect the result
+
+  a
+  /home/parts/isr.o
+  /home/parts/isr.txt
+  elf32
+  .
+  wq /home/parts/inspect.job
+
+Run the plan in Terminal.
+
+  cd /home/parts
+  exec /disk/b
+  ls
+  ed /home/parts/isr.txt
+
+In ed, enter 1,5p to print the first five lines. Enter q to quit.
+Repeat the build after a source edit. The full kernel plan builds its
+own objects and ignores the files in /home/parts.
+
+>h2 Add a C file
+
+Start ed again. Copy the kernel options from the installed layout.
+
+  r /home/project/bootstrap/guest/kernel.layout
+  1,/^kernel$/d
+  /^end$/,$d
+  1i
+  root /home/project
+  .
+  $a
+  sources
+  /kernel/fs/ramfs.cc
+  /home/parts/ramfs.o
+  .
+  wq /home/parts/kernel.job
+
+Open ed /home/parts/cupidbuild.job and append the next pair.
+
+  $a
+  compile-list
+  kernel.job
+  .
+  wq
+
+Run exec /disk/b from /home/parts again. Look for ramfs.o.
+The compiler maps /kernel/fs/ramfs.cc to src/kernel/fs/ramfs/ramfs.cc
+under the selected root. Copy names from the objects section of the
+layout. Use a separate list for each set of compiler options.
+
+>h2 Read an error
+
+Check pwd first. If there is no local plan, the worker looks for
+/home/cupidbuild.job. Read the first diagnostic on the serial console.
+A failed step can leave earlier results in place. Check the report
+again after the whole plan succeeds.
+
+[Build the OS](open:19BUILD.CTXT)
+[Objects and executables](open:20OBJECT.CTXT)
+[Manual index](open:00INDEX.CTXT)

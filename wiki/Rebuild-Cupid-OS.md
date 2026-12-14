@@ -1,8 +1,10 @@
 # Rebuild Cupid OS inside Cupid OS
 
-Boot the [editable work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk) and open Terminal with
+Run `make run` on the host to boot the editable work disk. Open Terminal with
 `Ctrl+Alt+T`. Save your edits under `/home/project`. The installed
 CupidBuild at `/disk/b` reads `cupidbuild.job` in the current directory.
+Edit the paths in [Source layout](Source-Layout). For example, change
+`/home/project/src/apps/paint/paint.cc` to update Paint on the next boot.
 
 | What changed | Where to run `exec /disk/b` | Result |
 | --- | --- | --- |
@@ -194,14 +196,14 @@ from the repository root. Use the path to the work disk you edited.
 Choose a fresh output name if you want to keep an earlier release.
 
 ```sh
-python3 bootstrap/guest/export_guest_file.py build/guest-engine/checkout.img /home/project/build/cupidos.img build/guest-engine/release.img
-qemu-system-i386 -m 512M -boot c -drive file=build/guest-engine/release.img,format=raw,if=ide -device piix3-usb-uhci -device usb-ehci -device usb-kbd -device usb-mouse -serial stdio
+python3 bootstrap/guest/export_guest_file.py cupidos.img /home/project/build/cupidos.img build/release.img
+qemu-system-i386 -m 512M -boot c -drive file=build/release.img,format=raw,if=ide -device piix3-usb-uhci -device usb-ehci -device usb-kbd -device usb-mouse -serial stdio
 ```
 
 On Windows, use `python` in place of `python3`. The export copies the
 image that Cupid OS built. Keep the original work disk for editing.
 To carry your edits, new kernel and rebuilt worker onto another source
-disk, [publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os).
+disk, [publish the next work disk](Work-disks).
 
 ## Time a full rebuild
 
@@ -209,7 +211,7 @@ For the full check, start with a fresh editable disk and a host release
 built from the same sources and assets. Use a new work directory each time.
 
 ```sh
-python3 bootstrap/guest/check_guest_checkout.py --fixed-point build/guest-engine/checkout.img --reference-release cupidos.img --work-directory build/guest-engine/timed-run --timeout 43200
+python3 bootstrap/guest/check_guest_checkout.py --fixed-point cupidos.img --reference-release build/seed/cupidos.img --work-directory build/timed-run --timeout 43200
 ```
 
 The checker shows how long each boot, command and disk comparison takes.

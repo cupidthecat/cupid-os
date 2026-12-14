@@ -62,7 +62,7 @@ _source_digest = source_features.source_digest
 
 SCHEMA = "cupid.build-graph-audit.v1"
 SOURCE_SUFFIX_OWNERSHIP_POLICY = (
-    "docs/bootstrap/c-source-suffix-ownership.json"
+    "bootstrap/audits/c-source-suffix-ownership.json"
 )
 SOURCE_SUFFIX_OWNERSHIP_SCHEMA = "cupid.c-source-suffix-ownership.v1"
 BROWSER_FRAGMENT_COUNT = 26
@@ -6290,7 +6290,7 @@ def _validate_cupidobj_install_source_delivery(
             "file_example_JPG_1MB.jpg",
         }
         content_valid = (
-            len(documents) == 20
+            len(documents) == 25
             and assets.issubset(content_set)
             and content_set == documents | assets
         )

@@ -44,3 +44,23 @@ mode and load address for your file.
 
 In Cupid OS, run `dis /home/project/src/user/build/hello.elf` after
 building the user project. [Shell Commands](Shell-Commands)
+
+## Inspect a saved image in Terminal
+
+Boot source on an editable disk mixes code and data. Save the map with
+the image and let the map supply the origin and mode changes.
+
+```text
+as -f bin --map /home/boot.map -o /home/boot.bin /home/project/src/boot/boot.asm
+dis --raw --range-map /home/boot.map --require-known /home/boot.bin
+```
+
+For a file that stays in one mode, replace the map option with
+`--mode 16 --base 0x7c00` or the correct mode and origin for that file.
+Use one form per command. Both v1 and v2 maps need the correct image
+size. Mapped data appears as `db` rows.
+
+The shell's `--require-known` rejects unknown, invalid or truncated
+instructions. The hosted [code checks](Checking-machine-code) also
+cover branch destinations and agreement with source edges when the
+corresponding policies are selected.

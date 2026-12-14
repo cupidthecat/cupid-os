@@ -65,7 +65,7 @@ class KernelCompileCommandTests(unittest.TestCase):
             tuple(sorted(kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES)),
             tuple(sorted(KERNEL_SOURCES + GENERATED_KERNEL_SOURCES)),
         )
-        self.assertEqual(len(kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES), 175)
+        self.assertEqual(len(kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES), 188)
         self.assertEqual(
             kernel_compile.APPROVED_KERNEL_SOURCES,
             KERNEL_SOURCES,
@@ -74,8 +74,8 @@ class KernelCompileCommandTests(unittest.TestCase):
             kernel_compile.APPROVED_KERNEL_COMPILE_SOURCES,
             tuple(sorted(KERNEL_SOURCES + GENERATED_KERNEL_SOURCES)),
         )
-        self.assertEqual(len(KERNEL_SOURCES), 174)
-        self.assertEqual(len(set(KERNEL_SOURCES)), 174)
+        self.assertEqual(len(KERNEL_SOURCES), 187)
+        self.assertEqual(len(set(KERNEL_SOURCES)), 187)
         self.assertEqual(kernel_compile.KERNEL_I386_ARGUMENTS, KERNEL_I386_ARGUMENTS)
 
         command = kernel_compile.build_compile_arguments(
@@ -98,8 +98,8 @@ class KernelCompileCommandTests(unittest.TestCase):
 
     def test_production_owned_roots_use_the_cupidc_extension(self):
         renamed_sources = KERNEL_SOURCES
-        self.assertEqual(len(renamed_sources), 174)
-        self.assertEqual(len(set(renamed_sources)), 174)
+        self.assertEqual(len(renamed_sources), 187)
+        self.assertEqual(len(set(renamed_sources)), 187)
         self.assertEqual(
             tuple(
                 source
@@ -110,7 +110,7 @@ class KernelCompileCommandTests(unittest.TestCase):
         )
         self.assertEqual(
             sum(Path(source).suffix == ".cc" for source in KERNEL_SOURCES),
-            174,
+            187,
         )
 
         for source in renamed_sources:
@@ -467,7 +467,6 @@ class KernelCompileMakefileTests(unittest.TestCase):
         audit = json.loads(
             (
                 REPO_ROOT
-                / "docs"
                 / "bootstrap"
                 / "audits"
                 / "active-build.json"
@@ -490,7 +489,7 @@ class KernelCompileMakefileTests(unittest.TestCase):
                     pending.extend(entry["includes"])
             return closure
 
-        self.assertEqual(len(kernel_compile.APPROVED_KERNEL_COMPILE_SOURCES), 175)
+        self.assertEqual(len(kernel_compile.APPROVED_KERNEL_COMPILE_SOURCES), 188)
         self.assertEqual(
             set(kernel_compile.FROZEN_KERNEL_INPUT_CLOSURES),
             set(kernel_compile.APPROVED_KERNEL_COMPILE_SOURCES),

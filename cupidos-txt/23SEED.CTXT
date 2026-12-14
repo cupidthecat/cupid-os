@@ -1,0 +1,52 @@
+>h1 Which tools built my disk?
+
+>h2 Find the starting tools
+
+On a host, the seed is a reviewed set of CupidC, CupidASM, CupidLD,
+CupidObj, CupidDis and CupidBuild. Linux runs i386 ELF programs.
+Windows runs PE32 programs. The host checks the release record,
+the manifests and the files before trusting them.
+
+In Cupid OS the first worker is /disk/b. It can rebuild all six tools
+using the installed source. Running exec /disk/b again still selects
+the installed worker. To test a change, start the rebuilt one.
+
+  cd /home/project/src/user
+  exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+
+Build the tools first if that file is missing.
+
+>h2 What a match means
+
+A host rebuild uses each generation to build the next. Stages three
+and four must produce identical checked objects and tools on that host.
+The Linux and Windows executables use different file formats.
+
+A matching pair means the build has settled. It can still differ from
+the seed after a source change. Rebuilding never promotes a new seed
+by itself. Keep the seed version with a bug report.
+
+A guest replay checks a different result. It compares the rebuilt
+worker and disks with their starting bytes, then boots a copy. If you
+changed a source or added a manual, expect the work disk to change.
+
+>h2 Where a build can stop
+
+The tools share CTool. A job gets file access, temporary memory and
+space for diagnostics. A bad path or a full buffer can stop a job
+before the compiler reads any C. Check the path under the project's
+root and the first message before changing the source.
+
+On a host, CupidBuild checks the input files again before committing
+a candidate. If an editor saved a header during the build, finish
+saving and retry. If the seed check fails, restore the matched set.
+Replacing a single executable can leave the manifest out of date.
+
+A failed validation leaves the previous output in place. If recovery
+also failed, preserve the files named in the diagnostic. Avoid running
+two builds in the same output directory. A successful earlier step can
+survive a later failure.
+
+[Build commands](open:19BUILD.CTXT)
+[Publish a work disk](open:22DISK.CTXT)
+[Manual index](open:00INDEX.CTXT)

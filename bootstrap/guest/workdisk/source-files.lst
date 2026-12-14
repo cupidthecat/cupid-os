@@ -2,6 +2,12 @@ LICENSE
 Makefile
 README.md
 bootstrap/artifact-size-policy.json
+bootstrap/audits/active-build.json
+bootstrap/audits/active-build.md
+bootstrap/audits/c-source-suffix-ownership.json
+bootstrap/baselines/linux-x86_64.json
+bootstrap/baselines/windows-amd64.json
+bootstrap/baselines/windows-linux.json
 bootstrap/cupiddis-production-inputs.txt
 bootstrap/guest/Makefile
 bootstrap/guest/TOOLS.CTXT
@@ -100,6 +106,11 @@ cupidos-txt/16SWAP.CTXT
 cupidos-txt/17SMP.CTXT
 cupidos-txt/18NET.CTXT
 cupidos-txt/19BUILD.CTXT
+cupidos-txt/20OBJECT.CTXT
+cupidos-txt/21PLAN.CTXT
+cupidos-txt/22DISK.CTXT
+cupidos-txt/23SEED.CTXT
+cupidos-txt/24ABI.CTXT
 demos/asm_compat_reserve.asm
 demos/bubblesort.asm
 demos/data.asm

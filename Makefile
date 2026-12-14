@@ -2103,9 +2103,9 @@ BOOTSTRAP_AUDIT_BUILDS := --supplemental-build user:all \
 BOOTSTRAP_CUPIDC_ACTIVE_CASES := toolchain/tests/cupidc_pp_active_cases.inc
 BOOTSTRAP_SEED_OUTPUT ?= build/bootstrap/checked-seed
 BOOTSTRAP_WINDOWS_SEED_OUTPUT ?= build/bootstrap/checked-windows-seed
-BOOTSTRAP_WINDOWS_BASELINE ?= docs/bootstrap/baselines/windows-amd64.json
-BOOTSTRAP_LINUX_BASELINE ?= docs/bootstrap/baselines/linux-x86_64.json
-BOOTSTRAP_HOST_COMPARISON ?= docs/bootstrap/baselines/windows-linux.json
+BOOTSTRAP_WINDOWS_BASELINE ?= bootstrap/baselines/windows-amd64.json
+BOOTSTRAP_LINUX_BASELINE ?= bootstrap/baselines/linux-x86_64.json
+BOOTSTRAP_HOST_COMPARISON ?= bootstrap/baselines/windows-linux.json
 
 # Frontiers share a repository root. Finish generated publications before the
 # read-only user ABI observation; keep each frontier's own build jobs parallel.
@@ -2113,8 +2113,8 @@ BOOTSTRAP_HOST_COMPARISON ?= docs/bootstrap/baselines/windows-linux.json
 test: test-generated-cupidc-frontier test-user-cupidc-frontier
 	$(PYTHON) -m unittest discover -s tests -t . -p "test_*.py"
 	$(PYTHON) tools/build_graph_audit.py --root . $(BOOTSTRAP_AUDIT_BUILDS) \
-	  --output docs/bootstrap/audits/active-build.json \
-	  --summary docs/bootstrap/ACTIVE-SOURCE-AUDIT.md \
+	  --output bootstrap/audits/active-build.json \
+	  --summary bootstrap/audits/active-build.md \
 	  --c-preprocessor-active-cases $(BOOTSTRAP_CUPIDC_ACTIVE_CASES) --check
 
 test-cupidc-fixed-point: test-toolchain-fixed-point
@@ -2166,14 +2166,14 @@ nasm-assembly-oracle:
 
 bootstrap-audit:
 	$(PYTHON) tools/build_graph_audit.py --root . $(BOOTSTRAP_AUDIT_BUILDS) \
-	  --output docs/bootstrap/audits/active-build.json \
-	  --summary docs/bootstrap/ACTIVE-SOURCE-AUDIT.md \
+	  --output bootstrap/audits/active-build.json \
+	  --summary bootstrap/audits/active-build.md \
 	  --c-preprocessor-active-cases $(BOOTSTRAP_CUPIDC_ACTIVE_CASES)
 
 check-bootstrap-audit:
 	$(PYTHON) tools/build_graph_audit.py --root . $(BOOTSTRAP_AUDIT_BUILDS) \
-	  --output docs/bootstrap/audits/active-build.json \
-	  --summary docs/bootstrap/ACTIVE-SOURCE-AUDIT.md \
+	  --output bootstrap/audits/active-build.json \
+	  --summary bootstrap/audits/active-build.md \
 	  --c-preprocessor-active-cases $(BOOTSTRAP_CUPIDC_ACTIVE_CASES) --check
 
 print-bootstrap-artifacts:

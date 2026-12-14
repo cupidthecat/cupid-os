@@ -213,7 +213,7 @@ class ObjectToolSetup:
         return result
 
     def load_cupidc_profile(self, name):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         contract = audit["contracts"]["c_preprocessor_translation_units"]
         return (

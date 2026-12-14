@@ -96,12 +96,16 @@ promotion and adoption.
 0x00F00000 ├──────────────────────────┤
            │ Kernel stack             │ 2MB, grows down
 0x01100000 ├──────────────────────────┤
-           │ CupidC JIT/AOT           │ 1MB code + 8MB data
+           │ Saved CupidC ELF         │ 1MB code + 8MB data
 0x01A00000 ├──────────────────────────┤
            │ CupidASM JIT/AOT         │ 1MB code + 1MB data
 0x01C00000 ├──────────────────────────┤
            │ External ELF arena       │ 2MB, permanent reservation/exclusive lease
 0x01E00000 ├──────────────────────────┤
+           │ Compiler worker          │ 4 MiB
+0x02200000 ├──────────────────────────┤
+           │ CupidC JIT and REPL      │ 1 MiB code + 8 MiB data
+0x02B00000 ├──────────────────────────┤
            │ Heap/pages/process stacks│ PMM + kmalloc arena
 0x20000000 ├──────────────────────────┤
            │ End of managed memory    │ 512MB total
@@ -142,10 +146,10 @@ for runtime checks. Native Windows comparison builds use the UTF-8 adapters
 in `toolchain/hosted/native-windows`. The checked 32-bit Windows runtime
 lives in `toolchain/hosted/i386-windows`.
 
-The [source map](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/SOURCE-LAYOUT.md)
+The [source map](Source-Layout)
 lists the directories for each subsystem.
 
-The [active build audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
+The [active build audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/bootstrap/audits/active-build.md)
 lists the current source inputs and the tools that own each build step.
 The [earlier architecture notes](https://github.com/cupidthecat/cupid-os/blob/d59f5498f97673b2f3b1bb3970d81bb0be663f8b/wiki/Architecture.md)
 preserve the older compiler and seed checkpoints.

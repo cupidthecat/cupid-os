@@ -1,0 +1,54 @@
+>h1 Where programs run
+
+Cupid OS uses fixed addresses. Programs run in ring 0 and share the
+kernel's address space. A loader check catches a bad layout. It cannot
+isolate a running program from the rest of the OS.
+
+>h2 Pick the right address range
+
+These are start addresses. Each range ends just before the next one.
+
+  0x01100000   Saved shell CupidC programs
+  0x01A00000   CupidASM JIT and saved programs
+  0x01C00000   Ordinary external programs
+  0x01E00000   Standalone compiler workers
+  0x02200000   Shell CupidC JIT and REPL
+  0x02B00000   End of the JIT reservation
+
+The loader leases space for a fixed-address image. Wait for the old
+process to exit and be reaped before running another program there.
+Releasing the lease leaves the memory reserved for the next load.
+
+A saved CupidC program can call the REPL because the REPL has its own
+code and data. Saved shell CupidC and CupidASM programs get 4 MiB
+stacks to allow for parsing on the caller's stack. A compiler worker
+gets 2 MiB. An ordinary external program starts with 32 KiB.
+
+>h2 Check a call from assembly
+
+For a normal i386 cdecl call, the first stack argument is at [EBP+8]
+after push ebp and mov ebp, esp. A four-byte integer returns in EAX.
+A 64-bit integer returns its low word in EAX and high word in EDX.
+Check the declared types on both sides before counting stack slots.
+
+The standalone C compiler passes a supported struct or union by value.
+Round its size up to a multiple of four for the argument slot. A
+three-byte record takes four bytes. The next argument starts after the
+padding. A variadic reader copies three bytes and advances by four.
+
+A function returning a record receives a hidden destination pointer
+at [EBP+8]. Its first ordinary argument moves to [EBP+12]. The callee
+returns the pointer in EAX and uses RET 4 to remove the hidden slot.
+The caller removes the ordinary arguments.
+
+>h2 Find a mismatch
+
+If only the argument following a record is wrong, check slot rounding.
+If every argument is one word out, check for a hidden result pointer.
+For a variadic call, remember that float becomes double. A callback
+needs the same declaration as the function it calls.
+
+[ELF startup and kernel calls](open:05ELFPROG.CTXT)
+[Shell compiler](open:04CUPIDC.CTXT)
+[Object files](open:20OBJECT.CTXT)
+[Manual index](open:00INDEX.CTXT)

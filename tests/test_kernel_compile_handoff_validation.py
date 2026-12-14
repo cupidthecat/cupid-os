@@ -458,7 +458,7 @@ class DoomCompileHandoffValidationTests(unittest.TestCase):
     def test_cohort_selection_preserves_kernel_default_and_complete_doom_set(self):
         kernel, operation = validation.selected_cohort("kernel")
         self.assertEqual(kernel, sorted(validation.FROZEN_KERNEL_INPUT_CLOSURES))
-        self.assertEqual((len(kernel), operation), (175, "compile-kernel"))
+        self.assertEqual((len(kernel), operation), (188, "compile-kernel"))
         doom, operation = validation.selected_cohort("doom")
         self.assertEqual((len(doom), len(set(doom)), operation), (83, 83, "compile-doom"))
         self.assertIn("kernel/doom/i_sound_cupidos.cc", doom)
@@ -551,7 +551,7 @@ class DoomCompileHandoffValidationTests(unittest.TestCase):
                 run.assert_not_called()
                 plan = json.loads((report / "plan.json").read_text())
                 self.assertEqual(plan["cohort"], cohort or "kernel")
-                self.assertEqual(plan["sources"], 83 if cohort else 175)
+                self.assertEqual(plan["sources"], 83 if cohort else 188)
                 self.assertEqual(plan["operation"], "compile-doom" if cohort else "compile-kernel")
                 self.assertEqual(plan["preparation"][-1], "all")
                 self.assertEqual(plan["ignored_make_targets"], ["FORCE"])

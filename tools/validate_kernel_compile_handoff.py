@@ -160,8 +160,8 @@ def selected_cohort(cohort):
         return sources, "compile-production"
     if cohort == "kernel":
         sources = sorted(FROZEN_KERNEL_INPUT_CLOSURES)
-        if len(sources) != 175:
-            raise RuntimeError("expected the complete 175-source kernel cohort")
+        if len(sources) != 188:
+            raise RuntimeError("expected the complete 188-source kernel cohort")
         return sources, "compile-kernel"
     if cohort != "doom":
         raise RuntimeError(f"unknown compiler cohort: {cohort}")
