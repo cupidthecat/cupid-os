@@ -1,6 +1,5 @@
 >comment CupidMark converted document
 >h1 CupidOS User Documentation
-Verified against source on: 2026-05-15
 >style bg #F7F4EC
 >style body #1A1A1A
 >style h1 #B03060
@@ -13,9 +12,8 @@ Verified against source on: 2026-05-15
 >style linkhover #0B3AA8
 >rule
 
-CupidOS installs this manual set at `/docs/*.ctxt`. Each page is checked
-against the current source tree and uses the executable `.CTXT` DolDoc layer.
-Notepad can therefore render the manual as a working interface.
+Open /docs in Notepad to read these manuals. Some links run commands
+or evaluate code. Check the action before clicking.
 
 >box
 Press F2 in Notepad to switch between raw source and rendered manual view.
@@ -49,6 +47,11 @@ Links, trees, buttons, and sprites respond to input in rendered view.
 [CupidC](open:04CUPIDC.CTXT)
 [CupidASM](open:10ASM.CTXT)
 [CupidBuild](open:19BUILD.CTXT)
+[From source to a running program](open:20OBJECT.CTXT)
+[Write a small build plan](open:21PLAN.CTXT)
+[Publish another work disk](open:22DISK.CTXT)
+[Seeds and build checks](open:23SEED.CTXT)
+[Program memory and i386 calls](open:24ABI.CTXT)
 [CupidDis](https://github.com/cupidthecat/cupid-os/wiki/CupidDis)
 [CupidLD](https://github.com/cupidthecat/cupid-os/wiki/CupidLD)
 [CupidObj](https://github.com/cupidthecat/cupid-os/wiki/CupidObj)

@@ -980,6 +980,121 @@
       },
       {
         "inputs": [
+          "cupidos-txt/20OBJECT.CTXT",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "cupidos-txt/20OBJECT.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "cupidos-txt/21PLAN.CTXT",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "cupidos-txt/21PLAN.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "cupidos-txt/22DISK.CTXT",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "cupidos-txt/22DISK.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "cupidos-txt/23SEED.CTXT",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "cupidos-txt/23SEED.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
+          "cupidos-txt/24ABI.CTXT",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "cupidos-txt/24ABI.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
           "verify-artifact-sizes",
           "boot/boot.bin",
           "kernel/kernel.bin",
@@ -40895,6 +41010,11 @@
           "cupidos-txt/17SMP.o",
           "cupidos-txt/18NET.o",
           "cupidos-txt/19BUILD.o",
+          "cupidos-txt/20OBJECT.o",
+          "cupidos-txt/21PLAN.o",
+          "cupidos-txt/22DISK.o",
+          "cupidos-txt/23SEED.o",
+          "cupidos-txt/24ABI.o",
           "file_example_JPG_1MB.jpg.o",
           "image.bmp.o",
           "snail.bmp.o",
@@ -41397,6 +41517,11 @@
           "cupidos-txt/17SMP.o",
           "cupidos-txt/18NET.o",
           "cupidos-txt/19BUILD.o",
+          "cupidos-txt/20OBJECT.o",
+          "cupidos-txt/21PLAN.o",
+          "cupidos-txt/22DISK.o",
+          "cupidos-txt/23SEED.o",
+          "cupidos-txt/24ABI.o",
           "file_example_JPG_1MB.jpg.o",
           "image.bmp.o",
           "snail.bmp.o",
@@ -41893,6 +42018,11 @@
           "cupidos-txt/17SMP.o",
           "cupidos-txt/18NET.o",
           "cupidos-txt/19BUILD.o",
+          "cupidos-txt/20OBJECT.o",
+          "cupidos-txt/21PLAN.o",
+          "cupidos-txt/22DISK.o",
+          "cupidos-txt/23SEED.o",
+          "cupidos-txt/24ABI.o",
           "file_example_JPG_1MB.jpg.o",
           "image.bmp.o",
           "snail.bmp.o",
@@ -45578,6 +45708,11 @@
           "cupidos-txt/17SMP.CTXT",
           "cupidos-txt/18NET.CTXT",
           "cupidos-txt/19BUILD.CTXT",
+          "cupidos-txt/20OBJECT.CTXT",
+          "cupidos-txt/21PLAN.CTXT",
+          "cupidos-txt/22DISK.CTXT",
+          "cupidos-txt/23SEED.CTXT",
+          "cupidos-txt/24ABI.CTXT",
           "image.bmp",
           "snail.bmp",
           "test.png",
@@ -49896,8 +50031,8 @@
       "toolchain_startup_sources": 12
     },
     "bootstrap_artifact_coverage": {
-      "declared_artifacts": 477,
-      "linked_objects": 470,
+      "declared_artifacts": 482,
+      "linked_objects": 475,
       "missing_link_inputs": [],
       "status": "pass"
     },
@@ -73634,7 +73769,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "3a13e37117c23ed932474cc0063c72ceefc5d5e07c40661d72c98c5c48f33710"
+      "sha256": "ea878b3c6935a2083121ddba9c5c206c5162152e4cb76fdd0374cba700f27953"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -110436,7 +110571,7 @@
   "summary": {
     "active_sources": 988,
     "features": 266,
-    "transforms": 494,
+    "transforms": 499,
     "unreachable_sources": 111
   },
   "supplemental_builds": [

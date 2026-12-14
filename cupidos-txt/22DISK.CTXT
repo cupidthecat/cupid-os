@@ -1,0 +1,66 @@
+>h1 Carry edits to another work disk
+
+The release boots your kernel. The work disk also carries the source
+and the build worker. Keep your starting disk until the next one boots
+and you have checked your edits.
+
+>h2 Build the worker and kernel
+
+Save your changes under /home/project. Rebuild the tools, then use the
+new worker for the kernel build.
+
+  cd /home/project/bootstrap/guest/selfhost
+  exec /disk/b
+  cd /home/project
+  exec bootstrap/guest/selfhost/build/cupidbuild.elf
+
+Wait for each command to finish. On the serial console look for
+[cupidbuild-guest] build complete. If a step fails, stop here.
+
+>h2 Save the release first
+
+The 200 MiB release at /home/project/build/cupidos.img takes up space
+in HomeFS. Run sync and shut down the guest. On the host, use the
+export_guest_file.py script under bootstrap/guest. Its arguments are
+the stopped disk, the full guest path and a fresh host output path.
+
+Verify the exported release before freeing its space. Boot the original
+work disk again. Remove only the exported copy inside HomeFS.
+
+  rm /home/project/build/cupidos.img
+
+Keep build/boot.bin, build/kernel.bin and the rebuilt tools.
+
+>h2 Pack your source files
+
+The list at /home/project/bootstrap/guest/workdisk/files.lst controls
+what goes into the next checkout. A new source file needs a line there.
+Write each path once, relative to /home/project. End the last line
+with LF. The list determines what travels with the disk. The build
+plan determines what gets compiled.
+
+  cd /home/project/bootstrap/guest/workdisk
+  exec ../selfhost/build/cupidbuild.elf
+  exec build/checkout.elf
+
+Wait for [checkout] wrote /home/project/build/checkout.sys. A failed
+write can leave the old archive there. Check the message before going on.
+
+>h2 Publish and test
+
+  cd publish
+  exec ../../selfhost/build/cupidbuild.elf
+  sync
+
+Shut down after the save completes. Export /home/project/build/work.img
+to a different host file. Boot that 384 MiB disk. Check a source file
+you edited, then try the new worker.
+
+  cd /home/project/src/user
+  exec /disk/b
+  exec build/hello.elf
+
+[Host export commands](https://github.com/cupidthecat/cupid-os/wiki/Work-disks)
+[HomeFS and FAT16](open:02FILESYS.CTXT)
+[Build the OS](open:19BUILD.CTXT)
+[Manual index](open:00INDEX.CTXT)

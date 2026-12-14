@@ -144,6 +144,21 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
         names = guest_plan.checkout_names(root)
         self.assertEqual({names.get(p, p) for p in active} - guest_plan.checkout_source_paths(root), set())
 
+    def test_manual_index_and_guest_sources_cover_the_shipped_pages(self):
+        root = GUEST_TOOLS.parents[1]
+        manuals = root / "cupidos-txt"
+        index = manuals / "00INDEX.CTXT"
+        pages = {path.name for path in manuals.glob("*.CTXT")}
+        indexed = set(re.findall(r"open:([\w-]+[.]CTXT)\b", index.read_text(encoding="utf-8")))
+        self.assertEqual(indexed | {index.name}, pages)
+        inventory = guest_plan.checkout_source_paths(root)
+        for name in sorted(pages):
+            with self.subTest(page=name):
+                self.assertIn(Path("cupidos-txt") / name, inventory)
+                text = (manuals / name).read_text(encoding="utf-8")
+                for link in re.findall(r"open:([\w-]+[.]CTXT)\b", text, re.IGNORECASE):
+                    self.assertIn(link.upper(), pages)
+
     def test_work_disk_has_one_editable_copy_per_source(self):
         root = GUEST_TOOLS.parents[1]
         old, new = Path("kernel/fs/ramfs.cc"), Path("src/kernel/fs/ramfs/ramfs.cc")

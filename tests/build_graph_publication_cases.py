@@ -437,12 +437,11 @@ class BuildPublicationCases:
             for transform in audit["build"]["transforms"]
             if transform["output"].endswith(".o")
         }
-        self.assertEqual(len(object_outputs), 470)
+        self.assertEqual(len(object_outputs), 475)
         validated_code_inputs = object_outputs | {
             "kernel/kernel.elf.pass1",
             "kernel/kernel.elf",
         }
-        self.assertEqual(len(validated_code_inputs), 472)
         declared_code_inputs = commands["CUPIDDIS_PRODUCTION_INPUTS"].split()
         input_manifest = commands["CUPIDDIS_PRODUCTION_INPUT_MANIFEST"]
         manifest_code_inputs = (
@@ -450,12 +449,8 @@ class BuildPublicationCases:
             .read_text(encoding="utf-8")
             .splitlines()
         )
-        self.assertEqual(len(declared_code_inputs), 472)
-        self.assertEqual(len(set(declared_code_inputs)), 472)
         self.assertEqual(manifest_code_inputs, declared_code_inputs)
-        self.assertEqual(len(manifest_code_inputs), 472)
-        self.assertEqual(len(set(manifest_code_inputs)), 472)
-        self.assertEqual(set(declared_code_inputs), validated_code_inputs)
+        self.assertCountEqual(declared_code_inputs, validated_code_inputs)
         validation_command = " ".join(
             (
                 "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX)",
@@ -651,8 +646,8 @@ class BuildPublicationCases:
         )
         expected_counts = {
             "cupid_assembler": 6,
-            "cupid_builder": 484,
-            "cupid_object": 201,
+            "cupid_builder": 489,
+            "cupid_object": 206,
             "cupid_linker": 2,
             "cupid_disassembler": 8,
         }
@@ -752,7 +747,7 @@ class BuildPublicationCases:
                 "bootstrap/seeds/release.json",
             }.issubset(size_contract["inputs"])
         )
-        self.assertEqual(len(cupid_owned), 484)
+        self.assertEqual(len(cupid_owned), 489)
         self.assertFalse(
             any(
                 transform["operation"] == "recursive_make"

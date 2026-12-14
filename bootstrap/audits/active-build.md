@@ -8,7 +8,7 @@ This file is generated deterministically by `tools/build_graph_audit.py` from th
 - Supplemental builds: `user:all`, `toolchain:all`
 - Active source inputs: 988
 - Unreachable source-like files: 111
-- Reachable output transforms: 494
+- Reachable output transforms: 499
 - Distinct feature requirements: 266
 - Make conditionals use the canonical `OS=Windows_NT` graph and the C locale fixes wildcard order on every host. Direct Linux build tests cover the Linux execution branch.
 - The `TempleOS/` reference tree is excluded.
@@ -68,7 +68,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 
 | Directory | Root target | Transforms | Include paths |
 | --- | --- | ---: | ---: |
-| `.` | `all` | 485 | 20 |
+| `.` | `all` | 490 | 20 |
 | `user` | `all` | 7 | 0 |
 | `toolchain` | `all` | 2 | 5 |
 
@@ -77,12 +77,12 @@ Generated C translation units are recorded as reachable build inputs but have no
 | Tool interface | Reachable transforms |
 | --- | ---: |
 | `cupid_assembler` | 7 |
-| `cupid_builder` | 493 |
+| `cupid_builder` | 498 |
 | `cupid_c_compiler` | 278 |
 | `cupid_c_contract` | 1 |
 | `cupid_disassembler` | 11 |
 | `cupid_linker` | 6 |
-| `cupid_object` | 201 |
+| `cupid_object` | 206 |
 | `make` | 1 |
 
 ## Feature inventory
@@ -296,7 +296,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | Contract | Status | Detail |
 | --- | --- | --- |
 | `assembly_source_ownership` | `pass` | 41 active assembly sources; 41 CupidASM-owned; 12 Toolchain startup; 0 other-owned; 0 ownerless; 0 explicit host-only classifications |
-| `bootstrap_artifact_coverage` | `pass` | 470 linked objects; 477 declared artifacts; 0 missing |
+| `bootstrap_artifact_coverage` | `pass` | 475 linked objects; 482 declared artifacts; 0 missing |
 | `c_preprocessor_conditionals` | `pass` | 552 conditional expressions (523 #if, 29 #elif); 68 normalized expressions; 71 directive/expression pairs |
 | `c_preprocessor_cupid_exe` | `pass` | 1 Cupid #exe blocks (1 #, 0 %:); max conditional depth 0 |
 | `c_preprocessor_include_operands` | `pass` | 3083 C include operands (2714 quoted, 369 angle, 0 pp-token); 943 source files; max conditional depth 2 |

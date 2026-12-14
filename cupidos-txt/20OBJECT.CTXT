@@ -1,0 +1,57 @@
+>h1 From source to a running program
+
+A .cc file can take two routes through Cupid OS. Try both in Terminal
+on an editable work disk. Use Ctrl+Alt+T to open it.
+
+>h2 Run a shell command
+
+  cc /bin/pwd.cc
+  ccc /bin/pwd.cc -o /home/pwd.elf
+  exec /home/pwd.elf
+
+The first command compiles and runs the source in memory. The second
+writes a complete ELF. Run the third again to reuse that file. Recompile
+after editing the source. A saved program keeps its kernel bindings, so
+rebuild it after changing the kernel that supplied those addresses.
+
+>h2 Build a program with CupidBuild
+
+  cd /home/project/src/user
+  exec /disk/b
+  dis /home/project/src/user/build/hello.elf
+  exec build/hello.elf
+
+Here the compiler produces relocatable objects. An object describes
+sections, symbols and fixes the linker still has to make. CupidLD puts
+the code at 0x01C00000 and selects _start as the entry point. The ELF
+loader gives the program the kernel function table. Look in cupid.h
+for the functions the example can call.
+
+CupidDis shows the instructions. If the program fails to link, inspect
+the .o file to see what it still needs. If it links but fails to start,
+check the entry point and load addresses in the .elf file. The loader
+needs executable file bytes at the entry address.
+
+>h2 Follow an asset into the kernel
+
+CupidObj wraps manual text in an ELF object, converts CRLF pairs to LF
+and adds a terminator. The generated docs table refers to the object's
+symbols. CupidLD includes both in the kernel. At boot the filesystem
+code installs the text under /docs.
+
+A mismatched name can break the link even when the text looks right.
+Keep the same logical path in the installation list and the wrap-text
+entry. Use the binary wrapper for images and fonts.
+
+>h2 Follow the kernel through both links
+
+The first link gives CupidObj the addresses for the kernel symbol list.
+CupidC compiles that list. The second link includes it so diagnostics
+can name functions. CupidDis checks the code and CupidObj copies the
+initialized load image to kernel.bin. The bootloader needs that flat
+image. Keep kernel.elf for section and symbol information.
+
+[Build a small plan](open:21PLAN.CTXT)
+[Calling conventions and memory](open:24ABI.CTXT)
+[Embedding manuals](open:09EMBED.CTXT)
+[Manual index](open:00INDEX.CTXT)
