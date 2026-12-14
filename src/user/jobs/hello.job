@@ -1,0 +1,4 @@
+build/hello.elf
+0x01c00000
+_start
+build/hello.o

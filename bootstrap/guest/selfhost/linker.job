@@ -1,0 +1,8 @@
+build/cupidld.elf
+0x01e00000
+cupidld_guest_run
+build/i000.o
+build/i001.o
+build/i062.o
+build/i058.o
+build/i063.o

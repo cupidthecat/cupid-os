@@ -1,6 +1,10 @@
-; bubblesort.asm - Bubble sort on an integer array
-; Sorts 8 integers in-place and prints them before and after.
-; Run: as demos/bubblesort.asm
+; @file bubblesort.asm
+; @brief Sort eight integers in place and print both orders.
+;
+; The 32-bit main routine compares signed neighbors and shortens each pass.
+; print_array saves ESI and ECX across calls to the print helpers.
+;
+; Run with as /demos/bubblesort.asm
 
 section .data
     arr     dd 64, 25, 12, 22, 11, 90, 33, 7

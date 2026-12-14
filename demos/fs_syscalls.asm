@@ -1,5 +1,11 @@
-; fs_syscalls.asm - Demonstrate expanded CupidASM VFS/process bindings
-; Run: as demos/fs_syscalls.asm
+; @file fs_syscalls.asm
+; @brief Print the process ID and compare a file with its original text.
+;
+; The 32-bit main routine recreates /tmp/asm_sys_demo.txt and keeps its open
+; descriptor in EBX. It passes VFS arguments on the stack and compares the
+; read buffer with the original string.
+;
+; Run with as /demos/fs_syscalls.asm
 
 section .data
     msg_hdr   db "CupidASM VFS/syscall demo", 10, 0

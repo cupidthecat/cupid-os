@@ -1,6 +1,6 @@
 >comment CupidMark converted document
 >h1 CupidOS Filesystems and Storage
-Verified against source on: 2026-05-15
+Verified against source on: 2026-08-04
 >style bg #F7F4EC
 >style body #1A1A1A
 >style h1 #B03060
@@ -15,7 +15,7 @@ Verified against source on: 2026-05-15
 
 >h2 Mount Layout
 >tree open Mount Layout
-Source-verified mount flow from kernel/core/kernel.c:
+src/kernel/core/kernel.cc mounts:
 
   /      -> ramfs
   /dev   -> devfs
@@ -25,11 +25,11 @@ Source-verified mount flow from kernel/core/kernel.c:
 If homefs mount fails, the kernel falls back to mounting raw FAT16 at /home.
 If no block device is available, /home is a non-persistent ramfs directory.
 
-This is the current storage architecture:
+The storage layers are:
 - /disk = raw FAT16 compatibility namespace
 - /home = homefs higher-level namespace over the same FAT16 backing store
 
-Older docs that described /home as direct FAT16 are stale.
+At /home, homefs replaces direct FAT16 access.
 
 >button mount | shell:mount
 >button ls / | shell:ls /
@@ -39,10 +39,14 @@ Older docs that described /home as direct FAT16 are stale.
 
 >h2 RAMFS
 >tree open RAMFS
-/ is ramfs.
+/ is ramfs. Files can grow to 10 MiB. This gives /tmp room for a saved
+browser ELF with its code and data. A write after a seek fills any gap
+with zeros. Writes past the limit return VFS_ENOSPC.
 
 Current boot-installed content includes:
-- /bin/*.cc embedded command sources and stubs
+- /bin/*.cc commands and apps
+- /lib/cupidc private app sources and shared headers
+- /demos/cupidc, /demos/graphics, /demos/input
 - /docs/*.ctxt manuals
 - /docs/image.bmp
 - /demos/*.asm
@@ -50,7 +54,7 @@ Current boot-installed content includes:
 Ramfs is session-local and rebuilt from source at boot.
 It is the canonical location for shipped manuals and demos.
 After /home is mounted, the generated docs installer also seeds /home with
-top-level image assets such as /home/snail.bmp, /home/test.png, and
+images from src/assets/home such as /home/snail.bmp, /home/test.png, and
 /home/file_example_JPG_1MB.jpg.
 
 >button ls /docs | shell:ls /docs
@@ -62,8 +66,8 @@ top-level image assets such as /home/snail.bmp, /home/test.png, and
 >tree open DEVFS
 /dev is a device mount managed by the VFS.
 
-It exists to separate device-facing paths from ordinary files and manuals.
-For day-to-day use you mostly notice it through:
+/dev keeps device-facing paths separate from ordinary files and manuals.
+Most users see it through:
 - the mount table
 - lower-level filesystem/device debugging
 >button ls /dev | shell:ls /dev
@@ -72,37 +76,37 @@ For day-to-day use you mostly notice it through:
 >h2 Raw FAT16 Layer
 >tree open FAT16 Layer
 The kernel mounts a raw FAT16 filesystem on /disk.
+Use 8.3 names here. Listings show names in lowercase. You can open
+/disk/docs/readme.txt. Use /home for deeper directory trees.
+The driver and its VFS adapter live in src/kernel/fs/fat16/.
 
-What the source supports today:
+The raw layer supports:
 - partition detection from the HDD image
 - open/read/write/delete
 - directory enumeration
 - persistence across boots through cupidos.img
 
-The architectural point: FAT16 is the storage substrate for /home via homefs,
-and the compatibility/diagnostics view at /disk.
+FAT16 backs homefs at /home and remains directly available for compatibility
+and diagnostics at /disk.
 
 >endtree
 
 >h2 HomeFS
 >tree open HomeFS
-homefs is implemented in kernel/fs/homefs.c.
+homefs is implemented in kernel/fs/homefs.cc.
 
-Source-verified behavior:
+homefs implements:
 - tree-based filesystem
 - nested directories
 - long names up to VFS limits
 - files and directories stored as nodes
 - persisted into one FAT16-hosted container file: HOMEFS.SYS
 
-Design goal:
-- keep FAT16 as a compatibility/storage backend
-- avoid exposing FAT16 naming/layout limitations directly at /home
+homefs keeps FAT16 as the compatibility and storage backend while hiding its
+naming and layout limits from /home.
 
-So user workflows should prefer:
-  /home
-not:
-  /disk
+Use /home for normal work. Reserve /disk for raw FAT16 compatibility and
+diagnostics.
 
 >button ls /home | shell:ls /home
 >button ls /home/bin | shell:ls /home/bin
@@ -111,7 +115,7 @@ not:
 >h2 ISO9660 Loop-Mount
 >tree open ISO9660 Loop-Mount
 ISO 9660 images (.iso) can be mounted read-only at arbitrary mount points
-via the loop device adapter (kernel/fs/loopdev.c + kernel/fs/iso9660_vfs.c).
+via the loop device adapter (src/kernel/fs/block/loopdev.cc + src/kernel/fs/iso9660/iso9660_vfs.cc).
 
 Example:
   mount /disk/hello.iso /iso
@@ -136,26 +140,31 @@ Directories visible in the current shipped image/manual workflow:
 - /dev
 
 Typical usage:
-- /bin   shipped command sources and app stubs
+- /bin   shipped commands and apps
+- /lib/cupidc   Browser, Notepad, SSH and shared headers
 - /docs  shipped live manuals
-- /demos shipped asm demos
+- /demos assembly and CupidC examples
 - /tmp   transient scratch data
 - /home  persistent user files and user programs
-- /disk  raw FAT16 diagnostics view
+- /disk  raw FAT16, staged WADs in /disk/wads, and /disk/b on editable images
+- /home/doom   Doom settings, saves and user WADs
 - /dev   device nodes
 >endtree
+
+Older scripts that open /bin/feature*.cc or /bin/cupidc_test*.cc should use
+the same filenames in /demos/cupidc. Use the doom command to launch Doom.
 
 >h2 Persistent Program Workflow
 >tree open Persistent Program Workflow
 Shell auto-discovery checks /home/bin directly.
 
-Recommended persistent workflow:
+Persistent workflow:
 1) create a file in /home/bin/<name>.cc
 2) run <name>
 3) the shell JIT-compiles it from /home/bin
 
-This is source-verified in kernel/lang/shell.c, where /home/bin/<cmd> and
-/home/bin/<cmd>.cc are part of the command search order.
+The command search order in src/kernel/lang/shell/shell_dispatch.cc includes /home/bin/<cmd> and
+/home/bin/<cmd>.cc.
 >button ls /home/bin | shell:ls /home/bin
 >endtree
 
@@ -163,13 +172,26 @@ This is source-verified in kernel/lang/shell.c, where /home/bin/<cmd> and
 >tree open Copying Data Into The Image
 Host-side FAT helpers still target the raw FAT partition inside cupidos.img.
 
+The normal Make image path runs checked-seed CupidObj disk-template on private
+bootloader and kernel copies. CupidObj writes the pristine prefix through the
+empty FAT16 root directory, with the kernel at LBA 5. Python builds an
+independent layout oracle from the same frozen inputs and requires byte parity.
+
+For a fresh, invalid, or force-formatted disk, Python extends the complete
+template to the requested image size. For a valid persistent disk, it copies
+the old image and replaces only the bytes before the FAT partition. Python
+then stages frozen files, checks for live input or output changes, and
+publishes the complete image with an atomic replacement. ADR 0238 records
+this production boundary.
+
 Mapping reminder:
-- FAT root ::/ corresponds to the persistent storage area inside the image
-- the running OS normally exposes that through /home via homefs
+- FAT root ::/ is mounted directly at /disk
+- a fresh image without HOMEFS.SYS is imported into /home once; later raw FAT
+  additions remain under /disk until copied into homefs in the guest
 
 Example host commands:
-  mcopy -o -i cupidos.img@@2097152 file.txt ::/file.txt
-  mdir  -i cupidos.img@@2097152 ::/
+  mcopy -o -i cupidos.img@@10485760 file.txt ::/file.txt
+  mdir  -i cupidos.img@@10485760 ::/
 
 Use this for bulk host-to-image transfer.
 Use in-OS editing under /home for normal runtime work.
@@ -177,7 +199,13 @@ Use in-OS editing under /home for normal runtime work.
 
 >h2 Cache and Sync
 >tree open Cache and Sync
-Disk writes go through the block cache.
+The block cache accepts complete 512-byte sector writes. It skips the
+old sector read when a write supplies every byte.
+
+On SMP, cached operations hold the big kernel lock around shared cache
+metadata and ATA port access. The lock also keeps a local timer interrupt
+from entering an active disk command. The timer checks for dirty entries
+every five seconds. Eviction and explicit sync can write entries sooner.
 
 Useful commands:
 - sync       flush dirty data
@@ -192,8 +220,8 @@ If you are doing persistent edits or demo sync work, use sync before reboot.
 >tree open Manual and Demo Embedding
 The shipped docs path is source-generated at build time:
 - cupidos-txt/*.CTXT -> /docs/*.ctxt
-- image.bmp -> /docs/image.bmp
-- top-level *.bmp/*.png/*.jpg/*.jpeg -> /home/<same filename>
+- src/assets/home/* -> /home/<same filename>
+- src/assets/home/image.bmp also supplies /docs/image.bmp
 - demos/*.asm -> /demos/*.asm
 
 So:

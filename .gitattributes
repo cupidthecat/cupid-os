@@ -1,0 +1,61 @@
+# Canonical LF text prevents host checkout policy from changing embedded source.
+* text=auto eol=lf
+
+# Preserve existing line endings in these mixed LF and CRLF files.
+src/drivers/mouse/mouse.h -text whitespace=cr-at-eol
+src/drivers/vga/vga.h -text whitespace=cr-at-eol
+src/kernel/core/diagnostics/assert.h -text whitespace=cr-at-eol
+src/kernel/core/diagnostics/panic.h -text whitespace=cr-at-eol
+src/kernel/core/process/process.h -text whitespace=cr-at-eol
+src/kernel/core/process/syscall.h -text whitespace=cr-at-eol
+src/kernel/cpu/floating_point/simd.h -text whitespace=cr-at-eol
+src/kernel/fs/devfs/devfs.h -text whitespace=cr-at-eol
+src/kernel/fs/fat16/fat16_vfs.h -text whitespace=cr-at-eol
+src/kernel/fs/vfs/vfs.h -text whitespace=cr-at-eol
+src/kernel/fs/vfs/vfs_helpers.h -text whitespace=cr-at-eol
+src/kernel/gfx/fonts/font_8x8.h -text whitespace=cr-at-eol
+src/kernel/gfx/drawing/graphics.h -text whitespace=cr-at-eol
+src/kernel/gui/terminal/ansi.h -text whitespace=cr-at-eol
+src/kernel/gui/desktop/clipboard.h -text whitespace=cr-at-eol
+src/kernel/gui/desktop/desktop.h -text whitespace=cr-at-eol
+src/kernel/gui/editor/ed.h -text whitespace=cr-at-eol
+src/kernel/gui/gui_events.h -text whitespace=cr-at-eol
+src/kernel/gui/editor/notepad.h -text whitespace=cr-at-eol
+src/kernel/gui/terminal/terminal_ansi.h -text whitespace=cr-at-eol
+src/kernel/gui/terminal/terminal_app.h -text whitespace=cr-at-eol
+src/kernel/gui/ui.h -text whitespace=cr-at-eol
+src/kernel/lang/cupidc/cupidc_string.h -text whitespace=cr-at-eol
+src/kernel/lang/assembly/dis.h -text whitespace=cr-at-eol
+src/kernel/lang/exec.h -text whitespace=cr-at-eol
+src/user/cupid.h -text whitespace=cr-at-eol
+wiki/CupidC-2D-Graphics-Library.md -text whitespace=cr-at-eol
+wiki/Debugging.md -text whitespace=cr-at-eol
+wiki/Disk-Setup.md -text whitespace=cr-at-eol
+wiki/Desktop-Environment.md -text whitespace=cr-at-eol
+wiki/Filesystem.md -text whitespace=cr-at-eol
+wiki/User-Programs.md -text whitespace=cr-at-eol
+
+# Preserve the reviewed SIMD source bytes across the ownership rename.
+src/kernel/cpu/floating_point/simd.cc -text
+
+# Keep binary fixtures and assets byte-for-byte.
+*.bin binary
+*.bmp binary
+*.elf binary
+*.iso binary
+*.jpeg binary
+*.jpg binary
+*.pcap binary
+*.png binary
+*.ttf binary
+*.wad binary
+
+# Preserve the official Freedoom release bundle exactly as distributed.
+third_party/freedoom/0.13.0/COPYING.txt -text
+third_party/freedoom/0.13.0/CREDITS-MUSIC.txt -text
+third_party/freedoom/0.13.0/CREDITS.txt -text
+third_party/freedoom/0.13.0/README.html -text
+third_party/freedoom/0.13.0/freedoom-0.13.0-CHECKSUM -text
+third_party/freedoom/0.13.0/freedoom-0.13.0.zip filter=lfs diff=lfs merge=lfs -text
+third_party/freedoom/0.13.0/freedoom-0.13.0.zip.sig -text
+third_party/freedoom/0.13.0/freedoom1.wad filter=lfs diff=lfs merge=lfs -text

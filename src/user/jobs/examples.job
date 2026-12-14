@@ -1,0 +1,9 @@
+root .
+include /
+sources
+/examples/cat.cc
+build/cat.o
+/examples/hello.cc
+build/hello.o
+/examples/ls.cc
+build/ls.o

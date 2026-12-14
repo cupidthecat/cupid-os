@@ -1,0 +1,4 @@
+build/checkout.elf
+0x01c00000
+checkout_archive_run
+build/checkout.o

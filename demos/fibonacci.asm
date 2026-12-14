@@ -1,5 +1,10 @@
-    ; fibonacci.asm - Compute and print first 15 Fibonacci numbers
-; Run: as demos/fibonacci.asm
+; @file fibonacci.asm
+; @brief Print the first 15 Fibonacci numbers, starting at zero.
+;
+; The 32-bit main routine saves the running pair in EAX and EBX and the
+; count in ECX on the stack across print calls.
+;
+; Run with as /demos/fibonacci.asm
 
 section .data
     msg   db "Fibonacci sequence:", 10, 0

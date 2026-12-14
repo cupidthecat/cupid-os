@@ -1,6 +1,6 @@
 # Desktop Environment
 
-cupid-os features a complete graphical desktop environment built on VBE 640x480 32-bit true color. It includes a window manager, desktop shell with taskbar and icons, a mouse-driven GUI terminal, and a notepad application.
+cupid-os has a graphical desktop built on a 640x480, 32-bit VBE framebuffer. It includes a window manager, a taskbar and desktop icons, a mouse-driven terminal, and Notepad.
 
 ---
 
@@ -29,7 +29,7 @@ The desktop is the default interface after boot. It provides:
 | Mode set | Bochs VBE I/O ports 0x01CE / 0x01CF |
 | LFB discovery | PCI config space BAR0 read in bootloader |
 
-The UI uses a soft pastel color scheme (`drivers/vga.h`):
+The UI uses a soft pastel color scheme (`src/drivers/vga/vga.h`):
 
 | Constant | XRGB Value | Use |
 |----------|-----------|-----|
@@ -117,7 +117,8 @@ Click the taskbar clock to open a 440x320 pixel calendar popup centered on scree
 └────────────────────────────────────┘
 ```
 
-**Features:**
+The calendar shows:
+
 - Current day highlighted with colored background
 - Month/year header with `<` and `>` navigation arrows
 - Full date line (e.g., "Thursday, February 6, 2026")
@@ -125,7 +126,8 @@ Click the taskbar clock to open a 440x320 pixel calendar popup centered on scree
 - Handles leap years and all month lengths correctly
 - Uses Zeller's congruence for weekday calculation
 
-**Close the popup:**
+Close the popup in either of these ways:
+
 - Click outside the calendar area
 - Press Escape
 
@@ -144,7 +146,7 @@ Clickable icons on the desktop that launch applications:
 
 ## GUI Terminal
 
-The terminal application runs the shell inside a graphical window:
+Run `terminal` to open the shell in a desktop window.
 
 | Property | Value |
 |----------|-------|
@@ -159,9 +161,8 @@ The terminal application runs the shell inside a graphical window:
 
 ### Scrollback
 
-The shell character buffer is 500 rows tall - long-running output
-(e.g. `curl http://example.com/`) stays in the buffer and you can
-review it after the fact:
+The shell character buffer is 500 rows tall. Output from a long-running command
+such as `curl http://example.com/` remains available for review:
 
 | Input | Action |
 |---|---|
@@ -173,19 +174,19 @@ review it after the fact:
 | **Enter** | resets scroll to bottom (so you see the new prompt + output) |
 
 When the buffer fills (cursor reaches row 499), the oldest row is
-discarded - there's no infinite history.
+discarded, so scrollback is finite.
 
-Mouse wheel routing lives in `kernel/gui/desktop.c`: when the focused
+Mouse wheel routing lives in `src/kernel/gui/desktop/desktop.cc`: when the focused
 window's title is `"Terminal"`, `mouse.scroll_z` is forwarded to
 `terminal_handle_scroll()` instead of being silently consumed.
 PgUp / PgDn / Home / End scancodes arrive via the extended-scancode
 PS/2 path (or, for USB HID keyboards, via the `0xE0` prefix injected
-by `usb_hid.c`'s `hid_is_extended[]` table - see [USB](USB)).
+by `usb_hid.cc`'s `hid_is_extended[]` table - see [USB](USB)).
 
 ### Remote Terminal Support
 
 The GUI terminal is also the interactive frontend for `ssh` and `telnet`.
-Those clients use `kernel/lang/ssh_io.c` to route bytes, hidden password
+Those clients use `src/kernel/lang/shell/ssh_io.cc` to route bytes, hidden password
 input, window size, and special keys through the same focused Terminal window.
 
 Supported remote-terminal behavior includes:
@@ -193,27 +194,23 @@ Supported remote-terminal behavior includes:
 - xterm/VT arrow, Home/End, PageUp/PageDown, Delete, and application-cursor modes
 - alternate screen buffer for full-screen tools such as `top` and `btop`
 - cursor positioning, erase, scroll regions, insert/delete line/char, save/restore cursor
-- OSC title changes, bracketed-paste private modes, ACS fallback, and UTF-8 cell fallback
+- ASCII substitutes for line drawing and common UTF-8 symbols
 - terminal rows/cols tracking and SSH `window-change` updates after resize/zoom
 
 Command execution for blocking remote sessions runs in the terminal process,
 so the desktop event loop keeps repainting while an SSH shell is active.
 
-### How It Works
+### How Terminal draws text
 
-1. Shell writes to a **character buffer** (80x50) instead of VGA text memory
-2. **ANSI escape sequences** are parsed and stripped from the output stream
-3. A **parallel color buffer** stores per-character foreground/background VGA color indices
-4. Terminal app **renders** each character using its individual color, mapped to the Mode 13h palette
-5. Keyboard events are **forwarded** from the desktop event loop to the shell
-6. Shell has a **dual output mode**: text (VGA) or GUI (character buffer)
+The [ANSI parser](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/src/kernel/gui/terminal/ansi.cc) reads one byte at a
+time. It keeps partial UTF-8 characters between calls and skips OSC title
+sequences. A right arrow becomes `>`, a box drawing character becomes
+`+` and an unsupported character becomes `?`.
 
-### Color Rendering
-
-Each character cell in the terminal has:
-- **Character** - The ASCII character to display
-- **Foreground color** - VGA color index (0-15), mapped to 32bpp XRGB via `ansi_vga_to_palette()`
-- **Background color** - VGA color index (0-7), rendered as a colored rectangle behind the character
+The [terminal window](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/src/kernel/gui/terminal/terminal_app.cc) stores
+each character with foreground and background indices from 0 to 15.
+Scrolling moves the colors with the text. The renderer converts each
+index to a 32-bit XRGB color and paints the background before the glyph.
 
 The ANSI parser handles:
 - `\e[30m` - `\e[37m` - Standard foreground colors

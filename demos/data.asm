@@ -1,6 +1,10 @@
-; data.asm - Data section test
-; Tests db, dd directives, data references, and prints results.
-; Run: as demos/data.asm
+; @file data.asm
+; @brief Read a byte string and sum five doublewords.
+;
+; The 32-bit main routine prints the greeting and its length. It walks the
+; array in ESI and pushes the sum from EAX before printing the label.
+;
+; Run with as /demos/data.asm
 
 section .data
     greeting db "Hello from CupidASM!", 10, 0

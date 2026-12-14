@@ -1,10 +1,12 @@
-; demos/simd_blur.asm - 1D 3-tap box blur across 16 floats
-; Demonstrates MOVUPS + ADDPS + MULPS packed SSE operations from Phase B.
-; out[i] = (in[i-1] + in[i] + in[i+1]) / 3   for i = 1..16
-; Implemented as 4 batches of 4 lanes; DIVPS is avoided by multiplying by
-; a broadcast 1/3 constant (MULPS), which also exercises packed multiply.
-; Run interactively:  as /demos/simd_blur.asm
-; Expected output:    "simd_blur done"
+; @file simd_blur.asm
+; @brief Apply a three-tap box blur to 16 single-precision values.
+;
+; The 32-bit main routine reads three overlapping vectors around ESI with
+; MOVUPS, adds them with ADDPS and multiplies by one third with MULPS. It
+; stores four batches through EDI, prints "simd_blur done" and returns zero
+; in EAX.
+;
+; Run with as /demos/simd_blur.asm
 
 section .data
     ; Broadcast 1/3 for packed multiply (replaces DIVPS by 3.0).

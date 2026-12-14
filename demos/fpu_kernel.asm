@@ -1,27 +1,17 @@
-; demos/fpu_kernel.asm - exercise new CupidASM FPU/SSE/x87 opcodes (Task 12)
+; @file fpu_kernel.asm
+; @brief Check x87 and SSE operations against known bit patterns.
 ;
-; Self-verifying end-to-end demo for Phase B of the FPU plan.  Each of the
-; four exercise blocks computes a result with known IEEE-754 bit pattern,
-; bit-compares it with `cmp eax, <expected>`, and branches to a per-block
-; failure handler that prints "FAIL fpu_kernel: <reason>" and returns.  If
-; all four blocks pass, prints "PASS fpu_kernel".
+; The 32-bit main routine initializes the FPU, saves and restores state in a
+; 16-byte aligned buffer and reloads MXCSR. It checks scalar addition and
+; square root, the first packed sum and sin(0). It prints PASS fpu_kernel
+; and returns zero in EAX on success, or reports the first mismatch and
+; returns one.
 ;
-; Covers opcodes added in Tasks 8-11:
-; - Task  8: FNINIT / FWAIT / FINIT / FXSAVE / FXRSTOR / STMXCSR / LDMXCSR
-; - Task  9: MOVSS / ADDSS / SQRTSS (SSE scalar single-precision)
-; - Task 10: MOVUPS / ADDPS         (SSE packed single-precision)
-; - Task 11: FLD m32fp / FSIN / FSTP m32fp (x87 single-precision)
-;
-; CupidASM has no `align` directive, so all SSE loads/stores go through
-; MOVUPS (unaligned) and the FXSAVE buffer is placed at the start of the
-; .data section (which the kernel aligns for us on load).
-;
-; Run interactively from the CupidOS shell:
-; as /demos/fpu_kernel.asm
-; Expected stdout: "PASS fpu_kernel"
+; Run with as /demos/fpu_kernel.asm
 
 section .data
-    ; FXSAVE/FXRSTOR area - 512 bytes, first in .data.
+    ; FXSAVE/FXRSTOR require a 16-byte-aligned 512-byte save area.
+    align 16
     fp_buf:         times 512 db 0
     mxcsr_tmp:      dd 0
 

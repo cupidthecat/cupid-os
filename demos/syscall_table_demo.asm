@@ -1,5 +1,10 @@
-; syscall_table_demo.asm - Validate syscall table offsets from CupidASM
-; Run: as demos/syscall_table_demo.asm
+; @file syscall_table_demo.asm
+; @brief Read the syscall table version and size by offset.
+;
+; The 32-bit main routine copies the table pointer from EAX to EBX before
+; printing the fields. It calls getpid directly to print the process ID.
+;
+; Run with as /demos/syscall_table_demo.asm
 
 section .data
     msg_hdr  db "SYS table demo via syscall_get_table", 10, 0

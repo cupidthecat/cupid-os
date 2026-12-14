@@ -1,0 +1,16 @@
+mkdir
+build
+compile-list
+sources.job
+link
+compiler.job
+link
+assembler.job
+link
+disassembler.job
+link
+linker.job
+link
+object.job
+link
+builder.job

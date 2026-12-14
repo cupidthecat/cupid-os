@@ -1,5 +1,11 @@
-; parity_diag.asm - diagnostics/debug parity bindings test for CupidASM
-; Run: as demos/parity_diag.asm
+; @file parity_diag.asm
+; @brief Exercise formatted output and kernel diagnostics.
+;
+; The 32-bit main routine removes four arguments after calling
+; __cc_PrintLine. It prints the log, checks the heap and dumps registers and
+; a stack trace.
+;
+; Run with as /demos/parity_diag.asm
 
 section .data
     msg_hdr   db "[ASM parity diag]", 10, 0

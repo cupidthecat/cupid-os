@@ -1,6 +1,6 @@
 >comment CupidMark converted document
 >h1 CupidASM Guide (.asm)
-Verified against source on: 2026-05-15
+Updated: 2026-12-13
 >style bg #F7F4EC
 >style body #1A1A1A
 >style h1 #B03060
@@ -13,34 +13,47 @@ Verified against source on: 2026-05-15
 >style linkhover #0B3AA8
 >rule
 
->h2 Overview
->tree open Overview
-CupidASM is CupidOS's in-kernel x86-32 assembler.
+>h2 Run or save a program
+>tree open Run or save a program
+Run the greeting in memory with as /demos/hello.asm.
+To save a program and run it later, use these shell commands.
 
-Source files: kernel/lang/as.c, kernel/lang/as_lex.c,
-              kernel/lang/as_parse.c, kernel/lang/as_elf.c
-              (AOT ELF output), kernel/lang/dis.c (disassembly).
+  as -o /home/hello /demos/hello.asm
+  exec /home/hello
 
-Main command forms:
-  as file.asm
-  as -o output file.asm
-  cupidasm file.asm
-  cupidasm file.asm -o output
-  cupidasm -o output file.asm
+Use main or _start as the entry label. The assembler looks for main first.
+For a relocatable object, use -f elf32. For a flat binary, use -f bin
+and give the range map its own filename with --map.
 
-as is the JIT-first path.
-cupidasm is the explicit assemble-to-ELF path with a default derived output
-name when -o is omitted.
+>button Run Hello Demo | shell:as /demos/hello.asm
+>endtree
 
-Source-backed limits from kernel/lang/as.h:
-- code buffer: 1 MB
-- data buffer: 1 MB
-- labels: 8192
-- forward-reference patches: 8192
-- source line and string literal length: 1024 bytes
-- nested %include depth: 16
-- JIT/AOT code base: 0x01A00000
-- JIT/AOT data base: 0x01B00000
+>h2 Source files
+>tree Source files
+On the editable disk, start in /home/project.
+The shell and the hosted assembler share toolchain/cupidasm/cupidasm.cc.
+The kernel commands live under src/kernel/lang/assembly.
+
+- as.cc loads the source, registers kernel names and runs JIT programs.
+- as_elf.cc checks the JIT layout, links executables through CupidLD
+  and saves raw images with their maps.
+- dis.cc reads ELF files, raw images and range maps for CupidDis.
+
+The VFS callbacks live one directory up in ctool_kernel.cc.
+Kernel jobs allow 4 MiB per source file and 8 MiB of arena storage.
+The include stack holds 32 files. JIT code and data each have 1 MiB.
+Code starts at 0x01A00000 and data starts at 0x01B00000.
+>endtree
+
+>h2 Definition conditionals
+>tree open Definition conditionals
+CupidASM supports %ifdef NAME, %ifndef NAME, %else and %endif.
+These test existing %define or request constants, including zero values.
+Labels and EQU symbols do not count. Names use normal case and local-scope
+rules. Inactive branches skip instructions, definitions and includes without
+parsing their ordinary lines. Conditional control lines still require valid
+syntax. Nesting is limited to 64 levels. Each included file balances its own
+blocks. Repeated else, missing endif and unmatched terminators are errors.
 >endtree
 
 >h2 Entry Points and Calling Convention
@@ -51,79 +64,162 @@ Accepted entry labels:
 
 Calling convention:
 - cdecl
-- caller cleans the stack after calls
+- caller cleans explicit arguments after calls
+
+RET accepts an optional unsigned 16-bit byte count. RET 4 pops the return
+address and then advances ESP by four bytes. The hosted CupidC
+structure-return ABI uses this form to remove its hidden result pointer. The
+caller still cleans ordinary explicit cdecl arguments.
+
+CupidASM encodes RET 4 as C2 04 00 and rejects RET 65536 because the operand
+does not fit the 16-bit field. CupidDis renders C2 04 00 as ret 0x4.
+
+Use global dispatch:function to export a function or
+extern scheduler_resume:function to import one. CupidASM writes STT_FUNC
+for these names and STT_NOTYPE for names without a type.
 
 >box
-If an asm demo crashes strangely, stack cleanup is the first thing to inspect.
-Forgetting add esp, N*4 after a call with pushed arguments is the most common
-cause.
+If a demo crashes on return, check the stack. After a cdecl call with
+three 32-bit arguments, add esp, 12 removes those arguments.
 >endbox
 >endtree
 
 >h2 Syntax
 >tree open Syntax
-Source-backed syntax from the assembler/parser:
+Source-backed syntax from the shared assembler:
 - Intel-style mnemonics
-- case-insensitive registers, mnemonics, and directives
+- case-insensitive registers, mnemonics, directives, labels, and kernel
+  runtime definitions in the in-OS profile
 - ; line comments
-- decimal, hex, and binary integers
-- labels with name:
-- equ constants
+- decimal, hex, and binary or binary-suffix integers
+- labels with name:, dot-local labels, and data labels without a colon
+- equ constants, %define constants, $, $$, and checked arithmetic expressions
 - .text, .data, .bss
-- db, dw, dd
+- BITS 16/32 and ORG
+- db, dw, dd, dq, strings, escapes, and times
 - resb, resw, resd
 - rb, rw, rd
 - reserve alias
-- times
+- align POWER_OF_TWO[, FILL_BYTE]
 - global
 - extern
-- %include "path.asm" with capped nesting depth
+- %include "path.asm" with cycle, missing-file, and depth diagnostics
 
-Relative includes resolve from the including file first, then through the VFS
-CWD. This supports helper files under /demos and source-tree examples that
-share constants or small routines.
+Raw output has one flat address space. Its source accepts one ORG and one
+section identity. An equ definition is sectionless, so it may appear before an
+explicit section directive. Without one, the first section-bound statement
+claims implicit .text; labels count because they name a section position.
+Repeating the selected section is valid. A second ORG or a different section
+reports an exact source diagnostic and writes no output. ELF32 and fixed-image
+requests retain their independent section layouts.
+
+align advances to the next requested boundary. The boundary must be a
+nonzero power of two. The optional byte fill defaults to zero. Raw output
+uses the absolute ORG address, ELF32 output records the section alignment,
+and fixed images include the absolute region base. NOBITS padding changes
+memory size without writing file bytes and therefore accepts only zero fill.
+
+Relative includes resolve in this order:
+1) the including source's parent directory
+2) the shell's current working directory
+3) the VFS root /
+
+The CWD entry is omitted when it is already /. This supports helpers next to
+their source, shared files selected from the current directory, and absolute
+repository paths without making the assembler depend on ambient host paths.
 >endtree
 
 >h2 Instruction Coverage
 >tree open Instruction Coverage
-CupidASM is practical, not NASM-complete.
+CupidASM implements the cleanly expressible NASM-compatible surface required
+by active CupidOS sources; it does not claim unrestricted NASM compatibility.
 
-The current assembler handles the core integer/control-flow set used by the
-shipped demos, including:
+The checked seed and source head have 604 x86 rows, 249 canonical mnemonics,
+64 register names, and fingerprint 55A8970F. Every encodable row has one
+deterministic witness in each legal mode. The 1,202 witnesses pass the real
+encoder, both real decoders, and exact-form replay. The contract also checks
+all aliases, invalid rows, illegal modes, row flags, and 2,641 proper byte
+prefixes under digest 8C570035. A source-level selector test assembles through
+CupidASM and requires CupidDis to recognize the exact bytes and render stable
+canonical aliases. This is exhaustive by form and legal mode; focused
+contracts cover additional operand and value combinations.
+
+The catalogue includes signed x87
+FILD and FISTP memory operands at 16, 32, and 64 bits and canonical SETP and
+SETNP byte predicates in 16-bit and 32-bit modes. FILD and FISTP register, byte-memory,
+and 80-bit memory forms are rejected without output. The seed's four SHRD rows cover 16-bit and 32-bit register
+or memory destinations with either an immediate byte or fixed CL count. Both
+modes honor operand-size and address-size overrides. Active checked-CupidC
+objects decode `shrd eax, edi, cl` directly. The latest preceding row encodes
+FSUB ST(1), ST(0) as DC E9. The four earlier x87 rows cover 80-bit
+FLD and FSTP memory operands, i686 FUCOMIP ST0, ST(i), and operand-free FLDZ
+for automatic long double values and truth tests. ADR 0208 records the seed
+promotion. Active-source contracts
+cover every instruction in all 22 demos and the four boot/kernel assembly
+sources. Common families include:
 - mov, lea, xchg
-- push, pop, call, ret
+- push, pop, call, ret, and ret imm16 such as RET 4
 - jmp and common conditional jumps
 - add, sub, cmp, test
 - and, or, xor, not, neg
 - mul, imul, div, idiv
 - shifts and rotates
-- nop, hlt, cli, sti, iret, leave
+- nop, including ordinary 66 90 and 0F 1F /0 compiler padding
+- five exact decode-only Clang padding NOPs with two through six leading 66
+  bytes; CupidASM cannot emit their redundant prefixes
+- hlt, cli, sti, iret, leave
 - jcc aliases including parity aliases: jp/jpe and jnp/jpo
+- all sixteen i686 conditional moves with 16-bit or 32-bit register and memory
+  sources, plus conventional aliases
+- SETP and SETNP with a byte register or memory destination; SETPE and SETPO
+  are not aliases in this source-driven slice
+- GUI-mode `dis` keeps its listing in the terminal and mirrors it to serial
+  after the shell's normal sink and redirection checks
+- three-operand IMUL with a 16-bit or 32-bit register destination, a
+  same-width register or memory source, and either a full or signed-byte
+  immediate
 - privileged/system opcodes: lgdt/lidt/sgdt/sidt, invlpg, ltr/str/sldt,
   smsw/lmsw, cpuid, rdtsc, rdmsr/wrmsr, wbinvd/invd, clts,
   sysenter/sysexit/syscall, iretd/retf
 - atomic helpers: bswap, xadd, cmpxchg, lock-prefixed memory operations
 - sized memory inc/dec and reserve directives
 
-FPU/SSE opcodes added in P1 (~80 new opcodes):
+The active paired v2 seeds and source head carry all 604 shared x86 rows in
+CupidASM and CupidDis, including FILD, FISTP, SETP, and SETNP. The catalogue also includes the IMUL and
+padding NOP families, FLDZ, forward x87 stack subtraction, and SHRD. ADR 0208
+records the x87 form's seed carriage, and ADR 0228 records the first SHRD seed
+promotion. ADR 0243
+records the preceding seed, ADR 0252 records the x87 integer forms, ADR 0258
+records the preceding seed, and ADR 0259 records the parity predicates. ADRs
+0265, 0280, 0292, 0312, and 0318 record preceding promotions. ADR 0323 records
+the preceding code-anchor promotion, ADR 0336 records the parent promotion,
+and ADR 0353 records the paired v2 contract. ADRs 0367 and 0370 record earlier
+pairs; ADR 0382 records the checked pair.
+
+Floating-point and SIMD coverage includes:
 - FPU state: FXSAVE, FXRSTOR, FINIT, FNINIT, FWAIT, LDMXCSR, STMXCSR
 - SSE scalar (23): MOVSS/SD, ADDSS/SD, and more
 - SSE packed (24): MOVAPS/UPS, ADDPS/PD, SHUFPS, CMPPS, and more
-- x87 (25): FLD, FSIN, FPATAN, F2XM1, FYL2X, and more
+- x87 (29 in the checked seed): FILD, FISTP, FLD, FLDZ, FUCOMIP, FSIN, FPATAN,
+  F2XM1, FYL2X, and more
 - Register tokens: XMM0-7 and ST0-7
 
-Use the shipped demos under /demos as the real compatibility baseline.
-Recent coverage demos include include_helper.asm, jcc_aliases.asm,
+FSUB ST1, ST0 emits DC E9 and stores ST1 - ST0 in ST1. ST0 is the fixed
+second operand. The older FSUBR ST1, ST0 form remains DC E1.
+
+Use the shipped demos under /demos as the compatibility baseline.
+Coverage demos include include_helper.asm, jcc_aliases.asm,
 reserve_directives.asm, parity_priv.asm, and parity_gfx2d.asm.
 >endtree
 
 >h2 JIT Mode
 >tree open JIT Mode
-as file.asm reads the source through VFS, assembles it in memory, and runs it
-immediately.
+as file.asm reads the source through VFS, asks shared CupidASM for a fixed
+code/data image, zeroes each full memory region including BSS, and runs main
+or _start immediately.
 
-JIT mode pre-registers kernel symbols as labels so asm programs can call into
-the OS directly. Examples from kernel/lang/as.c:
+JIT mode registers 632 case-insensitive constants and absolute kernel symbols
+so asm programs can call into the OS directly. Examples from src/kernel/lang/assembly/as.cc:
 - print, println (console output)
 - vfs_open, vfs_read, vfs_write, vfs_close, vfs_seek, vfs_stat, vfs_readdir
 - vfs_mkdir, vfs_unlink, vfs_rename, vfs_copy_file, vfs_read_all, vfs_write_all
@@ -132,22 +228,73 @@ the OS directly. Examples from kernel/lang/as.c:
 - graphics helpers
 - panic/debug helpers
 
+Direct gfx2d drawing uses process-wide render state. Pair
+gfx2d_fullscreen_enter with gfx2d_fullscreen_exit, or use the retained
+gui_win_begin_paint/gui_win_end_paint scope. The compatibility
+gui_win_draw_frame call must end with gui_win_flip. Process cleanup releases
+an abandoned scope before the PID is reused. The parity_gfx2d demo acquires
+fullscreen ownership before initializing and using its offscreen surface.
+
+The shell snapshots the explicit CupidASM code and data regions before a
+nested program starts and restores them afterward. CupidC and CupidASM may use
+different fixed regions without corrupting one another.
+
+During a DEBUG boot, the kernel self-test assembles
+/demos/include_feature.asm through the same VFS path and checks all 632
+definitions before the desktop starts.
+
 >button ls /demos | shell:ls /demos
 >button cat /demos/hello.asm | shell:cat /demos/hello.asm
 >button Run Hello Demo | shell:as /demos/hello.asm
 >endtree
 
->h2 AOT ELF Output
->tree open AOT ELF Output
-as -o and cupidasm both produce ELF32 output on disk.
+>h2 Artifact Output
+>tree open Artifact Output
+The public kernel adapter asks shared CupidASM for raw bytes or an ELF32
+relocatable object. Exec output applies the caller-priority MAIN and _START
+entry names, publishes the selected spelling, and promotes only that code
+label. In-kernel CupidLD resolves the object and writes the executable at the
+existing 0x01A00000 text address. JIT continues to use a fixed image directly.
 
 Common patterns:
   as -o /home/hello /demos/hello.asm
+  as -f bin --map /home/mixed.map -o /home/mixed.bin /home/mixed.asm
+  as -f elf32 -o /home/module.o /home/module.asm
+  as -f exec -o /home/hello /demos/hello.asm
   cupidasm /demos/hello.asm -o /home/hello
   cupidasm /demos/hello.asm
 
 If cupidasm is called without -o, the output name is derived from the
 source path by stripping .asm.
+
+BIN output requires both -o and --map. The map records the raw origin and
+source-derived CODE16, CODE32, and DATA ranges. ELF32 keeps an unlinked ET_REL
+object with undefined symbols and relocations, so it does not need an entry
+label. EXEC retains the existing entry selection and CupidLD link. Both
+historical -o orders continue to mean EXEC.
+
+The publisher writes both raw candidates before moving either target. A write
+or later replacement failure restores the previous image and map. This is a
+running-command rollback boundary. Matching linked v2 records are present
+before either public target moves. Backups record existing targets, and
+validated tombstones record targets that were absent. After both replacements,
+either exact v3 record commits the pair. Recovery restores pending old/old,
+absent/absent, and mixed state, or finishes cleanup from either surviving
+witness. Backup restoration replaces the target directly, so failure preserves
+the readable public file. Valid v1 records from the older kernel protocol stay
+recoverable. Every private path is the normalized absolute target plus its
+fixed publication suffix. This is not a durable two-file transaction or a
+concurrent-writer lock.
+
+The adapter accepts code-only and code/data/BSS objects and leaves its output
+empty when assembly, entry selection, linking, or validation fails. The loader
+accepts the historical adjacent 1 MB code and data placement as one bounded
+2 MB mapped span.
+
+This fixed-address compatibility format supports one loaded assembly image at
+a time. CupidLD and the final loader own distinct concurrent process
+placement; the assembler language does not.
+
 >endtree
 
 >h2 Disassembly Workflow
@@ -156,10 +303,21 @@ Useful inspection commands:
 - exec -d /home/hello
 - dis file.elf
 - dis file.cc
+- dis --raw --mode 16 --base 0x7c00 boot.bin
+- dis --raw --range-map boot.map --require-known boot.bin
 - cc -d file.cc
 
-This makes CupidASM fit naturally into the same inspectable source/binary flow
-as CupidC.
+The raw form reads saved images without executing them. Use an explicit
+16-bit or 32-bit mode and a decimal or hexadecimal base, or use the map
+written by as -f bin --map. The map supplies the origin, code16, code32,
+and data ranges, and must record the image's exact size. Both v1 and v2
+maps are accepted. Data renders as db rows.
+
+--require-known rejects unknown, invalid, or truncated code before printing
+a listing. It does not impose the hosted local-target or source-edge policy.
+Mode and base cannot be combined with --range-map. Paths resolve against
+the current directory and use unquoted tokens. The older ELF and .cc forms
+and exec -d remain available.
 >endtree
 
 >h2 Demo Sources
@@ -188,8 +346,12 @@ The source tree and boot image ship 22 asm demos under /demos:
 - syscall_table_demo.asm
 - syscall_vfs_extended_demo.asm
 
-If you are using persistent copies under the HDD image, make sync-demos
-refreshes the demo set there.
+The hosted corpus check assembles every demo twice as a fixed image with
+implicit externs disabled. Its binding spellings match the kernel adapter.
+parity_gfx2d.asm receives both gfx2d_fullscreen_enter and
+gfx2d_fullscreen_exit, so every fullscreen cleanup path resolves.
+
+For persistent copies, make sync-demos refreshes /home/demos in cupidos.img.
 
 >button ls /demos | shell:ls /demos
 >button cat /demos/factorial.asm | shell:cat /demos/factorial.asm
@@ -198,7 +360,7 @@ refreshes the demo set there.
 
 >h2 Practical Workflow
 >tree open Practical Workflow
-Recommended loop:
+Workflow:
 1) inspect a shipped demo under /demos
 2) run it with as
 3) copy or create your own version under /home

@@ -1,5 +1,11 @@
-; reserve_directives.asm - Demonstrate resw/resd support
-; Run: as demos/reserve_directives.asm
+; @file reserve_directives.asm
+; @brief Show the sizes of resw and resd allocations.
+;
+; The 32-bit main routine subtracts label addresses in EAX and pushes the
+; differences for print_int. Four words occupy eight bytes and three
+; doublewords occupy twelve.
+;
+; Run with as /demos/reserve_directives.asm
 
 section .data
     msg_w    db "resw bytes = ", 0

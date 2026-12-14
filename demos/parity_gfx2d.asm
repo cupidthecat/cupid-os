@@ -1,5 +1,11 @@
-; parity_gfx2d.asm - gfx2d parity bindings smoke test for CupidASM
-; Run: as demos/parity_gfx2d.asm
+; @file parity_gfx2d.asm
+; @brief Draw shapes and text on an offscreen surface in GUI mode.
+;
+; The 32-bit main routine keeps the surface handle returned in EAX. It
+; checks one pixel, releases the surface and leaves fullscreen mode before
+; reporting the result.
+;
+; Run with as /demos/parity_gfx2d.asm
 
 section .data
     msg_nogui db "gfx2d demo: GUI mode required", 10, 0
@@ -16,6 +22,7 @@ main:
     cmp  eax, 0
     je   .no_gui
 
+    call gfx2d_fullscreen_enter
     call gfx2d_init
 
     push 96
@@ -82,12 +89,14 @@ main:
     call gfx2d_surface_free
     add  esp, 4
 
+    call gfx2d_fullscreen_exit
     push msg_ok
     call print
     add  esp, 4
     ret
 
 .alloc_fail:
+    call gfx2d_fullscreen_exit
     push msg_alloc
     call print
     add  esp, 4
@@ -99,6 +108,7 @@ main:
     push eax
     call gfx2d_surface_free
     add  esp, 4
+    call gfx2d_fullscreen_exit
     push msg_pixel
     call print
     add  esp, 4

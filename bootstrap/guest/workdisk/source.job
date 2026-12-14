@@ -1,0 +1,5 @@
+root /home/project
+include /
+sources
+/bootstrap/guest/workdisk/checkout.cc
+build/checkout.o

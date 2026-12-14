@@ -1,5 +1,8 @@
-; include_helper.asm - Support file for include_feature.asm
-; Demonstrates symbols imported via %include.
+; @file include_helper.asm
+; @brief Provide the entry point and message for include_feature.asm.
+;
+; The 32-bit main routine calls print_include_message. The helper pushes the
+; message address for print and restores ESP before returning.
 
 section .data
     inc_msg db "%include demo loaded successfully", 10, 0

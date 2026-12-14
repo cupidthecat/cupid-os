@@ -1,6 +1,10 @@
-; jcc_aliases.asm - Conditional jump alias demo
-; Exercises aliases like jnc/jc/jpe/jpo/jnl/jng.
-; Run: as demos/jcc_aliases.asm
+; @file jcc_aliases.asm
+; @brief Check carry, parity and signed conditional jump aliases.
+;
+; The 32-bit main routine tries jnc, jc, jpe, jnl, jng and jpo in order. A
+; failed branch leaves the name of the failed check on the stack for print.
+;
+; Run with as /demos/jcc_aliases.asm
 
 section .data
     ok_msg   db "JCC alias checks passed", 10, 0
