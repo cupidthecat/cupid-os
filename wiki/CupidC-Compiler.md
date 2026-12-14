@@ -28,7 +28,7 @@ Select either `cupid` or `doom` for each job. Ordinary jobs use C11.
 The [language reference](#language-reference), [kernel bindings](#kernel-bindings)
 and [shell examples](#examples) cover the interactive compiler.
 
-The [interactive compiler](../src/kernel/lang/cupidc) reads one token ahead.
+The [interactive compiler](https://github.com/cupidthecat/cupid-os/tree/bootstrap/cupid-self-hosting/src/kernel/lang/cupidc) reads one token ahead.
 If a string, character literal or block comment runs off the end of the
 file, the diagnostic points to its opening line.
 
@@ -1579,7 +1579,7 @@ The shell compiler emits i386 machine code as it parses a translation unit.
 
 Each compiler session keeps its own expression state and rollback records.
 When a REPL submission fails, the shell can restore earlier definitions
-without changing another session. See the [parser files](../src/kernel/lang/cupidc/parser)
+without changing another session. See the [parser files](https://github.com/cupidthecat/cupid-os/tree/bootstrap/cupid-self-hosting/src/kernel/lang/cupidc/parser)
 for calls, callbacks, assignments and inline assembly.
 
 An anonymous record has its own layout. In

@@ -115,7 +115,7 @@ records the features exercised by each file.
 | `11CTXT.CTXT`           |   *   |      *      |    *    |    *    |      *       |
 | `12HOLYC-CUPIDC.CTXT`   |   *   |      *      |         |         |      *       |
 
-Edit [image.bmp](../src/assets/home/image.bmp) once. The installer uses it
+Edit [image.bmp](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/src/assets/home/image.bmp) once. The installer uses it
 for both `/home/image.bmp` and `/docs/image.bmp`.
 
 ## Notes
