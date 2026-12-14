@@ -1177,7 +1177,6 @@ class BootstrapSeedCodegenCases:
         audit = json.loads(
             (
                 REPO_ROOT
-                / "docs"
                 / "bootstrap"
                 / "audits"
                 / "active-build.json"
