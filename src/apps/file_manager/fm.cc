@@ -13,8 +13,10 @@
  * menu actions.
  */
 
-int FM_MAX_FILES = 256;
-int FM_MAX_PATH = 128;
+#define FM_MAX_FILES 256
+#define FM_MAX_PATH 512
+#define FM_MAX_NAME 128
+#define FM_CLIP_MAX 8
 int FM_ITEM_H = 16;
 int FM_TOOLBAR_H = 28;
 int FM_ADDR_H = 20;
@@ -42,7 +44,7 @@ int COL_ICON_FIL = 0x00AAAACC;
 int VFS_TYPE_DIR = 1;
 
 struct fm_entry {
-    char name[64];
+    char name[FM_MAX_NAME];
     int size;
     int is_dir;
     int selected;
@@ -50,25 +52,18 @@ struct fm_entry {
 
 int win = -1;
 int should_close = 0;
-int frame_count = 0;
 
-char cwd[128];
-struct fm_entry files[256];
+char cwd[FM_MAX_PATH];
+struct fm_entry files[FM_MAX_FILES];
 int file_count = 0;
 int scroll_off = 0;
 int cursor_idx = 0;
 
 /* Clipboard */
-char clip_paths[8][128];
-int clip_is_dir[8];
+char clip_paths[FM_CLIP_MAX][FM_MAX_PATH];
+int clip_is_dir[FM_CLIP_MAX];
 int clip_count = 0;
 int clip_cut = 0;
-
-/* Cached content rect each frame */
-int view_x = 0;
-int view_y = 0;
-int view_w = 0;
-int view_h = 0;
 
 /* Layout cache each frame */
 int list_x = 0;
@@ -89,15 +84,6 @@ int fm_strlen(char *s) {
 void fm_strcpy(char *dst, char *src) {
     int i = 0;
     while (src[i]) {
-        dst[i] = src[i];
-        i++;
-    }
-    dst[i] = 0;
-}
-
-void fm_copy_name64(char *dst, char *src) {
-    int i = 0;
-    while (i < 63 && src[i]) {
         dst[i] = src[i];
         i++;
     }
@@ -225,14 +211,26 @@ void fm_size_str(int size, char *buf) {
     }
 }
 
-void fm_build_path(char *out, char *dir, char *name) {
+int fm_build_path(char *out, char *dir, char *name) {
+    int len = fm_strlen(dir);
+    int separator = len > 0 && dir[len - 1] != '/';
+    if (len + separator + fm_strlen(name) >= FM_MAX_PATH)
+        return 0;
     fm_strcpy(out, dir);
-    int len = fm_strlen(out);
-    if (len > 0 && out[len - 1] != '/') {
-        out[len] = '/';
-        out[len + 1] = 0;
+    if (separator)
+        out[len++] = '/';
+    fm_strcpy(out + len, name);
+    return 1;
+}
+
+int fm_valid_name(char *name) {
+    if (!name[0] || fm_strcmp(name, ".") == 0 || fm_strcmp(name, "..") == 0)
+        return 0;
+    for (int i = 0; name[i]; i++) {
+        if (name[i] == '/')
+            return 0;
     }
-    fm_strcat(out, name);
+    return 1;
 }
 
 int fm_delete_path_recursive(char *path, int is_dir) {
@@ -246,28 +244,28 @@ int fm_delete_path_recursive(char *path, int is_dir) {
     }
 
     int fd = vfs_open(path, 0);
-    if (fd >= 0) {
-        // vfs_dirent_t: name[128], size@128, type@132. 136 bytes total.
-        char ent[136];
-        while (1) {
-            int r = vfs_readdir(fd, ent);
-            if (r <= 0)
+    if (fd < 0)
+        return fd;
+
+    // vfs_dirent_t: name[128], size@128, type@132. 136 bytes total.
+    char ent[136];
+    int result = vfs_readdir(fd, ent);
+    while (result > 0) {
+        if (fm_valid_name(ent)) {
+            char child[FM_MAX_PATH];
+            if (!fm_build_path(child, path, ent)) {
+                result = -1;
                 break;
-
-            char *dname = ent;
-            if (dname[0] == '.' && dname[1] == 0)
-                continue;
-            if (dname[0] == '.' && dname[1] == '.' && dname[2] == 0)
-                continue;
-
-            char child[128];
-            fm_build_path(child, path, dname);
-            int child_is_dir = (ent[132] == VFS_TYPE_DIR) ? 1 : 0;
-            fm_delete_path_recursive(child, child_is_dir);
+            }
+            result = fm_delete_path_recursive(child, ent[132] == VFS_TYPE_DIR);
+            if (result < 0)
+                break;
         }
-        vfs_close(fd);
+        result = vfs_readdir(fd, ent);
     }
-
+    vfs_close(fd);
+    if (result < 0)
+        return result;
     return vfs_unlink(path);
 }
 
@@ -285,9 +283,9 @@ void fm_sort_files() {
             }
             if (swap) {
                 struct fm_entry tmp;
-                memcpy(&tmp, &files[i], 76);
-                memcpy(&files[i], &files[j], 76);
-                memcpy(&files[j], &tmp, 76);
+                memcpy(&tmp, &files[i], sizeof(struct fm_entry));
+                memcpy(&files[i], &files[j], sizeof(struct fm_entry));
+                memcpy(&files[j], &tmp, sizeof(struct fm_entry));
             }
             j++;
         }
@@ -308,6 +306,7 @@ void fm_refresh() {
     file_count = 0;
     scroll_off = 0;
     cursor_idx = 0;
+    dbl_click_idx = -1;
 
     int fd = vfs_open(cwd, 0);
     if (fd < 0)
@@ -327,7 +326,8 @@ void fm_refresh() {
         if (file_count >= FM_MAX_FILES)
             break;
 
-        fm_copy_name64(files[file_count].name, dname);
+        dname[FM_MAX_NAME - 1] = 0;
+        fm_strcpy(files[file_count].name, dname);
         {
             int b0 = ((int)ent[128]) & 255;
             int b1 = ((int)ent[129]) & 255;
@@ -413,8 +413,11 @@ void fm_open_selected() {
         return;
     }
 
-    char path[128];
-    fm_build_path(path, cwd, files[cursor_idx].name);
+    char path[FM_MAX_PATH];
+    if (!fm_build_path(path, cwd, files[cursor_idx].name)) {
+        message_dialog("Path is too long");
+        return;
+    }
 
     if (files[cursor_idx].is_dir) {
         fm_navigate(path);
@@ -432,75 +435,90 @@ void fm_open_selected() {
     }
 }
 
+int fm_add_to_clipboard(int index) {
+    if (!fm_valid_name(files[index].name))
+        return 1;
+    if (!fm_build_path(clip_paths[clip_count], cwd, files[index].name))
+        return 0;
+    clip_is_dir[clip_count] = files[index].is_dir;
+    clip_count++;
+    return 1;
+}
+
 void fm_copy() {
     clip_count = 0;
     clip_cut = 0;
-
-    int i = 0;
-    while (i < file_count && clip_count < 8) {
+    int skipped = 0;
+    int selected = 0;
+    for (int i = 0; i < file_count && clip_count < FM_CLIP_MAX; i++) {
         if (files[i].selected) {
-            fm_build_path(clip_paths[clip_count], cwd, files[i].name);
-            clip_is_dir[clip_count] = files[i].is_dir;
-            clip_count++;
+            selected = 1;
+            if (!fm_add_to_clipboard(i))
+                skipped = 1;
         }
-        i++;
     }
-
-    if (clip_count == 0 && cursor_idx >= 0 && cursor_idx < file_count) {
-        fm_build_path(clip_paths[0], cwd, files[cursor_idx].name);
-        clip_is_dir[0] = files[cursor_idx].is_dir;
-        clip_count = 1;
-    }
+    if (!selected && cursor_idx >= 0 && cursor_idx < file_count)
+        skipped = !fm_add_to_clipboard(cursor_idx);
+    if (skipped)
+        message_dialog("Some paths are too long to copy");
 }
 
 void fm_cut() {
     fm_copy();
-    clip_cut = 1;
+    clip_cut = clip_count > 0;
 }
 
 void fm_paste() {
     if (clip_count <= 0)
         return;
 
-    int i = 0;
-    while (i < clip_count) {
+    int failed = 0;
+    int folders = 0;
+    int remaining = 0;
+    int changed = 0;
+    for (int i = 0; i < clip_count; i++) {
         char *src = clip_paths[i];
         char *name = src;
-        char *p = src;
-        while (*p) {
+        for (char *p = src; *p; p++) {
             if (*p == '/')
                 name = p + 1;
-            p++;
         }
 
-        char dst[128];
-        fm_build_path(dst, cwd, name);
-
-        if (strcmp(src, dst) == 0) {
-            i++;
-            continue;
-        }
-
+        char dst[FM_MAX_PATH];
+        int result = -1;
         if (clip_is_dir[i]) {
-            vfs_mkdir(dst);
+            /* VFS rename and copy only handle files. Preserve the folder. */
+            folders = 1;
+        } else if (fm_build_path(dst, cwd, name) && fm_strcmp(src, dst) != 0) {
             if (clip_cut)
-                fm_delete_path_recursive(src, 1);
-        } else {
-            if (clip_cut)
-                vfs_rename(src, dst);
+                result = vfs_rename(src, dst);
             else
-                vfs_copy_file(src, dst);
+                result = vfs_copy_file(src, dst);
         }
 
-        i++;
+        if (result >= 0) {
+            changed = 1;
+        } else {
+            failed = 1;
+            if (clip_cut) {
+                if (remaining != i) {
+                    fm_strcpy(clip_paths[remaining], src);
+                    clip_is_dir[remaining] = clip_is_dir[i];
+                }
+                remaining++;
+            }
+        }
     }
-
     if (clip_cut) {
-        clip_count = 0;
-        clip_cut = 0;
+        clip_count = remaining;
+        clip_cut = remaining > 0;
     }
-
-    fm_refresh();
+    if (changed)
+        fm_refresh();
+    if (folders)
+        message_dialog("Pasting folders is unavailable. Source folders were kept.");
+    else if (failed)
+        message_dialog("Some files could not be pasted");
 }
 
 void fm_delete_selected() {
@@ -522,46 +540,48 @@ void fm_delete_selected() {
     if (!confirm_dialog(msg))
         return;
 
-    int i = 0;
-    while (i < file_count) {
-        if (files[i].selected) {
-            if (fm_strcmp(files[i].name, "..") != 0) {
-                char path[128];
-                fm_build_path(path, cwd, files[i].name);
-                fm_delete_path_recursive(path, files[i].is_dir);
-            }
+    int failed = 0;
+    for (int i = 0; i < file_count; i++) {
+        if (files[i].selected && fm_valid_name(files[i].name)) {
+            char path[FM_MAX_PATH];
+            if (!fm_build_path(path, cwd, files[i].name) ||
+                fm_delete_path_recursive(path, files[i].is_dir) < 0)
+                failed = 1;
         }
-        i++;
     }
-
     fm_refresh();
+    if (failed)
+        message_dialog("Some items could not be deleted");
 }
 
 void fm_rename_item() {
-    if (cursor_idx < 0 || cursor_idx >= file_count)
+    if (cursor_idx < 0 || cursor_idx >= file_count || !fm_valid_name(files[cursor_idx].name))
         return;
 
-    char new_name[64];
-    char prompt[96];
+    char new_name[FM_MAX_NAME];
+    char prompt[FM_MAX_NAME + 8];
     fm_strcpy(prompt, "Rename: ");
     fm_strcat(prompt, files[cursor_idx].name);
-
-    if (input_dialog(prompt, new_name, 64)) {
-        char old_path[128];
-        char new_path[128];
-        fm_build_path(old_path, cwd, files[cursor_idx].name);
-        fm_build_path(new_path, cwd, new_name);
-        vfs_rename(old_path, new_path);
+    if (input_dialog(prompt, new_name, FM_MAX_NAME)) {
+        char old_path[FM_MAX_PATH];
+        char new_path[FM_MAX_PATH];
+        if (!fm_valid_name(new_name) || !fm_build_path(old_path, cwd, files[cursor_idx].name) ||
+            !fm_build_path(new_path, cwd, new_name) || vfs_rename(old_path, new_path) < 0) {
+            message_dialog("Cannot rename item");
+            return;
+        }
         fm_refresh();
     }
 }
 
 void fm_new_folder() {
-    char name[64];
-    if (input_dialog("New folder name:", name, 64)) {
-        char path[128];
-        fm_build_path(path, cwd, name);
-        vfs_mkdir(path);
+    char name[FM_MAX_NAME];
+    if (input_dialog("New folder name:", name, FM_MAX_NAME)) {
+        char path[FM_MAX_PATH];
+        if (!fm_valid_name(name) || !fm_build_path(path, cwd, name) || vfs_mkdir(path) < 0) {
+            message_dialog("Cannot create folder");
+            return;
+        }
         fm_refresh();
     }
 }
@@ -584,57 +604,80 @@ void draw_file_icon(int ox, int oy, int x, int y, int bg_col) {
     gfx2d_hline(ox + x + 3, oy + y + 8, 4, COL_ICON_FIL);
 }
 
-int draw_button(int ox, int oy, int x, int y, int w, char *label, int mx, int my, int click) {
-    int hover = (mx >= x && mx < x + w && my >= y && my < y + FM_TOOLBAR_H - 4);
-    int color = hover ? COL_HOVER : COL_TOOLBAR;
-    gfx2d_rect_fill(ox + x, oy + y, w, FM_TOOLBAR_H - 4, color);
-    if (hover)
-        gfx2d_rect(ox + x, oy + y, w, FM_TOOLBAR_H - 4, COL_BORDER);
-    gfx2d_text(ox + x + 4, oy + y + 5, label, COL_BLACK, 1);
-    return hover && click;
+char *fm_toolbar_labels[8];
+int fm_toolbar_widths[8] = {26, 50, 50, 46, 54, 46, 60, 62};
+
+int fm_toolbar_hit(int mx, int my) {
+    if (my < 2 || my >= FM_TOOLBAR_H - 2)
+        return -1;
+    int x = 4;
+    for (int i = 0; i < 8; i++) {
+        int width = fm_toolbar_widths[i];
+        if (mx >= x && mx < x + width)
+            return i;
+        x += width + 4;
+    }
+    return -1;
 }
 
-void fm_render(int ox, int oy, int cw, int ch, int mx, int my, int click) {
-    gfx2d_rect_fill(ox, oy, cw, ch, COL_BG);
+void fm_run_toolbar_action(int button) {
+    switch (button) {
+        case 0: fm_go_up(); break;
+        case 1: fm_new_folder(); break;
+        case 2: fm_copy(); break;
+        case 3: fm_cut(); break;
+        case 4: fm_paste(); break;
+        case 5: fm_delete_selected(); break;
+        case 6: fm_rename_item(); break;
+        case 7: fm_refresh(); break;
+    }
+}
 
-    int ty = 0;
-    gfx2d_rect_fill(ox, oy + ty, cw, FM_TOOLBAR_H, COL_TOOLBAR);
-    gfx2d_hline(ox, oy + ty + FM_TOOLBAR_H - 1, cw, COL_BORDER);
+void fm_draw_toolbar(int ox, int oy, int cw, int mx, int my) {
+    gfx2d_rect_fill(ox, oy, cw, FM_TOOLBAR_H, COL_TOOLBAR);
+    gfx2d_hline(ox, oy + FM_TOOLBAR_H - 1, cw, COL_BORDER);
+    int hover = fm_toolbar_hit(mx, my);
+    int x = 4;
+    int h = FM_TOOLBAR_H - 4;
+    for (int i = 0; i < 8; i++) {
+        int width = fm_toolbar_widths[i];
+        if (i == hover) {
+            gfx2d_rect_fill(ox + x, oy + 2, width, h, COL_HOVER);
+            gfx2d_rect(ox + x, oy + 2, width, h, COL_BORDER);
+        }
+        gfx2d_text(ox + x + 4, oy + 7, fm_toolbar_labels[i], COL_BLACK, 1);
+        x += width + 4;
+    }
+}
 
-    int tx = 4;
-    if (draw_button(ox, oy, tx, ty + 2, 26, "<-", mx, my, click))
-        fm_go_up();
-    tx = tx + 30;
-    if (draw_button(ox, oy, tx, ty + 2, 50, "New", mx, my, click))
-        fm_new_folder();
-    tx = tx + 54;
-    if (draw_button(ox, oy, tx, ty + 2, 50, "Copy", mx, my, click))
-        fm_copy();
-    tx = tx + 54;
-    if (draw_button(ox, oy, tx, ty + 2, 46, "Cut", mx, my, click))
-        fm_cut();
-    tx = tx + 50;
-    if (draw_button(ox, oy, tx, ty + 2, 54, "Paste", mx, my, click))
-        fm_paste();
-    tx = tx + 58;
-    if (draw_button(ox, oy, tx, ty + 2, 46, "Del", mx, my, click))
-        fm_delete_selected();
-    tx = tx + 50;
-    if (draw_button(ox, oy, tx, ty + 2, 60, "Rename", mx, my, click))
-        fm_rename_item();
-    tx = tx + 64;
-    if (draw_button(ox, oy, tx, ty + 2, 62, "Refresh", mx, my, click))
-        fm_refresh();
+int fm_visible_rows() {
+    if (list_h <= FM_ITEM_H)
+        return 0;
+    return (list_h - FM_ITEM_H) / FM_ITEM_H;
+}
 
-    int ay = ty + FM_TOOLBAR_H;
-    gfx2d_rect_fill(ox, oy + ay, cw, FM_ADDR_H, COL_WHITE);
-    gfx2d_rect(ox, oy + ay, cw, FM_ADDR_H, COL_BORDER);
-    gfx2d_text(ox + 6, oy + ay + 4, cwd, COL_BLACK, 1);
+void fm_scroll_by(int rows) {
+    int max_offset = file_count - fm_visible_rows();
+    if (max_offset < 0)
+        max_offset = 0;
+    scroll_off += rows;
+    if (scroll_off < 0)
+        scroll_off = 0;
+    if (scroll_off > max_offset)
+        scroll_off = max_offset;
+}
 
-    list_y = ay + FM_ADDR_H;
-    list_x = 0;
-    list_w = cw - FM_SCROLLBAR_W;
-    list_h = ch - list_y - FM_STATUSBAR_H;
+int fm_row_at(int mx, int my) {
+    int y = my - list_y - FM_ITEM_H;
+    if (mx < list_x || mx >= list_x + list_w || y < 0 || y >= fm_visible_rows() * FM_ITEM_H)
+        return -1;
+    int index = scroll_off + y / FM_ITEM_H;
+    return index < file_count ? index : -1;
+}
+
+void fm_draw_list(int ox, int oy) {
+    if (list_h < FM_ITEM_H)
+        return;
 
     int hy = list_y;
     gfx2d_rect_fill(ox + list_x, oy + hy, list_w, FM_ITEM_H, COL_HEADER);
@@ -646,9 +689,9 @@ void fm_render(int ox, int oy, int cw, int ch, int mx, int my, int click) {
 
     int items_y = list_y + FM_ITEM_H;
     int items_h = list_h - FM_ITEM_H;
-    int items_visible = items_h / FM_ITEM_H;
-    if (items_visible < 1)
-        items_visible = 1;
+    int items_visible = fm_visible_rows();
+    if (items_visible == 0)
+        return;
 
     gfx2d_rect_fill(ox + list_x, oy + items_y, list_w, items_h, COL_LIST_BG);
 
@@ -692,22 +735,31 @@ void fm_render(int ox, int oy, int cw, int ch, int mx, int my, int click) {
 
     gfx2d_rect(ox + list_x, oy + items_y, list_w, items_h, COL_BORDER);
 
-    int sb_x = cw - FM_SCROLLBAR_W;
+    int sb_x = list_x + list_w;
     int sb_h = items_h;
     gfx2d_rect_fill(ox + sb_x, oy + items_y, FM_SCROLLBAR_W, sb_h, COL_BG);
     gfx2d_rect(ox + sb_x, oy + items_y, FM_SCROLLBAR_W, sb_h, COL_BORDER);
-    if (file_count > 0) {
-        int thumb_h =
-            (items_visible * sb_h) / (file_count > items_visible ? file_count : items_visible);
+    if (file_count > items_visible) {
+        int thumb_h = (items_visible * sb_h) / file_count;
         if (thumb_h < 12)
             thumb_h = 12;
-        int thumb_y = items_y;
-        if (file_count > items_visible) {
-            thumb_y = items_y + (scroll_off * (sb_h - thumb_h)) / (file_count - items_visible);
-        }
+        int thumb_y = items_y + (scroll_off * (sb_h - thumb_h)) / (file_count - items_visible);
         gfx2d_rect_fill(ox + sb_x + 1, oy + thumb_y, FM_SCROLLBAR_W - 2, thumb_h, COL_BORDER);
     }
+}
 
+void fm_render(int ox, int oy, int cw, int ch, int mx, int my) {
+    gfx2d_rect_fill(ox, oy, cw, ch, COL_BG);
+    fm_draw_toolbar(ox, oy, cw, mx, my);
+
+    int ay = FM_TOOLBAR_H;
+    gfx2d_rect_fill(ox, oy + ay, cw, FM_ADDR_H, COL_WHITE);
+    gfx2d_rect(ox, oy + ay, cw, FM_ADDR_H, COL_BORDER);
+    gfx2d_text(ox + 6, oy + ay + 4, cwd, COL_BLACK, 1);
+    fm_draw_list(ox, oy);
+
+    if (ch < FM_STATUSBAR_H)
+        return;
     int sy = ch - FM_STATUSBAR_H;
     gfx2d_rect_fill(ox, oy + sy, cw, FM_STATUSBAR_H, COL_TOOLBAR);
     gfx2d_hline(ox, oy + sy, cw, COL_BORDER);
@@ -756,14 +808,97 @@ void fm_context_menu(int mx, int my) {
         fm_refresh();
 }
 
+void fm_handle_left_click(int mx, int my) {
+    int button = fm_toolbar_hit(mx, my);
+    if (button >= 0) {
+        dbl_click_idx = -1;
+        fm_run_toolbar_action(button);
+        return;
+    }
+
+    int index = fm_row_at(mx, my);
+    if (index >= 0) {
+        int now = uptime_ms();
+        int elapsed = now - dbl_click_time;
+        cursor_idx = index;
+        if (index == dbl_click_idx && elapsed >= 0 && elapsed < 700) {
+            dbl_click_idx = -1;
+            fm_open_selected();
+        } else {
+            fm_deselect_all();
+            files[index].selected = 1;
+            dbl_click_idx = index;
+            dbl_click_time = now;
+        }
+        return;
+    }
+
+    dbl_click_idx = -1;
+    int items_y = list_y + FM_ITEM_H;
+    int items_h = list_h - FM_ITEM_H;
+    int visible = fm_visible_rows();
+    if (visible > 0 && mx >= list_x + list_w && my >= items_y && my < items_y + items_h) {
+        if (my < items_y + items_h / 2)
+            fm_scroll_by(-visible);
+        else
+            fm_scroll_by(visible);
+    }
+}
+
+void fm_handle_right_click(int mx, int my, int screen_x, int screen_y) {
+    dbl_click_idx = -1;
+    int index = fm_row_at(mx, my);
+    if (index >= 0) {
+        cursor_idx = index;
+        if (!files[index].selected) {
+            fm_deselect_all();
+            files[index].selected = 1;
+        }
+    }
+    fm_context_menu(screen_x, screen_y);
+}
+
+void fm_handle_key(int key) {
+    int sc = (key >> 8) & 255;
+    int chv = key & 255;
+
+    if (chv == 27)
+        should_close = 1;
+    if (chv == 13 || chv == 10)
+        fm_open_selected();
+    if (chv == 8)
+        fm_go_up();
+    if (chv == 3)
+        fm_copy();
+    if (chv == 24)
+        fm_cut();
+    if (chv == 22)
+        fm_paste();
+    if (chv == 1)
+        fm_select_all();
+    if (chv == 127)
+        fm_delete_selected();
+    if (sc == 72 && cursor_idx > 0)
+        cursor_idx--;
+    if (sc == 80 && cursor_idx + 1 < file_count)
+        cursor_idx++;
+}
+
 void main() {
     should_close = 0;
-    frame_count = 0;
     file_count = 0;
     scroll_off = 0;
     cursor_idx = 0;
     clip_count = 0;
     clip_cut = 0;
+    fm_toolbar_labels[0] = "<-";
+    fm_toolbar_labels[1] = "New";
+    fm_toolbar_labels[2] = "Copy";
+    fm_toolbar_labels[3] = "Cut";
+    fm_toolbar_labels[4] = "Paste";
+    fm_toolbar_labels[5] = "Del";
+    fm_toolbar_labels[6] = "Rename";
+    fm_toolbar_labels[7] = "Refresh";
 
     char *start = get_cwd();
     if (start != 0 && start[0] != 0) {
@@ -807,167 +942,58 @@ void main() {
     int prev_buttons = mouse_buttons();
 
     while (gui_win_is_open(win) && !should_close) {
-        int can_draw = gui_win_can_draw(win);
-
-        if (!can_draw) {
+        if (!gui_win_can_draw(win)) {
             yield();
             continue;
         }
 
+        int screen_x = gui_win_content_x(win);
+        int screen_y = gui_win_content_y(win);
+        int cw = gui_win_content_w(win);
+        int ch = gui_win_content_h(win);
+        list_x = 0;
+        list_y = FM_TOOLBAR_H + FM_ADDR_H;
+        list_w = cw - FM_SCROLLBAR_W;
+        list_h = ch - list_y - FM_STATUSBAR_H;
+        fm_scroll_by(0);
+
+        int key = gui_win_poll_key(win);
+        while (key != -1 && !should_close) {
+            fm_handle_key(key);
+            key = gui_win_poll_key(win);
+        }
+        if (should_close)
+            break;
+
         int mx = mouse_x();
         int my = mouse_y();
         int btns = mouse_buttons();
-        int left_click = (btns & 1) && !(prev_buttons & 1);
-        int right_click = (btns & 2) && !(prev_buttons & 2);
+        int pressed = btns & ~prev_buttons;
+        prev_buttons = btns;
+        int lmx = mx - screen_x;
+        int lmy = my - screen_y;
+        int in_content = lmx >= 0 && lmx < cw && lmy >= 0 && lmy < ch;
 
-        int screen_cx = gui_win_content_x(win);
-        int screen_cy = gui_win_content_y(win);
-        int cx = 0;
-        int cy = 0;
-        int cw = gui_win_content_w(win);
-        int ch = gui_win_content_h(win);
-
-        view_x = cx;
-        view_y = cy;
-        view_w = cw;
-        view_h = ch;
-
-        int lmx = mx - screen_cx;
-        int lmy = my - screen_cy;
-        int in_content = (lmx >= 0 && lmx < cw && lmy >= 0 && lmy < ch) ? 1 : 0;
-
-        if (can_draw) {
-            /* Keyboard */
-            {
-                int key = gui_win_poll_key(win);
-                while (key != -1) {
-                    int sc = (key >> 8) & 255;
-                    int chv = key & 255;
-
-                    if (chv == 27)
-                        should_close = 1;
-                    if (chv == 13 || chv == 10)
-                        fm_open_selected();
-                    if (chv == 8)
-                        fm_go_up();
-                    if (chv == 3)
-                        fm_copy();
-                    if (chv == 24)
-                        fm_cut();
-                    if (chv == 22)
-                        fm_paste();
-                    if (chv == 1)
-                        fm_select_all();
-                    if (chv == 127)
-                        fm_delete_selected();
-
-                    if (sc == 72) {
-                        if (cursor_idx > 0)
-                            cursor_idx = cursor_idx - 1;
-                    }
-                    if (sc == 80) {
-                        if (cursor_idx + 1 < file_count)
-                            cursor_idx = cursor_idx + 1;
-                    }
-
-                    key = gui_win_poll_key(win);
-                }
-            }
-
-            /* Mouse */
-            int items_y = list_y + FM_ITEM_H;
-            int items_h = list_h - FM_ITEM_H;
-            int items_visible = items_h / FM_ITEM_H;
-            if (items_visible < 1)
-                items_visible = 1;
-
-            if (left_click && in_content) {
-                /* Toolbar buttons are handled in render() through draw_button() hit test.
-                 * For list interactions we handle here.*/
-                if (lmx >= list_x && lmx < list_x + list_w && lmy >= items_y &&
-                    lmy < items_y + items_h) {
-                    int clicked_row = (lmy - items_y) / FM_ITEM_H;
-                    int clicked_idx = scroll_off + clicked_row;
-
-                    if (clicked_idx >= 0 && clicked_idx < file_count) {
-                        int now = uptime_ms();
-                        int same_idx = (clicked_idx == dbl_click_idx);
-                        int dt = now - dbl_click_time;
-                        if (same_idx && dt >= 0 && dt < 700) {
-                            cursor_idx = clicked_idx;
-                            fm_open_selected();
-                            dbl_click_idx = -1;
-                            dbl_click_time = 0;
-                        } else {
-                            fm_deselect_all();
-                            cursor_idx = clicked_idx;
-                            files[cursor_idx].selected = 1;
-                            dbl_click_idx = clicked_idx;
-                            dbl_click_time = now;
-                        }
-                    }
-                }
-
-                int sb_x = cw - FM_SCROLLBAR_W;
-                if (lmx >= sb_x && lmx < cw && lmy >= items_y && lmy < items_y + items_h) {
-                    int mid = items_y + items_h / 2;
-                    if (lmy < mid) {
-                        scroll_off = scroll_off - items_visible;
-                        if (scroll_off < 0)
-                            scroll_off = 0;
-                    } else {
-                        scroll_off = scroll_off + items_visible;
-                        int max_off = file_count - items_visible;
-                        if (max_off < 0)
-                            max_off = 0;
-                        if (scroll_off > max_off)
-                            scroll_off = max_off;
-                    }
-                }
-            }
-
-            if (right_click && in_content) {
-                if (lmx >= list_x && lmx < list_x + list_w && lmy >= items_y &&
-                    lmy < items_y + items_h) {
-                    int clicked_row = (lmy - items_y) / FM_ITEM_H;
-                    int clicked_idx = scroll_off + clicked_row;
-                    if (clicked_idx >= 0 && clicked_idx < file_count) {
-                        cursor_idx = clicked_idx;
-                        if (!files[cursor_idx].selected) {
-                            fm_deselect_all();
-                            files[cursor_idx].selected = 1;
-                        }
-                    }
-                }
-                fm_context_menu(mx, my);
-            }
-
-            if (in_content) {
-                int scroll_dz = mouse_scroll();
-                if (scroll_dz != 0) {
-                    scroll_off = scroll_off + scroll_dz * 3;
-                    if (scroll_off < 0)
-                        scroll_off = 0;
-                    {
-                        int max_off = file_count - items_visible;
-                        if (max_off < 0)
-                            max_off = 0;
-                        if (scroll_off > max_off)
-                            scroll_off = max_off;
-                    }
-                }
-            }
+        /* Handle commands before painting so dialogs can draw to the desktop. */
+        if (in_content) {
+            if (pressed & 1)
+                fm_handle_left_click(lmx, lmy);
+            else if (pressed & 2)
+                fm_handle_right_click(lmx, lmy, mx, my);
+            if (pressed & 3)
+                prev_buttons = mouse_buttons();
+            int wheel = mouse_scroll();
+            if (wheel && fm_visible_rows() > 0)
+                fm_scroll_by(wheel * 3);
+        } else if (pressed & 3) {
+            dbl_click_idx = -1;
         }
 
-        prev_buttons = btns;
-
         if (gui_win_begin_paint(win) == 0) {
-            fm_render(cx, cy, cw, ch, lmx, lmy, left_click && in_content);
+            fm_render(0, 0, cw, ch, lmx, lmy);
             gui_win_end_paint(win);
             gui_win_present(win);
         }
-
-        frame_count = frame_count + 1;
         yield();
     }
 

@@ -31,7 +31,7 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `boot_assembly` | 1 | 303 |
 | `cupid_asm_demo` | 22 | 1559 |
 | `cupid_c_browser_fragment` | 26 | 19579 |
-| `cupid_c_program` | 107 | 21671 |
+| `cupid_c_program` | 107 | 21697 |
 | `cupid_c_runtime_header` | 7 | 2304 |
 | `cupidasm` | 7 | 6200 |
 | `cupidc` | 29 | 20807 |
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1849 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98719 |
+| `c.control` | 12 | 98774 |
 | `c.declaration` | 1 | 38 |
 | `c.declarator` | 4 | 3951 |
-| `c.expression` | 2 | 6971 |
+| `c.expression` | 2 | 6974 |
 | `c.extension` | 20 | 429 |
 | `c.initializer` | 1 | 668 |
-| `c.preprocessor` | 18 | 9602 |
+| `c.preprocessor` | 18 | 9606 |
 | `c.qualifier` | 2 | 20569 |
 | `c.storage` | 4 | 10488 |
-| `c.type` | 15 | 67151 |
+| `c.type` | 15 | 67173 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 140 |
 | `cupid_c.directive` | 1 | 1 |
@@ -147,7 +147,7 @@ It is also a declared Make prerequisite.
 | 5 | `cupidasm_source_controls_and_expressions` - Implement the active Cupid ASM directives and expression language | 41 |
 | 6 | `cupidasm_encoding_and_raw_parity` - Reach byte parity for boot and trampoline binaries | 29 |
 | 7 | `cupidasm_symbols_and_relocations` - Emit ELF32 sections, symbols, and i386 relocations | 17 |
-| 8 | `cupidc_preprocessor` - Implement the active C and Cupid C preprocessing contract | 790 |
+| 8 | `cupidc_preprocessor` - Implement the active C and Cupid C preprocessing contract | 791 |
 | 9 | `cupidc_c11_types_initializers_and_abi` - Implement freestanding C11 type, initializer, and cdecl semantics | 905 |
 | 10 | `cupidc_platform_extensions` - Implement required GNU attributes and extended inline assembly | 60 |
 | 11 | `cupidc_doom_compatibility` - Compile the complete Doom and compatibility cohort | 209 |

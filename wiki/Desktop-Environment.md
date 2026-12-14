@@ -259,6 +259,13 @@ The ANSI parser handles:
 | Click calendar `<`/`>` | Navigate months |
 | Click outside calendar | Close calendar popup |
 
+### File Manager
+
+Click a visible row to select it, or double-click to open it. The **New**
+button opens the folder naming dialog. File transfers use the filesystem's
+copy and rename operations. Folder paste reports the filesystem limitation
+and keeps the source folder and its contents.
+
 ---
 
 ## Event Loop
