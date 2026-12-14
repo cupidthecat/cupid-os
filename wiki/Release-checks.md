@@ -34,6 +34,38 @@ A byte comparison catches a changed product of the same size.
 | Disk publication | Read back the filesystem, compare the expected assets and boot a stopped copy. Test a failed replacement with an existing destination. |
 | SDK generation | Compare stages three and four on the same platform. Check that both hosts recorded the intended source inventory. |
 
+## Qualify the same release on three hosts
+
+Use one source revision for native Linux, WSL and native Windows. The
+repository includes the exact Freedoom WAD used by the runtime tests.
+Fetch the Git LFS objects before building.
+
+```sh
+make -j4 all WAD_SRCS=third_party/freedoom/0.13.0/freedoom1.wad
+make bootstrap-from-seed
+```
+
+Run `make bootstrap-windows-from-seed` on native Windows. The hosted
+rebuild compares the tools from stages three and four. The OS build
+writes the 200 MiB release to `build/seed/cupidos.img` and the editable
+disk to `cupidos.img`. Record SHA-256 for both before booting either one
+and use a private copy for checks that stage files.
+
+On Linux or WSL, set `PYTHONPATH=.` and run these from the checkout. On
+Windows PowerShell, set `$env:PYTHONPATH = '.'` and use `python`.
+
+```sh
+python3 bootstrap/guest/check_guest_release_runtime.py build/seed/cupidos.img --programs-only --key-pause 1.8
+python3 bootstrap/guest/check_guest_release_runtime.py build/seed/cupidos.img --notepad-only --key-pause 1.8
+python3 bootstrap/guest/check_guest_release_runtime.py build/seed/cupidos.img --doom-interactive --capture-ac97 build/doom.wav --key-pause 1.8
+python3 bootstrap/guest/check_guest_release_runtime.py build/seed/cupidos.img --doom-only --key-pause 1.8 --timeout 14400
+```
+
+The Notepad test reads the saved bytes from HomeFS. The interactive
+check sends keys and verifies that Doom returns to Terminal. The PCM
+capture confirms AC97 output. Check for dropouts separately. The
+timedemo checks that all 7,117 game ticks finish.
+
 ## Add a manual without losing it on the work disk
 
 1. Write `cupidos-txt/NNNAME.CTXT` and link it from `00INDEX.CTXT`.
