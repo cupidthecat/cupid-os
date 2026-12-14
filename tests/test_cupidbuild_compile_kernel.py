@@ -19,7 +19,7 @@ from tests.cupidbuild_cli_fixtures import CUPIDBUILD_DISK_MODULES, coordinator_b
 
 from tools.bootstrap_toolchain import (
     SeedInputs, Stage, _check_cupidbuild_compile_kernel_behavior,
-    _windows_build_plan, _windows_link_arguments,
+    _checkout_build_plan, _windows_build_plan, _windows_link_arguments,
 )
 from tests.test_cupidc_source_bundle import active_input_bytes
 from tools.cupidc_kernel_compile import (
@@ -43,10 +43,16 @@ def checked_run(arguments, **kwargs):
     return result
 
 
-def build_target_compiler(directory, native_compiler):
+def compiler_build_plan():
     plan = json.loads((ROOT / "bootstrap/seeds/i386-linux/manifest.json").read_text())["build_plan"]
+    plan = _checkout_build_plan(plan)
     if os.name == "nt":
         plan = _windows_build_plan(plan, utf8=True, long_paths=True)
+    return plan
+
+
+def build_target_compiler(directory, native_compiler):
+    plan = compiler_build_plan()
     order = plan["links"]["cupidc"]
     objects = {name: directory / ("target-" + name + ".o") for name in order}
     for source in plan["sources"]:
@@ -183,7 +189,7 @@ int main(int argc, char **argv) {
     def test_all_kernel_transactions_match_the_ordinary_compiler(self):
         self.assertEqual(tuple(sorted(FROZEN_KERNEL_INPUT_CLOSURES)),
                          APPROVED_KERNEL_COMPILE_SOURCES)
-        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES), 175)
+        self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES), 188)
         self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/as.cc"]) + 1, 79)
         self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/cupidc.cc"]) + 1, 18)
         self.assertEqual(len(FROZEN_KERNEL_INPUT_CLOSURES["kernel/lang/cupidc_bindings.cc"]) + 1, 64)
@@ -414,10 +420,7 @@ int main(int argc, char **argv) {
                      "/" + stub.relative_to(ROOT).as_posix(), "-o",
                      "/" + stub_object.relative_to(ROOT).as_posix(),
                      "--include-angle", "/toolchain/hosted/i386-linux/include"])
-        plan = json.loads((ROOT / "bootstrap/seeds/i386-linux/manifest.json").read_text())["build_plan"]
-        if os.name == "nt":
-            plan = _windows_build_plan(plan, utf8=True, long_paths=True)
-        order = plan["links"]["cupidc"]
+        order = compiler_build_plan()["links"]["cupidc"]
         objects = {name: directory / ("target-" + name + ".o") for name in order}
         objects["cupidc_main"] = stub_object
         executable = directory / ("invalid-compiler" + SUFFIX)
@@ -484,7 +487,7 @@ int main(int argc, char **argv) {
         matches = re.findall(r'\{\s*"([^"]+)"\s*,\s*\{(.*?)\}\s*,\s*(\d+)u\s*\}', block, re.S)
         actual = {name: re.findall(r'"([^"]+)"', inputs) for name, inputs, _ in matches}
         expected = {name: sorted((name, *headers)) for name, headers in FROZEN_KERNEL_INPUT_CLOSURES.items()}
-        self.assertEqual(len(matches), 175)
+        self.assertEqual(len(matches), 188)
         self.assertEqual(tuple(sorted(actual)), APPROVED_KERNEL_COMPILE_SOURCES)
         self.assertEqual(max(int(count) for _, _, count in matches), 79)
         self.assertEqual(actual, expected)

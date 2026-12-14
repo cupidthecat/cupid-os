@@ -31,8 +31,8 @@ from tests.kernel_cupidc_frontier_fixtures import (
 
 
 FRONTIER_INPUT_FINGERPRINT = (
-    567,
-    'c5b6092369886d34e28fbbeb41ead668a96b579ddbe1ab63d3b5b8d07f3fad1c',
+    587,
+    '1997e0066c5b1f09d4a853f4ad060438e9d8aeddf59989a1b843acb531485f18',
 )
 
 
@@ -1620,7 +1620,7 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(manifest["boundaries"], [])
             self.assertEqual(
                 sum(entry["size"] for entry in manifest["sources"]),
-                4106128,
+                4117672,
             )
             object_records = {
                 entry["source"]: (entry["size"], entry["object_sha256"])
@@ -1685,8 +1685,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(
                 object_records["toolchain/x86.cc"],
                 (
-                    134256,
-                    'c2d0ceada389e5755657db449d1888c44eef46726feb69cc447eaa89e6e21a3e',
+                    70332,
+                    'fb9e59f6ddbd0243aceb3e52c099186754ce2c85b27dcc9c6bb7e7219e2d4044',
                 ),
             )
             self.assertEqual(
@@ -1699,8 +1699,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
             self.assertEqual(
                 object_records["toolchain/cupidasm.cc"],
                 (
-                    168892,
-                    'c6a46b03efd04c02427f744d2e477f0d1973fc88a6504ef4e135b8d50d60dab6',
+                    16864,
+                    '17b9c735f5bbae9be5bcd40259121a6fd38518f21a1dcaeb262670df8e84d2dc',
                 ),
             )
             port_io_object_records = {
@@ -1800,8 +1800,8 @@ class RealKernelCupidCFrontierTests(unittest.TestCase):
                                                  '3aa8cd5aaae870bcedf3109ed6c38ff14a6ad03078b3a320e2e4b0589c0d7c56',
                                              ),
                 "kernel/core/kernel.cc": (
-                                             26508,
-                                             'b6f300f9fbddf7fc13b29f635c358893d6b3e6cb7ee512ac07ae173f2bf34fc1',
+                                             25048,
+                                             'e49bf50e4085cc009696b12a508bace9c03d3ec0a996f5dbf39f9e918266d752',
                                          ),
                 "kernel/core/panic.cc": (
                                             9540,

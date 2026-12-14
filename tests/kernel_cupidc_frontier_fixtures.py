@@ -5,6 +5,8 @@ import struct
 import textwrap
 from pathlib import Path
 
+from tests.cupidc_kernel_compile_fixtures import TOOLCHAIN_KERNEL_SOURCES
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FRONTIER_TOOL = REPO_ROOT / "tools" / "kernel_cupidc_frontier.py"
@@ -139,14 +141,6 @@ COMPILER_READY_SOURCES = [
     "kernel/usb/usb_msc.cc",
     "kernel/util/calendar.cc",
 ]
-TOOLCHAIN_KERNEL_SOURCES = [
-    "toolchain/ctool.cc",
-    "toolchain/cupidasm.cc",
-    "toolchain/cupiddis.cc",
-    "toolchain/cupidld.cc",
-    "toolchain/elf32.cc",
-    "toolchain/x86.cc",
-]
 SOURCE_DRIVEN_SOURCES = [
     "drivers/serial.cc",
     "drivers/timer.cc",
@@ -210,7 +204,7 @@ KERNEL_SOURCES = sorted(
     + OPERAND_FREE_SOURCES
     + PORT_IO_SOURCES
     + COMPILER_READY_SOURCES
-    + TOOLCHAIN_KERNEL_SOURCES
+    + list(TOOLCHAIN_KERNEL_SOURCES)
     + SOURCE_DRIVEN_SOURCES
 )
 FRONTIER_TIMEOUT_SECONDS = max(1200, 15 * len(KERNEL_SOURCES))
