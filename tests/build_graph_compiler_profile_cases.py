@@ -749,7 +749,7 @@ class CompilerProfileCases:
                     "status": "pass",
                     "tracked_translation_units": 555,
                     "generated_translation_units": 4,
-                    "total_translation_units": 560,
+                    "total_translation_units": 559,
                     "include_only_fragments": 26,
                     "delivered_non_root_headers": 7,
                     "deferred_hosted_translation_units": 0,
@@ -838,7 +838,7 @@ class CompilerProfileCases:
             self.assertEqual(
                 audit_payload["summary"],
                 {
-                    "active_sources": 989,
+                    "active_sources": 988,
                     "features": 266,
                     "transforms": 494,
                     "unreachable_sources": 111,
@@ -873,7 +873,7 @@ class CompilerProfileCases:
                 self.assertEqual(unreachable[fixture], "host_fixture")
             expected_c_expression_inventory = {
                 "c.declaration.static_assert": (38, 11),
-                "c.expression.sizeof": (6926, 324),
+                "c.expression.sizeof": (6931, 324),
                 "c.extension.builtin.offsetof": (13, 7),
                 "c.extension.gnu_alignof": (1, 1),
             }

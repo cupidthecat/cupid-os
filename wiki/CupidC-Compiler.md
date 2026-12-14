@@ -5,6 +5,14 @@ compiler for building the kernel and toolchain. Both read `.cc` files.
 
 ## Getting Started
 
+The standalone compiler emits an i386 ELF object. Its logical source
+paths are relative to `--root`. Build and link your first host object
+with the [toolchain walkthrough](Cupid-Toolchain-Reference#compile-link-and-inspect-a-program).
+
+CupidC rebuilt from the current source omits unreachable internal
+`inline` functions in files without assembly. Calls, function pointers,
+and attributes such as `used` keep the definitions they need.
+
 From the Cupid OS shell, run a source file directly with `cc` (also spelled
 `cupidc`). To keep an executable, compile it with `ccc` and then run it with
 `exec`.
@@ -769,7 +777,7 @@ kernel ABI.
 
 The shared CupidC compiler takes preprocessed C through a typed frontend,
 linear IR and an i386 ELF32 emitter. It builds the kernel, Doom, user
-programs and the toolchain. Read the [toolchain reference](Cupid-Toolchain-Reference#cupidc)
+programs and the toolchain. Read the [toolchain reference](Cupid-Toolchain-Reference#compile-link-and-inspect-a-program)
 for CLI flags and a compile example. [Toolchain bootstrap](Toolchain-Bootstrap)
 covers building from checked seeds and rebuilding inside Cupid OS.
 

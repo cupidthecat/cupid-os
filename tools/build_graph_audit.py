@@ -6290,7 +6290,7 @@ def _validate_cupidobj_install_source_delivery(
             "file_example_JPG_1MB.jpg",
         }
         content_valid = (
-            len(documents) == 19
+            len(documents) == 20
             and assets.issubset(content_set)
             and content_set == documents | assets
         )

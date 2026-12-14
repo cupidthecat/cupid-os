@@ -34,6 +34,10 @@ The file operations live in `src/kernel/lang/ctool_kernel.cc`.
 
 ## Getting Started
 
+The checked host command writes flat bytes with `-f bin` and an i386
+relocatable object with `-f elf32`. For mixed-mode flat output, pass
+`--map` and give the map to CupidDis. [Host assembly and inspection examples](CupidDis#inspect-raw-bytes)
+
 ### JIT Mode - Assemble and Run Instantly
 
 ```

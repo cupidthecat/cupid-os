@@ -349,6 +349,7 @@ cupidos-txt/15ISO9660.o
 cupidos-txt/16SWAP.o
 cupidos-txt/17SMP.o
 cupidos-txt/18NET.o
+cupidos-txt/19BUILD.o
 file_example_JPG_1MB.jpg.o
 image.bmp.o
 snail.bmp.o

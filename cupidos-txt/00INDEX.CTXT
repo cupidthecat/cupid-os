@@ -25,6 +25,7 @@ Links, trees, buttons, and sprites respond to input in rendered view.
 >h2 Quick Start
 [Open the shell guide](open:01SHELL.CTXT)
 [Open the CupidC guide](open:04CUPIDC.CTXT)
+[Build Cupid OS](open:19BUILD.CTXT)
 [List the docs directory](shell:ls /docs)
 [Evaluate quick math](repl:6 * 7;)
 [Open networking guide](open:18NET.CTXT)
@@ -44,6 +45,16 @@ Links, trees, buttons, and sprites respond to input in rendered view.
 >endtree
 
 >h2 Reading Order
+>tree open Cupid Toolchain
+[CupidC](open:04CUPIDC.CTXT)
+[CupidASM](open:10ASM.CTXT)
+[CupidBuild](open:19BUILD.CTXT)
+[CupidDis](https://github.com/cupidthecat/cupid-os/wiki/CupidDis)
+[CupidLD](https://github.com/cupidthecat/cupid-os/wiki/CupidLD)
+[CupidObj](https://github.com/cupidthecat/cupid-os/wiki/CupidObj)
+[CTool](https://github.com/cupidthecat/cupid-os/wiki/CTool)
+>endtree
+
 >tree open Core System Guides
 [01SHELL.CTXT](open:01SHELL.CTXT)   interactive shell usage and command flow
 [02FILESYS.CTXT](open:02FILESYS.CTXT)  VFS layout and FAT16/homefs behavior

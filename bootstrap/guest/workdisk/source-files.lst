@@ -99,6 +99,7 @@ cupidos-txt/15ISO9660.CTXT
 cupidos-txt/16SWAP.CTXT
 cupidos-txt/17SMP.CTXT
 cupidos-txt/18NET.CTXT
+cupidos-txt/19BUILD.CTXT
 demos/asm_compat_reserve.asm
 demos/bubblesort.asm
 demos/data.asm

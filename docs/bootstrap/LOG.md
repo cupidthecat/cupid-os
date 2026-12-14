@@ -56210,3 +56210,32 @@ inputs and 176 SDK inputs. Its machine and assembler contracts passed.
 The editable disk also rebuilt the bundled user project through /disk/b
 in QEMU. A three-minute run stopped during HomeFS publication. The retry
 completed with seven HomeFS snapshots of about 37.6 MB each.
+
+## Publish the Cupid Toolchain reference
+
+The wiki now gives each of the six tools and CTool its own reference.
+The walkthrough builds and inspects an i386 ELF program. A separate
+CupidLD example links a PE32 program that imports ExitProcess and runs
+on Windows. The assembly examples cover a raw boot chain with a range
+map and an ELF object with relocations. The CTool contract runner
+passed all four documented modes on Linux and Windows.
+
+The wiki publisher rejected four repository-relative links in earlier
+runs. Those links now point to the source on the bootstrap branch.
+The local publisher validated and copied all 38 tracked wiki pages.
+
+The checked host build and editable guest layout now both include
+`19BUILD.CTXT`. The installed index links to the manual and the seven
+tool references. The build audit tracks the new asset wrapper and its
+place in the strict kernel validation list.
+
+Linux rebuilt both kernel links with the new manual and passed all 16
+artifact-size checks before publishing the 200 MiB release disk. The
+flat kernel is 9,277,352 bytes. Both installed pages matched their
+editable source files in the 384 MiB work disk.
+
+The checked Linux SDK rebuild matched 106 objects and six tools across
+stages three and four. The documented verifier checked 22 SDK artifacts.
+
+Four-CPU QEMU boots opened the installed index and build manual in
+Notepad. Opening `19BUILD.ctxt` with Ctrl+O from the index also worked.

@@ -14,12 +14,16 @@
 - [cupidfetch](Commands-cupidfetch)
 - [rm](Commands-rm)
 
-**Compilers**
+**Toolchain**
 - [CupidC Compiler](CupidC-Compiler)
 - [CupidC Language Reference](CupidC-Language-Reference)
 - [Toolchain reference](Cupid-Toolchain-Reference)
 - [Toolchain Bootstrap](Toolchain-Bootstrap)
 - [CupidBuild](CupidBuild)
+- [CupidLD](CupidLD)
+- [CupidDis](CupidDis)
+- [CupidObj](CupidObj)
+- [CTool](CTool)
 - [Bootstrap history](Bootstrap-history)
 - [CupidC 2D Graphics Library](CupidC-2D-Graphics-Library)
 - [CupidASM Assembler](CupidASM-Assembler)

@@ -165,6 +165,7 @@ docs
 /cupidos-txt/16SWAP.CTXT
 /cupidos-txt/17SMP.CTXT
 /cupidos-txt/18NET.CTXT
+/cupidos-txt/19BUILD.CTXT
 --doc-assets
 /image.bmp
 --home-assets
@@ -638,6 +639,7 @@ wrap-text /cupidos-txt/15ISO9660.CTXT
 wrap-text /cupidos-txt/16SWAP.CTXT
 wrap-text /cupidos-txt/17SMP.CTXT
 wrap-text /cupidos-txt/18NET.CTXT
+wrap-text /cupidos-txt/19BUILD.CTXT
 wrap-jpeg /file_example_JPG_1MB.jpg
 wrap /image.bmp
 wrap /snail.bmp

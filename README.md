@@ -59,7 +59,7 @@ compile in parallel when you [build the SDK](docs/bootstrap/HOST-BUILDS.md#build
 
 - [User and developer wiki](wiki/Home.md)
 - [Architecture](wiki/Architecture.md)
-- [Cupid Toolchain reference](wiki/Cupid-Toolchain-Reference.md)
+- [Cupid Toolchain reference](https://github.com/cupidthecat/cupid-os/wiki/Cupid-Toolchain-Reference) and [installed CupidBuild manual](cupidos-txt/19BUILD.CTXT)
 - [CupidC language reference](wiki/CupidC-Language-Reference.md)
 - [CupidASM assembler](wiki/CupidASM-Assembler.md)
 - [Installed filesystem layout](wiki/Filesystem.md#shipped-files)

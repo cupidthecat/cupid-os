@@ -25,8 +25,9 @@ Make picks the checked recipe for `arp.cc` and copies `arp.o` back beside it.
 Use `make -C toolchain native-tools` for a local build of the six comparison
 tools with the host C compiler. They go in `toolchain/build`.
 
-GNU Make schedules the build graph. CupidBuild participates in all 457 steps.
-It also publishes the OS disk and the hosted SDK.
+GNU Make schedules the build graph. The checkout stages the logical
+source tree in `build/seed`. Plain `make` reuses verified objects and
+outputs. Use `make all` for the full release build and editable disk.
 
 ## Rebuild the host tools
 
@@ -76,9 +77,16 @@ Native Windows:
 ./bootstrap/seeds/i386-windows/cupidbuild.exe --help
 ```
 
-Keep the six tool images, manifest and `bootstrap/seeds/release.json` together.
-Seeded commands accept `--seed-release`; the normal Make recipes supply it.
-Use the manifest for the host that will execute the command.
+Keep the six tool images, their manifest, and the reviewed
+`bootstrap/seeds/release.json` together. Use the manifest for the host
+that executes the command. The normal recipes pass both the manifest
+and the release record. CupidBuild checks their identities and tool
+hashes before starting a job.
+
+CupidBuild captures the selected source closure and runs the tool on
+private inputs. It checks the candidate output, then verifies that the
+live inputs still agree before publishing it. An output lock keeps
+another publisher from installing a competing result.
 
 | Command group | Work |
 | --- | --- |
@@ -97,11 +105,36 @@ build profiles. `run` also requires an operation-specific argument shape.
 The Makefiles contain the complete argument and input lists. Use CupidBuild's
 own `--help` to inspect the command inventory.
 
+## Run and verify checked jobs
+
+From the checkout, stage the source tree and run the normal checked
+targets.
+
+```sh
+make seed-tree
+make -C build/seed boot/boot.bin
+make -C src/user all
+```
+
+The first target assembles and checks the boot chain. The user build
+compiles and links the three examples with the checked release. To
+verify an installed SDK on Linux or WSL, run these commands from
+`build/seed` after `make -C toolchain` has completed in the checkout.
+
+```sh
+build/host-i386-linux/cupidbuild.elf verify-sdk --root "$PWD"  \
+  --output toolchain/build/cupidc-contracts --seed-release bootstrap/seeds/release.json
+```
+
+The verifier prints a JSON report after checking the published
+artifacts, their source inputs, and the reviewed seed.
+
 ## Build a disk image with CupidBuild
 
-Run `cupidbuild image` from the checkout. Pass the host seed manifest, the
-release file under the build root, the bootloader and kernel, and the image
-geometry. Use `cupidbuild image --help` for the argument list.
+After staging the checkout, use `make -C build/seed all` for the checked
+release disk. The recipe invokes `cupidbuild image` with the host seed
+manifest, release record, bootloader, kernel, and disk geometry. Run
+`cupidbuild --help` to see the image command arguments.
 
 The command stages files and WADs, preserves files in a reusable FAT volume,
 and keeps the existing image when its bytes match. The geometry must fit the
@@ -213,12 +246,22 @@ then use the saved image on another host.
 
 ## When a command fails
 
-Read the diagnostic before replacing files. A manifest or release mismatch
-means the selected images do not form the expected cohort. An input-drift
-diagnostic means a captured file, path binding or directory membership changed
-during the command. Use a complete reviewed seed pair and rerun with stable
-inputs. Each output has an exclusive publication lock; let its owning process
-finish before another command targets that path.
+Read the first diagnostic and keep the last verified output.
+
+- For a seed or release mismatch, restore the complete checked seed set
+  for the current host. Run `make verify-bootstrap-seed` before retrying.
+- If inputs changed during a run, finish saving the edits and rerun with
+  a single writer in the checkout. If the output is busy, let the owning
+  process finish and close anything holding the file open.
+- For a failed hosted generation, keep its log and request files. Start
+  the retry in a fresh output directory.
+- If SDK installation on a Windows drive stopped after WSL prepared a
+  verified candidate, retry the install with the candidate's stage ID.
+  [SDK installation and recovery](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/HOST-BUILDS.md#build-the-sdk)
+- For a failed guest build, check the current directory, the job
+  filenames, and available space in HomeFS. Each checked publication
+  protects its previous output if that step fails. Earlier successful
+  steps can already have published files.
 
 [Architecture](Architecture) describes the tool adapters and object formats.
 [ELF Programs](ELF-Programs) covers the separate user-program build and loader.

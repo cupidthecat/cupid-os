@@ -20,7 +20,7 @@ and prepare the editable disk.
 
 GNU Make schedules the normal OS and user builds. It builds a local
 CupidBuild for the [shell and its compiler](SOURCE-LAYOUT.md#moves-and-splits).
-CupidBuild runs the other 480 steps in the audit. On both hosts, the
+CupidBuild runs the checked recipes. On both hosts, the
 checked seed schedules SDK stage two and each later generation uses its
 predecessor's CupidBuild.
 The [host build guide](HOST-BUILDS.md) covers the native toolchains and
@@ -62,6 +62,7 @@ The checked tools build the worker. Python packages the checkout and verifies
 the staged files. See the [installed program inventory](INSTALLED-BIN-INVENTORY.md)
 for the boot paths and the [source layout](SOURCE-LAYOUT.md) for edit paths. The ISO and any WADs remain at their runtime paths on FAT16.
 
+Open `/docs/19BUILD.ctxt` in Notepad for the installed build manual.
 Open Terminal with `Ctrl+Alt+T`, change to a directory below and run
 `exec /disk/b`. See [guest builds](GUEST-BUILDS.md) for examples or
 [prepare a separate work disk](FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)

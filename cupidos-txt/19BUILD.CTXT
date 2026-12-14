@@ -1,0 +1,77 @@
+>h1 Build Cupid OS with CupidBuild
+
+Open Terminal with Ctrl+Alt+T. The default work disk puts editable sources
+under /home/project and installs the build worker at /disk/b.
+CupidBuild reads cupidbuild.job in the current directory.
+
+>h2 Build and run a user program
+
+  cd /home/project/src/user
+  exec /disk/b
+
+Wait for the build to finish. The plan builds cat.elf, hello.elf and
+ls.elf in build. Run the hello example.
+
+  exec /home/project/src/user/build/hello.elf
+
+Edit the sources under /home/project/src/user to keep your changes
+across boots. The live /bin programs are a separate copy.
+
+>h2 Build the kernel and release disk
+
+  cd /home/project
+  exec /disk/b
+
+The plan reads bootstrap/guest/kernel.layout. CupidASM assembles the
+bootloader and kernel assembly. CupidC compiles the kernel, drivers,
+and Doom. CupidLD links the kernel, then links it again with the
+generated symbol table. CupidDis checks the linked code, CupidObj
+writes the flat kernel, and CupidBuild publishes build/cupidos.img.
+
+The release disk is 200 MiB by default. The running kernel stays in
+memory. Export the new image and boot it to try the changes.
+The objects tmp line in kernel-project.job keeps intermediate objects
+in RAM. Omit that line to keep the objects in build for inspection.
+
+>h2 Rebuild the tools
+
+  cd /home/project/bootstrap/guest/selfhost
+  exec /disk/b
+
+The six tools appear in build. To use that CupidBuild for the user
+project, switch to that project before launching it.
+
+  cd /home/project/src/user
+  exec /home/project/bootstrap/guest/selfhost/build/cupidbuild.elf
+
+>h2 Checked builds on a host
+
+In a host terminal, run make from the checkout to reuse verified
+outputs. Use make all for a full release build. Make stages the
+logical source paths under build/seed.
+
+CupidBuild checks the selected seed manifest, release record, and tool
+hashes. It captures the inputs for a job, runs the selected tool, and
+validates the output before replacing the published file. The host SDK
+build compares stages three and four before installing the contracts.
+
+>h2 If a build stops
+
+Read the first error. Check the current directory and the job paths
+if CupidBuild cannot open a plan or source. If an input changed while
+the host tools ran, finish saving it and retry. If the manifest or
+tool hashes disagree, restore the complete checked seed set for that
+host. Let an active publisher finish before retrying the same output.
+
+Keep the last working disk until the new one boots. Each checked
+publication replaces its output only after validation. Earlier steps
+in the same plan may already have published files.
+
+>h2 Tool references
+
+[CupidC guide](open:04CUPIDC.CTXT)
+[CupidASM and disassembly guide](open:10ASM.CTXT)
+[ELF programs guide](open:05ELFPROG.CTXT)
+[Toolchain wiki](https://github.com/cupidthecat/cupid-os/wiki/Cupid-Toolchain-Reference)
+[CupidBuild wiki](https://github.com/cupidthecat/cupid-os/wiki/CupidBuild)
+[Manual index](open:00INDEX.CTXT)

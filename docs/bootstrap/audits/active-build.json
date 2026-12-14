@@ -957,6 +957,29 @@
       },
       {
         "inputs": [
+          "cupidos-txt/19BUILD.CTXT",
+          "Makefile",
+          "bootstrap/seeds/i386-windows/manifest.json",
+          "bootstrap/seeds/release.json",
+          "bootstrap/seeds/i386-windows/cupidasm.exe",
+          "bootstrap/seeds/i386-windows/cupidc.exe",
+          "bootstrap/seeds/i386-windows/cupiddis.exe",
+          "bootstrap/seeds/i386-windows/cupidld.exe",
+          "bootstrap/seeds/i386-windows/cupidobj.exe",
+          "bootstrap/seeds/i386-windows/cupidbuild.exe"
+        ],
+        "operation": "wrap_text_as_elf32_relocatable",
+        "output": "cupidos-txt/19BUILD.o",
+        "recipe": [
+          "$(CUPIDOBJ) wrap-text $< -o $@"
+        ],
+        "tools": [
+          "cupid_object",
+          "cupid_builder"
+        ]
+      },
+      {
+        "inputs": [
           "verify-artifact-sizes",
           "boot/boot.bin",
           "kernel/kernel.bin",
@@ -40871,6 +40894,7 @@
           "cupidos-txt/16SWAP.o",
           "cupidos-txt/17SMP.o",
           "cupidos-txt/18NET.o",
+          "cupidos-txt/19BUILD.o",
           "file_example_JPG_1MB.jpg.o",
           "image.bmp.o",
           "snail.bmp.o",
@@ -41372,6 +41396,7 @@
           "cupidos-txt/16SWAP.o",
           "cupidos-txt/17SMP.o",
           "cupidos-txt/18NET.o",
+          "cupidos-txt/19BUILD.o",
           "file_example_JPG_1MB.jpg.o",
           "image.bmp.o",
           "snail.bmp.o",
@@ -41867,6 +41892,7 @@
           "cupidos-txt/16SWAP.o",
           "cupidos-txt/17SMP.o",
           "cupidos-txt/18NET.o",
+          "cupidos-txt/19BUILD.o",
           "file_example_JPG_1MB.jpg.o",
           "image.bmp.o",
           "snail.bmp.o",
@@ -45551,6 +45577,7 @@
           "cupidos-txt/16SWAP.CTXT",
           "cupidos-txt/17SMP.CTXT",
           "cupidos-txt/18NET.CTXT",
+          "cupidos-txt/19BUILD.CTXT",
           "image.bmp",
           "snail.bmp",
           "test.png",
@@ -49869,8 +49896,8 @@
       "toolchain_startup_sources": 12
     },
     "bootstrap_artifact_coverage": {
-      "declared_artifacts": 476,
-      "linked_objects": 469,
+      "declared_artifacts": 477,
+      "linked_objects": 470,
       "missing_link_inputs": [],
       "status": "pass"
     },
@@ -73607,7 +73634,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "d9b77c4c69b57cad9ee402ef634b66002215be6ab069c885ac1b5f2a89512afb"
+      "sha256": "88b3eb6bcfaa8b5489f811917bb7938846e3f58fbd67e3c4f52cde3f83ff9ece"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -110409,7 +110436,7 @@
   "summary": {
     "active_sources": 988,
     "features": 266,
-    "transforms": 493,
+    "transforms": 494,
     "unreachable_sources": 111
   },
   "supplemental_builds": [
