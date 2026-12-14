@@ -1,8 +1,10 @@
 # Rebuild Cupid OS inside Cupid OS
 
-Boot the [editable work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk) and open Terminal with
+Run `make run` on the host to boot the editable work disk. Open Terminal with
 `Ctrl+Alt+T`. Save your edits under `/home/project`. The installed
 CupidBuild at `/disk/b` reads `cupidbuild.job` in the current directory.
+Edit the paths in [Source layout](Source-Layout). For example, change
+`/home/project/src/apps/paint/paint.cc` to update Paint on the next boot.
 
 | What changed | Where to run `exec /disk/b` | Result |
 | --- | --- | --- |
@@ -201,7 +203,7 @@ qemu-system-i386 -m 512M -boot c -drive file=build/guest-engine/release.img,form
 On Windows, use `python` in place of `python3`. The export copies the
 image that Cupid OS built. Keep the original work disk for editing.
 To carry your edits, new kernel and rebuilt worker onto another source
-disk, [publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os).
+disk, [publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os).
 
 ## Time a full rebuild
 

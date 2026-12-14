@@ -87,8 +87,8 @@ ifneq ($(filter clean-image distclean,$(FORWARDED)),)
 	$(PYTHON) tools/hostbuild.py clean cupidos.img
 endif
 ifneq ($(filter bootstrap-audit,$(FORWARDED)),)
-	$(call export-file,docs/bootstrap/audits/active-build.json)
-	$(call export-file,docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
+	$(call export-file,bootstrap/audits/active-build.json)
+	$(call export-file,bootstrap/audits/active-build.md)
 	$(call export-file,toolchain/tests/cupidc_pp_active_cases.inc)
 endif
 ifneq ($(EDITABLE_IMAGE),)

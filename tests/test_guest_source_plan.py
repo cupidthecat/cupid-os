@@ -138,7 +138,7 @@ class GuestCheckoutInventoryTests(unittest.TestCase):
 
     def test_guest_checkout_includes_every_tracked_production_source(self):
         root = GUEST_TOOLS.parents[1]
-        audit = json.loads((root / "docs/bootstrap/audits/active-build.json").read_bytes())
+        audit = json.loads((root / "bootstrap/audits/active-build.json").read_bytes())
         active = {Path(row["path"]) for row in audit["sources"] if row["origin"] == "tracked"}
         self.assertTrue(active)
         names = guest_plan.checkout_names(root)

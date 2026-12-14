@@ -142,10 +142,10 @@ for runtime checks. Native Windows comparison builds use the UTF-8 adapters
 in `toolchain/hosted/native-windows`. The checked 32-bit Windows runtime
 lives in `toolchain/hosted/i386-windows`.
 
-The [source map](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/SOURCE-LAYOUT.md)
+The [source map](Source-Layout)
 lists the directories for each subsystem.
 
-The [active build audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/ACTIVE-SOURCE-AUDIT.md)
+The [active build audit](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/bootstrap/audits/active-build.md)
 lists the current source inputs and the tools that own each build step.
 The [earlier architecture notes](https://github.com/cupidthecat/cupid-os/blob/d59f5498f97673b2f3b1bb3970d81bb0be663f8b/wiki/Architecture.md)
 preserve the older compiler and seed checkpoints.

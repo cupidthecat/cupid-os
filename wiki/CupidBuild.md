@@ -88,6 +88,15 @@ private inputs. It checks the candidate output, then verifies that the
 live inputs still agree before publishing it. An output lock keeps
 another publisher from installing a competing result.
 
+A captured path has both a name and a file identity. Before publishing,
+CupidBuild checks that the captured files, selected directories, and
+recorded absences still match. A file appearing at a path that the job
+recorded as missing can invalidate the result.
+
+The publication boundary is one checked output. A failed verification
+leaves that output in place. A later step can still fail after an earlier
+step in the plan has published its own result.
+
 | Command group | Work |
 | --- | --- |
 | `assemble-*` | Assembly objects, bootloader, SMP trampoline and ISO pattern |
@@ -191,7 +200,7 @@ For a local project, use `stage disk-assets`. Source paths may be relative
 to the project or absolute VFS paths. Keep large source assets on the
 working FAT16 volume and name them under `/disk` to leave HomeFS memory
 available for the checkout and its builds.
-[Guest disk job and boot checks](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#save-a-complete-disk-image)
+[Guest disk job and boot checks](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#save-a-complete-disk-image)
 
 ## Prepare a source work disk
 
@@ -205,16 +214,16 @@ to its own `build` directory. To rebuild the toolchain itself, run
 CupidObj and CupidBuild. Use the new `cupidbuild.elf` from a project
 directory to build it with the tools you just compiled.
 From `/home/project`, that executable builds the kernel and release disk.
-[Prepare and boot the work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
+[Prepare and boot the work disk](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#keep-a-bootable-source-work-disk)
 
 Once the guest has built the tools and kernel, it can publish another
 editable work disk at `/home/project/build/work.img`. Export and verify
 the release before freeing its HomeFS copy. The fixed-point checker can
-compare the release with a hosted image. [Publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
+compare the release with a hosted image. [Publish the next work disk](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#publish-the-next-source-work-disk-inside-cupid-os)
 
 The host QEMU check can save the first tool generation as a verified HomeFS
 snapshot. Use it to run the second generation in a separate boot.
-[Check both tool generations](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
+[Check both tool generations](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#rebuild-the-guest-tools-from-the-work-disk)
 
 ## Verify a saved release disk
 
@@ -226,7 +235,7 @@ and runs the Freedoom `demo1` timedemo. The Notepad check puts a small
 CupidC launcher and the text fixture on a private copy. Doom must open
 the staged WAD, complete all 7,117 game ticks, and return to the shell.
 The release built from the installed source tree passed that check on
-four CPUs under Windows and WSL. [Release results](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREEDOOM-RUNTIME.md#full-installed-tree-release-2026-12-02)
+four CPUs under Windows and WSL. [Release results](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREEDOOM-RUNTIME.md#full-installed-tree-release-2026-12-02)
 
 ```sh
 python3 bootstrap/guest/check_guest_release_runtime.py build/guest-engine/checked-release.img
@@ -242,7 +251,7 @@ check passed with `--key-pause 2.4` while other guests were running. The
 installed-tree replay accepts `--release-output` to save the image after
 comparing every byte with the hosted build and booting it. The runtime check can
 then use the saved image on another host.
-[Replay and export commands](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
+[Replay and export commands](https://github.com/cupidthecat/cupid-os/blob/5f1e42a210ac0d6fc4e92fde9e0f5454b0c0d12a/docs/bootstrap/FREESTANDING-COMPILER-ENGINE.md#prepare-kernel-requests-in-cupidbuild)
 
 ## When a command fails
 
@@ -257,7 +266,7 @@ Read the first diagnostic and keep the last verified output.
   the retry in a fresh output directory.
 - If SDK installation on a Windows drive stopped after WSL prepared a
   verified candidate, retry the install with the candidate's stage ID.
-  [SDK installation and recovery](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/HOST-BUILDS.md#build-the-sdk)
+  [SDK installation and recovery](Host-Builds#build-and-test-the-sdk)
 - For a failed guest build, check the current directory, the job
   filenames, and available space in HomeFS. Each checked publication
   protects its previous output if that step fails. Earlier successful

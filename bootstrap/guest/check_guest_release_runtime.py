@@ -42,7 +42,7 @@ DOOM_MENU_TITLES = {
 
 
 def installed_layout_source(root: Path) -> str:
-    inventory = (root / "docs/bootstrap/INSTALLED-BIN-INVENTORY.md").read_text(encoding="utf-8")
+    inventory = (root / "wiki/Installed-Commands.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| `(/bin/[^ `]+)` \| .+? \| (?:Table|Boot) \| (.+?) \|$", inventory, re.M)
     original = {old for old, _ in rows}
     installed = {dest.strip("`") for _, dest in rows if dest.startswith("`/")}

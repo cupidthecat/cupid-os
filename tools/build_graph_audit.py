@@ -62,7 +62,7 @@ _source_digest = source_features.source_digest
 
 SCHEMA = "cupid.build-graph-audit.v1"
 SOURCE_SUFFIX_OWNERSHIP_POLICY = (
-    "docs/bootstrap/c-source-suffix-ownership.json"
+    "bootstrap/audits/c-source-suffix-ownership.json"
 )
 SOURCE_SUFFIX_OWNERSHIP_SCHEMA = "cupid.c-source-suffix-ownership.v1"
 BROWSER_FRAGMENT_COUNT = 26

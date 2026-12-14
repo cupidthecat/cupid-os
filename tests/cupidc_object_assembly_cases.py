@@ -274,7 +274,7 @@ class ObjectAssemblyCases:
         self.assertEqual(result.stdout, "descriptor-table-assembly: ok\n")
 
     def test_unchanged_percpu_source_emits_a_deterministic_object(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         contract = audit["contracts"]["c_preprocessor_translation_units"]
         profile = next(
@@ -371,7 +371,7 @@ class ObjectAssemblyCases:
             )
 
     def test_unchanged_fpu_source_emits_a_deterministic_object(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         contract = audit["contracts"]["c_preprocessor_translation_units"]
         profile = next(
@@ -498,7 +498,7 @@ class ObjectAssemblyCases:
             )
 
     def test_active_str_floor_block_emits_a_deterministic_object(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         contract = audit["contracts"]["c_preprocessor_translation_units"]
         profile = next(
@@ -595,7 +595,7 @@ class ObjectAssemblyCases:
             hashlib.sha256(source_bytes).hexdigest(),
             '6154d1e77a8d8427a7008ec62320377c3a4a9843857bef2b1cab313f1ef04412',
         )
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         contract = audit["contracts"]["c_preprocessor_translation_units"]
         profile = next(
@@ -674,7 +674,7 @@ class ObjectAssemblyCases:
             hashlib.sha256(source_bytes).hexdigest(),
             KERNEL_SOURCE_SHA256,
         )
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         contract = audit["contracts"]["c_preprocessor_translation_units"]
         profile = next(
@@ -757,7 +757,7 @@ class ObjectAssemblyCases:
             hashlib.sha256(source_bytes).hexdigest(),
             LIBM_SOURCE_SHA256,
         )
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         contract = audit["contracts"]["c_preprocessor_translation_units"]
         profile = next(
@@ -1005,7 +1005,7 @@ class ObjectAssemblyCases:
         self.assertEqual(result.stdout, "naked-functions: ok\n")
 
     def test_unchanged_smp_source_emits_a_deterministic_object(self):
-        audit_path = REPO_ROOT / "docs/bootstrap/audits/active-build.json"
+        audit_path = REPO_ROOT / "bootstrap/audits/active-build.json"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         contract = audit["contracts"]["c_preprocessor_translation_units"]
         profile = next(

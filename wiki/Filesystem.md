@@ -98,7 +98,7 @@ For scripts copied from older images, replace `/bin/feature*.cc` and
 `/bin/cupidc_test*.cc` with the same filenames under `/demos/cupidc`.
 The bundled commands keep their names. Run `doom` through the shell.
 For the full migration list see the
-[installed bin inventory](https://github.com/cupidthecat/cupid-os/blob/bootstrap/cupid-self-hosting/docs/bootstrap/INSTALLED-BIN-INVENTORY.md).
+[installed bin inventory](Installed-Commands).
 
 ### Directory hierarchy
 

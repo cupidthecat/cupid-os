@@ -55,6 +55,19 @@ hashes. It captures the inputs for a job, runs the selected tool, and
 validates the output before replacing the published file. The host SDK
 build compares stages three and four before installing the contracts.
 
+>h2 Which tool does what
+
+CupidC compiles source into i386 objects. CupidASM assembles boot sectors
+and object files. CupidLD resolves symbols and writes linked images.
+CupidDis checks or displays encoded instructions. CupidObj wraps assets,
+extracts flat images, and writes installation tables. CTool supplies the
+file and diagnostic interfaces these tools share.
+
+CupidBuild runs the jobs in order. On a host it checks the seed and
+rechecks inputs and output ownership before publication. In Cupid OS,
+the worker reads paths through the guest filesystem and reports failures
+on the serial console. If a step fails, the plan stops there.
+
 >h2 If a build stops
 
 Read the first error. Check the current directory and the job paths

@@ -7,7 +7,7 @@ from tools.checkout_paths import build_input
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-AUDIT = REPO_ROOT / "docs" / "bootstrap" / "audits" / "active-build.json"
+AUDIT = REPO_ROOT / "bootstrap" / "audits" / "active-build.json"
 ASM_MANIFEST = REPO_ROOT / "toolchain" / "tests" / "x86_active_cases.inc"
 INLINE_MANIFEST = REPO_ROOT / "toolchain" / "tests" / "x86_inline_cases.inc"
 

@@ -2,6 +2,12 @@ LICENSE
 Makefile
 README.md
 bootstrap/artifact-size-policy.json
+bootstrap/audits/active-build.json
+bootstrap/audits/active-build.md
+bootstrap/audits/c-source-suffix-ownership.json
+bootstrap/baselines/linux-x86_64.json
+bootstrap/baselines/windows-amd64.json
+bootstrap/baselines/windows-linux.json
 bootstrap/cupiddis-production-inputs.txt
 bootstrap/guest/Makefile
 bootstrap/guest/TOOLS.CTXT
