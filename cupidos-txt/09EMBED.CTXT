@@ -1,6 +1,5 @@
 >comment CupidMark converted document
 >h1 DolDoc Docs In CupidOS Storage
-Verified against source on: 2026-08-29
 >style bg #F7F4EC
 >style body #1A1A1A
 >style h1 #B03060
@@ -63,21 +62,16 @@ checked build name and its second gives the editable path. Make uses that
 list to select app sources. The kernel assigns their installed paths.
 See 02FILESYS.CTXT for the directory layout.
 
-The next build finds new .CTXT files in cupidos-txt/ through
-docs_programs_gen.cc. It also embeds new top-level .bmp, .png, .jpg, and .jpeg
-files, which the boot path installs under /home with their original names.
-Checked CupidObj accepts sequential SOF0 or SOF1 JPEG files and rejects
-progressive, unsupported, or malformed input. The promoted CupidBuild
-transaction checks the exact relocatable payload and identity symbols, applies
-an independent native JPEG parser, and publishes only after every guarded
-boundary still matches.
+For a new manual, add its name to the manual index. Make discovers
+cupidos-txt/*.CTXT. The guest also needs the file in the source list,
+the docs table and the ordered wrap-text entries in kernel.layout.
+Keep bootstrap/cupiddis-production-inputs.txt in link order. After
+staging the new source on the host, refresh the checkout inventory
+and project layout with bootstrap/guest/check_guest_source_plan.py.
 
-The normal Make edge now uses CupidBuild's typed publication boundary. It
-freezes the asset and six-tool v2 seed, runs CupidObj against the
-private bytes under the original identity, checks the exact data payload and
-three identity symbols in the data-only relocatable, and applies a separate
-native SOF0/SOF1 check before guarded publication. Both active seeds carry the
-command. ADR 0368 records the production handoff.
+CupidBuild checks the payload and identity symbols of wrapped JPEG
+assets before replacing an object. Use sequential SOF0 or SOF1 images.
+A progressive or malformed JPEG stops the build.
 
 Make strips src/apps/ from the installation names. For example,
 src/apps/commands/files/ls.cc becomes /bin/ls.cc when the kernel boots. On the
@@ -88,7 +82,7 @@ The god/*.DD files are wrapped by CupidObj pattern rules; they are available at
 runtime under /god/ for godspeak, oracle, and bible commands.
 >endtree
 
->h2 Method A: Homefs Persistent Docs (/home)
+>h2 Keep a personal copy in /home
 >tree open Method A: Homefs Persistent Docs
 Goal:
 - Copy docs under /home when you want user-editable or persistent local copies.
@@ -113,11 +107,6 @@ Simple in-OS approach:
 2) Create files one-by-one with ed and paste content.
 3) Run sync after edits.
 
-Host copy approach (recommended for bulk docs):
-  mcopy -o -i cupidos.img@@10485760 00INDEX.CTXT ::/00INDEX.CTXT
-  mcopy -o -i cupidos.img@@10485760 01SHELL.CTXT ::/01SHELL.CTXT
-  mdir  -i cupidos.img@@10485760 ::/
-
 Mapping reminder:
 - FAT ::/ is always mounted as CupidOS /disk.
 - On a fresh image with no HOMEFS.SYS, the first homefs mount imports FAT-root
@@ -128,65 +117,14 @@ If you open a copied .CTXT file in Notepad, the same DolDoc-lite renderer
 still applies as long as the filename keeps the .ctxt or .CTXT suffix.
 >endtree
 
->h2 Method B: RAMFS Memory Docs (/)
->tree open Method B: RAMFS Memory Docs
-Goal:
-- Bundle small docs directly in kernel boot memory files.
+>h2 Test a shipped page
 
-This older approach remains available for manually bundled files. Shipped
-manuals should use the generated /docs/*.ctxt path instead of hardcoded text
-blobs in kernel/fs/fs.cc.
+Rebuild, boot the resulting disk and open /docs/00INDEX.ctxt.
+Follow the link to your page. Press F2 to compare the rendered
+manual with the source. Check that links open the intended files.
 
-Tradeoff:
-- Always available at boot
-- Non-persistent (rebuilt image required)
->endtree
-
->h2 Method C: Auto-Install Docs And Images At Boot (Advanced)
->tree open Method C: Auto-Install Docs And Images At Boot
-Pattern is already implemented for:
-- /bin commands and apps (src/apps)
-- /docs pages (cupidos-txt/*.CTXT)
-- /demos asm sources (demos/*.asm)
-- /docs/image.bmp sprite assets
-- /home image assets (*.bmp, *.png, *.jpg, *.jpeg at repo root)
-- /god/*.DD word lists (via CupidObj)
-
-Build-time generators:
-- kernel/util/bin_programs_gen.cc
-- kernel/util/docs_programs_gen.cc
-- kernel/util/demos_programs_gen.cc
-
-Tradeoff:
-- Avoids hardcoded strings in src/kernel/fs/vfs/fs.cc
-- Requires Makefile and kernel generation changes
-
->button List /docs | shell:ls /docs
->button Open 00INDEX | open:00INDEX.CTXT
->endtree
-
->h2 Practical Recommendation
->tree open Practical Recommendation
-For shipped system manuals:
-1) Keep canonical docs in cupidos-txt/
-2) Rebuild so they install to /docs/*.ctxt
-3) Browse them in Notepad render mode
-
-For user-customized copies:
-1) Copy selected .CTXT files into /home/docs
-2) Edit them there
-3) Keep the .CTXT extension so render mode still works
-
-For asm demos used in docs:
-- Use make sync-demos to refresh /home/demos in cupidos.img.
-
-For image assets used in docs:
-- Put BMP, PNG, JPG, or JPEG files at the repo root
-- Rebuild so /home/<same filename> is available to >sprite, >image, and >img
-- Top-level JPG/JPEG sources must use sequential SOF0 or SOF1 encoding
-- Progressive, unsupported, or malformed input stops the build with a useful
-  diagnostic and leaves the previous object unchanged
->endtree
+[How the kernel embeds a manual](open:20OBJECT.CTXT)
+[Carry the source to a new work disk](open:22DISK.CTXT)
 
 >h2 See Also
 [00INDEX.CTXT - docs index](open:00INDEX.CTXT)

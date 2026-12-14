@@ -786,9 +786,9 @@ class SourceInventoryCases:
                 _write(root / "Makefile", ".PHONY: all\nall:\n")
                 policy = (
                     root
-                    / "docs"
                     / "bootstrap"
-                    / ("c-source-suffix-ownership.json")
+                    / "audits"
+                    / "c-source-suffix-ownership.json"
                 )
                 serialized = (
                     document
@@ -903,8 +903,8 @@ class SourceInventoryCases:
                 _write(root / "Makefile", ".PHONY: all\nall:\n")
                 _write(
                     root
-                    / "docs"
                     / "bootstrap"
+                    / "audits"
                     / "c-source-suffix-ownership.json",
                     json.dumps(document, indent=2) + "\n",
                 )

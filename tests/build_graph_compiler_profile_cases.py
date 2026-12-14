@@ -840,7 +840,7 @@ class CompilerProfileCases:
                 {
                     "active_sources": 988,
                     "features": 266,
-                    "transforms": 494,
+                    "transforms": 499,
                     "unreachable_sources": 111,
                 },
             )
@@ -1427,8 +1427,8 @@ class CompilerProfileCases:
                 {
                     "cupid_c_compiler": 278,
                     "cupid_assembler": 7,
-                    "cupid_builder": 493,
-                    "cupid_object": 201,
+                    "cupid_builder": 498,
+                    "cupid_object": 206,
                     "cupid_linker": 6,
                     "cupid_disassembler": 11,
                     "cupid_c_contract": 1,

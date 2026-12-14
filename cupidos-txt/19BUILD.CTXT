@@ -80,6 +80,14 @@ Keep the last working disk until the new one boots. Each checked
 publication replaces its output only after validation. Earlier steps
 in the same plan may already have published files.
 
+>h2 Next steps
+
+[From source to a running program](open:20OBJECT.CTXT)
+[Write a small build plan](open:21PLAN.CTXT)
+[Publish another work disk](open:22DISK.CTXT)
+[Seeds and build checks](open:23SEED.CTXT)
+[Program memory and i386 calls](open:24ABI.CTXT)
+
 >h2 Tool references
 
 [CupidC guide](open:04CUPIDC.CTXT)

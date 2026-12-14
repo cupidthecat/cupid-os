@@ -166,6 +166,11 @@ docs
 /cupidos-txt/17SMP.CTXT
 /cupidos-txt/18NET.CTXT
 /cupidos-txt/19BUILD.CTXT
+/cupidos-txt/20OBJECT.CTXT
+/cupidos-txt/21PLAN.CTXT
+/cupidos-txt/22DISK.CTXT
+/cupidos-txt/23SEED.CTXT
+/cupidos-txt/24ABI.CTXT
 --doc-assets
 /image.bmp
 --home-assets
@@ -640,6 +645,11 @@ wrap-text /cupidos-txt/16SWAP.CTXT
 wrap-text /cupidos-txt/17SMP.CTXT
 wrap-text /cupidos-txt/18NET.CTXT
 wrap-text /cupidos-txt/19BUILD.CTXT
+wrap-text /cupidos-txt/20OBJECT.CTXT
+wrap-text /cupidos-txt/21PLAN.CTXT
+wrap-text /cupidos-txt/22DISK.CTXT
+wrap-text /cupidos-txt/23SEED.CTXT
+wrap-text /cupidos-txt/24ABI.CTXT
 wrap-jpeg /file_example_JPG_1MB.jpg
 wrap /image.bmp
 wrap /snail.bmp

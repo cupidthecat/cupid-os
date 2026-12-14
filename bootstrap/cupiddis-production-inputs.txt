@@ -350,6 +350,11 @@ cupidos-txt/16SWAP.o
 cupidos-txt/17SMP.o
 cupidos-txt/18NET.o
 cupidos-txt/19BUILD.o
+cupidos-txt/20OBJECT.o
+cupidos-txt/21PLAN.o
+cupidos-txt/22DISK.o
+cupidos-txt/23SEED.o
+cupidos-txt/24ABI.o
 file_example_JPG_1MB.jpg.o
 image.bmp.o
 snail.bmp.o
