@@ -118,7 +118,7 @@ This produces:
 
 - `boot/boot.bin`: 2,560-byte image with a 512-byte stage 1 and 2 KiB stage 2
 - `build/seed/kernel/kernel.bin`: flat binary kernel
-- `cupidos.img`: 384 MiB editable disk with the sources in `/home/project` and the toolchain at `/disk/b`
+- `cupidos.img` is the 384 MiB editable disk. It installs sources under `/home/project` and the six native toolchain programs under `/disk/tools`. CupidBuild also runs from `/disk/b`.
 
 ### Rebuild after an edit
 

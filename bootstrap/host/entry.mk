@@ -92,7 +92,7 @@ ifneq ($(filter bootstrap-audit,$(FORWARDED)),)
 	$(call export-file,toolchain/tests/cupidc_pp_active_cases.inc)
 endif
 ifneq ($(EDITABLE_IMAGE),)
-	+$(MAKE) --no-print-directory $(entry-jobs) -C $(VIEW)/bootstrap/guest guest-build
+	+$(MAKE) --no-print-directory $(entry-jobs) -C $(VIEW)/bootstrap/guest guest-tools
 	$(PYTHON) bootstrap/guest/boot_image.py --wads $(WAD_SRCS)
 ifneq ($(BOOT_ACTIONS),)
 	+$(MAKE) --no-print-directory $(entry-jobs) -C $(VIEW) OS_IMAGE=$(EDITABLE_IMAGE) -o $(EDITABLE_IMAGE) $(BOOT_ACTIONS)
