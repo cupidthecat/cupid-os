@@ -36,6 +36,9 @@ A byte comparison catches a changed product of the same size.
 
 ## Qualify the same release on three hosts
 
+The [December 2026 qualification](Release-qualification) records hosts,
+image hashes and the checks that passed.
+
 Use one source revision for native Linux, WSL and native Windows. The
 repository includes the exact Freedoom WAD used by the runtime tests.
 Fetch the Git LFS objects before building.
