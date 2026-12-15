@@ -38,6 +38,9 @@ FUNCTIONS = (
     ("int", "homefs_flush"),
     ("int", "homefs_read"),
     ("int", "homefs_write_locked"),
+    ("homefs_node_t *", "homefs_existing_parent"),
+    ("int", "homefs_replace_locked"),
+    ("int", "homefs_replace"),
 )
 PREAMBLE = r"""
 #define _CRT_SECURE_NO_WARNINGS
@@ -53,6 +56,8 @@ PREAMBLE = r"""
 #define VFS_TYPE_DIR 1u
 #define VFS_OK 0
 #define VFS_EINVAL -22
+#define VFS_EBUSY -16
+#define VFS_ENOENT -2
 #define VFS_ENOSPC -28
 #define VFS_EIO -5
 #define VFS_EISDIR -21
@@ -257,6 +262,30 @@ int main(int argc, char **argv) {
     homefs_t fs = {.root = &root, .dirty = true};
     active_fs = &fs;
 
+    if (strcmp(argv[1], "replace") == 0) {
+        allocation_limit = UINT32_MAX;
+        assert(homefs_replace(&fs, "project/edit", "one", 3u) == 3);
+        homefs_node_t *edited = homefs_find_child(&dir, "edit", 4u);
+        assert(edited && attempts == 1u && !fs.dirty);
+        assert(homefs_replace(&fs, "project/edit", "one", 3u) == 3);
+        assert(attempts == 1u && !fs.dirty);
+        edited->open_count = 1u;
+        assert(homefs_replace(&fs, "project/edit", "two", 3u) == VFS_EBUSY);
+        edited->open_count = 0u;
+        inject_write_failure = true;
+        assert(homefs_replace(&fs, "project/edit", "two", 3u) == VFS_EIO);
+        assert(attempts == 2u && !fs.dirty && !lock_depth);
+        assert(homefs_find_child(&dir, "edit", 4u) == edited);
+        assert(edited->size == 3u && memcmp(edited->data, "one", 3u) == 0);
+        inject_write_failure = false;
+        assert(homefs_replace(&fs, "project/edit", "", 0u) == 0);
+        edited = homefs_find_child(&dir, "edit", 4u);
+        assert(edited && edited->size == 0u && attempts == 3u && !fs.dirty);
+        homefs_free_node(edited);
+        assert(!live_allocations);
+        return 0;
+    }
+
     if (strcmp(argv[1], "invalid") == 0) {
         input.stored_size++;
         bool locked = blockcache_guard_enter();
@@ -294,10 +323,11 @@ def native_fixture(directory: Path) -> Path:
     parts = [PREAMBLE, source[first:last]]
     for result, name in FUNCTIONS:
         space = "" if result.endswith("*") else " "
-        start = source.index(f"static {result}{space}{name}(")
+        start = source.rindex(f"static {result}{space}{name}(")
         signature = source[start:source.index("{", start)].rstrip()
-        start, end = c_block(source, signature)
-        parts.append(source[start:end])
+        definition = source[start:]
+        first, end = c_block(definition, signature)
+        parts.append(definition[first:end])
     parts.append(FIXTURE)
     fixture = directory / "contract.c"
     fixture.write_text("\n".join(parts), encoding="utf-8")
@@ -340,6 +370,9 @@ class HomefsPublicationTests(unittest.TestCase):
         output = self.scratch / (mode + ".sys")
         subprocess.run([self.runner, mode, output], check=True, timeout=15)
         self.assertEqual(output.read_bytes(), expected_snapshot(sparse))
+
+    def test_replace_publishes_once_and_rolls_back_on_failure(self):
+        subprocess.run([self.runner, "replace", self.scratch / "unused.sys"], check=True, timeout=15)
 
     def test_streams_dense_records_with_small_allocations(self):
         self.check_snapshot("dense")

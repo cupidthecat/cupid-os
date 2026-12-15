@@ -392,8 +392,8 @@ class AssemblyPublicationCases:
                 "assemble-bootloader",
                 REPO_ROOT / "src" / "boot" / "boot.asm",
                 2560,
-                "46cc9778da2b5cc5e8f04d7cc4b07243"
-                "c3e07d466626ad84fb813dc6fef3a0d3",
+                "93e88e0414c2d28e800901c3963445da"
+                "3334c20b72fac3ea6454c25cf7359b4c",
             ),
             (
                 "assemble-smp-trampoline",

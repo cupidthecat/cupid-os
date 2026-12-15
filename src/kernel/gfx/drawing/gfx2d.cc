@@ -675,6 +675,23 @@ void gfx2d_cursor_hide(void) {
     }
 }
 
+/* Restore the cursor before drawing a patch. gfx2d_move_cursor() then
+ * captures the new background and presents both cursor positions. */
+void gfx2d_begin_update(int x, int y, int w, int h) {
+    if (g2d_cursor_saved_x >= 0)
+        vga_mark_dirty(g2d_cursor_saved_x, g2d_cursor_saved_y, G2D_CURSOR_W, G2D_CURSOR_H);
+    gfx2d_cursor_hide();
+    vga_mark_dirty(x, y, w, h);
+}
+
+void gfx2d_move_cursor(void) {
+    if (g2d_cursor_saved_x >= 0)
+        vga_mark_dirty(g2d_cursor_saved_x, g2d_cursor_saved_y, G2D_CURSOR_W, G2D_CURSOR_H);
+    gfx2d_draw_cursor();
+    vga_mark_dirty(g2d_cursor_saved_x, g2d_cursor_saved_y, G2D_CURSOR_W, G2D_CURSOR_H);
+    gfx2d_flip();
+}
+
 void gfx2d_draw_cursor(void) {
     int mx = mouse.x;
     int my = mouse.y;

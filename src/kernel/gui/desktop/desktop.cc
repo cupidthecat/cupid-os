@@ -1166,7 +1166,7 @@ void desktop_redraw_cycle(void) {
         if (mouse.scroll_z != 0) {
             window_t *focused_for_wheel = gui_get_focused_window();
             if (focused_for_wheel && strcmp(focused_for_wheel->title, "Terminal") == 0) {
-                terminal_handle_scroll((int)mouse.scroll_z * 3);
+                terminal_handle_scroll(-(int)mouse.scroll_z * 3);
                 mouse.scroll_z = 0;
             } else if (focused_for_wheel) {
                 /* Leave scroll_z for the focused window's app to consume. */
@@ -1617,10 +1617,10 @@ void desktop_run(void) {
             /* Handle scroll wheel - consume accumulated delta */
             if (mouse.scroll_z != 0) {
                 /* Each scroll notch is ±1 in scroll_z.
-                 * Positive scroll_z = scroll up (show older content).*/
+                 * Positive wheel motion moves down towards newer text.*/
                 window_t *focused_for_wheel = gui_get_focused_window();
                 if (focused_for_wheel && strcmp(focused_for_wheel->title, "Terminal") == 0) {
-                    terminal_handle_scroll((int)mouse.scroll_z * 3);
+                    terminal_handle_scroll(-(int)mouse.scroll_z * 3);
                     mouse.scroll_z = 0;
                 } else if (focused_for_wheel) {
                     /* Any other focused window - leave scroll_z intact so the
@@ -1841,12 +1841,15 @@ void desktop_run(void) {
             needs_redraw = true;
         }
 
-        /* Draw animation frames at the wallpaper's cadence. The old four-frame
-         * counter kept repainting the taskbar and presenting identical pixels
-         * on the three frames where the wallpaper hadn't changed. */
+        /* A wallpaper frame invalidates every window. Give input and pending
+         * window updates priority, and animate less often behind a window. */
         uint32_t now_ms = timer_get_uptime_ms();
+        uint32_t animation_interval = gui_get_focused_window() ? 250u : 80u;
         bool animate_background = desktop_background()->mode == DESKTOP_BG_ANIM &&
-                                  now_ms - last_animation_ms >= 80u && vga_flip_ready();
+                                  !mouse_activity && !any_dirty && !layout_changed &&
+                                  !needs_redraw && !dragging_now &&
+                                  now_ms - last_animation_ms >= animation_interval &&
+                                  vga_flip_ready();
         if (animate_background) {
             needs_redraw = true;
         }

@@ -95,6 +95,7 @@ void      gui_draw_all_windows(bool draw_shadows);
 /* Focus */
 int       gui_set_focus(int wid);
 window_t *gui_get_focused_window(void);
+int gui_take_mouse_scroll(void);
 window_t *gui_get_window(int wid);
 
 /* Input dispatch */

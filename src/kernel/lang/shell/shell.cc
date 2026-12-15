@@ -1080,6 +1080,23 @@ static int gui_history_view = -1;
 static bool gui_input_overflow = false;
 static char gui_pending_command[SHELL_REPL_PENDING_MAX];
 static int gui_pending_command_state = 0; /* 0 idle, 1 queued, 2 running */
+static bool gui_repl_reading;
+
+void shell_gui_repl_input(bool active) {
+    if (active) {
+        jit_input_read_pos = 0;
+        jit_input_write_pos = 0;
+        jit_program_interrupted = 0;
+    }
+    gui_repl_reading = active;
+}
+
+void shell_gui_terminal_closed(void) {
+    gui_repl_reading = false;
+    gui_pending_command_state = 0;
+    gui_pending_command[0] = 0;
+    shell_gui_reset_input();
+}
 
 static void shell_gui_queue_command(const char *input) {
     int i = 0;
@@ -1698,7 +1715,7 @@ void shell_gui_handle_key(uint8_t scancode, char character) {
 
     /* If a JIT program is running in the focused terminal, route input to it
      * instead of treating password/shell data as new shell commands.*/
-    if (jit_program_running && strcmp(jit_program_name, "terminal") != 0 && terminal_focused) {
+    if (terminal_focused && (gui_repl_reading || shell_jit_program_is_running())) {
         if (shell_ssh_debug_active()) {
             serial_printf("[ssh-input] gui key sc=0x%x ch=0x%x focused=%d queued=%d app_cursor=%d "
                           "alt=%d origin=%d wrap=%d\n",

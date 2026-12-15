@@ -1319,6 +1319,70 @@ static int homefs_rename_op_locked(void *fs_private, const char *old_path, const
     return VFS_OK;
 }
 
+/* Build the new contents off-tree. Keep the original node and its position
+ * alive until the directory sector for the replacement is durable. */
+static int homefs_replace_locked(homefs_t *fs, const char *path, const void *data, uint32_t size) {
+    const char *name = NULL;
+    size_t length = 0;
+    homefs_node_t *parent = homefs_existing_parent(fs->root, path, &name, &length);
+    if (!parent || !length)
+        return VFS_ENOENT;
+    homefs_node_t **slot = &parent->children;
+    while (*slot && strcmp((*slot)->name, name) != 0)
+        slot = &(*slot)->next;
+    homefs_node_t *old = *slot;
+    if (old && old->type != VFS_TYPE_FILE)
+        return VFS_EISDIR;
+    if (old && (old->open_count || parent->open_count))
+        return VFS_EBUSY;
+    /* Repeated Save on a clean, unchanged file needs no disk transaction.
+     * Compare only fully backed files. Sparse tails are implicit zeros. */
+    if (old && !fs->dirty && old->size == size && old->stored_size == size) {
+        uint32_t offset = 0;
+        while (offset < size) {
+            uint32_t span = homefs_data_span(old, offset, size - offset);
+            if (memcmp(homefs_data_at(old, offset), (const uint8_t *)data + offset, span) != 0)
+                break;
+            offset += span;
+        }
+        if (offset == size)
+            return (int)size;
+    }
+    homefs_node_t *file = homefs_alloc_node(name, VFS_TYPE_FILE);
+    if (!file)
+        return VFS_ENOSPC;
+    file->parent = parent;
+    file->depth = parent->depth + 1u;
+    homefs_handle_t handle = {.node = file, .fs = fs};
+    bool was_dirty = fs->dirty;
+    int rc = homefs_write_locked(&handle, data, size);
+    if (rc >= 0) {
+        file->next = old ? old->next : NULL;
+        *slot = file;
+        homefs_mark_dirty(fs);
+        rc = homefs_flush(fs);
+        if (rc >= 0) {
+            if (old) {
+                homefs_release_data(old);
+                kfree(old);
+            }
+            return (int)size;
+        }
+        *slot = old;
+    }
+    fs->dirty = was_dirty;
+    homefs_release_data(file);
+    kfree(file);
+    return rc;
+}
+
+static int homefs_replace(void *fs_private, const char *path, const void *data, uint32_t size) {
+    bool locked = blockcache_guard_enter();
+    int rc = homefs_replace_locked(fs_private, path, data, size);
+    blockcache_guard_leave(locked);
+    return rc;
+}
+
 static int homefs_unmount(void *fs_private) {
     bool locked = blockcache_guard_enter();
     int rc = homefs_unmount_locked(fs_private);
@@ -1380,7 +1444,8 @@ static vfs_fs_ops_t homefs_ops = {.name = "homefs",
                                   .readdir = homefs_readdir,
                                   .mkdir = homefs_mkdir_op,
                                   .unlink = homefs_unlink_op,
-                                  .rename = homefs_rename_op};
+                                  .rename = homefs_rename_op,
+                                  .replace = homefs_replace};
 
 vfs_fs_ops_t *homefs_get_ops(void) {
     return &homefs_ops;

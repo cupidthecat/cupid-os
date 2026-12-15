@@ -155,6 +155,24 @@ void simd_memcpy(void *dst, const void *src, uint32_t bytes) {
     }
 #endif
 
+    /* The baseline build also copies whole framebuffer rows. */
+    if ((((uint32_t)d | (uint32_t)s) & 3u) == 0u) {
+        while (bytes >= 32u) {
+            uint32_t *out = (uint32_t *)d;
+            const uint32_t *in = (const uint32_t *)s;
+            out[0] = in[0];
+            out[1] = in[1];
+            out[2] = in[2];
+            out[3] = in[3];
+            out[4] = in[4];
+            out[5] = in[5];
+            out[6] = in[6];
+            out[7] = in[7];
+            d += 32;
+            s += 32;
+            bytes -= 32u;
+        }
+    }
     while (bytes-- > 0u) {
         *d++ = *s++;
     }
@@ -191,6 +209,18 @@ void simd_memset32(uint32_t *dst, uint32_t color, uint32_t count) {
     }
 #endif
 
+    while (count >= 8u) {
+        dst[0] = color;
+        dst[1] = color;
+        dst[2] = color;
+        dst[3] = color;
+        dst[4] = color;
+        dst[5] = color;
+        dst[6] = color;
+        dst[7] = color;
+        dst += 8;
+        count -= 8u;
+    }
     while (count-- > 0u) {
         *dst++ = color;
     }

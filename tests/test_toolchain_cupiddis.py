@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 from tests.checkout import source_file
-from tests.c_source_spelling import _c_spelling_ranges
+from tests.c_source_spelling import _c_spelling_ranges, c_block
 from pathlib import Path
 
 from tests.cupiddis_raw_contracts import RawDisassemblyTests
@@ -1287,49 +1287,41 @@ class CupidDisContractTests(RawDisassemblyTests, unittest.TestCase):
             encoding="utf-8"
         )
 
-        raw_start = source.index(
-            "static ctool_status_t dis_prepare_raw_policy_summaries("
-        )
-        raw_end = source.index(
-            "static ctool_status_t dis_scan_elf_local_target_section(",
-            raw_start,
-        )
-        raw_helper = source[raw_start:raw_end]
+        def policy_body(module, name):
+            path = f"toolchain/cupiddis/inspection/cupiddis_{module}.cc"
+            text = source_file(REPO_ROOT, path).read_text(encoding="utf-8")
+            start = text.index(f"ctool_status_t dis_prepare_{name}_policy_summaries(")
+            signature = text[start:text.index("{", start)]
+            first, end = c_block(text, signature)
+            return text[first:end]
+
+        raw_helper = policy_body("raw", "raw")
         self.assertEqual(raw_helper.count("dis_summarize_region("), 2)
         self.assertEqual(raw_helper.count("dis_scan_raw_policy_region("), 2)
         self.assertNotIn("for (pass =", raw_helper)
 
-        rel_start = source.index(
-            "static ctool_status_t dis_prepare_rel_policy_summaries("
-        )
-        rel_end = source.index("typedef struct {", rel_start)
-        rel_helper = source[rel_start:rel_end]
+        rel_helper = policy_body("policy", "rel")
         self.assertEqual(rel_helper.count("dis_summarize_region("), 1)
         self.assertEqual(
             rel_helper.count("dis_scan_elf_local_target_section("), 1
         )
         self.assertNotIn("CTOOL_TRUE", rel_helper)
 
-        exec_start = source.index(
-            "static ctool_status_t dis_prepare_exec_policy_summaries("
-        )
-        exec_end = _c_spelling_ranges(
-            source, "static ctool_status_t dis_summarize_region(", exec_start
-        )[0][0]
-        exec_helper = source[exec_start:exec_end]
+        exec_helper = policy_body("policy", "exec")
         self.assertEqual(exec_helper.count("dis_summarize_region("), 1)
         self.assertEqual(
             exec_helper.count("dis_scan_exec_local_target_region("), 1
         )
         self.assertNotIn("CTOOL_TRUE", exec_helper)
 
-        ownership_start = _c_spelling_ranges(
-            source, "typedef struct { const ctool_dis_report_t *report;"
-        )[0][0]
-        ownership_end = source.index(
-            "} dis_relocation_ownership_t;", ownership_start
+        header = source_file(REPO_ROOT, "toolchain/cupiddis/cupiddis_internal.h").read_text(
+            encoding="utf-8"
         )
-        ownership = source[ownership_start:ownership_end]
+        ownership_start = _c_spelling_ranges(
+            header, "typedef struct { const ctool_dis_report_t *report;"
+        )[0][0]
+        ownership_end = header.index("} dis_relocation_ownership_t;", ownership_start)
+        ownership = header[ownership_start:ownership_end]
         self.assertIn(
             "claimed_indices[CTOOL_X86_MAX_FIELDS]", ownership
         )

@@ -53,6 +53,14 @@ static int blockcache_read(uint32_t lba, void *buffer) {
     return 0;
 }
 
+static int blockcache_read_run(uint32_t lba, uint32_t sectors, void *buffer) {
+    uint32_t i;
+    for (i = 0; i < sectors; i++)
+        if (blockcache_read(lba + i, (unsigned char *)buffer + i * 512u) != 0)
+            return -1;
+    return 0;
+}
+
 static int blockcache_write(uint32_t lba, const void *buffer) {
     unsigned char *out;
     const unsigned char *in = (const unsigned char *)buffer;
@@ -67,6 +75,19 @@ static int blockcache_write(uint32_t lba, const void *buffer) {
     for (i = 0; i < 512u; i++)
         out[i] = in[i];
     return 0;
+}
+
+static int blockcache_read_le16(uint32_t lba, uint32_t offset, uint16_t *value) {
+    uint8_t buf[512];
+    if (offset > 510u || blockcache_read(lba, buf)) return -1;
+    memcpy(value, buf + offset, 2);
+    return 0;
+}
+static int blockcache_write_le16(uint32_t lba, uint32_t offset, uint16_t value) {
+    uint8_t buf[512];
+    if (offset > 510u || blockcache_read(lba, buf)) return -1;
+    memcpy(buf + offset, &value, 2);
+    return blockcache_write(lba, buf);
 }
 
 #include "fat16_allocation_source.inc"

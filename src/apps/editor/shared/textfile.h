@@ -8,11 +8,15 @@
 
 #pragma once
 
-/* HomeFS rename commits the completed edit. Each live caller has its own
- * stack frame, including two editors saving from different processes. */
+/* HomeFS can publish a complete edit in one snapshot. A fallback mount
+ * under /home may only support staging the file and renaming it. */
 int text_write_file(char *path, char *data, int size) {
     if (strncmp(path, "/home/", 6) != 0)
         return vfs_write_all(path, data, size);
+
+    int replaced = vfs_replace(path, data, size);
+    if (replaced != -38) /* VFS_ENOSYS */
+        return replaced;
 
     char temp[32];
     strcpy(temp, "/home/.edit-00000000-00");

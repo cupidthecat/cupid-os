@@ -1633,12 +1633,16 @@
         "inputs": [
           "drivers/ata.cc",
           "drivers/ata.h",
+          "drivers/pci.h",
+          "drivers/serial.h",
           "kernel/core/debug.h",
           "kernel/core/kernel.h",
           "kernel/core/ports.h",
+          "kernel/core/string.h",
           "kernel/core/types.h",
           "kernel/cpu/isr.h",
           "kernel/fs/blockdev.h",
+          "kernel/mm/memory.h",
           "Makefile",
           "bootstrap/seeds/i386-windows/manifest.json",
           "bootstrap/seeds/release.json",
@@ -1651,11 +1655,12 @@
         ],
         "operation": "compile_c_to_elf32_object",
         "order_only_inputs": [
+          "kernel-publisher",
           "build/bootstrap/doom-cupidc-inputs.json"
         ],
         "output": "drivers/ata.o",
         "recipe": [
-          "$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \\",
+          "$(KERNEL_PUBLISHER) compile-kernel \\",
           "--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root \"$(CURDIR)\" \\",
           "--seed-release $(PRODUCTION_SEED_RELEASE) \\",
           "--source drivers/ata.cc --output drivers/ata.o"
@@ -54220,10 +54225,10 @@
     "c_preprocessor_include_operands": {
       "digraph_marker_occurrences": 0,
       "direct_angle_occurrences": 369,
-      "direct_quoted_occurrences": 2714,
-      "include_occurrences": 3083,
+      "direct_quoted_occurrences": 2718,
+      "include_occurrences": 3087,
       "max_conditional_depth": 2,
-      "ordinary_marker_occurrences": 3083,
+      "ordinary_marker_occurrences": 3087,
       "pp_token_operand_occurrences": 0,
       "source_files": 943,
       "status": "pass"
@@ -60190,23 +60195,23 @@
         "toolchain/x86_decode.cc"
       ],
       "id": "c.control.break",
-      "occurrences": 2230
+      "occurrences": 2237
     },
     {
       "category": "control",
       "examples": [
         {
-          "line": 252,
+          "line": 261,
           "path": "drivers/keyboard.cc",
           "text": "case EXT_KEY_UP:"
         },
         {
-          "line": 253,
+          "line": 262,
           "path": "drivers/keyboard.cc",
           "text": "case EXT_KEY_DOWN:"
         },
         {
-          "line": 254,
+          "line": 263,
           "path": "drivers/keyboard.cc",
           "text": "case EXT_KEY_LEFT:"
         }
@@ -60340,6 +60345,7 @@
       "files": [
         "bootstrap/host/driver.cc",
         "bootstrap/host/layout.cc",
+        "drivers/ata.cc",
         "drivers/pci.cc",
         "drivers/serial.cc",
         "kernel/audio/ac97.cc",
@@ -60474,6 +60480,7 @@
         "src/apps/bin/godsong.cc",
         "src/apps/bin/grep.cc",
         "src/apps/bin/notepad.cc",
+        "src/apps/bin/paint.cc",
         "src/apps/bin/ssh.cc",
         "src/apps/bin/ssh_channel.h",
         "src/apps/bin/terminal.cc",
@@ -60579,18 +60586,18 @@
         "toolchain/x86_encode.cc"
       ],
       "id": "c.control.continue",
-      "occurrences": 1355
+      "occurrences": 1360
     },
     {
       "category": "control",
       "examples": [
         {
-          "line": 264,
+          "line": 273,
           "path": "drivers/keyboard.cc",
           "text": "default:"
         },
         {
-          "line": 413,
+          "line": 422,
           "path": "drivers/keyboard.cc",
           "text": "default: return keyboard_state.key_states[scancode] == KEY_DOWN;"
         },
@@ -60715,6 +60722,7 @@
         "kernel/audio/ac97.cc",
         "kernel/core/assert.h",
         "kernel/core/panic.h",
+        "kernel/core/string.cc",
         "kernel/crypto/chacha20.cc",
         "kernel/doom/dglibc.cc",
         "kernel/doom/src/d_main.cc",
@@ -60777,7 +60785,7 @@
         "toolchain/user_syscall_abi.cc"
       ],
       "id": "c.control.do",
-      "occurrences": 138
+      "occurrences": 139
     },
     {
       "category": "control",
@@ -60900,6 +60908,7 @@
         "kernel/doom/src/w_wad.cc",
         "kernel/doom/src/wi_stuff.cc",
         "kernel/doom/src/z_zone.cc",
+        "kernel/fs/blockcache.cc",
         "kernel/fs/blockdev.cc",
         "kernel/fs/devfs.cc",
         "kernel/fs/fat16.cc",
@@ -61251,7 +61260,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.else",
-      "occurrences": 5879
+      "occurrences": 5890
     },
     {
       "category": "control",
@@ -61284,6 +61293,7 @@
         "drivers/rtl8139.cc",
         "drivers/serial.cc",
         "drivers/timer.cc",
+        "drivers/vga.cc",
         "kernel/audio/ac97.cc",
         "kernel/audio/midiopl.cc",
         "kernel/audio/mixer.cc",
@@ -61690,7 +61700,7 @@
         "toolchain/x86_encode.cc"
       ],
       "id": "c.control.for",
-      "occurrences": 5050
+      "occurrences": 5061
     },
     {
       "category": "control",
@@ -62384,7 +62394,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.if",
-      "occurrences": 46238
+      "occurrences": 46315
     },
     {
       "category": "control",
@@ -62941,23 +62951,23 @@
         "user/cupid.h"
       ],
       "id": "c.control.return",
-      "occurrences": 28937
+      "occurrences": 28976
     },
     {
       "category": "control",
       "examples": [
         {
-          "line": 251,
+          "line": 260,
           "path": "drivers/keyboard.cc",
           "text": "switch (key) {"
         },
         {
-          "line": 302,
+          "line": 311,
           "path": "drivers/keyboard.cc",
           "text": "switch (key) {"
         },
         {
-          "line": 408,
+          "line": 417,
           "path": "drivers/keyboard.cc",
           "text": "switch (scancode) {"
         }
@@ -63507,7 +63517,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.control.while",
-      "occurrences": 3073
+      "occurrences": 3080
     },
     {
       "category": "declaration",
@@ -63684,7 +63694,7 @@
         "user/cupid.h"
       ],
       "id": "c.declarator.function_pointer",
-      "occurrences": 1041
+      "occurrences": 1045
     },
     {
       "category": "declarator",
@@ -63930,22 +63940,23 @@
       "category": "expression",
       "examples": [
         {
+          "line": 94,
+          "path": "drivers/vga.cc",
+          "text": "*r = (vga_region_t){left, top, right, bottom};"
+        },
+        {
+          "line": 102,
+          "path": "drivers/vga.cc",
+          "text": "regions[region_count++] = (vga_region_t){x0, y0, x1, y1};"
+        },
+        {
           "line": 405,
           "path": "kernel/fs/homefs.cc",
           "text": "snapshot->entries[index] = (homefs_snapshot_entry_t){node, parent_index};"
-        },
-        {
-          "line": 451,
-          "path": "kernel/fs/homefs.cc",
-          "text": "snapshot->header = (homefs_disk_header_t){HOMEFS_MAGIC,"
-        },
-        {
-          "line": 465,
-          "path": "kernel/fs/homefs.cc",
-          "text": "snapshot->record.metadata = (homefs_disk_node_t){entry->parent_index, node->type,"
         }
       ],
       "files": [
+        "drivers/vga.cc",
         "kernel/fs/homefs.cc",
         "toolchain/cupidc_pp.cc",
         "toolchain/hosted/sdk_stage_link.cc",
@@ -63955,7 +63966,7 @@
         "toolchain/tests/cupidc_type_contract.cc"
       ],
       "id": "c.expression.compound_literal",
-      "occurrences": 40
+      "occurrences": 42
     },
     {
       "category": "expression",
@@ -64304,7 +64315,7 @@
         "user/examples/cat.cc"
       ],
       "id": "c.expression.sizeof",
-      "occurrences": 6934
+      "occurrences": 6935
     },
     {
       "category": "extension",
@@ -64440,6 +64451,7 @@
         "drivers/e1000.cc",
         "kernel/audio/ac97.cc",
         "kernel/audio/mus2midi.h",
+        "kernel/core/string.cc",
         "kernel/cpu/idt.h",
         "kernel/doom/src/doomtype.h",
         "kernel/lang/exec.h",
@@ -64456,7 +64468,7 @@
         "kernel/usb/usb_msc.cc"
       ],
       "id": "c.extension.attribute.packed",
-      "occurrences": 30
+      "occurrences": 31
     },
     {
       "category": "extension",
@@ -64892,7 +64904,7 @@
         "toolchain/tests/cupidc_object/wide_calls.cc"
       ],
       "id": "c.initializer.designated",
-      "occurrences": 668
+      "occurrences": 671
     },
     {
       "category": "preprocessor",
@@ -64916,6 +64928,7 @@
       "files": [
         "bootstrap/host/driver.cc",
         "bootstrap/host/layout.cc",
+        "drivers/ata.cc",
         "drivers/ata.h",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
@@ -65450,7 +65463,7 @@
         "user/cupid.h"
       ],
       "id": "c.preprocessor.define",
-      "occurrences": 3655
+      "occurrences": 3666
     },
     {
       "category": "preprocessor",
@@ -67410,7 +67423,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.preprocessor.include",
-      "occurrences": 3083
+      "occurrences": 3087
     },
     {
       "category": "preprocessor",
@@ -68222,28 +68235,29 @@
         "user/examples/ls.cc"
       ],
       "id": "c.qualifier.const",
-      "occurrences": 20278
+      "occurrences": 20305
     },
     {
       "category": "qualifier",
       "examples": [
         {
-          "line": 61,
-          "path": "drivers/e1000.cc",
-          "text": "volatile uint8_t *mmio;"
+          "line": 28,
+          "path": "drivers/ata.cc",
+          "text": "static volatile uint32_t *dma_prd;"
         },
         {
-          "line": 91,
-          "path": "drivers/e1000.cc",
-          "text": "return *(volatile uint32_t *)(c->mmio + off);"
+          "line": 198,
+          "path": "drivers/ata.cc",
+          "text": "dma_prd = (volatile uint32_t *)base;"
         },
         {
-          "line": 95,
-          "path": "drivers/e1000.cc",
-          "text": "*(volatile uint32_t *)(c->mmio + off) = val;"
+          "line": 201,
+          "path": "drivers/ata.cc",
+          "text": "dma_prd = (volatile uint32_t *)(base + 8192u);"
         }
       ],
       "files": [
+        "drivers/ata.cc",
         "drivers/e1000.cc",
         "drivers/keyboard.cc",
         "drivers/pit.cc",
@@ -68307,7 +68321,7 @@
         "toolchain/tests/hosted_i386_runtime_contract.cc"
       ],
       "id": "c.qualifier.volatile",
-      "occurrences": 291
+      "occurrences": 294
     },
     {
       "category": "storage",
@@ -68942,7 +68956,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.storage.static",
-      "occurrences": 9647
+      "occurrences": 9662
     },
     {
       "category": "type",
@@ -69585,7 +69599,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.char",
-      "occurrences": 13379
+      "occurrences": 13390
     },
     {
       "category": "type",
@@ -70550,7 +70564,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.int",
-      "occurrences": 27219
+      "occurrences": 27270
     },
     {
       "category": "type",
@@ -70838,6 +70852,7 @@
         "drivers/rtl8139.cc",
         "drivers/timer.cc",
         "drivers/timer.h",
+        "drivers/vga.cc",
         "kernel/audio/ac97.cc",
         "kernel/audio/memio.cc",
         "kernel/audio/memio.h",
@@ -70852,6 +70867,7 @@
         "kernel/core/panic.h",
         "kernel/core/process.cc",
         "kernel/core/process.h",
+        "kernel/core/string.cc",
         "kernel/core/syscall.h",
         "kernel/core/types.h",
         "kernel/cpu/idt.cc",
@@ -71176,7 +71192,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.struct",
-      "occurrences": 1252
+      "occurrences": 1254
     },
     {
       "category": "type",
@@ -71210,6 +71226,7 @@
         "drivers/rtl8139.cc",
         "drivers/serial.h",
         "drivers/timer.h",
+        "drivers/vga.cc",
         "kernel/audio/ac97.cc",
         "kernel/audio/memio.cc",
         "kernel/audio/memio.h",
@@ -71223,6 +71240,7 @@
         "kernel/core/app_launch.h",
         "kernel/core/process.cc",
         "kernel/core/process.h",
+        "kernel/core/string.cc",
         "kernel/core/syscall.h",
         "kernel/core/types.h",
         "kernel/cpu/irq.h",
@@ -71550,7 +71568,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.typedef",
-      "occurrences": 1298
+      "occurrences": 1300
     },
     {
       "category": "type",
@@ -71856,7 +71874,7 @@
         "user/cupid.h"
       ],
       "id": "c.type.unsigned",
-      "occurrences": 4983
+      "occurrences": 4984
     },
     {
       "category": "type",
@@ -72654,7 +72672,7 @@
         "user/examples/ls.cc"
       ],
       "id": "c.type.void",
-      "occurrences": 16180
+      "occurrences": 16218
     },
     {
       "category": "declaration",
@@ -73677,11 +73695,11 @@
     }
   ],
   "provenance": {
-    "active_source_digest": "5f3add38aed4edeeb9772cbbbb1f8f8deda8e9c5f9c60acc86e6c22f0aa9c989",
+    "active_source_digest": "f7a2834d8e6fbabf5d979f40cf2696d68fc34b3944696fc6ff51264565f4bff1",
     "control_files": [
       {
         "path": "Makefile",
-        "sha256": "ffd11a9bf22cf7072d8590ebe9ec633f0b12f89dc83ef217b41ec320cf9bb465"
+        "sha256": "182055dd87fdca5d10c9a0c9db125dd9f5224710670b09e06d293a18efe9f7c3"
       },
       {
         "path": "user/Makefile",
@@ -73689,7 +73707,7 @@
       },
       {
         "path": "toolchain/Makefile",
-        "sha256": "2a88a22dc383cd01904e0448021d7497d2daeff31bae84fd62a5b747419846bb"
+        "sha256": "02b101fb5c4ba8bc0d30af2559dba60d471f885749487fd51c12ef60937c9895"
       },
       {
         "path": "bootstrap/audits/c-source-suffix-ownership.json",
@@ -73701,7 +73719,7 @@
       },
       {
         "path": "tools/cupidc_kernel_inputs.py",
-        "sha256": "bfc9a60296d1796acb0201f46b124e55a61851c4f6191e02218a6e8e63912aac"
+        "sha256": "ef225b7c289f7839b3b923384ed13ab3cf152274d32555b6cfc70458df704f84"
       },
       {
         "path": "tools/cupidc_i386_object.py",
@@ -73737,7 +73755,7 @@
       },
       {
         "path": "tools/build_graph_kernel_inputs.py",
-        "sha256": "98b127bf19f41d8bf2f534d4584b4e21ce7126ee4d903ba0501bd0dd29ac7e6b"
+        "sha256": "dbcd8a5ee1910d02f6146cd97338b517f16551e3234748919bedc7172b093804"
       },
       {
         "path": "tools/build_graph_seed_runner.py",
@@ -73774,7 +73792,7 @@
     ],
     "generator": {
       "path": "tools/build_graph_audit.py",
-      "sha256": "ea878b3c6935a2083121ddba9c5c206c5162152e4cb76fdd0374cba700f27953"
+      "sha256": "cdaff12921e1e750f78e941d752321994d7151e37023c97a42000130ce169125"
     },
     "text_hash_policy": "canonical_lf"
   },
@@ -75517,13 +75535,16 @@
       "cohort": "driver",
       "features": [
         "c.control.break",
+        "c.control.continue",
         "c.control.else",
         "c.control.for",
         "c.control.if",
         "c.control.return",
         "c.control.while",
+        "c.preprocessor.define",
         "c.preprocessor.include",
         "c.qualifier.const",
+        "c.qualifier.volatile",
         "c.storage.static",
         "c.type.char",
         "c.type.int",
@@ -75532,18 +75553,22 @@
       ],
       "includes": [
         "drivers/ata.h",
+        "drivers/pci.h",
+        "drivers/serial.h",
         "kernel/core/debug.h",
         "kernel/core/kernel.h",
         "kernel/core/ports.h",
-        "kernel/fs/blockdev.h"
+        "kernel/core/string.h",
+        "kernel/fs/blockdev.h",
+        "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 408,
+      "lines": 504,
       "origin": "tracked",
       "path": "drivers/ata.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "3793e13b06c42bb912681b2deed3535c2339e4f5dc9d4a08a7a470dbb61ff8e0"
+      "sha256": "a324f9a31e1c50699c695be05a5bd204123ec35cdc47c143f47b25fa947f7662"
     },
     {
       "build_owners": [
@@ -75571,12 +75596,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 59,
+      "lines": 63,
       "origin": "tracked",
       "path": "drivers/ata.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f022f9c181cc06c1e0e4705126785b65d3b73b649742b83e3e3b3b4e1650f98a"
+      "sha256": "ceedeb620b718ef4cb7af05a5a3adb6b2aaf97e320966224cb67fda3d3683952"
     },
     {
       "build_owners": [
@@ -75669,12 +75694,12 @@
         "kernel/lang/shell.h"
       ],
       "language": "cupid_c",
-      "lines": 593,
+      "lines": 602,
       "origin": "tracked",
       "path": "drivers/keyboard.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "811c1a8adf2d017bbc457e2613cba5becf8e72df7fe2380e46b33b348147f8e4"
+      "sha256": "30ecdb7849f97dbf18487da8fd136405a94df1662d5c3cc9bb737bb6e1278769"
     },
     {
       "build_owners": [
@@ -75748,12 +75773,12 @@
         "kernel/smp/bkl.h"
       ],
       "language": "cupid_c",
-      "lines": 462,
+      "lines": 444,
       "origin": "tracked",
       "path": "drivers/mouse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "25b644de524834d49c27f49a7f69125d597958b26a1adb18d3be41dc5da0aae4"
+      "sha256": "46e9ba94673e13443511180698f621b38c699156e11237fd332e3b1d1a25adf9"
     },
     {
       "build_owners": [
@@ -76276,8 +76301,10 @@
       "cohort": "driver",
       "features": [
         "c.control.else",
+        "c.control.for",
         "c.control.if",
         "c.control.return",
+        "c.expression.compound_literal",
         "c.expression.sizeof",
         "c.preprocessor.define",
         "c.preprocessor.include",
@@ -76285,6 +76312,8 @@
         "c.storage.inline",
         "c.storage.static",
         "c.type.int",
+        "c.type.struct",
+        "c.type.typedef",
         "c.type.void",
         "cupid_c.output.elf32_relocatable"
       ],
@@ -76298,12 +76327,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 188,
+      "lines": 186,
       "origin": "tracked",
       "path": "drivers/vga.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "7e8dcb83d579c9cc1371156f33705434734e7a15e24db86d670cc7364bb6538b"
+      "sha256": "98d8e6baf1882c120cb9c69b74e4b1401fec3fb1debde2317ac05433bdfa9635"
     },
     {
       "build_owners": [
@@ -77404,12 +77433,14 @@
       ],
       "cohort": "kernel_core",
       "features": [
+        "c.control.do",
         "c.control.else",
         "c.control.for",
         "c.control.if",
         "c.control.return",
         "c.control.while",
         "c.expression.sizeof",
+        "c.extension.attribute.packed",
         "c.extension.inline_assembly",
         "c.preprocessor.include",
         "c.qualifier.const",
@@ -77419,6 +77450,8 @@
         "c.type.double",
         "c.type.int",
         "c.type.long",
+        "c.type.struct",
+        "c.type.typedef",
         "c.type.unsigned",
         "c.type.void",
         "cupid_c.output.elf32_relocatable"
@@ -77427,12 +77460,12 @@
         "kernel/core/string.h"
       ],
       "language": "cupid_c",
-      "lines": 383,
+      "lines": 412,
       "origin": "tracked",
       "path": "kernel/core/string.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6154d1e77a8d8427a7008ec62320377c3a4a9843857bef2b1cab313f1ef04412"
+      "sha256": "ab93de04d7d10fbe6cb6f29ecfc73d09d8d532f4f09f6252171c4fc7c8c9fbf5"
     },
     {
       "build_owners": [
@@ -78222,12 +78255,12 @@
         "kernel/cpu/simd.h"
       ],
       "language": "cupid_c",
-      "lines": 467,
+      "lines": 497,
       "origin": "tracked",
       "path": "kernel/cpu/simd.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "037832a0ac0cfee12a262129d723291776b40b24eb381bb263faf97094fafd5e"
+      "sha256": "4fb9f67cd487fe6be8ad12112d249bc643b6e5ddcb21978f0fa2e01e78ee5318"
     },
     {
       "build_owners": [
@@ -79057,12 +79090,12 @@
         "kernel/crypto/p256.h"
       ],
       "language": "cupid_c",
-      "lines": 648,
+      "lines": 681,
       "origin": "tracked",
       "path": "kernel/crypto/p256.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b29e5a6f04e9cae288f99de0d74af894af7d6162444effbb528c908c1fb19f47"
+      "sha256": "fb257aff4260897eb85e7135b53f705016d258161a082da6d6a1c3188aac7060"
     },
     {
       "build_owners": [
@@ -87072,6 +87105,7 @@
       "features": [
         "c.control.break",
         "c.control.continue",
+        "c.control.else",
         "c.control.for",
         "c.control.if",
         "c.control.return",
@@ -87097,12 +87131,12 @@
         "kernel/smp/bkl.h"
       ],
       "language": "cupid_c",
-      "lines": 471,
+      "lines": 562,
       "origin": "tracked",
       "path": "kernel/fs/blockcache.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "043bd00ad51a27ca948413ef248be2cf79193847204c68df4c8416ef0c9eba9c"
+      "sha256": "d7bd00029361c61dbee923c8572ae72a6abc36d7a365fe83222ab0e87ec2e2a0"
     },
     {
       "build_owners": [
@@ -87133,12 +87167,12 @@
         "kernel/fs/blockdev.h"
       ],
       "language": "c_header",
-      "lines": 51,
+      "lines": 57,
       "origin": "tracked",
       "path": "kernel/fs/blockcache.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "46f2c32b8307d0f80f19176e77ef517847f71056da7c1389b37af1ee018d6e37"
+      "sha256": "7416644071ce90282ae258c941de524f26d6ec60d94bb23ddf5417a050688f6b"
     },
     {
       "build_owners": [
@@ -87328,12 +87362,12 @@
         "kernel/fs/fat16_control.h"
       ],
       "language": "cupid_c",
-      "lines": 1825,
+      "lines": 1828,
       "origin": "tracked",
       "path": "kernel/fs/fat16.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "54988c10bd98c9e023aa7d608657a4e99afa1a0b30519e653579a50ed6fce7f8"
+      "sha256": "9878428c4f733da5fc1b3d9c05a2ebb8fc5036b369b891a04889930aed8c3aa7"
     },
     {
       "build_owners": [
@@ -87595,12 +87629,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 1433,
+      "lines": 1498,
       "origin": "tracked",
       "path": "kernel/fs/homefs.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "c0fddcc781f6159021c727352c885ce7791e1210026344ed4c709bb0be5bb7e1"
+      "sha256": "955df9d452201e0480581d888bc284f956239f7cd631cc893b5e72f372349310"
     },
     {
       "build_owners": [
@@ -87971,12 +88005,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 475,
+      "lines": 487,
       "origin": "tracked",
       "path": "kernel/fs/vfs.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "08bccb1e7673533c7496d6d033fe479fd800476f0f2a2370330ecf7513263ce1"
+      "sha256": "e284a7d329410392b973f0f60d5b18ded974fb85b869741a264af083e8507566"
     },
     {
       "build_owners": [
@@ -88007,12 +88041,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 133,
+      "lines": 137,
       "origin": "tracked",
       "path": "kernel/fs/vfs.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "2bd6f3aa348c9f3247d31d7b1528bfb4ac56aec9cb0982416d485b50fa8440b3"
+      "sha256": "407ee1b6460b3cba70c18eab7f1c24a02c438e4f82952e506049e08b7039fcf1"
     },
     {
       "build_owners": [
@@ -88047,7 +88081,7 @@
       "path": "kernel/fs/vfs_helpers.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "bc0dfb643b28db736469e04c195dbbcee485b268e98262fcb21d2c5ad1f71297"
+      "sha256": "9c34bf4f11399531323c0285ab4a7fa06084b2feb34c09b129508d8e5f0c6435"
     },
     {
       "build_owners": [
@@ -88409,12 +88443,12 @@
         "kernel/mm/memory.h"
       ],
       "language": "cupid_c",
-      "lines": 1726,
+      "lines": 1743,
       "origin": "tracked",
       "path": "kernel/gfx/gfx2d.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "65f4cefe8693b492639ef66101172189a9104b8e2f2d728afe95126d9679053b"
+      "sha256": "189007192ea7a626b788c6a823fa2590af8c6a045922c84dfb375758cf62749f"
     },
     {
       "build_owners": [
@@ -88442,12 +88476,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 364,
+      "lines": 366,
       "origin": "tracked",
       "path": "kernel/gfx/gfx2d.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "44eb437f6ef56ba9b3c88b9bb20592fae1bb721b53200fd310845e257e30f313"
+      "sha256": "1736605cce1a5e5764db7e48ee132bf0d24a01075a1840551fc9dd62ab629585"
     },
     {
       "build_owners": [
@@ -88912,12 +88946,12 @@
         "kernel/gfx/graphics.h"
       ],
       "language": "cupid_c",
-      "lines": 1667,
+      "lines": 1679,
       "origin": "tracked",
       "path": "kernel/gfx/graphics.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "44a47624b6ae93eb89613914513a9ebc9634c9625ec6f0ebd0e42137336a5d1e"
+      "sha256": "c51ed450745498c43a97a1388dd25dbe32be599ef43e27894353a543610016fa"
     },
     {
       "build_owners": [
@@ -89434,12 +89468,12 @@
         "kernel/util/calendar.h"
       ],
       "language": "cupid_c",
-      "lines": 1995,
+      "lines": 1998,
       "origin": "tracked",
       "path": "kernel/gui/desktop.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "46fc8cd96d59a391d1a864016ab50befa79a4338a2308a8035fccf0bd65917ac"
+      "sha256": "36ddf2776a4dcd47f9249c1397e410bca77a4787d9b35184205d509ff15369c9"
     },
     {
       "build_owners": [
@@ -89607,12 +89641,12 @@
         "kernel/smp/bkl.h"
       ],
       "language": "cupid_c",
-      "lines": 1269,
+      "lines": 1283,
       "origin": "tracked",
       "path": "kernel/gui/gui.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "965fa2e869626b9fb456c46a1d97b5c18250141001f9b95ff556d601498b66ba"
+      "sha256": "31e7f791f97040461ac72b911e69c4924c554db5fafbceefcde3bb75baa28d31"
     },
     {
       "build_owners": [
@@ -89641,12 +89675,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 139,
+      "lines": 140,
       "origin": "tracked",
       "path": "kernel/gui/gui.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "3615acf6bf63fc9175e9c3f4e6af543cf081b6b7920ee0afde613e3f59315541"
+      "sha256": "e56cc4a40bc070effc87f14fe4b7e555ff0f49897bc9e23f032d9ca28ff058db"
     },
     {
       "build_owners": [
@@ -90156,12 +90190,12 @@
         "kernel/lang/shell.h"
       ],
       "language": "cupid_c",
-      "lines": 446,
+      "lines": 447,
       "origin": "tracked",
       "path": "kernel/gui/terminal_app.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "ba4571820f8b029a9c9f45719aece488416f13601b665fb7277dd00b1084e02b"
+      "sha256": "6c50f7e44b33d779df6f84c890f12e79bb9a879da66095f730a0ecbc189a9860"
     },
     {
       "build_owners": [
@@ -90666,12 +90700,12 @@
         "kernel/lang/dis.h"
       ],
       "language": "c_header",
-      "lines": 732,
+      "lines": 737,
       "origin": "tracked",
       "path": "kernel/lang/cupidc.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "ad5babad07a7929a13d915e3b700695de47bac7b277d9d0976ceed4342a2153e"
+      "sha256": "ff539a9d91aaa70edfdb894ef541a8342225bf892be7da294cd16396f278f183"
     },
     {
       "build_owners": [
@@ -91127,12 +91161,12 @@
         "kernel/lang/shell.h"
       ],
       "language": "cupid_c",
-      "lines": 1375,
+      "lines": 1378,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_desktop.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "4a99da5e058cd9053fcaa2b35066b47f81bd0eb545d19597d5ad0e0b8374a560"
+      "sha256": "1624d979bd1a1808c97de33b72f0bfbb4a431e491b52cb04aae5078736f3394f"
     },
     {
       "build_owners": [
@@ -91458,12 +91492,12 @@
         "kernel/lang/cupidc_values.h"
       ],
       "language": "cupid_c",
-      "lines": 1154,
+      "lines": 1157,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_parse.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "620f58c74e0323966dc809cccd99f89ec0f15d557040178506a92add3a3b1c8f"
+      "sha256": "3fc9f09e97ece70a2dc7642c3bb6bd506e7e2306f50bcc345e45991adcc16840"
     },
     {
       "build_owners": [
@@ -91690,12 +91724,12 @@
         "kernel/lang/cupidc_values.h"
       ],
       "language": "cupid_c",
-      "lines": 529,
+      "lines": 566,
       "origin": "tracked",
       "path": "kernel/lang/cupidc_symbols.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "6ce30f1b5651c1e120f83d9a0a769e031c8e93ed4a3e9fce02c0068e4b4daa03"
+      "sha256": "1940e5102af7a105f913f8c209976cde4838463a1cbb453140bba9114e147046"
     },
     {
       "build_owners": [
@@ -92628,12 +92662,12 @@
         "kernel/util/calendar.h"
       ],
       "language": "cupid_c",
-      "lines": 1890,
+      "lines": 1907,
       "origin": "tracked",
       "path": "kernel/lang/shell.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "271b56de8687d513cb0480a78307f0e2e81997f643add1602edd3662cb405745"
+      "sha256": "ed411f9f972d778055d210ebda75f6e16e4ecd8ff2e987e498d5331b930d20cf"
     },
     {
       "build_owners": [
@@ -92663,12 +92697,12 @@
         "kernel/core/types.h"
       ],
       "language": "c_header",
-      "lines": 218,
+      "lines": 222,
       "origin": "tracked",
       "path": "kernel/lang/shell.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f1070287acda56af4aa98fe1d97686d2228544ec573ff00939fb8adf16156151"
+      "sha256": "950343e66ee353051aaed4ba0903139492733117d19cec7c0193f5d56c7cecaa"
     },
     {
       "build_owners": [
@@ -92744,12 +92778,12 @@
         "kernel/usb/usb.h"
       ],
       "language": "cupid_c",
-      "lines": 1552,
+      "lines": 1570,
       "origin": "tracked",
       "path": "kernel/lang/shell_builtins.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "8c1b2caa489194f102c65fa3796b2addcb6893e944b1ef1ddba6ed1e02188577"
+      "sha256": "da87e328683582a3b479d322cf23a20c8f3ec2eaf201164e89b621eb6ce6ebb0"
     },
     {
       "build_owners": [
@@ -95193,12 +95227,12 @@
         "kernel/usb/usb.h"
       ],
       "language": "cupid_c",
-      "lines": 294,
+      "lines": 298,
       "origin": "tracked",
       "path": "kernel/usb/usb_hid.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "d6c99eb0c0ca922bd70376d757332f7084e11183984f6dbdbcca37b28c58b808"
+      "sha256": "a2db2cf220bc5e0197f7f98091db938c45b41e1a5afab545aa50af94f829be63"
     },
     {
       "build_owners": [
@@ -98512,12 +98546,12 @@
         "src/apps/bin/textfile.h"
       ],
       "language": "cupid_c",
-      "lines": 1192,
+      "lines": 1219,
       "origin": "tracked",
       "path": "src/apps/bin/notepad.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "3cd2eabaf77fdbdb093322aa6f5d3819c65eb7b2beb8fe09be1a9bca1afc64de"
+      "sha256": "7b7f3d3ec750e92e0bbbf10f91b057799abac56ff21e633b6171024d043f61a6"
     },
     {
       "build_owners": [
@@ -98569,12 +98603,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 352,
+      "lines": 372,
       "origin": "tracked",
       "path": "src/apps/bin/notepad_document.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "32bb0c761c29b460fb87333175f0ec175dcda07dad0589eabc4f9680a7f089a1"
+      "sha256": "986e5a6ef75a7944f3a9c49fa0f5727d81a5a34b067828459c7ff62e06286794"
     },
     {
       "build_owners": [
@@ -98598,12 +98632,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 710,
+      "lines": 720,
       "origin": "tracked",
       "path": "src/apps/bin/notepad_view.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "1b88327544e106238727edb2885ad68482f26950e448377b77b1208bd6354434"
+      "sha256": "40121605cc4b351714adfbd8d4203437b015b190b9de65e1a228460785bbe215"
     },
     {
       "build_owners": [
@@ -98645,6 +98679,7 @@
       "cohort": "cupid_c_program",
       "features": [
         "c.control.break",
+        "c.control.continue",
         "c.control.else",
         "c.control.if",
         "c.control.return",
@@ -98656,12 +98691,12 @@
       ],
       "includes": [],
       "language": "cupid_c",
-      "lines": 1891,
+      "lines": 1895,
       "origin": "tracked",
       "path": "src/apps/bin/paint.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "dab3417aa2a051a63a0320eeae311ef4278e8f98a6a2b494f7ea7ebb098c6613"
+      "sha256": "7ad7ce7a76c09a8e8d1388c594c515965f44b02c145f27d92d58d2db824b4f58"
     },
     {
       "build_owners": [
@@ -99299,12 +99334,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 45,
+      "lines": 49,
       "origin": "tracked",
       "path": "src/apps/bin/textfile.h",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "1c4723eabc32950f22092171474f97d7ca6b56a6ef13fa77f0c03879b6579cfd"
+      "sha256": "374f62e0465b5936fb69b6dbe68f3e7b524439f4423e57240e038dfa15dfa782"
     },
     {
       "build_owners": [
@@ -100010,12 +100045,12 @@
         "toolchain/ctool.h"
       ],
       "language": "cupid_c",
-      "lines": 1271,
+      "lines": 1282,
       "origin": "tracked",
       "path": "toolchain/ctool.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "b97c49af42217db470994f8400f85d5b7f8a6128559939a322e9326f1e997db3"
+      "sha256": "abde5296a9f126ff7c730522288666c96bf0ad127e72f5ff52a8201b2de15080"
     },
     {
       "build_owners": [
@@ -100855,12 +100890,12 @@
       ],
       "includes": [],
       "language": "c_header",
-      "lines": 1893,
+      "lines": 1894,
       "origin": "tracked",
       "path": "toolchain/cupidbuild_compile_inputs.inc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "78cb52b633a59ff3d84d0d64a238d2f4c3b53a72d5b6c510644c4565fb261394"
+      "sha256": "37bb4dc476869be46ae68c4b15f49a79b5616dde7ecc1e01e789cd670e3d53e6"
     },
     {
       "build_owners": [
@@ -107469,12 +107504,12 @@
         "toolchain/ctool_host.h"
       ],
       "language": "cupid_c",
-      "lines": 623,
+      "lines": 624,
       "origin": "tracked",
       "path": "toolchain/tests/core_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "3579408f18ef7ad4b4698ecabbfd214e96bd0b2d35c3423574c195a986669c63"
+      "sha256": "e461472e3d3c0b508df044207f14d88d8f034d116d33254597d2a96043685f91"
     },
     {
       "build_owners": [
@@ -107681,7 +107716,7 @@
       "path": "toolchain/tests/cupidc_frontend_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "f3c12d38760488119703115721e49721120aa418c3ecf98c5ab07bea4e6d084f"
+      "sha256": "aaaea80430d6751b7851c1812281fa6e2b2a8efb1d4c259fb16e3c0d76954493"
     },
     {
       "build_owners": [
@@ -107741,7 +107776,7 @@
       "path": "toolchain/tests/cupidc_ir_contract.cc",
       "reachability": "direct_build_input",
       "runtime_owner": "CupidC",
-      "sha256": "afd24ae7cebb0d60f28caa23b3abb342b9d0bb75a884980e77beaf7ae6696476"
+      "sha256": "d22838110cc802dd62ad97ef278ce8667c2ae532587ae194fbe63ee4445c55c7"
     },
     {
       "build_owners": [
@@ -112672,11 +112707,11 @@
       "classification": "not_reached",
       "duplicate_of": [],
       "language": "cupid_c",
-      "lines": 300,
+      "lines": 321,
       "path": "toolchain/tests/shared/storage/fat16_allocation_contract.cc",
       "reason": "not reachable from the supported Make target or include closure",
       "relations": [],
-      "sha256": "95a6828e1509cf4523724e5a0cb78f92d85c4577cf9c83881efc1a273b09f6e6"
+      "sha256": "b5d4aaa0dc84a7262f426f59d9a24574511679dd9ed9b371a9d2a46bc0e42f50"
     },
     {
       "classification": "not_reached",

@@ -445,7 +445,9 @@ void do_save_as() {
 }
 
 void handle_key(int sc, int ch) {
-    int ctrl = keyboard_ctrl_held();
+    /* The key queue can outlive the modifier press. Ctrl+A..Z already
+     * arrive as control bytes. Keep Tab, Enter and Backspace as editing keys. */
+    int ctrl = ch >= 1 && ch <= 26 && sc != 15 && sc != 28 && sc != 14;
     int lo = np_tolower(ch);
 
     cursor_on = 1;
@@ -1041,7 +1043,7 @@ void main() {
             loaded = load_file(open_path);
         }
 
-        if (loaded && save_path[0]) {
+        if (loaded && save_path[0] && strcmp(filename, save_path) != 0) {
             np_strcpy(filename, save_path, 512);
             is_ctxt = ends_with_ctxt(filename);
             if (render_mode && is_ctxt)
@@ -1053,6 +1055,10 @@ void main() {
      * Without this, dirty=0 on first iter and the window stays blank until
      * the user types or moves the mouse.*/
     int first_paint = 1;
+    int painted_w = 0;
+    int painted_h = 0;
+    int last_x = -1;
+    int last_y = -1;
 
     while (gui_win_is_open(win)) {
         if (should_close) {
@@ -1062,6 +1068,7 @@ void main() {
         }
 
         if (!gui_win_can_draw(win)) {
+            first_paint = 1;
             yield();
             continue;
         }
@@ -1073,7 +1080,11 @@ void main() {
         int cw = gui_win_content_w(win);
         int ch_h = gui_win_content_h(win);
 
-        int dirty = first_paint;
+        int dirty = first_paint || cw != painted_w || ch_h != painted_h;
+        int line_only = !dirty && !render_mode && !sel_active && !console_open && active_menu < 0;
+        int old_line = cursor_line;
+        int old_scroll_x = scroll_x;
+        int old_scroll_y = scroll_y;
         if (!first_paint && render_mode && is_ctxt && ctxt_pump_remote_images()) {
             dirty = 1;
         }
@@ -1086,6 +1097,8 @@ void main() {
         while (key != -1) {
             int sc = (key >> 8) & 255;
             int ch = key & 255;
+            if (ch < 32 || ch >= 127)
+                line_only = 0;
             handle_key(sc, ch);
             key_handled = 1;
             dirty = 1;
@@ -1101,6 +1114,7 @@ void main() {
         {
             int delta = mouse_scroll();
             if (delta != 0) {
+                line_only = 0;
                 cursor_on = 1;
                 blink_ms = uptime_ms();
                 dirty = 1;
@@ -1118,21 +1132,21 @@ void main() {
                     np_console_clamp_scroll(cw);
                 } else if (render_mode && is_ctxt) {
                     if (use_x) {
-                        ctxt_sx = ctxt_sx - delta * 16;
+                        ctxt_sx = ctxt_sx + delta * 16;
                         if (ctxt_sx < 0)
                             ctxt_sx = 0;
                     } else {
-                        ctxt_sy = ctxt_sy - delta * 8;
+                        ctxt_sy = ctxt_sy + delta * 24;
                         if (ctxt_sy < 0)
                             ctxt_sy = 0;
                     }
                 } else {
                     if (use_x) {
-                        scroll_x = scroll_x - delta * 2;
+                        scroll_x = scroll_x + delta * 2;
                         if (scroll_x < 0)
                             scroll_x = 0;
                     } else {
-                        scroll_y = scroll_y - delta;
+                        scroll_y = scroll_y + delta * 3;
                         if (scroll_y < 0)
                             scroll_y = 0;
                     }
@@ -1143,13 +1157,17 @@ void main() {
         clamp_scroll_state(ch_h, cw);
 
         {
-            int old_buttons = prev_buttons;
-            handle_mouse(mouse_x() - screen_cx, mouse_y() - screen_cy, mouse_buttons(), cx, cy, cw,
-                         ch_h);
-            if (mouse_buttons() != old_buttons || drag_sel || sb_dragging || hb_dragging ||
-                active_menu >= 0) {
+            int buttons = mouse_buttons();
+            int mx = mouse_x() - screen_cx;
+            int my = mouse_y() - screen_cy;
+            if (buttons != prev_buttons ||
+                ((buttons || active_menu >= 0) && (mx != last_x || my != last_y))) {
+                handle_mouse(mx, my, buttons, cx, cy, cw, ch_h);
+                line_only = 0;
                 dirty = 1;
             }
+            last_x = mx;
+            last_y = my;
         }
 
         /* Blink cursor BEFORE drawing so the rendered state is consistent */
@@ -1165,16 +1183,25 @@ void main() {
         }
 
         if (gui_win_begin_paint(win) != 0) {
+            first_paint = 1;
             yield();
             continue;
         }
 
         clamp_scroll_state(ch_h, cw);
-        draw_text_area(cx, cy, cw, ch_h);
-        draw_scrollbars(cx, cy, cw, ch_h);
-        draw_console(cx, cy, cw, ch_h);
-        draw_status(cx, cy, cw, ch_h);
-        draw_menu(cx, cy, cw);
+        if (cursor_line != old_line || scroll_x != old_scroll_x || scroll_y != old_scroll_y)
+            line_only = 0;
+        draw_text_area(cx, cy, cw, ch_h, line_only);
+        if (!line_only || key_handled) {
+            draw_scrollbars(cx, cy, cw, ch_h);
+            draw_status(cx, cy, cw, ch_h);
+        }
+        if (!line_only) {
+            draw_console(cx, cy, cw, ch_h);
+            draw_menu(cx, cy, cw);
+        }
+        painted_w = cw;
+        painted_h = ch_h;
 
         gui_win_end_paint(win);
         gui_win_present(win);

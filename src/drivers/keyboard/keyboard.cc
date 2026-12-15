@@ -221,6 +221,15 @@ void keyboard_init(void) {
     irq_install_handler(1, keyboard_handler);
     outb(KEYBOARD_DATA_PORT, KEYBOARD_CMD_ENABLE);
 
+    /* IRQs are still disabled. Consume the enable ACK before mouse_init
+     * reads the controller configuration from this same output port. */
+    for (uint32_t attempt = 0; attempt < PS2_INPUT_WAIT_ATTEMPTS; attempt++) {
+        uint8_t status = inb(KEYBOARD_STATUS_PORT);
+        if (status == 0xffu || (status & 0x20u))
+            break;
+        if ((status & 1u) && inb(KEYBOARD_DATA_PORT) == 0xfau)
+            break;
+    }
     KINFO("PS/2 keyboard initialized");
 }
 

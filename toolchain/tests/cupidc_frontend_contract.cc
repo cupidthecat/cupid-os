@@ -1248,8 +1248,8 @@ static int run_redeclarations(const char *host_root) {
          CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
         {"/kernel/lang/cupidscript.h", 1895u, 179u, "script_context_t",
          "/kernel/lang/cupidscript_streams.h", 14u, CTOOL_C_BINDING_TYPEDEF, CTOOL_C_LINKAGE_NONE},
-        {"/kernel/lang/shell.h", 595u, 75u, "shell_jit_program_is_running", "/kernel/lang/shell.h",
-         146u, CTOOL_C_BINDING_FUNCTION, CTOOL_C_LINKAGE_EXTERNAL}};
+        {"/kernel/lang/shell.h", 608u, 77u, "shell_jit_program_is_running", "/kernel/lang/shell.h",
+         150u, CTOOL_C_BINDING_FUNCTION, CTOOL_C_LINKAGE_EXTERNAL}};
     ctool_c_pp_include_root_t include_roots[ARRAY_COUNT(active_rows)];
     ctool_c_pp_macro_action_t macro_actions[ARRAY_COUNT(active_rows)];
     ctool_path_t forced_includes[ARRAY_COUNT(active_rows)];
@@ -7114,7 +7114,7 @@ static int validate_toolchain_frontier(const char *host_root) {
     } toolchain_frontier_case_t;
 
     static const toolchain_frontier_case_t cases[] = {
-        {"/toolchain/ctool.cc", CTOOL_OK, 0u, 0u, 0u, "", 65u, 1008u, 5968u, 132u, 33u, 0u, 0u},
+        {"/toolchain/ctool.cc", CTOOL_OK, 0u, 0u, 0u, "", 66u, 1015u, 6001u, 133u, 34u, 0u, 0u},
         {"/toolchain/cupiddis.cc", CTOOL_OK, 0u, 0u, 0u, "", 27u, 983u, 9236u, 116u, 179u,
          1u, 0u},
         {"/toolchain/cupiddis_order.cc", CTOOL_OK, 0u, 0u, 0u, "", 19u, 315u, 2069u, 45u, 38u,
@@ -7318,7 +7318,7 @@ static int validate_toolchain_frontier(const char *host_root) {
                 int static_string_valid = 1;
                 if (strcmp(test_case->path, "/toolchain/ctool.cc") == 0) {
                     static_string_valid = validate_toolchain_static_string(
-                                              &unit, "digits", "/toolchain/ctool.cc", 1091u) == 0;
+                                              &unit, "digits", "/toolchain/ctool.cc", 1102u) == 0;
                 } else if (strcmp(test_case->path, "/toolchain/cupiddis_render_metadata.cc") == 0) {
                     static_string_valid = validate_toolchain_static_string(
                                               &unit, "hex", "/toolchain/cupiddis_render_metadata.cc", 49u) == 0;

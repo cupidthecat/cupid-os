@@ -31,33 +31,33 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `boot_assembly` | 1 | 303 |
 | `cupid_asm_demo` | 22 | 1559 |
 | `cupid_c_browser_fragment` | 26 | 19579 |
-| `cupid_c_program` | 107 | 21717 |
-| `cupid_c_runtime_header` | 7 | 2304 |
+| `cupid_c_program` | 107 | 21748 |
+| `cupid_c_runtime_header` | 7 | 2338 |
 | `cupidasm` | 7 | 6200 |
-| `cupidc` | 29 | 20807 |
+| `cupidc` | 29 | 20855 |
 | `cupiddis` | 5 | 2454 |
 | `doom_port` | 8 | 3609 |
-| `driver` | 22 | 4258 |
+| `driver` | 22 | 4347 |
 | `generated_install_table` | 3 | 0 |
 | `generated_symbol_table` | 1 | 0 |
 | `kernel_assembly` | 4 | 681 |
 | `kernel_audio` | 14 | 4273 |
-| `kernel_core` | 16 | 4333 |
-| `kernel_cpu` | 18 | 3236 |
-| `kernel_crypto` | 40 | 5641 |
-| `kernel_fs` | 27 | 7948 |
-| `kernel_gfx` | 29 | 13580 |
-| `kernel_gui` | 28 | 12387 |
-| `kernel_lang` | 23 | 10968 |
+| `kernel_core` | 16 | 4362 |
+| `kernel_cpu` | 18 | 3266 |
+| `kernel_crypto` | 40 | 5674 |
+| `kernel_fs` | 27 | 8129 |
+| `kernel_gfx` | 29 | 13611 |
+| `kernel_gui` | 28 | 12406 |
+| `kernel_lang` | 23 | 11007 |
 | `kernel_mm` | 7 | 1383 |
 | `kernel_network` | 20 | 4201 |
 | `kernel_smp` | 14 | 1375 |
 | `kernel_tls` | 13 | 5894 |
-| `kernel_usb` | 8 | 3239 |
+| `kernel_usb` | 8 | 3243 |
 | `kernel_util` | 2 | 693 |
 | `project_source` | 4 | 850 |
-| `toolchain_contract` | 68 | 140901 |
-| `toolchain_core` | 206 | 133835 |
+| `toolchain_contract` | 68 | 140902 |
+| `toolchain_core` | 206 | 133847 |
 | `toolchain_host_adapter` | 2 | 271 |
 | `toolchain_kernel_adapter` | 2 | 660 |
 | `user_program` | 3 | 140 |
@@ -100,16 +100,16 @@ Generated C translation units are recorded as reachable build inputs but have no
 | `asm.preprocessor` | 2 | 5 |
 | `asm.register` | 27 | 1849 |
 | `asm.relocation` | 1 | 97 |
-| `c.control` | 12 | 98776 |
+| `c.control` | 12 | 98934 |
 | `c.declaration` | 1 | 38 |
-| `c.declarator` | 4 | 3951 |
-| `c.expression` | 2 | 6974 |
-| `c.extension` | 20 | 429 |
-| `c.initializer` | 1 | 668 |
-| `c.preprocessor` | 18 | 9606 |
-| `c.qualifier` | 2 | 20569 |
-| `c.storage` | 4 | 10488 |
-| `c.type` | 15 | 67178 |
+| `c.declarator` | 4 | 3955 |
+| `c.expression` | 2 | 6977 |
+| `c.extension` | 20 | 430 |
+| `c.initializer` | 1 | 671 |
+| `c.preprocessor` | 18 | 9621 |
+| `c.qualifier` | 2 | 20599 |
+| `c.storage` | 4 | 10503 |
+| `c.type` | 15 | 67283 |
 | `cupid_c.declaration` | 1 | 4 |
 | `cupid_c.delivery` | 2 | 140 |
 | `cupid_c.directive` | 1 | 1 |
@@ -286,7 +286,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `toolchain/tests/shared/paths/path_encoding_contract.cc` | `cupid_c` | `not_reached` | 166 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/shared/storage/disk_image_contract.cc` | `cupid_c` | `not_reached` | 150 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/shared/storage/disk_stage_contract.cc` | `cupid_c` | `not_reached` | 216 | not reachable from the supported Make target or include closure |
-| `toolchain/tests/shared/storage/fat16_allocation_contract.cc` | `cupid_c` | `not_reached` | 300 | not reachable from the supported Make target or include closure |
+| `toolchain/tests/shared/storage/fat16_allocation_contract.cc` | `cupid_c` | `not_reached` | 321 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/shared/storage/fat16_names_contract.cc` | `cupid_c` | `not_reached` | 95 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/shared/storage/fat16_stage_contract.cc` | `cupid_c` | `not_reached` | 164 | not reachable from the supported Make target or include closure |
 | `toolchain/tests/shared/storage/iso_fixture_bundle_contract.cc` | `cupid_c` | `not_reached` | 253 | not reachable from the supported Make target or include closure |
@@ -299,7 +299,7 @@ An exact content match does not by itself prove semantic duplication; path-sensi
 | `bootstrap_artifact_coverage` | `pass` | 475 linked objects; 482 declared artifacts; 0 missing |
 | `c_preprocessor_conditionals` | `pass` | 552 conditional expressions (523 #if, 29 #elif); 68 normalized expressions; 71 directive/expression pairs |
 | `c_preprocessor_cupid_exe` | `pass` | 1 Cupid #exe blocks (1 #, 0 %:); max conditional depth 0 |
-| `c_preprocessor_include_operands` | `pass` | 3083 C include operands (2714 quoted, 369 angle, 0 pp-token); 943 source files; max conditional depth 2 |
+| `c_preprocessor_include_operands` | `pass` | 3087 C include operands (2718 quoted, 369 angle, 0 pp-token); 943 source files; max conditional depth 2 |
 | `c_preprocessor_line_directives` | `pass` | 0 named #line directives (0 direct, 0 pp-token; 0 filename); 0 numeric markers; 943 source files; max conditional depth 0 |
 | `c_preprocessor_pragmas` | `pass` | 6 pragmas (2 once, 2 pack pushes, 2 pack pops); pack balanced: yes; max pack depth 1 |
 | `c_preprocessor_translation_units` | `pass` | 555 tracked + 4 generated translation units (KERNEL_I386=187, DOOM_COMPAT_I386=3, DOOM_TREE_I386=80, USER_I386=3, FREESTANDING_I386=1, CUPID_RUNTIME=107, HOSTED_TOOLCHAIN_64=0, HOSTED_KERNEL_BRIDGE_64=0, HOSTED_I386_LINUX=156, HOSTED_I386_WINDOWS=9, HOSTED_I386_KERNEL_BRIDGE=2, HOSTED_I386_LINUX_GNU=3, HOSTED_I386_WINDOWS_UTF8=1, HOSTED_I386_WINDOWS_PUBLICATION=1, HOSTED_I386_WINDOWS_BUILD=1, HOSTED_I386_WINDOWS_UTF8_GNU=1); 26 include-only, 7 non-root headers; 0 hosted deferred (0 external, 0 hermetic) |

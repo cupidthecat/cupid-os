@@ -37,6 +37,29 @@ int blockcache_write(uint32_t lba, const void *buf) {
     memcpy(disk[lba], buf, 512);
     return 0;
 }
+int blockcache_read_run(uint32_t lba, uint32_t count, void *buf) {
+    for (uint32_t i = 0; i < count; i++)
+        if (blockcache_read(lba + i, (uint8_t *)buf + i * 512)) return -1;
+    return 0;
+}
+int blockcache_write_run(uint32_t lba, uint32_t count, const void *buf) {
+    for (uint32_t i = 0; i < count; i++)
+        if (blockcache_write(lba + i, (const uint8_t *)buf + i * 512)) return -1;
+    return 0;
+}
+int blockcache_read_le16(uint32_t lba, uint32_t offset, uint16_t *value) {
+    uint8_t buf[512];
+    if (offset > 510u || blockcache_read(lba, buf)) return -1;
+    memcpy(value, buf + offset, 2);
+    return 0;
+}
+int blockcache_write_le16(uint32_t lba, uint32_t offset, uint16_t value) {
+    uint8_t buf[512];
+    if (offset > 510u || blockcache_read(lba, buf)) return -1;
+    memcpy(buf + offset, &value, 2);
+    return blockcache_write(lba, buf);
+}
+
 int blockcache_sync(void) { return 0; }
 
 static void entry(int sector, int slot, const char *name, uint8_t attrs, uint16_t cluster) {

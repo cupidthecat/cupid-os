@@ -270,6 +270,16 @@ static void shell_exec_cmd(const char *args) {
 }
 
 static void shell_notepad_cmd(const char *args) {
+    if (args && args[0]) {
+        char path[VFS_MAX_PATH];
+        shell_resolve_path(args, path);
+        if (strlen(path) >= 256u) {
+            shell_print("notepad: path too long\n");
+            return;
+        }
+        desktop_notepad_launch_with_file(path, path);
+        return;
+    }
     (void)app_launch_by_name("notepad", args);
 }
 
@@ -285,7 +295,10 @@ static void shell_ps_cmd(const char *args) {
 static int shell_readline_cc_repl(char *buf, int max_len) {
     int pos = 0;
     for (;;) {
-        char c = getchar();
+        bool graphical = shell_get_output_mode() == SHELL_OUTPUT_GUI;
+        char c = graphical ? shell_jit_program_getchar() : getchar();
+        if (graphical && !c) /* Ctrl+C interrupts the terminal reader. */
+            return -1;
 
         if (c == 4) { /* Ctrl+D */
             if (pos == 0) {
@@ -450,6 +463,9 @@ static void shell_cc_repl(void) {
 
     shell_print("CupidC v2 - Enter runs when blocks are complete. Ctrl+D to exit.\n");
 
+    bool graphical = shell_get_output_mode() == SHELL_OUTPUT_GUI;
+    if (graphical)
+        shell_gui_repl_input(true);
     for (;;) {
         shell_print(brace_depth > 0 ? "..> " : "cc> ");
         int n = shell_readline_cc_repl(line, CC_REPL_LINE_MAX);
@@ -515,6 +531,8 @@ static void shell_cc_repl(void) {
         brace_depth = 0;
     }
 
+    if (graphical)
+        shell_gui_repl_input(false);
     kfree(session_src);
     kfree(pending_src);
     kfree(candidate_src);

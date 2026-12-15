@@ -41,6 +41,12 @@ void blockcache_guard_leave(bool locked);
 int blockcache_init(block_device_t* device);
 int blockcache_read(uint32_t lba, void* buffer);
 int blockcache_write(uint32_t lba, const void* buffer);
+/* Read and update little-endian fields without copying a cached sector. */
+int blockcache_read_le16(uint32_t lba, uint32_t offset, uint16_t *value);
+int blockcache_write_le16(uint32_t lba, uint32_t offset, uint16_t value);
+/* Stream whole sectors without displacing unrelated metadata. */
+int blockcache_read_run(uint32_t lba, uint32_t sectors, void *buffer);
+int blockcache_write_run(uint32_t lba, uint32_t sectors, const void *buffer);
 int blockcache_flush_all(void);
 void blockcache_periodic_flush(struct registers* r, uint32_t channel);
 int blockcache_sync(void);

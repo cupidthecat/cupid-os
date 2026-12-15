@@ -5,9 +5,10 @@
 
 static const cupidbuild_compile_closure_t cupidbuild_compile_closures[] = {
     {"drivers/ata.cc",
-     {"drivers/ata.cc", "drivers/ata.h", "kernel/core/debug.h", "kernel/core/kernel.h",
-      "kernel/core/ports.h", "kernel/core/types.h", "kernel/cpu/isr.h", "kernel/fs/blockdev.h"},
-     8u},
+     {"drivers/ata.cc", "drivers/ata.h", "drivers/pci.h", "drivers/serial.h", "kernel/core/debug.h",
+      "kernel/core/kernel.h", "kernel/core/ports.h", "kernel/core/string.h", "kernel/core/types.h",
+      "kernel/cpu/isr.h", "kernel/fs/blockdev.h", "kernel/mm/memory.h"},
+     12u},
     {"drivers/e1000.cc",
      {"drivers/e1000.cc", "drivers/pci.h", "drivers/serial.h", "kernel/core/types.h",
       "kernel/cpu/irq.h", "kernel/cpu/isr.h", "kernel/mm/memory.h", "kernel/network/net_if.h"},

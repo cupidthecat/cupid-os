@@ -61,7 +61,6 @@ int zoom_level = 1;
 int view_x = 0;
 int view_y = 0;
 
-int *canvas_snapshot = 0;
 
 int mouse_prev_x = 0;
 int mouse_prev_y = 0;
@@ -106,7 +105,6 @@ int pan_start_mouse_x = 0;
 int pan_start_mouse_y = 0;
 int pan_start_view_x = 0;
 int pan_start_view_y = 0;
-int canvas_dirty = 1;
 
 /* Buffer for file I/O (One row at a time) */
 int row_buffer[600];
@@ -123,7 +121,6 @@ void reset_runtime_state() {
     view_x = 0;
     view_y = 0;
 
-    canvas_snapshot = 0;
 
     mouse_prev_x = 0;
     mouse_prev_y = 0;
@@ -164,7 +161,6 @@ void reset_runtime_state() {
     pan_start_mouse_y = 0;
     pan_start_view_x = 0;
     pan_start_view_y = 0;
-    canvas_dirty = 1;
 
     current_file_path[0] = '\0';
     has_current_file = 0;
@@ -231,7 +227,6 @@ void settle_selection_before_file_op() {
     sel_y2 = sel_move_draw_y + sel_buf_h - 1;
     sel_active = 1;
     sel_move_active = 0;
-    canvas_dirty = 1;
 
     kfree(sel_buffer);
     sel_buffer = 0;
@@ -366,7 +361,6 @@ int load_from_bmp(char *path) {
         if (rc != 0) {
             return -1;
         }
-        canvas_dirty = 1;
         return 0;
     }
 
@@ -411,7 +405,6 @@ int load_from_bmp(char *path) {
     /* Free the buffer */
     kfree(pixel_buffer);
 
-    canvas_dirty = 1;
 
     return 0;
 }
@@ -859,7 +852,6 @@ int selection_lift_active() {
     sel_draw_y = y1;
     sel_draw_w = sel_buf_w;
     sel_draw_h = sel_buf_h;
-    canvas_dirty = 1;
     return 1;
 }
 
@@ -1027,7 +1019,6 @@ void selection_move_commit() {
     sel_draw_y = 0;
     sel_draw_w = 0;
     sel_draw_h = 0;
-    canvas_dirty = 1;
 
     if (sel_buffer) {
         kfree(sel_buffer);
@@ -1096,7 +1087,6 @@ void crop_to_selection() {
     sel_active = 0;
     view_x = 0;
     view_y = 0;
-    canvas_dirty = 1;
 }
 
 void resize_canvas_200() {
@@ -1179,7 +1169,6 @@ void resize_canvas_200() {
         sel_y1 = y1;
         sel_x2 = x1 + dst_w - 1;
         sel_y2 = y1 + dst_h - 1;
-        canvas_dirty = 1;
         return;
     }
 
@@ -1214,7 +1203,6 @@ void resize_canvas_200() {
 
     kfree(src);
     sel_active = 0;
-    canvas_dirty = 1;
 }
 
 void resize_canvas_50() {
@@ -1301,7 +1289,6 @@ void resize_canvas_50() {
         sel_y1 = y1;
         sel_x2 = x1 + dst_w - 1;
         sel_y2 = y1 + dst_h - 1;
-        canvas_dirty = 1;
         return;
     }
 
@@ -1336,7 +1323,6 @@ void resize_canvas_50() {
 
     kfree(src);
     sel_active = 0;
-    canvas_dirty = 1;
 }
 
 void draw_selection_overlay() {
@@ -1408,27 +1394,9 @@ void draw_selection_overlay() {
     }
 }
 
-void refresh_canvas_snapshot() {
-    if (canvas_snapshot == 0)
-        return;
-
-    gfx2d_surface_set_active(canvas_surf);
-    int y = 0;
-    while (y < CANVAS_H) {
-        int x = 0;
-        while (x < CANVAS_W) {
-            canvas_snapshot[y * CANVAS_W + x] = gfx2d_getpixel(x, y);
-            x++;
-        }
-        y++;
-    }
-    gfx2d_surface_unset_active();
-    canvas_dirty = 0;
-}
-
 void clamp_view_origin() {
-    int view_w = CANVAS_W / zoom_level;
-    int view_h = CANVAS_H / zoom_level;
+    int view_w = (CANVAS_W + zoom_level - 1) / zoom_level;
+    int view_h = (CANVAS_H + zoom_level - 1) / zoom_level;
 
     if (view_w < 1)
         view_w = 1;
@@ -1461,26 +1429,11 @@ void draw_canvas_view() {
         return;
     }
 
-    if (canvas_snapshot == 0)
-        return;
-
-    if (canvas_dirty)
-        refresh_canvas_snapshot();
-
-    int y = 0;
-
-    y = 0;
-    while (y < CANVAS_H) {
-        int src_y = view_y + y / zoom_level;
-        int x = 0;
-        while (x < CANVAS_W) {
-            int src_x = view_x + x / zoom_level;
-            int color = canvas_snapshot[src_y * CANVAS_W + src_x];
-            gfx2d_pixel(CANVAS_X + x, CANVAS_Y + y, color);
-            x++;
-        }
-        y++;
-    }
+    gfx2d_clip_set(CANVAS_X, CANVAS_Y, CANVAS_W, CANVAS_H);
+    gfx2d_surface_blit_scaled(canvas_surf, CANVAS_X - view_x * zoom_level,
+                              CANVAS_Y - view_y * zoom_level, CANVAS_W * zoom_level,
+                              CANVAS_H * zoom_level);
+    gfx2d_clip_clear();
 }
 
 void use_tool(int x, int y, int dragging) {
@@ -1496,7 +1449,7 @@ void use_tool(int x, int y, int dragging) {
     if (current_tool == TOOL_PENCIL) {
         int prev_cx = screen_to_canvas_x(mouse_prev_x);
         int prev_cy = screen_to_canvas_y(mouse_prev_y);
-        if (prev_cx >= 0 && prev_cx < CANVAS_W && prev_cy >= 0 && prev_cy < CANVAS_H) {
+        if (dragging && prev_cx >= 0 && prev_cx < CANVAS_W && prev_cy >= 0 && prev_cy < CANVAS_H) {
             if (brush_size == 1) {
                 gfx2d_line(prev_cx, prev_cy, cx, cy, current_color);
             } else {
@@ -1549,7 +1502,44 @@ void use_tool(int x, int y, int dragging) {
     }
 
     gfx2d_surface_unset_active();
-    canvas_dirty = 1;
+}
+
+/* The canvas already owns the stroke. Copy just its bounds, including
+ * the brush radius and the remainder of each zoomed pixel. */
+void draw_pencil_segment(int mx, int my) {
+    int pad = (brush_size + 1) * zoom_level;
+    int left = mouse_prev_x;
+    int right = mx;
+    int top = mouse_prev_y;
+    int bottom = my;
+    if (mx < left) {
+        right = left;
+        left = mx;
+    }
+    if (my < top) {
+        bottom = top;
+        top = my;
+    }
+    left = left - pad;
+    top = top - pad;
+    right = right + pad + 1;
+    bottom = bottom + pad + 1;
+    if (left < CANVAS_X)
+        left = CANVAS_X;
+    if (top < CANVAS_Y)
+        top = CANVAS_Y;
+    if (right > CANVAS_X + CANVAS_W)
+        right = CANVAS_X + CANVAS_W;
+    if (bottom > CANVAS_Y + CANVAS_H)
+        bottom = CANVAS_Y + CANVAS_H;
+    use_tool(mx, my, 1);
+    gfx2d_begin_update(left, top, right - left, bottom - top);
+    gfx2d_clip_set(left, top, right - left, bottom - top);
+    gfx2d_surface_blit_scaled(canvas_surf, CANVAS_X - view_x * zoom_level,
+                              CANVAS_Y - view_y * zoom_level, CANVAS_W * zoom_level,
+                              CANVAS_H * zoom_level);
+    gfx2d_clip_clear();
+    gfx2d_move_cursor();
 }
 
 void draw_preview(int mx, int my) {
@@ -1668,7 +1658,6 @@ void commit_shape(int mx, int my) {
     }
 
     gfx2d_surface_unset_active();
-    canvas_dirty = 1;
 }
 
 int main() {
@@ -1681,17 +1670,7 @@ int main() {
 
     /* Create canvas surface */
     canvas_surf = gfx2d_surface_alloc(CANVAS_W, CANVAS_H);
-    canvas_snapshot = (int *)kmalloc(CANVAS_W * CANVAS_H * 4);
-
-    if (canvas_surf < 0 || canvas_snapshot == 0) {
-        if (canvas_snapshot) {
-            kfree(canvas_snapshot);
-            canvas_snapshot = 0;
-        }
-        if (canvas_surf >= 0) {
-            gfx2d_surface_free(canvas_surf);
-            canvas_surf = -1;
-        }
+    if (canvas_surf < 0) {
         gfx2d_fullscreen_exit();
         return 1;
     }
@@ -1704,10 +1683,10 @@ int main() {
     gfx2d_surface_set_active(canvas_surf);
     gfx2d_clear(0xFFFFFF);
     gfx2d_surface_unset_active();
-    canvas_dirty = 1;
 
     int quit = 0;
     int prev_buttons = 0;
+    int repaint = 1;
 
     while (quit == 0) {
         /* Input */
@@ -1719,6 +1698,31 @@ int main() {
         int click = (b & 1);
         int right_click = (b & 2);
         int left_click = (b & 1) && !(prev_buttons & 1);
+
+        if (gfx2d_should_quit())
+            break;
+        if (!repaint && b == prev_buttons && scroll_dz == 0) {
+            if (mx == mouse_prev_x && my == mouse_prev_y) {
+                yield();
+                continue;
+            }
+            if (b == 1 && is_dragging && current_tool == TOOL_PENCIL && !sel_active &&
+                !pan_is_down && mx >= CANVAS_X && mx < CANVAS_X + CANVAS_W &&
+                my >= CANVAS_Y && my < CANVAS_Y + CANVAS_H && mouse_prev_y >= TOOLBAR_H) {
+                draw_pencil_segment(mx, my);
+                mouse_prev_x = mx;
+                mouse_prev_y = my;
+                continue;
+            }
+            if (!b && my >= TOOLBAR_H && mouse_prev_y >= TOOLBAR_H) {
+                mouse_prev_x = mx;
+                mouse_prev_y = my;
+                gfx2d_move_cursor();
+                continue;
+            }
+        }
+        repaint = 0;
+        gfx2d_cursor_hide();
 
         /* Mouse wheel: Shift+wheel zooms, wheel alone pans vertically */
         if (scroll_dz != 0) {
@@ -1858,6 +1862,8 @@ int main() {
         }
         if (tb_action == 2) {
             gfx2d_minimize("CupidPaint"); /* Minimize to taskbar */
+            repaint = 1;
+            continue;
         }
 
         /* Draw Canvas */
@@ -1883,8 +1889,6 @@ int main() {
     if (canvas_surf >= 0)
         gfx2d_surface_free(canvas_surf);
     gfx2d_fullscreen_exit();
-    if (canvas_snapshot)
-        kfree(canvas_snapshot);
     if (sel_buffer)
         kfree(sel_buffer);
     return 0;

@@ -56,12 +56,9 @@ static uint32_t back[8 * 6];
 static uint32_t front[8 * 6];
 static uint32_t *lfb_ptr = front;
 static uint32_t *back_buffer = back;
-static bool dirty_full;
-static bool dirty_active = true;
-static int dirty_x0 = 0;
-static int dirty_x1 = 8;
-static int dirty_y0 = 1;
-static int dirty_y1 = 5;
+#define VGA_GFX_HEIGHT 6
+void vga_mark_dirty_full(void);
+/* REGIONS */
 static uint32_t last_flip_ms;
 static unsigned int copies;
 
@@ -83,12 +80,28 @@ int main(void) {
         back[i] = i + 1;
         front[i] = 0x12345678u;
     }
+    dirty_full = false;
+    vga_mark_dirty(0, 1, 8, 4);
     vga_flip();
-    if (copies != 1 || dirty_active || dirty_full || last_flip_ms != 42)
+    if (copies != 1 || region_count || dirty_full || last_flip_ms != 42)
         return 1;
     for (unsigned int i = 0; i < 48; i++)
         if (front[i] != (i >= 8 && i < 40 ? back[i] : 0x12345678u))
             return 2;
+    memset(front, 0, sizeof(front));
+    vga_mark_dirty(-1, -1, 2, 2);
+    vga_mark_dirty(7, 5, 2, 2);
+    vga_flip();
+    for (unsigned int i = 0; i < 48; i++)
+        if (front[i] != (i == 0 || i == 47 ? back[i] : 0))
+            return 3;
+    for (int i = 0; i < 13; i++)
+        vga_mark_dirty(i % 4 * 2 + (i / 4) % 2, i / 4, 1, 1);
+    if (!dirty_full)
+        return 4;
+    vga_flip();
+    if (memcmp(front, back, sizeof(back)) != 0)
+        return 5;
     return 0;
 }
 """
@@ -117,5 +130,8 @@ class DoomVideoTests(unittest.TestCase):
 
     def test_full_width_present_copies_the_viewport_and_preserves_the_letterbox(self):
         source = source_file(ROOT, "src/drivers/vga/vga.cc").read_text(encoding="utf-8")
-        fixture = PRESENT.replace("/* FLIP */", function(source, "void vga_flip("))
+        regions = source[source.index("#define VGA_DIRTY_LIMIT"):source.index("void vga_mark_dirty_full(")]
+        regions += function(source, "void vga_mark_dirty_full(")
+        fixture = PRESENT.replace("/* REGIONS */", regions)
+        fixture = fixture.replace("/* FLIP */", function(source, "void vga_flip("))
         self.run_fixture(fixture, "copy only the rows marked dirty")

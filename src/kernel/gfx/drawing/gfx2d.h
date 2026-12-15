@@ -263,6 +263,8 @@ int gfx2d_app_toolbar(const char *title, int mx, int my, int clicked);
 */
 void gfx2d_minimize(const char *app_name);
 
+void gfx2d_begin_update(int x, int y, int w, int h);
+void gfx2d_move_cursor(void); /* present only the old and new cursor rectangles */
 void gfx2d_draw_cursor(void); /* draw cursor at current mouse position */
 void gfx2d_cursor_hide(
     void); /* restore pixels under cursor (call before canvas ops) */

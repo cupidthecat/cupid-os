@@ -156,6 +156,7 @@ static void terminal_on_close(window_t *win) {
     if (pid > 1) {
         process_kill(pid);
     }
+    shell_gui_terminal_closed();
 }
 
 static void terminal_update_grid(const window_t *win, int *cols, int *rows) {

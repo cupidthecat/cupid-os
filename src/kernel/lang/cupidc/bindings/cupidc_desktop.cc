@@ -154,12 +154,6 @@ static int cc_mouse_buttons(void) {
     return (int)mouse.buttons;
 }
 
-static int cc_mouse_scroll(void) {
-    int dz = (int)mouse.scroll_z;
-    mouse.scroll_z = 0;
-    return dz;
-}
-
 static int cc_key_shift_held(void) {
     return keyboard_get_shift() ? 1 : 0;
 }
@@ -483,7 +477,7 @@ int cc_register_desktop_bindings(cc_state_t *cc) {
     int (*p_mouse_buttons)(void) = cc_mouse_buttons;
     BIND_T("mouse_buttons", p_mouse_buttons, 0, TYPE_INT);
 
-    int (*p_mouse_scroll)(void) = cc_mouse_scroll;
+    int (*p_mouse_scroll)(void) = gui_take_mouse_scroll;
     BIND_T("mouse_scroll", p_mouse_scroll, 0, TYPE_INT);
 
     int (*p_keyboard_ctrl_held)(void) = cc_keyboard_ctrl_held;
@@ -1168,6 +1162,12 @@ int cc_register_desktop_bindings(cc_state_t *cc) {
     void (*p_gfx2d_draw_cursor)(void) = gfx2d_draw_cursor;
     BIND("gfx2d_draw_cursor", p_gfx2d_draw_cursor, 0);
 
+    void (*p_gfx2d_begin_update)(int, int, int, int) = gfx2d_begin_update;
+    BIND("gfx2d_begin_update", p_gfx2d_begin_update, 4);
+
+    void (*p_gfx2d_move_cursor)(void) = gfx2d_move_cursor;
+    BIND("gfx2d_move_cursor", p_gfx2d_move_cursor, 0);
+
     void (*p_gfx2d_cursor_hide)(void) = gfx2d_cursor_hide;
     BIND("gfx2d_cursor_hide", p_gfx2d_cursor_hide, 0);
 
@@ -1261,6 +1261,9 @@ int cc_register_desktop_bindings(cc_state_t *cc) {
 
     int (*p_vfs_write_all)(const char *, const void *, uint32_t) = vfs_write_all;
     BIND_T("vfs_write_all", p_vfs_write_all, 3, TYPE_INT);
+
+    int (*p_vfs_replace)(const char *, const void *, uint32_t) = vfs_replace;
+    BIND_T("vfs_replace", p_vfs_replace, 3, TYPE_INT);
 
     int (*p_vfs_read_text)(const char *, char *, uint32_t) = vfs_read_text;
     BIND_T("vfs_read_text", p_vfs_read_text, 3, TYPE_INT);

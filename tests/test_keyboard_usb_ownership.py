@@ -27,8 +27,18 @@ PRELUDE = r"""
 struct registers { int unused; };
 typedef struct { int key_head, key_tail, key_queue[GUI_KEY_QUEUE_SIZE]; } window_t;
 static uint8_t ps2_byte;
-static uint8_t inb(int port) { (void)port; return ps2_byte; }
-static void outb(int port, int value) { (void)port; (void)value; }
+static int pending_ack;
+static uint8_t inb(int port) {
+    if (port == 0x64) return pending_ack ? 1 : 0;
+    if (pending_ack) {
+        pending_ack = 0;
+        return 0xfa;
+    }
+    return ps2_byte;
+}
+static void outb(int port, int value) {
+    if (port == 0x60 && value == 0xf4) pending_ack = 1;
+}
 static void irq_install_handler(int irq, void (*handler)(struct registers *)) {
     (void)irq;
     (void)handler;
@@ -97,6 +107,8 @@ static void next_character(char expected) {
     assert(keyboard_read_event(&key) && key.character == expected);
 }
 int main(void) {
+    keyboard_init();
+    assert(!pending_ack);
     usb_hc_t hc = {submit, cancel};
     usb_device_t a = {.hc = &hc, .class_code = 3, .subclass = 1, .protocol = 1};
     usb_device_t b = a;

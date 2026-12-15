@@ -78,6 +78,10 @@ void shell_gui_execute_line(const char *line);
 /* GUI mode: run one queued command from the terminal process. */
 int shell_gui_run_pending_command(void);
 
+/* The interactive cc reader runs inside the terminal command worker. */
+void shell_gui_repl_input(bool active);
+void shell_gui_terminal_closed(void);
+
 /* GUI mode: set the visible column width (called from terminal_app) */
 void shell_set_visible_cols(int cols);
 void shell_set_visible_rows(int rows);

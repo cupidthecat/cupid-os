@@ -20,6 +20,7 @@
 
 void cc_sym_init(cc_state_t *cc) {
     cc->sym_count = 0;
+    cc_sym_reindex(cc);
     cc->expr.function_signature_handle = -1;
     cc->snapshots.active = 0;
     cc->signatures.active = 0;
@@ -27,12 +28,45 @@ void cc_sym_init(cc_state_t *cc) {
     cc->current_return_const_qualifiers = 0;
 }
 
+static uint32_t cc_sym_bucket(const char *name) {
+    uint32_t hash = 5381u;
+    while (*name)
+        hash = hash * 33u + (uint8_t)*name++;
+    return hash & 1023u;
+}
+
+static void cc_sym_index_next(cc_state_t *cc) {
+    int index = cc->sym_indexed++;
+    uint32_t bucket = cc_sym_bucket(cc->symbols[index].name);
+    cc->sym_previous[index] = cc->sym_heads[bucket];
+    cc->sym_heads[bucket] = index + 1;
+}
+
+void cc_sym_reindex(cc_state_t *cc) {
+    memset(cc->sym_heads, 0, sizeof(cc->sym_heads));
+    cc->sym_indexed = 0;
+    while (cc->sym_indexed < cc->sym_count)
+        cc_sym_index_next(cc);
+}
+
+/* Scope exits and failed parses rewind sym_count. Pop their bindings before
+ * looking up another name or reusing a slot for a new declaration. */
+static void cc_sym_pop_scope(cc_state_t *cc) {
+    while (cc->sym_indexed > cc->sym_count) {
+        int index = --cc->sym_indexed;
+        uint32_t bucket = cc_sym_bucket(cc->symbols[index].name);
+        cc->sym_heads[bucket] = cc->sym_previous[index];
+    }
+}
+
 cc_symbol_t *cc_sym_find(cc_state_t *cc, const char *name) {
-    /* Search backwards so locals shadow globals/kernel */
-    for (int i = cc->sym_count - 1; i >= 0; i--) {
-        if (strcmp(cc->symbols[i].name, name) == 0) {
-            return &cc->symbols[i];
-        }
+    cc_sym_pop_scope(cc);
+    int link = cc->sym_heads[cc_sym_bucket(name)];
+    while (link) {
+        int index = link - 1;
+        if (strcmp(cc->symbols[index].name, name) == 0)
+            return &cc->symbols[index];
+        link = cc->sym_previous[index];
     }
     return NULL;
 }
@@ -43,6 +77,7 @@ cc_symbol_t *cc_sym_add(cc_state_t *cc, const char *name, cc_sym_kind_t kind, cc
         cc_error(cc, "too many symbols");
         return NULL;
     }
+    cc_sym_pop_scope(cc);
     cc_symbol_t *sym = &cc->symbols[cc->sym_count++];
     memset(sym, 0, sizeof(*sym));
     memset(sym->param_struct_indices, -1, sizeof(sym->param_struct_indices));
@@ -55,6 +90,7 @@ cc_symbol_t *cc_sym_add(cc_state_t *cc, const char *name, cc_sym_kind_t kind, cc
     sym->name[i] = '\0';
     sym->kind = kind;
     sym->type = type;
+    cc_sym_index_next(cc);
     return sym;
 }
 
@@ -218,6 +254,7 @@ int cc_snapshot_program_symbol(cc_state_t *cc, cc_symbol_t *symbol) {
         cc_error(cc, "too many symbols for program rollback");
         return 0;
     }
+    cc_sym_pop_scope(cc);
     snapshot_slot = CC_MAX_SYMBOLS - 1 - cc->snapshots.count;
     cc->symbols[snapshot_slot] = *symbol;
     cc->snapshots.indices[cc->snapshots.count] = symbol_index;

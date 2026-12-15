@@ -1792,6 +1792,7 @@ def _read_evaluated_make_variables(
 # These input sets postdate the release seeds. The checked tools build
 # a local publisher that knows their source and header lists.
 LOCAL_KERNEL_SOURCES = {
+    "drivers/ata.cc",
     "kernel/lang/cupidc_assignment.cc",
     "kernel/lang/cupidc_callbacks.cc",
     "kernel/lang/cupidc_calls.cc",

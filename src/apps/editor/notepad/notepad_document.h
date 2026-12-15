@@ -110,7 +110,27 @@ int np_replace(int begin, int end, char *insert, int n) {
     memcpy(text + begin + n, file_buf + end, file_size - end + 1);
     int count;
     int width;
-    int *starts = np_index(text, size, &count, &width);
+    int *starts;
+    /* Ordinary typing cannot split a line. Keep the old index for undo
+     * and adjust only offsets after the insertion point. */
+    if (begin == end && n == 1 && insert[0] >= 32 &&
+        begin == line_starts[cursor_line] + cursor_col) {
+        count = line_count;
+        width = np_line_len(cursor_line) + 1;
+        if (width < longest_line)
+            width = longest_line;
+        starts = (int *)kmalloc(count * 4);
+        if (starts) {
+            memcpy(starts, line_starts, (cursor_line + 1) * 4);
+            int row = cursor_line + 1;
+            while (row < count) {
+                starts[row] = line_starts[row] + 1;
+                row++;
+            }
+        }
+    } else {
+        starts = np_index(text, size, &count, &width);
+    }
     if (!starts) {
         kfree(text);
         message_dialog("Out of memory. The document is still open.");

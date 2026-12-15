@@ -78,6 +78,7 @@ typedef struct {
     int (*unlink)(void *fs_private, const char *path);
     int (*rename)(void *fs_private, const char *old_path,
                   const char *new_path);
+    int (*replace)(void *fs_private, const char *path, const void *data, uint32_t size);
 } vfs_fs_ops_t;
 
 typedef struct vfs_mount {
@@ -125,6 +126,9 @@ int vfs_readdir(int fd, vfs_dirent_t *dirent);
 int vfs_mkdir(const char *path);
 int vfs_unlink(const char *path);
 int vfs_rename(const char *old_path, const char *new_path);
+
+/* Replace a whole file in a single filesystem transaction when supported. */
+int vfs_replace(const char *path, const void *data, uint32_t size);
 
 /* Query */
 int vfs_mount_count(void);

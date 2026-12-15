@@ -413,7 +413,6 @@ ctool_status_t ctool_buffer_open(ctool_allocator_t allocator, ctool_u32 initial_
             allocator.release(allocator.context, buffer, object_bytes);
             return CTOOL_ERR_NO_MEMORY;
         }
-        ctool_zero(buffer->data, initial_capacity);
         buffer->capacity = initial_capacity;
     }
     *buffer_out = buffer;
@@ -491,7 +490,6 @@ static ctool_status_t ctool_buffer_grow(ctool_buffer_t *buffer, ctool_u32 requir
     if (replacement == (ctool_u8 *)0) {
         return CTOOL_ERR_NO_MEMORY;
     }
-    ctool_zero(replacement, capacity);
     if (buffer->size != 0u) {
         ctool_copy(replacement, buffer->data, buffer->size);
     }
@@ -503,8 +501,9 @@ static ctool_status_t ctool_buffer_grow(ctool_buffer_t *buffer, ctool_u32 requir
     return CTOOL_OK;
 }
 
-ctool_status_t ctool_buffer_reserve_zero(ctool_buffer_t *buffer, ctool_u32 bytes,
-                                         ctool_u32 *offset_out, ctool_mut_bytes_t *reserved_out) {
+/* Only callers that initialize every new byte may extend a buffer directly. */
+static ctool_status_t ctool_buffer_extend(ctool_buffer_t *buffer, ctool_u32 bytes,
+                                          ctool_u32 *offset_out, ctool_mut_bytes_t *reserved_out) {
     ctool_u32 required;
     ctool_status_t status;
     if (buffer == (ctool_buffer_t *)0 || offset_out == (ctool_u32 *)0 ||
@@ -524,12 +523,20 @@ ctool_status_t ctool_buffer_reserve_zero(ctool_buffer_t *buffer, ctool_u32 bytes
     }
     *offset_out = buffer->size;
     if (bytes != 0u) {
-        ctool_zero(buffer->data + buffer->size, bytes);
         reserved_out->data = buffer->data + buffer->size;
     }
     reserved_out->size = bytes;
     buffer->size = required;
     return CTOOL_OK;
+}
+
+ctool_status_t ctool_buffer_reserve_zero(ctool_buffer_t *buffer, ctool_u32 bytes,
+                                         ctool_u32 *offset_out, ctool_mut_bytes_t *reserved_out) {
+    ctool_status_t status = ctool_buffer_extend(buffer, bytes, offset_out, reserved_out);
+    if (status == CTOOL_OK && bytes != 0u) {
+        ctool_zero(reserved_out->data, bytes);
+    }
+    return status;
 }
 
 ctool_status_t ctool_buffer_append(ctool_buffer_t *buffer, ctool_bytes_t bytes) {
@@ -553,7 +560,7 @@ ctool_status_t ctool_buffer_append(ctool_buffer_t *buffer, ctool_bytes_t bytes) 
             internal_source = CTOOL_TRUE;
         }
     }
-    status = ctool_buffer_reserve_zero(buffer, bytes.size, &offset, &reserved);
+    status = ctool_buffer_extend(buffer, bytes.size, &offset, &reserved);
     if (status == CTOOL_OK && bytes.size != 0u) {
         const ctool_u8 *source =
             internal_source == CTOOL_TRUE ? buffer->data + source_offset : bytes.data;
@@ -566,7 +573,7 @@ ctool_status_t ctool_buffer_fill(ctool_buffer_t *buffer, ctool_u8 value, ctool_u
     ctool_u32 offset;
     ctool_mut_bytes_t reserved;
     ctool_u32 index;
-    ctool_status_t status = ctool_buffer_reserve_zero(buffer, count, &offset, &reserved);
+    ctool_status_t status = ctool_buffer_extend(buffer, count, &offset, &reserved);
     if (status != CTOOL_OK) {
         return status;
     }
@@ -577,6 +584,10 @@ ctool_status_t ctool_buffer_fill(ctool_buffer_t *buffer, ctool_u8 value, ctool_u
 }
 
 ctool_status_t ctool_buffer_put_u8(ctool_buffer_t *buffer, ctool_u8 value) {
+    if (buffer != (ctool_buffer_t *)0 && buffer->size < buffer->capacity) {
+        buffer->data[buffer->size++] = value;
+        return CTOOL_OK;
+    }
     return ctool_buffer_append(buffer, ctool_bytes(&value, 1u));
 }
 

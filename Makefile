@@ -488,15 +488,16 @@ drivers/speaker.o: drivers/speaker.cc drivers/pit.h drivers/speaker.h \
 		--source drivers/speaker.cc --output drivers/speaker.o
 
 # ATA block-device driver
-drivers/ata.o: drivers/ata.cc drivers/ata.h kernel/core/debug.h \
-	kernel/core/kernel.h kernel/core/ports.h kernel/core/types.h \
-	kernel/cpu/isr.h kernel/fs/blockdev.h Makefile $(PRODUCTION_SEED_INPUTS)
-	$(PRODUCTION_SEED_DIRECTORY)cupidbuild.$(PRODUCTION_SEED_SUFFIX) compile-kernel \
+drivers/ata.o: drivers/ata.cc drivers/ata.h drivers/pci.h drivers/serial.h \
+	kernel/core/debug.h kernel/core/kernel.h kernel/core/ports.h kernel/core/string.h \
+	kernel/core/types.h kernel/cpu/isr.h kernel/fs/blockdev.h kernel/mm/memory.h \
+	Makefile $(PRODUCTION_SEED_INPUTS) | kernel-publisher
+	$(KERNEL_PUBLISHER) compile-kernel \
 		--seed-manifest $(PRODUCTION_SEED_MANIFEST) --root "$(CURDIR)" \
 		--seed-release $(PRODUCTION_SEED_RELEASE) \
 		--source drivers/ata.cc --output drivers/ata.o
 
-# The checked publisher predates these shell and compiler modules. Build the current
+# The checked publisher predates these ATA, shell and compiler inputs. Build the current
 # input table with the checked tools before compiling these objects.
 override KERNEL_PUBLISHER := build/host-i386-$(if $(filter Windows_NT,$(OS)),windows,linux)/cupidbuild.$(PRODUCTION_SEED_SUFFIX)
 .PHONY: kernel-publisher

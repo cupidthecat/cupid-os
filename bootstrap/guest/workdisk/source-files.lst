@@ -1137,6 +1137,7 @@ tests/test_native_utf8.py
 tests/test_native_utf8_tools.py
 tests/test_net_pcap.py
 tests/test_net_test.py
+tests/test_p256_field.py
 tests/test_path_encoding.py
 tests/test_pit_calibration_runtime.py
 tests/test_private_cupidc_call_abi.py

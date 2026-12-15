@@ -507,6 +507,20 @@ int gui_set_focus(int wid) {
     return GUI_OK;
 }
 
+/* A background window may be drawable while it has pending damage.
+ * Only the foreground app should drain the wheel accumulated by the driver. */
+int gui_take_mouse_scroll(void) {
+    int delta = 0;
+    bkl_lock();
+    window_t *focused = gui_get_focused_window();
+    if (gfx2d_fullscreen_active() || !focused || focused->owner_pid == process_get_current_pid()) {
+        delta = (int)mouse.scroll_z;
+        mouse.scroll_z = 0;
+    }
+    bkl_unlock();
+    return delta;
+}
+
 window_t *gui_get_focused_window(void) {
     int top_idx = top_drawable_index();
     if (top_idx < 0)

@@ -219,6 +219,7 @@ static void hid_mouse_cb(int status, usb_transfer_t *t) {
      * 3-byte devices our 4-byte buffer leaves r[3]=0 -> no spurious
      * scroll.*/
     mouse_inject_wheel((int8_t)r[3]);
+    r[3] = 0;
 }
 
 static usb_probe_result_t hid_mouse_probe(usb_device_t *dev) {
@@ -227,7 +228,10 @@ static usb_probe_result_t hid_mouse_probe(usb_device_t *dev) {
         return USB_PROBE_NOT_SUPPORTED;
     }
 
-    if (usb_control_retry(dev, 0x21, HID_SET_PROTOCOL, 0, 0, NULL, 0) < 0 ||
+    /* QEMU's mouse report adds a signed wheel byte to the three boot
+     * fields. Other report layouts may use IDs or wider axes. */
+    int protocol = dev->vendor_id == 0x0627 && dev->product_id == 0x0001 ? 1 : 0;
+    if (usb_control_retry(dev, 0x21, HID_SET_PROTOCOL, protocol, 0, NULL, 0) < 0 ||
         usb_control_retry(dev, 0x21, HID_SET_IDLE, 0, 0, NULL, 0) < 0) {
         KWARN("usb_hid: mouse setup failed");
         return USB_PROBE_RETRY;

@@ -390,7 +390,7 @@ class DoomCupidCProductionTests(DoomProfileFixture, unittest.TestCase):
         self.assertTrue(_c_spelling_ranges(write_file,
             "if (!read_source && fat16_name_matches_reservation(filename)) { return FAT16_BUSY; }"))
         self.assertTrue(_c_spelling_ranges(write_data,
-            "if (read_source(context, sector_buf, to_copy) != (int)to_copy) "
+            "if (to_copy && read_source(context, sector_buf, to_copy) != (int)to_copy) "
             "{ fat16_release_unpublished_chain(first_cluster); return -1; }"))
         self.assertEqual(
             delete_file.count("fat16_publish_deleted_sector("), 2
@@ -481,8 +481,8 @@ class DoomCupidCProductionTests(DoomProfileFixture, unittest.TestCase):
         self.assertEqual(
             (len(image), hashlib.sha256(image).hexdigest()),
             (
-                50552,
-                "3710f0688dd11b5e00e561da567ba71b545de337fcef6210cc9c86ca590f4515",
+                51108,
+                "fb95f406c39b11499e5d6529758388914223ad2773309a86dbcbd8acc8ab0da2",
             ),
         )
 

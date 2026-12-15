@@ -259,6 +259,97 @@ int blockcache_write(uint32_t lba, const void *buffer) {
     return rc;
 }
 
+/* Metadata scans hit the same sector hundreds of times. Return a borrowed
+ * cache entry only to callers holding the guard for the entire access. */
+static cache_entry_t *blockcache_metadata(uint32_t lba) {
+    if (!cache.device || lba >= cache.device->sector_count)
+        return NULL;
+    cache_entry_t *entry = find_cache_entry(lba);
+    if (entry) {
+        cache.hits++;
+        entry->last_access = ++access_counter;
+        return entry;
+    }
+    uint8_t sector[SECTOR_SIZE];
+    if (blockcache_read_unlocked(lba, sector) != 0)
+        return NULL;
+    return find_cache_entry(lba);
+}
+
+int blockcache_read_le16(uint32_t lba, uint32_t offset, uint16_t *value) {
+    if (offset > SECTOR_SIZE - 2u || !value)
+        return -1;
+    bool locked = blockcache_guard_enter();
+    cache_entry_t *entry = blockcache_metadata(lba);
+    if (entry)
+        *value = entry->data[offset] | ((uint16_t)entry->data[offset + 1u] << 8);
+    blockcache_guard_leave(locked);
+    return entry ? 0 : -1;
+}
+
+int blockcache_write_le16(uint32_t lba, uint32_t offset, uint16_t value) {
+    if (offset > SECTOR_SIZE - 2u)
+        return -1;
+    bool locked = blockcache_guard_enter();
+    cache_entry_t *entry = cache.device && cache.device->write ? blockcache_metadata(lba) : NULL;
+    if (entry) {
+        entry->data[offset] = (uint8_t)value;
+        entry->data[offset + 1u] = (uint8_t)(value >> 8);
+        entry->dirty = 1;
+    }
+    blockcache_guard_leave(locked);
+    return entry ? 0 : -1;
+}
+
+/* Use a single device request for a cold run. A cached sector may contain
+ * newer data than the disk, so overlapping runs use normal cache semantics.
+ * Keep the check and transfer under the same PIO guard. */
+static bool blockcache_cold_run(uint32_t lba, uint32_t sectors) {
+    for (int i = 0; i < CACHE_SIZE; i++) {
+        cache_entry_t *entry = &cache.entries[i];
+        if (entry->valid && entry->lba >= lba && entry->lba - lba < sectors)
+            return false;
+    }
+    return true;
+}
+
+static bool blockcache_valid_run(uint32_t lba, uint32_t sectors) {
+    return cache.device && sectors > 0u && sectors <= 255u &&
+           lba < cache.device->sector_count && sectors <= cache.device->sector_count - lba;
+}
+
+int blockcache_read_run(uint32_t lba, uint32_t sectors, void *buffer) {
+    bool locked = blockcache_guard_enter();
+    int rc = 0;
+    if (!buffer || !blockcache_valid_run(lba, sectors)) {
+        rc = -1;
+    } else if (blockcache_cold_run(lba, sectors)) {
+        cache.misses += sectors;
+        rc = blkdev_read(cache.device, lba, sectors, buffer);
+    } else {
+        for (uint32_t i = 0; i < sectors && !rc; i++)
+            rc = blockcache_read_unlocked(lba + i, (uint8_t *)buffer + i * SECTOR_SIZE);
+    }
+    blockcache_guard_leave(locked);
+    return rc;
+}
+
+int blockcache_write_run(uint32_t lba, uint32_t sectors, const void *buffer) {
+    bool locked = blockcache_guard_enter();
+    int rc = 0;
+    if (!buffer || !blockcache_valid_run(lba, sectors)) {
+        rc = -1;
+    } else if (blockcache_cold_run(lba, sectors)) {
+        cache.misses += sectors;
+        rc = blkdev_write(cache.device, lba, sectors, buffer);
+    } else {
+        for (uint32_t i = 0; i < sectors && !rc; i++)
+            rc = blockcache_write_unlocked(lba + i, (const uint8_t *)buffer + i * SECTOR_SIZE);
+    }
+    blockcache_guard_leave(locked);
+    return rc;
+}
+
 /**
  * blockcache_flush_all - Flush all dirty cache entries to disk
  */

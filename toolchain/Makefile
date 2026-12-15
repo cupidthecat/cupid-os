@@ -583,7 +583,10 @@ ifeq ($(filter -j% --jobserver%,$(MAKEFLAGS)),)
 MAKEFLAGS += -j$(or $(CUPID_JOBS),8)
 endif
 endif
-native-dirs := shared $(native-names) cupidbuild/host cupidbuild/disk cupidbuild/source cupidbuild/iso
+native-dirs := shared shared/x86 $(native-names) \
+               cupidc/preprocessor cupidc/frontend cupidc/ir cupidc/emitter \
+               cupidasm/frontend cupidasm/output cupiddis/inspection cupiddis/report \
+               cupidbuild/host cupidbuild/disk cupidbuild/source cupidbuild/iso
 vpath %.cc $(native-dirs)
 vpath %.inc $(native-dirs)
 vpath %.h $(native-dirs)

@@ -41,6 +41,7 @@ int shell_get_cursor_y(void) { return 0; }
 int shell_get_terminal_alt_screen(void) { return 0; }
 int shell_get_terminal_cursor_visible(void) { return 0; }
 int shell_gui_run_pending_command(void) { return 0; }
+void shell_gui_terminal_closed(void) {}
 int shell_jit_program_is_running(void) { return 0; }
 void shell_set_output_mode(shell_output_mode_t mode) {}
 void shell_set_visible_cols(int n) { cols = n; }

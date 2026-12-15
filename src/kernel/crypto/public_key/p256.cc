@@ -6,13 +6,9 @@
  * signature operations.
  *
  * Field arithmetic uses 8 32-bit little-endian limbs. Multiplication is
- * 8x8 schoolbook producing a 16-limb product, reduced mod p by an
- * iterative shift-subtract loop (bit-by-bit, ~257 steps). This is slower
- * than NIST Solinas reduction but considerably simpler to verify;
- * inverse is Fermat (a^(p-2) mod p) via square-and-multiply.
- *
- * Scalar arithmetic mod n shares the same primitives, applied with N
- * substituted for P.
+ * 8x8 schoolbook producing a 16-limb product. Field reduction folds
+ * high limbs using the sparse prime. Scalar reduction modulo the group
+ * order uses shift-subtract. Inversion uses Fermat exponentiation.
  *
  * Point operations are Jacobian (X,Y,Z); doubling uses the a=-3 shortcut
  * M = 3*(X-Z^2)*(X+Z^2). Point add is generic (not mixed-affine - the
@@ -215,10 +211,47 @@ void p256_fe_sub(p256_fe_t r, const p256_fe_t a, const p256_fe_t b) {
     fe_submod(r, a, b, P256_P);
 }
 
+/* For B = 2^32, B^8 = B^7 - B^6 - B^3 + 1 modulo P. Fold from
+ * high to low so each coefficient is consumed once. Even the sum of
+ * absolute coefficients grows by at most 4^8, well inside int64_t. */
+static void reduce_field(p256_fe_t r, const uint32_t product[16]) {
+    int64_t limbs[16];
+    for (int i = 0; i < 16; i++)
+        limbs[i] = product[i];
+    for (int i = 15; i >= 8; i--) {
+        int64_t high = limbs[i];
+        limbs[i - 1] += high;
+        limbs[i - 2] -= high;
+        limbs[i - 5] -= high;
+        limbs[i - 8] += high;
+    }
+
+    /* The first carry is smaller than B. Folding it leaves at most
+     * one carry or borrow. A final fold brings that back in range. */
+    for (int pass = 0; pass < 3; pass++) {
+        int64_t carry = 0;
+        for (int i = 0; i < 8; i++) {
+            int64_t value = limbs[i] + carry;
+            limbs[i] = (uint32_t)value;
+            carry = value >> 32;
+        }
+        if (!carry)
+            break;
+        limbs[7] += carry;
+        limbs[6] -= carry;
+        limbs[3] -= carry;
+        limbs[0] += carry;
+    }
+    for (int i = 0; i < 8; i++)
+        r[i] = (uint32_t)limbs[i];
+    if (fe_cmp(r, P256_P) >= 0)
+        fe_sub_mod(r, P256_P);
+}
+
 void p256_fe_mul(p256_fe_t r, const p256_fe_t a, const p256_fe_t b) {
     uint32_t prod[16];
     mul_wide(prod, a, b);
-    reduce_wide_mod(r, prod, P256_P);
+    reduce_field(r, prod);
 }
 
 void p256_fe_sqr(p256_fe_t r, const p256_fe_t a) {

@@ -462,6 +462,18 @@ int vfs_rename(const char *old_path, const char *new_path) {
     return old_mount == new_mount ? VFS_ENOSYS : VFS_EXDEV;
 }
 
+int vfs_replace(const char *path, const void *data, uint32_t size) {
+    if (!path || path[0] != '/' || (!data && size) || size > 0x7fffffffu)
+        return VFS_EINVAL;
+    const char *relative = NULL;
+    vfs_mount_t *mount = find_mount(path, &relative);
+    if (!mount)
+        return VFS_ENOENT;
+    if (!mount->ops->replace)
+        return VFS_ENOSYS;
+    return mount->ops->replace(mount->fs_private, relative, data, size);
+}
+
 /* Query */
 
 int vfs_mount_count(void) {

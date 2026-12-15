@@ -23,8 +23,26 @@ int strcmp(const char *s1, const char *s2) {
     return *(const unsigned char *)s1 - *(const unsigned char *)s2;
 }
 
+/* i386 permits unaligned word transfers. Keep the byte tail inside the
+ * requested range, even when the next page is unmapped. */
+typedef struct __attribute__((packed)) {
+    uint32_t value;
+} memory_word_t;
+
 void *memset(void *ptr, int value, size_t num) {
     unsigned char *p = ptr;
+    if (num >= 16u) {
+        uint32_t word = (uint32_t)(unsigned char)value * 0x01010101u;
+        do {
+            memory_word_t *out = (memory_word_t *)p;
+            out[0].value = word;
+            out[1].value = word;
+            out[2].value = word;
+            out[3].value = word;
+            p += 16;
+            num -= 16u;
+        } while (num >= 16u);
+    }
     while (num-- > 0) {
         *p++ = (unsigned char)value;
     }
@@ -46,6 +64,17 @@ int strncmp(const char *s1, const char *s2, size_t n) {
 void *memcpy(void *dest, const void *src, size_t n) {
     unsigned char *d = dest;
     const unsigned char *s = src;
+    while (n >= 16u) {
+        memory_word_t *out = (memory_word_t *)d;
+        const memory_word_t *in = (const memory_word_t *)s;
+        out[0].value = in[0].value;
+        out[1].value = in[1].value;
+        out[2].value = in[2].value;
+        out[3].value = in[3].value;
+        d += 16;
+        s += 16;
+        n -= 16u;
+    }
     while (n-- > 0) {
         *d++ = *s++;
     }

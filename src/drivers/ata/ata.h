@@ -33,7 +33,11 @@
 // ATA commands
 #define ATA_CMD_READ_SECTORS  0x20
 #define ATA_CMD_WRITE_SECTORS 0x30
-#define ATA_CMD_IDENTIFY      0xEC
+#define ATA_CMD_READ_MULTIPLE  0xC4
+#define ATA_CMD_WRITE_MULTIPLE 0xC5
+#define ATA_CMD_READ_DMA       0xC8
+#define ATA_CMD_WRITE_DMA      0xCA
+#define ATA_CMD_IDENTIFY       0xEC
 
 // Drive selection
 #define ATA_DRIVE_MASTER 0xA0

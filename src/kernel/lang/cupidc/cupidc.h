@@ -436,6 +436,10 @@ typedef struct {
   /* Symbol table */
   cc_symbol_t symbols[CC_MAX_SYMBOLS];
   int sym_count;
+  /* Bucket links are one-based so a zeroed state has empty chains. */
+  int sym_heads[1024];
+  int sym_previous[CC_MAX_SYMBOLS];
+  int sym_indexed;
 
   /* Struct definitions */
   cc_struct_def_t structs[CC_MAX_STRUCTS];
@@ -646,6 +650,7 @@ void cc_resolve_labels(cc_state_t *cc);
 int cc_write_elf(cc_state_t *cc, const char *path);
 
 void cc_sym_init(cc_state_t *cc);
+void cc_sym_reindex(cc_state_t *cc);
 cc_symbol_t *cc_sym_find(cc_state_t *cc, const char *name);
 cc_symbol_t *cc_sym_add(cc_state_t *cc, const char *name, cc_sym_kind_t kind,
                         cc_type_t type);

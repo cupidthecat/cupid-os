@@ -5,12 +5,16 @@
 KERNEL_INPUT_CLOSURES = {
     "drivers/ata.cc": (
         "drivers/ata.h",
+        "drivers/pci.h",
+        "drivers/serial.h",
         "kernel/core/debug.h",
         "kernel/core/kernel.h",
         "kernel/core/ports.h",
+        "kernel/core/string.h",
         "kernel/core/types.h",
         "kernel/cpu/isr.h",
         "kernel/fs/blockdev.h",
+        "kernel/mm/memory.h",
     ),
     "drivers/e1000.cc": (
         "drivers/pci.h",

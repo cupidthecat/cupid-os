@@ -154,7 +154,8 @@ static int run_foundations(void) {
     if (status == CTOOL_OK) {
         status = ctool_buffer_reserve_zero(buffer, 4u, &offset, &reserved);
     }
-    if (status == CTOOL_OK && (offset != 2u || reserved.size != 4u)) {
+    if (status == CTOOL_OK && (offset != 2u || reserved.size != 4u ||
+                               memcmp(reserved.data, zeroes, 4u) != 0)) {
         status = CTOOL_ERR_INTERNAL;
     }
     if (status == CTOOL_OK) {

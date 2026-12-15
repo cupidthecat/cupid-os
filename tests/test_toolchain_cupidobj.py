@@ -12,8 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.checkout import include_flags
-from tools.checkout_paths import build_input, iso_fixture_root, source_file
+from tools.checkout_paths import iso_fixture_root, source_file
 from tests.cupidobj_profile_contracts import ProfileManifestTests
 from tools import hostbuild
 
@@ -75,43 +74,19 @@ def _host_compiler():
     raise unittest.SkipTest("a hosted C compiler is required")
 
 
-def _build_cli(build: Path, name: str, sources):
+def _build_clis(build: Path):
+    # Use the native object lists and share the decoder and ELF objects across tools.
     suffix = ".exe" if os.name == "nt" else ""
-    output = build / (name + suffix)
-    compiler = _host_compiler()
-    command = [
-        compiler,
-    ]
-    if Path(compiler).name.lower() in {"clang", "clang.exe"}:
-        command.append("--no-default-config")
-    command += [
-        *include_flags(REPO_ROOT, "toolchain"),
-        "-std=c11",
-        "-O2",
-        "-pedantic",
-        "-Werror",
-        "-Wall",
-        "-Wextra",
-        "-Wshadow",
-        "-Wpointer-arith",
-        "-Wcast-qual",
-        "-Wstrict-prototypes",
-        "-Wmissing-prototypes",
-        "-Wconversion",
-        "-Wsign-conversion",
-        "-x",
-        "c",
-    ]
-    command += [str(build_input(REPO_ROOT, f"toolchain/{source}")) for source in sources]
-    command += ["-o", str(output)]
+    outputs = [build / (name + suffix) for name in ("cupidobj", "cupidasm", "cupiddis")]
+    directory = build.relative_to(TOOLCHAIN_ROOT).as_posix()
     result = subprocess.run(
-        command, cwd=REPO_ROOT, text=True, capture_output=True
+        ["make", f"BUILD_DIR={directory}", f"CC={_host_compiler()}",
+         *(f"{directory}/{tool.name}" for tool in outputs)],
+        cwd=TOOLCHAIN_ROOT, text=True, capture_output=True,
     )
     if result.returncode != 0:
-        raise AssertionError(
-            f"{name} hosted build failed\n{result.stdout}{result.stderr}"
-        )
-    return output
+        raise AssertionError(f"hosted build failed\n{result.stdout}{result.stderr}")
+    return outputs
 
 
 def _elf32_sections_and_symbols(path: Path):
@@ -204,35 +179,7 @@ class CupidObjHostedCliTests(ProfileManifestTests, unittest.TestCase):
         cls._build_directory = tempfile.TemporaryDirectory(
             prefix=".cupidobj-cli-build-", dir=TOOLCHAIN_ROOT
         )
-        cls.cli = _build_cli(
-            Path(cls._build_directory.name),
-            "cupidobj",
-            ["ctool.cc", "ctool_host.cc", "elf32.cc", "cupidobj.cc", "iso_fixture_bundle.cc", "cupidobj_main.cc"],
-        )
-        cls.asm_cli = _build_cli(
-            Path(cls._build_directory.name),
-            "cupidasm",
-            [
-                "ctool.cc",
-                "ctool_host.cc",
-                "elf32.cc",
-                "x86.cc",
-                "cupidasm.cc",
-                "cupidasm_main.cc",
-            ],
-        )
-        cls.dis_cli = _build_cli(
-            Path(cls._build_directory.name),
-            "cupiddis",
-            [
-                "ctool.cc",
-                "ctool_host.cc",
-                "elf32.cc",
-                "x86.cc",
-                "cupiddis.cc",
-                "cupiddis_main.cc",
-            ],
-        )
+        cls.cli, cls.asm_cli, cls.dis_cli = _build_clis(Path(cls._build_directory.name))
 
     @classmethod
     def tearDownClass(cls):

@@ -1331,19 +1331,31 @@ void gfx2d_surface_blit_scaled(int handle, int x, int y, int w, int h) {
     uint32_t step_y = (uint32_t)sh / (uint32_t)h;
     uint32_t rem_x = (uint32_t)sw % (uint32_t)w;
     uint32_t rem_y = (uint32_t)sh % (uint32_t)h;
+    uint32_t *fb = gfx2d_get_active_fb();
+    bool direct = g2d_blend_mode_val == GFX2D_BLEND_NORMAL && src != fb;
+    uint32_t previous_y = (uint32_t)sh;
     for (int row = y1; row <= y2; row++) {
-        uint32_t sx = first;
-        uint32_t fraction = error_x;
-        const uint32_t *line = src + sy * (uint32_t)sw;
-        for (int col = x1; col <= x2; col++) {
-            g2d_put(col, row, line[sx]);
-            sx += step_x;
-            fraction += rem_x;
-            if (fraction >= (uint32_t)w) {
-                fraction -= (uint32_t)w;
-                sx++;
+        uint32_t *out = fb + row * g2d_active_w;
+        if (direct && previous_y == sy) {
+            simd_memcpy(out + x1, out + x1 - g2d_active_w, (uint32_t)(x2 - x1 + 1) * 4u);
+        } else {
+            uint32_t sx = first;
+            uint32_t fraction = error_x;
+            const uint32_t *line = src + sy * (uint32_t)sw;
+            for (int col = x1; col <= x2; col++) {
+                if (direct)
+                    out[col] = line[sx];
+                else
+                    g2d_put(col, row, line[sx]);
+                sx += step_x;
+                fraction += rem_x;
+                if (fraction >= (uint32_t)w) {
+                    fraction -= (uint32_t)w;
+                    sx++;
+                }
             }
         }
+        previous_y = sy;
         sy += step_y;
         error_y += rem_y;
         if (error_y >= (uint32_t)h) {

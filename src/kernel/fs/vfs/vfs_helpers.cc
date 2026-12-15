@@ -2,7 +2,7 @@
  * @file vfs_helpers.cc
  * @brief Read, write and copy complete files through the VFS.
  *
- * Transfers use chunks of up to 512 bytes. Before truncating a copy
+ * Transfers use chunks of up to 8 KiB. Before truncating a copy
  * destination, compare both paths with repeated slashes removed.
  */
 
@@ -60,8 +60,8 @@ int vfs_read_all(const char *path, void *buffer, uint32_t max_size) {
     uint32_t total = 0;
     while (total < st.size) {
         uint32_t chunk = st.size - total;
-        if (chunk > 512)
-            chunk = 512;
+        if (chunk > 8192)
+            chunk = 8192;
         int r = vfs_read(fd, (char *)buffer + total, chunk);
         if (r < 0) {
             vfs_close(fd);
@@ -93,8 +93,8 @@ int vfs_write_all(const char *path, const void *buffer, uint32_t size) {
     uint32_t total = 0;
     while (total < size) {
         uint32_t chunk = size - total;
-        if (chunk > 512)
-            chunk = 512;
+        if (chunk > 8192)
+            chunk = 8192;
         int w = vfs_write(fd, (const char *)buffer + total, chunk);
         if (w < 0) {
             vfs_close(fd);

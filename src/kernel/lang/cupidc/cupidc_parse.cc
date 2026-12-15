@@ -704,7 +704,10 @@ void cc_parse_program(cc_state_t *cc) {
                 }
                 write_i++;
             }
-            cc->sym_count = write_i;
+            if (write_i != cc->sym_count) {
+                cc->sym_count = write_i;
+                cc_sym_reindex(cc);
+            }
         }
     }
 

@@ -52,13 +52,11 @@ static int fat16_read_fat_entry_checked(uint16_t cluster, uint16_t *out_entry) {
     uint32_t fat_sector = fs.fat_start + (fat_offset / fs.bytes_per_sector);
     uint32_t entry_offset = fat_offset % fs.bytes_per_sector;
 
-    uint8_t buffer[512];
-    if (blockcache_read(fat_sector, buffer) != 0) {
+    if (blockcache_read_le16(fat_sector, entry_offset, out_entry) != 0) {
         print("FAT16: cannot read FAT\n");
         return -1;
     }
 
-    *out_entry = *(uint16_t *)(&buffer[entry_offset]);
     return 0;
 }
 
@@ -644,16 +642,22 @@ int fat16_read(fat16_file_t *file, void *buffer, uint32_t count) {
         uint32_t sector_in_cluster = offset_in_cluster / fs.bytes_per_sector;
         uint32_t offset_in_sector = offset_in_cluster % fs.bytes_per_sector;
 
-        if (blockcache_read(cluster_lba + sector_in_cluster, sector_buffer) != 0) {
-            return -1;
+        uint32_t bytes_to_copy = count - bytes_read;
+        uint8_t *out = (uint8_t *)buffer + bytes_read;
+        if (offset_in_sector == 0 && bytes_to_copy >= fs.bytes_per_sector * 2u) {
+            uint32_t sectors = bytes_to_copy / fs.bytes_per_sector;
+            if (sectors > fs.sectors_per_cluster - sector_in_cluster)
+                sectors = fs.sectors_per_cluster - sector_in_cluster;
+            if (blockcache_read_run(cluster_lba + sector_in_cluster, sectors, out) != 0)
+                return -1;
+            bytes_to_copy = sectors * fs.bytes_per_sector;
+        } else {
+            if (blockcache_read(cluster_lba + sector_in_cluster, sector_buffer) != 0)
+                return -1;
+            if (bytes_to_copy > fs.bytes_per_sector - offset_in_sector)
+                bytes_to_copy = fs.bytes_per_sector - offset_in_sector;
+            memcpy(out, sector_buffer + offset_in_sector, bytes_to_copy);
         }
-
-        uint32_t bytes_to_copy = fs.bytes_per_sector - offset_in_sector;
-        if (bytes_to_copy > count - bytes_read) {
-            bytes_to_copy = count - bytes_read;
-        }
-
-        memcpy((uint8_t *)buffer + bytes_read, sector_buffer + offset_in_sector, bytes_to_copy);
         bytes_read += bytes_to_copy;
         offset_in_cluster += bytes_to_copy;
 
@@ -794,17 +798,7 @@ static int fat16_write_fat_entry(uint16_t cluster, uint16_t value) {
         uint32_t fat_sector =
             fs.fat_start + ((uint32_t)fat_num * fs.sectors_per_fat) + sector_offset;
 
-        uint8_t buffer[512];
-        int read_rc = blockcache_read(fat_sector, buffer);
-        if (read_rc != 0) {
-            serial_printf("[fat16_write_fat_entry] ERROR: read FAT%u sector %u failed (rc=%d)\n",
-                          fat_num, fat_sector, read_rc);
-            return -1;
-        }
-
-        *(uint16_t *)(&buffer[entry_offset]) = value;
-
-        int write_rc = blockcache_write(fat_sector, buffer);
+        int write_rc = blockcache_write_le16(fat_sector, entry_offset, value);
         if (write_rc != 0) {
             serial_printf("[fat16_write_fat_entry] ERROR: write FAT%u sector %u failed (rc=%d)\n",
                           fat_num, fat_sector, write_rc);
@@ -1021,7 +1015,7 @@ static int fat16_write_source(const char *filename, const void *data, uint32_t s
             serial_printf("[ALLOC] cluster[0]=%u (first)\n", c);
         } else {
             /* Link previous cluster to this one */
-            if (i < 5 || i % 50 == 0 || i >= clusters_needed - 5) {
+            if (i < 5 || i >= clusters_needed - 5) {
                 serial_printf("[ALLOC] cluster[%u]=%u, linking [%u]=%u -> %u\n", i, c, i - 1,
                               prev_cluster, c);
             }
@@ -1065,7 +1059,7 @@ static int fat16_write_source(const char *filename, const void *data, uint32_t s
         while (verify_cluster >= 2 && verify_cluster < FAT16_EOC_MIN &&
                chain_len < clusters_needed + 10) {
             uint16_t next = fat16_read_fat_entry(verify_cluster);
-            if (chain_len < 5 || chain_len % 50 == 0) {
+            if (chain_len < 5) {
                 serial_printf("[VERIFY] chain[%u] = %u -> %u (EOC if >= 0x%04X)\n", chain_len,
                               verify_cluster, next, FAT16_EOC_MIN);
             }
@@ -1091,46 +1085,55 @@ static int fat16_write_source(const char *filename, const void *data, uint32_t s
                cur_cluster < FAT16_EOC_MIN) {
             uint32_t cluster_lba = fat16_cluster_to_lba(cur_cluster);
 
-            /* Log first few and some later clusters */
-            if (clusters_written < 5 || clusters_written % 50 == 0) {
+            if (clusters_written < 5) {
                 serial_printf("[WRITE] cluster[%u]=%u -> LBA %u-%u\n", clusters_written,
                               cur_cluster, cluster_lba, cluster_lba + fs.sectors_per_cluster - 1);
             }
 
-            /* Write ALL sectors in this cluster, even if past EOF */
-            for (uint8_t s = 0; s < fs.sectors_per_cluster; s++) {
-                uint8_t sector_buf[512];
-                memset(sector_buf, 0, 512);
+            /* The reserved HomeFS writer holds the storage guard throughout
+             * publication. Only that writer can borrow this staging buffer. */
+            static uint8_t snapshot_buffer[16 * SECTOR_SIZE];
+            uint8_t single_sector[SECTOR_SIZE];
+            uint8_t *sector_buf = read_source ? snapshot_buffer : single_sector;
+            for (uint32_t s = 0; s < fs.sectors_per_cluster;) {
+                uint32_t sectors = fs.sectors_per_cluster - s;
+                if (sectors > 16u)
+                    sectors = 16u;
+                uint32_t to_copy = size - bytes_written;
+                if (!read_source && to_copy < sectors * SECTOR_SIZE)
+                    sectors = 1u;
+                uint32_t bytes = sectors * SECTOR_SIZE;
+                if (to_copy > bytes)
+                    to_copy = bytes;
 
-                /* Only copy data if we haven't written everything yet */
-                if (bytes_written < size) {
-                    uint32_t to_copy = size - bytes_written;
-                    if (to_copy > fs.bytes_per_sector)
-                        to_copy = fs.bytes_per_sector;
-
-                    if (read_source) {
-                        if (read_source(context, sector_buf, to_copy) != (int)to_copy) {
-                            fat16_release_unpublished_chain(first_cluster);
-                            return -1;
-                        }
-                    } else {
-                        memcpy(sector_buf, (const uint8_t *)data + bytes_written, to_copy);
+                const void *payload = sector_buf;
+                if (read_source) {
+                    if (to_copy && read_source(context, sector_buf, to_copy) != (int)to_copy) {
+                        fat16_release_unpublished_chain(first_cluster);
+                        return -1;
                     }
-                    bytes_written += to_copy;
+                } else if (to_copy == bytes) {
+                    payload = (const uint8_t *)data + bytes_written;
+                } else if (to_copy) {
+                    memcpy(sector_buf, (const uint8_t *)data + bytes_written, to_copy);
                 }
-                /* If bytes_written >= size, sector_buf remains all zeros */
-
-                if (blockcache_write(cluster_lba + (uint32_t)s, sector_buf) != 0) {
+                if (to_copy < bytes)
+                    memset(sector_buf + to_copy, 0, bytes - to_copy);
+                int rc = sectors == 1u ? blockcache_write(cluster_lba + s, payload)
+                                       : blockcache_write_run(cluster_lba + s, sectors, payload);
+                if (rc != 0) {
                     print("FAT16: write failed\n");
                     fat16_release_unpublished_chain(first_cluster);
                     return -1;
                 }
+                bytes_written += to_copy;
+                s += sectors;
             }
 
             clusters_written++;
 
             uint16_t next_cluster = fat16_read_fat_entry(cur_cluster);
-            if (clusters_written < 5 || clusters_written % 50 == 0) {
+            if (clusters_written < 5) {
                 serial_printf("[WRITE] cluster %u -> next %u (EOC if >= 0x%04X)\n", cur_cluster,
                               next_cluster, FAT16_EOC_MIN);
             }

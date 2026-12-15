@@ -4,7 +4,7 @@
  *
  * The bootloader supplies the linear framebuffer address at 0x0500.
  * Drawing uses aligned heap memory. A flip copies the full screen or
- * the rectangle covering all changes to the visible page.
+ * the changed rectangles to the visible page.
  */
 
 #include "vga.h"
@@ -49,13 +49,15 @@ bool vga_flip_ready(void) {
     return (now - last_flip_ms) >= 16u;
 }
 
-/* Dirty tracking for partial present (union of marked regions). */
+/* Keep distant changes separate. Mouse movement and a taskbar update
+ * should not make a small edit copy the entire screen. */
+#define VGA_DIRTY_LIMIT 12
+typedef struct {
+    int x0, y0, x1, y1;
+} vga_region_t;
+static vga_region_t regions[VGA_DIRTY_LIMIT];
+static int region_count;
 static bool dirty_full = true;
-static bool dirty_active = false;
-static int dirty_x0 = 0;
-static int dirty_y0 = 0;
-static int dirty_x1 = 0;
-static int dirty_y1 = 0;
 
 void vga_mark_dirty(int x, int y, int w, int h) {
     int x0, y0, x1, y1;
@@ -81,32 +83,28 @@ void vga_mark_dirty(int x, int y, int w, int h) {
     if (x1 <= x0 || y1 <= y0)
         return;
 
-    if (!dirty_active) {
-        dirty_x0 = x0;
-        dirty_y0 = y0;
-        dirty_x1 = x1;
-        dirty_y1 = y1;
-        dirty_active = true;
+    for (int i = 0; i < region_count; i++) {
+        vga_region_t *r = &regions[i];
+        int left = x0 < r->x0 ? x0 : r->x0;
+        int top = y0 < r->y0 ? y0 : r->y0;
+        int right = x1 > r->x1 ? x1 : r->x1;
+        int bottom = y1 > r->y1 ? y1 : r->y1;
+        int pixels = (x1 - x0) * (y1 - y0) + (r->x1 - r->x0) * (r->y1 - r->y0);
+        if ((right - left) * (bottom - top) <= pixels) {
+            *r = (vga_region_t){left, top, right, bottom};
+            return;
+        }
+    }
+    if (region_count == VGA_DIRTY_LIMIT) {
+        vga_mark_dirty_full();
         return;
     }
-
-    if (x0 < dirty_x0)
-        dirty_x0 = x0;
-    if (y0 < dirty_y0)
-        dirty_y0 = y0;
-    if (x1 > dirty_x1)
-        dirty_x1 = x1;
-    if (y1 > dirty_y1)
-        dirty_y1 = y1;
+    regions[region_count++] = (vga_region_t){x0, y0, x1, y1};
 }
 
 void vga_mark_dirty_full(void) {
     dirty_full = true;
-    dirty_active = false;
-    dirty_x0 = 0;
-    dirty_y0 = 0;
-    dirty_x1 = VGA_GFX_WIDTH;
-    dirty_y1 = VGA_GFX_HEIGHT;
+    region_count = 0;
 }
 
 void vga_init_vbe(void) {
@@ -162,23 +160,23 @@ void vga_flip(void) {
      * in QEMU fullscreen mode.*/
     uint32_t *page0 = lfb_ptr;
 
-    if (dirty_full || !dirty_active) {
+    if (dirty_full || region_count == 0) {
         simd_memcpy(page0, back_buffer, (uint32_t)VGA_GFX_SIZE);
-    } else if (dirty_x0 == 0 && dirty_x1 == VGA_GFX_WIDTH) {
-        uint32_t offset = (uint32_t)dirty_y0 * (uint32_t)VGA_GFX_WIDTH;
-        uint32_t pixels = (uint32_t)(dirty_y1 - dirty_y0) * (uint32_t)VGA_GFX_WIDTH;
-        simd_memcpy(page0 + offset, back_buffer + offset, pixels * sizeof(*page0));
     } else {
-        uint32_t x0 = (uint32_t)dirty_x0;
-        uint32_t y0 = (uint32_t)dirty_y0;
-        uint32_t x1 = (uint32_t)dirty_x1;
-        uint32_t y1 = (uint32_t)dirty_y1;
-        simd_blit_rect(page0 + y0 * (uint32_t)VGA_GFX_WIDTH + x0,
-                       back_buffer + y0 * (uint32_t)VGA_GFX_WIDTH + x0, (uint32_t)VGA_GFX_WIDTH,
-                       (uint32_t)VGA_GFX_WIDTH, x1 - x0, y1 - y0);
+        for (int i = 0; i < region_count; i++) {
+            vga_region_t *r = &regions[i];
+            uint32_t offset = (uint32_t)r->y0 * VGA_GFX_WIDTH + (uint32_t)r->x0;
+            uint32_t width = (uint32_t)(r->x1 - r->x0);
+            uint32_t height = (uint32_t)(r->y1 - r->y0);
+            if (width == VGA_GFX_WIDTH) {
+                simd_memcpy(page0 + offset, back_buffer + offset, width * height * sizeof(*page0));
+            } else {
+                simd_blit_rect(page0 + offset, back_buffer + offset, VGA_GFX_WIDTH,
+                               VGA_GFX_WIDTH, width, height);
+            }
+        }
     }
-
-    dirty_active = false;
+    region_count = 0;
     dirty_full = false;
     last_flip_ms = timer_get_uptime_ms();
 }

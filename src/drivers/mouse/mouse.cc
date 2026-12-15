@@ -271,28 +271,11 @@ void mouse_init(void) {
     KINFO("PS/2 mouse initialized");
 }
 
-/* Mark the dirty region covering both the OLD cursor position (saved_x/y)
- * and the NEW position (mouse.x/y).  Call this BEFORE restore+save+draw
- * so the caller can skip vga_mark_dirty_full() for cursor-only updates.*/
+/* Mark both cursor footprints before restoring and saving the background. */
 void mouse_mark_cursor_dirty(void) {
-    /* Compute bounding box of old and new cursor positions */
-    int x0 = (saved_x >= 0) ? (int)saved_x : (int)mouse.x;
-    int y0 = (saved_x >= 0) ? (int)saved_y : (int)mouse.y;
-    int x1 = (int)mouse.x;
-    int y1 = (int)mouse.y;
-    /* Union */
-    if (x1 < x0) {
-        int t = x0;
-        x0 = x1;
-        x1 = t;
-    }
-    if (y1 < y0) {
-        int t = y0;
-        y0 = y1;
-        y1 = t;
-    }
-    /* Add cursor dimensions and 1-pixel margin */
-    vga_mark_dirty(x0 - 1, y0 - 1, (x1 - x0) + CURSOR_W + 2, (y1 - y0) + CURSOR_H + 2);
+    if (saved_x >= 0)
+        vga_mark_dirty(saved_x - 1, saved_y - 1, CURSOR_W + 2, CURSOR_H + 2);
+    vga_mark_dirty(mouse.x - 1, mouse.y - 1, CURSOR_W + 2, CURSOR_H + 2);
 }
 
 void mouse_save_under_cursor(void) {
@@ -402,9 +385,8 @@ void mouse_inject_event(uint8_t buttons, int8_t dx, int8_t dy) {
 void mouse_inject_wheel(int8_t dz) {
     if (dz == 0)
         return;
-    /* USB HID Intellimouse: positive Z = scroll DOWN, negative = UP.
-     * Our scroll convention (matches PS/2 Intellimouse): positive = UP.
-     * So invert sign on the way in.*/
+    /* USB HID reports positive for up. PS/2 and the desktop use
+     * positive for down, matching increasing document offsets. */
     bkl_lock();
     mouse.scroll_z += (int)(-dz);
     mouse.updated = true;

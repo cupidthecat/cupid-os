@@ -472,7 +472,7 @@ int sel_span_for_line(int li, int len, int *out_sc, int *out_ec) {
     return 1;
 }
 
-void draw_text_area(int cx, int cy, int cw, int ch_h) {
+void draw_text_area(int cx, int cy, int cw, int ch_h, int line_only) {
     int area_y = cy + 12;
     int area_h = ch_h - 12 - 10 - 12 - np_console_h();
     int area_w = cw - 12;
@@ -481,7 +481,15 @@ void draw_text_area(int cx, int cy, int cw, int ch_h) {
     int cell = 8 * font_scale;
 
     int area_bg = (render_mode && is_ctxt) ? ctxt_col_bg : COL_BG;
-    gfx2d_rect_fill(cx, area_y, area_w, area_h, area_bg);
+    int first_row = 0;
+    if (line_only) {
+        first_row = cursor_line - scroll_y;
+        if (first_row < 0 || first_row >= rows)
+            return;
+        gfx2d_rect_fill(cx, area_y + first_row * cell, area_w, cell, area_bg);
+    } else {
+        gfx2d_rect_fill(cx, area_y, area_w, area_h, area_bg);
+    }
 
     if (render_mode && is_ctxt) {
         int ctxt_top_pad = 8;
@@ -510,7 +518,7 @@ void draw_text_area(int cx, int cy, int cw, int ch_h) {
         return;
     }
 
-    int r = 0;
+    int r = first_row;
     while (r < rows) {
         int li = scroll_y + r;
         if (li >= line_count)
@@ -548,12 +556,14 @@ void draw_text_area(int cx, int cy, int cw, int ch_h) {
         int px = cx;
         while (c < len && c < scroll_x + cols) {
             char ch2 = lp[c];
-            if (ch2 >= 32)
+            if (ch2 > 32)
                 gfx2d_char_scaled(px, py, ch2, COL_TEXT, font_scale);
             px = px + cell;
             c = c + 1;
         }
 
+        if (line_only)
+            break;
         r = r + 1;
     }
 

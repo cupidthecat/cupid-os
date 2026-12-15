@@ -168,17 +168,17 @@ static const char active_doom_red_field[] = "uint32_t r:8;";
 static const char active_doom_red_store[] = "colors[i].r = gammatable[usegamma][*palette++];";
 static const char active_doom_local_red_store[] = "color.r = GFX_RGB565_R(rgb565_palette[i]);";
 
-static const char active_ata_read_advance_lf[] = "insw(ATA_PRIMARY_DATA, buf, 256);\n"
-                                                 "        buf += 256;";
+static const char active_ata_read_advance_lf[] = "insw(ATA_PRIMARY_DATA, buf, words);\n"
+                                                 "        buf += words;";
 
-static const char active_ata_read_advance_crlf[] = "insw(ATA_PRIMARY_DATA, buf, 256);\r\n"
-                                                   "        buf += 256;";
+static const char active_ata_read_advance_crlf[] = "insw(ATA_PRIMARY_DATA, buf, words);\r\n"
+                                                   "        buf += words;";
 
-static const char active_ata_write_advance_lf[] = "outsw(ATA_PRIMARY_DATA, buf, 256);\n"
-                                                  "        buf += 256;";
+static const char active_ata_write_advance_lf[] = "outsw(ATA_PRIMARY_DATA, buf, words);\n"
+                                                  "        buf += words;";
 
-static const char active_ata_write_advance_crlf[] = "outsw(ATA_PRIMARY_DATA, buf, 256);\r\n"
-                                                    "        buf += 256;";
+static const char active_ata_write_advance_crlf[] = "outsw(ATA_PRIMARY_DATA, buf, words);\r\n"
+                                                    "        buf += words;";
 
 static const char integer_update_source[] =
     "int prefix_increment(int value) { return ++value; }\n"
