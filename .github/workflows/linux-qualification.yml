@@ -81,7 +81,10 @@ jobs:
 
       - name: Run the three linked user programs
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
-        run: make -j4 -C build/seed test-user-cupidc-runtime OS_IMAGE=build/qualification-user.img WAD_SRCS="$GITHUB_WORKSPACE/$WAD"
+        run: |
+          user_image=build/qualification-user.img
+          cp --reflink=auto "$RELEASE" "build/seed/$user_image"
+          make -j4 -C build/seed -o "$user_image" test-user-cupidc-runtime OS_IMAGE="$user_image"
 
       - name: Check interactive Freedoom and AC97 output
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
