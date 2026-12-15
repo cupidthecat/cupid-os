@@ -106,6 +106,9 @@ PYTHONPATH=. python3 bootstrap/guest/check_guest_release_runtime.py build/seed/c
 PYTHONPATH=. python3 bootstrap/guest/check_guest_cupid_corpus.py
 ```
 
+The corpus check uses the boot sector and kernel from `build/seed` when
+run from the checkout.
+
 For a full replay, use fresh, matching images with no guest edits and
 an unused work directory. Allow several hours.
 
