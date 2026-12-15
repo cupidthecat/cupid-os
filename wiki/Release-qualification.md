@@ -27,7 +27,7 @@ The 384 MiB work disk contains the project sources and build worker.
 | Artifact sizes, build audit and project layout | 16 exact sizes, 154 graph tests, audit and layout passed | 16 exact sizes, 154 graph tests, audit and layout passed | Artifact sizes, audit and layout passed |
 | Terminal, installed commands and ISO | Passed on retry | All 65 installed commands and 22 fixture bytes checked | Passed |
 | Notepad | Saved and read all 13 bytes on retry | Saved and read all 13 bytes | Passed |
-| Linked user programs | Running | All three ran | All three ran |
+| Linked user programs | All three ran | All three ran | All three ran |
 | Interactive Freedoom and AC97 | Returned to Terminal and captured stereo PCM | Returned to Terminal and captured stereo PCM | Passed |
 | Freedoom timedemo | 7,117 game ticks in 4,226 real ticks | 7,117 game ticks in 5,356 real ticks | 7,117 game ticks in 2,432 real ticks |
 
@@ -68,7 +68,10 @@ produced identical release and work disks. Hashes use SHA-256.
   while the publisher still held its file handle. The reruns use a
   private copy of the verified image.
 - Copying the checked release into the linked-program smoke test saved
-  a repeated kernel build. WSL ran all three programs on that copy.
+  a repeated kernel build. WSL and native Windows ran all three programs
+  on their private copies.
 
-The [qualification issue](https://github.com/cupidthecat/cupid-os/issues/42)
-tracks the Windows linked-program run and the full in-guest rebuild.
+The three-host qualification for [issue #42](https://github.com/cupidthecat/cupid-os/issues/42)
+passed. A separate full rebuild inside the WSL guest is still running
+under software emulation. The [bootstrap test record](Verification-notes)
+links to the earlier completed guest replay.
