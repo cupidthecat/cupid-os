@@ -275,6 +275,24 @@ class BootImageTests(unittest.TestCase):
             self.assertEqual(dict(files)[b"project/disk-assets"],
                              b"/disk/hello.iso\n/hello.iso\n/disk/wads/freedo~1.wad\n/wads/freedo~1.wad\n")
 
+    def test_default_work_disk_republishes_the_installed_tools_from_guest_builds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "homefs.sys"
+            stages = [("/hello.iso", "/hello.iso")]
+            guest_plan.write_installed_tree(archive, root, (), (), {Path("cupidbuild.job"): b"plan"},
+                                           stages, install_tools=True)
+            with (patch.object(checkout, "read_homefs", return_value=archive.read_bytes()),
+                  patch.object(checkout, "read_disk_file", return_value=b"asset") as read):
+                files, assets = checkout.prepared_inputs(root / "disk", root)
+            expected = guest_plan.work_disk_tool_sources()
+            self.assertEqual([call.args[1] for call in read.call_args_list], [*expected, "/hello.iso"])
+            self.assertEqual([asset.split(":")[-1] for asset in assets], [*expected, "/hello.iso"])
+            manifest = dict(files)[b"project/bootstrap/guest/workdisk/publish/assets.lst"]
+            self.assertEqual(manifest.decode().splitlines()[4:-2],
+                             [field for path, source in expected.items() for field in (source, path)])
+            self.assertEqual(dict(files)[b"project/disk-assets"], b"/disk/hello.iso\n/hello.iso\n")
+
     def test_reuse_guest_edits_and_back_up_dirty_disk_only_after_verified_refresh(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1072,14 +1090,20 @@ class GuestSourcePlanTests(unittest.TestCase):
             worker = production / guest_plan.WORK_DISK_WORKER
             worker.parent.mkdir(parents=True)
             worker.write_bytes(b"guest worker")
-            staged = {"/homefs.sys": b"checkout", "/b": b"guest worker", "/release/a0": b"release ISO"}
+            tool_files = guest_plan.work_disk_tool_files(production)
+            for tool in tool_files.values():
+                tool.write_bytes(tool.name.encode())
+            staged = {"/homefs.sys": b"checkout", "/b": worker.read_bytes(),
+                      **{path: tool.read_bytes() for path, tool in tool_files.items()},
+                      "/release/a0": b"release ISO"}
 
             def prepare(scratch, root, image, temporary_objects, **options):
                 self.assertEqual(scratch.parent, output)
                 self.assertEqual(root, production)
                 self.assertTrue(temporary_objects)
                 self.assertEqual(options, {"image_mib": 200, "image_assets": (asset,),
-                                           "native_project": True, "disk_mib": 384})
+                                           "native_project": True, "disk_mib": 384,
+                                           "install_tools": True})
                 self.assertEqual(destination.read_bytes(), b"previous image")
                 (scratch / "homefs.sys").write_bytes(b"checkout")
                 image.write_bytes(b"bootable disk")

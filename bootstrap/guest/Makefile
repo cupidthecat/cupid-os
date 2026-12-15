@@ -139,6 +139,9 @@ guest-raw: $(GUEST_RAW)
 guest-linker: $(GUEST_LINKER)
 guest-build: $(GUEST_BUILD)
 
+.PHONY: guest-tools
+guest-tools: guest-assembler guest-build guest-compiler guest-disassembler guest-linker guest-object
+
 .PHONY: guest-checkout
 guest-checkout: $(BUILD)/checkout.elf
 

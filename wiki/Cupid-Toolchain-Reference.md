@@ -53,7 +53,25 @@ The host user build runs the checked jobs for all three bundled ELF
 examples with `make -C src/user all`. On Windows, the checked command
 line tools are in `bootstrap/seeds/i386-windows` with `.exe` names.
 
-## Use the tools in Cupid OS
+## Run the native tools in Cupid OS
+
+The editable disk includes six ELF programs. Launch them from Terminal
+with `exec` after writing the job.
+
+| Tool | Program path | Job |
+| --- | --- | --- |
+| CupidASM | `/disk/tools/cupidasm.elf` | `/home/cupidasm.job` |
+| CupidBuild | `/disk/tools/cupidbld.elf` | `cupidbuild.job` in the current directory or `/home/cupidbuild.job` |
+| CupidC | `/disk/tools/cupidc.elf` | `/home/cupidc.job` |
+| CupidDis | `/disk/tools/cupiddis.elf` | `/home/cupiddis.job` |
+| CupidLD | `/disk/tools/cupidld.elf` | `/home/cupidld.job` |
+| CupidObj | `/disk/tools/cupidobj.elf` | `/home/cupidobj.job` |
+
+Open `/home/project/bootstrap/guest/TOOLS.CTXT` in Notepad for job
+formats and examples. Wait for each program to finish before launching
+another. The tools share one execution area.
+
+### Run CupidBuild
 
 Open Terminal with Ctrl+Alt+T on the default work disk and run the user
 project.

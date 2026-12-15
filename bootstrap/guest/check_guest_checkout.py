@@ -14,7 +14,10 @@ from check_guest_runtime import (
     BUILD, BUILD_FAILURE_PATTERN, ROOT, compare_homefs_files, create_disk, homefs_files,
     read_disk_file, read_homefs, run, write_homefs,
 )
-from check_guest_source_plan import WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PROJECT, checkout_files, work_disk_inventory
+from check_guest_source_plan import (
+    WORK_DISK_FILES, WORK_DISK_MIB, WORK_DISK_PROJECT, checkout_files, work_disk_inventory,
+    work_disk_tool_sources,
+)
 from check_guest_user_runtime import USER_OUTPUT, USER_PROJECT_FILES
 from check_guest_kernel_plan import worker_publication
 from export_guest_file import export_file
@@ -78,7 +81,17 @@ def prepared_inputs(image: Path, scratch: Path) -> tuple[list[tuple[bytes, bytes
                        "/home/project/bootstrap/guest/selfhost/build/cupidbuild.elf", "/b"]:
         raise ValueError("work disk must stage the new checkout and the rebuilt worker")
     pairs = staging[4:]
+    tools = work_disk_tool_sources()
+    tool_pairs = [field for path, source in tools.items() for field in (source, path)]
     assets = []
+    if any(path in tools for path in pairs[1::2]):
+        if pairs[:len(tool_pairs)] != tool_pairs:
+            raise ValueError("unexpected work disk tool list")
+        for index, path in enumerate(tools):
+            captured = scratch / f"tool-{index}"
+            captured.write_bytes(read_disk_file(image, path))
+            assets.append(f"{captured}:{path}")
+        pairs = pairs[len(tool_pairs):]
     for index in range(0, len(pairs), 2):
         path = pairs[index].removeprefix("/disk")
         known = path in (f"/release/a{index // 2}", "/hello.iso") or re.fullmatch(
@@ -105,13 +118,20 @@ def check_guest(scratch: Path, root: Path, qemu: str, timeout: float, source_dis
                  for p, source in checkout_files(root, (*source_names, Path("bootstrap/host/source-paths.txt")))]
         files.extend(work_disk_inventory(files, ["/release/a0"]))
         assets = [f"{asset}:/release/a0"]
-    rebuilt = b"project/bootstrap/guest/selfhost/build/cupidbuild.elf"
+    rebuilt = {b"project/bootstrap/guest/selfhost/build/cupidbuild.elf": worker.read_bytes()}
+    tool_sources = work_disk_tool_sources()
+    for staged in assets:
+        source, destination = staged.rsplit(":", 1)
+        if destination in tool_sources:
+            name = tool_sources[destination].removeprefix("/home/").encode("ascii")
+            if name not in rebuilt:
+                rebuilt[name] = Path(source).read_bytes()
     edit_target = b"project/src/user/examples/hello.cc"
     edited = dict(files)[edit_target] + b"\n/* Saved on the source work disk. */\n"
     homefs = scratch / "start.sys"
     write_homefs(homefs, (*files, (b"private", b"keep on the original work disk"), (b"edit.txt", edited),
                           (b"project/build/boot.bin", boot.read_bytes()),
-                          (b"project/build/kernel.bin", kernel.read_bytes()), (rebuilt, worker.read_bytes())))
+                          (b"project/build/kernel.bin", kernel.read_bytes()), *rebuilt.items()))
     initial = scratch / "start.img"
     create_disk(initial, f"{homefs}:/homefs.sys", f"{worker}:/b", *assets,
                 production_root=root, disk_mib=WORK_DISK_MIB)
