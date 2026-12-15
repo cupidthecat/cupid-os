@@ -40,6 +40,14 @@ INSTALLED_BUILD = f"{INSTALLED_ROOT}/{INSTALLED_BUILD_NAME}"
 WORK_DISK_MIB = 384
 WORK_DISK_PROJECT = Path("bootstrap/guest/workdisk")
 WORK_DISK_WORKER = Path("build/guest-engine/cupidbuild-guest.elf")
+WORK_DISK_TOOLS = {
+    "/tools/cupidasm.elf": "cupidasm",
+    "/tools/cupidbld.elf": "cupidbuild",
+    "/tools/cupidc.elf": "cupidc",
+    "/tools/cupiddis.elf": "cupiddis",
+    "/tools/cupidld.elf": "cupidld",
+    "/tools/cupidobj.elf": "cupidobj",
+}
 WORK_DISK_FILES = tuple(WORK_DISK_PROJECT / name for name in (
     "checkout.cc", "cupidbuild.job", "source.job", "link.job", "publish/cupidbuild.job", "publish/work.job",
 ))
@@ -286,11 +294,25 @@ def checkout_source_paths(root: Path) -> set[Path]:
     return {CHECKOUT_INVENTORY, *files}
 
 
-def work_disk_inventory(files: list[tuple[bytes, bytes]], asset_paths: Iterable[str]) -> tuple[tuple[bytes, bytes], ...]:
+def work_disk_tool_files(root: Path) -> dict[str, Path]:
+    return {path: root / WORK_DISK_WORKER.with_name(f"{tool}-guest.elf")
+            for path, tool in WORK_DISK_TOOLS.items()}
+
+
+def work_disk_tool_sources() -> dict[str, str]:
+    output = f"{INSTALLED_ROOT}/{PROJECT_DIRECTORY.as_posix()}/build"
+    return {path: f"{output}/{tool}.elf" for path, tool in WORK_DISK_TOOLS.items()}
+
+
+def work_disk_inventory(files: list[tuple[bytes, bytes]], asset_paths: Iterable[str],
+                        *, install_tools: bool = False) -> tuple[tuple[bytes, bytes], ...]:
     project = INSTALLED_ROOT.removeprefix("/home/")
     directory = f"{project}/{WORK_DISK_PROJECT.as_posix()}"
     assets = [f"{INSTALLED_BUILD}/checkout.sys", "/homefs.sys",
               f"{INSTALLED_ROOT}/{PROJECT_DIRECTORY.as_posix()}/build/cupidbuild.elf", "/b"]
+    if install_tools:
+        for path, source in work_disk_tool_sources().items():
+            assets.extend((source, path))
     for path in asset_paths:
         assets.extend((f"/disk{path}", path))
     staging = f"{directory}/publish/assets.lst".encode("ascii")
@@ -338,7 +360,7 @@ def checkout_files(root: Path, sources: Collection[Path], *,
 
 def write_installed_tree(homefs: Path, root: Path, steps: tuple[tuple[str, bytes, bytes], ...],
                          sources: Collection[Path], native_plan: dict[Path, bytes] | None,
-                         assets: list[tuple[str, str]]) -> None:
+                         assets: list[tuple[str, str]], *, install_tools: bool = False) -> None:
     if native_plan is None:
         if len(steps) >= BUILD_STEP_LIMIT:
             raise ValueError(f"{len(steps) + 1} steps exceed the guest plan limit")
@@ -358,21 +380,24 @@ def write_installed_tree(homefs: Path, root: Path, steps: tuple[tuple[str, bytes
         pairs = [field for path, dest in assets for field in (f"/disk{path}", dest)]
         files.append((f"{project}/disk-assets".encode("ascii"), job_contents(*pairs)))
     if native_plan is not None:
-        files.extend(work_disk_inventory(files, (path for path, _ in assets)))
+        files.extend(work_disk_inventory(files, (path for path, _ in assets), install_tools=install_tools))
     write_homefs(homefs, tuple(files), user_bin=native_plan is not None)
 
 
 def stage_installed_tree(scratch: Path, root: Path, image: Path,
                          steps: tuple[tuple[str, bytes, bytes], ...],
                          sources: Collection[Path], *staged: str, image_assets: tuple[StageFile, ...] = (),
-                         native_plan: dict[Path, bytes] | None = None, disk_mib: int = 200) -> None:
+                         native_plan: dict[Path, bytes] | None = None, disk_mib: int = 200,
+                         install_tools: bool = False) -> None:
     # Replay media can carry files with names that do not fit FAT16.
     assets = [(f"/release/a{index}", asset.dest) for index, asset in enumerate(image_assets)]
     asset_media = [f"{asset.source}:{path}" for asset, (path, _) in zip(image_assets, assets)]
     homefs = scratch / "homefs.sys"
-    write_installed_tree(homefs, root, steps, sources, native_plan, assets)
+    write_installed_tree(homefs, root, steps, sources, native_plan, assets, install_tools=install_tools)
     worker = root / WORK_DISK_WORKER if native_plan is not None else BUILD / WORK_DISK_WORKER.name
+    tools = work_disk_tool_files(root) if install_tools else {}
     create_disk(image, f"{homefs}:/homefs.sys", f"{worker}:/b",
+                *(f"{source}:{path}" for path, source in tools.items()),
                 *staged, *asset_media, production_root=root, disk_mib=disk_mib)
 
 
@@ -426,11 +451,12 @@ def installed_tree_inputs(root: Path, temporary_objects: bool, image_mib: int | 
 
 def prepare_installed_tree(scratch: Path, root: Path, image: Path, temporary_objects: bool,
                            *, image_mib: int | None, image_assets: tuple[StageFile, ...],
-                           native_project: bool, disk_mib: int = 200) -> dict[str, Path]:
+                           native_project: bool, disk_mib: int = 200,
+                           install_tools: bool = False) -> dict[str, Path]:
     steps, sources, native_plan, references = installed_tree_inputs(
         root, temporary_objects, image_mib, bool(image_assets), native_project)
     stage_installed_tree(scratch, root, image, steps, sources, image_assets=image_assets,
-                         native_plan=native_plan, disk_mib=disk_mib)
+                         native_plan=native_plan, disk_mib=disk_mib, install_tools=install_tools)
     return references
 
 
@@ -453,8 +479,10 @@ def save_work_disk(destination: Path, root: Path, temporary_objects: bool, *,
         scratch = Path(temporary)
         image = scratch / "work.img"
         prepare_installed_tree(scratch, root, image, temporary_objects, image_mib=image_mib,
-                               image_assets=image_assets, native_project=True, disk_mib=WORK_DISK_MIB)
-        files = {"/homefs.sys": scratch / "homefs.sys", "/b": root / WORK_DISK_WORKER}
+                               image_assets=image_assets, native_project=True, disk_mib=WORK_DISK_MIB,
+                               install_tools=True)
+        files = {"/homefs.sys": scratch / "homefs.sys", "/b": root / WORK_DISK_WORKER,
+                 **work_disk_tool_files(root)}
         files.update((f"/release/a{index}", asset.source) for index, asset in enumerate(image_assets))
         for path, source in files.items():
             if read_disk_file(image, path) != source.read_bytes():

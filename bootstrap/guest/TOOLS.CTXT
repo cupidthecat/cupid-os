@@ -3,7 +3,19 @@
 For jobs on the source ISO, mount it at /src. A source work disk keeps
 the editable checkout at /home/project. It includes the OS, bundled
 programs, Doom, and the guest, Linux, and Windows toolchain sources.
-Run the worker ELF with exec.
+The editable disk ships native programs in /disk/tools. Run them from
+Terminal with exec.
+
+  exec /disk/tools/cupidc.elf
+  exec /disk/tools/cupidasm.elf
+  exec /disk/tools/cupiddis.elf
+  exec /disk/tools/cupidobj.elf
+  exec /disk/tools/cupidld.elf
+  exec /disk/tools/cupidbld.elf
+
+CupidBuild also runs from /disk/b. These programs read job files. The
+sections below show what to put in those jobs. In Terminal, cc, ccc,
+cupidasm and dis still offer the existing built-in commands.
 
 Each tool keeps its guest code under toolchain/<tool>/guest. For
 example, edit toolchain/cupidc/guest/cupidc_guest.cc to change how
@@ -14,11 +26,11 @@ The checkout also includes standalone tool examples under
 toolchain/tests. For example, toolchain/tests/cupidc/runtime
 contains small programs that exercise the compiler.
 
-On a host, make -C bootstrap/guest guest-build builds the CupidBuild
-executable for the source work disk. The checked tools build it without
-Python. The disk preparation script reads the worker and kernel from
-build/seed and installs the worker at /b. The editable files under
-/home/project use the same names as the host checkout.
+On a host, make -C bootstrap/guest guest-tools builds the six native
+ELFs for the source work disk. The checked tools build them without
+Python. The disk preparation script packages the programs and the
+kernel from build/seed. The editable files under /home/project use
+the same names as the host checkout.
 
 On a host, make -C toolchain builds the SDK from the checked seeds.
 CupidBuild checks the seeds, freezes the source files and builds the
