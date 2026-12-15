@@ -13,6 +13,23 @@ with patch.object(sys, "path", [str(GUEST), *sys.path]):
 
 
 class WorkDiskFilesTests(unittest.TestCase):
+    def test_checkout_uses_staged_bootloader_and_kernel(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, contents in (
+                ("toolchain/shared/ctool.cc", b""),
+                ("build/seed/boot/boot.bin", bytes(2560)),
+                ("build/seed/kernel/kernel.bin", b"kernel fixture"),
+            ):
+                path = root / name
+                path.parent.mkdir(parents=True)
+                path.write_bytes(contents)
+            source = root / "asset"
+            source.write_bytes(b"checkout fixture")
+            image = root / "work.img"
+            create_disk(image, f"{source}:/asset", production_root=root, disk_mib=32)
+            self.assertEqual(read_disk_file(image, "/asset"), source.read_bytes())
+
     def test_fragmented_file_uses_bounded_reads_and_reports_a_short_extent(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

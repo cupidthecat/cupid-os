@@ -251,6 +251,7 @@ def build_plan_manifest(steps: tuple[tuple[str, bytes, bytes], ...], *,
 
 def create_disk(disk: Path, *staged: str, production_root: Path = ROOT,
                 kernel_image: Path | None = None, disk_mib: int = 200) -> None:
+    production_root = seed_root(production_root)
     stage_args = [argument for item in staged for argument in ("--stage", item)]
     if kernel_image is None:
         kernel_image = production_root / "kernel/kernel.bin"
